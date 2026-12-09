@@ -146,7 +146,7 @@ struct QueryMethodAppendixFixtureTests {
 
     /// `frus-query-log.md`, as the app's Settings ▸ Data & Recovery writes it.
     static let markdown = #"""
-        # Query log — method appendix
+        # Method appendix: the search log
 
         **Project:** Grain and the Cold War
         **Research question:** How did grain shipments shape alliance politics, 1948–1955?
@@ -156,29 +156,29 @@ struct QueryMethodAppendixFixtureTests {
         | Executed | Query | Results | Volumes indexed | Scope |
         | --- | --- | ---: | ---: | --- |
         | 10/20/2026, 9:15\#u{202F}AM | Berlin airlift | 212 | 553 | searched document text, summaries, notes, and front matter; dated 1948-06-01..1949-05-31 |
-        | 10/21/2026, 4:40\#u{202F}PM | wheat \| embargo | at least 7,500 | 553 | inside “Grain diplomacy”; searched document text; any term matches; 1,200 documents |
+        | 10/21/2026, 4:40\#u{202F}PM | wheat \| embargo | at least 7,500 | 553 | in the working corpus “Grain diplomacy”; searched document text; any term matches; 1,200 documents |
         | 10/22/2026, 11:05\#u{202F}AM | "offset agreement" | 0 | 553 | searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered to one person, by a single volume’s spelling; phrase search; gated to a project |
-        | 10/23/2026, 8:00\#u{202F}AM | how did the embassy respond to the embargo | 100 | 553 | ranked by meaning (on-device model), not by keywords — the query’s words were not required to appear; inside the results of a keyword search for “wheat shipments” (212 documents) |
-        | 10/23/2026, 8:30\#u{202F}AM | a question nobody asked | 0 | 553 | ranked by meaning (on-device model), not by keywords — the query’s words were not required to appear |
+        | 10/23/2026, 8:00\#u{202F}AM | how did the embassy respond to the embargo | 100 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear; inside the results of a keyword search for “wheat shipments” (212 documents) |
+        | 10/23/2026, 8:30\#u{202F}AM | a question nobody asked | 0 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear |
         | 10/24/2026, 1:20\#u{202F}PM | Bevin | 37 | 12 | searched document text and front matter; prefix wildcard; with excluded terms |
         | — | Kennan | 41 (as reported) | — | not recorded |
 
-        ## How much of each searched corpus was examined
-        - Coverage counts what this project has done with the documents each corpus holds — opened, annotated, or placed in a collection. It is not what the searches returned.
+        ## How much of each working corpus you examined
+        - Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection in this project. It does not count what the searches found.
         - Grain diplomacy: 45 of 1,200 documents worked on · 43 opened · 12 annotated · 5 collected · 1,155 untouched
         - Grain diplomacy: Saved 1,200 of 40,000 matches
         - Opened is a floor, not a total — research logging is off.
 
         ## How to read this table
-        - Each count is what the search returned when it ran, over the volumes downloaded to that device at that moment. It is not re-run, and it will not match a search run today against a larger index.
-        - One of these searches returned nothing. A zero is a finding: it means the term is absent from the volumes indexed at the time, not that it is absent from the FRUS series.
-        - 2 searches ran by meaning (on-device model) rather than by keywords. Their counts are sizes of ranked lists, not match totals, and zeros there do not mean any term is absent.
-        - One search hit the app’s row ceiling. Its count is shown as “at least N” and is a floor, not a total — do not sum it with the others.
-        - One search predates this app version. It saved only a result count — not the scope, the row ceiling, or how many volumes were indexed. It is marked “as reported” and cannot be checked against the others.
+        - Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
+        - One of these searches found nothing. That zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.
+        - 2 searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
+        - One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.
+        - One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.
 
         ## Where this came from
-        - Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-        - Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
+        - FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+        - FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 
         Text from Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -186,29 +186,29 @@ struct QueryMethodAppendixFixtureTests {
 
     /// `frus-query-log.csv`, with `count_basis`, as the app's Settings ▸ Data & Recovery writes it.
     static let csv = #"""
-        # Query log — method appendix
+        # Method appendix: the search log
         #
         # Project: Grain and the Cold War
         # Research question: How did grain shipments shape alliance politics, 1948–1955?
         # Generated: FRUS Explorer 1.0, October 25, 2026 at 2:30\#u{202F}PM
         # Searches: 7
         #
-        # How much of each searched corpus was examined
-        # Coverage counts what this project has done with the documents each corpus holds — opened, annotated, or placed in a collection. It is not what the searches returned.
+        # How much of each working corpus you examined
+        # Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection in this project. It does not count what the searches found.
         # Grain diplomacy: 45 of 1,200 documents worked on · 43 opened · 12 annotated · 5 collected · 1,155 untouched
         # Grain diplomacy: Saved 1,200 of 40,000 matches
         # Opened is a floor, not a total — research logging is off.
         #
         # How to read this table
-        # Each count is what the search returned when it ran, over the volumes downloaded to that device at that moment. It is not re-run, and it will not match a search run today against a larger index.
-        # One of these searches returned nothing. A zero is a finding: it means the term is absent from the volumes indexed at the time, not that it is absent from the FRUS series.
-        # 2 searches ran by meaning (on-device model) rather than by keywords. Their counts are sizes of ranked lists, not match totals, and zeros there do not mean any term is absent.
-        # One search hit the app’s row ceiling. Its count is shown as “at least N” and is a floor, not a total — do not sum it with the others.
-        # One search predates this app version. It saved only a result count — not the scope, the row ceiling, or how many volumes were indexed. It is marked “as reported” and cannot be checked against the others.
+        # Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
+        # One of these searches found nothing. That zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.
+        # 2 searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
+        # One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.
+        # One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.
         #
         # Where this came from
-        # Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-        # Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
+        # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+        # FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
         #
         # Text from Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
         executed_at,query,count_basis,match_count,loaded_count,fetch_limit,reported_count,indexed_volume_count,working_corpus,project_id,scope_signature,rendered_expression
@@ -224,28 +224,28 @@ struct QueryMethodAppendixFixtureTests {
 
     /// The lines a collection's PDF, HTML and Word exports print.
     static let plainTextLines = [
-        "Query log — method appendix",
-        "— Each count is what the search returned when it ran, over the volumes downloaded to that device at that moment. It is not re-run, and it will not match a search run today against a larger index.",
-        "— One of these searches returned nothing. A zero is a finding: it means the term is absent from the volumes indexed at the time, not that it is absent from the FRUS series.",
-        "— 2 searches ran by meaning (on-device model) rather than by keywords. Their counts are sizes of ranked lists, not match totals, and zeros there do not mean any term is absent.",
-        "— One search hit the app’s row ceiling. Its count is shown as “at least N” and is a floor, not a total — do not sum it with the others.",
-        "— One search predates this app version. It saved only a result count — not the scope, the row ceiling, or how many volumes were indexed. It is marked “as reported” and cannot be checked against the others.",
+        "Method appendix: the search log",
+        "— Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.",
+        "— One of these searches found nothing. That zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.",
+        "— 2 searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
+        "— One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.",
+        "— One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.",
         "",
-        "How much of each searched corpus was examined",
-        "Coverage counts what this project has done with the documents each corpus holds — opened, annotated, or placed in a collection. It is not what the searches returned.",
+        "How much of each working corpus you examined",
+        "Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection in this project. It does not count what the searches found.",
         "Grain diplomacy: 45 of 1,200 documents worked on · 43 opened · 12 annotated · 5 collected · 1,155 untouched",
         "Grain diplomacy: Saved 1,200 of 40,000 matches",
         "Opened is a floor, not a total — research logging is off.",
         "",
         "Where this came from",
-        "Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.",
-        "Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.",
+        "FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.",
+        "FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.",
         "",
         "10/20/2026, 9:15\u{202F}AM · “Berlin airlift” · 212 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; dated 1948-06-01..1949-05-31",
-        "10/21/2026, 4:40\u{202F}PM · “wheat | embargo” · at least 7,500 results · 553 volumes indexed · inside “Grain diplomacy”; searched document text; any term matches; 1,200 documents",
+        "10/21/2026, 4:40\u{202F}PM · “wheat | embargo” · at least 7,500 results · 553 volumes indexed · in the working corpus “Grain diplomacy”; searched document text; any term matches; 1,200 documents",
         "10/22/2026, 11:05\u{202F}AM · “\"offset agreement\"” · 0 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered to one person, by a single volume’s spelling; phrase search; gated to a project",
-        "10/23/2026, 8:00\u{202F}AM · “how did the embassy respond to the embargo” · 100 results · 553 volumes indexed · ranked by meaning (on-device model), not by keywords — the query’s words were not required to appear; inside the results of a keyword search for “wheat shipments” (212 documents)",
-        "10/23/2026, 8:30\u{202F}AM · “a question nobody asked” · 0 results · 553 volumes indexed · ranked by meaning (on-device model), not by keywords — the query’s words were not required to appear",
+        "10/23/2026, 8:00\u{202F}AM · “how did the embassy respond to the embargo” · 100 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear; inside the results of a keyword search for “wheat shipments” (212 documents)",
+        "10/23/2026, 8:30\u{202F}AM · “a question nobody asked” · 0 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear",
         "10/24/2026, 1:20\u{202F}PM · “Bevin” · 37 results · 12 volumes indexed · searched document text and front matter; prefix wildcard; with excluded terms",
         "— · “Kennan” · 41 (as reported) results · not recorded",
     ]

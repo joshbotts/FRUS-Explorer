@@ -769,7 +769,7 @@ struct WholeSeriesDayTests {
         let checkedLibrary = ArchivalAnalyticsExport.library(title: "Where your documents come from", axisLabel: "A",
                                                              profile: Self.profile, indexedVolumes: device,
                                                              locale: Self.host.locale)
-        #expect(checkedLibrary.extraCaveats.contains("Scope: counted from what you have indexed on this device. That is 1,200 source notes across the 3 indexed volumes that carry them, out of the 553 volumes FRUS Explorer offers. These figures change as you index more volumes. Do not compare them with the figures for the whole series."),
+        #expect(checkedLibrary.extraCaveats.contains("Scope: counted from what you have indexed on this device. That is 1,200 source notes across the 3 indexed volumes that carry them, out of the 553 volumes FRUS Explorer offers."),
                 "\(checkedLibrary.extraCaveats)")
     }
 
@@ -944,6 +944,8 @@ struct WholeSeriesDayTests {
 ///          Volumes", where "Entire Corpus" read as the whole series
 ///   1.6 — 2026-12-08 (row Copy-4, the owner's answers 306 and 308): a fourth situation for the three maps, a
 ///          collection of 24 documents, drawn as markers on both figures, with the chronology under the era lens
+///   1.7 — 2026-12-09 (row Copy-5, decision 637): proofs of two surfaces that are not figures, the trip packet and
+///          a collection's generated blocks
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 
@@ -1037,7 +1039,7 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the semantic map",
             intro: [
-                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens.",
+                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens, and a slice's figure in a fifth.",
                 shared.filesRead,
                 "Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus and the collection, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera; and the device has indexed the working corpus's three volumes.",
             ],
@@ -1078,6 +1080,21 @@ struct ExportProofTests {
             let plate = document.plate(figure)
             document.csv(table, plate: plate)
         }
+        // Row Copy-5 (decision 632): a slice's figure, which prints a plate of its own. Its regions CSV is the map's,
+        // with no slice in it, so the proof shows the figure's method where the image's metadata holds it.
+        document.situation("5. A slice", [
+            "The map sliced from frus1961-63v05 to frus1961-63v14, two of the device's volumes, with no scope: the figure lays every document out between the two and names no region.",
+        ])
+        let slice = SemanticMapExport.provenance(
+            index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster,
+            indexedVolumeCount: Self.indexedVolumeCount,
+            figureTitle: ExportProofAppStrings.value("semanticMap.export.figureTitle"),
+            slice: (from: "frus1961-63v05", to: "frus1961-63v14"),
+            frame: SemanticMapExport.FigureFrame(camera: whole, size: Self.figureSize, labelledRegionCount: 0),
+            locale: ExportProof.locale)
+        document.export("The figure")
+        let plate = document.plate(slice)
+        document.csv(slice, plate: plate, heading: "The method, as the image's metadata holds it")
         ExportProof.check(document.text, file: "semantic-map.md")
     }
 
@@ -1206,85 +1223,92 @@ struct ExportProofTests {
 
             // Production & Timeliness: every chart counts the catalogue whole, as the dashboard passes it, against the
             // live listing read on the day of the export (`seriesCatalog`).
-            let production = { (title: String, axis: String, catalog: AnalyticsProvenance.SeriesCatalog) in
+            let production = { (title: String, axis: String, catalog: AnalyticsProvenance.SeriesCatalog,
+                                figure: SeriesAnalyticsExport.Figure) in
                 SeriesAnalyticsExport.production(figureTitle: app(title), axisLabel: app(axis),
                                                  scopeLabel: situation.label, yearRange: productionYears,
-                                                 catalog: catalog, locale: ExportProof.locale,
+                                                 catalog: catalog, figure: figure, locale: ExportProof.locale,
                                                  timeZone: ExportProof.timeZone)
             }
-            let lag = production("series.chart.lag.title", "series.export.axis.lag", Self.seriesCatalog)
+            let lag = production("series.chart.lag.title", "series.export.axis.lag", Self.seriesCatalog, .lag)
             document.export("Production and timeliness: \(app("series.chart.lag.title"))")
             let lagPlate = document.plate(lag)
             document.csv(lag, plate: lagPlate)
             document.variant("Production and timeliness: \(app("series.chart.peryear.title"))",
                              production("series.chart.peryear.title", "series.export.axis.perYear",
-                                        Self.seriesCatalog),
+                                        Self.seriesCatalog, .perYear),
                              of: lag)
             document.variant("Production and timeliness: \(app("series.chart.cumulative.title"))",
                              production("series.chart.cumulative.title", "series.export.axis.cumulative",
-                                        Self.seriesCatalog),
+                                        Self.seriesCatalog, .cumulative),
                              of: lag)
             if situation.volumeIDs == nil {
                 document.variant("Production and timeliness: \(app("series.chart.lag.title")), on a device that could not check online",
-                                 production("series.chart.lag.title", "series.export.axis.lag", Self.offlineCatalog),
+                                 production("series.chart.lag.title", "series.export.axis.lag", Self.offlineCatalog, .lag),
                                  of: lag,
                                  note: "The same chart on a device that has not read the live listing of published volumes since it launched: offline, or every read failed. Geography's corpus line moves the same way.")
             }
 
             // Geography.
-            let geography = { (title: String, axis: String, years: ClosedRange<Int>?) in
+            let geography = { (title: String, axis: String, years: ClosedRange<Int>?, figure: SeriesAnalyticsExport.Figure) in
                 SeriesAnalyticsExport.geography(figureTitle: app(title), axisLabel: app(axis),
                                                 scopeLabel: situation.label, yearRange: years,
-                                                catalog: Self.seriesCatalog, locale: ExportProof.locale,
+                                                catalog: Self.seriesCatalog, figure: figure, locale: ExportProof.locale,
                                                 timeZone: ExportProof.timeZone)
             }
-            let trend = geography("series.geography.trend.title", "series.export.axis.regionTrend", coverageYears)
+            let trend = geography("series.geography.trend.title", "series.export.axis.regionTrend", coverageYears,
+                                  .regionTrend)
             document.export("Geography: \(app("series.geography.trend.title"))")
             let trendPlate = document.plate(trend)
             document.csv(trend, plate: trendPlate)
             document.variant("Geography: \(app("series.geography.totals.title"))",
-                             geography("series.geography.totals.title", "series.export.axis.regionTotals", nil),
+                             geography("series.geography.totals.title", "series.export.axis.regionTotals", nil,
+                                       .regionTotals),
                              of: trend)
             document.variant("Geography: \(app("series.geography.countries.title"))",
-                             geography("series.geography.countries.title", "series.export.axis.topCountries", nil),
+                             geography("series.geography.countries.title", "series.export.axis.topCountries", nil,
+                                       .topCountries),
                              of: trend)
 
             // Source provenance, with no category hidden.
             let provenanceData = SourceProvenanceData(index: provenanceIndex, scopeVolumeIds: ids)
             let domain = effectiveDomain(userStart: coverageYears.lowerBound, userEnd: coverageYears.upperBound,
                                          kind: .coverage)
-            let provenance = { (title: String, axis: String, years: ClosedRange<Int>?) in
+            let provenance = { (title: String, axis: String, years: ClosedRange<Int>?, figure: SeriesAnalyticsExport.Figure) in
                 SeriesAnalyticsExport.provenance(
                     figureTitle: app(title), axisLabel: app(axis), scopeLabel: situation.label, yearRange: years,
                     counted: provenanceData.seriesCount, noteCount: provenanceData.totalSourceNotes,
-                    hiddenCategories: [], locale: ExportProof.locale)
+                    hiddenCategories: [], figure: figure, locale: ExportProof.locale)
             }
-            let mix = provenance("series.provenance.trend.title", "series.export.axis.provenanceMix", domain)
+            let mix = provenance("series.provenance.trend.title", "series.export.axis.provenanceMix", domain,
+                                 .provenanceTrend)
             document.export("Source provenance: \(app("series.provenance.trend.title"))")
             let mixPlate = document.plate(mix)
             document.csv(mix, plate: mixPlate)
             document.variant("Source provenance: \(app("series.provenance.composition.title"))",
-                             provenance("series.provenance.composition.title", "series.export.axis.composition", nil),
+                             provenance("series.provenance.composition.title", "series.export.axis.composition", nil,
+                                        .composition),
                              of: mix)
             document.variant("Source provenance: \(app("series.provenance.density.title"))",
-                             provenance("series.provenance.density.title", "series.export.axis.density", domain),
+                             provenance("series.provenance.density.title", "series.export.axis.density", domain, .density),
                              of: mix)
 
             // Administrations, with editorial notes left out, as the dashboard opens.
             let administrationData = AdministrationProfilesData(index: administrations, includeEditorialNotes: false,
                                                                 scopeVolumeIds: ids)
-            let administration = { (title: String, axis: String) in
+            let administration = { (title: String, axis: String, figure: SeriesAnalyticsExport.Figure) in
                 SeriesAnalyticsExport.administration(
                     figureTitle: app(title), axisLabel: app(axis), scopeLabel: situation.label,
                     yearRange: productionYears, counted: administrationData.seriesCount,
-                    includesEditorialNotes: false, locale: ExportProof.locale)
+                    includesEditorialNotes: false, figure: figure, locale: ExportProof.locale)
             }
-            let documents = administration("series.admin.docs.title", "series.export.axis.adminDocuments")
+            let documents = administration("series.admin.docs.title", "series.export.axis.adminDocuments",
+                                            .adminDocuments)
             document.export("Administrations: \(app("series.admin.docs.title"))")
             let documentsPlate = document.plate(documents)
             document.csv(documents, plate: documentsPlate)
             document.variant("Administrations: \(app("series.admin.perYear.title"))",
-                             administration("series.admin.perYear.title", "series.export.axis.adminPerYear"),
+                             administration("series.admin.perYear.title", "series.export.axis.adminPerYear", .adminPerYear),
                              of: documents)
         }
         ExportProof.check(document.text, file: "about-the-series.md")
@@ -1409,7 +1433,8 @@ struct ExportProofTests {
             yearRange: analyticsYears,
             isNormalized: CorpusAnalyticsExport.isNormalized(axis: axis, showsChart: true, unit: .documents,
                                                              mode: normalization),
-            normalizationMode: normalization, unit: .documents)
+            normalizationMode: normalization, unit: .documents, showsFitLine: true, locale: ExportProof.locale,
+            timeZone: ExportProof.timeZone)
     }
 
     @Test("Corpus Analytics: a chart's figure and CSV")
@@ -1417,7 +1442,7 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "Corpus Analytics",
             intro: [
-                "What a reader gets from a Corpus Analytics chart: its figure and its CSV, which carry one statement.",
+                "What a reader gets from a Corpus Analytics chart: its figure, under a short plate, and its CSV, which carries the full method. A chart by subseries or by volume exports a CSV and no figure.",
                 "Corpus Analytics builds its statement in the kit (`CorpusAnalyticsExport.provenance`), and this proof calls that builder as the view does.",
                 "Taken as given: the reader's terms and choices below, and the device's three indexed volumes. The year range is the one the screen opens with, 1861–1992.",
             ],
@@ -1428,8 +1453,8 @@ struct ExportProofTests {
             ("2. Two terms compared, by decade", "“Berlin” and “Khrushchev” by decade; a comparison plots each decade's share of documents.",
              Self.corpusStatement(terms: ["Berlin", "Khrushchev"], axis: .byDecade, normalization: .percentOfDocuments,
                                   scopeLabel: nil)),
-            ("3. A working corpus, by volume", "“Berlin” by volume, scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”.",
-             Self.corpusStatement(terms: ["Berlin"], axis: .byVolume, normalization: .raw,
+            ("3. A working corpus, by month", "“Berlin” by month, scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”.",
+             Self.corpusStatement(terms: ["Berlin"], axis: .byMonth, normalization: .raw,
                                   scopeLabel: ExportProofSituations.workingCorpusName)),
         ]
         for chart in charts {
@@ -1438,6 +1463,13 @@ struct ExportProofTests {
             let chartPlate = document.plate(chart.statement)
             document.csv(chart.statement, plate: chartPlate)
         }
+        // The categorical axes draw no figure (`AnalyticsView.canExportFigure`), so their statement has no plate.
+        let byVolume = Self.corpusStatement(terms: ["Berlin"], axis: .byVolume, normalization: .raw,
+                                            scopeLabel: ExportProofSituations.workingCorpusName)
+        #expect(byVolume.plate == nil)
+        document.situation("4. A working corpus, by volume", ["“Berlin” by volume, scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”. This axis exports a CSV and no figure."])
+        document.export("The CSV")
+        document.csv(byVolume)
         ExportProof.check(document.text, file: "corpus-analytics.md")
     }
 
@@ -1464,25 +1496,28 @@ struct ExportProofTests {
         for situation in situations {
             document.situation(situation.title, [situation.description])
             // As `CrossReferenceAnalyticsView.crossRefProvenance` calls the kit's builder.
-            let statement = { (title: String, axis: String, extra: [String]) in
+            let statement = { (title: String, axis: String, extra: [String],
+                               figure: CrossReferenceAnalyticsExport.Figure?) in
                 CrossReferenceAnalyticsExport.provenance(
                     figureTitle: app(title), axisLabel: app(axis), excludedCount: situation.excluded,
                     scopeLabel: situation.scope, indexedVolumes: Self.indexedVolumes,
-                    yearRange: situation.years, extra: extra, locale: ExportProof.locale)
+                    yearRange: situation.years, extra: extra, locale: ExportProof.locale, figure: figure,
+                    timeZone: ExportProof.timeZone)
             }
-            let ranking = statement("crossRefAnalytics.ranking.heading", "crossRefAnalytics.export.axis.inDegree", [])
+            let ranking = statement("crossRefAnalytics.ranking.heading", "crossRefAnalytics.export.axis.inDegree", [],
+                                    .ranking)
             document.export(app("crossRefAnalytics.ranking.heading"))
             let rankingPlate = document.plate(ranking)
             document.csv(ranking, plate: rankingPlate)
             document.variant(app("crossRefAnalytics.distribution.heading"),
                              statement("crossRefAnalytics.distribution.heading", "crossRefAnalytics.export.axis.degree",
-                                       []), of: ranking)
+                                       [], .distribution(showsOutbound: true)), of: ranking)
             document.variant(app("crossRefAnalytics.matrix.heading"),
                              statement("crossRefAnalytics.matrix.heading", "crossRefAnalytics.export.axis.matrix",
-                                       matrixCaveats), of: ranking)
+                                       matrixCaveats, .matrix(volumes: 15)), of: ranking)
             document.variant(app("crossRefAnalytics.landmarks.heading"),
                              statement("crossRefAnalytics.landmarks.heading", "crossRefAnalytics.export.axis.pageRank",
-                                       [CrossReferenceAnalyticsExport.pageRankCaveat]),
+                                       [CrossReferenceAnalyticsExport.pageRankCaveat], nil),
                              of: ranking, hasFigure: false)
         }
         ExportProof.check(document.text, file: "cross-reference-analytics.md")
@@ -1490,10 +1525,12 @@ struct ExportProofTests {
 
     /// Person Analytics' statement, as `PersonAnalyticsView.personProvenance` calls the kit's builder with no scope.
     private static func personStatement(title: String, periodGrain: String?, valueMode: String?,
-                                        extra: [String] = []) -> AnalyticsProvenance {
+                                        extra: [String] = [],
+                                        figure: PersonAnalyticsExport.Figure? = nil) -> AnalyticsProvenance {
         PersonAnalyticsExport.provenance(figureTitle: title, periodGrain: periodGrain, valueMode: valueMode,
                                          scopeLabel: nil, indexedVolumes: indexedVolumes,
-                                         yearRange: analyticsYears, extra: extra)
+                                         yearRange: analyticsYears, extra: extra, figure: figure,
+                                         locale: ExportProof.locale, timeZone: ExportProof.timeZone)
     }
 
     @Test("Person Analytics: its charts' figures and CSVs")
@@ -1513,13 +1550,14 @@ struct ExportProofTests {
         let relationshipTitle = app("personAnalytics.relationship.heading")
 
         document.situation("1. As it opens", ["By year, in raw counts."])
-        let ranking = Self.personStatement(title: rankingTitle, periodGrain: nil, valueMode: nil)
+        let ranking = Self.personStatement(title: rankingTitle, periodGrain: nil, valueMode: nil, figure: .ranking)
         document.export(rankingTitle)
         let rankingPlate = document.plate(ranking)
         document.csv(ranking, plate: rankingPlate)
         let year = app("analytics.axis.year")
         document.variant(trajectoriesTitle, Self.personStatement(
-            title: trajectoriesTitle, periodGrain: year, valueMode: PersonTrajectoryNormalization.raw.pickerLabel),
+            title: trajectoriesTitle, periodGrain: year, valueMode: PersonTrajectoryNormalization.raw.pickerLabel,
+            figure: .trajectories(byDecade: false, isNormalized: false)),
             of: ranking)
         document.variant(relationshipTitle, Self.personStatement(title: relationshipTitle, periodGrain: year,
                                                                  valueMode: nil),
@@ -1531,7 +1569,8 @@ struct ExportProofTests {
         let decade = app("analytics.axis.decade")
         document.export(trajectoriesTitle)
         let plate = document.plate(Self.personStatement(title: trajectoriesTitle, periodGrain: decade,
-                                                        valueMode: percent))
+                                                        valueMode: percent,
+                                                        figure: .trajectories(byDecade: true, isNormalized: true)))
         document.csv(Self.personStatement(title: trajectoriesTitle, periodGrain: decade, valueMode: percent,
                                           extra: PersonAnalyticsExport.decadeShareCaveat(byDecade: true,
                                                                                          isNormalized: true)),
@@ -1717,12 +1756,210 @@ struct ExportProofTests {
         ExportProof.check(document.text, file: "word-cloud.md")
     }
 
+    // MARK: The trip packet
+
+    /// The kit's files the trip packet's strings come from. Its own folder alone: the packet counts in its own English
+    /// (`TripPacketEnglish`), not through `CountCopy`, whose "%@ documents" would claim a line it never wrote.
+    private static let tripPacketFiles = ["FRUSCoreKit/TripPacket/"]
+
+    @Test("The trip packet: a plan's whole packet, and one repository's slice")
+    func tripPacket() throws {
+        let whole = TripPacketExporter(
+            model: TripPacketExporterTests.oracleModel(), projectName: "Berlin, 1948",
+            deliverables: ArchiveVisitDeliverables(includeCitationCrib: true),
+            generatedOn: ExportProof.exportDate, seededDocumentCount: 57, resolvedDocumentCount: 55,
+            timeZone: ExportProof.timeZone)
+        var slice = whole
+        slice.facilityScope = whole.includedRepositories.first
+        var document = ExportProofDocument(
+            title: "the trip packet",
+            intro: [
+                "What a researcher gets from an Archives Visit plan: its packet, which the app shows on its sheet and draws as a PDF, in two situations. The plan is the exporter's own (`TripPacketExporterTests.oracleModel`): a central-file class; three lot files, one resolved to a series whose access is restricted and which NARA divides across two series, one that resolves to none, and one that footnotes cite without printing from it; a presidential library's collection; and a foreign archive that no repository serves. One document has a filmed substitute.",
+                "Each paragraph is a block of the packet's text between blank lines, as the exporter writes it. The PDF's fonts, page breaks and links are not shown.",
+                "Taken as given: the plan's 57 seeding documents, 55 of them indexed on this device; its documents, which the fixture numbers from 1 in each volume and cites as \"FRUS 1948 II\"; the reader's choice of deliverables, all four of them, the citation crib included; and the repository table and series facts the plan was built against.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.tripPacketFiles))
+        document.situation("1. A plan's whole packet", ["Every repository, with every deliverable."])
+        document.export("The packet")
+        document.blocks(whole.export())
+        document.situation("2. One repository's slice", ["The same plan, scoped to \(slice.facilityScope ?? "")."])
+        document.export("The packet")
+        document.blocks(slice.export())
+        ExportProof.check(document.text, file: "trip-packet.md")
+    }
+
+    // MARK: The method appendix
+
+    /// The kit's files the method appendix's strings come from: its own, the scope's prose, the coverage lines and
+    /// the counts.
+    private static let methodAppendixFiles = ["FRUSCoreKit/Export/QueryMethodAppendix.swift",
+                                              "FRUSCoreKit/Search/SearchScopeSignature.swift",
+                                              "FRUSCoreKit/Models/DocumentEngagement.swift",
+                                              "FRUSCoreKit/Models/CountCopy.swift"]
+
+    @Test("The method appendix: the research export's query log, and a collection's appendix")
+    func methodAppendix() throws {
+        let host = QueryMethodAppendix.Host(appVersion: "1.1", resources: .none, locale: ExportProof.locale,
+                                            calendar: ExportProof.calendar, timeZone: ExportProof.timeZone)
+        let appendix = QueryMethodAppendixFixtureTests.appendix()
+        var document = ExportProofDocument(
+            title: "the method appendix",
+            intro: [
+                "What a researcher gets when an export lists the searches behind it, in the three places it prints: the research export's query log, as Markdown and as CSV, and the appendix that a collection's PDF and Word exports print. The trail is the appendix suite's own fixture (`QueryMethodAppendixFixtureTests.appendix()`): a project's searches, among them searches over a working corpus of 1,200 documents and one search by meaning.",
+                "Each paragraph is a block of the text between blank lines. The collection's appendix prints one line to a paragraph, and the CSV prints as one block.",
+                "Taken as given: the searches the trail records, with their counts and times, and the day the fixture made the appendix (October 25, 2026, not the proofs' export day); the subject vocabulary, which the package's run does not read, so a scope prints its subject as recorded.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.methodAppendixFiles))
+        document.situation("1. A project's trail", ["Every search the fixture records, in one export."])
+        document.export("The query log, as Markdown (frus-query-log.md)")
+        document.blocks(appendix.markdown(for: host))
+        document.export("The query log, as CSV (frus-query-log.csv)")
+        document.blocks(appendix.csv(for: host))
+        document.export("A collection's method appendix (PDF and Word)")
+        document.blocks(appendix.plainTextLines(for: host).joined(separator: "\n\n"))
+        ExportProof.check(document.text, file: "method-appendix.md")
+    }
+
+    // MARK: A collection's generated blocks
+
+    /// The kit's files the generated blocks' strings come from.
+    private static let collectionBlockFiles = ["FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift",
+                                               "FRUSCoreKit/Collections/CollectionGeneratedBlockType.swift",
+                                               "FRUSCoreKit/Models/CountCopy.swift"]
+
+    /// A generated block as an export prints it: its title, its line, and its rows, each indented by its level and
+    /// followed by its second text after two spaces, as Word prints it; the Note on the Text's rows are its paragraphs.
+    private static func blockText(_ block: CollectionGeneratedBlock) -> String {
+        var parts = [block.title]
+        if let line = block.coverageLine { parts.append(line) }
+        if block.type == .noteOnTheText {
+            parts += block.rows.map(\.text)
+        } else if !block.rows.isEmpty {
+            parts.append(block.rows.map { row in
+                let second = row.secondaryText.flatMap { $0.isEmpty ? nil : "  " + $0 } ?? ""
+                return String(repeating: "  ", count: row.indentLevel) + "- " + row.text + second
+            }.joined(separator: "\n"))
+        }
+        return parts.joined(separator: "\n\n")
+    }
+
+    /// The block of `type` among a collection's resolved items.
+    private static func generated(_ type: CollectionGeneratedBlockType,
+                                  in items: [CollectionExportItem]) -> CollectionGeneratedBlock? {
+        for case .generated(let block) in items where block.type == type { return block }
+        return nil
+    }
+
+    @Test("A collection's generated blocks: the sentences each prints, where it prints them")
+    @MainActor
+    func collectionBlocks() async throws {
+        var document = ExportProofDocument(
+            title: "a collection's generated blocks",
+            intro: [
+                "What a reader gets from the blocks a collection's author adds after its documents, in each of its exports: a block's title, its line, and its rows, in situations where the blocks print their sentences. A row's second text follows it after two spaces, as Word prints it; the web page sets it in a smaller, gray type.",
+                "Taken as given: the eight telegrams of 1946, vol. VI, that Run 1 of Wave 6 prep read (documents 470, 473 to 477, 480 and 486), with what the index at version 76 stores for them; the bundled file of what each volume's editors annotated (`volume-annotations-index.json`); and, in the Chronology, documents that its fixture cites as \"v1 d1.\", whose dates and presidents are the app's.",
+                "Not shown: the Bibliography, whose rows are citations alone, and the rows of Sources & Archives and the Persons Index, which list what the source notes and the editors' tags give.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.collectionBlockFiles))
+        let telegrams = CollectionCoverageGapTests.telegrams
+        let shipped = try CoverageFixtures.shippedAnnotations()
+
+        // 1. What the telegrams cite that the collection does not hold.
+        let cited = try await DocumentsCitedGapTests.items(
+            DocumentsCitedGapTests.collection(telegrams, blocks: [DocumentsCitedGapTests.blockType]),
+            source: try CitedReferencesFixtureSource(references: DocumentsCitedGapTests.telegramReferences))
+        document.situation("1. Documents Cited, Not Included, over the eight telegrams",
+                           ["The documents and pages the telegrams cite, each followed by the telegram citing it."])
+        document.export("The block")
+        document.blocks(Self.blockText(try #require(Self.generated(.documentsCited, in: cited))))
+
+        // 2. A page that several documents begin on (L51's page fixture: the index's rows at version 76).
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("export-proof-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let page = try await DocumentsCitedGapTests.items(
+            DocumentsCitedGapTests.collection([("frus1946v06", "d669")], blocks: [DocumentsCitedGapTests.blockType]),
+            source: try CitedReferencesFixtureSource(store: try CitedPageFixtures.store(in: folder)))
+        document.situation("2. A page that several documents begin on",
+                           ["A collection of document 669 of 1946, vol. VI, whose note cites page 931, where documents 659 and 660 begin."])
+        document.export("The block")
+        document.blocks(Self.blockText(try #require(Self.generated(.documentsCited, in: page))))
+
+        // 3. The line of coverage, where the volumes give a block nothing (L50).
+        let coverage = CoverageBlockSource(volumeAnnotations: shipped)
+        document.situation("3. The line of coverage",
+                           ["Blocks whose volumes' editors annotated nothing they list: the line says so in place of a row."])
+        document.export("The Persons Index over the eight telegrams")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .personsIndex, documents: telegrams, dataSource: coverage, locale: ExportProof.locale)))
+        document.export("The Persons Index over the telegrams and a document of 1952–1954, vol. I, part 1")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .personsIndex, documents: telegrams + [("frus1952-54v01p1", "d1")], dataSource: coverage,
+            locale: ExportProof.locale)))
+        document.export("Sources & Archives over two documents of 1898")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .archivalSources, documents: [("frus1898", "d1"), ("frus1898", "d2")], dataSource: coverage,
+            locale: ExportProof.locale)))
+
+        // 4. The telegrams' abbreviations and terms (L52: the index's rows at version 76).
+        document.situation("4. Abbreviations & Terms over the eight telegrams",
+                           ["Each term the telegrams link, in the volume's own words, with the documents that use it."])
+        document.export("The block")
+        document.blocks(Self.blockText(await AbbreviationsTermsTests.block(
+            telegrams, TermsBlockSource(terms: AbbreviationsTermsTests.telegrams))))
+
+        // 5. A block with nothing to list.
+        document.situation("5. A block with nothing to list",
+                           ["A collection of one telegram, whose notes name no archival file and which carries none of your tags."])
+        document.export("Archival Files Cited")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .archivalFilesCited, documents: [("frus1946v06", "d470")], dataSource: ArchivalFilesBlockSource(),
+            locale: ExportProof.locale)))
+        document.export("The Thematic Index")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .thematicIndex, documents: [("frus1946v06", "d470")], dataSource: CoverageBlockSource(),
+            locale: ExportProof.locale)))
+
+        // 6. The Chronology across presidents (L54), its documents the fixture's.
+        var chronology = ThreeBlocksBlockSource()
+        chronology.terms = try ThreeBlocksTests.administrations()
+        chronology.dates = [
+            "v1/d1": ThreeBlocksTests.day("1860-12-01"),
+            "v1/d2": DocumentDateMetadata(dateISO: "1881-03-01", dateISOMax: "1881-09-30", precision: .month, certainty: nil),
+            "v1/d3": ThreeBlocksTests.day("1881-07-02"),
+            "v1/d4": ThreeBlocksTests.day("1881-09-19"),
+            "v1/d5": ThreeBlocksTests.day("1881-09-20"),
+        ]
+        document.situation("6. The Chronology across presidents",
+                           ["Six documents: one of December 1860, four of 1881, one of them dated on the day Garfield died, and one undated."])
+        document.export("The block")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .chronology, documents: (1...6).map { ("v1", "d\($0)") }, dataSource: chronology,
+            locale: ExportProof.locale)))
+
+        // 7. The Note on the Text, over four of the telegrams as their author set them.
+        typealias Note = CollectionNoteOnTheText
+        let note = Note(documents: [
+            Note.Document(number: 470, hasTitle: true, hasDateLine: true, headnote: .appleIntelligence),
+            Note.Document(number: 473, bodyDepth: .summaryOnly),
+            Note.Document(number: 474, hasTitle: true, includesFootnotes: false, headnote: .person(name: "Jane Doe")),
+            Note.Document(number: 475, bodyDepth: .index, includesSourceNote: false),
+        ], quotedPassageCount: 2,
+           wording: CollectionWording(json: #"{"bibliography":"Works Cited","researchNote":"Commentary"}"#))
+        document.situation("7. The Note on the Text",
+                           ["Four telegrams as their author set them: two retitled, one summarized, one listed by its citation, two with headnotes, two quoted passages, and two labels reworded."])
+        document.export("The block")
+        document.blocks(Self.blockText(try #require(note.block())))
+        ExportProof.check(document.text, file: "collection-blocks.md")
+    }
+
     // MARK: The folder
 
     /// The proofs this suite writes.
     static let proofFiles = ["semantic-map.md", "series-chronology.md", "series-cross-references.md",
                              "about-the-series.md", "archival-analytics.md", "corpus-analytics.md",
-                             "cross-reference-analytics.md", "person-analytics.md", "word-cloud.md"]
+                             "cross-reference-analytics.md", "person-analytics.md", "word-cloud.md",
+                             "trip-packet.md", "collection-blocks.md", "method-appendix.md"]
 
     @Test("Every proof in the folder is one this suite writes")
     func everyProofIsWritten() throws {

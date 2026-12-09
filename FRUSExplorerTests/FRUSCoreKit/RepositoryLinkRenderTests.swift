@@ -102,19 +102,21 @@ struct RepositoryLinkRenderTests {
         #expect(aged.count == 1)
         #expect(aged[0].contains("https://example.org/a"), "a stale link must still be usable")
         #expect(aged[0].contains("last checked"))
-        #expect(aged[0].contains("confirm current guidance"))
+        #expect(aged[0].contains("confirm the current guidance"))
     }
 
     /// The line is pasted into an email and read months later, and this packet's whole subject is
-    /// transatlantic archives — `8/22/26` is ambiguous, `2026-08-22` is not.
-    @Test("Stamps print in ISO form regardless of locale")
-    func stampsPrintInISOForm() {
+    /// transatlantic archives: `8/18/26` is ambiguous, and a month's name is not. Since row Copy-5 the day is
+    /// written out, month first, in the packet's English (it was ISO, `2026-08-18`, before).
+    @Test("Stamps print month first, in words, in the packet's English")
+    func stampsPrintMonthFirstInWords() {
         let link = RepositoryLink(url: "https://example.org/a", label: "Visit",
                                   verifiedDate: Date(timeIntervalSince1970: 1_787_011_200))
         let aged = TripPacketExporter.linkLines(
             [link], asOf: Date(timeIntervalSince1970: 1_787_011_200)
                 .addingTimeInterval(RepositoryLink.freshnessWindow + 86_400))
-        #expect(aged[0].contains("2026-08-"), "expected an ISO date, got: \(aged[0])")
+        #expect(aged[0].contains("(last checked August 18, 2026; confirm the current guidance)"),
+                "expected the day in words, got: \(aged[0])")
     }
 
     // MARK: - Key folding

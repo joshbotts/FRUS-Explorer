@@ -3385,7 +3385,8 @@ extension CodingStandardsAuditTests {
 /// Version history:
 ///   1.0 — 2026-12-08: row Copy-4 — the internal-name, number and coverage scans, with their baselines
 ///   1.1 — 2026-12-09: row Copy-6m — the coverage scan reads the screens' proofs, `Proofs/Screens/`, with the export
-///         proofs; eight `numberBaseline` entries gone, re-keyed with their counts grouped, so its ceiling goes 78 → 70
+///         proofs, which place 24 more keys; with the two Copy-5's export proofs place, the coverage ceiling goes
+///         625 → 599. Eight `numberBaseline` entries gone, re-keyed with their counts grouped, so its ceiling goes 78 → 70
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3869,7 +3870,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 601
+    static let coverageBaselineCeiling = 599
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3904,7 +3905,6 @@ extension CodingStandardsAuditTests {
         #"analytics.viewMode.picker.help"#,
         #"analytics.yearRange.categoricalNote"#,
         #"analytics.yearRange.reset.help"#,
-        #"appendix.scope.person.ref"#,
         #"archival.allUnits.button.many"#,
         #"archival.allUnits.button.one"#,
         #"archival.allUnits.footer %@ %@"#,
@@ -4082,7 +4082,6 @@ extension CodingStandardsAuditTests {
         #"collection.export.summary.lead.passages"#,
         #"collection.export.summary.lead.summary"#,
         #"collection.frontmatter.methodAppendix.subtitle"#,
-        #"collection.generated.emptyRow"#,
         #"collection.import.error.notACollection"#,
         #"collection.inspector.dateLine.placeholder"#,
         #"collection.inspector.excerpt.noText"#,

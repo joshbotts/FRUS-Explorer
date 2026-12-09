@@ -313,6 +313,9 @@ extension CollectionGeneratedBlockDataSource {
 ///          own file, Record Group 256, by the class of the Commission's scheme, "Paris Peace Conference Records,
 ///          184.01102, RG 256", with no class in words and no scan; and the Numerical File's case numbers by case
 ///          (the owner's answer "Take L72's picks", D), "Numerical File, case 4478, RG 59"
+///   1.15 — 2026-12-09: row Copy-5 — the empty row reads "This collection’s documents provide nothing for this list."
+///          (the voice guide's rules 12 and 17: no dash, and not "block", the app's own word), and a page's several
+///          documents are named in two sentences, split at the owner's semicolon (rule 11, decision 615)
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -412,7 +415,7 @@ public enum CollectionGeneratedBlocks {
     /// a bare title over an empty list.
     public static var emptyRowText: String {
         String(localized: "collection.generated.emptyRow",
-               defaultValue: "Nothing to list — this collection’s documents provided no entries for this block.")
+               defaultValue: "This collection’s documents provide nothing for this list.")
     }
 
     // MARK: - Data records
@@ -1481,7 +1484,8 @@ public enum CollectionGeneratedBlocks {
     }
 
     /// What a page several documents share names, where the note named none of them (decision 190): "Documents 659 and
-    /// 660 begin on this page; the note does not say which.", the numbers its volume's.
+    /// 660 begin on this page. The note does not specify which the FRUS editor meant to reference.", the numbers its
+    /// volume's.
     private static func pageDocumentsText(_ onPage: CitedPageMap.Entry, volumeId: String,
                                           numbers: [String: String]) -> String {
         let tokens = onPage.documentIds.map {
@@ -1495,19 +1499,19 @@ public enum CollectionGeneratedBlocks {
                 ? String(localized: "collection.generated.documentsCited.begins.one",
                          defaultValue: "Document \(list) begins on this page.")
                 : String(localized: "collection.generated.documentsCited.begins.many",
-                         defaultValue: "Documents \(list) begin on this page; the note does not specify which the FRUS editor meant to reference.")
+                         defaultValue: "Documents \(list) begin on this page. The note does not specify which the FRUS editor meant to reference.")
         case .printed:
             return one
                 ? String(localized: "collection.generated.documentsCited.printed.one",
                          defaultValue: "Document \(list) is printed on this page.")
                 : String(localized: "collection.generated.documentsCited.printed.many",
-                         defaultValue: "Documents \(list) are printed on this page; the note does not specify which the FRUS editor meant to reference.")
+                         defaultValue: "Documents \(list) are printed on this page. The note does not specify which the FRUS editor meant to reference.")
         case .numberedPerDocument:
             return one
                 ? String(localized: "collection.generated.documentsCited.numbered.one",
                          defaultValue: "Document \(list) prints a page of this number.")
                 : String(localized: "collection.generated.documentsCited.numbered.many",
-                         defaultValue: "Documents \(list) each print a page of this number; the note does not specify which the FRUS editor meant to reference.")
+                         defaultValue: "Documents \(list) each print a page of this number. The note does not specify which the FRUS editor meant to reference.")
         }
     }
 
@@ -2073,6 +2077,8 @@ public enum CollectionGeneratedBlocks {
 ///   1.1 — L51: ``joined(_:)`` is internal, so *Documents Cited, Not Included* writes its lists as the Note does
 ///   1.2 — L46: the selected passages depth: the documents given in passages and the sign, those with no passage to
 ///          print, and the passages left out because their words are not found (``Document/passages``)
+///   1.3 — 2026-12-09: row Copy-5 (decision 568) — the reworded labels' paragraph says "FRUS Explorer’s default", the
+///          name an export gives the app, where it said "the app’s default"
 public struct CollectionNoteOnTheText: Sendable, Equatable {
 
     /// One document as the Note reads it: what the collection prints of it, through the cascade.
@@ -2366,9 +2372,9 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         let list = Self.joined(reworded)
         return reworded.count == 1
             ? String(localized: "collection.note.labels.one",
-                     defaultValue: "One label uses the collection author’s own word in place of the app’s default: \(list).")
+                     defaultValue: "One label uses the collection author’s own word in place of FRUS Explorer’s default: \(list).")
             : String(localized: "collection.note.labels.some",
-                     defaultValue: "These labels use the collection author’s own words in place of the app’s defaults: \(list).")
+                     defaultValue: "These labels use the collection author’s own words in place of FRUS Explorer’s defaults: \(list).")
     }
 
     // MARK: Naming documents

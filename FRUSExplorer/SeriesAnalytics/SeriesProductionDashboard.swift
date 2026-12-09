@@ -199,7 +199,7 @@ struct SeriesProductionDashboard: View {
                 axisLabel: String(localized: "series.export.axis.lag",
                                   defaultValue: "By print year, lag in years"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
-                catalog: seriesCatalog),
+                catalog: seriesCatalog, figure: .lag),
             figureHeight: 260
         ) {
             Chart {
@@ -289,7 +289,7 @@ struct SeriesProductionDashboard: View {
                 axisLabel: String(localized: "series.export.axis.perYear",
                                   defaultValue: "By print year"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
-                catalog: seriesCatalog),
+                catalog: seriesCatalog, figure: .perYear),
             figureHeight: 240
         ) {
             Chart {
@@ -348,7 +348,7 @@ struct SeriesProductionDashboard: View {
                 axisLabel: String(localized: "series.export.axis.cumulative",
                                   defaultValue: "By print year, running total"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
-                catalog: seriesCatalog),
+                catalog: seriesCatalog, figure: .cumulative),
             figureHeight: 240
         ) {
             Chart {

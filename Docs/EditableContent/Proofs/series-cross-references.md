@@ -63,8 +63,8 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
-# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-# Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -146,8 +146,8 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
-# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-# Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -229,8 +229,8 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
-# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-# Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -279,7 +279,7 @@ The map scoped to a collection named “Reading list”, which holds the first 2
 
 ¶4 · caveat · `seriesMaps.graph.plate.position`
 
-> This figure only colors and labels the 24 documents in the collection “Reading list.” Text labels identify the 3 most cited of these documents. Their citations are counted from the whole series, not only from these documents. Each of these documents on the figure is drawn as a ringed marker so that it can be seen. A marker’s size says nothing about its document.
+> This figure only colors and labels the 24 documents in the collection “Reading list.” Text labels identify the 3 most cited of these documents. Their citations are counted from the whole series, not only from these documents. These documents are drawn as ringed markers, enlarged only so that they can be seen.
 
 ¶5 · caveat · `seriesMaps.graph.plate.scope %@` · `semanticMap.plate.scope.collection %@` · `seriesMaps.graph.plate.labels %@` · `semanticMap.plate.markers.many`
 
@@ -312,8 +312,8 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
-# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-# Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```

@@ -8736,3 +8736,19 @@ Row L121 of the plan of record from 2026-12-05 (#2199; the owner's answer 354, "
 - **The rendering pins did not move,** as #2199 read and did not run: no collection they draw opens on the volume's heading.
 
 **Records.** The plan: answers 354 and 355 as 663 and 664, under *The owner's answers of 2026-12-09, recorded by L121*; L121's own choices, 665 to 668, under *L121's, 2026-12-09*, provisional until the owner keeps them; the row's line in §1's table, its entry and record; #2199 in §3's table.
+## Session 2026-12-09 — Copy-5, the rollout to the other exports: short plates for the analytics figures, and a collection's generated blocks, the trip packet, the method appendix and the provenance lines to the guide, each with a proof
+
+Row **Copy-5** of the plan of record from 2026-12-05: the copy strategy's §3.5, in its order, started on the owner's answer 350 (decision 671) and written to the voice guide, `.claude/rules/copy.md`, as D5 asks (answer 315). Its choices are decisions 672 to 691, provisional; 687 is the owner's answer 351.
+
+**What changed.**
+- The analytics figures print short plates: Corpus, Person, Cross-Reference and Archival Analytics, and About the Series' eleven. The scoped map and cross-references plates take the owner's Option 1 (answer 351).
+- A collection's generated blocks are written to the guide, with a new proof, `Proofs/collection-blocks.md`.
+- The trip packet is rewritten to the guide and stays English literals, as its policy records (#830). Its proof, `Proofs/trip-packet.md`, was committed first at the old text. Counts and days print in the packet's own English, days month first; beside a divided lot the access all-clear names its scope, so #1514's false all-clear cannot return.
+- The method appendix is rewritten, with a new proof, `Proofs/method-appendix.md`, committed first at the old text.
+- The provenance lines name FRUS Explorer as the one that read, matched or computed. Every analytics proof moved with them, and the everything collection's HTML and Word pins were re-taken with the reason.
+
+**Checks**, each heavy job through `Scripts/heavy.sh`: the kit's build and its whole test target, 3,806 tests in 468 suites, passing at `3f7e5052`; on the iPhone 17 under iOS 27.0, the app's suites the row touches, 133 tests in 5 suites at `c79b7633` (the export proofs' copy of the app, the copy scans, EditableContent's keys) after the archive-visit, appendix and provenance suites at `3f7e5052`. The landing set is in the plan's record under Copy-5.
+
+**Gaps, stated:** the packet's sentences have no EditableContent blocks, being literals (§15.7 of `06-Archives.md` points to the proof); the collection blocks' proof shows no Bibliography, Sources & Archives or Persons Index rows; items 2 to 5 have no budget under §3.3; About the Series' and Archival Analytics' scope sentences give no count; the appendix's counts of searches are not grouped, and its coverage lines wait for the Research page's copy row.
+
+**Not done:** the UI suites, iOS 26.x, a device and a signed run.

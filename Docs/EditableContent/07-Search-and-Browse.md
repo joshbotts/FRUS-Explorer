@@ -1353,13 +1353,13 @@ Choose the working corpora to make the new one from. Nothing was saved.
 
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.snapshot -->
 
-Each count is what the search returned when it ran, over the volumes downloaded to that device at that moment. It is not re-run, and it will not match a search run today against a larger index.
+Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
 
 <!-- END SOURCE: appendix.caveat.snapshot -->
 
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.zero.one -->
 
-One of these searches returned nothing. A zero is a finding: it means the term is absent from the volumes indexed at the time, not that it is absent from the FRUS series.
+One of these searches found nothing. That zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.
 
 <!-- END SOURCE: appendix.caveat.zero.one -->
 
@@ -1367,7 +1367,7 @@ One of these searches returned nothing. A zero is a finding: it means the term i
 
 *Interpolated with a count. Kept separate from the singular above because there is no String Catalog to inflect it.*
 
-%lld of these searches returned nothing. A zero is a finding: it means the term is absent from the volumes indexed at the time, not that it is absent from the FRUS series.
+%lld of these searches found nothing. Each zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.
 
 <!-- END SOURCE: appendix.caveat.zero.many %lld -->
 
@@ -1376,7 +1376,7 @@ One of these searches returned nothing. A zero is a finding: it means the term i
      are the caveat; neither may be dropped for brevity. -->
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 626–627 | key: appendix.caveat.semantic.one -->
 
-One search ran by meaning (on-device model) rather than by keywords. Its count is the size of a ranked list, not a match total, and a zero there does not mean any term is absent.
+One search ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match the search, so its count is the length of that ranked list, not a number of matches. A zero there does not mean that any term is absent.
 
 <!-- END SOURCE: appendix.caveat.semantic.one -->
 
@@ -1384,13 +1384,13 @@ One search ran by meaning (on-device model) rather than by keywords. Its count i
 
 *Interpolated with a count — keep `\(semanticRowCount)` intact.*
 
-\(semanticRowCount) searches ran by meaning (on-device model) rather than by keywords. Their counts are sizes of ranked lists, not match totals, and zeros there do not mean any term is absent.
+\(semanticRowCount) searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
 
 <!-- END SOURCE: appendix.caveat.semantic.many %lld -->
 
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.floor.one -->
 
-One search hit the app’s row ceiling. Its count is shown as “at least N” and is a floor, not a total — do not sum it with the others.
+One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.
 
 <!-- END SOURCE: appendix.caveat.floor.one -->
 
@@ -1398,13 +1398,13 @@ One search hit the app’s row ceiling. Its count is shown as “at least N” a
 
 *Interpolated with a count.*
 
-%lld searches hit the app’s row ceiling. Those counts are shown as “at least N” and are floors, not totals — do not sum them.
+%lld searches reached the limit on how many documents FRUS Explorer lists for a search. Their counts, shown as “at least N,” are lower bounds, not totals. Do not add them to the other counts.
 
 <!-- END SOURCE: appendix.caveat.floor.many %lld -->
 
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.unrecorded.one -->
 
-One search predates this app version. It saved only a result count — not the scope, the row ceiling, or how many volumes were indexed. It is marked “as reported” and cannot be checked against the others.
+One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.
 
 <!-- END SOURCE: appendix.caveat.unrecorded.one -->
 
@@ -1412,7 +1412,7 @@ One search predates this app version. It saved only a result count — not the s
 
 *Interpolated with a count.*
 
-%lld searches predate this app version. They saved only a result count — not the scope, the row ceiling, or how many volumes were indexed. They are marked “as reported” and cannot be checked against the others.
+%lld searches were run in an earlier version of FRUS Explorer, which saved only their counts. It did not save their scopes, the limits on their lists, or how many volumes were indexed. Their counts are marked “as reported” and cannot be checked against the others.
 
 <!-- END SOURCE: appendix.caveat.unrecorded.many %lld -->
 
@@ -1425,13 +1425,13 @@ One search predates this app version. It saved only a result count — not the s
 
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.coverage.heading -->
 
-How much of each searched corpus was examined
+How much of each working corpus you examined
 
 <!-- END SOURCE: appendix.coverage.heading -->
 
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.coverage.preamble.project -->
 
-Coverage counts what this project has done with the documents each corpus holds — opened, annotated, or placed in a collection. It is not what the searches returned.
+Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection in this project. It does not count what the searches found.
 
 <!-- END SOURCE: appendix.coverage.preamble.project -->
 
@@ -1439,7 +1439,7 @@ Coverage counts what this project has done with the documents each corpus holds 
 
 *The same sentence when no project heads the export.*
 
-Coverage counts what has been done on this device with the documents each corpus holds — opened, annotated, or placed in a collection. It is not what the searches returned.
+Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection on this device. It does not count what the searches found.
 
 <!-- END SOURCE: appendix.coverage.preamble.device -->
 
@@ -1494,7 +1494,7 @@ Every search you ran, in a Markdown table and a CSV. Each row gives the scope th
 
 *Source: `FRUSCoreKit/Analytics/OccurrenceAvailability.swift, FRUSExplorer/Analytics/AnalyticsView.swift`*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3000–3001 | key: analytics.measure.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3001–3002 | key: analytics.measure.help -->
 
 Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences — the two can move in opposite directions.
 

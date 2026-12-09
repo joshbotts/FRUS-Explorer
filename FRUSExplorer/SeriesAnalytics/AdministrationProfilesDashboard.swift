@@ -300,7 +300,7 @@ struct AdministrationProfilesDashboard: View {
                                   defaultValue: "By administration, documents"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
                 counted: data.seriesCount,
-                includesEditorialNotes: includeEditorialNotes),
+                includesEditorialNotes: includeEditorialNotes, figure: .adminDocuments),
             figureHeight: 320
         ) {
             Chart {
@@ -361,7 +361,7 @@ struct AdministrationProfilesDashboard: View {
                                   defaultValue: "By administration, volumes per term-year"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
                 counted: data.seriesCount,
-                includesEditorialNotes: includeEditorialNotes),
+                includesEditorialNotes: includeEditorialNotes, figure: .adminPerYear),
             figureHeight: 320
         ) {
             Chart {

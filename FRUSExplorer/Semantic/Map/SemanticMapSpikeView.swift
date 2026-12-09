@@ -3718,7 +3718,7 @@ struct SemanticMapSpikeView: View {
     /// anywhere else re-opens the drift the on-screen design closed.
     ///
     /// A slice figure carries NO region labels — the same rule as `labelOverlay`, for the same
-    /// reason — and its provenance says so (`sliceDescription`), because a figure that silently
+    /// reason — and its provenance says so (`slice`), because a figure that silently
     /// lost its region names would leave the reader no way to know why.
     private func exportMapFigure(_ format: AnalyticsFigureFormat) {
         guard let index = BundledSemanticMap.index, let renderer = model.renderer else { return }
@@ -3735,12 +3735,6 @@ struct SemanticMapSpikeView: View {
             ? SemanticMapLabelLayout.labels(
                 for: model.labelledClusters, camera: model.camera, size: mapPoints)
             : []
-        let sliceDescription = model.slice.map { axis in
-            String(format: String(
-                localized: "semanticMap.export.caveat.slice %@ %@",
-                defaultValue: "This figure shows a SLICE (%1$@ → %2$@), not a map: the horizontal axis is the slice projection and the vertical axis is time. The map’s region labels are omitted because a slice offers a totally different illustration of the series’s semantic space."),
-                axis.negativeLabel, axis.positiveLabel)
-        }
         var provenance = SemanticMapExport.provenance(
             index: index,
             scopeLabel: scopeLabel,
@@ -3749,7 +3743,8 @@ struct SemanticMapSpikeView: View {
             indexedVolumeCount: appState.indexedVolumeIds.count,
             figureTitle: String(localized: "semanticMap.export.figureTitle",
                                 defaultValue: "Semantic map"),
-            sliceDescription: sliceDescription,
+            // Row Copy-5: the slice's two volumes; the kit writes its plate and its method's lead sentence.
+            slice: model.slice.map { (from: $0.negativeLabel, to: $0.positiveLabel) },
             // The figure's own framing, which the plate cannot otherwise state. `labels` is the
             // list actually drawn, so the count is what the reader sees rather than what was
             // offered — and it is 0 for a slice, which suppresses the label sentence.

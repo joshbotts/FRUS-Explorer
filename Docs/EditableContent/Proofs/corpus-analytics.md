@@ -2,7 +2,7 @@
 
 <!-- Written by ExportProofTests (FRUSExplorerTests/FRUSCoreKit/ExportProofTests.swift). Do not edit it by hand: change the app's text, then run `swift test --filter ExportProofTests`, which rewrites it. -->
 
-What a reader gets from a Corpus Analytics chart: its figure and its CSV, which carry one statement.
+What a reader gets from a Corpus Analytics chart: its figure, under a short plate, and its CSV, which carries the full method. A chart by subseries or by volume exports a CSV and no figure.
 
 Corpus Analytics builds its statement in the kit (`CorpusAnalyticsExport.provenance`), and this proof calls that builder as the view does.
 
@@ -22,33 +22,27 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 
 ¶1 · title · no key: values only
 
-> Whole corpus · 1861–1992 · Raw count · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> All indexed volumes · 1861–1992 · Raw count · Colored by volume · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.normalize.raw` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.normalize.raw` · `analytics.plate.corpus.coloring.volume` · `analytics.export.credit %@`
 
-> Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.
+> The figure counts the documents that contain “Berlin” in the 3 volumes this device has indexed. A term counts in every form FRUS Explorer’s search matches, such as a plural. Each bar’s height is the number of those documents dated in its year. Its colors show the volumes those documents come from, as the legend names them. A gray curve joins the bars’ tops.
 
-¶3 · caveat · `analytics.export.caveat.dating.v2`
+¶3 · caveat · `analytics.plate.corpus.counts.documents %@ %@` · `analytics.plate.volumes.device %@` · `analytics.plate.corpus.forms` · `analytics.plate.corpus.bar.documents %@` · `analytics.plate.corpus.bar.colors` · `analytics.plate.corpus.bar.curve`
 
-> Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+> Each document sits at the date its editors gave it, or at the first day of a range. A document with no date counts in the first year its volume covers.
 
-¶4 · caveat · `analytics.export.caveat.corpus %@`
+¶4 · caveat · `analytics.plate.corpus.dated` · `analytics.plate.corpus.undated.volume`
 
-> Values: Raw count. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶5 · caveat · `analytics.export.caveat.values %@`
+¶5 · credit · `provenance.plate.source`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶6 · caveat · `provenance.method.frusText`
+¶6 · data pointer · `analytics.export.figure.seeMethod`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶7 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶8 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -58,14 +52,17 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 # Figure: "Berlin" — By Year
 # Term(s): Berlin
 # Grouped by: By Year
-# Scope: Whole corpus
+# Scope: All indexed volumes
 # Year range: 1861–1992
 # Counting: Documents
 # Values: Raw count
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶6, word for word]
+# Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.
+# Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+# Values: Raw count. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -76,13 +73,17 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 | 3 | `analytics.export.field.figure` |
 | 4 | `analytics.export.field.terms` |
 | 5 | `analytics.export.field.groupedBy` · `analytics.axis.byYear` |
-| 6 | `analytics.export.field.scope` · `analytics.export.scope.wholeCorpus` |
+| 6 | `analytics.export.field.scope` · `analytics.export.scope.indexed` |
 | 7 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 8 | `analytics.export.field.counting` · `analytics.axis.documents = analytics.measure.documents` |
 | 9 | `analytics.export.field.values` · `analytics.normalize.raw` |
 | 10 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 12 | `analytics.export.preamble.method` |
-| 15 | `analytics.export.attribution` |
+| 13 | `analytics.export.caveat.dating.v2` |
+| 14 | `analytics.export.caveat.corpus %@` |
+| 15 | `analytics.export.caveat.values %@` |
+| 16 | `provenance.method.frusText` |
+| 18 | `analytics.export.attribution` |
 
 ## 2. Two terms compared, by decade
 
@@ -96,33 +97,27 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 
 ¶1 · title · no key: values only
 
-> Whole corpus · 1861–1992 · % of documents · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> All indexed volumes · 1861–1992 · % of documents · Colored by term · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.normalize.percent = analytics.axis.percentOfDocuments` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.normalize.percent = analytics.axis.percentOfDocuments` · `analytics.plate.corpus.coloring.term` · `analytics.export.credit %@`
 
-> Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.
+> For each of “Berlin” and “Khrushchev”, the figure counts the documents that contain it in the 3 volumes this device has indexed. A term counts in every form FRUS Explorer’s search matches, such as a plural. Each term has its own line, colored as the legend shows. A line’s height is the share of each decade’s documents that contain its term.
 
-¶3 · caveat · `analytics.export.caveat.dating.v2`
+¶3 · caveat · `analytics.plate.corpus.counts.documents.each %@ %@` · `analytics.plate.volumes.device %@` · `analytics.plate.corpus.forms` · `analytics.plate.corpus.lines` · `analytics.plate.corpus.line.share %@`
 
-> Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+> Each document sits at the date its editors gave it, or at the first day of a range. A document with no date counts in the first year its volume covers.
 
-¶4 · caveat · `analytics.export.caveat.corpus %@`
+¶4 · caveat · `analytics.plate.corpus.dated` · `analytics.plate.corpus.undated.volume`
 
-> Values: % of documents. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶5 · caveat · `analytics.export.caveat.values %@`
+¶5 · credit · `provenance.plate.source`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶6 · caveat · `provenance.method.frusText`
+¶6 · data pointer · `analytics.export.figure.seeMethod`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶7 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶8 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -132,14 +127,17 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 # Figure: "Berlin", "Khrushchev" — By Decade
 # Term(s): Berlin, Khrushchev
 # Grouped by: By Decade
-# Scope: Whole corpus
+# Scope: All indexed volumes
 # Year range: 1861–1992
 # Counting: Documents
 # Values: % of documents
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶6, word for word]
+# Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.
+# Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+# Values: % of documents. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -150,49 +148,98 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 | 3 | `analytics.export.field.figure` |
 | 4 | `analytics.export.field.terms` |
 | 5 | `analytics.export.field.groupedBy` · `analytics.axis.byDecade` |
-| 6 | `analytics.export.field.scope` · `analytics.export.scope.wholeCorpus` |
+| 6 | `analytics.export.field.scope` · `analytics.export.scope.indexed` |
 | 7 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 8 | `analytics.export.field.counting` · `analytics.axis.documents = analytics.measure.documents` |
 | 9 | `analytics.export.field.values` · `analytics.normalize.percent = analytics.axis.percentOfDocuments` |
 | 10 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 12 | `analytics.export.preamble.method` |
-| 15 | `analytics.export.attribution` |
+| 13 | `analytics.export.caveat.dating.v2` |
+| 14 | `analytics.export.caveat.corpus %@` |
+| 15 | `analytics.export.caveat.values %@` |
+| 16 | `provenance.method.frusText` |
+| 18 | `analytics.export.attribution` |
 
-## 3. A working corpus, by volume
+## 3. A working corpus, by month
 
-“Berlin” by volume, scoped to the working corpus “Berlin and the Soviet Union, 1961–1963”.
+“Berlin” by month, scoped to the working corpus “Berlin and the Soviet Union, 1961–1963”.
 
 ### The figure and the CSV
 
 #### The figure's plate
 
-> "Berlin" — By Volume
+> "Berlin" — By Month
 
 ¶1 · title · no key: values only
 
-> Berlin and the Soviet Union, 1961–1963 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Berlin and the Soviet Union, 1961–1963 · 1861–1992 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
-> Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.
+> The figure counts the documents that contain “Berlin” in the 3 volumes this device has indexed. A term counts in every form FRUS Explorer’s search matches, such as a plural. The line’s height is the number of those documents dated in each month.
 
-¶3 · caveat · `analytics.export.caveat.dating.v2`
+¶3 · caveat · `analytics.plate.corpus.counts.documents %@ %@` · `analytics.plate.volumes.device %@` · `analytics.plate.corpus.forms` · `analytics.plate.corpus.line.one.documents %@`
 
-> Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+> Each document sits at the date its editors gave it, or at the first day of a range. A document with no date is left out.
 
-¶4 · caveat · `analytics.export.caveat.corpus %@`
+¶4 · caveat · `analytics.plate.corpus.dated` · `analytics.plate.corpus.undated.left`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> This figure only counts the documents in “Berlin and the Soviet Union, 1961–1963.”
 
-¶5 · caveat · `provenance.method.frusText`
+¶5 · caveat · `analytics.plate.corpus.scope %@`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶6 · credit · `analytics.export.plateAttribution`
+¶6 · credit · `provenance.plate.source`
 
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · data pointer · `analytics.export.figure.seeData`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
+
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
+
+#### The CSV's preamble
+
+```text
+# FRUS Explorer — analytics export
+#
+# Figure: "Berlin" — By Month
+# Term(s): Berlin
+# Grouped by: By Month
+# Scope: Berlin and the Soviet Union, 1961–1963
+# Year range: 1861–1992
+# Counting: Documents
+# Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
+#
+# Method and caveats
+# Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.
+# Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+#
+# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+```
+
+| Line | Keys |
+| --- | --- |
+| 1 | `analytics.export.preamble.header` |
+| 3 | `analytics.export.field.figure` |
+| 4 | `analytics.export.field.terms` |
+| 5 | `analytics.export.field.groupedBy` · `analytics.axis.byMonth` |
+| 6 | `analytics.export.field.scope` |
+| 7 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
+| 8 | `analytics.export.field.counting` · `analytics.axis.documents = analytics.measure.documents` |
+| 9 | `analytics.export.field.exported` · `analytics.export.credit %@` |
+| 11 | `analytics.export.preamble.method` |
+| 12 | `analytics.export.caveat.dating.v2` |
+| 13 | `analytics.export.caveat.corpus %@` |
+| 14 | `provenance.method.frusText` |
+| 16 | `analytics.export.attribution` |
+
+## 4. A working corpus, by volume
+
+“Berlin” by volume, scoped to the working corpus “Berlin and the Soviet Union, 1961–1963”. This axis exports a CSV and no figure.
+
+### The CSV
 
 #### The CSV's preamble
 
@@ -208,7 +255,9 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶5, word for word]
+# Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.
+# Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -224,4 +273,7 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 | 8 | `analytics.export.field.counting` · `analytics.axis.documents = analytics.measure.documents` |
 | 9 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 11 | `analytics.export.preamble.method` |
-| 14 | `analytics.export.attribution` |
+| 12 | `analytics.export.caveat.dating.v2` |
+| 13 | `analytics.export.caveat.corpus %@` |
+| 14 | `provenance.method.frusText` |
+| 16 | `analytics.export.attribution` |

@@ -324,11 +324,12 @@ struct PersonAnalyticsView: View {
     private func personProvenance(figureTitle: String,
                                   periodGrain: String?,
                                   valueMode: String?,
-                                  extra: [String] = []) -> AnalyticsProvenance {
+                                  extra: [String] = [],
+                                  figure: PersonAnalyticsExport.Figure? = nil) -> AnalyticsProvenance {
         PersonAnalyticsExport.provenance(
             figureTitle: figureTitle, periodGrain: periodGrain, valueMode: valueMode, scopeLabel: scopeLabel,
             indexedVolumes: appState.indexedVolumes, yearRange: yearRangeStart...yearRangeEnd,
-            extra: extra)
+            extra: extra, figure: figure)
     }
 
     /// The caveat a decade-grained **share** trajectory needs, and only that combination: the kit's
@@ -442,7 +443,8 @@ struct PersonAnalyticsView: View {
     private func exportRankingFigure(_ format: AnalyticsFigureFormat) {
         let title = String(localized: "personAnalytics.ranking.heading", defaultValue: "Most-Mentioned People")
         deliverFigure(format,
-                      provenance: personProvenance(figureTitle: title, periodGrain: nil, valueMode: nil),
+                      provenance: personProvenance(figureTitle: title, periodGrain: nil, valueMode: nil,
+                                                   figure: .ranking),
                       chartHeight: max(240, CGFloat(ranking.count) * 26 + 40)) {
             rankingChartBody(showsSelection: false)
         }
@@ -454,7 +456,9 @@ struct PersonAnalyticsView: View {
         deliverFigure(format,
                       provenance: personProvenance(figureTitle: title,
                                                    periodGrain: periodGrainLabel,
-                                                   valueMode: normalization.pickerLabel),
+                                                   valueMode: normalization.pickerLabel,
+                                                   figure: .trajectories(byDecade: byDecade,
+                                                                         isNormalized: isNormalized)),
                       chartHeight: 420) {
             trajectoryChart
         }

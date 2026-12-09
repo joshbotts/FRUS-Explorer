@@ -35,6 +35,9 @@ import UniformTypeIdentifiers
 ///          alone and dropped the terms it had counted
 ///   1.5 — L106 (#2080): the distinctive terms' floor is the kit's rule (`KeynessCloud.minimumScopeCount(for:)`), which
 ///          the screen's ranking now states too; its value is the one this export passed
+///   1.6 — 2026-12-08: row Copy-5 (decision 633): `imageData` writes the figure's title, method and app into the PNG's
+///          text chunks and the PDF's document information (`AnalyticsFigureMetadata`), as every other analytics
+///          figure's file carries them
 enum WordCloudExporter {
 
     /// Fixed export canvas size (4:3, comfortable for slides and print).
@@ -62,6 +65,9 @@ enum WordCloudExporter {
     ///   - sentimentMarks: When `true`, words are prefixed with a polarity mark
     ///     (`+`/`−`) so the sentiment lens reads without colour (A8 —
     ///     `differentiateWithoutColor`), matching the on-screen marked terms.
+    ///   - metadata: The figure's title, method and app, written into the PNG's text chunks and the PDF's document
+    ///     information as every other analytics figure's are (row Copy-5, decision 633): the CSV's own statement, so
+    ///     the file holds nothing its CSV does not print. `nil` writes none.
     /// - Returns: The encoded bytes, or `nil` when the renderer produced nothing (the caller turns
     ///   that into a user-visible failure).
     @MainActor
@@ -69,6 +75,7 @@ enum WordCloudExporter {
         terms: [TermCount],
         title: String,
         provenanceLine: ((Int) -> String)? = nil,
+        metadata: AnalyticsFigureMetadata? = nil,
         format: AnalyticsFigureFormat,
         palette: [Color],
         sentimentColors: Bool = false,
@@ -104,7 +111,7 @@ enum WordCloudExporter {
             guard let destination = CGImageDestinationCreateWithData(
                 data as CFMutableData, UTType.png.identifier as CFString, 1, nil
             ) else { return nil }
-            CGImageDestinationAddImage(destination, cgImage, nil)
+            CGImageDestinationAddImage(destination, cgImage, metadata?.pngProperties)
             guard CGImageDestinationFinalize(destination) else { return nil }
             return data as Data
 
@@ -114,7 +121,7 @@ enum WordCloudExporter {
             renderer.render { size, draw in
                 var box = CGRect(origin: .zero, size: size)
                 guard let consumer = CGDataConsumer(data: data as CFMutableData),
-                      let pdf = CGContext(consumer: consumer, mediaBox: &box, nil) else { return }
+                      let pdf = CGContext(consumer: consumer, mediaBox: &box, metadata?.pdfInfo) else { return }
                 pdf.beginPDFPage(nil)
                 draw(pdf)
                 pdf.endPDFPage()

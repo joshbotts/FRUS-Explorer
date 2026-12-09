@@ -219,7 +219,7 @@ struct HybridSearchModeTests {
             generatedAt: Date(timeIntervalSince1970: 1_000))
         #expect(semanticOnly.keywordZeroResultRowCount == 0)
         #expect(semanticOnly.semanticRowCount == 1)
-        #expect(!semanticOnly.markdown.contains("the term is absent"),
+        #expect(!semanticOnly.markdown.contains("the term did not appear"),
                 "a semantic zero says nothing about term absence")
         #expect(semanticOnly.markdown.contains("ran by meaning"))
 
@@ -229,7 +229,7 @@ struct HybridSearchModeTests {
             projectName: nil, researchQuestion: nil,
             generatedAt: Date(timeIntervalSince1970: 1_000))
         #expect(mixed.keywordZeroResultRowCount == 1)
-        #expect(mixed.markdown.contains("the term is absent"))
+        #expect(mixed.markdown.contains("the term did not appear"))
         #expect(mixed.markdown.contains("ran by meaning"))
     }
 

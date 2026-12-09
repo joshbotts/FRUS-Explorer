@@ -75,6 +75,10 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///          whole series only with the day the app checked it online; its Scope sentence counts the volumes FRUS Explorer
 ///          offers where it said "volumes in the series", takes the locale its counts are written in, and groups them
 ///          (`archival.export.caveat.library.offered.one` and `.many`)
+///   2.3 — 2026-12-08 (row Copy-5): `library` says that its figures change as you index more volumes only while the
+///          device lacks a volume FRUS Explorer offers (`archival.export.caveat.library.partial`, L118's second
+///          finding); and the ranking carries a short plate (``rankingPlate(band:lens:weight:hiddenUmbrella:bandVolumeCount:scopeLabel:counted:locale:)``;
+///          D1), which its figure prints in place of the method block, which the CSV keeps
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
@@ -224,7 +228,95 @@ public enum ArchivalAnalyticsExport {
             countingUnit: weight.title,
             corpusStatement: corpusStatement(counted: counted, locale: locale),
             extraCaveats: caveats,
-            sources: rankingSources(lens: lens, weight: weight, glossesWritten: glossesWritten))
+            sources: rankingSources(lens: lens, weight: weight, glossesWritten: glossesWritten),
+            // Row Copy-5 (D1): the short plate the ranking's figure prints in place of the method, which the CSV keeps.
+            plate: rankingPlate(band: band, lens: lens, weight: weight, hiddenUmbrella: hiddenUmbrella,
+                                bandVolumeCount: bandVolumeCount, scopeLabel: scopeLabel, counted: counted,
+                                locale: locale))
+    }
+
+    /// The short plate under the era ranking's figure (row Copy-5; D1, written to the guide).
+    ///
+    /// The first paragraph says which volumes the figure covers, by the middle year each covers, with the day FRUS
+    /// Explorer counted the series when a data file gave one (decision 566); what a bar's length counts under the
+    /// weight; under the named collections, what its color shows (a class's bars are one color); and, when the Central
+    /// Files cited without years are withheld, why, with their count. The second says what the counts show, and how FRUS
+    /// Explorer groups a unit: a collection by its name, a subject-numeric file by its category and number. A scope adds
+    /// which volumes it counts. The era is named once in the facts line (``AnalyticsProvenance/Plate/yearsInScope``).
+    /// The ranking's place among the units, how many it ranks and the source notes' denominator stay in the CSV.
+    static func rankingPlate(band: ArchivalEraBand, lens: ArchivalUnitLens, weight: ArchivalWeight,
+                             hiddenUmbrella: Int?, bandVolumeCount: Int, scopeLabel: String?,
+                             counted: AnalyticsProvenance.SeriesCount?, locale: Locale) -> AnalyticsProvenance.Plate {
+        // The open first band's title ("Through 1947") would not sit in the sentence, and "1861–1947" would claim an
+        // evenly covered span (`ArchivalEraBand.title`), so its last year is said "or earlier".
+        let era = band.index == 0
+            ? String(format: String(localized: "archival.plate.ranking.era.first %@",
+                                    defaultValue: "%@ or earlier"), String(band.endYear))
+            : band.title
+        let volumes = CountCopy.volumes(bandVolumeCount, locale: locale)
+        let covers = counted.map {
+            String(format: String(localized: "archival.plate.ranking.covers.series %@ %@ %@ %@",
+                                  defaultValue: "The figure covers the %1$@ whose middle year falls in %2$@, of the %3$@ FRUS Explorer counted in the series on %4$@."),
+                   volumes, era, CountCopy.volumes($0.volumes, locale: locale), $0.dayText(locale: locale))
+        } ?? String(format: String(localized: "archival.plate.ranking.covers %@ %@",
+                                   defaultValue: "The figure covers the %1$@ whose middle year falls in %2$@."),
+                    volumes, era)
+        // Joins the length sentences below, after "its".
+        let unit = lens == .namedCollections
+            ? String(localized: "archival.plate.unit.collection", defaultValue: "collection")
+            : String(localized: "archival.plate.unit.class", defaultValue: "central-file class")
+        var reading = [covers]
+        switch weight {
+        case .documents:
+            reading.append(String(format: String(localized: "archival.plate.ranking.length.documents %@",
+                                                 defaultValue: "A bar’s length is the number of documents whose source note names its %@."),
+                                  unit))
+        case .volumes:
+            reading.append(String(format: String(localized: "archival.plate.ranking.length.volumes %@",
+                                                 defaultValue: "A bar’s length is the number of these volumes that name its %@."),
+                                  unit))
+        case .unprintedPointers:
+            reading.append(String(format: String(localized: "archival.plate.ranking.length.pointers %@",
+                                                 defaultValue: "A bar’s length is the number of footnotes that point to material in its %@ that the volumes do not print."),
+                                  unit))
+        }
+        if lens == .namedCollections {
+            reading.append(String(localized: "archival.plate.ranking.color",
+                                  defaultValue: "A bar’s color marks its collection’s custodian, as the legend shows."))
+        }
+        if let hiddenUmbrella {
+            let bar = weight == .unprintedPointers
+                ? CountCopy.phrase(hiddenUmbrella,
+                                   one: String(localized: "archival.plate.count.footnotes.one", defaultValue: "%@ footnote"),
+                                   many: String(localized: "archival.plate.count.footnotes.many", defaultValue: "%@ footnotes"),
+                                   locale: locale)
+                : weight.countPhrase(hiddenUmbrella, locale: locale)
+            reading.append(String(format: String(localized: "archival.plate.ranking.umbrella %@",
+                                                 defaultValue: "The ranking leaves out the Central Files cited without years, since a bar of %@ would flatten the scale."),
+                                  bar))
+        }
+        let making = [
+            weight == .unprintedPointers
+                ? String(localized: "archival.plate.ranking.shows.pointers",
+                         defaultValue: "These counts show how the editors annotated the volumes, not what an archive holds.")
+                : String(localized: "archival.plate.ranking.shows",
+                         defaultValue: "These counts show where the editors drew documents from, not what an archive holds."),
+            lens == .namedCollections
+                ? String(localized: "archival.plate.ranking.grouping",
+                         defaultValue: "FRUS Explorer matches collections by name, so two spellings can make two bars.")
+                : String(localized: "archival.plate.ranking.grain",
+                         defaultValue: "FRUS Explorer counts a subject-numeric file under its category and number, so POL 27 VIET S counts as POL 27."),
+        ]
+        let scope = scopeLabel.map {
+            [String(format: String(localized: "archival.plate.ranking.scope %@",
+                                   defaultValue: "This figure only counts the volumes in “%@.”"), $0)]
+        } ?? []
+        return AnalyticsProvenance.Plate(
+            paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")], scope: scope,
+            coloring: lens == .namedCollections
+                ? String(localized: "archival.plate.coloring.custodian", defaultValue: "Colored by custodian")
+                : nil,
+            yearsInScope: true)
     }
 
     /// What a ranking's figures drew on (PV-1): the volumes alone, and the State Department's schedule where the
@@ -327,12 +419,21 @@ public enum ArchivalAnalyticsExport {
                 CountCopy.phrase(
                     profile.volumeCount,
                     one: String(localized: "archival.export.caveat.library.offered.one %@ %@ %@",
-                                defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ in the %1$@ indexed volume that carries any, out of the %3$@ FRUS Explorer offers. These figures change as you index more volumes. Do not compare them with the figures for the whole series."),
+                                defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ in the %1$@ indexed volume that carries any, out of the %3$@ FRUS Explorer offers."),
                     many: String(localized: "archival.export.caveat.library.offered.many %@ %@ %@",
-                                 defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ across the %1$@ indexed volumes that carry them, out of the %3$@ FRUS Explorer offers. These figures change as you index more volumes. Do not compare them with the figures for the whole series."),
+                                 defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ across the %1$@ indexed volumes that carry them, out of the %3$@ FRUS Explorer offers."),
                     then: [ArchivalCounts.sourceNotes(profile.noteCount, locale: locale),
                            CountCopy.volumes(indexedVolumes.catalogedCount, locale: locale)],
                     locale: locale),
+            ]
+            // Row Copy-5 (L118's second finding): a device that has indexed every volume FRUS Explorer offers has a
+            // corpus line that says its counts cover the whole series, so these two sentences are said only where they
+            // are true. Until Copy-5 they ended the Scope sentence on every device.
+            + (indexedVolumes.coverage == nil
+                ? [String(localized: "archival.export.caveat.library.partial",
+                          defaultValue: "These figures change as you index more volumes. Do not compare them with the figures for the whole series.")]
+                : [])
+            + [
                 String(localized: "archival.export.caveat.notes",
                        defaultValue: "Unit: a source note is not a document. Only documents whose editors recorded where the original was found are counted, so this total is smaller than the indexed document count."),
             ])

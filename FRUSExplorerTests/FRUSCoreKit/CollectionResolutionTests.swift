@@ -1421,9 +1421,10 @@ struct NoteOnTheTextTests {
         let note = Note(documents: [Note.Document(number: 1)], quotedPassageCount: 2, wording: wording)
         #expect(note.paragraphs.count == 2)
         #expect(note.paragraphs.first?.hasPrefix("The 2 passages quoted in this collection are excerpts") == true)
-        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
-        #expect(note.paragraphs.last == "These labels use the collection author’s own words in place of the app’s defaults: "
-                + "_Commentary_ for Research Note and _Works Cited_ for Bibliography.", "\(note.paragraphs)")
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9), with the name an export
+        // gives the app (decision 568, row Copy-5).
+        #expect(note.paragraphs.last == "These labels use the collection author’s own words in place of FRUS Explorer’s "
+                + "defaults: _Commentary_ for Research Note and _Works Cited_ for Bibliography.", "\(note.paragraphs)")
     }
 
     /// J18: the Note is read from the resolved entries, outside the block seam, over the whole collection: its row
@@ -2455,13 +2456,14 @@ struct DocumentsCitedTests {
             Self.reference("pg_543"), Self.reference("pg_531"), Self.reference("pg_532"), Self.reference("pg_542"),
             Self.reference("pg_531", from: "d2"),
         ], numbers: ["w/d659": "659", "w/d660": "660"])
-        // p. 531, cited by both, first; then a volume's pages by their first page. L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
+        // p. 531, cited by both, first; then a volume's pages by their first page. L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9),
+        // split at their semicolon by row Copy-5 (the voice guide's rule 11, decision 615).
         #expect(Self.lines(block) == [
             "Vol w, p. 531.", "  d1.", "  d2.",
-            "Vol w, p. 80. | Documents 40 and 41 are printed on this page; the note does not specify which the FRUS "
+            "Vol w, p. 80. | Documents 40 and 41 are printed on this page. The note does not specify which the FRUS "
                 + "editor meant to reference.", "  d2.",
             "Vol w, pp. 532, 542 and 543.", "  d1.",
-            "Vol w, p. 931. | Documents 659 and 660 begin on this page; the note does not specify which the FRUS "
+            "Vol w, p. 931. | Documents 659 and 660 begin on this page. The note does not specify which the FRUS "
                 + "editor meant to reference.", "  d1.",
         ].map { $0.replacingOccurrences(of: "  d", with: "  Short v d") })
     }

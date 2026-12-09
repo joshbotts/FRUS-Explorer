@@ -112,7 +112,7 @@ struct QueryMethodAppendixCoverageTests {
                                coverage: [coverage(corpusA, "Suez captures", engaged: 1, total: 9)])
         let lines = subject.plainTextLines
         #expect(lines.first == String(localized: "appendix.title",
-                                      defaultValue: "Query log — method appendix"))
+                                      defaultValue: "Method appendix: the search log"))
         #expect(lines.last?.contains("suez") == true, "last line was: \(lines.last ?? "nil")")
         let heading = try #require(lines.firstIndex(of: QueryMethodAppendix.coverageHeading))
         #expect(heading > 0 && heading < lines.count - 1)

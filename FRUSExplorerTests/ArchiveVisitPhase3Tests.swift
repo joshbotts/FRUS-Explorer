@@ -1287,7 +1287,7 @@ struct ArchiveVisitExporterOverlayTests {
         let text = exporter.export()
         #expect(!text.contains("### Lot 60 D 1"), "the excluded target must not render")
         #expect(text.contains("### [Day one] Lot 60 D 2"))
-        #expect(text.contains("1 target excluded from this export by you."),
+        #expect(text.contains("You excluded 1 target from this export."),
                 "an exclusion is disclosed, never silently applied")
     }
 
@@ -1296,8 +1296,9 @@ struct ArchiveVisitExporterOverlayTests {
         var exporter = TripPacketExporter(model: model(), projectName: "P")
         exporter.overlay = overlay()
         let text = exporter.export()
-        #expect(text.contains("2 of 3 stored target rows derive from the current seeds — "
-                              + "1 kept and labeled, never deleted."), """
+        #expect(text.contains("This plan keeps your tiers, notes, and exclusions for 3 targets. 1 of these "
+                              + "targets no longer comes from the documents the plan is built from. FRUS "
+                              + "Explorer keeps it, labeled, and never deletes it."), """
             The coverage report owes the stored-row accounting: 3 stored, 1 orphan.
             """)
     }
@@ -1897,10 +1898,11 @@ struct ArchiveVisitStoredClassKeyTests {
 
         // Both are kept and labeled, and the export says so.
         let line = TripPacketExporter(model: derived.model, projectName: "P", overlay: derived.overlay)
-            .coverageReport.components(separatedBy: "\n").first { $0.contains("stored target") }
-        #expect(line == "2 of 2 stored target rows derive from the current seeds — 1 of them answers "
-                + "for a target that shows another stored row's tier and note, and is kept and labeled, "
-                + "never deleted.", "\(line ?? "no line")")
+            .coverageReport.components(separatedBy: "\n").first { $0.hasPrefix("This plan keeps your tiers") }
+        #expect(line == "This plan keeps your tiers, notes, and exclusions for 2 targets. Both still come from "
+                + "the documents the plan is built from. 1 of these targets is now part of another target, which "
+                + "shows its own tier and note. FRUS Explorer keeps it, labeled, and never deletes it.",
+                "\(line ?? "no line")")
 
         // Each is written by its own key: the target's tier goes to its own row, the listed row's
         // note to the listed row, and nothing is minted.

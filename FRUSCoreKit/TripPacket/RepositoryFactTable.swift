@@ -346,7 +346,7 @@ public struct RepositoryFactTable: Equatable, Sendable {
             appointmentPolicy: .unverified(""),
             links: [RepositoryLink(url: visit, label: "Plan a research visit",
                                    verifiedDate: confirmed),
-                    RepositoryLink(url: holdings, label: "Finding aids — what is held",
+                    RepositoryLink(url: holdings, label: "Finding aids for the library's holdings",
                                    verifiedDate: confirmed)])
     }
 }
