@@ -8736,6 +8736,7 @@ Row L121 of the plan of record from 2026-12-05 (#2199; the owner's answer 354, "
 - **The rendering pins did not move,** as #2199 read and did not run: no collection they draw opens on the volume's heading.
 
 **Records.** The plan: answers 354 and 355 as 663 and 664, under *The owner's answers of 2026-12-09, recorded by L121*; L121's own choices, 665 to 668, under *L121's, 2026-12-09*, provisional until the owner keeps them; the row's line in §1's table, its entry and record; #2199 in §3's table.
+
 ## Session 2026-12-09 — Copy-5, the rollout to the other exports: short plates for the analytics figures, and a collection's generated blocks, the trip packet, the method appendix and the provenance lines to the guide, each with a proof
 
 Row **Copy-5** of the plan of record from 2026-12-05: the copy strategy's §3.5, in its order, started on the owner's answer 350 (decision 671) and written to the voice guide, `.claude/rules/copy.md`, as D5 asks (answer 315). Its choices are decisions 672 to 691, provisional; 687 is the owner's answer 351.
@@ -8752,3 +8753,37 @@ Row **Copy-5** of the plan of record from 2026-12-05: the copy strategy's §3.5,
 **Gaps, stated:** the packet's sentences have no EditableContent blocks, being literals (§15.7 of `06-Archives.md` points to the proof); the collection blocks' proof shows no Bibliography, Sources & Archives or Persons Index rows; items 2 to 5 have no budget under §3.3; About the Series' and Archival Analytics' scope sentences give no count; the appendix's counts of searches are not grouped, and its coverage lines wait for the Research page's copy row.
 
 **Not done:** the UI suites, iOS 26.x, a device and a signed run.
+
+
+## Session 2026-12-09 — Copy-6m, screens, the main paths: the sentences of Search, the reader, Collections and the first run built in the kit with a proof of each, reworded to the voice guide; the cross-reference graph's error in a reader's words; and the census of visible text
+
+Row Copy-6m of the plan of record from 2026-12-05 (decision 503, the copy strategy's §3.2; the owner's decision on #2196, answer 352, "Decided as above." under the decision text "yes, scoped", decision 692; the owner's answer 353 at 17:51:36 UTC on 2026-12-09, decision 693), from `v2` at `831a9b96` (#2198), in the worktree `cranky-wright-7b65e3`, on `claude/copy-6m-screens`, merging `v2` at `34d218c6` (#2200, L121) and Copy-5's head, `57c42e56` (#2201), on the way. Its choices are decisions 694 to 700, provisional.
+
+**What it does.**
+- **The move** (694): 245 keyed strings from 19 app files, and the Mac count line's eight key-less ones, into twelve kit files, as public functions that take values and return finished text. Each `String(localized:defaultValue:)` keeps its key and value, and every existing proof came out the same, byte for byte. A view keeps its titles, the code that turns its state into arguments, and its old names as forwarders.
+- **The proofs** (695, 696): `Docs/EditableContent/Proofs/Screens/`, `search.md`, `reader.md`, `collections.md` and `first-run.md`, 1,318 lines, written by `ScreenProofTests` from the kit's functions under the export proofs' fixed host. Every key of the paths' kit files is named in a proof, but two whose value has no word of its own. A count is grouped in a locale the sentences are given, so a proof is the same on any Mac.
+- **The rewording** (697, 698): 41 strings' texts change under their keys, and 18 keys are retired for 24 where a placeholder or the plural forms changed: dashes where a sentence ran on, contractions on screen, the app as the doer, grouped counts, and plurals through `CountCopy`. The Mac's count line says a complete search's count once, *18 results* and *1–20 of 412 results*.
+- **The graph's error** (699, L114's finding): `CrossReferenceError.errorDescription` says what failed and what to do. The store's words and SQLite's stay in `description`, which both graphs print to the console in a debug build.
+- **The census** (700): `ScreenTextCensusTests` walks the four paths and records the text at each stop in VoiceOver's order; its first run is in `Docs/EditableContent/Census/1.1/`: 4 of 4 tests and all 18 stops on the iPhone 17 under iOS 27.0 (353 s) and on the iPad Pro 13-inch (M5) under iOS 27.2 (414 s). Each path opens its own tab, since a restored scene keeps the last test's.
+- EditableContent: 148 blocks cite the kit file their string moved into, 29 blocks' texts and the onboarding list change with their strings, 4 blocks are added and 1 retired, and 49 ranges are re-pointed. The Mac manual's count paragraph, and the size line in both manuals.
+
+**The gaps, shown first** (decision 183).
+- **The four paths had no proof:** their sentences were built in views and a model (`FacetPanelView`, `QueryInspectorView`, `ResultSelection`, `OnboardingView` and 15 more), which a package test can't call.
+- **The text before the rewording:** the proofs at `550733a0`, written from the moved functions before any word changed.
+- **The graph's error:** L114 found *CrossReferenceStore: query failed — database is locked* on screen, the store's `description` where the reader is shown `localizedDescription`.
+
+**What this row found.**
+- **The export proofs' matcher names a value of one word wherever it is a whole part,** so a singular or a bare count inside a longer text reads as a string of its own: "%@ matches" in *412 closest matches*, "%@ document" in *A citation for 1 document*. The screens' proofs drop such an echo (695); the export proofs' keys stay as the matcher finds them (183).
+- **Two views kept their own copy of a moved sentence:** the Mac's Collections banner and the Meaning results' heading for volumes not downloaded. No scan sees a copy while its text agrees. Both call the kit since the rewording.
+- **The Meaning strip is now worded apart from the heading above it:** `search.meaning.strip.beyondUnchecked` says "volumes you have not downloaded" where the heading says "haven't", and `search.meaning.strip.filtered %lld` writes its count ungrouped. Left for the row that reaches the strip.
+- **The editor's settings sentence** (`Collection.compositionSummarySentence`, in a model file) shares `collection.export.summary.wordCloud` with the kit's export sentence; the texts agree.
+- **A one-term search that finds nothing is told that each of its terms matches on its own** (the census, both devices). `QueryZeroResultView` shows `search.empty.combination` whenever no empty term has been named: before `decomposeZeroResult` lands, and after the inspector's refresh for the new text clears the blame. Logic, not copy: the owner gave it a row after this one, L122 (answer 360, "Row after Copy-6m").
+- **The Collocates rows write their corpus-wide counts ungrouped** (*3438 corpus-wide*), already on the number scan's list, and the note's *unpriced* isn't explained; both in app files.
+
+**Checks**, each heavy job through `Scripts/heavy.sh`: while the row was built, the kit's build and its whole test target (3,803 tests in 469 suites at `550733a0`), build-for-testing and the Mac build, and the app suites the row touches (858 tests in 61 suites at `fc6f36c0`, after L121's merge), all passing; after Copy-5's merge, at `b30f413e`, the kit's build, `swift test` (5,956 tests in 711 suites, no proof rewritten), build-for-testing, the Mac build and the 123 app suites the merge reaches (1,461 tests), all passing. Hygiene, 6 of 6.
+
+**Records.** The plan: decisions 692 and 693 under *The owner's answers of 2026-12-08 and 2026-12-09, recorded by Copy-6m*, and 694 to 700 under *Copy-6m's, 2026-12-09*, the row's own, provisional; the row's record under its entry in §1; §3's *Found by Copy-6m*; L121's four choices, 665 to 668, marked kept (answers 356 to 359). The Amendment Log's bullet.
+
+**Owed by the owner:** keeping or changing the row's own choices (694 to 700); the captures this row makes stale, named for T3 in the pull request; #2196, which this row doesn't close.
+
+**Not done:** the census on the Mac, where no UI suite runs; the zero-result blame, L122's (above); the strings left in app files, listed in the pull request for the hand-over; the Meaning strip's sentences.
