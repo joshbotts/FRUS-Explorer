@@ -1,6 +1,6 @@
 # Census: Search
 
-iPad Pro 13-inch (M5), iOS 27.2, built from `fc6f36c0`, on December 9, 2026. Each stop's text is in the order VoiceOver reads it.
+iPad Pro 13-inch (M5), iOS 27.2, built from `bafc9e4c`, on December 9, 2026. Each stop's text is in the order VoiceOver reads it.
 
 ## Search, before a search
 
@@ -490,7 +490,7 @@ iPad Pro 13-inch (M5), iOS 27.2, built from `fc6f36c0`, on December 9, 2026. Eac
 | Text | MATCH |
 | Text | "xylophonequillwort" |
 | Text | No Results |
-| Text | Each of your terms matches documents on its own, but no single document matches their combination. |
+| Text | xylophonequillwort matches no document in your current scope. |
 | Text | 0 here means 0 in what you’ve indexed: the 29 volumes on this device. |
 | Text | Search by meaning (experimental) |
 | Text | Keyword search found nothing, but the app can also search by what an AI model detects your question to mean — including questions whose words never appear in the documents. This needs a one-time 310 MB model download that runs entirely on this device. |
