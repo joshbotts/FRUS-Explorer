@@ -33,8 +33,9 @@ git diff --no-index Docs/EditableContent/Census/1.1 Docs/EditableContent/Census/
   text, or in the area's file one folder up.
 - **Not a proof.** The copy scans count a string as placed when a proof names its key; nothing here counts.
 - **What the app drew, under the fixture the suite seeds.** Search and the reader read the bulk fixture volume, the
-  search is for *quillwort*, and Collections opens the seeded project's collections. Counts are the fixture's, not a
-  library's.
+  search is for *quillwort*, and Collections opens the seeded project's collections. Counts are the fixture's, but for
+  a count of what the device has indexed, which is whatever the simulator holds: at 1.1's run, 1 volume on the
+  iPhone 17 and 29 on the iPad.
 
 ## How to take it
 
