@@ -25,8 +25,14 @@ import Foundation
 /// that are not the volume's (*As published:*, a call drawn as text) are drawn outside the walk that
 /// counts highlight offsets, as *Source:* always was.
 ///
+/// **No two regions share a name** (L121, #2199). Where the volume's heading leads, each document's section is a region
+/// named by its short citation (``CollectionDocumentPlan/regionName``). The plan sees every document of the export at
+/// once, so where two regions would share a name, as one document entered twice does (decision A4), each adds its
+/// entry's place among them. The web page, the preview and the tagged PDF take their names from it.
+///
 /// Version history:
 ///   1.0 — L34: initial implementation
+///   1.1 — L121: each region a name of its own (``nameRegionsApart(_:)``)
 public struct CollectionExportPlan: Sendable {
 
     /// The contents list's rows, in the items' order: a section's heading, an apparatus block's title,
@@ -73,8 +79,30 @@ public struct CollectionExportPlan: Sendable {
                 planned.append(Item(item: item, headingLevel: nil, document: nil))
             }
         }
-        self.items = planned
+        self.items = Self.nameRegionsApart(planned)
         self.contents = CollectionContentsRow.rows(for: items, style: options.tocStyle)
+    }
+
+    /// `items`, each document's region named apart from every other (L121, #2199; the owner's answer 355). Where two or
+    /// more regions would share a name, as one document entered twice does (decision A4), or two documents a volume leaves
+    /// unnumbered, each takes its entry's place among them, in the items' order
+    /// (``CollectionDocumentPlan/regionName(_:entry:of:)``). A name no other region shares is kept as it is.
+    ///
+    /// - Parameter items: The planned items, in order.
+    /// - Returns: The items, the names that would repeat each with its entry's place.
+    static func nameRegionsApart(_ items: [Item]) -> [Item] {
+        var counts: [String: Int] = [:]
+        for case let name? in items.map({ $0.document?.regionName }) { counts[name, default: 0] += 1 }
+        var entries: [String: Int] = [:]
+        return items.map { planned in
+            guard var plan = planned.document, let name = plan.regionName, let count = counts[name], count > 1 else {
+                return planned
+            }
+            let entry = entries[name, default: 0] + 1
+            entries[name] = entry
+            plan.regionName = CollectionDocumentPlan.regionName(name, entry: entry, of: count)
+            return Item(item: planned.item, headingLevel: planned.headingLevel, document: plan)
+        }
     }
 }
 
@@ -99,6 +127,7 @@ public struct CollectionExportPlan: Sendable {
 /// Version history:
 ///   1.0 — L34 (#1993, #1994, #1998, #2002): initial implementation
 ///   1.1 — L49: the short form in place of the full citation, wherever a row cites its document
+///   1.2 — L121: a row's citation is `CollectionDocumentPlan.shortForm(of:)`, which a region's name reads too
 public struct CollectionContentsRow: Sendable, Equatable {
 
     /// What a row lists.
@@ -184,8 +213,8 @@ public struct CollectionContentsRow: Sendable, Equatable {
     /// A document row's first line and the lines under it.
     static func documentLines(_ doc: CollectionExportDocument, style: CollectionToCStyle) -> (String, [String]) {
         let reading = DocumentHeadingReading(indexedHeader: doc.header, indexedDateline: doc.dateline)
-        // The short form (L49), else the full citation where the caller made none, else the title.
-        let citation = [doc.shortCitation, doc.citation].first { !$0.isEmpty } ?? doc.title
+        // The short form (L49), else the full citation where the caller made none, else the title (L121: shared).
+        let citation = CollectionDocumentPlan.shortForm(of: doc)
         if let title = doc.trimmedTitleOverride {
             // The author's date line follows their title on the row's first line (L43; the design's §3.4).
             let first = doc.printedDateLine.map { "\(title) — \($0)" } ?? title
@@ -220,7 +249,7 @@ public struct CollectionContentsRow: Sendable, Equatable {
 ///   its own read from the one reading, with its dateline under it (#1998, J16).
 /// - **Otherwise the citation leads**, at the heading's size, as 1.0 opened every document.
 /// - **The volume's heading leads** where ``CollectionExportOptions/volumeHeadingLeads`` asks: the citation
-///   is a small line before it, and the document's region carries the citation's number (J16). Nothing
+///   is a small line before it, and the document's region is named by its short citation (J16, L121). Nothing
 ///   sets it before L43, which makes it the collection's *Opening*.
 /// - **The source note prints once** (#1991; §3.5): where the volume puts it on the heading (from 1955),
 ///   among the footnotes; where it leads the document unnumbered (before 1955), as *Source:* after the
@@ -246,6 +275,8 @@ public struct CollectionContentsRow: Sendable, Equatable {
 ///          plan prints, by its settings alone, which *Abbreviations & Terms* keeps a term by (decision 188)
 ///   1.4 — L46: the selected passages depth draws its text as Full does, from the cut the assembly made of the render
 ///          model (`CollectionSelectedPassages`), and where no passage prints, the lines Index draws
+///   1.5 — L121: ``regionName`` is the words a contents row names the document by (``shortForm(of:)``), where J16
+///          named it by the citation's number alone, and the export's plan sets it apart where two would share it
 public struct CollectionDocumentPlan: Sendable, Equatable {
 
     /// The words that mark where the volume's begin, under a title of the author's (decision 154). They
@@ -358,9 +389,11 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
         lines.first { $0.headingLevel == documentLevel }
     }
 
-    /// The citation's number, which names the document's region where the volume's heading leads (J16):
-    /// "Document 475" from "…, Document 475.". `nil` for a citation that names no number.
-    public let regionName: String?
+    /// The name of the document's region where the volume's heading leads (J16): its short citation, without its italics
+    /// or its closing period, "FRUS, 1961–1963, vol. VI, doc. 1" (L121, the owner's answer 355; ``regionName(of:)``).
+    /// ``CollectionExportPlan`` adds the entry's place where another region of the export would share it. `nil` where
+    /// another line leads, or the document has nothing to name it by.
+    public internal(set) var regionName: String?
 
     // MARK: Planning one document
 
@@ -462,7 +495,7 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
         self.documentLevel = level
         self.lines = lines
         self.isHeadnoteMissing = forPreview && doc.includeHeadnote && headnote == nil
-        self.regionName = opening == .volumeHeading ? Self.citationNumber(citation) : nil
+        self.regionName = opening == .volumeHeading ? Self.regionName(of: doc) : nil
     }
 
     // MARK: The source note, once
@@ -559,13 +592,34 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
         String(localized: "collection.researchNote.label", defaultValue: "Research Note")
     }
 
-    /// "Document 475" from a citation that ends "…, Document 475." in History at State, or "…, doc. 475." in a Chicago or
-    /// Turabian note (L43), or `nil`.
-    static func citationNumber(_ citation: String) -> String? {
-        let ranges = [", Document ", ", doc. "].compactMap { citation.range(of: $0, options: .backwards) }
-        guard let range = ranges.max(by: { $0.lowerBound < $1.lowerBound }) else { return nil }
-        let number = citation[range.upperBound...].trimmingCharacters(in: CharacterSet(charactersIn: ". "))
-        return number.isEmpty ? nil : "Document \(number)"
+    /// The name of `doc`'s region where the volume's heading leads (L121, the owner's answer 355): the words a contents
+    /// row names it by (``shortForm(of:)``), its short citation in the collection's style, without their italics or their
+    /// closing period: "FRUS, 1946, vol. VI, doc. 475", or "FRUS, 1946, vol. 6, doc. 475" in a Chicago or Turabian
+    /// collection. `nil` where there are none. Until L121 the region was named by the citation's number alone ("Document
+    /// 475"), which each volume repeats.
+    static func regionName(of doc: CollectionExportDocument) -> String? {
+        let name = CitationPunctuation.withoutTerminalPeriod(CitationPlainText.plain(shortForm(of: doc)))
+        return name.isEmpty ? nil : name
+    }
+
+    /// A region's name where other regions of the export would share it (L121): the name, then this entry's place among
+    /// those that share it, "FRUS, 1961–1963, vol. VI, doc. 1, entry 2 of 2". A screen reader speaks it, so the place is
+    /// said in words, where a bare "(2)" could be heard as part of the document's number.
+    ///
+    /// - Parameters:
+    ///   - name: The name the regions would share.
+    ///   - entry: This region's place among them, from 1, in the export's order.
+    ///   - count: How many regions share it.
+    static func regionName(_ name: String, entry: Int, of count: Int) -> String {
+        String(format: String(localized: "collection.region.entry %@ %@ %@", defaultValue: "%1$@, entry %2$@ of %3$@"),
+               name, entry.formatted(.number), count.formatted(.number))
+    }
+
+    /// The words that name `doc` wherever the collection names it again (L49): its short citation in the collection's
+    /// style, else its full citation where the caller made no short form, else its title. A contents row in *Citation*
+    /// style prints them (``CollectionContentsRow``), and the document's region is named by them (L121).
+    static func shortForm(of doc: CollectionExportDocument) -> String {
+        [doc.shortCitation, doc.citation].first { !$0.isEmpty } ?? doc.title
     }
 }
 

@@ -6812,6 +6812,7 @@ struct TaggedPDFGapTests {
 ///
 /// Version history:
 ///   1.0 — L60: initial implementation
+///   1.1 — L121: `sectionTitlesAreTheRegionNames`, each document's section titled by its region's name, no two alike
 @Suite("L60: the collection's PDF is tagged as each row draws it, with its title and links")
 @MainActor
 struct TaggedPDFTests {
@@ -7114,6 +7115,30 @@ struct TaggedPDFTests {
             let differing = zip(a, b).filter { $0 != $1 }.count
             #expect(differing == 0, "page \(index + 1): \(differing) of \(a.count) pixels differ")
         }
+    }
+
+    /// L121 (#2199): where the volume's heading leads, each document's section is titled (`/T`) by its region's name, as
+    /// the export's plan names it, and no two alike: document 1 of two volumes, document 475 of a third, and the first
+    /// entered again (decision A4). Before L121 the first, second and fourth were each "Document 1".
+    @Test("Where the volume's heading leads, each document's section is titled by its region's name, no two alike (L121)")
+    func sectionTitlesAreTheRegionNames() async throws {
+        guard #available(iOS 27.0, macOS 27.0, *) else { return }
+        let documents = try await CollectionRegionNameGapTests.threeDocuments()
+        let items = (documents + [documents[0]]).map { CollectionExportItem.document($0) }
+        let options = CollectionRegionNameGapTests.options
+        let planned = CollectionExportPlan(items: items, options: options).items.compactMap(\.document).map(\.regionName)
+        let expected = planned.compactMap { $0 }
+        #expect(expected.count == 4, "the plan names its regions \(planned)")
+        let (_, tags, _) = try await Self.export(CollectionExportMetadata(name: "Regions", note: nil), items, options)
+        let root = try #require(tags.structureTree)
+        // A document's section is the one with a title; an attachment's, inside it, has none.
+        let titles = Self.all("Sect", in: root).compactMap(\.title)
+        #expect(titles == expected, "the PDF's sections are titled \(titles), where the plan says \(planned)")
+        let repeats = CollectionRegionNameGapTests.repeated(titles)
+        #expect(repeats.isEmpty, "the PDF titles more than one section \(repeats): \(titles)")
+        // L121's rule (the owner's answer 355): the short citation, and the entry's place where it would repeat.
+        #expect(titles == ["FRUS, 1977–1980, vol. VI, doc. 1, entry 1 of 2", "FRUS, 1961–1963, vol. VI, doc. 1",
+                           "FRUS, 1946, vol. VI, doc. 475", "FRUS, 1977–1980, vol. VI, doc. 1, entry 2 of 2"])
     }
 }
 

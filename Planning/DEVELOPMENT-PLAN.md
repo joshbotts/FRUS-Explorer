@@ -8714,6 +8714,28 @@ FRUS Explorer Light's phase 5 row S32a (Mac check 43 in its plan), its catch-up 
 
 **Not done:** the UI suites, iOS 26.x, a device and a signed run.
 
+## Session 2026-12-09 — L121, each region a name of its own: where a collection's export opens on the volume's heading, each document's region is named by its short citation, and a document entered twice adds its place
+
+Row L121 of the plan of record from 2026-12-05 (#2199; the owner's answer 354, "Own row now", at 18:05:23 UTC on 2026-12-09, decision 663; the rule, the owner's answer 355, "Short citation always", at 18:11:18 UTC, decision 664), from `v2` at `831a9b96` (#2198, FRUS Explorer Light's S32a), in the worktree `wonderful-albattani-6c53f7`. The record is under L121's entry in the plan's §1.
+
+**What was wrong.** Where a collection's export opens on the volume's heading (J16), each document's section on the web page, its preview and in the tagged PDF is a region, a landmark a screen reader lists. The kit named it by the citation's number alone, "Document 1", which every volume repeats, so two documents of one number, or one document entered twice (decision A4), were two regions of one name. The web edition's browser test found it on the preview, as axe-core's `landmark-unique`.
+
+**What it does.**
+- **The name** is the words a contents row names the document by, without their italics or their closing period: its short citation (L49), "FRUS, 1961–1963, vol. VI, doc. 1", or "FRUS, 1946, vol. 6, doc. 475" in a Chicago or Turabian collection; else its full citation, else its title, which only a host that makes its own documents meets (665).
+- **Where a name would repeat,** each region that shares it adds its place, in words: "FRUS, 1977–1980, vol. VI, doc. 1, entry 2 of 2" (666, `collection.region.entry %@ %@ %@`). Two documents named alike for another reason, as two the Potsdam volume prints without numbers are, take their places too (667).
+- **One pass, in the kit:** `CollectionExportPlan.nameRegionsApart(_:)` reads every document of the export, and the web page, the preview and the PDF take their names from the plan, as they did (668). No drawing code changed, and Word writes no regions.
+- Both manuals say so at *Opening*. In `08-Reading-Research-Collections.md`, 1 block is added and 6 ranges are re-pointed.
+
+**The gap, shown first** (decision 183).
+- **The plan and the pages,** at `831a9b96` with only the new gap suite: `swift test --filter CollectionRegionNameGapTests`, 2 tests, 6 issues: the plan, the export and the preview each named two regions "Document 1" (18:11:58 to 18:13:52 UTC, the package built from empty in 103 s).
+- **The PDF,** at `831a9b96` with the new tests alone, on the iPhone 17 under iOS 27.0: `TaggedPDFTests.sectionTitlesAreTheRegionNames` failed, the four sections titled "Document 1", "Document 1", "Document 475" and "Document 1" (18:16:57 to 18:21:56 UTC, build-for-testing from empty).
+
+**What this row found.**
+- **A document its volume prints without a number was no region at all** where the volume's heading leads, since its citation names no number for the old name to read: the Potsdam volume's 217 (`frus1945Berlinv02`). Each is now a region named by its volume's short form, and takes its place where another shares it (667).
+- **The PDF already took its names from the export's plan:** at `831a9b96` its sections' titles were the plan's names, so the fix in the plan reached the PDF with no change to its code.
+- **The rendering pins did not move,** as #2199 read and did not run: no collection they draw opens on the volume's heading.
+
+**Records.** The plan: answers 354 and 355 as 663 and 664, under *The owner's answers of 2026-12-09, recorded by L121*; L121's own choices, 665 to 668, under *L121's, 2026-12-09*, provisional until the owner keeps them; the row's line in §1's table, its entry and record; #2199 in §3's table.
 ## Session 2026-12-09 — Copy-5, the rollout to the other exports: short plates for the analytics figures, and a collection's generated blocks, the trip packet, the method appendix and the provenance lines to the guide, each with a proof
 
 Row **Copy-5** of the plan of record from 2026-12-05: the copy strategy's §3.5, in its order, started on the owner's answer 350 (decision 671) and written to the voice guide, `.claude/rules/copy.md`, as D5 asks (answer 315). Its choices are decisions 672 to 691, provisional; 687 is the owner's answer 351.
