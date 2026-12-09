@@ -425,7 +425,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
 | 10 | `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` |
-| 11 | `semanticMap.export.caveat.slice %@ %@` · `semanticMap.plate.scope.volumes.unnamed %@` · `semanticMap.plate.slice.across %@ %@` |
+| 11 | `semanticMap.export.caveat.slice %@ %@` · `semanticMap.plate.slice.across %@ %@` |
 | 12 | `semanticMap.export.caveat.experimental` |
 | 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
 | 14 | `semanticMap.export.caveat.method %@ %lld %lld %@ %@` |

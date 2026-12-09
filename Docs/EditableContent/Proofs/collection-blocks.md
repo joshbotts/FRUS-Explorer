@@ -1,0 +1,184 @@
+# Proof: a collection's generated blocks
+
+<!-- Written by ExportProofTests (FRUSExplorerTests/FRUSCoreKit/ExportProofTests.swift). Do not edit it by hand: change the app's text, then run `swift test --filter ExportProofTests`, which rewrites it. -->
+
+What a reader gets from the blocks a collection's author adds after its documents, in each of its exports: a block's title, its line, and its rows, in situations where the blocks print their sentences. A row's second text follows it after two spaces, as Word prints it; the web page sets it in a smaller, gray type.
+
+Taken as given: the eight telegrams of 1946, vol. VI, that Run 1 of Wave 6 prep read (documents 470, 473 to 477, 480 and 486), with what the index at version 76 stores for them; the bundled file of what each volume's editors annotated (`volume-annotations-index.json`); and, in the Chronology, documents that its fixture cites as "v1 d1.", whose dates and presidents are the app's.
+
+Not shown: the Bibliography, whose rows are citations alone, and the rows of Sources & Archives and the Persons Index, which list what the source notes and the editors' tags give.
+
+Every export here was taken under one fixed host: FRUS Explorer 1.1, in English (United States), on 5 December 2026 at 12:00 UTC. A date's no-break spaces are written as spaces. Under each paragraph are its number (¶), what it is on the plate, and the keys of the strings it was built from, in order; a string of one short word, such as a count's noun, is named only where it stands alone.
+
+## 1. Documents Cited, Not Included, over the eight telegrams
+
+The documents and pages the telegrams cite, each followed by the telegram citing it.
+
+### The block
+
+> Documents Cited, Not Included
+
+¶1 · `collection.generated.documentsCited`
+
+> - _FRUS_, 1943, vol. III, pp. 531, 532, 542 and 543.
+>   - _FRUS_, 1946, vol. VI, doc. 475.
+> - _Foreign Relations of the United States_, 1946, Eastern Europe, The Soviet Union, Volume VI, eds. Rogers P. Churchill and William Slany (Washington, D.C.: Government Printing Office, 1969), Document 463.
+>   - _FRUS_, 1946, vol. VI, doc. 470.
+> - _Foreign Relations of the United States_, 1946, Eastern Europe, The Soviet Union, Volume VI, eds. Rogers P. Churchill and William Slany (Washington, D.C.: Government Printing Office, 1969), Document 530.
+>   - _FRUS_, 1946, vol. VI, doc. 486.
+
+¶2 · no key: values only
+
+## 2. A page that several documents begin on
+
+A collection of document 669 of 1946, vol. VI, whose note cites page 931, where documents 659 and 660 begin.
+
+### The block
+
+> Documents Cited, Not Included
+
+¶1 · `collection.generated.documentsCited`
+
+> - _FRUS_, 1946, vol. VI, p. 931.  Documents 659 and 660 begin on this page. The note does not specify which the FRUS editor meant to reference.
+>   - _FRUS_, 1946, vol. VI, doc. 669.
+
+¶2 · `collection.generated.documentsCited.begins.many`
+
+## 3. The line of coverage
+
+Blocks whose volumes' editors annotated nothing they list: the line says so in place of a row.
+
+### The Persons Index over the eight telegrams
+
+> Persons Index
+
+¶1 · `collection.generated.personsIndex`
+
+> The editors did not tag people in this collection’s one volume, so no one is listed.
+
+¶2 · `collection.coverage.people.none.oneVolume`
+
+### The Persons Index over the telegrams and a document of 1952–1954, vol. I, part 1
+
+> Persons Index
+
+¶1 · `collection.generated.personsIndex`
+
+> The editors tagged people in none of this collection’s volumes, so no one is listed.
+
+¶2 · `collection.coverage.people.none`
+
+### Sources & Archives over two documents of 1898
+
+> Sources & Archives
+
+¶1 · `collection.generated.archivalSources`
+
+> The editors did not write source notes in this collection’s one volume, so no source is listed.
+
+¶2 · `collection.coverage.sourceNotes.none.oneVolume`
+
+## 4. Abbreviations & Terms over the eight telegrams
+
+Each term the telegrams link, in the volume's own words, with the documents that use it.
+
+### The block
+
+> Abbreviations & Terms
+
+¶1 · `collection.generated.abbreviations`
+
+> - AP  Associated Press — Document 477
+> - Dept  Department (usually the Department of State) — Documents 470, 475, 477, 486
+> - Politburo  the Political Bureau of the Central Committee of the All Union Communist Party (of Bolsheviks) — Documents 473, 474, 486
+> - Sov  Soviet — Document 480
+> - UNO  United Nations Organization — Documents 474, 475, 480
+
+¶2 · no key: values only
+
+## 5. A block with nothing to list
+
+A collection of one telegram, whose notes name no archival file and which carries none of your tags.
+
+### Archival Files Cited
+
+> Archival Files Cited
+
+¶1 · `collection.generated.archivalFilesCited`
+
+> Lists the archival files the documents’ footnotes name: lot files and presidential library collections; the Department’s central files by decimal number (to 1963) and by subject (1963–1973); and the Central Foreign Policy File (from 1973). A subject file named without a number, such as POL US–USSR, is not listed. An archival location is listed wherever a note names it, even the file a document was itself printed from.
+
+¶2 · `collection.generated.archivalFilesCited.line.kinds` · `collection.generated.archivalFilesCited.line.unread` · `collection.generated.archivalFilesCited.line.ownFile`
+
+> - This collection’s documents provide nothing for this list.
+
+¶3 · `collection.generated.emptyRow`
+
+### The Thematic Index
+
+> Thematic Index
+
+¶1 · `collection.generated.thematicIndex`
+
+> - This collection’s documents provide nothing for this list.
+
+¶2 · `collection.generated.emptyRow`
+
+## 6. The Chronology across presidents
+
+Six documents: one of December 1860, four of 1881, one of them dated on the day Garfield died, and one undated.
+
+### The block
+
+> Chronology
+
+¶1 · `collection.generated.chronology`
+
+> A heading opens each presidential administration’s documents. A document is listed by the first day of its date: under the president in office that day, or, where the presidency changed that day, under a heading of the day between the two.
+
+¶2 · `collection.generated.chronology.line`
+
+> - Before March 4, 1861
+>   - December 1, 1860  v1 d1.
+> - Rutherford B. Hayes, 1877–1881
+>   - March 1881 – September 1881  v1 d2.
+> - James A. Garfield, 1881
+>   - July 2, 1881  v1 d3.
+> - September 19, 1881: from James A. Garfield to Chester A. Arthur
+>   - September 19, 1881  v1 d4.
+> - Chester A. Arthur, 1881–1885
+>   - September 20, 1881  v1 d5.
+> - Undated
+>   - v1 d6.
+
+¶3 · `collection.generated.chronology.before` · `collection.generated.chronology.change` · `collection.generated.chronology.undated`
+
+## 7. The Note on the Text
+
+Four telegrams as their author set them: two retitled, one summarized, one listed by its citation, two with headnotes, two quoted passages, and two labels reworded.
+
+### The block
+
+> Note on the Text
+
+¶1 · `collection.generated.noteOnTheText`
+
+> The titles of documents 470 and 474 were set by this collection’s author; under each, the _As published:_ line shows the document’s heading as its volume printed it. So was the date line under the title of document 470.
+
+¶2 · `collection.note.titles.some` · `collection.note.dateLines.one`
+
+> Document 473 is summarized by Apple Intelligence, in place of its text. Document 475 is listed by its citation alone. Footnotes’ text is left out of document 474; their numbers remain in the text. The archival source note of document 475 is left out.
+
+¶3 · `collection.note.summaries.one` · `collection.note.citations.one` · `collection.note.footnotes.some` · `collection.note.sourceNotes.one`
+
+> The headnote to document 470 was written by Apple Intelligence. The headnote to document 474 was written by Jane Doe.
+
+¶4 · `collection.note.headnotes.one` · `collection.note.headnotes.byAppleIntelligence`
+
+> The 2 passages quoted in this collection are excerpts from their cited documents, with any omission marked. FRUS Explorer looks for each in its document’s text, allowing for differences of spacing, quotation marks, dashes and capitals, and for the omissions marked, but not for any difference of wording.
+
+¶5 · `collection.note.excerpts.many`
+
+> These labels use the collection author’s own words in place of FRUS Explorer’s defaults: _Commentary_ for Research Note and _Works Cited_ for Bibliography.
+
+¶6 · `collection.note.labels.some`

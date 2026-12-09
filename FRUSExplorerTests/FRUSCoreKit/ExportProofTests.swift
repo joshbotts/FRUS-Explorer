@@ -944,6 +944,8 @@ struct WholeSeriesDayTests {
 ///          Volumes", where "Entire Corpus" read as the whole series
 ///   1.6 — 2026-12-08 (row Copy-4, the owner's answers 306 and 308): a fourth situation for the three maps, a
 ///          collection of 24 documents, drawn as markers on both figures, with the chronology under the era lens
+///   1.7 — 2026-12-09 (row Copy-5, decision 637): proofs of two surfaces that are not figures, the trip packet and
+///          a collection's generated blocks
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 
@@ -1754,12 +1756,176 @@ struct ExportProofTests {
         ExportProof.check(document.text, file: "word-cloud.md")
     }
 
+    // MARK: The trip packet
+
+    /// The kit's files the trip packet's strings come from.
+    private static let tripPacketFiles = ["FRUSCoreKit/TripPacket/", "FRUSCoreKit/Models/CountCopy.swift"]
+
+    @Test("The trip packet: a plan's whole packet, and one repository's slice")
+    func tripPacket() throws {
+        let whole = TripPacketExporter(
+            model: TripPacketExporterTests.oracleModel(), projectName: "Berlin, 1948",
+            deliverables: ArchiveVisitDeliverables(includeCitationCrib: true),
+            generatedOn: ExportProof.exportDate, seededDocumentCount: 57, resolvedDocumentCount: 55)
+        var slice = whole
+        slice.facilityScope = whole.includedRepositories.first
+        var document = ExportProofDocument(
+            title: "the trip packet",
+            intro: [
+                "What a researcher gets from an Archives Visit plan: its packet, which the app shows on its sheet and draws as a PDF, in two situations. The plan is the exporter's own (`TripPacketExporterTests.oracleModel`): a central-file class; three lot files, one resolved to a series whose access is restricted and which NARA divides across two series, one that resolves to none, and one that footnotes cite without printing from it; a presidential library's collection; and a foreign archive that no repository serves. One document has a filmed substitute.",
+                "Each paragraph is a block of the packet's text between blank lines, as the exporter writes it. The PDF's fonts, page breaks and links are not shown.",
+                "Taken as given: the plan's 57 seeding documents, 55 of them indexed on this device; its documents, which the fixture numbers from 1 in each volume and cites as \"FRUS 1948 II\"; the reader's choice of deliverables, all four of them, the citation crib included; and the repository table and series facts the plan was built against.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.tripPacketFiles))
+        document.situation("1. A plan's whole packet", ["Every repository, with every deliverable."])
+        document.export("The packet")
+        document.blocks(whole.export())
+        document.situation("2. One repository's slice", ["The same plan, scoped to \(slice.facilityScope ?? "")."])
+        document.export("The packet")
+        document.blocks(slice.export())
+        ExportProof.check(document.text, file: "trip-packet.md")
+    }
+
+    // MARK: A collection's generated blocks
+
+    /// The kit's files the generated blocks' strings come from.
+    private static let collectionBlockFiles = ["FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift",
+                                               "FRUSCoreKit/Collections/CollectionGeneratedBlockType.swift",
+                                               "FRUSCoreKit/Models/CountCopy.swift"]
+
+    /// A generated block as an export prints it: its title, its line, and its rows, each indented by its level and
+    /// followed by its second text after two spaces, as Word prints it; the Note on the Text's rows are its paragraphs.
+    private static func blockText(_ block: CollectionGeneratedBlock) -> String {
+        var parts = [block.title]
+        if let line = block.coverageLine { parts.append(line) }
+        if block.type == .noteOnTheText {
+            parts += block.rows.map(\.text)
+        } else if !block.rows.isEmpty {
+            parts.append(block.rows.map { row in
+                let second = row.secondaryText.flatMap { $0.isEmpty ? nil : "  " + $0 } ?? ""
+                return String(repeating: "  ", count: row.indentLevel) + "- " + row.text + second
+            }.joined(separator: "\n"))
+        }
+        return parts.joined(separator: "\n\n")
+    }
+
+    /// The block of `type` among a collection's resolved items.
+    private static func generated(_ type: CollectionGeneratedBlockType,
+                                  in items: [CollectionExportItem]) -> CollectionGeneratedBlock? {
+        for case .generated(let block) in items where block.type == type { return block }
+        return nil
+    }
+
+    @Test("A collection's generated blocks: the sentences each prints, where it prints them")
+    @MainActor
+    func collectionBlocks() async throws {
+        var document = ExportProofDocument(
+            title: "a collection's generated blocks",
+            intro: [
+                "What a reader gets from the blocks a collection's author adds after its documents, in each of its exports: a block's title, its line, and its rows, in situations where the blocks print their sentences. A row's second text follows it after two spaces, as Word prints it; the web page sets it in a smaller, gray type.",
+                "Taken as given: the eight telegrams of 1946, vol. VI, that Run 1 of Wave 6 prep read (documents 470, 473 to 477, 480 and 486), with what the index at version 76 stores for them; the bundled file of what each volume's editors annotated (`volume-annotations-index.json`); and, in the Chronology, documents that its fixture cites as \"v1 d1.\", whose dates and presidents are the app's.",
+                "Not shown: the Bibliography, whose rows are citations alone, and the rows of Sources & Archives and the Persons Index, which list what the source notes and the editors' tags give.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.collectionBlockFiles))
+        let telegrams = CollectionCoverageGapTests.telegrams
+        let shipped = try CoverageFixtures.shippedAnnotations()
+
+        // 1. What the telegrams cite that the collection does not hold.
+        let cited = try await DocumentsCitedGapTests.items(
+            DocumentsCitedGapTests.collection(telegrams, blocks: [DocumentsCitedGapTests.blockType]),
+            source: try CitedReferencesFixtureSource(references: DocumentsCitedGapTests.telegramReferences))
+        document.situation("1. Documents Cited, Not Included, over the eight telegrams",
+                           ["The documents and pages the telegrams cite, each followed by the telegram citing it."])
+        document.export("The block")
+        document.blocks(Self.blockText(try #require(Self.generated(.documentsCited, in: cited))))
+
+        // 2. A page that several documents begin on (L51's page fixture: the index's rows at version 76).
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("export-proof-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let page = try await DocumentsCitedGapTests.items(
+            DocumentsCitedGapTests.collection([("frus1946v06", "d669")], blocks: [DocumentsCitedGapTests.blockType]),
+            source: try CitedReferencesFixtureSource(store: try CitedPageFixtures.store(in: folder)))
+        document.situation("2. A page that several documents begin on",
+                           ["A collection of document 669 of 1946, vol. VI, whose note cites page 931, where documents 659 and 660 begin."])
+        document.export("The block")
+        document.blocks(Self.blockText(try #require(Self.generated(.documentsCited, in: page))))
+
+        // 3. The line of coverage, where the volumes give a block nothing (L50).
+        let coverage = CoverageBlockSource(volumeAnnotations: shipped)
+        document.situation("3. The line of coverage",
+                           ["Blocks whose volumes' editors annotated nothing they list: the line says so in place of a row."])
+        document.export("The Persons Index over the eight telegrams")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .personsIndex, documents: telegrams, dataSource: coverage, locale: ExportProof.locale)))
+        document.export("The Persons Index over the telegrams and a document of 1952–1954, vol. I, part 1")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .personsIndex, documents: telegrams + [("frus1952-54v01p1", "d1")], dataSource: coverage,
+            locale: ExportProof.locale)))
+        document.export("Sources & Archives over two documents of 1898")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .archivalSources, documents: [("frus1898", "d1"), ("frus1898", "d2")], dataSource: coverage,
+            locale: ExportProof.locale)))
+
+        // 4. The telegrams' abbreviations and terms (L52: the index's rows at version 76).
+        document.situation("4. Abbreviations & Terms over the eight telegrams",
+                           ["Each term the telegrams link, in the volume's own words, with the documents that use it."])
+        document.export("The block")
+        document.blocks(Self.blockText(await AbbreviationsTermsTests.block(
+            telegrams, TermsBlockSource(terms: AbbreviationsTermsTests.telegrams))))
+
+        // 5. A block with nothing to list.
+        document.situation("5. A block with nothing to list",
+                           ["A collection of one telegram, whose notes name no archival file and which carries none of your tags."])
+        document.export("Archival Files Cited")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .archivalFilesCited, documents: [("frus1946v06", "d470")], dataSource: ArchivalFilesBlockSource(),
+            locale: ExportProof.locale)))
+        document.export("The Thematic Index")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .thematicIndex, documents: [("frus1946v06", "d470")], dataSource: CoverageBlockSource(),
+            locale: ExportProof.locale)))
+
+        // 6. The Chronology across presidents (L54), its documents the fixture's.
+        var chronology = ThreeBlocksBlockSource()
+        chronology.terms = try ThreeBlocksTests.administrations()
+        chronology.dates = [
+            "v1/d1": ThreeBlocksTests.day("1860-12-01"),
+            "v1/d2": DocumentDateMetadata(dateISO: "1881-03-01", dateISOMax: "1881-09-30", precision: .month, certainty: nil),
+            "v1/d3": ThreeBlocksTests.day("1881-07-02"),
+            "v1/d4": ThreeBlocksTests.day("1881-09-19"),
+            "v1/d5": ThreeBlocksTests.day("1881-09-20"),
+        ]
+        document.situation("6. The Chronology across presidents",
+                           ["Six documents: one of December 1860, four of 1881, one of them dated on the day Garfield died, and one undated."])
+        document.export("The block")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .chronology, documents: (1...6).map { ("v1", "d\($0)") }, dataSource: chronology,
+            locale: ExportProof.locale)))
+
+        // 7. The Note on the Text, over four of the telegrams as their author set them.
+        typealias Note = CollectionNoteOnTheText
+        let note = Note(documents: [
+            Note.Document(number: 470, hasTitle: true, hasDateLine: true, headnote: .appleIntelligence),
+            Note.Document(number: 473, bodyDepth: .summaryOnly),
+            Note.Document(number: 474, hasTitle: true, includesFootnotes: false, headnote: .person(name: "Jane Doe")),
+            Note.Document(number: 475, bodyDepth: .index, includesSourceNote: false),
+        ], quotedPassageCount: 2,
+           wording: CollectionWording(json: #"{"bibliography":"Works Cited","researchNote":"Commentary"}"#))
+        document.situation("7. The Note on the Text",
+                           ["Four telegrams as their author set them: two retitled, one summarized, one listed by its citation, two with headnotes, two quoted passages, and two labels reworded."])
+        document.export("The block")
+        document.blocks(Self.blockText(try #require(note.block())))
+        ExportProof.check(document.text, file: "collection-blocks.md")
+    }
+
     // MARK: The folder
 
     /// The proofs this suite writes.
     static let proofFiles = ["semantic-map.md", "series-chronology.md", "series-cross-references.md",
                              "about-the-series.md", "archival-analytics.md", "corpus-analytics.md",
-                             "cross-reference-analytics.md", "person-analytics.md", "word-cloud.md"]
+                             "cross-reference-analytics.md", "person-analytics.md", "word-cloud.md",
+                             "trip-packet.md", "collection-blocks.md"]
 
     @Test("Every proof in the folder is one this suite writes")
     func everyProofIsWritten() throws {

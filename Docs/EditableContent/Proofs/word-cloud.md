@@ -208,7 +208,7 @@ Line 10 of its CSV · `wordcloud.export.caveat.population %@ %@ %@`
 # Coverage: 573 of 963 documents indexed on this device. These counts cover those documents alone. The working corpus’s other documents are in volumes this device has not indexed.
 ```
 
-Line 11 of its CSV · `wordcloud.export.caveat.coverage %@` · `wordcloud.export.caveat.coverage.partial %@` · `workingCorpus.coverage.many %@ %@`
+Line 11 of its CSV · `wordcloud.export.caveat.coverage.partial %@` · `workingCorpus.coverage.many %@ %@`
 
 Its CSV does not print: `# Corpus: counts cover the whole FRUS series as checked online on December 5, 2026. All 553 published volumes are indexed on this device.`
 

@@ -174,8 +174,9 @@ struct TripPacketExporterTests {
             claimants: { _ in nil })
     }
 
-    /// The design's oracle fixture — see the type comment.
-    private func oracleModel(researchQuestion: String? = "US policy toward Berlin, 1948")
+    /// The design's oracle fixture — see the type comment. Internal and static, so the trip packet's proof builds
+    /// its packet from it (`ExportProofTests.tripPacket`, row Copy-5).
+    static func oracleModel(researchQuestion: String? = "US policy toward Berlin, 1948")
         -> TripPacketModel {
         TripPacketModel.build(
             groups: [
@@ -252,7 +253,7 @@ struct TripPacketExporterTests {
     }
 
     private func exporter(model: TripPacketModel? = nil) -> TripPacketExporter {
-        TripPacketExporter(model: model ?? oracleModel(), projectName: "Berlin 1948")
+        TripPacketExporter(model: model ?? Self.oracleModel(), projectName: "Berlin 1948")
     }
 
     // MARK: - The prohibition
@@ -1030,7 +1031,7 @@ struct TripPacketExporterTests {
     /// D8: a project with no research question gets the instruction, not an empty paragraph.
     @Test("A project with no research question gets the placeholder")
     func missingResearchQuestionGetsPlaceholder() {
-        let text = exporter(model: oracleModel(researchQuestion: nil)).export()
+        let text = exporter(model: Self.oracleModel(researchQuestion: nil)).export()
         #expect(text.contains("Describe your research topic"), """
             An inquiry with a blank topic is the one thing A3 says never to send.
             """)
@@ -1383,7 +1384,7 @@ struct TripPacketExporterTests {
     /// `TripPacketTopicSentence`'s doc comment states.
     @Test("An edited topic sentence replaces the seeded research question in the drafts")
     func editedTopicOverridesSeed() {
-        var model = oracleModel(researchQuestion: "US policy toward Berlin, 1948")
+        var model = Self.oracleModel(researchQuestion: "US policy toward Berlin, 1948")
         model.topicSentence.edited = "The airlift's supply arithmetic, June-December 1948."
         let text = exporter(model: model).export()
         #expect(text.contains("Topic: The airlift's supply arithmetic, June-December 1948."))

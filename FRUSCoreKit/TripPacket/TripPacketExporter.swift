@@ -274,7 +274,8 @@ public struct TripPacketExporter {
         // (D12). Only ever `printable` — an unverified link is omitted, never printed
         // undated (D7). A facility without a curated row simply has no links block.
         if deliverables.includeLinks, let row = factTable.row(forHeading: facility) {
-            let links = Self.linkLines(row.links)
+            // Judged on the packet's own day (row Copy-5): the app stamps it now, and a proof's day stays put.
+            let links = Self.linkLines(row.links, asOf: generatedOn ?? Date())
             if !links.isEmpty {
                 out.append("Plan your visit:")
                 for line in links { out.append("- \(line)") }

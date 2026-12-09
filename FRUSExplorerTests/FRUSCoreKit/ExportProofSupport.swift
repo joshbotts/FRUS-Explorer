@@ -189,7 +189,9 @@ enum ExportProofStrings {
         }
     }
 
-    /// A Swift string literal's contents with its escapes read: `\"`, `\\`, `\n`, `\t`, `\r`, `\0` and `\u{…}`.
+    /// A Swift string literal's contents with its escapes read: `\"`, `\\`, `\n`, `\t`, `\r`, `\0` and `\u{…}`. An
+    /// interpolation, `\(…)`, is read as `%@`, any text, as a format specifier is (row Copy-5: the collection and trip
+    /// packet strings interpolate their values where the analytics strings format them).
     static func unescaped(_ literal: String) -> String {
         var result = ""
         var characters = literal.makeIterator()
@@ -204,6 +206,12 @@ enum ExportProofStrings {
             case "t": result.append("\t")
             case "r": result.append("\r")
             case "0": result.append("\0")
+            case "(":
+                var depth = 1
+                while depth > 0, let next = characters.next() {
+                    if next == "(" { depth += 1 } else if next == ")" { depth -= 1 }
+                }
+                result.append("%@")
             case "u":
                 var hex = ""
                 _ = characters.next()
@@ -222,19 +230,19 @@ enum ExportProofStrings {
 
 /// Finds the strings a printed paragraph was built from.
 ///
-/// A default value is read as a pattern, each format specifier standing for any text (`%@`) or a number (`%lld`). A
-/// paragraph lists, in the order they appear in it, the keys of every value that is one of its segments whole (a facts
-/// line's parts between ` · `, a CSV field's name and value), or that is found in it and has at least three words of
-/// its own. A value of one short word, such as "%@ volumes", is listed only where it is a segment whole. Keys that
-/// share one value are listed together, joined with ` = `.
+/// A default value is read as a pattern, each format specifier standing for any text (`%@`) or a number (`%lld`), and
+/// each interpolation (`\(…)`) for any text. A paragraph lists, in the order they appear in it, the keys of every value
+/// that is one of its segments whole (a facts line's parts between ` · `, a CSV field's name and value), or that is
+/// found in it and has at least three words of its own. A value of one short word, such as "%@ volumes", is listed only
+/// where it is a segment whole. Keys that share one value are listed together, joined with ` = `.
 ///
 /// Three rules keep a value from being listed for text it did not write. A value that lies wholly inside the words of
 /// another value found in the paragraph is that value's text: "Department of State" inside the credit, "Scope" inside
 /// a caveat that opens "Scope:". A value that opens on a text placeholder is found inside a paragraph only where the
 /// placeholder holds a short value, from a digit, a capital or a quotation mark, at the start of a sentence, a clause
 /// or an item of a list: "%@ in the series" is not the end of "the busiest day in the series". And glue, fewer than two
-/// words of its own between two or more text placeholders ("%1$@ and %2$@"), is a segment whole only where each
-/// placeholder holds a short value with no sentence break in it.
+/// words of its own beside one text placeholder or more ("%1$@ and %2$@", "Documents %@"), is a segment whole only
+/// where each placeholder holds a short value with no sentence break in it.
 struct ExportProofKeyMatcher {
 
     /// One default value, the keys that carry it, and its patterns.
@@ -363,8 +371,10 @@ struct ExportProofKeyMatcher {
             }
         }
         let first = literals.first { $0.contains { $0.isLetter } } ?? ""
+        // Glue, and since row Copy-5 a value of one word and a text placeholder ("Documents %@"), which would otherwise
+        // be any segment that opens with its word.
         return Template(keys: keys, whole: whole, part: part, firstLiteral: first, isText: isText,
-                        isGlue: words < 2 && textPlaceholders >= 2)
+                        isGlue: words < 2 && textPlaceholders >= 1)
     }
 
     /// Whether each text placeholder of `match` in `text` holds a short value with no sentence break in it.
@@ -511,6 +521,31 @@ struct ExportProofDocument {
         let text = ExportProof.normalized(text)
         lines += ["#### The image's caption", "", "> " + text, "",
                   "¶1 · caption\(keyList(text, segments: text.components(separatedBy: " · ")))", ""]
+    }
+
+    /// Writes a text export as a reader meets it: each block between blank lines a paragraph, quoted line for line,
+    /// under its number and the keys of the strings its lines were built from (row Copy-5: a surface that is not a
+    /// figure gets a proof, decision 637).
+    /// - Parameters:
+    ///   - text: The export's text.
+    ///   - heading: A part of the export, as the proof names it, or `nil` for the export whole.
+    mutating func blocks(_ text: String, heading: String? = nil) {
+        if let heading { lines += ["#### \(heading)", ""] }
+        let blocks = ExportProof.normalized(text).components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .newlines) }
+            .filter { !$0.isEmpty }
+        for (index, block) in blocks.enumerated() {
+            let blockLines = block.components(separatedBy: "\n")
+            // Each line's text without its indent and list marker, and a row's second text apart from its first (two
+            // spaces, as Word prints them), so that a string is matched whole where it is one.
+            let segments = blockLines.flatMap { line -> [String] in
+                var body = line.drop { $0 == " " }
+                if body.hasPrefix("- ") { body = body.dropFirst(2) }
+                return body.components(separatedBy: "  ").filter { !$0.isEmpty }
+            }
+            lines += blockLines.map { "> " + $0 }
+            lines += ["", "¶\(index + 1)\(keyList(block, segments: segments))", ""]
+        }
     }
 
     /// Writes a CSV's preamble: its lines verbatim, its method lines named by the plate's paragraphs where the plate
