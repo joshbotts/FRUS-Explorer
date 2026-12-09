@@ -1176,6 +1176,41 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **Why:** this repository is public, and a commit message or a pull request's text that names another repository's pull request puts a line on that pull request when it is pushed. Nothing goes to `HistoryAtState/frus` without the owner's word.
     - **For a later row:** the plan names the Office's pull requests in code spans, as this row's text now does, and a commit message names them by neither number nor link.
 
+### The owner's answer of 2026-12-09, recorded by L122
+
+707. **Copy-6m's empty-search finding gets a row of its own, L122, after Copy-6m** (answer 360, "Row after Copy-6m", at 21:22:40 UTC on 2026-12-09, the recommendation, over leaving it among §3's findings for after 1.1).
+    - **The row:** L122, *Search: an empty search's message never says what isn't yet known*. No issue is filed: the finding is Copy-6m's, in its §3 entry.
+    - **The finding:** under *No Results*, a search was told *Each of your terms matches documents on its own, but no single document matches their combination.* whenever no term had been found to match nothing, and so also before its terms were counted. A one-term search was told it, and so was a search whose count the inspector's refresh had cleared. Copy-6m's census saw it on both devices, three seconds after *xylophonequillwort* was searched.
+    - **Lands** after Copy-6m, and after R10d, which answer 362 put first. Its go came at 22:09 UTC from Copy-6m's pushed head, `b3bb6cf2`, rather than from `v2` after #2202's merge: a squash keeps the head's tree, so `b3bb6cf2` held the files `v2` would, about an hour sooner.
+
+### L122's, 2026-12-09
+
+*L122's own choices, where answer 360 and the row's brief left the design to the row. Provisional until the owner keeps them. From 708.*
+
+708. **L122: until each term is counted, the message says nothing about the terms** (707; the row's own choice, on the brief's "say something true and neutral, or nothing beyond the title").
+    - **What a reader sees:** *No Results*, then the line that says what 0 counts, with no sentence between them. The sentence about the terms appears once the app has counted each term on its own.
+    - **Why nothing:** a neutral sentence, such as "Checking your terms…", would show for a moment before the real one replaced it, and would stay on screen when a count fails. The heading and the line under it are already true.
+
+709. **L122: a count belongs to the search it counted, and the view shows it only for the search on screen** (707; the row's own choice).
+    - **The value:** `ZeroResultDecomposition`, in the kit, holds each term's count on its own and the parts of the search a count reads (`QueryInspector.Inputs`). A person filter's label and anchor, the Boolean switch and the project aren't among them: no search or count reads them, and a person rollup's rebuild changes them without running a search (#1297 round 2, A3).
+    - **The gate:** each host passes `submittedSearchParameters`, the filters as they stand with the words of the search that ran. A new search, or the same words under another filter, is told nothing about its terms until its own count finishes. So the sentence never names a term the search on screen doesn't hold.
+    - **On iPhone and iPad,** a filter changed in the Filters sheet hides the sentence until the search the sheet's closing runs has been counted. The chips and banners already describe the new filters (IPS-1). On the Mac, a filter change runs the search again at once.
+
+710. **L122: the inspector's refresh keeps a count of the terms it shows, and the count no longer waits for an inspection** (707; the row's own choice).
+    - **The refresh** clears a count only when the field's terms differ both from the last inspection's and from the terms counted. Copy-6m's census caught the refresh for the new text, debounced by 300 ms, landing after the count: it compared the terms with the previous search's inspection, and cleared a count of the very terms it showed.
+    - **The count** waited for an inspection, so a search submitted before the first refresh was never counted. It now runs as soon as a search finds nothing.
+    - #1297's rules stand: a count survives a refresh of the same terms, a filter change that leaves the terms alone, and a person rollup's rebuild; a refresh of other words clears it.
+    - **What it leaves:** while the field holds other words than the search on screen, as on the Mac before Return, that refresh clears the count, and the sentence is hidden until the next search's count, even if the words are typed back. A true sentence is hidden for a while, but no false one is shown: until L122, the same edit left the combination sentence.
+
+711. **L122: which sentence, by what was counted** (707; the row's own choice, and the brief's optional fix to the one-term sentence).
+    - **One term, matching nothing:** *Khrushchevism matches no document in your current scope.* (`search.empty.onlyTerm`, new). It is `search.empty.oneEmpty` without its second sentence, *The rest of your query isn’t the problem.*, since there's no rest.
+    - **One term of several matching nothing:** `oneEmpty`, both sentences, only where every other term was counted. Where a count failed, the first sentence alone.
+    - **Several terms matching nothing:** `search.empty.severalEmpty`, as before.
+    - **The combination sentence** only where there are two terms or more and every term searched for was counted and matches documents. One term can't be a combination: where a single term matches documents and the search still found nothing, no sentence.
+    - **A count that failed** is unknown: it gives no combination sentence and no *rest* clause.
+    - **Filters alone, or exclusions alone:** *Try different keywords or adjust your filters.* (`search.empty.detail`). Filters alone were already given it. The base's rule gave exclusions alone the combination sentence, since it counted an excluded term among the terms.
+    - An excluded term is never counted, and never the term named, as #1297 made it.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -1246,6 +1281,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | L113 | Left-out passages marked, and a page link to the printed page | #2090, #2107 | polish and feature | yes |
 | L121 | Collections: each region a name of its own where the volume's heading leads | #2199 | accessibility | yes |
 | **R10d** | `#479`'s dates on front and back matter taken in | `HistoryAtState/frus#479` (answers 276, 279 and 362) | corpus | the kit's tests |
+| L122 | Search: an empty search's message never says what isn't yet known | Copy-6m's finding in §3 (answer 360) | wrong data | yes |
 | **1.1's copy pass** | The owner's wordings, over the proofs changed since `744e8ac7` | — (answer 315) | copy (D5) | maybe |
 | | **The release** | | | |
 | R11 | The freeze, the checklist, the release candidate, T3 | — | | |
@@ -2489,6 +2525,37 @@ The order is decision 506's. Rows are developed side by side where their files d
       - the `FRUSExplorerMac` build, from empty: 779 compile steps, exit 0, with the two known residues alone;
       - hygiene, 6 of 6. After it, only these records changed, with the merge of `v2` at `91183029`, #2202's squash, whose tree, `6d4dd66a`, is the head this branch had merged, so it changed no file.
     - **Owed after the merge:** the web hand-over, as a comment on the pull request, since a kit suite changed: one test, and no API, import, bundle or index change; the memory hub's record.
+
+- **L122: Search: an empty search's message never says what isn't yet known** (Copy-6m's finding in §3; the owner's answer 360, decision 707).
+  - **The finding:** under *No Results*, the sentence about a search's terms said each matched on its own whenever none had been found to match nothing: before the terms were counted, after the inspector's refresh cleared the count, and to a one-term search. Copy-6m's census saw it on both devices.
+  - **Files:** `FRUSCoreKit/Search/QueryInspection.swift` (`ZeroResultDecomposition`, `QueryInspector.zeroResultDecomposition(parameters:)`), `FRUSCoreKit/Search/SearchScreenCopy.swift` (`ZeroResultCopy.explanation(for:)`), `FRUSExplorer/Search/QueryInspectorView.swift` (`QueryInspectorController`, `QueryZeroResultView`), and the two hosts, `SearchView` and the Mac's `SearchSheet`.
+  - **Owed:** `swift test`; the unit target and the Mac build; the census on both devices; EditableContent; the manuals; the web hand-over.
+  - **Starts** after Copy-6m, from its pushed head (707).
+  - **Record (2026-12-09, `claude/l122-empty-search`).** From Copy-6m's pushed head, `b3bb6cf2` (#2202), in the worktree `wonderful-albattani-6c53f7`, on the owner's answer 360 ("Row after Copy-6m", at 21:22:40 UTC on 2026-12-09; 707). Commits: `0df989c1`, the gaps shown first; `cbb0241d`, the change; `d565c15b`, the hosts' version lines and the ranges they move; `bafc9e4c`, the screen proof the package run rewrote, with two doc sentences; `2e757fc4`, the census's Search records retaken; `8e7b36fb`, the merge of `v2` at `91183029` (#2202) and R10d's pushed head `2494d7c9` (#2203), the landing base the orchestrator named; then this record, the tested commit; then the landing set's record.
+    - **The merge:** git's merge base was `6f21eb26`, from before Copy-6m's squash, so the 16 files Copy-6m and L122 both touched conflicted, Copy-6m's lines arriving on one side through its branch and on the other as the squash. The trees settled each one: `b3bb6cf2` has `91183029`'s tree, L122 changed none of R10d's four files, and R10d's diff is those four files alone. So the result is `2e757fc4`'s tree with R10d's four files as `2494d7c9` has them, and both halves were checked against the index before the commit: the merge adds R10d's 340 lines, and nothing else.
+    - **The change:** a search's zero-result count is a value of its own, `ZeroResultDecomposition`: each term's count and the search it counted. Until the search on screen is counted, the message says nothing about the terms (708); a count is shown only for the search it describes (709); the inspector's refresh keeps a count of the terms it shows, and the count no longer waits for an inspection (710); a one-term search is told its own sentence, and the combination sentence needs two terms or more, each one searched for counted (711).
+    - **The gaps, shown first** (decision 183), at `0df989c1`, `b3bb6cf2` with only the new tests, 22:22:50 to 22:27:13 UTC: build-for-testing from empty on the iPhone 17 under iOS 27.0, 1,320 compile steps, exit 0, the two known residues alone; then `QueryInspectorControllerTests`, 14 tests, 5 failed with 6 issues, exactly the five new tests:
+      - a one-term search that found nothing was given the combination sentence before its count;
+      - the field's refresh cleared a count of the very terms it showed, the census's race;
+      - a search that found nothing before the inspector's first refresh was never counted: the count waited for an inspection, since that refresh would have cleared it;
+      - a one-term search's sentence said *The rest of your query isn’t the problem.*;
+      - a new search, and the same words under a narrower filter, were each shown the last search's count (2 issues).
+    - **EditableContent:** in `07-Search-and-Browse.md`, 1 block added (`search.empty.onlyTerm`), 2 notes, `search.empty.severalEmpty`'s source, and 17 ranges re-pointed; the README's row and a bullet in the Amendment Log.
+    - **The count scan** reads `search.empty.onlyTerm`'s *%@ matches* as a count before a noun, as it reads `search.empty.oneEmpty`'s. The new key joins `oneEmpty` among the scan's listed false positives, with its reason, and the list's pinned size goes from 2 to 3.
+    - **The proof:** `Proofs/Screens/search.md`'s section 10, rewritten by the package run at `d565c15b`: the one-term sentence (¶4); `oneEmpty`'s caption names its case, one term of two (¶5); the rest are renumbered; and a paragraph says that until the count the heading and the last line show alone.
+    - **The census:** `ScreenTextCensusTests` at `bafc9e4c`, 23:04:21 to 23:18:21 UTC: 4 of 4 and all 18 stops on the iPhone 17 under iOS 27.0 (389 s) and on the iPad Pro 13-inch (M5) under iOS 27.2 (436 s). On both, the stop for a search that finds nothing reads *xylophonequillwort matches no document in your current scope.*, where Copy-6m's read the combination sentence. Search's two records are copied into `Docs/EditableContent/Census/1.1/` (`2e757fc4`), each changed by that line and its header. The other six differ from Copy-6m's by their header alone or by what changes from run to run (below), and stay as Copy-6m took them; the census's README says so.
+    - **The manuals:** both say, at the no-results message, that its sentences about the terms appear once the app has counted each term.
+    - **Captures:** none newly stale. Copy-6m's pull request already names the three zero-result captures for T3; each shows a six-word question whose words each match on their own, which L122 still gives the combination sentence once counted.
+    - **Checks by reading,** at this record: §0's decisions run 499 to 711, 213 of them, none repeated or missing, in order; the plan's 71 headings have no duplicate; none of the 67 lines this record adds to the plan holds a string the plan-of-record test reads; and every ranged EditableContent block holds its key within its range, 1,984 checks in Swift files.
+    - **The development jobs,** each one `Scripts/heavy.sh` call by the side-row loop:
+      - 22:55:53 to 23:00:43 UTC, at `d565c15b` (tree `519a0e39`): `swift build --target FRUSCoreKit`, exit 0; `swift test`, 40 runs, 5,959 tests in 711 suites, with one failure, `ScreenProofTests`' Search proof, which the run rewrote in its section 10 alone (committed as `bafc9e4c`); then `ScreenProofTests` again, 6 tests, all passed. The three of the row's kit tests that the package compiles passed by name.
+      - 23:02:04 to 23:35:58 UTC, at `bafc9e4c` (tree `40f54ad0`): build-for-testing on the iPhone 17 under iOS 27.0, 497 compile steps, exit 0, the two known residues alone; the census (above); the unit target, with the app removed first: 9,387 tests in 1,186 suites, 9,369 passed, 17 skipped and 1 an expected failure; none failed, nothing restarted, and the row's eleven tests passed by name. The copy scans counted 2,294 prose keys: 1,658 with a block, 37 in a proof alone and 599 with neither, which is Copy-6m's count with `search.empty.onlyTerm`'s block added. Then the `FRUSExplorerMac` build, 779 compile steps, exit 0, the residues alone.
+      - `Scripts/check_repo_hygiene.py` at `2e757fc4`: 6 of 6.
+    - **What this row found:**
+      - **The combination sentence's *each of your terms* takes in an excluded term,** which no count measures. Where one term is searched for beside exclusions, a search that finds nothing implies each excluded term matches documents; where two or more are, it doesn't. Left as #1297 made it, for the copy pass, which drafts Search's empty states after L122 (answer 361).
+      - **The census's first run records the word-cloud backdrop's lens,** *Concepts* or *Topics*, whichever the clock gives when the stop is read, since the backdrop changes lens on a fixed cadence (`WordCloudBackdropView`). This run and Copy-6m's differ there at four of the iPad's stops and two of the iPhone's, with nothing changed, so a comparison of two releases' census would read the lens as a change.
+      - **The iPad's Collections export-sheet stop held the HTML preview's text this time,** 8 rows (the collection's title, *CONTENTS*, the document's citation lines and text), where Copy-6m's held none, with nothing changed in Collections; the iPhone's held none in either run. The likeliest cause is that the stop is read whether or not the preview has loaded.
+    - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
 
 - **1.1's copy pass** (decision 637).
   - **What it does:** a copy-editing session drafts to the voice guide over the proofs changed since `744e8ac7`, the most read first, and the owner chooses among two or three wordings, each with its word count. The owner's rulings become examples in `.claude/rules/copy.md`.
