@@ -8787,3 +8787,20 @@ Row Copy-6m of the plan of record from 2026-12-05 (decision 503, the copy strate
 **Owed by the owner:** keeping or changing the row's own choices (694 to 700); the captures this row makes stale, named for T3 in the pull request; #2196, which this row doesn't close.
 
 **Not done:** the census on the Mac, where no UI suite runs; the zero-result blame, L122's (above); the strings left in app files, listed in the pull request for the hand-over; the Meaning strip's sentences.
+
+## Session 2026-12-09 — R10d, `HistoryAtState/frus#479` taken in: undated front and back matter dated by their volume, which the app reads nowhere, so a reader's update moves only the file's record, and the catalogue's 15 sizes follow `#479`'s merge
+
+Row R10d of the plan of record from 2026-12-05 (the owner's answers 276, 279, 362 and 363; decision 507), begun on 2026-12-06 from `v2` at `8fcf1afe` (#2188, L119), in the worktree `l100-series-iphone-20f3cc`. `v2` was merged in at `d75f698e` (#2189, L120); the row held for `#479` from 2026-12-07 (answer 279) and lands without it (answer 362), with Copy-6m's head `b3bb6cf2` (#2202) merged in. The record is under R10d's entry in the plan's §1.
+
+**What it does.**
+- Assesses `HistoryAtState/frus#479`, which gives 16 front- and back-matter divisions in 15 volumes their volume's `content-date` range: nine indexes, four press releases, an errata list and `frus1977-80v27`'s lists of terms and persons.
+- Finds that nothing in the app reads a division's dates: the parse of the 15 volumes is equal in every table, and only the record of the file each was indexed from moves (decision 704).
+- Leaves `manifest.json` as it is. Its one change, the 15 volumes' `sizeBytes` (+100 bytes each, +200 for `frus1977-80v27`), follows from the commit that merges `#479`, in a short row under R11's corpus step or after 1.1 (705; answer 362, 703).
+- Adds a test that holds a correction of this shape to the file's record alone.
+
+**What the runs taught.**
+- **An outline's JSON is compared as JSON.** Two parses of the same file wrote all 15 volumes' `structure_json` with their keys in different orders, at the same lengths: the encoder's order changes from one process to the next.
+- **A side-by-side index renumbers what a fresh insert numbers.** `cross_references`, `page_ranges` and `person_mentions` differed only in their `id` columns, and the FTS5 shadow tables in their row order, because the volumes indexed concurrently in a different order.
+- **The PR's own count is not the app's.** Its 1,278 divisions dated by their volume's range could not be reproduced (970 of the four kinds by this row's scan), and nothing in the app reads them.
+
+**Records.** The plan: the owner's answers 276, 279 and 362 as decisions 701 to 703, the row's own choices, 704 and 705, under *R10d's, 2026-12-06 to 2026-12-09*, and answer 363 as 706; R10d's row in §1's table, after L121's, and its entry with its record; the 15 sizes' follow-up under R11's corpus step and in §4. `New-Volume-Release-Plan.md`: a paragraph at its head and a note under D-c0's. At the head: #2202's Merged line under Copy-6m's record. Pushed as one commit on `v2` with the branch's files, so that no commit message names the Office's pull request (706); the commits it was built from are on the Mac only.
