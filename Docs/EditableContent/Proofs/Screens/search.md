@@ -738,7 +738,9 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ## 10. A search that finds nothing
 
-“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then a search of filters alone.
+“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Berlin”; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then a search of filters alone.
+
+Until the app has counted each term on its own, the heading and the last line show alone, with no sentence between them.
 
 > No results
 
@@ -752,25 +754,29 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶3 · the heading in place of the results · `search.empty.title`
 
+> Khrushchevism matches no document in your current scope.
+
+¶4 · the sentence under it, once its term is counted · `search.empty.onlyTerm`
+
 > Khrushchevism matches no document in your current scope. The rest of your query isn’t the problem.
 
-¶4 · the sentence under it · `search.empty.oneEmpty`
+¶5 · the sentence under it, when one of two terms finds nothing · `search.empty.oneEmpty`
 
 > Khrushchevism, Ulbrichtism match no document in your current scope.
 
-¶5 · the sentence under it, two terms · `search.empty.severalEmpty`
+¶6 · the sentence under it, two terms · `search.empty.severalEmpty`
 
 > Each of your terms matches documents on its own, but no single document matches their combination.
 
-¶6 · the sentence under it, when every term finds something · `search.empty.combination`
+¶7 · the sentence under it, when every term finds something · `search.empty.combination`
 
 > Try different keywords or adjust your filters.
 
-¶7 · the sentence under it, for a search of filters alone · `search.empty.detail`
+¶8 · the sentence under it, for a search of filters alone · `search.empty.detail`
 
 > 0 here means 0 in what you’ve indexed: the 553 volumes on this device.
 
-¶8 · the last line · `search.empty.denominator %@`
+¶9 · the last line · `search.empty.denominator %@`
 
 ## 11. Selecting results
 

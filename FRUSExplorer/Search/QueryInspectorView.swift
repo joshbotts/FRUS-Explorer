@@ -132,6 +132,12 @@ final class QueryInspectorController {
     /// A host passes the parameters of the search on screen, the ones it decomposes. Without this the view showed
     /// whatever blame was held: a search submitted before the field's refresh settled was given the last search's blame,
     /// naming a term it never held, and the same words under a new filter the blame measured under the old one.
+    ///
+    /// Those parameters are the filters as they stand, with the words of the search that ran
+    /// (`submittedSearchParameters`). The Mac runs the search again at each filter change. The Filters sheet on iPhone
+    /// and iPad changes the filters as they are chosen and runs the search again as it closes
+    /// (`SearchViewModel.filterSheetClosed()`), so after a change there the view says nothing about the terms until that
+    /// search is counted; the chips and banners already describe the new filters (IPS-1).
     func zeroResultDecomposition(for parameters: SearchParameters) -> ZeroResultDecomposition? {
         guard let counted = zeroResultDecomposition, counted.describes(parameters) else { return nil }
         return counted
