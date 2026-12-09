@@ -31,6 +31,8 @@ import XCTest
 //
 // Version history:
 //   1.0 — 2026-12-09 (row Copy-6m): initial implementation
+//   1.1 — 2026-12-09 (row Copy-6m): each path opens its tab after launch, and the reader waits for the search field
+//         before its search: at the first run, Search and the reader launched onto Collections and reached no stop
 
 /// The text one screen shows, as the census records it.
 @MainActor
@@ -151,6 +153,9 @@ final class ScreenTextCensusTests: XCTestCase {
     /// The record this test writes.
     private var census = ScreenTextCensus()
 
+    /// Resolves a tab in whichever representation the system has chosen.
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
     override func setUp() async throws {
         // A census records what it reaches: a failed step is recorded, not a reason to stop the walk.
         continueAfterFailure = true
@@ -173,6 +178,15 @@ final class ScreenTextCensusTests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         XCTAssertGreaterThan(census.reached, 0, "The census reached no stop of \(title)")
+    }
+
+    /// Opens `tab`, and records `stop` as not reached when it can't. A launch's `-frus.activeTab` is only the
+    /// default of a scene that restores its own tab (`UITestLaunch`), so the census's first test leaves its tab for
+    /// the next: at its first run, on 2026-12-09, Search and the reader launched onto Collections.
+    private func open(_ tab: TabDestination, for stop: String) -> Bool {
+        if navigator.select(tab, resolveTimeout: 15).tapped { return true }
+        census.notReached(stop, because: "the \(tab.rawValue) tab could not be opened")
+        return false
     }
 
     /// Waits for `element`, and records the stop as not reached when it does not come.
@@ -261,7 +275,8 @@ final class ScreenTextCensusTests: XCTestCase {
         let screen = BulkActionsScreen(app: app)
         defer { write("Search") }
 
-        guard reach(app.searchFields.firstMatch, for: "Search, before a search", what: "The search field") else { return }
+        guard open(.search, for: "Search, before a search"),
+              reach(app.searchFields.firstMatch, for: "Search, before a search", what: "The search field") else { return }
         census.record("Search, before a search", of: app)
         screen.runTheSearch()
         let stop = "Search: results for “\(BulkActionsScreen.query)”"
@@ -322,15 +337,19 @@ final class ScreenTextCensusTests: XCTestCase {
         let screen = BulkActionsScreen(app: app)
         defer { write("The reader") }
 
+        // The search's own helper taps the field, and a tap on a field that isn't there ends the test past this
+        // `defer`, so the record would be lost: the field is waited for here first.
+        let stop = "The reader: a document opened from Search"
+        guard open(.search, for: stop), reach(app.searchFields.firstMatch, for: stop, what: "The search field") else { return }
         screen.runTheSearch()
         let row = screen.rows.firstMatch
         guard row.exists else {
-            census.notReached("The reader: a document opened from Search", because: "the search listed no result")
+            census.notReached(stop, because: "the search listed no result")
             return
         }
         row.tap()
         Thread.sleep(forTimeInterval: 4)
-        census.record("The reader: a document opened from Search", of: app)
+        census.record(stop, of: app)
     }
 
     // MARK: Collections
@@ -347,7 +366,8 @@ final class ScreenTextCensusTests: XCTestCase {
 
         let name = BulkActionsScreen.collectionName
         let row = app.collectionViews.staticTexts[name].firstMatch
-        guard reach(row, for: "Collections", what: "The seeded collection's row") else { return }
+        guard open(.collections, for: "Collections"),
+              reach(row, for: "Collections", what: "The seeded collection's row") else { return }
         census.record("Collections", of: app)
 
         row.tap()

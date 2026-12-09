@@ -2524,3 +2524,32 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
   -only-testing FRUSExplorerUITests/SemanticMapReaderSetScopeTests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
+
+**`ScreenTextCensusTests` (row Copy-6m of the plan of record from 2026-12-05) runs once a release, on an iPhone and an iPad, and records rather than guards.** It walks the main paths and writes at each stop the text of every element on the screen with text of its own, in the order the accessibility tree gives it, which is the order VoiceOver reads. Its four tests are each their own launch:
+- `testTheFirstRun` launches with `-hasCompletedOnboarding 0` and `FRUS_UI_TEST_DOWNLOADS=hold`: Welcome; What to download under Corpus, Subseries and Volume; Ready with the corpus on its way; and, after Back and Skip, Ready with nothing chosen.
+- `testSearch` launches as `SearchBulkActionsTests` does, over the bulk fixture volume: Search before a search, the results for *quillwort*, the Query Inspector with its terms shown, Timeline, Concordance, Collocates and Facets, and a search that finds nothing.
+- `testTheReader`: a document opened from those results.
+- `testCollections`, over the seeded project: the list, a collection opened, and its export sheet.
+
+**A record, not a guard.** A stop it can't reach is written as *Not reached*, with the reason, and a test fails only when it reaches no stop of its path. Each record is an attachment kept whether the test passes or not, named `<path> on <device>.md`. The simulator can't write to the repository, so the run exports the attachments into `Docs/EditableContent/Census/<release>/`, whose README gives the export.
+
+**Each path opens its own tab after launch.** `-frus.activeTab` is only the default of a scene that restores its own tab (`UITestLaunch`), and XCTest runs the tests in name order, Collections first. At the first run, on 2026-12-09, Search and the reader launched onto Collections, found no search field and reached no stop. The reader's record was lost as well: the search helper's tap on a missing field ends the test past its `defer`. Each path now selects its tab through `TabBarNavigator`, and the reader waits for the field before it searches.
+
+**Run the iPad under iOS 27.2, on a simulator booted before it,** as `SeriesMapsViewsTests`' iPad cases run (#1620).
+
+**Measured** on 2026-12-09, the app at `fc6f36c0`, its records the census's 1.1 folder: **iPhone 17 (`80CF0F18…`), `OS=27.0`: 4 of 4, all 18 stops reached, in 353 s**: Collections 112 s, Search 164 s, the first run 38 s and the reader 40 s. **iPad Pro 13-inch (M5) (`6F46E6FA…`), `OS=27.2`: 4 of 4, all 18 stops reached, in 414 s**: 132, 170, 54 and 59 s. Search's record is the longest, 372 lines on the iPhone and 502 on the iPad.
+
+```bash
+# one build, then the iPhone under 27.0 and the iPad under 27.2, booted first; each run keeps its result bundle
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/ScreenTextCensusTests -resultBundlePath <a scratch folder>/iphone.xcresult \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/ScreenTextCensusTests -resultBundlePath <a scratch folder>/ipad.xcresult \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+
+xcrun xcresulttool export attachments --path <a scratch folder>/iphone.xcresult --output-path <a scratch folder>/iphone
+```

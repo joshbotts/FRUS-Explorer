@@ -47,6 +47,6 @@ and the run exports the attachments here:
 xcrun xcresulttool export attachments --path <the run's .xcresult> --output-path <a scratch folder>
 ```
 
-The export names each file by an identifier and lists its name in `manifest.json`, as *suggestedHumanReadableName*.
-Copy each record under that name into the release's folder: `Search on iPhone 17.md`, and so on, four paths a
-device.
+The export names each file by an identifier and lists its name in `manifest.json`, as *suggestedHumanReadableName*,
+with `_0_` and an identifier added before `.md`. Copy each record under that name, without the addition, into the
+release's folder: `Search on iPhone 17.md`, and so on, four paths a device.
