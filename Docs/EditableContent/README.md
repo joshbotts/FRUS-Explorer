@@ -30,7 +30,9 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
 | [08-Reading-Research-Collections.md](08-Reading-Research-Collections.md) | Reading, Research & Collections (and export method statements) | 381 KB | 680 | 0 | — |
 | [09-Settings-and-App.md](09-Settings-and-App.md) | Settings & app-wide messages | 159 KB | 353 | 0 | — |
 
-**Proofs.** [Proofs/](Proofs/) holds each analytics export as a reader gets it: the plate under its figure and the head of its CSV, with real values, under one fixed host, and after each paragraph the keys of the strings it was built from. A test writes them, so they are for reading, not editing: change a block here, and once it is written back the proof shows the finished text. Its [README](Proofs/README.md) lists them.
+**Proofs.** [Proofs/](Proofs/) holds each analytics export as a reader gets it: the plate under its figure and the head of its CSV, with real values, under one fixed host, and after each paragraph the keys of the strings it was built from. A test writes them, so they are for reading, not editing: change a block here, and once it is written back the proof shows the finished text. [Proofs/Screens/](Proofs/Screens/) holds the same for the text of the main paths' screens, Search, the reader, Collections and the first run, in each state a reader can be in. Its [README](Proofs/README.md) lists them.
+
+**The census.** [Census/](Census/README.md) records, once a release, the text each main-path screen shows on an iPhone and an iPad, in the order VoiceOver reads it, from a UI test's walk through them. It is a record to compare one release's with the next, not a gate, and it names no keys.
 
 ## How to read this file
 

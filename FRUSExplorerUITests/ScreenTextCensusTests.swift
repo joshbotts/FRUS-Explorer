@@ -151,9 +151,6 @@ final class ScreenTextCensusTests: XCTestCase {
     /// The record this test writes.
     private var census = ScreenTextCensus()
 
-    /// Resolves a tab in whichever representation the system has chosen.
-    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
-
     override func setUp() async throws {
         // A census records what it reaches: a failed step is recorded, not a reason to stop the walk.
         continueAfterFailure = true
@@ -205,7 +202,12 @@ final class ScreenTextCensusTests: XCTestCase {
         app.launchEnvironment["FRUS_UI_TEST_DOWNLOADS"] = "hold"
         app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
         var arguments = UITestLaunch.arguments(startingOn: .browse)
-        if let flag = arguments.firstIndex(of: "-hasCompletedOnboarding") { arguments[flag + 1] = "0" }
+        // The first run shows only while onboarding is not complete, which every other suite's launch says it is.
+        if let flag = arguments.firstIndex(of: "-hasCompletedOnboarding") {
+            arguments[flag + 1] = "0"
+        } else {
+            arguments += ["-hasCompletedOnboarding", "0"]
+        }
         app.launchArguments = arguments
         app.launch()
         defer { write("The first run") }
