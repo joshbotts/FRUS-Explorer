@@ -466,7 +466,8 @@ struct MacSearchWindowView: View {
                                 ?? QueryInspection(expression: nil, operands: [],
                                                    indexedVolumeCount: appState.indexedVolumeIds.count,
                                                    isFilterOnly: false),
-                            emptyConjuncts: inspectorController.emptyConjuncts)
+                            decomposition: inspectorController.zeroResultDecomposition(
+                                for: searchVM.submittedSearchParameters))
                             .frame(maxWidth: .infinity)
                         SemanticSearchFallbackView(
                             query: searchVM.submittedQuery,

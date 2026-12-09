@@ -27,10 +27,16 @@ import Foundation
 ///   1.1 — L122: what the zero-result view may say, shown first: nothing about a term before its count finishes, a blame
 ///         that survives the refresh of the text it measured and a count that lands before the first inspection, no
 ///         "rest of your query" beside a one-term search's blame, and a blame shown only for the search it measured
+///   1.2 — L122, the fix: the view's sentence is read as the hosts now build it, from the decomposition of the search on
+///         screen (`zeroResultDecomposition(for:)`), and asserted whole; a count with no inspection is kept, so
+///         `decompositionNeedsAnInspection` gives way to a first inspection of other terms clearing it; a second document
+///         lets a two-term search find nothing while each term matches, which is told so only once counted
 @Suite("Query inspector controller")
 @MainActor
 struct QueryInspectorControllerTests {
 
+    /// d1 carries *containment* and *europe*; d2 carries *strait*, so `containment strait` finds nothing though each of
+    /// its terms matches on its own. Nothing carries *formosa*.
     private func makeFixture() async throws -> (dir: URL, service: SearchService) {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("FRUSCtl-\(UUID().uuidString)", isDirectory: true)
@@ -44,6 +50,10 @@ struct QueryInspectorControllerTests {
         <div type="document" xml:id="d1">
           <head>1. Memorandum</head>
           <p>The doctrine of containment shaped policy toward europe.</p>
+        </div>
+        <div type="document" xml:id="d2">
+          <head>2. Telegram</head>
+          <p>The strait crisis tested the alliance.</p>
         </div>
         </body></text></TEI>
         """.data(using: .utf8)!.write(to: volDir.appendingPathComponent("vol1.xml"))
@@ -160,26 +170,38 @@ struct QueryInspectorControllerTests {
         #expect(controller.emptyConjuncts.map(\.text) == ["formosa"])
     }
 
-    @Test("Decomposition without an inspection leaves no blame behind")
-    func decompositionNeedsAnInspection() async throws {
+    /// Until L122 this was "Decomposition without an inspection leaves no blame behind": the decomposition did nothing
+    /// before the first inspection, since the refresh that produced it cleared any blame, and nothing ran it again. That
+    /// refresh now keeps a count of the terms it shows (`aCountBeforeTheFirstInspectionIsKept`), and still clears a count
+    /// of other terms, which this pins.
+    @Test("A first inspection of other terms clears a count that finished before it")
+    func aFirstInspectionOfOtherTermsClearsTheCount() async throws {
         let (dir, service) = try await makeFixture()
         defer { cleanUp(dir) }
 
         let controller = QueryInspectorController()
         await controller.decomposeZeroResult(parameters: SearchParameters(keywords: "formosa"),
                                              service: service)
-        #expect(controller.emptyConjuncts.isEmpty)
+        #expect(controller.emptyConjuncts.map(\.text) == ["formosa"], "precondition: counted with no inspection")
+        await controller.refresh(parameters: SearchParameters(keywords: "europe"),
+                                 service: service, indexedVolumeCount: 1)
+        #expect(controller.emptyConjuncts.isEmpty, "the field no longer holds formosa")
     }
 
     // MARK: - What the zero-result view says (L122)
 
     /// The sentence the zero-result view shows under its heading for the search `submitted`, as both hosts build it:
-    /// `QueryZeroResultView` 1.2 reads the controller's blame and its inspection's operands, and `submitted` reaches
-    /// nothing.
+    /// `QueryZeroResultView` reads the controller's decomposition of the search on screen, `zeroResultDecomposition(for:)`,
+    /// through `ZeroResultCopy.explanation(for:)`.
+    ///
+    /// At L122's base, where the first five tests below were written to fail, it read the controller's blame and its
+    /// inspection's operands, as the view did then, and `submitted` reached nothing.
     private func zeroResultSentence(_ controller: QueryInspectorController, submitted: SearchParameters) -> String? {
-        ZeroResultCopy.explanation(emptyTerms: controller.emptyConjuncts.map(\.text),
-                                   hasOperands: controller.inspection?.hasOperands ?? false)
+        ZeroResultCopy.explanation(for: controller.zeroResultDecomposition(for: submitted))
     }
+
+    /// What the view says of a one-term search whose term matches nothing.
+    private let formosaAlone = "formosa matches no document in your current scope."
 
     /// L122, shown first: the zero-result view said "Each of your terms matches documents on its own, but no single
     /// document matches their combination." whenever the controller held no blame, which is also its state before the
@@ -217,6 +239,7 @@ struct QueryInspectorControllerTests {
         await controller.refresh(parameters: search, service: service, indexedVolumeCount: 1)
         #expect(controller.emptyConjuncts.map(\.text) == ["formosa"],
                 "the refresh shows the terms the blame was measured for, so the blame stands")
+        #expect(zeroResultSentence(controller, submitted: search) == formosaAlone)
     }
 
     /// L122, shown first: the decomposition waited for an inspection and did nothing without one, and nothing ran it
@@ -232,6 +255,7 @@ struct QueryInspectorControllerTests {
         await controller.refresh(parameters: search, service: service, indexedVolumeCount: 1)
         #expect(controller.emptyConjuncts.map(\.text) == ["formosa"],
                 "the first inspection shows the terms the count measured")
+        #expect(zeroResultSentence(controller, submitted: search) == formosaAlone)
     }
 
     /// L122, shown first: a one-term search's blame ended "The rest of your query isn’t the problem.", where the term is
@@ -247,6 +271,7 @@ struct QueryInspectorControllerTests {
         let sentence = try #require(zeroResultSentence(controller, submitted: search))
         #expect(sentence.hasPrefix("formosa "), "precondition: the blame names formosa")
         #expect(!sentence.contains("rest of your query"), "formosa is the whole query")
+        #expect(sentence == formosaAlone)
     }
 
     /// L122, shown first: the view showed whatever blame the controller held, for whatever search was on screen. A new
@@ -272,6 +297,40 @@ struct QueryInspectorControllerTests {
         narrowed.volumeIds = ["vol1"]
         #expect(zeroResultSentence(controller, submitted: narrowed) == nil,
                 "nothing has counted formosa under the new filter yet")
+
+        // Once each is counted, each is told of its own terms, and the search before it is no longer told anything.
+        let rest = " The rest of your query isn’t the problem."
+        await controller.decomposeZeroResult(parameters: next, service: service)
+        #expect(zeroResultSentence(controller, submitted: next) == "zzzq matches no document in your current scope." + rest)
+        #expect(zeroResultSentence(controller, submitted: measured) == nil, "the count held is the new search's")
+        await controller.decomposeZeroResult(parameters: narrowed, service: service)
+        #expect(zeroResultSentence(controller, submitted: narrowed)
+                == "formosa matches no document in your current scope." + rest)
+    }
+
+    /// L122: the combination sentence is a finding, that each term matches documents on its own, so it waits for the
+    /// count that finds it, and it is told again after a filter change only once the same words are counted under it.
+    /// The filter change's own refresh keeps that count, as #1297 round 2 (A4) keeps a blame.
+    @Test("L122: terms that each match but never together are told so once counted, and again after a filter change")
+    func aCombinationIsToldOnlyOnceCounted() async throws {
+        let (dir, service) = try await makeFixture()
+        defer { cleanUp(dir) }
+        let combination = "Each of your terms matches documents on its own, but no single document matches their combination."
+        var search = SearchParameters(keywords: "containment strait")
+        #expect(try await service.searchCount(parameters: search) == 0, "precondition: no document holds both")
+        let controller = QueryInspectorController()
+        await controller.refresh(parameters: search, service: service, indexedVolumeCount: 1)
+        #expect(zeroResultSentence(controller, submitted: search) == nil, "not counted yet")
+        await controller.decomposeZeroResult(parameters: search, service: service)
+        #expect(controller.emptyConjuncts.isEmpty, "precondition: each term matches on its own")
+        #expect(zeroResultSentence(controller, submitted: search) == combination)
+
+        search.volumeIds = ["vol1"]
+        #expect(zeroResultSentence(controller, submitted: search) == nil, "not counted under the new filter yet")
+        await controller.decomposeZeroResult(parameters: search, service: service)
+        await controller.refresh(parameters: search, service: service, indexedVolumeCount: 1)
+        #expect(zeroResultSentence(controller, submitted: search) == combination,
+                "the same words under the new filter, counted, and kept by the refresh that follows")
     }
 
     // MARK: - The debounce

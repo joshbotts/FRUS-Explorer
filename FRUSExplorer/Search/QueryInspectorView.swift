@@ -27,6 +27,9 @@ import SwiftUI
 ///         so a filter-only refresh landing after the new search's decomposition no longer wipes what it measured (A4)
 ///   1.3 — #1297 round 3: `decomposeZeroResult` decomposes the parse of the parameters it is given, the search that ran,
 ///         not the inspection of the text in the field, so the blame never names a term the empty search did not hold (A3)
+///   1.4 — L122: the blame is a `ZeroResultDecomposition`, which keeps every term's count and the search it counted, and
+///         the zero-result view reads it through `zeroResultDecomposition(for:)`, for that search alone; `refresh` keeps
+///         it when an edit lands on the terms it counted, and `decomposeZeroResult` no longer waits for an inspection
 @Observable
 @MainActor
 final class QueryInspectorController {
@@ -34,8 +37,16 @@ final class QueryInspectorController {
     /// The current inspection, or `nil` before the first one completes.
     private(set) var inspection: QueryInspection?
 
-    /// Operands that returned nothing on their own, naming why a query came back empty.
-    private(set) var emptyConjuncts: [ParsedOperand] = []
+    /// The decomposition of the last search that found nothing, or `nil` before one has finished and once the field's
+    /// terms are edited away from the ones it counted (``refresh(parameters:service:indexedVolumeCount:)``).
+    ///
+    /// It says which search it counted, and the zero-result view reads it through ``zeroResultDecomposition(for:)``, so
+    /// it is shown for that search alone (L122).
+    private(set) var zeroResultDecomposition: ZeroResultDecomposition?
+
+    /// Operands that returned nothing on their own, naming why a query came back empty: those of
+    /// ``zeroResultDecomposition``, whichever search it counted.
+    var emptyConjuncts: [ParsedOperand] { zeroResultDecomposition?.emptyOperands ?? [] }
 
     /// Whether the expensive scoped-count pass is running.
     private(set) var isCountingScoped = false
@@ -54,11 +65,17 @@ final class QueryInspectorController {
     /// Cancellation-aware: driven from `.task(id:)`, a new keystroke cancels the previous
     /// call during its sleep, so only the settled query costs anything.
     ///
-    /// Clears ``emptyConjuncts`` only when the operands change. The blame names operands, and a change that keeps them —
-    /// a filter or a scope — re-runs the search, whose own decomposition (keyed on the executed search, never on this
-    /// refresh) replaces the blame. Clearing it here as well raced that decomposition: when the search and its
-    /// per-operand counts finished inside the debounce, this refresh landed last and left the zero-result view claiming
-    /// every term matches on its own, which nothing had measured (#1297 round 2, A4).
+    /// Clears ``zeroResultDecomposition`` only when the researcher edits the terms away from the ones it counted. The
+    /// blame names operands, and a change that keeps them — a filter or a scope — re-runs the search, whose own
+    /// decomposition (keyed on the executed search, never on this refresh) replaces the blame. Clearing it here as well
+    /// raced that decomposition: when the search and its per-operand counts finished inside the debounce, this refresh
+    /// landed last and left the zero-result view claiming every term matches on its own, which nothing had measured
+    /// (#1297 round 2, A4).
+    ///
+    /// An edit that lands on the terms the decomposition counted keeps it too. Typing a new search and submitting it
+    /// runs the search at once, and this refresh, which waits for the typing to settle, lands after the count more often
+    /// than not on a small index. It compared the terms with its own previous inspection's, saw them moved, and wiped a
+    /// blame measured for the very terms it was showing (L122, Copy-6m's census).
     func refresh(parameters: SearchParameters, service: SearchService?, indexedVolumeCount: Int) async {
         guard let service else { return }
         try? await Task.sleep(for: Self.debounce)
@@ -68,10 +85,13 @@ final class QueryInspectorController {
         let result = await inspector.inspect(parameters: parameters,
                                              indexedVolumeCount: indexedVolumeCount)
         guard !Task.isCancelled else { return }
-        // Edited terms invalidate the previous decomposition: leaving it up would blame a term the researcher has
-        // since edited away. The same terms under a new filter do not, and their new decomposition is not ours to wipe.
-        if result.operands.map(\.operand) != inspection?.operands.map(\.operand) {
-            emptyConjuncts = []
+        // Edited terms invalidate a decomposition of other terms: leaving it up would blame a term the researcher has
+        // since edited away. The same terms under a new filter do not, and their new decomposition is not ours to wipe;
+        // nor do edited terms that are the ones it counted.
+        let operands = result.operands.map(\.operand)
+        if operands != inspection?.operands.map(\.operand),
+           let counted = zeroResultDecomposition, operands != counted.operands {
+            zeroResultDecomposition = nil
         }
         inspection = result
     }
@@ -91,17 +111,30 @@ final class QueryInspectorController {
     /// Works out which conjunct is empty, for the zero-result surface.
     ///
     /// `parameters` are the search that came back empty, and their own parse is what is decomposed
-    /// (`QueryInspector.emptyConjuncts(parameters:)`). The inspection describes the text in the field, which on macOS
-    /// is not submitted until Return, so decomposing it could blame a term the empty search never held — and ``refresh``
-    /// keeps a blame across a filter change, which made that blame persist (#1297 round 3, A3).
+    /// (`QueryInspector.zeroResultDecomposition(parameters:)`). The inspection describes the text in the field, which on
+    /// macOS is not submitted until Return, so decomposing it could blame a term the empty search never held — and
+    /// ``refresh`` keeps a blame across a filter change, which made that blame persist (#1297 round 3, A3).
     ///
-    /// Still waits for an inspection. The refresh that produces the first one compares its operands with none and clears
-    /// the blame, so a blame written before it would be wiped when it lands.
+    /// Waits for no inspection. Until L122 it did nothing without one, since the refresh that produced the first one
+    /// cleared any blame, and nothing ran it again when the inspection arrived: a search that found nothing before the
+    /// first refresh settled was never counted. That refresh now keeps a blame of the terms it shows.
     func decomposeZeroResult(parameters: SearchParameters, service: SearchService?) async {
-        guard let service, inspection != nil else { return }
-        let found = await QueryInspector(searchService: service).emptyConjuncts(parameters: parameters)
+        guard let service else { return }
+        let found = await QueryInspector(searchService: service).zeroResultDecomposition(parameters: parameters)
         guard !Task.isCancelled else { return }
-        emptyConjuncts = found
+        zeroResultDecomposition = found
+    }
+
+    /// The decomposition the zero-result view shows for the search `parameters` describe: ``zeroResultDecomposition``
+    /// where it counted that search, and `nil` before that search's count finishes, when the view says nothing about the
+    /// terms (L122).
+    ///
+    /// A host passes the parameters of the search on screen, the ones it decomposes. Without this the view showed
+    /// whatever blame was held: a search submitted before the field's refresh settled was given the last search's blame,
+    /// naming a term it never held, and the same words under a new filter the blame measured under the old one.
+    func zeroResultDecomposition(for parameters: SearchParameters) -> ZeroResultDecomposition? {
+        guard let counted = zeroResultDecomposition, counted.describes(parameters) else { return nil }
+        return counted
     }
 }
 
@@ -328,13 +361,17 @@ struct QueryInspectorStrip: View {
 ///   1.1 — #1918 (L18, HCD-4): the denominator line counts its volumes through `CountCopy`
 ///         (`search.empty.denominator %@`); with no volume indexed both hosts show `EmptyLibraryNotice` instead
 ///   1.2 — 2026-12-09 (row Copy-6m): its sentences are FRUSCoreKit's `ZeroResultCopy`, word for word
+///   1.3 — L122: takes the decomposition of the search on screen, or `nil` before its count finishes, in place of the
+///         blamed operands, whose empty list meant both "not yet counted" and "every term matches on its own"; with no
+///         sentence to give (`ZeroResultCopy.explanation(for:)`), it shows the heading and the last line alone
 struct QueryZeroResultView: View {
 
-    /// The inspection for the empty query.
+    /// The inspection for the empty query: the text in the field, whose denominator the last line states.
     let inspection: QueryInspection
 
-    /// Operands that matched nothing on their own.
-    let emptyConjuncts: [ParsedOperand]
+    /// What the decomposition of the search on screen counted, or `nil` before its count finishes
+    /// (`QueryInspectorController.zeroResultDecomposition(for:)`).
+    let decomposition: ZeroResultDecomposition?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -344,17 +381,11 @@ struct QueryZeroResultView: View {
             Text(ZeroResultCopy.title)
                 .font(.headline)
 
-            if emptyConjuncts.isEmpty {
-                // Either the decomposition has not run, or every term matches on its own
-                // and it is their combination that is empty — which is itself the answer.
-                Text(ZeroResultCopy.explanation(emptyTerms: [], hasOperands: inspection.hasOperands))
+            if let explanation = ZeroResultCopy.explanation(for: decomposition) {
+                // A term to blame is the finding, in the primary colour; any other sentence is secondary.
+                Text(explanation)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            } else {
-                Text(ZeroResultCopy.explanation(emptyTerms: emptyConjuncts.map(\.text),
-                                                hasOperands: inspection.hasOperands))
-                    .font(.callout)
+                    .foregroundStyle(decomposition?.emptyOperands.isEmpty == false ? .primary : .secondary)
                     .multilineTextAlignment(.center)
             }
 

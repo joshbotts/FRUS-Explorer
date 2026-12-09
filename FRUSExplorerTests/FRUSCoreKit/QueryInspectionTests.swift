@@ -74,6 +74,9 @@ import SwiftUI
 ///         searched more broadly than typed
 ///   1.11 — 2026-12-09 (row Copy-6m): the strip's checks read its lines by the names FRUSCoreKit's
 ///          `QueryInspectorCopy` gives them, where they read the keys the view declared
+///   1.12 — L122: the zero-result decomposition keeps every term's count and the search it counted, which it describes
+///          and no other; the sentence under the zero-result heading waits for that count, and says nothing the count
+///          did not measure; both hosts show a decomposition only for the search they decomposed
 @Suite("Query inspection")
 struct QueryInspectionTests {
 
@@ -450,6 +453,94 @@ struct QueryInspectionTests {
         // is the problem, not either word. A decomposition that dropped the filter would
         // report neither and leave the researcher with "no results" and no explanation.
         #expect(Set(empty.map(\.text)) == ["containment", "europe"])
+    }
+
+    // MARK: - What the decomposition keeps, and what the zero-result view says of it (L122)
+
+    /// L122: the decomposition keeps every term's count, so the zero-result view can tell a search not yet counted from
+    /// one whose terms all match, and the blame is its empty terms. An excluded term keeps its place, uncounted.
+    @Test("The decomposition keeps every term's count in order, an excluded term uncounted, and blames the empty ones")
+    func decompositionKeepsEveryCount() async throws {
+        let (dir, inspector) = try await makeFixture()
+        defer { cleanUp(dir) }
+
+        let search = SearchParameters(keywords: "formosa europe -containment")
+        #expect(try await inspector.searchService.searchCount(parameters: search) == 0, "precondition: it finds nothing")
+        let decomposition = await inspector.zeroResultDecomposition(parameters: search)
+        #expect(decomposition.terms.map(\.operand.text) == ["formosa", "europe", "containment"])
+        #expect(decomposition.terms.map(\.operand.isNegated) == [false, false, true])
+        #expect(decomposition.terms.map(\.count) == [0, 2, nil], "europe is in d1 and d3; an excluded term is never counted")
+        #expect(decomposition.countedEveryTerm, "every term searched for was counted")
+        #expect(decomposition.emptyOperands.map(\.text) == ["formosa"])
+        #expect(await inspector.emptyConjuncts(parameters: search) == decomposition.emptyOperands,
+                "the blame is the decomposition's empty terms")
+    }
+
+    /// L122: a host shows a decomposition only for the search it counted. `describes(_:)` compares what a search or a
+    /// count reads (`QueryInspector.Inputs`), so a change to a field neither reads keeps it, as a person rollup's rebuild
+    /// re-anchors a filter without a search; other words, or the same words under another filter, do not.
+    @Test("The decomposition describes the search it counted and no other")
+    func decompositionDescribesItsSearch() async throws {
+        let (dir, inspector) = try await makeFixture()
+        defer { cleanUp(dir) }
+
+        let search = SearchParameters(keywords: "formosa europe")
+        let decomposition = await inspector.zeroResultDecomposition(parameters: search)
+        #expect(decomposition.describes(search))
+
+        var relabelled = search
+        relabelled.personLabel = "Kennan, George F."
+        relabelled.projectId = UUID()
+        #expect(relabelled != search, "precondition: the parameters differ")
+        #expect(decomposition.describes(relabelled), "no search or count reads a person's label or the project")
+
+        var narrowed = search
+        narrowed.volumeIds = ["vol1"]
+        #expect(!decomposition.describes(narrowed), "the same words under another filter were not counted")
+
+        var edited = search
+        edited.keywords = "formosa asia"
+        #expect(!decomposition.describes(edited), "other words were not counted")
+    }
+
+    /// L122: the sentence under the zero-result view's heading, from what the decomposition counted. Built by hand from
+    /// real parses, so each state is reached whatever an index holds, a failed count among them. Until L122 an empty
+    /// blame gave the combination sentence, before any count and to a one-term search alike.
+    @Test("The zero-result sentence waits for the count, and says nothing the count did not measure")
+    func zeroResultSentenceFollowsTheCount() throws {
+        func counted(_ keywords: String, _ counts: [Int?]) throws -> ZeroResultDecomposition {
+            let parameters = SearchParameters(keywords: keywords)
+            let operands = SearchService.parsedQuery(for: parameters).operands
+            try #require(operands.count == counts.count, "precondition: \(keywords) has \(counts.count) operands")
+            return ZeroResultDecomposition(parameters: parameters, terms: zip(operands, counts).map {
+                ZeroResultDecomposition.Term(operand: $0, count: $1)
+            })
+        }
+        let scope = " match no document in your current scope."
+        let alone = " matches no document in your current scope."
+        let rest = " The rest of your query isn’t the problem."
+        let combination = "Each of your terms matches documents on its own, but no single document matches their combination."
+
+        #expect(ZeroResultCopy.explanation(for: nil) == nil, "before the count finishes, nothing about the terms")
+        #expect(ZeroResultCopy.explanation(for: ZeroResultDecomposition(parameters: SearchParameters(), terms: []))
+                == "Try different keywords or adjust your filters.", "a search of filters alone")
+        let excludedOnly = try counted("europe -formosa", [2, nil]).terms.filter(\.operand.isNegated)
+        #expect(ZeroResultCopy.explanation(for: ZeroResultDecomposition(parameters: SearchParameters(),
+                                                                        terms: excludedOnly))
+                == "Try different keywords or adjust your filters.", "nothing searched for but an exclusion")
+
+        #expect(ZeroResultCopy.explanation(for: try counted("formosa", [0])) == "formosa" + alone, "a one-term search")
+        #expect(ZeroResultCopy.explanation(for: try counted("formosa europe", [0, 2])) == "formosa" + alone + rest)
+        #expect(ZeroResultCopy.explanation(for: try counted("formosa -containment", [0, nil])) == "formosa" + alone + rest,
+                "an exclusion is never counted, and is not the reason")
+        #expect(ZeroResultCopy.explanation(for: try counted("formosa europe", [0, nil])) == "formosa" + alone,
+                "europe's count failed, so nothing is said of the rest")
+        #expect(ZeroResultCopy.explanation(for: try counted("formosa zzzq europe", [0, 0, 2])) == "formosa, zzzq" + scope)
+
+        #expect(ZeroResultCopy.explanation(for: try counted("containment europe", [1, 2])) == combination)
+        #expect(ZeroResultCopy.explanation(for: try counted("europe", [2])) == nil, "one term can't be a combination")
+        #expect(ZeroResultCopy.explanation(for: try counted("containment europe", [1, nil])) == nil,
+                "europe's count failed, so nothing says it matches")
     }
 
     #if !SWIFT_PACKAGE // QueryInspectorController is the app's
@@ -1558,7 +1649,11 @@ struct QueryInspectionTests {
 
     /// A3's host half: each host hands the decomposition the parameters of the search that ran. The iOS host passed the
     /// live `vm.searchParameters`, which differ from what ran once the researcher types after a search completes.
-    @Test("Both hosts decompose the zero result under the submitted parameters")
+    ///
+    /// L122: and each host's zero-result view reads the decomposition through the gate, for those same parameters, so a
+    /// blame is shown only for the search it counted. A view handed the controller's stored decomposition, or the gate
+    /// asked about other parameters, would put back the last search's blame under a new one.
+    @Test("Both hosts decompose the zero result under the submitted parameters, and show it only for them")
     func hostsDecomposeTheSubmittedQuery() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -1570,6 +1665,15 @@ struct QueryInspectionTests {
                     "\(host) must decompose the executed query")
             #expect(source.components(separatedBy: "inspectorController.decomposeZeroResult(").count == 2,
                     "\(host): and decompose it once")
+            #expect(source.range(
+                of: #"decomposition: inspectorController\.zeroResultDecomposition\(\s*for: "# + model
+                    + #"\.submittedSearchParameters\)\)"#,
+                options: .regularExpression) != nil,
+                    "\(host): its zero-result view must be shown the decomposition of that search alone")
+            #expect(source.components(separatedBy: "QueryZeroResultView(").count == 2,
+                    "\(host): and build the view once")
+            #expect(!source.contains("inspectorController.emptyConjuncts"),
+                    "\(host): the blame held, whichever search it measured, is not what the view is shown")
         }
     }
 
