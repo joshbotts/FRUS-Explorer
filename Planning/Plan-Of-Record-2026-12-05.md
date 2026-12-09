@@ -2217,7 +2217,7 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **The trip packet** (item 3, 689): English literals still (#830), each sentence about this device one whole string, counts and days in the packet's own English, and the divided lot's all-clear scoped (#1514).
     - **The method appendix** (item 4, 690), with a new proof, `Proofs/method-appendix.md`.
     - **The provenance lines** (item 5, 691): FRUS Explorer named as the one that read, matched or computed; every analytics proof moved, and the everything collection's HTML and Word pins were re-taken with the reason.
-    - **The gaps, shown first** (decision 183): the collection blocks' and the trip packet's proofs at the old text (`43c83631`), and the method appendix's (`31982f06`), each before its change.
+    - **The gaps, shown first** (decision 183): the trip packet's proof at the old text (`43c83631`) and the method appendix's (`31982f06`), each before its change. The collection blocks' proof came after their change (`df45afd5`), in `43c83631`.
     - **EditableContent:** 128 blocks added (54 in `05-Analytics.md`, 74 in `08-Reading-Research-Collections.md`), 31 blocks' texts changed with their strings, 240 ranges re-pointed, and a new §15.7 in `06-Archives.md` on where the packet's text is reviewed.
     - **The manuals:** both say an empty footnote channel before 1946 reflects how the records were filed, and that lot files and presidential libraries date from after World War II.
     - **Checks by reading:** the decisions run from 499 to 691 with none repeated.
