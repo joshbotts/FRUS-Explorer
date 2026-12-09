@@ -472,7 +472,11 @@ final class CrossReferenceGraphViewModel {
             autoExpandedSparseGraph = autoExpanded
             rebuildDisplay()
         } catch {
+            // The reader's words; SQLite's own message goes to the console (row Copy-6m, L114's finding).
             self.error = error.localizedDescription
+            #if DEBUG
+            print("[CrossReferenceGraph] load failed: \(error)")
+            #endif
         }
         isLoading = false
 

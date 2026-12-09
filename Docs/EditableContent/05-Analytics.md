@@ -150,6 +150,22 @@ Using bundled series-wide cross-reference data, the app displays documents that 
 
 <!-- END SOURCE: graph.info.undownloaded.body -->
 
+#### When the graph can't read the index
+
+*What the graph shows under its title, **Graph Error**, when it can't read this device's index, in the document's graph and in its volume's: the store's error in a reader's words (row Copy-6m; L114's finding, the owner's answer 255). Until then it showed the store's own message, such as “CrossReferenceStore: query failed — database is locked”, which a debug build still prints to the console. The first sentence is for a read that failed, the second for an index that couldn't be opened.*
+
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1737–1738 | key: crossReference.error.read | shared: iOS+macOS -->
+
+The app couldn’t read the cross-references from this device’s index. Try again in a moment, or index the volume again if this keeps happening.
+
+<!-- END SOURCE: crossReference.error.read -->
+
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1734–1735 | key: crossReference.error.open | shared: iOS+macOS -->
+
+The app couldn’t open this device’s index to read the cross-references. Try again in a moment, or index the volume again if this keeps happening.
+
+<!-- END SOURCE: crossReference.error.open -->
+
 ---
 
 ### Cross-Reference Graph — Save As (#1990)
