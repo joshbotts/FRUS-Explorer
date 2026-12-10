@@ -573,7 +573,8 @@ final class SearchWithinTheWholeMatchTests: XCTestCase {
 /// The way to that row passes through a plain Meaning list. Lane 7 measured it at L, XXXL and AX1 only: at AX3 and AX5
 /// the Meaning strip made the top inset taller than an iPhone 17's screen, SwiftUI centred it, and the More menu sat at
 /// y −394 with the list below the screen. Since the strip's fix (2026-10-18, `MeaningStripFitTests`) the strip is one
-/// row at the accessibility sizes, and all five sizes measure the row with Swap.
+/// row at the accessibility sizes, and since row 1.1's copy pass (answer 474) from XXXL up on an iPhone, where this
+/// suite runs; all five sizes measure the row with Swap.
 ///
 /// ## Devices
 /// An iPhone 17 (402 pt) and an iPhone SE (3rd generation, 375 pt, iOS 27). It skips at iPad width, where the row fits
@@ -583,6 +584,7 @@ final class SearchWithinTheWholeMatchTests: XCTestCase {
 ///   1.0 — #1577 lane 4: initial implementation
 ///   1.1 — #1577 lane 7: L, XXXL and AX1 measured again with Swap on the row
 ///   1.2 — 2026-10-18: AX3 and AX5 measured with Swap too, since the Meaning strip's fix
+///   1.3 — 2026-12-10, row 1.1's copy pass: the strip is one row from XXXL up on an iPhone (answer 474)
 @MainActor
 final class SearchLayerBaseRowFitTests: XCTestCase {
 
