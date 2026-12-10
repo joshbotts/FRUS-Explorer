@@ -9,7 +9,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-11-25.md`, marked supersede
 §7 struck: 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 14, 15. (These are the Visual Marketing Plan's §7 steps that are done, unchanged since 2026-10-21. `CodingStandardsAuditTests.planOfRecordMatchesTheVisualMarketingPlan` checks the list. The line names that plan's §7; this file has no §7 of its own.)
 
 **In brief:**
-- **1.1 no longer waits for the Office's release** (decision 499). The freeze starts on the owner's word once the work below has merged (decision 510).
+- **1.1 no longer waits for the Office's release** (decision 499). The freeze starts on the owner's word once the work below has merged (decision 510). It started on 2026-12-10, on the owner's answer 477 (795).
 - **The early rows are the tone and clarity strategy's first steps** (decision 501). Copy-1 builds proofs and a baseline. Copy-2a, the voice trial, shows the owner the voice applied to the app's existing text before the guide is adopted. D2, the voice, is already taken: all six of Appendix A's choices (decision 502).
 - **The trial showed the rules work** (answer 270, decision 577), so Copy-2 to Copy-5 are 1.1 rows, and so are Copy-6's main paths (decision 503). They land as each is ready, alongside the fixes (decision 506). D1 and D3 to D5 are put to the owner before the rows that wait on them (decision 509).
 - **Wave 11: ten rows of fixes,** L104 to L113, from all four groups the owner chose (decision 504):
@@ -1479,6 +1479,12 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 794. **The re-index line: from 1.0 or any earlier 1.1 build, at 1864's times** (the row's own choice). Index version 78 came with L105 (`65366768`), after 1864, so 1865's first launch re-indexes a library from 1.0 and from every early build of 1.1, 1864 included. The line says so where 1864's said a library from 1863 was not re-indexed. Its times stay 449's, measured at version 77: about 17 minutes on a recent iPhone and 24 on an older iPad, and about 6 on a recent Mac. Version 78 changed how a misprinted dateline is read, not how much a document's parse does, and this plan records no re-index timed at 78.
 
+### The freeze, recorded by R11
+
+*The owner's answer 477 gave decision 510's word and started R11, which records it at its head with the records 1865 left (`Records-owed-after-1865.md`, in the orchestrator's notes).*
+
+795. **The freeze starts now, and the release candidate comes later** (answer 477, "Freeze, RC later", at 12:07:31 UTC on 2026-12-10, the recommendation, over cutting the release candidate straight away, holding the freeze until the owner had tried 1865, and "Tell me more"; first put at 06:02 UTC, after #2205 merged). It is decision 510's word. R11 starts from `v2` at `a07411b7`, the commit 1865 was archived from and `build-58` tags, and runs the release checklist and every UI suite once there, on 1865's own code, while the owner and the testers try 1865. The release candidate's bump waits until the owner has tried 1865 and names its number, above 1865 (791). A problem found in 1865 becomes a fix row, and R11 runs again only what the fix touches. From the freeze until R13, `v2` takes only what the checklist and the device pass send back (*Rules that still bind*). `HistoryAtState/frus#479` was still open at R11's corpus step, so its 15 sizes go after 1.1 (703, §4).
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -1552,7 +1558,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | L122 | Search: an empty search's message never says what isn't yet known | Copy-6m's finding in §3 (answer 360) | wrong data | yes |
 | **1.1's copy pass** | The owner's wordings, over the proofs changed since `744e8ac7`, and build 1865, the fourth early build (answers 475 and 476) | Copy-6m's two findings in §3 (answer 361) and L122's first (item 40) | copy (D5) | yes |
 | | **The release** | | | |
-| R11 | The freeze, the checklist, the release candidate, T3 | — | | |
+| R11 | The freeze, the checklist and every UI suite on 1865's code, the release candidate, T3 | — (answer 477) | release | no |
 | R12 | The device pass | — | | |
 | R13 | The submission | — | | |
 
@@ -2889,6 +2895,7 @@ The order is decision 506's. Rows are developed side by side where their files d
       - the `FRUSExplorerMac` build: nothing to compile, exit 0; the Mac app's Info.plist reads 1865;
       - hygiene, 6 of 6. After it, only the census's records (`913cc07d`) and these records changed.
     - **Owed after the merge:** the archive card for 1865, from the merge commit, with the two checks an archive needs run again there (791); the web hand-over, since kit strings changed and with them some of its public API (new keys; signatures in seven types and new functions in five; no import, bundle or index change), and the memory hub's record.
+  - **Merged** as #2205, `a07411b7`, a squash onto `d67c3acf` (#2204, L122) at 05:59:29 UTC on 2026-12-10, from its head `49ea6bb3`, whose tree, `4cdc063f`, it keeps; it closed no issue. A and B passed on the pull request (B in 50 minutes), and C is skipped on pull requests; the landing set ran at `7a88e9c7` (tree `31cacce3`), which already held `v2` at `d67c3acf`, after which only the census records (`Docs/EditableContent/Census/`, merged with ALLOW_EDITABLE, since no test reads them) and Planning changed. It carries build 1865, the fourth early build of 1.1 (answers 475 and 476). 1865 is archived from `a07411b7`: the owner archived both platforms in the main checkout at `a07411b7` (the Mac at 11:48:32 UTC and iOS at 11:54:38 UTC, by each `.xcarchive`'s `CreationDate`, both `CFBundleVersion` 1865) and said "both uploaded" at 12:00:45 UTC on 2026-12-10; on the owner's "Tag build-58" (12:05:37 UTC), the copy pass made `build-58`, annotated "TestFlight 1.1 (1865), both platforms." as `build-57` is, tag object `f827c164`, on `a07411b7` at 12:09:13 UTC, its tagger date, read back from GitHub at 12:12 UTC. v2's CI passed at `a07411b7` at 07:29:20 UTC (A, B and C, 9,392 unit tests in 1,186 suites, no rerun). Recorded by R11, at its head.
 
 ### The release
 
@@ -2934,8 +2941,8 @@ The order is decision 506's. Rows are developed side by side where their files d
 - **Decisions as the rows reach them:** the trial's rulings; D1 before Copy-3; D3 before Copy-4; D4 and D5 before Copy-5; #2071's rule (L105); and each row's own choices, kept or changed by row.
 - **Reviews:** the trial's review file, the blind pick, Copy-3's blind comparison, and each copy row's proofs.
 - **Device runs:** R12. L111's whole-library run went after 1.1 with its row (answer 275).
-- **The freeze's word** (decision 510).
-- **Build 1865,** the fourth early build (791, 792): its archives, its uploads and its tag, from 1.1's copy pass's archive card after the merge.
+- **The freeze's word** (decision 510): given, "Freeze, RC later" (answer 477, 795).
+- **Build 1865,** the fourth early build (791, 792): archived and uploaded for both platforms and tagged `build-58` on 2026-12-10 (§1, 1.1's copy pass, *Merged*).
 - **For the release:**
   - the release candidate's build number, above 1865 (791);
   - *What's New in This Version*;
