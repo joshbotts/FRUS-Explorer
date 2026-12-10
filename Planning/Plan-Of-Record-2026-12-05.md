@@ -1487,9 +1487,11 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 ### The re-index time, recorded by R11
 
-*The owner's answer 478 came while R11's checks ran, from R11's drafts of the release's notes, and added a row, L123, whose records R11 writes from its findings (its brief, `L123-go.md`, in the orchestrator's notes).*
+*The owner's answer 478 came while R11's checks ran, from R11's drafts of the release's notes, and added a row, L123, whose records R11 writes from its findings (its brief, `L123-go.md`, in the orchestrator's notes). Answer 479 kept the row once the owner knew what L82 and L91 had found.*
 
 796. **The release's re-index time is looked into before the notes state one** (answer 478, "Look into it first", at 13:01:00 UTC on 2026-12-10, over the recommendation, the times the owner's devices measured, R11's line of about 20 minutes on an iPhone, 30 on an older iPad and 7 on a Mac; over keeping 1865's figures, 17, 24 and 6, below what the devices measured; and "Tell me more"; asked at 12:45 UTC, as #2118's question, which the owner's checklist held for R11's notes). A new row, L123, looks for what in index versions 76 to 78 (1.0's is 75) adds time to the first launch's whole-library re-index, and measures before anything changes: 1864's kit against 1865's on this Mac, from L82's and L91's bench. It writes no app code. A fix it finds is put to the owner before anyone writes it, and would be a code change in the freeze, so R11 would rerun the checks it touches and the release candidate would wait. The re-index line of both TestFlight notes and of What's New waits for L123's result, and R11's other checks go on. No index bump without the owner's word.
+
+797. **L123 still measures, now that the owner knows what L82 and L91 found** (answer 479, "Keep the measurement", at 13:06:33 UTC on 2026-12-10, the recommendation, over stopping L123 and stating the measured times now, and "Tell me more"). The orchestrator had put answer 478's question without L82's and L91's records, and said so at 13:05 UTC, with what they found. L82 (#2142) found the devices locked mid-run and 1.1's kit doing 26% more work than 1.0's. L91 (#2148) brought the kit's pass back to about 1.0's at index version 77. 1.0's "5–10 minutes" were recalled, not measured: at the measured ratios, 1.0's own kit takes about 15 minutes on the iPhone 17 Pro and 22 on the iPad. #2145, two parsers on iOS, about 40% faster, was filed by answer 140 (414) and put after 1.1 by answer 275 (587). What nobody has measured is whether index version 78, or anything since 1864, adds time: L123 measures it, in about an hour of the lock, with no code. Answer 478 stands as given (796).
 
 ### Rules that still bind
 
@@ -1564,7 +1566,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | L122 | Search: an empty search's message never says what isn't yet known | Copy-6m's finding in §3 (answer 360) | wrong data | yes |
 | **1.1's copy pass** | The owner's wordings, over the proofs changed since `744e8ac7`, and build 1865, the fourth early build (answers 475 and 476) | Copy-6m's two findings in §3 (answer 361) and L122's first (item 40) | copy (D5) | yes |
 | | **The release** | | | |
-| L123 | What the release's re-index time rests on, measured before the notes state one | #2118's question (answer 478) | release | no |
+| L123 | What the release's re-index time rests on, measured before the notes state one | #2118's question (answers 478 and 479) | release | no |
 | R11 | The freeze, the checklist and every UI suite on 1865's code, the release candidate, T3 | — (answer 477) | release | no |
 | R12 | The device pass | — | | |
 | R13 | The submission | — | | |
@@ -2906,7 +2908,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 
 ### The release
 
-- **L123: what the release's re-index time rests on** (#2118's question; the owner's answer 478, decision 796). One session, from L82's and L91's bench (`~/Library/Caches/FRUS-Explorer/l91/`, never committed), during R11's checks.
+- **L123: what the release's re-index time rests on** (#2118's question; the owner's answers 478 and 479, decisions 796 and 797). One session, from L82's and L91's bench (`~/Library/Caches/FRUS-Explorer/l91/`, never committed), during R11's checks.
   - **It measures and writes no app code.** 1864's kit against 1865's, `build-57` (`d9037ea8`, index 77) against `a07411b7` (index 78), with iOS's settings (one parser, a batch of 50), on one input, alternated in one `Scripts/heavy.sh` job; `1.0-release` (index 75) too, if its kit runs on that input. Where any difference goes: parse, store and the passes after it, with the peak memory. A fix is sized, not written.
   - **The line it supports** for both TestFlight notes and What's New: the Mac's times scaled to the devices by L82's ratios, against R9c's 20 min 16 s on the iPhone 14 Pro (1864 from 1.0).
   - **A fix** goes to the owner before anyone writes it, since 1.1 is frozen (795); R11 then reruns what it touches.
