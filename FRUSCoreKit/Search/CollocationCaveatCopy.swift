@@ -16,34 +16,103 @@ import Foundation
 
 // MARK: - CollocationCaveatCopy
 
-/// Two of Collocates' sentences about how much the scan saw, apart from the view so that a test can read them (#1683).
+/// Collocates' sentences about how much the scan saw, and its rows' numbers, apart from the view so that a test and a
+/// proof can read them (#1683).
 ///
 /// Both printed their counts through `%lld`, which `String(format:)` formats with no locale, so 6,387 read "6387"
 /// beside the grouped counts of every other line on the screen.
 ///
 /// Version history:
 ///   1.0 — #1683: the two sentences of `CollocationView.caveat(_:)`, their counts grouped
+///   1.1 — 2026-12-10 (row 1.1's copy pass, answers 414 and 415): the scan's count as a phrase the note joins, in
+///         occurrences; the line on one document, the note's *unpriced* and the rows' numbers, from `CollocationView`,
+///         grouped and worded by the owner
 public enum CollocationCaveatCopy {
 
-    /// "6,387 matches, in 1,512 documents that had indexed text.": what the scan read.
+    /// "1,268 occurrences of your terms, in 409 documents that had indexed text": what the scan read, as the note under
+    /// Collocates gives it after the scope's opening clause (`ResultSetScope.collocationNote(occurrences:documents:)`),
+    /// which closes the sentence. Occurrences, as the Concordance counts them, and not matches, which Facets counts in
+    /// documents (row *1.1's copy pass*, answer 414).
     ///
     /// Both counts go through `CountCopy`, so they are grouped and singular at one.
     ///
     /// - Parameters:
-    ///   - matches: The matches the windows centred on (`CollocationResult.anchorCount`).
+    ///   - occurrences: The occurrences the windows centred on (`CollocationResult.anchorCount`).
     ///   - documents: The documents that had indexed text (`CollocationResult.documentsScanned`).
     ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
-    /// - Returns: The sentence.
-    public static func scanned(matches: Int, documents: Int, locale: Locale = .autoupdatingCurrent) -> String {
-        String(format: String(localized: "search.collocation.caveat.scope.v3 %@ %@",
-                              defaultValue: "%1$@, in %2$@ that had indexed text."),
-               CountCopy.phrase(matches,
-                                one: String(localized: "search.collocation.caveat.matches.one",
-                                            defaultValue: "%@ match"),
-                                many: String(localized: "search.collocation.caveat.matches.many",
-                                             defaultValue: "%@ matches"),
+    /// - Returns: The phrase, with no closing period.
+    public static func counted(occurrences: Int, documents: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: String(localized: "search.collocation.caveat.counted %@ %@",
+                              defaultValue: "%1$@, in %2$@ that had indexed text"),
+               CountCopy.phrase(occurrences,
+                                one: String(localized: "search.collocation.caveat.occurrences.one",
+                                            defaultValue: "%@ occurrence of your terms"),
+                                many: String(localized: "search.collocation.caveat.occurrences.many",
+                                             defaultValue: "%@ occurrences of your terms"),
                                 locale: locale),
                CountCopy.documents(documents, locale: locale))
+    }
+
+    /// The line a scan adds when it left out occurrences beyond the most it reads in one document (row *1.1's copy
+    /// pass*, answer 414).
+    ///
+    /// - Parameters:
+    ///   - count: The occurrences left out (`CollocationResult.omittedAnchorCount`).
+    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
+    /// - Returns: The sentence.
+    public static func omitted(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "search.collocation.caveat.omitted.one",
+                                     defaultValue: "The app left out %@ more occurrence, so that no single document dominates the ranking."),
+                         many: String(localized: "search.collocation.caveat.omitted.many",
+                                      defaultValue: "The app left out %@ more occurrences, so that no single document dominates the ranking."),
+                         locale: locale)
+    }
+
+    /// The sentence that opens the note when the series' counts leave out rare words, and says what the rows' label
+    /// *unpriced* means before a row shows it (row *1.1's copy pass*, answer 415). "Series-wide": the counts that ship
+    /// with the app, which "corpus-wide" read as the reader's own index (the owner's answer 266).
+    ///
+    /// - Parameters:
+    ///   - cutoff: The fewest uses a word needs to have a series-wide count (`CollocationResult.referenceCutoffCount`),
+    ///     more than one wherever the note gives it.
+    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
+    /// - Returns: The sentence.
+    public static func unpriced(cutoff: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: String(localized: "search.collocation.caveat.unpriced %@",
+                              defaultValue: "Unpriced: a word used fewer than %@ times in the whole series has no series-wide count, so it scores as if the series never used it."),
+               cutoff.formatted(.number.locale(locale)))
+    }
+
+    /// A row's numbers: how many times more often the word sits near the search's terms than in the series, how often
+    /// it does, and its series-wide count (row *1.1's copy pass*, answer 415).
+    ///
+    /// - Parameters:
+    ///   - fold: The first figure as the row prints it, before its "×".
+    ///   - nearby: The word's occurrences near the terms.
+    ///   - seriesWide: The word's count in the whole series.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The row's line.
+    public static func rowCounts(fold: String, nearby: Int, seriesWide: Int,
+                                 locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: String(localized: "search.collocation.row.counts %@ %@ %@",
+                              defaultValue: "%1$@× more often here · %2$@ nearby · %3$@ series-wide"),
+               fold, nearby.formatted(.number.locale(locale)), seriesWide.formatted(.number.locale(locale)))
+    }
+
+    /// A row's numbers for a word with no series-wide count, which keeps the label *unpriced* that the note explains.
+    ///
+    /// - Parameters:
+    ///   - fold: The first figure as the row prints it, before its "×".
+    ///   - nearby: The word's occurrences near the terms.
+    ///   - cutoff: The fewest uses a word needs to have a series-wide count.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The row's line.
+    public static func rowCountsUnpriced(fold: String, nearby: Int, cutoff: Int,
+                                         locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: String(localized: "search.collocation.row.unpriced %@ %@ %@",
+                              defaultValue: "%1$@× more often here · %2$@ nearby · fewer than %3$@ series-wide (unpriced)"),
+               fold, nearby.formatted(.number.locale(locale)), cutoff.formatted(.number.locale(locale)))
     }
 
     /// "The scan stopped at 500 of your 1,204 results…": the scan read fewer of the results than there are.

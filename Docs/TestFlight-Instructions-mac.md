@@ -1,23 +1,24 @@
 # Testing FRUS Explorer 1.1 (Mac)
 
-**Third early build of 1.1,** the update to 1.0 (1861).
+**Fourth early build of 1.1,** the update to 1.0 (1861).
 
-**First launch re-indexes your library once,** from 1.0 or 1.1 (1862) but not 1863: about 6 minutes for the whole series on a recent Mac, at full speed even behind other windows. You can read meanwhile.
+**First launch re-indexes your library once,** from 1.0 or any earlier 1.1 build: about 6 minutes for the whole series on a recent Mac, at full speed behind other windows. You can read meanwhile.
 
 ## New since 1.0 (1861)
 
 - **Collection settings in two steps,** *Documents* and *Apparatus*, under the **Collection** button, each saying what it follows, and a section's own in **Section Defaults…**. **Save as Template…** keeps step 1's; a document's **Same Settings for Others…** passes its choices on.
 - **A collection's own facts:** a citation style, each document's opening line, your own labels, *See also* and a date line. Chicago and Turabian give the *Chicago Manual of Style*'s note, with a short form on a second mention.
 - **Selected passages,** a fourth *Body depth*: only the passages you select print, and the editors' marks of omission stay beside *Left out of this collection.*
-- **Exports:** a web page, a PDF and Word print the same parts in the same order, on Letter or A4, each document on a new page or run on, with page numbers in Word. PDFs are tagged for VoiceOver; a web page's cross-references lead to the cited document.
+- **Exports:** a web page, a PDF and Word print the same parts in the same order, on Letter or A4, with page numbers in Word. PDFs are tagged for VoiceOver; a web page's cross-references lead to the cited document.
 - **New blocks:** Note on the Text, *Documents Cited, Not Included*, Abbreviations & Terms, Archival Files Cited and the word cloud's terms; Sources & Archives by file class, the Bibliography by volume and the Chronology by administration. Headnotes name their writer.
 - **View ▸ Show Parts** names each part of a collection and its documents in the preview; click one to reach its setting.
 - **Working corpora:** saved from the graph's **Save As** and Chronology's **This Range**; **Combine…**, **Documents in Common…** and **Subtract…**, each saying how it was made. A corpus can scope a word cloud or a batch summary.
-- **Series Maps,** once *Semantic Analytics*: **Meaning**, **Timeline** and **Cross-References** draw the series as a model reads it, by day and by citation, each with its own header. **Your Research** scopes it to a tag, a collection, a working corpus or a saved search; Meaning zooms to its documents, ringed when 100 or fewer. Click a day or a document for its card.
+- **Series Maps,** once *Semantic Analytics*: **Meaning**, **Timeline** and **Cross-References** draw the series as a model reads it, by day and by citation, each with its own header. **Your Research** scopes it to a tag, a collection, a working corpus or a saved search; Meaning zooms to its documents. Click a day or a document for its card.
 - **Corpus Browser:** a volume's page opens on its contents, its top subjects and annotations folded.
 - **Archives:** Source Explorer's **Unprinted Material** reads footnotes citing central files after 1963; an Archives Visit lists the classes they cite.
 - **Document windows** are titled by volume and number: *1946 v6 · Doc 475*.
 - **Zotero:** a send Zotero asks to wait says so, and **Finish Sending** completes one cut short, nothing twice.
+- **Plainer wording,** on screen and in exports: tell us where it reads oddly.
 
 **Fixed since 1.0 (1861):** many things, in every window.
 

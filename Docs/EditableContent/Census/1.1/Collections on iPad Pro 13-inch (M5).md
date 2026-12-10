@@ -1,6 +1,6 @@
 # Census: Collections
 
-iPad Pro 13-inch (M5), iOS 27.2, built from `fc6f36c0`, on December 9, 2026. Each stop's text is in the order VoiceOver reads it.
+iPad Pro 13-inch (M5), iOS 27.2, built from `7a88e9c7`, on December 9, 2026. Each stop's text is in the order VoiceOver reads it.
 
 ## Collections
 
@@ -42,6 +42,14 @@ iPad Pro 13-inch (M5), iOS 27.2, built from `fc6f36c0`, on December 9, 2026. Eac
 | Text | d1 · Foreign Relations of the United States, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges · 1962-01-01 |
 | Button | Add Documents… |
 | Text | Search the index, browse volumes, paste citations or history.state.gov links, or gather a tag. New documents are added to the end of the list. |
+| Text | UI Test Unattached Collection |
+| Text | CONTENTS |
+| Link | 1. FRUS, 1961–1963, vol. VI, doc. 1. |
+| Link | Foreign Relations of the United States, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges, ed. Charles S. Sampson (Washington, D.C.: Government Printing Office, 1996), Document 1. |
+| Link | https://history.state.gov/historicaldocuments/frus1961-63v06/d1 |
+| Text | UI Test Document One |
+| Text | Washington, January 1, 1962 |
+| Text | Synthetic UI-test content for frus1961-63v06, document 1. |
 | Text | Preview of the HTML export — PDF and Word pagination will differ |
 | Switch | Show Parts |
 | Button | Local Only. Notes, tags, and collections you make now stay on this device. |

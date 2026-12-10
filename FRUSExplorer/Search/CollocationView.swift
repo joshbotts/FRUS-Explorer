@@ -119,26 +119,19 @@ struct CollocationView: View {
     /// What the scan could and could not see. Stated, never implied by a short list.
     private func caveat(_ result: CollocationResult) -> some View {
         var parts: [String] = [
-            // WHICH set was measured, before how much of it was seen. Carries no numbers: macOS's
-            // over-cap advisory sits above every panel with the same two figures.
-            scope.collocationScopeDescription,
-            CollocationCaveatCopy.scanned(matches: result.anchorCount, documents: result.documentsScanned)
+            // WHICH set was measured, then how much of it the scan read, in one sentence (row 1.1's copy pass, answer
+            // 414). No count of results: macOS's over-cap advisory sits above every panel with those figures.
+            scope.collocationNote(occurrences: result.anchorCount, documents: result.documentsScanned)
         ]
         if result.wasBounded {
             parts.append(CollocationCaveatCopy.bounded(offered: result.documentsOffered,
                                                        inScope: result.documentsInScope))
         }
         if result.omittedAnchorCount > 0 {
-            parts.append(String(format: String(
-                localized: "search.collocation.caveat.perDocument %lld",
-                defaultValue: "%lld further matches were skipped so no single document can dominate."),
-                Int64(result.omittedAnchorCount)))
+            parts.append(CollocationCaveatCopy.omitted(result.omittedAnchorCount))
         }
         if result.referenceCutoffCount > 1 {
-            parts.insert(String(format: String(
-                localized: "search.collocation.caveat.unpriced %lld",
-                defaultValue: "Words occurring fewer than %lld times corpus-wide are unpriced and score as if new."),
-                Int64(result.referenceCutoffCount)), at: 0)
+            parts.insert(CollocationCaveatCopy.unpriced(cutoff: result.referenceCutoffCount), at: 0)
         }
         let text = parts.joined(separator: " ")
         return Text(text)
@@ -239,15 +232,11 @@ struct CollocationView: View {
             ? fold.formatted(.number.precision(.fractionLength(0)))
             : fold.formatted(.number.precision(.fractionLength(1)))
         if score.referenceCount == 0, result.referenceCutoffCount > 1 {
-            return String(format: String(
-                localized: "search.collocation.row.unpriced %@ %lld %lld",
-                defaultValue: "%@× more often here · %lld nearby · fewer than %lld corpus-wide (unpriced)"),
-                formatted, Int64(score.scopeCount), Int64(result.referenceCutoffCount))
+            return CollocationCaveatCopy.rowCountsUnpriced(fold: formatted, nearby: score.scopeCount,
+                                                           cutoff: result.referenceCutoffCount)
         }
-        return String(format: String(
-            localized: "search.collocation.row.counts %@ %lld %lld",
-            defaultValue: "%@× more often here · %lld nearby · %lld corpus-wide"),
-            formatted, Int64(score.scopeCount), Int64(score.referenceCount))
+        return CollocationCaveatCopy.rowCounts(fold: formatted, nearby: score.scopeCount,
+                                               seriesWide: score.referenceCount)
     }
 
     private var loading: some View {

@@ -178,9 +178,9 @@ struct QueryMethodAppendixCoverageTests {
                                           coverage(corpusB, "Iran captures", engaged: 7, total: 80,
                                                    opened: 7, loggingOn: true)])
         let caveat = try #require(subject.coverageLines.last)
-        #expect(caveat.contains("floor"), "expected the logging caveat, got: \(caveat)")
+        #expect(caveat.hasPrefix("Research logging is off"), "expected the logging caveat, got: \(caveat)")
         let markdown = subject.markdown
-        let occurrences = markdown.components(separatedBy: "research logging is off").count - 1
+        let occurrences = markdown.components(separatedBy: "Research logging is off").count - 1
         #expect(occurrences == 1, "the device-wide caveat was printed \(occurrences) times")
     }
 

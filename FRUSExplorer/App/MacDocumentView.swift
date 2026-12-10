@@ -379,11 +379,11 @@ struct MacDocumentView: View {
                 crossRefDownloadVolumeId = nil
             }
         } message: { volumeId in
-            let title = appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
-            // A key of its own (#1483): this alert has no View Connections button, so it does not offer the graph.
+            // A key of its own (#1483): this alert has no View Connections button, so it does not offer the graph. It
+            // names the volume by its short citation, as the reader's alert does (row 1.1's copy pass, answer 413).
             Text(String(format: String(localized: "document.crossref.download.message.mac %@",
-                                        defaultValue: "The linked document is in “%@”, which isn’t downloaded yet. Download it to open the document."),
-                        title))
+                                        defaultValue: "The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document."),
+                        ReaderCopy.volumeName(volumeId, entry: appState.manifestStore.entry(forVolumeId: volumeId))))
         }
         .alert(
             String(localized: "highlight.delete.title",

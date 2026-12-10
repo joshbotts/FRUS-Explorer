@@ -3743,8 +3743,13 @@ struct SemanticMapSpikeView: View {
             indexedVolumeCount: appState.indexedVolumeIds.count,
             figureTitle: String(localized: "semanticMap.export.figureTitle",
                                 defaultValue: "Semantic map"),
-            // Row Copy-5: the slice's two volumes; the kit writes its plate and its method's lead sentence.
-            slice: model.slice.map { (from: $0.negativeLabel, to: $0.positiveLabel) },
+            // Row Copy-5: the slice's two volumes; the kit writes its plate and its method's lead sentence, and names
+            // each by its short citation (row 1.1's copy pass, answer 382).
+            slice: model.slice.map {
+                SemanticMapExport.sliceVolumeNames(
+                    negative: ($0.negativeLabel, appState.manifestStore.entry(forVolumeId: $0.negativeLabel)),
+                    positive: ($0.positiveLabel, appState.manifestStore.entry(forVolumeId: $0.positiveLabel)))
+            },
             // The figure's own framing, which the plate cannot otherwise state. `labels` is the
             // list actually drawn, so the count is what the reader sees rather than what was
             // offered — and it is 0 for a slice, which suppresses the label sentence.

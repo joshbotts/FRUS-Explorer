@@ -1359,15 +1359,15 @@ struct NoteOnTheTextTests {
                                     Note.Document(number: 2),
                                     Note.Document(number: 3, hasTitle: true)])
         let paragraph = try #require(some.paragraphs.first)
-        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
-        #expect(paragraph.hasPrefix("The titles of documents 1 and 3 were set by this collection’s author;"), "\(paragraph)")
+        // The owner’s words from row 1.1's copy pass (answer 371), the author the subject of each sentence.
+        #expect(paragraph.hasPrefix("This collection’s author set the titles of documents 1 and 3;"), "\(paragraph)")
         #expect(paragraph.contains("_As published:_"))
-        #expect(paragraph.hasSuffix("So was the date line under the title of document 1."), "\(paragraph)")
+        #expect(paragraph.hasSuffix("The author also set the date line under the title of document 1."), "\(paragraph)")
 
         let every = Note(documents: [Note.Document(number: 1, hasTitle: true, hasDateLine: true),
                                      Note.Document(number: 2, hasTitle: true, hasDateLine: true)])
-        #expect(every.paragraphs.first?.hasPrefix("Every document’s title was set by this collection’s author;") == true)
-        #expect(every.paragraphs.first?.hasSuffix("So was the date line under each title.") == true)
+        #expect(every.paragraphs.first?.hasPrefix("This collection’s author set every document’s title;") == true)
+        #expect(every.paragraphs.first?.hasSuffix("The author also set the date line under each title.") == true)
         // A date line with no title prints nowhere (J41), so the Note says nothing of it.
         #expect(Note(documents: [Note.Document(number: 1, hasDateLine: true)]).paragraphs.isEmpty)
     }
@@ -1381,8 +1381,9 @@ struct NoteOnTheTextTests {
             Note.Document(number: 4, includesFootnotes: false, includesSourceNote: false),
         ])
         let paragraph = try #require(note.paragraphs.first)
-        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
-        #expect(paragraph == "Document 2 is summarized by Apple Intelligence, in place of its text. "
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9); the first sentence the
+        // owner's from row 1.1's copy pass (answer 372).
+        #expect(paragraph == "Apple Intelligence summarized document 2; the summary stands in place of its text. "
                 + "Document 3 is listed by its citation alone. "
                 + "Footnotes’ text is left out of documents 1 and 4; their numbers remain in the text. "
                 + "The archival source notes of documents 3 and 4 are left out.", "\(paragraph)")
@@ -1393,7 +1394,7 @@ struct NoteOnTheTextTests {
                                    + "The archival source notes are left out."])
         let summaries = Note(documents: [Note.Document(number: 1, bodyDepth: .summaryOnly),
                                          Note.Document(number: 2, bodyDepth: .summaryOnly)])
-        #expect(summaries.paragraphs == ["Every document is summarized by Apple Intelligence, in place of its text."])
+        #expect(summaries.paragraphs == ["Apple Intelligence summarized every document; each summary stands in place of its text."])
     }
 
     @Test("Headnotes: one sentence for each writer, by name, and one for all where one writer wrote them all")
@@ -1406,13 +1407,48 @@ struct NoteOnTheTextTests {
             Note.Document(number: 5, headnote: .person(name: nil)),
             Note.Document(number: 6),
         ])
-        #expect(note.paragraphs == ["The headnotes to documents 1 and 3 were written by Apple Intelligence. "
-                                    + "The headnote to document 2 was written by Jane Doe. "
-                                    + "The headnote to document 4 was drafted by Apple Intelligence and edited by Jane Doe. "
-                                    + "The headnote to document 5 was written by hand, not by Apple Intelligence."])
+        // The owner’s words from row 1.1's copy pass (answer 373): the writer is each sentence's subject.
+        #expect(note.paragraphs == ["Apple Intelligence wrote the headnotes to documents 1 and 3. "
+                                    + "Jane Doe wrote the headnote to document 2. "
+                                    + "Apple Intelligence drafted the headnote to document 4, and Jane Doe edited it. "
+                                    + "This collection’s author wrote the headnote to document 5 by hand, without "
+                                    + "Apple Intelligence."])
         let one = Note(documents: [Note.Document(number: 1, headnote: .person(name: "Jane Doe")),
                                    Note.Document(number: 2, headnote: .person(name: "Jane Doe"))])
-        #expect(one.paragraphs == ["The headnotes were written by Jane Doe."])
+        #expect(one.paragraphs == ["Jane Doe wrote the headnotes."])
+
+        // Each writer has a whole sentence for each scope, so each pairing is read here: every headnote (one writer
+        // wrote them all), one document's, and some documents' beside another writer's.
+        let sentences: [(writer: CollectionHeadnoteWriter, all: String, one: String, some: String)] = [
+            (.appleIntelligence, "Apple Intelligence wrote the headnotes.",
+             "Apple Intelligence wrote the headnote to document 1.",
+             "Apple Intelligence wrote the headnotes to documents 1 and 3."),
+            (.person(name: "Jane Doe"), "Jane Doe wrote the headnotes.", "Jane Doe wrote the headnote to document 1.",
+             "Jane Doe wrote the headnotes to documents 1 and 3."),
+            (.person(name: nil), "This collection’s author wrote the headnotes by hand, without Apple Intelligence.",
+             "This collection’s author wrote the headnote to document 1 by hand, without Apple Intelligence.",
+             "This collection’s author wrote the headnotes to documents 1 and 3 by hand, without Apple Intelligence."),
+            (.personFromDraft(name: "Jane Doe"), "Apple Intelligence drafted the headnotes, and Jane Doe edited them.",
+             "Apple Intelligence drafted the headnote to document 1, and Jane Doe edited it.",
+             "Apple Intelligence drafted the headnotes to documents 1 and 3, and Jane Doe edited them."),
+            (.personFromDraft(name: nil),
+             "Apple Intelligence drafted the headnotes, and this collection’s author edited them.",
+             "Apple Intelligence drafted the headnote to document 1, and this collection’s author edited it.",
+             "Apple Intelligence drafted the headnotes to documents 1 and 3, and this collection’s author edited them."),
+        ]
+        for expected in sentences {
+            let other: CollectionHeadnoteWriter = expected.writer == .appleIntelligence
+                ? .person(name: "Someone Else") : .appleIntelligence
+            let all = Note(documents: [Note.Document(number: 1, headnote: expected.writer),
+                                       Note.Document(number: 2, headnote: expected.writer)])
+            let alone = Note(documents: [Note.Document(number: 1, headnote: expected.writer)])
+            let some = Note(documents: [Note.Document(number: 1, headnote: expected.writer),
+                                        Note.Document(number: 2, headnote: other),
+                                        Note.Document(number: 3, headnote: expected.writer)])
+            #expect(all.paragraphs == [expected.all], "\(expected.writer)")
+            #expect(alone.paragraphs == [expected.one], "\(expected.writer)")
+            #expect(some.paragraphs.first?.hasPrefix(expected.some + " ") == true, "\(some.paragraphs)")
+        }
     }
 
     @Test("Quoted passages and the labels the compiler reworded")
@@ -1453,7 +1489,7 @@ struct NoteOnTheTextTests {
             let text = block.rows.map(\.text).joined(separator: "\n")
             // d8 has a title of the compiler's; d9 is in an index-depth section; one passage is quoted.
             // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
-            #expect(text.contains("The title of document 2 was set by this collection’s author"), "\(text)")
+            #expect(text.contains("This collection’s author set the title of document 2"), "\(text)")
             #expect(text.contains("Document 3 is listed by its citation alone."), "\(text)")
             #expect(text.contains("The passage quoted in this collection"), "\(text)")
             #expect(!text.contains(CollectionGeneratedBlocks.emptyRowText))
@@ -2457,14 +2493,15 @@ struct DocumentsCitedTests {
             Self.reference("pg_531", from: "d2"),
         ], numbers: ["w/d659": "659", "w/d660": "660"])
         // p. 531, cited by both, first; then a volume's pages by their first page. L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9),
-        // split at their semicolon by row Copy-5 (the voice guide's rule 11, decision 615).
+        // split at their semicolon by row Copy-5 (the voice guide's rule 11, decision 615), the second sentence the
+        // owner's from row 1.1's copy pass (answer 367).
         #expect(Self.lines(block) == [
             "Vol w, p. 531.", "  d1.", "  d2.",
-            "Vol w, p. 80. | Documents 40 and 41 are printed on this page. The note does not specify which the FRUS "
-                + "editor meant to reference.", "  d2.",
+            "Vol w, p. 80. | Documents 40 and 41 are printed on this page. The note does not say which one the "
+                + "editors meant.", "  d2.",
             "Vol w, pp. 532, 542 and 543.", "  d1.",
-            "Vol w, p. 931. | Documents 659 and 660 begin on this page. The note does not specify which the FRUS "
-                + "editor meant to reference.", "  d1.",
+            "Vol w, p. 931. | Documents 659 and 660 begin on this page. The note does not say which one the "
+                + "editors meant.", "  d1.",
         ].map { $0.replacingOccurrences(of: "  d", with: "  Short v d") })
     }
 
@@ -3246,7 +3283,7 @@ struct ArchivalFilesCitedGapTests {
         try await withResolutionDirectory { dir in
             let source = try ArchivalFilesFixtureSource(pipeline: try await ArchivalFilesFixtures.pipeline(in: dir))
             let html = try await AbbreviationsTermsGapTests.page(Self.telegrams, source: source)
-            #expect(html.contains("Lists the archival files the documents’ footnotes name"),
+            #expect(html.contains("This list names the archival files that the documents’ footnotes cite."),
                     "no block says which files are listed for which years")
             // 1.0's one archival list names the files the two telegrams were printed from, and nothing their notes cite:
             // the Matthews memorandum's file, 761.00/2–1146, prints only in d474's own text, where its note does. Since
@@ -3479,13 +3516,13 @@ struct ArchivalFilesCitedTests {
 
     @Test("Its line says what the grammar reads, for which years, with or without rows; and it has no layer")
     func theLine() async {
-        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
+        // The owner’s words from row 1.1's copy pass (answer 368).
         #expect(CollectionGeneratedBlocks.archivalFilesCitedLine == """
-            Lists the archival files the documents’ footnotes name: lot files and presidential library collections; \
-            the Department’s central files by decimal number (to 1963) and by subject (1963–1973); and the Central \
-            Foreign Policy File (from 1973). A subject file named without a number, such as POL US–USSR, is not \
-            listed. An archival location is listed wherever a note names it, even the file a document was itself printed \
-            from.
+            This list names the archival files that the documents’ footnotes cite. They are lot files, presidential \
+            library collections, the Department’s central files (by decimal number to 1963, and by subject from 1963 \
+            to 1973), and the Central Foreign Policy File (from 1973). A subject file cited without a number, such as \
+            POL US–USSR, is not listed. A file is listed wherever a footnote cites it, even when the document itself \
+            was printed from that file.
             """)
         #expect(CollectionGeneratedBlockType.archivalFilesCited.coverageLayer == nil)
         let listed = await CollectionGeneratedBlocks.resolve(type: .archivalFilesCited, documents: Self.documents,
@@ -3692,8 +3729,9 @@ struct ThreeBlocksGapTests {
                 "Harry S. Truman, 1945–1953",
             ], "\(rows)")
             #expect(rows.map(\.indent) == [0, 1, 0, 1, 0, 1, 1, 1, 1, 1], "\(rows)")
-            // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
-            #expect(html.contains("A heading opens each presidential administration’s documents."),
+            // The owner’s words from row 1.1's copy pass (answer 370).
+            #expect(html.contains("FRUS Explorer lists each document under the president in office on the first day "
+                                  + "it is dated."),
                     "the page does not say how they fall")
         }
     }

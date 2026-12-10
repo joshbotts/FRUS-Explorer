@@ -455,7 +455,12 @@ struct SeriesMapsRulesTests {
         let onPlate = lines.map(\.text).joined(separator: " ")
         #expect(!onPlate.contains(index.mapLayoutIdentity) && !onPlate.contains(String(index.layout.seed)))
         let csv = whole.csvPreambleLines.joined(separator: "\n")
-        #expect(csv.contains(index.mapLayoutIdentity) && csv.contains("How to read position"))
+        #expect(csv.contains("How to read position"))
+        // The files' line names their day, month first, and no commit or map identity (row 1.1's copy pass, answer 387).
+        let made = try #require(AnalyticsProvenance.dayText(ofStamp: index.generated, locale: english))
+        #expect(csv.contains("Files: made on \(made), from the FRUS volumes as published that day, with the documents in "
+                             + "the semantic map’s order."))
+        #expect(!csv.contains(index.mapLayoutIdentity) && !csv.contains(String(index.corpusCommit.prefix(8))))
         #expect(csv.contains("cover the \(rows) documents FRUS Explorer counted in the published series on \(day)"))
         // Under a scope, labels that skip ranks, and no lens passed: the series' paragraphs, the labels' sentence moved
         // after the scope's own.
@@ -516,7 +521,10 @@ struct SeriesMapsRulesTests {
         #expect(lines.map(\.role) == [.title, .facts, .caveat, .attribution, .dataPointer])
         #expect(lines[1].text.contains("Colored by era"))
         #expect(!lines.map(\.text).joined().contains("frus:"))
-        #expect(whole.csvPreambleLines.joined().contains("frus:doc-dateTime-min"))
+        // Since row 1.1's copy pass the method names no attribute either (the owner's answer 388).
+        #expect(!whole.csvPreambleLines.joined().contains("frus:"))
+        #expect(whole.csvPreambleLines.joined().contains("Dating: each document is drawn on the day its editors dated it, "
+                                                         + "and only when that date is a single day on or after January 1, 1860."))
         // A scope's documents: the fixture's scope of five rows places two, one or none on a day.
         let corpus = SemanticMapPlateScope.set(.workingCorpus, name: "Berlin")
         func scoped(_ rows: [Int]) throws -> SeriesChronology {
@@ -820,19 +828,24 @@ struct SeriesMapsRulesTests {
         // Kennedy's line as the map draws it, which the manuals quote: his profile's 10,374 documents in 31 volumes,
         // 946 of them dated to a span. The last day named is the last the term holds, the day before the successor's.
         #expect(line(Self.termMask(10_374, in: 31, spans: 946), Self.kennedy)
-                == "In scope: the 10,374 documents on the map dated in the term, January 20, 1961 to November 21, 1963, in 31 volumes. "
-                + "946 of them are dated to a span rather than a day, and are in scope because the span meets the term.")
+                == "In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. "
+                + "Of them, 946 are dated to a span rather than a day, and are in scope because the span overlaps the term.")
         #expect(line(Self.termMask(2, in: 1, spans: 1), Self.kennedy)
-                == "In scope: the 2 documents on the map dated in the term, January 20, 1961 to November 21, 1963, in 1 volume. "
-                + "One of them is dated to a span rather than a day, and is in scope because the span meets the term.")
+                == "In scope: the 2 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 1 volume. "
+                + "One of them is dated to a span rather than a day, and is in scope because the span overlaps the term.")
         #expect(line(Self.termMask(1_200, in: 3, spans: 1_025), Self.kennedy).hasSuffix(
-            "1,025 of them are dated to a span rather than a day, and are in scope because the span meets the term."))
+            "Of them, 1,025 are dated to a span rather than a day, and are in scope because the span overlaps the term."))
         let sitting = SemanticMapTerm(administrationID: "trump-2", president: "Donald J. Trump",
                                       firstDay: Self.day(2025, 1, 20), endDay: nil)
         #expect(line(Self.termMask(1, in: 1, spans: 0), sitting)
                 == "In scope: the 1 document on the map dated in the term, from January 20, 2025, in 1 volume.")
         #expect(line(Self.termMask(0, in: 0, spans: 0), Self.kennedy) == "No mapped documents in this scope.")
         #expect(!line(Self.termMask(10_374, in: 31, spans: 946), Self.kennedy).contains("whole"))
+        // The first day takes a comma after its year only where the reader's form of a date puts one before it (row
+        // 1.1's copy pass, answer 399): a British reader's line has none.
+        #expect(SemanticMapColouring.scopeSummary(term: Self.kennedy, mask: Self.termMask(2, in: 1, spans: 0),
+                                                  locale: Locale(identifier: "en_GB"))
+                == "In scope: the 2 documents on the map dated in the term, 20 January 1961 to 21 November 1963, in 1 volume.")
     }
 
     @Test("The request carries a president's term beside its volumes in both encodings; an older payload reads without it")

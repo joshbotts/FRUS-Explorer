@@ -201,7 +201,7 @@ struct QueryInspectorControllerTests {
     }
 
     /// What the view says of a one-term search whose term matches nothing.
-    private let formosaAlone = "formosa matches no document in your current scope."
+    private let formosaAlone = "“formosa” matches no document in your current scope."
 
     /// L122, shown first: the zero-result view said "Each of your terms matches documents on its own, but no single
     /// document matches their combination." whenever the controller held no blame, which is also its state before the
@@ -269,8 +269,8 @@ struct QueryInspectorControllerTests {
         await controller.refresh(parameters: search, service: service, indexedVolumeCount: 1)
         await controller.decomposeZeroResult(parameters: search, service: service)
         let sentence = try #require(zeroResultSentence(controller, submitted: search))
-        #expect(sentence.hasPrefix("formosa "), "precondition: the blame names formosa")
-        #expect(!sentence.contains("rest of your query"), "formosa is the whole query")
+        #expect(sentence.hasPrefix("“formosa” "), "precondition: the blame names formosa")
+        #expect(!sentence.contains("other terms"), "formosa is the whole query")
         #expect(sentence == formosaAlone)
     }
 
@@ -299,13 +299,13 @@ struct QueryInspectorControllerTests {
                 "nothing has counted formosa under the new filter yet")
 
         // Once each is counted, each is told of its own terms, and the search before it is no longer told anything.
-        let rest = " The rest of your query isn’t the problem."
+        let others = " Each of the other terms you searched for matches documents on its own."
         await controller.decomposeZeroResult(parameters: next, service: service)
-        #expect(zeroResultSentence(controller, submitted: next) == "zzzq matches no document in your current scope." + rest)
+        #expect(zeroResultSentence(controller, submitted: next) == "“zzzq” matches no document in your current scope." + others)
         #expect(zeroResultSentence(controller, submitted: measured) == nil, "the count held is the new search's")
         await controller.decomposeZeroResult(parameters: narrowed, service: service)
         #expect(zeroResultSentence(controller, submitted: narrowed)
-                == "formosa matches no document in your current scope." + rest)
+                == "“formosa” matches no document in your current scope." + others)
     }
 
     /// L122: the combination sentence is a finding, that each term matches documents on its own, so it waits for the
@@ -315,7 +315,7 @@ struct QueryInspectorControllerTests {
     func aCombinationIsToldOnlyOnceCounted() async throws {
         let (dir, service) = try await makeFixture()
         defer { cleanUp(dir) }
-        let combination = "Each of your terms matches documents on its own, but no single document matches their combination."
+        let combination = "Each term you searched for matches documents on its own, but no document matches your whole query."
         var search = SearchParameters(keywords: "containment strait")
         #expect(try await service.searchCount(parameters: search) == 0, "precondition: no document holds both")
         let controller = QueryInspectorController()

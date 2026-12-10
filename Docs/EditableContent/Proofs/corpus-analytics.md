@@ -64,7 +64,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Values: Raw count. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -139,7 +139,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Values: % of documents. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -216,7 +216,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -250,7 +250,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Term(s): Berlin
 # Grouped by: By Volume
 # Scope: Berlin and the Soviet Union, 1961–1963
-# Year range: Not applied — this breakdown covers the whole corpus span
+# Year range: not applied, since this breakdown covers every year
 # Counting: Documents
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
@@ -259,7 +259,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |

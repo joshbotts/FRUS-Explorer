@@ -22,7 +22,7 @@ git diff --no-index Docs/EditableContent/Census/1.1 Docs/EditableContent/Census/
 
 | Folder | Taken | At | Devices |
 | --- | --- | --- | --- |
-| [1.1/](1.1/) | 2026-12 (row Copy-6m; Search's two records retaken by row L122) | each file's header | iPhone 17, iOS 27.0; iPad Pro 13-inch (M5), iOS 27.2 |
+| [1.1/](1.1/) | 2026-12 (row Copy-6m; Search's two records retaken by row L122; all eight retaken by 1.1's copy pass after the owner's wordings, in its landing run, 04:49 to 05:03 UTC on 2026-12-10, which the Mac's clock put on December 9 and 10: each file's header gives its own day) | each file's header | iPhone 17, iOS 27.0; iPad Pro 13-inch (M5), iOS 27.2 |
 
 ## What it is, and what it is not
 

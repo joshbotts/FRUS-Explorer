@@ -24,11 +24,11 @@ Every text here was built under one fixed host: FRUS Explorer 1.1, in English (U
 
 ¶1 · the title · `onboarding.scope.title`
 
-> 553+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended for full functionality.
+> 553+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended, so that Search reads every volume.
 
 ¶2 · the caption under the whole series' choice · `onboarding.scope.caption.corpus.v3 %@`
 
-> A coherent editorial era. Recommended if you want to start smaller.
+> The volumes for one period, such as 1961-63. Recommended if you want to start smaller.
 
 ¶3 · the caption under the subseries' choice · `onboarding.scope.caption.subseries`
 
@@ -60,6 +60,6 @@ Every text here was built under one fixed host: FRUS Explorer 1.1, in English (U
 
 ## 4. Offline
 
-> You’re offline. Showing the bundled catalog only.
+> You’re offline. The volumes you choose will download once you’re back online.
 
 ¶1 · the banner over the steps · `onboarding.offline.banner`

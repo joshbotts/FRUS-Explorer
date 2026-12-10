@@ -532,10 +532,13 @@ public enum SemanticMapColouring {
         let first = SeriesMapsExport.dayName(term.firstDay, locale: locale)
         var sentence: String
         if let endDay = term.endDay {
+            // The first day keeps a comma after its year where the locale writes one before it: "January 20, 1961, to
+            // November 21, 1963" (the owner's ruling in row 1.1's copy pass, answer 399).
             sentence = String(format: String(
                 localized: "semanticMap.scope.term %@ %@ %@ %@",
                 defaultValue: "In scope: the %1$@ on the map dated in the term, %2$@ to %3$@, in %4$@."),
-                documents, first, SeriesMapsExport.dayName(endDay - 1, locale: locale), volumes)
+                documents, SeriesMapsExport.openingDayName(term.firstDay, locale: locale),
+                SeriesMapsExport.dayName(endDay - 1, locale: locale), volumes)
         } else {
             sentence = String(format: String(
                 localized: "semanticMap.scope.term.sitting %@ %@ %@",
@@ -545,11 +548,11 @@ public enum SemanticMapColouring {
         if mask.spanDocumentCount == 1 {
             sentence += " " + String(
                 localized: "semanticMap.scope.term.spans.one",
-                defaultValue: "One of them is dated to a span rather than a day, and is in scope because the span meets the term.")
+                defaultValue: "One of them is dated to a span rather than a day, and is in scope because the span overlaps the term.")
         } else if mask.spanDocumentCount > 1 {
             sentence += " " + String(format: String(
                 localized: "semanticMap.scope.term.spans.many %@",
-                defaultValue: "%@ of them are dated to a span rather than a day, and are in scope because the span meets the term."),
+                defaultValue: "Of them, %@ are dated to a span rather than a day, and are in scope because the span overlaps the term."),
                 mask.spanDocumentCount.formatted(.number.locale(locale)))
         }
         return sentence

@@ -88,9 +88,9 @@ The reader adds documents to a collection from a search or a list of citations. 
 
 ¶5 · the message after adding · `collection.addDocs.addedToast.many %@`
 
-> 9 of 12 resolved
+> 9 of 12 matched
 
-¶6 · the citations' tally, 9 of 12 found · `collection.addDocs.citations.resolvedHeader %1$@ %2$@`
+¶6 · the citations' tally, 9 of 12 matched · `collection.addDocs.citations.resolvedHeader %1$@ %2$@`
 
 > · 3 to review
 
@@ -122,17 +122,17 @@ The picker opens over one document, then over 12 chosen in Search, and adds them
 
 ¶4 · what VoiceOver says after the choice · `collection.picker.announce.alreadyIn`
 
-> This is a smart collection. Its documents come from its saved search, so nothing can be added to it by hand.
+> This is a smart collection: its saved search chooses its documents, so you can’t add any by hand.
 
 ¶5 · the alert's message, over a smart collection · `collection.picker.addFailed.smart`
 
-> A collection takes up to 1,000 documents at a time, and 1,204 documents were chosen.
+> You chose 1,204 documents, but you can add only 1,000 at a time.
 
 ¶6 · the alert's message, over the limit · `collection.picker.addFailed.overLimit %@ %@`
 
-> The app couldn’t save the collection, so nothing was added. The library could not be saved.
+> The app couldn’t save the collection, so nothing was added. Try again in a moment.
 
-¶7 · the alert's message, when the collection could not be saved · `collection.picker.addFailed.save %@`
+¶7 · the alert's message, when the collection could not be saved · `collection.picker.addFailed.save.v2`
 
 ## 5. Exporting a collection
 

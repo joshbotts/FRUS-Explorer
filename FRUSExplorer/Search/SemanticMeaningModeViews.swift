@@ -35,6 +35,14 @@ import SwiftUI
 /// opening, never what this search could not do. Among the rows that scroll above the results, it was read
 /// through a window under one line tall on the iPhone SE at AX5. The Mac's strip is unchanged.
 ///
+/// ## From XXXL up, on an iPhone
+///
+/// On an iPhone the strip is that row from XXXL, the largest standard size, up (``drawsRow(at:onPhone:)``; row
+/// 1.1's copy pass, the owner's answer 474, 2026-12-10). With the sentences the owner worded in that pass, the
+/// whole caption after the near question took 13 lines and 297 points at XXXL on an iPhone SE, and its first
+/// result started a point under the tab shell's banner (`MeaningStripFitTests`), where 12 lines had left 11 points
+/// on 2026-10-18. An iPad keeps the whole caption at XXXL.
+///
 /// Version history:
 ///   1.0 — V-5 hybrid page: initial implementation
 ///   1.1 — #1577 lane 1: where the ranking ran, and the members of a set it could not rank
@@ -42,6 +50,7 @@ import SwiftUI
 ///   1.3 — 2026-11-24: FRUS Explorer Light's S27a — the caption's sentences are FRUSCoreKit's
 ///         (``SemanticModeStripCopy``), which ``caption(disclosure:beyondCount:pendingSetSize:locale:)``,
 ///         ``parts(disclosure:beyondCount:pendingSetSize:locale:)`` and ``opening(setSize:locale:)`` forward to
+///   1.4 — 2026-12-10: row 1.1's copy pass — one row from XXXL up on an iPhone (the owner's answer 474)
 struct SemanticModeStrip: View {
     /// The last run's disclosure, or `nil` before the first Meaning run.
     let disclosure: SemanticSearchBackend.Disclosure?
@@ -63,7 +72,7 @@ struct SemanticModeStrip: View {
     var body: some View {
         let parts = Self.parts(disclosure: disclosure, beyondCount: beyondCount, pendingSetSize: pendingSetSize)
         #if os(iOS)
-        if dynamicTypeSize.isAccessibilitySize {
+        if Self.drawsRow(at: dynamicTypeSize, onPhone: UIDevice.current.userInterfaceIdiom == .phone) {
             row(parts: parts)
         } else {
             strip(caption: parts.joined(separator: " "))
@@ -73,7 +82,8 @@ struct SemanticModeStrip: View {
         #endif
     }
 
-    /// The strip at the standard text sizes, and on the Mac: the whole caption, wrapped.
+    /// The strip below XXXL on an iPhone, at the standard text sizes on an iPad, and on the Mac: the whole caption,
+    /// wrapped.
     ///
     /// - Parameter caption: The caption.
     /// - Returns: The strip.
@@ -94,7 +104,21 @@ struct SemanticModeStrip: View {
     }
 
     #if os(iOS)
-    /// The strip at the accessibility text sizes: one row, the whole caption a tap away.
+    /// Whether the strip is one row with an ⓘ that opens the whole caption: at the accessibility sizes, and on an
+    /// iPhone from XXXL up, where the whole caption left no result above the tab shell's banner on an iPhone SE
+    /// (row 1.1's copy pass, the owner's answer 474).
+    ///
+    /// - Parameters:
+    ///   - size: The reader's text size, before the row's own cap.
+    ///   - onPhone: Whether the app runs on an iPhone: the interface idiom and not the size class, for the reason
+    ///     `SearchView`'s `isPhone` gives, since an iPhone Plus or Max reports a regular width in landscape.
+    /// - Returns: `true` for the row.
+    static func drawsRow(at size: DynamicTypeSize, onPhone: Bool) -> Bool {
+        size.isAccessibilitySize || (onPhone && size >= .xxxLarge)
+    }
+
+    /// The strip from XXXL up on an iPhone and at the accessibility sizes on an iPad: one row, the whole caption a tap
+    /// away.
     ///
     /// Its words are drawn at XXXL at most, the base row's cap. The sheet draws at the reader's own size, wherever
     /// it hangs: a presentation does not take the cap (hung inside it, the sheet measured the same). A touch and
@@ -187,10 +211,10 @@ struct SemanticModeStrip: View {
 #if os(iOS)
 // MARK: - SemanticModeStripCaptionSheet
 
-/// The Meaning strip's whole caption at the reader's own text size: what the strip's ⓘ opens at the
-/// accessibility sizes, where the strip is one row (``SemanticModeStrip``). Each part of the caption is a
-/// paragraph, what a meaning search is first and then each thing the run could not do, and the text
-/// scrolls where it is taller than the sheet.
+/// The Meaning strip's whole caption at the reader's own text size: what the strip's ⓘ opens where the strip
+/// is one row, from XXXL up on an iPhone and at the accessibility sizes on an iPad (``SemanticModeStrip``).
+/// Each part of the caption is a paragraph, what a meaning search is first and then each thing the run could
+/// not do, and the text scrolls where it is taller than the sheet.
 ///
 /// Version history:
 ///   1.0 — 2026-10-18: initial implementation

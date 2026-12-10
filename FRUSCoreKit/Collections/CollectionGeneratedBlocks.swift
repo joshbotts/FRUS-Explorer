@@ -415,7 +415,7 @@ public enum CollectionGeneratedBlocks {
     /// a bare title over an empty list.
     public static var emptyRowText: String {
         String(localized: "collection.generated.emptyRow",
-               defaultValue: "This collection’s documents provide nothing for this list.")
+               defaultValue: "None of this collection’s documents has anything to list here.")
     }
 
     // MARK: - Data records
@@ -812,10 +812,11 @@ public enum CollectionGeneratedBlocks {
     }
 
     /// The Chronology's line where it heads its documents by administration (L54; the third review's J48): how the
-    /// headings fall, by date, and where a day of change goes. The owner reviews it in `Docs/EditableContent/`.
+    /// headings fall, by date, and where a day of change goes, worded by the owner in row *1.1's copy pass* (answer 370).
+    /// The owner reviews it in `Docs/EditableContent/`.
     static var chronologyByAdministrationLine: String {
         String(localized: "collection.generated.chronology.line",
-               defaultValue: "A heading opens each presidential administration’s documents. A document is listed by the first day of its date: under the president in office that day, or, where the presidency changed that day, under a heading of the day between the two.")
+               defaultValue: "FRUS Explorer lists each document under the president in office on the first day it is dated. A document dated to the day the presidency changed gets a heading of its own, for that day, between the two administrations.")
     }
 
     /// Formats a date at its true stored precision — "1969", "February 1969", or the
@@ -1484,8 +1485,8 @@ public enum CollectionGeneratedBlocks {
     }
 
     /// What a page several documents share names, where the note named none of them (decision 190): "Documents 659 and
-    /// 660 begin on this page. The note does not specify which the FRUS editor meant to reference.", the numbers its
-    /// volume's.
+    /// 660 begin on this page. The note does not say which one the editors meant.", the numbers its volume's. The second
+    /// sentence is the owner's (row *1.1's copy pass*, answer 367), given to all three plurals alike.
     private static func pageDocumentsText(_ onPage: CitedPageMap.Entry, volumeId: String,
                                           numbers: [String: String]) -> String {
         let tokens = onPage.documentIds.map {
@@ -1499,19 +1500,19 @@ public enum CollectionGeneratedBlocks {
                 ? String(localized: "collection.generated.documentsCited.begins.one",
                          defaultValue: "Document \(list) begins on this page.")
                 : String(localized: "collection.generated.documentsCited.begins.many",
-                         defaultValue: "Documents \(list) begin on this page. The note does not specify which the FRUS editor meant to reference.")
+                         defaultValue: "Documents \(list) begin on this page. The note does not say which one the editors meant.")
         case .printed:
             return one
                 ? String(localized: "collection.generated.documentsCited.printed.one",
                          defaultValue: "Document \(list) is printed on this page.")
                 : String(localized: "collection.generated.documentsCited.printed.many",
-                         defaultValue: "Documents \(list) are printed on this page. The note does not specify which the FRUS editor meant to reference.")
+                         defaultValue: "Documents \(list) are printed on this page. The note does not say which one the editors meant.")
         case .numberedPerDocument:
             return one
                 ? String(localized: "collection.generated.documentsCited.numbered.one",
                          defaultValue: "Document \(list) prints a page of this number.")
                 : String(localized: "collection.generated.documentsCited.numbered.many",
-                         defaultValue: "Documents \(list) each print a page of this number. The note does not specify which the FRUS editor meant to reference.")
+                         defaultValue: "Documents \(list) each print a page of this number. The note does not say which one the editors meant.")
         }
     }
 
@@ -1875,17 +1876,17 @@ public enum CollectionGeneratedBlocks {
     }
 
     /// *Archival Files Cited*'s line (L53; decisions 191 and 196): which kinds of file the footnote grammar reads, for
-    /// which years, and what it does not read; then that a file is listed wherever a note names it, the file a document
-    /// was printed from included. The first two sentences are the owner's (Wave 6 prep, "Archival Files Cited + line"),
-    /// as drafted; the third is the row's, after Source Explorer's footer (decision 255). The owner reviews them in
-    /// `Docs/EditableContent/`.
+    /// which years, and what it does not read; then that a file is listed wherever a footnote cites it, the file a
+    /// document was printed from included. Worded by the owner in row *1.1's copy pass* (answer 368), from the owner's
+    /// own draft (Wave 6 prep, "Archival Files Cited + line") and the row's third sentence after Source Explorer's
+    /// footer (decision 255). The owner reviews them in `Docs/EditableContent/`.
     static var archivalFilesCitedLine: String {
         [String(localized: "collection.generated.archivalFilesCited.line.kinds",
-                defaultValue: "Lists the archival files the documents’ footnotes name: lot files and presidential library collections; the Department’s central files by decimal number (to 1963) and by subject (1963–1973); and the Central Foreign Policy File (from 1973)."),
+                defaultValue: "This list names the archival files that the documents’ footnotes cite. They are lot files, presidential library collections, the Department’s central files (by decimal number to 1963, and by subject from 1963 to 1973), and the Central Foreign Policy File (from 1973)."),
          String(localized: "collection.generated.archivalFilesCited.line.unread",
-                defaultValue: "A subject file named without a number, such as POL US–USSR, is not listed."),
+                defaultValue: "A subject file cited without a number, such as POL US–USSR, is not listed."),
          String(localized: "collection.generated.archivalFilesCited.line.ownFile",
-                defaultValue: "An archival location is listed wherever a note names it, even the file a document was itself printed from.")]
+                defaultValue: "A file is listed wherever a footnote cites it, even when the document itself was printed from that file.")]
             .joined(separator: " ")
     }
 
@@ -2166,35 +2167,38 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
 
     // MARK: The paragraphs
 
-    /// The compiler's titles and the date lines under them.
+    /// The compiler's titles and the date lines under them. The collection's author is each sentence's subject, as the
+    /// owner worded them in row *1.1's copy pass* (answer 371).
     private var titlesParagraph: String? {
         let titled = documents.filter(\.hasTitle).map(\.number)
         guard !titled.isEmpty else { return nil }
         var sentences: [String] = []
         if titled.count > 1, titled.count == documents.count {
             sentences.append(String(localized: "collection.note.titles.all",
-                                    defaultValue: "Every document’s title was set by this collection’s author; under each, the _As published:_ line shows the document’s heading as its volume printed it."))
+                                    defaultValue: "This collection’s author set every document’s title; under each, the _As published:_ line shows the document’s heading as its volume printed it."))
         } else if titled.count == 1 {
             sentences.append(String(localized: "collection.note.titles.one",
-                                    defaultValue: "The title of \(Self.documentsPhrase(titled)) was set by this collection’s author; under that title, the _As published:_ line shows the document’s heading as its volume printed it."))
+                                    defaultValue: "This collection’s author set the title of \(Self.documentsPhrase(titled)); under that title, the _As published:_ line shows the document’s heading as its volume printed it."))
         } else {
             sentences.append(String(localized: "collection.note.titles.some",
-                                    defaultValue: "The titles of \(Self.documentsPhrase(titled)) were set by this collection’s author; under each, the _As published:_ line shows the document’s heading as its volume printed it."))
+                                    defaultValue: "This collection’s author set the titles of \(Self.documentsPhrase(titled)); under each, the _As published:_ line shows the document’s heading as its volume printed it."))
         }
         let dated = documents.filter(\.hasDateLine).map(\.number)
+        // Each of these follows one of the three sentences above, and its "The author also" takes up their "This
+        // collection’s author".
         if !dated.isEmpty {
             if dated == titled {
                 sentences.append(titled.count == 1
                     ? String(localized: "collection.note.dateLines.underIt",
-                             defaultValue: "So was the date line under it.")
+                             defaultValue: "The author also set the date line under that title.")
                     : String(localized: "collection.note.dateLines.underEach",
-                             defaultValue: "So was the date line under each title."))
+                             defaultValue: "The author also set the date line under each title."))
             } else if dated.count == 1 {
                 sentences.append(String(localized: "collection.note.dateLines.one",
-                                        defaultValue: "So was the date line under the title of \(Self.documentsPhrase(dated))."))
+                                        defaultValue: "The author also set the date line under the title of \(Self.documentsPhrase(dated))."))
             } else {
                 sentences.append(String(localized: "collection.note.dateLines.some",
-                                        defaultValue: "So were the date lines under the titles of \(Self.documentsPhrase(dated))."))
+                                        defaultValue: "The author also set the date lines under the titles of \(Self.documentsPhrase(dated))."))
             }
         }
         return sentences.joined(separator: " ")
@@ -2206,16 +2210,17 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         var sentences: [String] = []
         let all = documents.count
         let summaries = documents.filter { $0.bodyDepth == .summaryOnly }.map(\.number)
+        // Apple Intelligence is the subject, as the owner worded it in row *1.1's copy pass* (answer 372).
         if !summaries.isEmpty {
             if summaries.count == all, all > 1 {
                 sentences.append(String(localized: "collection.note.summaries.all",
-                                        defaultValue: "Every document is summarized by Apple Intelligence, in place of its text."))
+                                        defaultValue: "Apple Intelligence summarized every document; each summary stands in place of its text."))
             } else if summaries.count == 1 {
                 sentences.append(String(localized: "collection.note.summaries.one",
-                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(summaries))) is summarized by Apple Intelligence, in place of its text."))
+                                        defaultValue: "Apple Intelligence summarized \(Self.documentsPhrase(summaries)); the summary stands in place of its text."))
             } else {
                 sentences.append(String(localized: "collection.note.summaries.some",
-                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(summaries))) are summarized by Apple Intelligence, in place of their text."))
+                                        defaultValue: "Apple Intelligence summarized \(Self.documentsPhrase(summaries)); each summary stands in place of its text."))
             }
         }
         // L46: the documents given in selected passages, and the sign that stands where their text is left out; those
@@ -2302,7 +2307,8 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
     }
 
     /// Who wrote the headnotes: one sentence for each writer, in the order their first headnote prints; one sentence
-    /// for every headnote where a single writer wrote them all.
+    /// for every headnote where a single writer wrote them all. The writer is the subject of each, as the owner worded
+    /// them in row *1.1's copy pass* (answer 373), so each writer has a whole sentence for each scope.
     private var headnotesParagraph: String? {
         var groups: [(writer: CollectionHeadnoteWriter, numbers: [Int])] = []
         for document in documents {
@@ -2315,37 +2321,69 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         }
         guard !groups.isEmpty else { return nil }
         return groups.map { group in
-            let wrote = Self.wrote(group.writer)
-            if groups.count == 1, group.numbers.count > 1 {
-                return String(localized: "collection.note.headnotes.all",
-                              defaultValue: "The headnotes were \(wrote).")
-            }
-            return group.numbers.count == 1
-                ? String(localized: "collection.note.headnotes.one",
-                         defaultValue: "The headnote to \(Self.documentsPhrase(group.numbers)) was \(wrote).")
-                : String(localized: "collection.note.headnotes.some",
-                         defaultValue: "The headnotes to \(Self.documentsPhrase(group.numbers)) were \(wrote).")
+            let documents = Self.documentsPhrase(group.numbers)
+            let scope: HeadnoteScope = groups.count == 1 && group.numbers.count > 1 ? .all
+                : group.numbers.count == 1 ? .one(documents) : .some(documents)
+            return Self.headnotesSentence(group.writer, scope)
         }.joined(separator: " ")
     }
 
-    /// The words after "was" or "were" that say who wrote a headnote.
-    private static func wrote(_ writer: CollectionHeadnoteWriter) -> String {
-        switch writer {
-        case .appleIntelligence:
-            return String(localized: "collection.note.headnotes.byAppleIntelligence",
-                          defaultValue: "written by Apple Intelligence")
-        case .person(let name?):
-            return String(localized: "collection.note.headnotes.byPerson",
-                          defaultValue: "written by \(name)")
-        case .person(nil):
-            return String(localized: "collection.note.headnotes.byHand",
-                          defaultValue: "written by hand, not by Apple Intelligence")
-        case .personFromDraft(let name?):
-            return String(localized: "collection.note.headnotes.fromDraftByPerson",
-                          defaultValue: "drafted by Apple Intelligence and edited by \(name)")
-        case .personFromDraft(nil):
-            return String(localized: "collection.note.headnotes.fromDraftByHand",
-                          defaultValue: "drafted by Apple Intelligence and edited by hand")
+    /// The headnotes a sentence names: every one, where a single writer wrote them all; one document's; or several
+    /// documents', each with its documents' phrase ("document 470", "documents 470 and 474").
+    private enum HeadnoteScope {
+        case all
+        case one(String)
+        case some(String)
+    }
+
+    /// The sentence that says who wrote the headnotes in `scope`. A writer named by nobody is the collection's author.
+    private static func headnotesSentence(_ writer: CollectionHeadnoteWriter, _ scope: HeadnoteScope) -> String {
+        switch (writer, scope) {
+        case (.appleIntelligence, .all):
+            return String(localized: "collection.note.headnotes.appleIntelligence.all",
+                          defaultValue: "Apple Intelligence wrote the headnotes.")
+        case (.appleIntelligence, .one(let documents)):
+            return String(localized: "collection.note.headnotes.appleIntelligence.one",
+                          defaultValue: "Apple Intelligence wrote the headnote to \(documents).")
+        case (.appleIntelligence, .some(let documents)):
+            return String(localized: "collection.note.headnotes.appleIntelligence.some",
+                          defaultValue: "Apple Intelligence wrote the headnotes to \(documents).")
+        case (.person(let name?), .all):
+            return String(localized: "collection.note.headnotes.person.all",
+                          defaultValue: "\(name) wrote the headnotes.")
+        case (.person(let name?), .one(let documents)):
+            return String(localized: "collection.note.headnotes.person.one",
+                          defaultValue: "\(name) wrote the headnote to \(documents).")
+        case (.person(let name?), .some(let documents)):
+            return String(localized: "collection.note.headnotes.person.some",
+                          defaultValue: "\(name) wrote the headnotes to \(documents).")
+        case (.person(nil), .all):
+            return String(localized: "collection.note.headnotes.byHand.all",
+                          defaultValue: "This collection’s author wrote the headnotes by hand, without Apple Intelligence.")
+        case (.person(nil), .one(let documents)):
+            return String(localized: "collection.note.headnotes.byHand.one",
+                          defaultValue: "This collection’s author wrote the headnote to \(documents) by hand, without Apple Intelligence.")
+        case (.person(nil), .some(let documents)):
+            return String(localized: "collection.note.headnotes.byHand.some",
+                          defaultValue: "This collection’s author wrote the headnotes to \(documents) by hand, without Apple Intelligence.")
+        case (.personFromDraft(let name?), .all):
+            return String(localized: "collection.note.headnotes.fromDraftByPerson.all",
+                          defaultValue: "Apple Intelligence drafted the headnotes, and \(name) edited them.")
+        case (.personFromDraft(let name?), .one(let documents)):
+            return String(localized: "collection.note.headnotes.fromDraftByPerson.one",
+                          defaultValue: "Apple Intelligence drafted the headnote to \(documents), and \(name) edited it.")
+        case (.personFromDraft(let name?), .some(let documents)):
+            return String(localized: "collection.note.headnotes.fromDraftByPerson.some",
+                          defaultValue: "Apple Intelligence drafted the headnotes to \(documents), and \(name) edited them.")
+        case (.personFromDraft(nil), .all):
+            return String(localized: "collection.note.headnotes.fromDraftByHand.all",
+                          defaultValue: "Apple Intelligence drafted the headnotes, and this collection’s author edited them.")
+        case (.personFromDraft(nil), .one(let documents)):
+            return String(localized: "collection.note.headnotes.fromDraftByHand.one",
+                          defaultValue: "Apple Intelligence drafted the headnote to \(documents), and this collection’s author edited it.")
+        case (.personFromDraft(nil), .some(let documents)):
+            return String(localized: "collection.note.headnotes.fromDraftByHand.some",
+                          defaultValue: "Apple Intelligence drafted the headnotes to \(documents), and this collection’s author edited them.")
         }
     }
 
@@ -2356,9 +2394,9 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         return CountCopy.phrase(
             quotedPassageCount,
             one: String(localized: "collection.note.excerpts.one",
-                        defaultValue: "The passage quoted in this collection is an excerpt from its cited document, with any omission marked. FRUS Explorer looks for it in that document’s text, allowing for differences of spacing, quotation marks, dashes and capitals, and for the omissions marked, but not for any difference of wording."),
+                        defaultValue: "The passage quoted in this collection is an excerpt from its cited document, with any omission marked. FRUS Explorer looks for it in that document’s text, allowing for differences of spacing, quotation marks, dashes, and capitals, and for the omissions marked, but not for any difference of wording."),
             many: String(localized: "collection.note.excerpts.many",
-                         defaultValue: "The %@ passages quoted in this collection are excerpts from their cited documents, with any omission marked. FRUS Explorer looks for each in its document’s text, allowing for differences of spacing, quotation marks, dashes and capitals, and for the omissions marked, but not for any difference of wording."))
+                         defaultValue: "The %@ passages quoted in this collection are excerpts from their cited documents, with any omission marked. FRUS Explorer looks for each in its document’s text, allowing for differences of spacing, quotation marks, dashes, and capitals, and for the omissions marked, but not for any difference of wording."))
     }
 
     /// The labels the compiler reworded, each with the app's word it stands for.

@@ -503,8 +503,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
         lines.append("")
         for row in rows {
             var parts = [row.executedAt.map { Self.tableDate($0, for: host) } ?? "—", "“\(row.queryText)”"]
-            parts.append(String(localized: "appendix.line.results %@",
-                                defaultValue: "\(row.count.appendixDescription(locale: host.locale)) results"))
+            parts.append(Self.resultsPart(row.count, locale: host.locale))
             if let indexed = row.indexedVolumeCount {
                 parts.append(String(localized: "appendix.line.indexed %lld",
                                     defaultValue: "\(indexed) volumes indexed", locale: host.locale))
@@ -612,21 +611,25 @@ public struct QueryMethodAppendix: Sendable, Equatable {
                    defaultValue: "Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.")
         ]
         if keywordZeroResultRowCount > 0 {
+            // The owner's wording (row *1.1's copy pass*, answer 374). It speaks of the search, not of a term: a search
+            // of several words finds nothing where no document holds them together. The count is grouped for the
+            // locale (rule 19).
             caveats.append(keywordZeroResultRowCount == 1
                 ? String(localized: "appendix.caveat.zero.one",
-                         defaultValue: "One of these searches found nothing. That zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.")
-                : String(localized: "appendix.caveat.zero.many %lld",
-                         defaultValue: "\(keywordZeroResultRowCount) of these searches found nothing. Each zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.",
+                         defaultValue: "One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.")
+                : String(localized: "appendix.caveat.zero.many %@",
+                         defaultValue: "Of these searches, \(keywordZeroResultRowCount.formatted(.number.locale(locale))) found nothing. No document in the volumes downloaded at the time matched them, which does not mean that the FRUS series holds none.",
                          locale: locale))
         }
         if semanticRowCount > 0 {
             // The Meaning route's own caveat: its counts are a ranked top-K, not a match total,
-            // and its zeros are not term absence — different claims than the keyword rows make.
+            // and its zeros are not term absence — different claims than the keyword rows make. Its count is grouped,
+            // and no sentence opens on its digits (rule 19, row *1.1's copy pass*, answer 400).
             caveats.append(semanticRowCount == 1
                 ? String(localized: "appendix.caveat.semantic.one",
                          defaultValue: "One search ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match the search, so its count is the length of that ranked list, not a number of matches. A zero there does not mean that any term is absent.")
-                : String(localized: "appendix.caveat.semantic.many %lld",
-                         defaultValue: "\(semanticRowCount) searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
+                : String(localized: "appendix.caveat.semantic.many %@",
+                         defaultValue: "Of these searches, \(semanticRowCount.formatted(.number.locale(locale))) ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
                          locale: locale))
         }
         if floorRowCount > 0 {
@@ -660,6 +663,23 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     /// (``Host/appVersion``): the app reads its bundle's short version string, as this read before S17b.
     private static func appCredit(version: String?) -> String {
         "FRUS Explorer \(version ?? "")".trimmingCharacters(in: .whitespaces)
+    }
+
+    /// A row's count with its noun, as the PDF's and Word's lines print it: "212 results", "at least 1,000 results".
+    /// A count an earlier version reported takes its mark after the noun, "41 results (as reported)" (the owner's
+    /// wording in row *1.1's copy pass*, answer 378), and the table's cell keeps "41 (as reported)".
+    private static func resultsPart(_ count: RecordedSearch.RecordedCount, locale: Locale) -> String {
+        if case let .unrecorded(reported) = count {
+            return CountCopy.phrase(
+                reported,
+                one: String(localized: "appendix.line.results.unrecorded.one",
+                            defaultValue: "%@ result (as reported)"),
+                many: String(localized: "appendix.line.results.unrecorded.many",
+                             defaultValue: "%@ results (as reported)"),
+                locale: locale)
+        }
+        return String(localized: "appendix.line.results %@",
+                      defaultValue: "\(count.appendixDescription(locale: locale)) results")
     }
 
     /// The source attribution every export carries.

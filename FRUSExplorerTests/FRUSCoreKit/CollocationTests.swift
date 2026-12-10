@@ -376,12 +376,27 @@ struct CollocationCaveatCopyTests {
 
     @Test("What the scan read is grouped, and singular at one")
     func scannedIsGrouped() {
-        #expect(CollocationCaveatCopy.scanned(matches: 6_387, documents: 1_512, locale: Self.enUS)
-                == "6,387 matches, in 1,512 documents that had indexed text.")
-        #expect(CollocationCaveatCopy.scanned(matches: 1, documents: 1, locale: Self.enUS)
-                == "1 match, in 1 document that had indexed text.")
-        #expect(CollocationCaveatCopy.scanned(matches: 12, documents: 3, locale: Self.enUS)
-                == "12 matches, in 3 documents that had indexed text.")
+        #expect(CollocationCaveatCopy.counted(occurrences: 6_387, documents: 1_512, locale: Self.enUS)
+                == "6,387 occurrences of your terms, in 1,512 documents that had indexed text")
+        #expect(CollocationCaveatCopy.counted(occurrences: 1, documents: 1, locale: Self.enUS)
+                == "1 occurrence of your terms, in 1 document that had indexed text")
+        #expect(CollocationCaveatCopy.counted(occurrences: 12, documents: 3, locale: Self.enUS)
+                == "12 occurrences of your terms, in 3 documents that had indexed text")
+    }
+
+    /// Row 1.1's copy pass (answers 414 and 415): the sentences and rows the view printed through `%lld`.
+    @Test("The line on one document, the note on unpriced words and the rows' numbers are grouped")
+    func notesAndRowsAreGrouped() {
+        #expect(CollocationCaveatCopy.omitted(1_052, locale: Self.enUS)
+                == "The app left out 1,052 more occurrences, so that no single document dominates the ranking.")
+        #expect(CollocationCaveatCopy.omitted(1, locale: Self.enUS)
+                == "The app left out 1 more occurrence, so that no single document dominates the ranking.")
+        #expect(CollocationCaveatCopy.unpriced(cutoff: 1_100, locale: Self.enUS)
+                == "Unpriced: a word used fewer than 1,100 times in the whole series has no series-wide count, so it scores as if the series never used it.")
+        #expect(CollocationCaveatCopy.rowCounts(fold: "3.4", nearby: 1_212, seriesWide: 3_438, locale: Self.enUS)
+                == "3.4× more often here · 1,212 nearby · 3,438 series-wide")
+        #expect(CollocationCaveatCopy.rowCountsUnpriced(fold: "8.0", nearby: 6, cutoff: 1_100, locale: Self.enUS)
+                == "8.0× more often here · 6 nearby · fewer than 1,100 series-wide (unpriced)")
     }
 
     @Test("Where the scan stopped names both counts, grouped")

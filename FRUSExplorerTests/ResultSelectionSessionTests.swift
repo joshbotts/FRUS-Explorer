@@ -191,8 +191,9 @@ struct ResultSelectionSessionTests {
         session.recordAdd(CollectionDocumentAppend(insertedEntryIds: [UUID()], alreadyPresent: 0), collectionName: "Chile")
         session.undo(removingEntries: { _ in throw Refused() }, removingTagAssignments: Self.noTagUndo,
                      restoringMarks: { 0 })
-        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
-        #expect(session.outcome == BulkOutcome(message: "Undo didn’t finish: The disk is full.", undo: nil))
+        // The owner's wording in row 1.1's copy pass (answer 410): the system's own description is left out.
+        #expect(session.outcome == BulkOutcome(message: "Undo didn’t finish, because the app couldn’t read or save the change.",
+                                               undo: nil))
     }
 
     @Test("Undo of a mark restores the marks and says how many rows came back")
@@ -260,8 +261,9 @@ struct ResultSelectionSessionTests {
                                             alreadyTagged: 0, tagIdsByDocument: [:]), tagNames: ["Chile"])
         session.undo(removingEntries: { _ in 0 }, removingTagAssignments: { _ in throw Refused() },
                      restoringMarks: { 0 })
-        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
-        #expect(session.outcome == BulkOutcome(message: "Undo didn’t finish: The disk is full.", undo: nil))
+        // The owner's wording in row 1.1's copy pass (answer 410): the system's own description is left out.
+        #expect(session.outcome == BulkOutcome(message: "Undo didn’t finish, because the app couldn’t read or save the change.",
+                                               undo: nil))
     }
 
     @Test("A tagging's line is no business of the checklist's, and stays when the marks change")

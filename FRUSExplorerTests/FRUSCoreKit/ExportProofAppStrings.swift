@@ -58,6 +58,9 @@ import CryptoKit
 //          (`SemanticMapLens.plateColoring`); ExportProofTests' copy does the same. On the owner's answer 287 the
 //          same four again: the figures pass what the plate calls the scope (`plateScope`) and the lens itself
 //          (`coloringLens`), and a small scope's markers join the scope's paragraph (`plate.scope`)
+//   1.8 — 2026-12-10 (row 1.1's copy pass, the owner's answer 382): `exportMapFigure`'s digest re-taken. It names a
+//          slice's two volumes by their short citations (`SemanticMapExport.sliceVolumeNames`), as ExportProofTests'
+//          copy already does
 
 #if canImport(Darwin)
 
@@ -339,7 +342,7 @@ enum ExportProofAppStrings {
                            lines: 14, digest: "62cc6decdead4281bc4b8c1276cf0fa5c5897179bee336a0990bbf5aba37bf75"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportMapFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 46, digest: "8cf9b189658a0e1441fcde6b6b23ec45fcb2f44ad3c87d5e3ab9a58a5588828a"),
+                           lines: 51, digest: "9595cc9999de2b915c9397173e42b016f7256894cd2042f5693695f814c4c446"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func chronologyProvenance(_ chronology: SeriesChronology, index: SeriesMapArtifacts.Index,",
                            lines: 7, digest: "8228ea80f0cf51272f4e09f6a215465bde466880735a014f0aa02d071e7783b0"),

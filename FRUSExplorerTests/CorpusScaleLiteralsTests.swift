@@ -71,8 +71,9 @@ struct CorpusScaleLiteralsTests {
         #expect(caption.contains("about 3.5 GB to download"), "\(caption)")
         #expect(caption.contains("and 7 GB once indexed"), "\(caption)")
         #expect(!caption.contains("13 GB"), "\(caption)")
-        // The owner's default and its recommendation stay (C1, 2026-09-30).
-        #expect(caption.hasSuffix("Recommended for full functionality."), "\(caption)")
+        // The owner's default and its recommendation stay (C1, 2026-09-30), with the reason the owner gave it in row
+        // 1.1's copy pass (answer 401).
+        #expect(caption.hasSuffix("Recommended, so that Search reads every volume."), "\(caption)")
     }
 
     // MARK: - The scan

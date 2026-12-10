@@ -163,6 +163,14 @@ import Foundation
 ///         files; then four entries gone, the Add Documents toast, the preview's cap notice, the concordance's count on a
 ///         page and a search's volume scope, re-keyed with their counts through `CountCopy` or grouped, so the ceiling
 ///         goes 252 → 248
+///   1.32 — 2026-12-10: row 1.1's copy pass — Archival Analytics' unprinted pointers name their citations grouped, under
+///         a key re-keyed for it (the owner's answer 399), so the ceiling goes 248 → 247
+///   1.33 — 2026-12-10: row 1.1's copy pass, items 35 to 58 — the method appendix's Meaning caveat, the Meaning strip's
+///         filters sentence and Collocates' note take their counts grouped through `CountCopy`, and Collocates' strings
+///         move into `CollocationCaveatCopy` under new keys (the owner's answers 400, 414, 415 and 416), so the count
+///         ceiling goes 247 → 243; and the false positives take `search.empty.everyMatchExcluded` (answer 405), 3 → 4
+///   1.34 — 2026-12-10: row 1.1's copy pass, the owner's answers 451 and 452 — the Word Cloud's unpriced note and its
+///         CSV's two keyness lines take their counts grouped, so the count ceiling goes 243 → 240
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -892,17 +900,19 @@ extension CodingStandardsAuditTests {
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
     /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 248
+    static let countCopyBaselineCeiling = 240
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
-    static let countScanFalsePositivesCeiling = 3
+    static let countScanFalsePositivesCeiling = 4
 
-    /// The three flagged literals whose interpolation is not a count, each with the reason.
+    /// The four flagged literals whose interpolation is not a count, each with the reason.
     static let countScanFalsePositives: [String: String] = [
         "../FRUSCoreKit/Search/SearchScreenCopy.swift | search.empty.oneEmpty":
             #"the interpolation is a search term and "matches" is its verb: "\(text) matches no document""#,
         "../FRUSCoreKit/Search/SearchScreenCopy.swift | search.empty.onlyTerm":
             #"the interpolation is a search term and "matches" is its verb, oneEmpty's sentence without its second (L122)"#,
+        "../FRUSCoreKit/Search/SearchScreenCopy.swift | search.empty.everyMatchExcluded":
+            #"the interpolation is a search term and "matches" is its verb: "\(term) matches documents on its own" (1.1's copy pass)"#,
         "Browser/SubjectIndexView.swift | subjects.detail.browseArea":
             #"the interpolation is a subject area's name: "All \(subject.subcategory) subjects""#,
     ]
@@ -969,12 +979,9 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.volumes %lld"#,
         #"../FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | archival.flows.remainder %lld"#,
         #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.sameUnit %lld"#,
-        #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.unprinted.claim %lld %lld"#,
         #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.network.scope %lld %lld %lld"#,
         #"../FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | crossRefAnalytics.export.caveat.matrixLimit %lld"#,
-        #"../FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | wordcloud.export.caveat.keyness %lld %lld %@"#,
         #"../FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | wordcloud.export.caveat.keyness.complete %lld"#,
-        #"../FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | wordcloud.export.caveat.keyness.cutoff %lld"#,
         #"../FRUSCoreKit/Analytics/PersonCoMentionNetwork.swift | personCoMention.cap.disclosed"#,
         #"../FRUSCoreKit/Chronology/ChronologyGrouping.swift | chronology.overflow.chip.a11y.many"#,
         #"../FRUSCoreKit/Chronology/ChronologyGrouping.swift | chronology.overflow.chip.many"#,
@@ -987,7 +994,6 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/Export/ExcerptVerifier.swift | excerpt.verify.failures.many %lld"#,
         #"../FRUSCoreKit/Export/ExcerptVerifier.swift | excerpt.verify.vanished.many %lld"#,
         #"../FRUSCoreKit/Export/QueryMethodAppendix.swift | appendix.caveat.floor.many %lld"#,
-        #"../FRUSCoreKit/Export/QueryMethodAppendix.swift | appendix.caveat.semantic.many %lld"#,
         #"../FRUSCoreKit/Export/QueryMethodAppendix.swift | appendix.caveat.unrecorded.many %lld"#,
         #"../FRUSCoreKit/Export/QueryMethodAppendix.swift | appendix.line.indexed %lld"#,
         #"../FRUSCoreKit/Export/QueryMethodAppendix.swift | appendix.line.results %@"#,
@@ -996,7 +1002,6 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/Search/SearchScopeSignature.swift | appendix.scope.excludedDocuments %lld"#,
         #"../FRUSCoreKit/Search/SearchScopeSignature.swift | appendix.scope.subjectTags %lld"#,
         #"../FRUSCoreKit/Search/SearchScopeSignature.swift | appendix.scope.volumes %lld"#,
-        #"../FRUSCoreKit/Search/SemanticSearchCopy.swift | search.meaning.strip.filtered %lld"#,
         #"../FRUSCoreKit/Semantic/ClustersAxis.swift | browser.clusters.caption"#,
         #"../FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | source.explorer.unprinted.row.repeat %lld %lld"#,
         #"Analytics/AnalyticsView.swift | analytics.chart.source.legend.a11y %@ %lld"#,
@@ -1037,7 +1042,6 @@ extension CodingStandardsAuditTests {
         #"Analytics/WordCloud/WordCloudBench.swift | settings.wordcloud.bench.keeps %lld %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | wordcloud.filter.showHidden %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.caveat.complete %lld"#,
-        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.caveat.reference %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.unavailable.floor %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | wordcloud.occurrences %lld"#,
         #"App/IndexingBannerView.swift | indexing.banner.meta.docs"#,
@@ -1121,8 +1125,6 @@ extension CodingStandardsAuditTests {
         #"ProjectContext/SessionLogView.swift | sessionLog.results.many %lld"#,
         #"Research/ResearchView.swift | research.row.noteCount %lld"#,
         #"Research/ResearchView.swift | research.row.summaries %lld"#,
-        #"Search/CollocationView.swift | search.collocation.caveat.perDocument %lld"#,
-        #"Search/CollocationView.swift | search.collocation.caveat.unpriced %lld"#,
         #"Search/CollocationView.swift | search.collocation.unavailable.floor %lld"#,
         #"Search/CollocationView.swift | search.collocation.window %lld"#,
         #"Search/ConcordanceView.swift | search.kwic.omitted"#,
@@ -2663,10 +2665,10 @@ extension CodingStandardsAuditTests {
         // The five found after the ten. The cross-reference alert keeps its text on iOS, whose
         // alert has a View Connections button; the Mac's has none.
         SettledKey(key: "document.crossref.download.message %@",
-                   text: "The linked document is in “%@”, which isn’t downloaded yet. Download it to open the document, or view how it connects to this one.",
+                   text: "The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document, or view how the two documents connect.",
                    declarations: 1, files: ["../FRUSCoreKit/DocumentView/ReaderCopy.swift"]),
         SettledKey(key: "document.crossref.download.message.mac %@",
-                   text: "The linked document is in “%@”, which isn’t downloaded yet. Download it to open the document.",
+                   text: "The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document.",
                    declarations: 1, files: ["App/MacDocumentView.swift"]),
         // L20 (#1920, HCD-1, the owner's word of 2026-11-16, "7 GB, hub too"): the index measured
         // again in two full v74 libraries is 0.86 to 1.07 times the XML, not 2.8 times, so the
@@ -3389,6 +3391,16 @@ extension CodingStandardsAuditTests {
 ///   1.1 — 2026-12-09: row Copy-6m — the coverage scan reads the screens' proofs, `Proofs/Screens/`, with the export
 ///         proofs, which place 24 more keys; with the two Copy-5's export proofs place, the coverage ceiling goes
 ///         625 → 599. Eight `numberBaseline` entries gone, re-keyed with their counts grouped, so its ceiling goes 78 → 70
+///   1.2 — 2026-12-10: row 1.1's copy pass — the chronology's dating line names no attribute (the owner's answer 388), so
+///         `internalNameBaseline`'s ceiling goes 3 → 2, and About the Series' administration line none either (answer
+///         398), 2 → 1; the semantic map's method line is sentences with grouped figures under new keys (answer 386), and
+///         About the Series' source-note unit and the Word Cloud's keyness candidates group theirs (answers 398 and 399),
+///         so `numberBaseline`'s goes 70 → 67
+///   1.3 — 2026-12-10: row 1.1's copy pass — Collocates' rows group their counts, under new keys in the kit (the owner's
+///         answers 414 and 415), so `numberBaseline`'s ceiling goes 67 → 65, and their unpriced row, which now has a
+///         block, leaves `coverageBaseline`, 599 → 598; the Word Cloud's rows group theirs too (answer 451), 65 → 63
+///   1.4 — 2026-12-10: row 1.1's copy pass — the keyword fallback's sentence on filters, whose words the owner chose
+///         (answer 464), now has a block, so it leaves `coverageBaseline`, 598 → 597
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3736,18 +3748,16 @@ extension CodingStandardsAuditTests {
     // MARK: - The baselines
 
     /// Entries in `internalNameBaseline`. Lower it with every entry deleted.
-    static let internalNameBaselineCeiling = 3
+    static let internalNameBaselineCeiling = 1
 
     /// Shown texts that named an internal when the scan was written, keyed by file (a kit file as `../FRUSCoreKit/…`)
     /// and string key. **Only shrinks.**
     static let internalNameBaseline: [String] = [
-        #"../FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | series.export.dating.administration.v2"#,
         #"../FRUSCoreKit/Provenance/ProvenanceSource.swift | provenance.partner.ohPeople"#,
-        #"../FRUSCoreKit/Semantic/SeriesMapsExport.swift | seriesMaps.chronology.export.dating %@"#,
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 70
+    static let numberBaselineCeiling = 63
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3799,14 +3809,11 @@ extension CodingStandardsAuditTests {
     /// Literals that wrote an ungrouped `%lld` when the scan was written, keyed by file and string key. **Only
     /// shrinks.**
     static let numberBaseline: [String] = [
-        #"../FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | series.export.caveat.provenanceNotes %lld"#,
-        #"../FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | wordcloud.export.caveat.keyness.truncated %lld"#,
         #"../FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | graph.a11y.extended %@ %lld"#,
         #"../FRUSCoreKit/Models/NotesPaneSnapshot.swift | settings.notes.showing %lld %@"#,
         #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.cited %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame %lld %lld %lld %lld %@"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame.labels %lld %lld"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.method %@ %lld %lld %@ %@"#,
         #"../FRUSCoreKit/Semantic/SemanticMapLens.swift | semanticMap.scope.summary.v3 %@ %lld %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapSlice.swift | semanticMap.caveat.slice.position.v2 %@ %@ %lld"#,
         #"../FRUSCoreKit/SourceExplorer/LotClaimantsIndex.swift | source.explorer.dividedLot.rationale %lld"#,
@@ -3816,8 +3823,6 @@ extension CodingStandardsAuditTests {
         #"Analytics/ArchivalAnalyticsView.swift | archival.families.count %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | analytics.scope.customScope %@ %lld %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.caveat.truncated %lld"#,
-        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.row.counts %lld %lld"#,
-        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.row.counts.unpriced %lld %lld"#,
         #"App/AppState.swift | settings.model.error.length %lld %lld"#,
         #"App/MacCorpusBrowserWindow.swift | corpus.section.documents %lld"#,
         #"Browser/VolumeSourcesView.swift | browser.sources.lotFile.divided %lld"#,
@@ -3829,8 +3834,6 @@ extension CodingStandardsAuditTests {
         #"ProjectContext/SessionLogView.swift | sessionLog.showing %lld %lld"#,
         #"RelatedDocuments/RelatedDocumentsView.swift | related.overflow %lld"#,
         #"Research/ResearchView.swift | research.row.moreHighlights %lld"#,
-        #"Search/CollocationView.swift | search.collocation.row.counts %@ %lld %lld"#,
-        #"Search/CollocationView.swift | search.collocation.row.unpriced %@ %lld %lld"#,
         #"Search/SearchFilterView.swift | search.scope.selectedCount %lld"#,
         #"Search/SearchView.swift | search.page.indicator %lld %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.lasso.truncated %lld %lld"#,
@@ -3872,7 +3875,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 599
+    static let coverageBaselineCeiling = 597
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4241,7 +4244,6 @@ extension CodingStandardsAuditTests {
         #"search.checklist.on.help"#,
         #"search.citationLookup.help"#,
         #"search.collocation.loading"#,
-        #"search.collocation.row.unpriced %@ %lld %lld"#,
         #"search.collocation.unavailable.scanFailed"#,
         #"search.corpus.save.help"#,
         #"search.corpusScope.clear.help"#,
@@ -4280,7 +4282,6 @@ extension CodingStandardsAuditTests {
         #"search.semantic.error.unavailable"#,
         #"search.semantic.error.unavailable.mac"#,
         #"search.semantic.failed"#,
-        #"search.semantic.results.filters"#,
         #"search.semantic.row.notDownloaded"#,
         #"search.semantic.tooLong"#,
         #"search.sort.dateAsc.help"#,

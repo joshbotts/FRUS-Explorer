@@ -241,11 +241,13 @@ public struct EngagementCoverage: Sendable, Equatable {
                untouchedCount.formatted(.number.locale(locale)))
     }
 
-    /// The caveat that must accompany ``openedCount`` when logging is off; `nil` when it is on.
+    /// The caveat that must accompany ``openedCount`` when logging is off; `nil` when it is on. The method appendix and
+    /// the Research page both print it, in the owner's words from row *1.1's copy pass* (answer 375), so it takes no
+    /// contraction.
     public var loggingCaveat: String? {
         guard !isOpenedComplete else { return nil }
         return String(localized: "engagement.caveat.loggingOff",
-                      defaultValue: "Opened is a floor, not a total — research logging is off.")
+                      defaultValue: "Research logging is off, so the count of documents opened may be lower than the number you opened.")
     }
 }
 

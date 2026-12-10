@@ -154,7 +154,7 @@ struct ArchivalAnalyticsExportTests {
         // Between them, the caveat names each grouping in the table's own order and form.
         let groupings = eras[grouped..<firstSubseries].map(\.fullLabel)
         #expect(groupings == ["1941–1947", "1948–1950", "1951–1954"], "\(groupings)")
-        #expect(caveats.contains("by decade before 1941, then 1941–1947, 1948–1950 and 1951–1954."), "\(caveats)")
+        #expect(caveats.contains("by decade before 1941, then 1941–1947, 1948–1950, and 1951–1954."), "\(caveats)")
         #expect(caveats.contains("From 1955 on, the buckets are FRUS’s own subseries rather than decades"),
                 "\(caveats)")
         #expect(!caveats.contains("The buckets are FRUS’s own subseries"),

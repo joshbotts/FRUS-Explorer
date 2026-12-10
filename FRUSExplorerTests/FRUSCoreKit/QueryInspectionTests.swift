@@ -505,7 +505,8 @@ struct QueryInspectionTests {
 
     /// L122: the sentence under the zero-result view's heading, from what the decomposition counted. Built by hand from
     /// real parses, so each state is reached whatever an index holds, a failed count among them. Until L122 an empty
-    /// blame gave the combination sentence, before any count and to a one-term search alike.
+    /// blame gave the combination sentence, before any count and to a one-term search alike. The sentences are the
+    /// owner's (row 1.1's copy pass, answers 404 to 406).
     @Test("The zero-result sentence waits for the count, and says nothing the count did not measure")
     func zeroResultSentenceFollowsTheCount() throws {
         func counted(_ keywords: String, _ counts: [Int?]) throws -> ZeroResultDecomposition {
@@ -518,29 +519,39 @@ struct QueryInspectionTests {
         }
         let scope = " match no document in your current scope."
         let alone = " matches no document in your current scope."
-        let rest = " The rest of your query isn’t the problem."
-        let combination = "Each of your terms matches documents on its own, but no single document matches their combination."
+        let others = " Each of the other terms you searched for matches documents on its own."
+        let combination = "Each term you searched for matches documents on its own, but no document matches your whole query."
+        let english = Locale(identifier: "en_US")
 
         #expect(ZeroResultCopy.explanation(for: nil) == nil, "before the count finishes, nothing about the terms")
         #expect(ZeroResultCopy.explanation(for: ZeroResultDecomposition(parameters: SearchParameters(), terms: []))
-                == "Try different keywords or adjust your filters.", "a search of filters alone")
+                == "No document passes all of your filters. Try changing or removing one.", "a search of filters alone")
         let excludedOnly = try counted("europe -formosa", [2, nil]).terms.filter(\.operand.isNegated)
         #expect(ZeroResultCopy.explanation(for: ZeroResultDecomposition(parameters: SearchParameters(),
                                                                         terms: excludedOnly))
-                == "Try different keywords or adjust your filters.", "nothing searched for but an exclusion")
+                == "A search can’t run on exclusions alone. Add a term to search for.",
+                "nothing searched for but an exclusion")
 
-        #expect(ZeroResultCopy.explanation(for: try counted("formosa", [0])) == "formosa" + alone, "a one-term search")
-        #expect(ZeroResultCopy.explanation(for: try counted("formosa europe", [0, 2])) == "formosa" + alone + rest)
-        #expect(ZeroResultCopy.explanation(for: try counted("formosa -containment", [0, nil])) == "formosa" + alone + rest,
-                "an exclusion is never counted, and is not the reason")
-        #expect(ZeroResultCopy.explanation(for: try counted("formosa europe", [0, nil])) == "formosa" + alone,
+        #expect(ZeroResultCopy.explanation(for: try counted("formosa", [0])) == "“formosa”" + alone, "a one-term search")
+        #expect(ZeroResultCopy.explanation(for: try counted("formosa europe", [0, 2])) == "“formosa”" + alone + others)
+        #expect(ZeroResultCopy.explanation(for: try counted("formosa -containment", [0, nil])) == "“formosa”" + alone,
+                "an exclusion is never counted, and is no other term searched for")
+        #expect(ZeroResultCopy.explanation(for: try counted("formosa europe", [0, nil])) == "“formosa”" + alone,
                 "europe's count failed, so nothing is said of the rest")
-        #expect(ZeroResultCopy.explanation(for: try counted("formosa zzzq europe", [0, 0, 2])) == "formosa, zzzq" + scope)
+        #expect(ZeroResultCopy.explanation(for: try counted("formosa zzzq europe", [0, 0, 2]), locale: english)
+                == "“formosa” and “zzzq”" + scope)
+        #expect(ZeroResultCopy.explanation(for: try counted("formosa zzzq quux", [0, 0, 0]), locale: english)
+                == "“formosa”, “zzzq”, and “quux”" + scope, "three, as a list")
 
         #expect(ZeroResultCopy.explanation(for: try counted("containment europe", [1, 2])) == combination)
         #expect(ZeroResultCopy.explanation(for: try counted("europe", [2])) == nil, "one term can't be a combination")
         #expect(ZeroResultCopy.explanation(for: try counted("containment europe", [1, nil])) == nil,
                 "europe's count failed, so nothing says it matches")
+        #expect(ZeroResultCopy.explanation(for: try counted("berlin -wall", [3, nil]))
+                == "“berlin” matches documents on its own, but every one of them also contains a term you excluded.",
+                "one term searched for, beside an exclusion")
+        #expect(ZeroResultCopy.explanation(for: try counted("berlin -wall", [nil, nil])) == nil,
+                "berlin's count failed, so nothing says it matches")
     }
 
     #if !SWIFT_PACKAGE // QueryInspectorController is the app's

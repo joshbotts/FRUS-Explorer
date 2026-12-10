@@ -37,8 +37,8 @@ import notify
 /// search lists the fixture's three documents that have vectors, that one first: 100, 32 and 3
 /// percent. They are three of 80 hits. The real volume has 120 documents, 80 of whose rows are
 /// among the question's 800 candidates, and the seam's match file scores them all; the fixture
-/// holds three, so the strip above the list says that 77 close matches are not listed and that 720
-/// possible matches could not be scored. (Through build 50, with EmbeddingGemma 300m's bits and
+/// holds three, so the strip above the list says that 77 close matches aren’t listed and that the
+/// app couldn’t rank 720 possible matches. (Through build 50, with EmbeddingGemma 300m's bits and
 /// no score calibration, the three read 100, 65 and 61 percent; `UITestMeaningSeeder`'s header
 /// says why the calibrated figures of the seam's sign vectors sit lower.)
 ///
@@ -964,25 +964,28 @@ final class FilterDateRangeHandOffTests: XCTestCase {
 /// ## The defect it guards
 /// The Meaning strip (`SemanticModeStrip`) is drawn in the top inset under the actions bar, and its sentences grew with
 /// the reader's text size. A Meaning search adds to its opening what the run could not do, and the fixture's near
-/// question gives it its longest caption: "77 close matches are not listed…" and "720 possible matches in 248 volumes
-/// could not be scored…" (the `MeaningResultsSeamTests` header says why). At the accessibility sizes the inset was then
-/// taller than the screen, and SwiftUI centres a view taller than its room, so the control and the actions bar went
-/// above the screen and the list below it. Found by #1577 lane 7 on an iPhone 17 (iOS 27.0): the More menu at y −394 at
-/// AX5, and no result row on screen at AX3 or AX5. A reader at those sizes could reach none of More, Sort or Filters in
-/// Meaning mode. On the code before the fix this suite failed at AX3 and AX5 on an iPhone 17, the strip 857 and 1,530
-/// points tall, and at AX1, AX3 and AX5 on an iPhone SE, 404, 896 and 1,785.
+/// question gives it its longest caption: "Of the close matches, 77 aren’t listed…" and "The app couldn’t rank 720
+/// possible matches in 248 volumes…" (the `MeaningResultsSeamTests` header says why). At the accessibility sizes the
+/// inset was then taller than the screen, and SwiftUI centres a view taller than its room, so the control and the
+/// actions bar went above the screen and the list below it. Found by #1577 lane 7 on an iPhone 17 (iOS 27.0): the More
+/// menu at y −394 at AX5, and no result row on screen at AX3 or AX5. A reader at those sizes could reach none of More,
+/// Sort or Filters in Meaning mode. On the code before the fix this suite failed at AX3 and AX5 on an iPhone 17, the
+/// strip 857 and 1,530 points tall, and at AX1, AX3 and AX5 on an iPhone SE, 404, 896 and 1,785. With the sentences the
+/// owner worded in row 1.1's copy pass, the whole caption took 13 lines at XXXL on an iPhone SE, 297 points, and the
+/// first result started a point under the banner; since then an iPhone draws the row from XXXL up (the owner's answer
+/// 474).
 ///
 /// ## What it requires
 /// Once the near question has listed the fixture's three, with the keyboard put away (the tab shell's banner gives way
 /// to a keyboard, #1070): the control and the bar's five controls inside the window and under the search field's foot,
 /// the bar under the control and above the banner; the strip starting under the bar and above the banner, with every
-/// sentence of its caption in what VoiceOver reads; and the first result between the strip and the banner. At the
-/// accessibility sizes the strip is one row, its ⓘ inside it and the window and 44 points each way, no less, as a
-/// target, and no more, since the row is drawn at XXXL at most, and the row no taller than its ⓘ; at the standard
-/// sizes the strip is the whole caption and offers no ⓘ. It requires the banner, which a simulator with no
-/// iCloud account always shows, as `ResultSelectionBarFitTests` does. Each accessibility size proves it took effect by
-/// the search field's height, and every run prints `[Meaning strip]` lines with the frames, pass or fail, and attaches
-/// a screenshot of what it measured.
+/// sentence of its caption in what VoiceOver reads; and the first result between the strip and the banner. From XXXL up
+/// the strip is one row, its ⓘ inside it and the window and 44 points each way, no less, as a target, and no more,
+/// since the row is drawn at XXXL at most, and the row no taller than its ⓘ; at L the strip is the whole caption and
+/// offers no ⓘ. It requires the banner, which a simulator with no iCloud account always shows, as
+/// `ResultSelectionBarFitTests` does. Each accessibility size proves it took effect by the search field's height, and
+/// every run prints `[Meaning strip]` lines with the frames, pass or fail, and attaches a screenshot of what it
+/// measured.
 ///
 /// A sixth test opens the ⓘ at AX5 and requires the sheet to hold the whole caption, a paragraph to each part, starting
 /// under its navigation bar, and its Done to close it.
@@ -996,6 +999,8 @@ final class FilterDateRangeHandOffTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — the Meaning strip at the accessibility sizes: initial implementation
+///   1.1 — 2026-12-10: row 1.1's copy pass — the row from XXXL up (the owner's answer 474), and the disclosures in the
+///         owner's words
 @MainActor
 final class MeaningStripFitTests: XCTestCase {
 
@@ -1010,13 +1015,22 @@ final class MeaningStripFitTests: XCTestCase {
     private static let stripOpening = "Meaning search (experimental)"
     /// What only the near question's run that listed the fixture's three adds to the strip: of its 80 hits in the real
     /// volume the fixture holds three, and 720 of its 800 candidates lie in volumes the seam has no match file for.
-    private static let disclosures = ["77 close matches are not listed",
-                                      "720 possible matches in 248 volumes could not be scored"]
+    private static let disclosures = ["Of the close matches, 77 aren’t listed",
+                                      "The app couldn’t rank 720 possible matches in 248 volumes"]
     /// The actions bar's controls, in the order the row lays them out.
     private static let barIdentifiers = ["search.actions.filter", "search.actions.examine", "search.actions.checklist",
                                          "search.actions.sort", "search.actions.more"]
     /// The title of the sheet the strip's ⓘ opens (`SemanticModeStrip.sheetTitle`).
     private static let sheetTitle = "Meaning Search"
+
+    /// Whether an iPhone draws the strip as its one row at `category`: from XXXL up (`SemanticModeStrip.drawsRow`),
+    /// since row 1.1's copy pass (the owner's answer 474), where it was at the accessibility sizes alone.
+    ///
+    /// - Parameter category: The content-size category the test launched at.
+    /// - Returns: `true` where the strip is the row.
+    private static func drawsRow(_ category: String) -> Bool {
+        category.contains("Accessibility") || category == "UICTContentSizeCategoryXXXL"
+    }
 
     override func tearDown() async throws {
         if let app {
@@ -1154,8 +1168,8 @@ final class MeaningStripFitTests: XCTestCase {
             XCTAssertTrue(speech.contains(disclosure),
                           "VoiceOver does not read \"\(disclosure)\" in the strip at \(size): \(speech)")
         }
-        // At the accessibility sizes the strip is one row with its ⓘ in it; at the standard sizes it is the caption.
-        if let category, category.contains("Accessibility") {
+        // From XXXL up the strip is one row with its ⓘ in it; at L it is the caption.
+        if let category, Self.drawsRow(category) {
             let more = try XCTUnwrap(reading.wholeCaptionButton, "The strip offers no ⓘ at \(size)")
             XCTAssertGreaterThanOrEqual(more.minX, 0, "The ⓘ runs off the leading edge at \(size): \(more)")
             XCTAssertLessThanOrEqual(more.maxX, window.maxX + 0.5, "The ⓘ runs off the trailing edge at \(size): \(more)")
@@ -1170,7 +1184,7 @@ final class MeaningStripFitTests: XCTestCase {
             XCTAssertLessThanOrEqual(strip.height, more.height + 0.5,
                                      "The row is taller than its ⓘ at \(size): its words take more than one line")
         } else {
-            XCTAssertNil(reading.wholeCaptionButton, "The strip offers its ⓘ at \(size), a standard size")
+            XCTAssertNil(reading.wholeCaptionButton, "The strip offers its ⓘ at \(size), below XXXL")
         }
         // A result starts between the strip and the banner.
         let rowTop = try XCTUnwrap(reading.firstRowTop, "no result row is in the tree at \(size)")

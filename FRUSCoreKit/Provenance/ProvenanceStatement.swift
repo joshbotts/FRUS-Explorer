@@ -106,18 +106,19 @@ public enum ProvenanceStatement {
     /// their own since Copy-5, which names both, and whose plates say that FRUS Explorer made the match; the join's
     /// sentence, which says what a record it could not match does, stays in the CSV. So do the volumes with the
     /// Office's subject tags, About the Series' geography, whose plates say the regions and places come from those
-    /// tags. Any other partner, or your own reading, keeps its sentences.
+    /// tags. Each of the two lines names the Office of the Historian once, as the publisher of both sources (row 1.1's
+    /// copy pass, the owner's answers 434 and 435). Any other partner, or your own reading, keeps its sentences.
     ///
     /// - Parameter sources: What the figure drew on.
     /// - Returns: The line, or `nil`.
     public static func plateSourceLine(for sources: Set<ProvenanceSource>) -> String? {
         if sources == [.frusText, .ohPeopleRegister] {
             return String(localized: "provenance.plate.source.ohPeople",
-                          defaultValue: "Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s records of people, both from the Office of the Historian, U.S. Department of State.")
+                          defaultValue: "Sources: Foreign Relations of the United States (public domain) and records of people, both from the Office of the Historian, U.S. Department of State.")
         }
         if sources == [.frusText, .ohSubjects] {
             return String(localized: "provenance.plate.source.ohSubjects",
-                          defaultValue: "Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s subject tags, both from the Office of the Historian, U.S. Department of State.")
+                          defaultValue: "Sources: Foreign Relations of the United States (public domain) and subject tags, both from the Office of the Historian, U.S. Department of State.")
         }
         let computed: Set<ProvenanceSource> = [.appModel, .appWordLists]
         guard sources.contains(.frusText), sources.isSubset(of: computed.union([.frusText])) else { return nil }

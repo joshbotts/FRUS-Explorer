@@ -10,17 +10,21 @@ Every text here was built under one fixed host: FRUS Explorer 1.1, in English (U
 
 ## 1. A document whose volume is not on the device
 
-A link, a search result or a collection opens document 42 of frus1961-63v14, and the volume is not downloaded.
+A link, a search result or a collection opens document 42 of frus1961-63v14, and the volume is not downloaded. The sentence names the volume by its short citation, and a volume the app's catalogue doesn't list by its identifier.
 
-> This document is in frus1961-63v14, which isn’t on this device. Download the volume in Browse to read it.
+> This document is in FRUS, 1961–1963, vol. XIV, which isn’t on this device. Download the volume in Browse to read it.
 
 ¶1 · the sentence in place of the document · `document.volumeMissing.detail`
 
+> This document is in frus2030v01, which isn’t on this device. Download the volume in Browse to read it.
+
+¶2 · the sentence in place of a document in frus2030v01, a volume the app's catalogue doesn't list · `document.volumeMissing.detail`
+
 ## 2. A cross-reference into a volume that is not downloaded
 
-The reader follows a cross-reference to a document in “Foreign Relations of the United States, 1961–1963, Volume XIV, Berlin Crisis, 1961–1962”, which is not downloaded.
+The reader follows a cross-reference to a document in frus1961-63v14, which is not downloaded.
 
-> The linked document is in “Foreign Relations of the United States, 1961–1963, Volume XIV, Berlin Crisis, 1961–1962”, which isn’t downloaded yet. Download it to open the document, or view how it connects to this one.
+> The linked document is in FRUS, 1961–1963, vol. XIV, which isn’t downloaded yet. Download the volume to open the document, or view how the two documents connect.
 
 ¶1 · the message · `document.crossref.download.message %@`
 
@@ -52,7 +56,7 @@ The tag picker opens over 12 documents chosen in Search, and then over one. Each
 
 ¶2 · the picker's title · `tags.picker.adding.title.one %@`
 
-> Tags are added. A document keeps the tags it already has.
+> The tags you choose are added to every document, and each keeps the tags it already has.
 
 ¶3 · under the list of tags · `tags.picker.adding.footer`
 
@@ -76,13 +80,13 @@ The tag picker opens over 12 documents chosen in Search, and then over one. Each
 | --- | --- | --- |
 | the alert's title when no tag was added | Not Tagged | `tags.picker.addFailed.title` |
 
-> Up to 1,000 documents can be tagged at a time, and 1,204 documents were chosen.
+> You chose 1,204 documents, but you can tag only 1,000 at a time.
 
 ¶8 · the alert's message, over the limit · `tags.picker.addFailed.overLimit %@ %@`
 
-> The app couldn’t read or save the tags, so no document was tagged. The library could not be saved.
+> The app couldn’t read or save the tags, so no document was tagged. Try again in a moment.
 
-¶9 · the alert's message, when the tags could not be saved · `tags.picker.addFailed.save %@`
+¶9 · the alert's message, when the tags could not be saved · `tags.picker.addFailed.save.v2`
 
 ## 5. The cross-reference graph, when it can't read the index
 

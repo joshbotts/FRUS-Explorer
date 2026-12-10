@@ -338,7 +338,7 @@ struct ResultSelectionSession: Equatable, Sendable {
                                        undo: nil))
             } catch {
                 // No second try, for the reason an add's Undo offers none.
-                setOutcome(BulkOutcome(message: ResultSelectionCopy.undoFailed(error), undo: nil))
+                setOutcome(BulkOutcome(message: ResultSelectionCopy.undoFailed, undo: nil))
             }
         case .collectionEntries(let ids, let collectionName):
             do {
@@ -348,7 +348,7 @@ struct ResultSelectionSession: Equatable, Sendable {
             } catch {
                 // No second try is offered. A removal whose save failed has already taken the
                 // entries out in memory, so another would find none and report nothing removed.
-                setOutcome(BulkOutcome(message: ResultSelectionCopy.undoFailed(error), undo: nil))
+                setOutcome(BulkOutcome(message: ResultSelectionCopy.undoFailed, undo: nil))
             }
         case .reviewedMarks:
             let restored = restoringMarks()

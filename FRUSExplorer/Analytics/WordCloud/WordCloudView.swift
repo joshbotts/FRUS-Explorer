@@ -886,10 +886,11 @@ struct WordCloudView: View {
                 Int64(ranking.minimumScopeCount)))
         }
         if ranking.referenceCutoffCount > 1 {
+            // Item 50's wording for Collocates' note, with its count grouped (row 1.1's copy pass, answer 451).
             parts.append(String(format: String(
-                localized: "wordcloud.keyness.caveat.reference %lld",
-                defaultValue: "Words occurring fewer than %lld times corpus-wide are unpriced and score as if new."),
-                Int64(ranking.referenceCutoffCount)))
+                localized: "wordcloud.keyness.caveat.reference %@",
+                defaultValue: "Unpriced: a word used fewer than %@ times in the whole series has no series-wide count, so it scores as if the series never used it."),
+                ranking.referenceCutoffCount.formatted()))
         }
         return parts.joined(separator: " ")
     }
@@ -984,19 +985,20 @@ struct WordCloudView: View {
     ///
     /// A reference count of zero means one of two very different things: the corpus genuinely never
     /// used the word, or the word is rarer corpus-wide than the reference's truncation cutoff and
-    /// was never priced. A bare "0 corpus-wide" asserts the first. It is also the row a high keyness
+    /// was never priced. A bare "0 series-wide" asserts the first. It is also the row a high keyness
     /// score will have floated to the very top, so it is the one most likely to be read as a finding.
     private func countsCaption(for score: KeynessScore) -> String {
+        // "series-wide", with the counts grouped, as Collocates' rows read (row 1.1's copy pass, answer 451).
         if ranking?.isUnpriced(score) == true, let cutoff = ranking?.referenceCutoffCount {
             return String(format: String(
-                localized: "wordcloud.keyness.row.counts.unpriced %lld %lld",
-                defaultValue: "%lld here · fewer than %lld corpus-wide (unpriced)"),
-                Int64(score.scopeCount), Int64(cutoff))
+                localized: "wordcloud.keyness.row.counts.unpriced %@ %@",
+                defaultValue: "%1$@ here · fewer than %2$@ series-wide (unpriced)"),
+                score.scopeCount.formatted(), cutoff.formatted())
         }
         return String(format: String(
-            localized: "wordcloud.keyness.row.counts %lld %lld",
-            defaultValue: "%lld here · %lld corpus-wide"),
-            Int64(score.scopeCount), Int64(score.referenceCount))
+            localized: "wordcloud.keyness.row.counts %@ %@",
+            defaultValue: "%1$@ here · %2$@ series-wide"),
+            score.scopeCount.formatted(), score.referenceCount.formatted())
     }
 
     /// One decimal place: G² spans single digits to thousands, and a bare Int would show the whole

@@ -315,12 +315,12 @@ struct WholeMatchRulesTests {
         let cut = ranking(loaded: 1_000, size: 35_275)
         #expect(cut.didHitFetchLimit && cut.isPartialEvidence && cut.isCapturePartial)
         #expect(cut.overCapGuidance == nil, "the field holds a question, so keyword advice does not apply")
-        #expect(cut.captureTruncationWarning == "These 1,000 documents are the closest to your question of 35,275 matching documents, not all of them. Counts taken inside this corpus are counts inside that subset.")
+        #expect(cut.captureTruncationWarning == "These 1,000 documents are the closest to your question of 35,275 matching documents, not all of them. Counts you take inside this corpus cover only these documents.")
         #expect(ranking(loaded: 1, size: 2).captureTruncationWarning
-                == "This document is the closest to your question of 2 matching documents, not all of them. Counts taken inside this corpus are counts inside that subset.")
+                == "This document is the closest to your question of 2 matching documents, not all of them. Counts you take inside this corpus cover only this document.")
         // The rows listed after the closest, which it could not rank, are not called the closest.
         #expect(ranking(loaded: 1_000, unranked: 700, size: 35_275, notRanked: 34_975).captureTruncationWarning
-                == "These 1,000 documents are the 300 closest to your question of 35,275 matching documents, and 700 that it could not rank. Counts taken inside this corpus are counts inside that subset.")
+                == "These 1,000 documents are the 300 closest to your question of 35,275 matching documents, and 700 that it could not rank. Counts you take inside this corpus cover only these documents.")
         var labelled = cut
         labelled.layerBaseLabel = "“negotiations”"
         #expect(labelled.captureProvenanceDescription
@@ -333,12 +333,12 @@ struct WholeMatchRulesTests {
         var none = ranking(loaded: 10, unranked: 10, size: 24, notRanked: 24, total: 24)
         none.layerBaseLabel = "“talks”"
         #expect(none.captureTruncationWarning
-                == "These 10 documents are the highest-scoring of 24 matching documents. Counts taken inside this corpus are counts inside that subset.")
+                == "These 10 documents are the highest-scoring of 24 matching documents. Counts you take inside this corpus cover only these documents.")
         #expect(none.captureProvenanceDescription
                 == "Search results for “talks”, ranked by a question — the highest-scoring 10 of 24 matches")
         // Filters chosen since: the documents passing them are the match the closest were chosen from.
         let filtered = ranking(loaded: 1_000, size: 4_012, filteredOut: 31_263)
-        #expect(filtered.captureTruncationWarning == "These 1,000 documents are the closest to your question of 4,012 matching documents, not all of them. Counts taken inside this corpus are counts inside that subset.")
+        #expect(filtered.captureTruncationWarning == "These 1,000 documents are the closest to your question of 4,012 matching documents, not all of them. Counts you take inside this corpus cover only these documents.")
         // Not cut: whole, as a ranking of a whole list is.
         let whole = ranking(loaded: 212, size: 212, isCut: false)
         #expect(!whole.didHitFetchLimit && !whole.isCapturePartial && whole.captureTruncationWarning == nil)

@@ -637,16 +637,17 @@ struct TagPickerAddingModeTests {
 
     @Test("The footer and the two failures")
     func footerAndFailures() {
-        #expect(UserTagPickerCopy.addingFooter == "Tags are added. A document keeps the tags it already has.")
+        #expect(UserTagPickerCopy.addingFooter
+                == "The tags you choose are added to every document, and each keeps the tags it already has.")
         #expect(UserTagPickerCopy.addFailedTitle == "Not Tagged")
         #expect(UserTagPickerCopy.addFailure(UserTagAssignRefusal.overLimit(count: 1_250, limit: 1_000),
                                              locale: Self.enUS)
-                == "Up to 1,000 documents can be tagged at a time, and 1,250 documents were chosen.")
+                == "You chose 1,250 documents, but you can tag only 1,000 at a time.")
         struct Disk: LocalizedError { var errorDescription: String? { "The disk is full." } }
-        // One sentence for a read that failed and a save that failed: the writer makes both.
-        // Copy-6m reworded this text to the voice guide (decision 9): the app is the doer.
+        // One sentence for a read that failed and a save that failed: the writer makes both. The system's own
+        // description is left out (row 1.1's copy pass, answer 410).
         #expect(UserTagPickerCopy.addFailure(Disk(), locale: Self.enUS)
-                == "The app couldn’t read or save the tags, so no document was tagged. The disk is full.")
+                == "The app couldn’t read or save the tags, so no document was tagged. Try again in a moment.")
     }
 
     // MARK: The sheet, read from source

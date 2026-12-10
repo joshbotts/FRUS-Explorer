@@ -1,6 +1,6 @@
 # Census: The reader
 
-iPhone 17, iOS 27.0, built from `fc6f36c0`, on December 9, 2026. Each stop's text is in the order VoiceOver reads it.
+iPhone 17, iOS 27.0, built from `7a88e9c7`, on December 9, 2026. Each stop's text is in the order VoiceOver reads it.
 
 ## The reader: a document opened from Search
 

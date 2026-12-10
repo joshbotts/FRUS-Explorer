@@ -49,16 +49,19 @@ public enum OnboardingCopy {
     /// figure images, 0.16 GB of match files and a 3.57 GB index (2.88 GB as first built; a re-index
     /// leaves the rest as free pages until Compact Database), 6.5 to 7.2 GB in all (2026-11-16).
     /// The review proposed 13 GB from the storage hub's figures of 2026-05-31, when the index was
-    /// 8.8 to 10.1 GB; the owner chose the measured figure, with the hub's brought to it.
+    /// 8.8 to 10.1 GB; the owner chose the measured figure, with the hub's brought to it. Its last sentence gives the
+    /// reason to choose it that the reader can check (row *1.1's copy pass*, answer 401).
     ///
     /// - Parameter volumeCount: The volumes the app's bundled catalogue lists (`ManifestStore.bundledEntries.count`).
     public static func captionCorpus(volumeCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
         String(format: String(localized: "onboarding.scope.caption.corpus.v3 %@",
-                              defaultValue: "%@+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended for full functionality."),
+                              defaultValue: "%@+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended, so that Search reads every volume."),
                volumeCount.formatted(.number.locale(locale)))
     }
+    /// What a subseries holds, with a period as the catalogue's list under it writes one (row *1.1's copy pass*, answer
+    /// 402).
     public static let captionSubseries = String(localized: "onboarding.scope.caption.subseries",
-        defaultValue: "A coherent editorial era. Recommended if you want to start smaller.")
+        defaultValue: "The volumes for one period, such as 1961-63. Recommended if you want to start smaller.")
     public static let captionVolume = String(localized: "onboarding.scope.caption.volume",
         defaultValue: "One volume to explore, typically a few MB.")
 
@@ -76,8 +79,10 @@ public enum OnboardingCopy {
     public static let readyBodyEmpty = String(localized: "onboarding.ready.body.empty",
         defaultValue: "Nothing is downloading yet. Browse the corpus and add volumes whenever you like. If you don’t have a project yet, one named \u{201C}My Research\u{201D} is ready.")
 
+    /// What happens to the reader's choice while the device is offline: the download manager keeps it and starts it
+    /// when the device is back online (`DownloadManager.resumeQueuedDownloads()`; row *1.1's copy pass*, answer 403).
     public static let offlineBannerText = String(localized: "onboarding.offline.banner",
-        defaultValue: "You’re offline. Showing the bundled catalog only.")
+        defaultValue: "You’re offline. The volumes you choose will download once you’re back online.")
 
     /// The Ready step's sentence: ``readyBodyEmpty`` when the finish enqueued nothing (a Skip among them), else
     /// ``readyBody``.

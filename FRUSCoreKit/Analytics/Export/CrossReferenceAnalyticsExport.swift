@@ -79,9 +79,9 @@ public enum CrossReferenceAnalyticsExport {
         let excluded = CountCopy.phrase(
             excludedCount,
             one: String(localized: "crossRefAnalytics.export.caveat.excluded.one",
-                        defaultValue: "Unresolvable references: %@ cross-reference is excluded from this analysis — a reference in the printed volumes that points to a document, page, or volume not present in this corpus."),
+                        defaultValue: "Unresolvable references: %@ cross-reference in the printed volumes is left out, because it points to a document, page, or volume these volumes do not hold."),
             many: String(localized: "crossRefAnalytics.export.caveat.excluded.many",
-                         defaultValue: "Unresolvable references: %@ cross-references are excluded from this analysis — references in the printed volumes that point to a document, page, or volume not present in this corpus."),
+                         defaultValue: "Unresolvable references: %@ cross-references in the printed volumes are left out, because they point to a document, page, or volume these volumes do not hold."),
             locale: locale)
         let sameVolume = String(
             localized: "crossRefAnalytics.export.caveat.sameVolume",
@@ -150,7 +150,8 @@ public enum CrossReferenceAnalyticsExport {
                        defaultValue: "Same-volume references are left out, so the diagonal is gray."),
             ]
         }
-        // The count of references left out is said only when there is one.
+        // The count of references left out is said only when there is one. The figure is the subject, so the sentence
+        // doesn't open on the count's digits (rule 19, row *1.1's copy pass*, answer 400).
         let making = [
             String(localized: "crossRefAnalytics.plate.dated",
                    defaultValue: "A reference counts when the document that makes it is dated within the years shown."),
@@ -158,9 +159,9 @@ public enum CrossReferenceAnalyticsExport {
             CountCopy.phrase(
                 excludedCount,
                 one: String(localized: "crossRefAnalytics.plate.excluded.one",
-                            defaultValue: "%@ reference points to a document, page or volume these volumes do not hold, and is left out."),
+                            defaultValue: "The figure leaves out %@ reference that points to a document, page, or volume these volumes do not hold."),
                 many: String(localized: "crossRefAnalytics.plate.excluded.many",
-                             defaultValue: "%@ references point to a document, page or volume these volumes do not hold, and are left out."),
+                             defaultValue: "The figure leaves out %@ references that point to a document, page, or volume these volumes do not hold."),
                 locale: locale),
         ])
         let scope = scopeLabel.flatMap { $0.isEmpty ? nil : $0 }.map {
@@ -193,6 +194,6 @@ public enum CrossReferenceAnalyticsExport {
     /// The caveat the landmarks' export carries: what its PageRank score measures, and what it does not claim.
     public static var pageRankCaveat: String {
         String(localized: "crossRefAnalytics.export.caveat.pageRank",
-               defaultValue: "Score: an offline PageRank over the resolved citation graph — a structural measure of how often a document is cited by other well-cited documents. It is a measure of editorial handling, not a claim of historical importance.")
+               defaultValue: "Score: PageRank over the citations FRUS Explorer could match, a structural measure of how often a document is cited by other well-cited documents. It is a measure of editorial handling, not a claim of historical importance.")
     }
 }

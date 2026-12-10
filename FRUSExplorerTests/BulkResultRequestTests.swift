@@ -154,15 +154,13 @@ struct CollectionPickerDocumentsModeTests {
     @Test("A refused add says why, and a failed save says the documents may not be kept")
     func failureMessages() {
         #expect(CollectionPickerCopy.addFailure(CollectionDocumentAppendRefusal.smartCollection, locale: Self.enUS)
-                == "This is a smart collection. Its documents come from its saved search, so nothing can be added to it by hand.")
+                == "This is a smart collection: its saved search chooses its documents, so you can’t add any by hand.")
         #expect(CollectionPickerCopy.addFailure(
                     CollectionDocumentAppendRefusal.overLimit(count: 1_200, limit: 1_000), locale: Self.enUS)
-                == "A collection takes up to 1,000 documents at a time, and 1,200 documents were chosen.")
-        let save = CollectionPickerCopy.addFailure(CocoaError(.fileWriteOutOfSpace), locale: Self.enUS)
-        // Copy-6m reworded this text to the voice guide (decision 9): the app is the doer.
-        #expect(save.hasPrefix("The app couldn’t save the collection, so nothing was added. "))
-        #expect(save.count > "The app couldn’t save the collection, so nothing was added. ".count,
-                "the save's own description follows")
+                == "You chose 1,200 documents, but you can add only 1,000 at a time.")
+        // The owner's wording in row 1.1's copy pass (answer 410): the system's own description is left out.
+        #expect(CollectionPickerCopy.addFailure(CocoaError(.fileWriteOutOfSpace), locale: Self.enUS)
+                == "The app couldn’t save the collection, so nothing was added. Try again in a moment.")
     }
 
     // MARK: The sheet's own values

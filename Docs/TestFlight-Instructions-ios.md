@@ -1,22 +1,23 @@
 # Testing FRUS Explorer 1.1 (iOS)
 
-**Third early build of 1.1,** the update to 1.0 (1861).
+**Fourth early build of 1.1,** the update to 1.0 (1861).
 
-**First launch re-indexes your library once,** from 1.0 or 1.1 (1862) but not 1863: for the whole series, about 17 minutes on a recent iPhone and 24 on an older iPad. Leave FRUS Explorer open: the screen stays awake until it ends, and you can read meanwhile.
+**First launch re-indexes your library once,** from 1.0 or any earlier 1.1 build: for the whole series, about 17 minutes on a recent iPhone and 24 on an older iPad. Leave FRUS Explorer open: the screen stays awake, and you can read meanwhile.
 
 ## New since 1.0 (1861)
 
 - **Collection settings in two steps,** *Documents* and *Apparatus*, each saying what it follows, and a section's own in **Section Defaults…**. **Save as Template…** keeps step 1's; a document's **Same Settings for Others…** passes its choices on.
 - **A collection's own facts:** a citation style, each document's opening line, your own labels, *See also* and a date line. Chicago and Turabian give the *Chicago Manual of Style*'s note, with a short form on a second mention.
 - **Selected passages,** a fourth *Body depth*: only the passages you select print, and the editors' marks of omission stay beside *Left out of this collection.*
-- **Exports:** a web page, a PDF and Word print the same parts in the same order, on Letter or A4, each document on a new page or run on, with page numbers in Word. PDFs are tagged for VoiceOver; a web page's cross-references lead to the cited document.
+- **Exports:** a web page, a PDF and Word print the same parts in the same order, on Letter or A4, with page numbers in Word. PDFs are tagged for VoiceOver; a web page's cross-references lead to the cited document.
 - **New blocks:** Note on the Text, *Documents Cited, Not Included*, Abbreviations & Terms, Archival Files Cited and the word cloud's terms; Sources & Archives by file class, the Bibliography by volume and the Chronology by administration. Headnotes name their writer.
 - **iPad:** in landscape, a document's settings open beside the preview; **Show Parts** names each part of a collection and its documents; tap one to reach its setting.
 - **Working corpora:** saved from the graph's **Save As** and Chronology's **This Range**; **Combine…**, **Documents in Common…** and **Subtract…**, each saying how it was made. A corpus can scope a word cloud or a batch summary.
-- **Series Maps,** once *Semantic Analytics*: **Meaning** draws the series as a model reads it and, on iPad, **Timeline** and **Cross-References** by day and by citation, each with its own header. **Your Research** scopes it to a tag, a collection, a working corpus or a saved search; Meaning zooms to its documents, ringed when 100 or fewer. Tap a day or a document for its card.
+- **Series Maps,** once *Semantic Analytics*: **Meaning**, **Timeline** and **Cross-References** draw the series as a model reads it, by day and by citation, each with its own header. **Your Research** scopes it to a tag, a collection, a working corpus or a saved search; Meaning zooms to its documents, ringed when 100 or fewer. Tap a day or a document for its card.
 - **Browse:** a volume's page opens on its contents, its annotations, tags and top subjects folded.
 - **Archives:** Source Explorer's **Unprinted Material** reads footnotes citing central files after 1963; an Archives Visit lists the classes they cite.
 - **Zotero:** a send Zotero asks to wait says so, and **Finish Sending** completes one cut short, nothing twice.
+- **Plainer wording,** on screen and in exports: tell us where it reads oddly.
 
 **Fixed since 1.0 (1861):** many things, on every tab.
 
@@ -29,6 +30,6 @@
 5. **Working corpora:** in a document's **Graph**, **Save As** ▸ **Working Corpus…**, then **Combine…** it with another. Does the new one say how it was made?
 6. **iPad:** in landscape, turn on **Show Parts** and tap a part, then the collection's title. Does each setting come into view?
 7. **Zotero:** go offline part-way through a send, then **Finish Sending**. Is any item in Zotero twice?
-8. **Series Maps:** **Your Research** ▸ **Tag** ▸ one of your tags. Is **Meaning** zoomed to its documents? On iPad, does **Timeline** show them?
+8. **Series Maps:** **Your Research** ▸ **Tag** ▸ one of your tags. Is **Meaning** zoomed to its documents? Does **Timeline** show them?
 
 Report device, iOS version, taps, expected, actual and a document id. Thanks!
