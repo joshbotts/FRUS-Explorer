@@ -256,7 +256,7 @@ struct SearchScopeSignatureDecodingTests {
         parameters.documentTypeFilter = .editorialNotesOnly
         let phrases = describe(parameters)
         #expect(phrases.contains { $0.contains("any term") })
-        #expect(phrases.contains { $0.contains("1949-01-01") })
+        #expect(phrases.contains { $0.contains("January 1, 1949") }, "a day month first (row 1.1's copy pass)")
         #expect(phrases.contains { $0.contains("editorial") })
     }
 

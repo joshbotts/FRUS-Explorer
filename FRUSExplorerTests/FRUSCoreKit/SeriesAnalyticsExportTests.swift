@@ -156,8 +156,8 @@ struct SeriesAnalyticsExportTests {
     @Test("The parser-not-editors sentence reaches the plate")
     func unclassifiedMeaningReachesThePlate() {
         let onPlate = plateA().plateLines.filter { $0.role == .caveat }.map(\.text)
-        #expect(onPlate.contains { $0.contains("could not classify") })
-        #expect(onPlate.contains { $0.contains("not a missing note") })
+        #expect(onPlate.contains { $0.contains("could not sort") })
+        #expect(onPlate.contains { $0.contains("not a missing one") })
     }
 
     private var all: [AnalyticsProvenance] {
@@ -240,7 +240,7 @@ struct SeriesAnalyticsExportTests {
         let scoped = SeriesAnalyticsExport.production(
             figureTitle: "T", axisLabel: "A", scopeLabel: "1969–1976",
             yearRange: 1861...2026, catalog: Self.catalog)
-        #expect(scoped.extraCaveats.contains { $0.contains("not comparable") }, """
+        #expect(scoped.extraCaveats.contains { $0.contains("cannot be compared") }, """
             A subseries-scoped export did not say so. Its numbers are recomputed from that \
             subset alone and read as whole-series figures otherwise.
             """)

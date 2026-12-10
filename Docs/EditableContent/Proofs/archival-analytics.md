@@ -63,10 +63,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Coverage is uneven by era. Named collections are scarce before 1948, where central-file classes carry almost the whole record. Classes all but disappear after 1976, where the presidential libraries carry it. A thin ranking usually means you have the wrong unit selected, not a thin era.
 # Withheld: this ranking leaves out the Central Files umbrella record. On its own it accounts for 12,076 documents in this era, and its bar would flatten the scale. The era-specific Central Files records are still included.
 # Scope: 120 volumes in this era, and 753 collections ranked in all under the current weight.
-# Denominator: the era’s volumes carry 60,019 source notes in all, and the rows in this table account for 5,662 of them. The rest name a unit of the other kind, a unit below the row cap, or nothing this app resolves.
+# Denominator: the era’s volumes carry 60,019 source notes in all, and the rows in this table account for 5,662 of them. The rest name a unit of the other kind, a unit below the row cap, or nothing FRUS Explorer resolves.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -142,10 +142,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Coverage is uneven by era. Named collections are scarce before 1948, where central-file classes carry almost the whole record. Classes all but disappear after 1976, where the presidential libraries carry it. A thin ranking usually means you have the wrong unit selected, not a thin era.
 # Withheld: this ranking leaves out the Central Files umbrella record. On its own it accounts for 6,571 documents in this era, and its bar would flatten the scale. The era-specific Central Files records are still included.
 # Scope: 64 volumes in this era, and 473 collections ranked in all under the current weight.
-# Denominator: the era’s volumes carry 22,737 source notes in all, and the rows in this table account for 9,842 of them. The rest name a unit of the other kind, a unit below the row cap, or nothing this app resolves.
+# Denominator: the era’s volumes carry 22,737 source notes in all, and the rows in this table account for 9,842 of them. The rest name a unit of the other kind, a unit below the row cap, or nothing FRUS Explorer resolves.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -223,7 +223,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Grain: central-file rows are one unit deep. A decimal file number (763.72) stands for itself; subject-numeric designators are grouped to their category and number (POL 27 VIET S and POL 27 ARAB-ISR both count under POL 27), or to their category alone when they have no number (POL US-USSR counts under POL). A grouped row’s own leaves, with their counts, are listed under the chart in the app. A volume citing two designators in one group counts once for the group.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -270,7 +270,7 @@ The Library mode's three charts, over the device's three volumes.
 # Unit: a source note is not a document. Only documents whose editors recorded where the original was found are counted, so this total is smaller than the indexed document count.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -354,7 +354,7 @@ The Network mode focused on the Whitman File, linked by shared volumes above a q
 # Scope: this table lists 18 of the 38 units above the current threshold. In all, 511 collections share two or more volumes with the focus. The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -394,10 +394,10 @@ The Flows mode across the series, both layers.
 # Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on October 20, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 # Read this first: 95.3% of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.
 # Coverage: only 255 of the 553 volumes counted contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period.
-# Excluded: central-file classes. Across the 553 volumes counted, references from one class to another number 5,392 over 3,256 pairs — under two per pair — which is too thin to rank, and there are no labels to rank them with.
+# Excluded: central-file classes. Across the 553 volumes counted, references from one class to another number 5,392 over 3,256 pairs, under two per pair, which is too thin to rank, and there are no labels to rank them with.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -433,10 +433,10 @@ Line 3 of its CSV · `analytics.export.field.figure` · `archival.flows.top.titl
 Line 10 of its CSV · `archival.export.caveat.corpus.counted %@ %@`
 
 ```text
-# Read this first: every row is an editorial footnote naming archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. 19604 citations were found; 18959 matched a known collection.
+# Read this first: every row is an editorial footnote naming archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. FRUS Explorer found 19,604 citations, and matched 18,959 of them to a known collection.
 ```
 
-Line 11 of its CSV · `archival.export.caveat.flows.unprinted.claim %lld %lld`
+Line 11 of its CSV · `archival.export.caveat.flows.unprinted.claim %@ %@`
 
 ```text
 # Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. 443 of the 553 volumes counted contribute a row.
@@ -445,7 +445,7 @@ Line 11 of its CSV · `archival.export.caveat.flows.unprinted.claim %lld %lld`
 Line 12 of its CSV · `archival.export.caveat.flows.unprinted.scope.v2 %@ %@`
 
 ```text
-# Method: 7.8% of these citations come from an “Ibid.” — the archive is named once and referred back to. The app follows that back the way a reader would; it is a reading, not a quotation.
+# Method: 7.8% of these citations come from an “Ibid.”, where the archive is named once and then referred back to. FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation.
 ```
 
 Line 13 of its CSV · `archival.export.caveat.flows.unprinted.ibid %@`
@@ -464,7 +464,7 @@ Its CSV does not print: `# Read this first: 95.3% of these references are footno
 
 Its CSV does not print: `# Coverage: only 255 of the 553 volumes counted contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period.`
 
-Its CSV does not print: `# Excluded: central-file classes. Across the 553 volumes counted, references from one class to another number 5,392 over 3,256 pairs — under two per pair — which is too thin to rank, and there are no labels to rank them with.`
+Its CSV does not print: `# Excluded: central-file classes. Across the 553 volumes counted, references from one class to another number 5,392 over 3,256 pairs, under two per pair, which is too thin to rank, and there are no labels to rank them with.`
 
 ## 7. A collection's timeline
 
@@ -486,10 +486,10 @@ The Whitman File's page, its citations over time.
 # Method and caveats
 # Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on October 20, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 # Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
-# What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection — volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950 and 1951–1954.
+# What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection. It counts volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950 and 1951–1954.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |

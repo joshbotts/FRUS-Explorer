@@ -2055,6 +2055,54 @@ struct SemanticMapExportTests {
         #expect(provenance.corpusCaveat.contains("120"))
         #expect(provenance.scopeDescription == "Truman")
     }
+
+    /// Row 1.1's copy pass (answer 382): whoever reads an exported slice hasn't seen the screen's volume ids.
+    @Test("A slice's export names its volumes by their short citations, the second by its locator where the years match")
+    func sliceVolumesByShortCitation() throws {
+        let manifest = Dictionary(try testManifestEntries().map { ($0.volumeId, $0) }, uniquingKeysWith: { first, _ in first })
+        func names(_ from: String, _ to: String) -> (from: String, to: String) {
+            SemanticMapExport.sliceVolumeNames(negative: (from, manifest[from]), positive: (to, manifest[to]))
+        }
+        let sameYears = names("frus1961-63v05", "frus1961-63v14")
+        #expect(sameYears.from == "FRUS, 1961–1963, vol. V")
+        #expect(sameYears.to == "vol. XIV")
+        let otherYears = names("frus1958-60v04", "frus1961-63v05")
+        #expect(otherYears.from == "FRUS, 1958–1960, vol. IV")
+        #expect(otherYears.to == "FRUS, 1961–1963, vol. V")
+        let unknown = names("frus1961-63v05", "frus2099v01")
+        #expect(unknown.from == "FRUS, 1961–1963, vol. V")
+        #expect(unknown.to == "frus2099v01", "a volume the catalogue does not know keeps its id")
+        // In the sentence, a short citation is closed by a comma, as the ruling's text has it; an id is not.
+        #expect(SemanticMapExport.sliceCaveat(from: sameYears.from, to: sameYears.to)
+            .contains("leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. Up and down"))
+        #expect(SemanticMapExport.sliceCaveat(from: "frus1961-63v05", to: "frus1961-63v14")
+            .contains("leans in meaning from frus1961-63v05 toward frus1961-63v14. Up and down"))
+    }
+
+    /// Row 1.1's copy pass (answer 386): the method in sentences, its figures read from the notes `SemanticVectorsGenerator`
+    /// writes; a note in any other form gives the notes as written, so the line never states a step the map did not take.
+    @Test("The method line reads its figures from the map's notes, and gives the notes as written in any other form")
+    func methodLineReadsTheNotes() {
+        let english = Locale(identifier: "en_US")
+        func layout(method: String = "PCA-50 -> UMAP-2 (cosine)",
+                    clustering: String = "HDBSCAN(min_cluster_size=250) over the 2-D embedding",
+                    labels: String = "c-TF-IDF over up to 300 stride-sampled documents per cluster (41670 read of 226557 clustered)")
+            -> SemanticMapArtifacts.MapIndex.Layout {
+            SemanticMapArtifacts.MapIndex.Layout(method: method, sourceDims: 1024, neighbors: 15, minDist: 0.1, seed: 1,
+                                                  clustering: clustering, unclusteredCount: 0, labelSampling: labels)
+        }
+        #expect(SemanticMapExport.methodLine(layout(), locale: english)
+            == "Method: each document’s 1,024-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s "
+            + "two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. "
+            + "Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled "
+            + "evenly: 41,670 of the 226,557 clustered.")
+        for other in [layout(method: "UMAP-2 (cosine)"), layout(clustering: "HDBSCAN(min_cluster_size=250)"),
+                      layout(labels: "c-TF-IDF over 300 per cluster")] {
+            #expect(SemanticMapExport.methodLine(other, locale: english)
+                == "Method: \(other.method) from 1,024 dimensions (neighbors 15), clustered with \(other.clustering). "
+                + "Labels: \(other.labelSampling).")
+        }
+    }
 }
 
 // MARK: - Region tap (UI review F-29 / M-21)

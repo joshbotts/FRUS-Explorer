@@ -78,6 +78,21 @@ public enum SeriesMapsExport {
             .day().month(.wide).year())
     }
 
+    /// A day in words as the first of two in a sentence, "January 20, 1961," before "to November 21, 1963": a name
+    /// the locale writes with a comma before its year takes one after it too, as American usage pairs them (the owner's
+    /// ruling in row *1.1's copy pass*, answer 399), and one without ("20 January 1961") is left as it is. The method
+    /// appendix's date filter follows the same rule (`SearchScopeSignature.datesPhrase(_:locale:)`).
+    /// - Parameters:
+    ///   - day: Days since 1 January 1970.
+    ///   - locale: The locale that names it.
+    /// - Returns: The day's name, with the comma where it takes one.
+    public static func openingDayName(_ day: Int32, locale: Locale = .autoupdatingCurrent) -> String {
+        let name = dayName(day, locale: locale)
+        let year = midnight(day).formatted(Date.FormatStyle(locale: locale, calendar: dayCalendar,
+                                                            timeZone: dayCalendar.timeZone).year())
+        return name.hasSuffix(", " + year) ? name + "," : name
+    }
+
     /// A month in words: "October 1962", in the reader's locale.
     /// - Parameters:
     ///   - year: The year.
@@ -309,18 +324,21 @@ public enum SeriesMapsExport {
             yearRange: SeriesChronology.firstDecade...max(SeriesChronology.firstDecade, lastYear),
             appliesDocumentDating: true,
             countingUnit: String(localized: "seriesMaps.export.unit", defaultValue: "Documents"),
+            // The owner's wording (row 1.1's copy pass, answer 388): no attribute names, the day month first.
             datingRule: String(format: String(
                 localized: "seriesMaps.chronology.export.dating %@",
-                defaultValue: "Dating: each document is drawn on the day it is dated, read from its frus:doc-dateTime-min and -max by the app’s own rule for a day, and only when both name one day on or after 1 January %@. A document dated earlier, or to a span of days, months or years, is counted and not drawn."),
+                defaultValue: "Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, %@. A document dated earlier, or to a span of days, months, or years, is counted but not drawn."),
                 String(SeriesChronology.firstDecade)),
             corpusStatement: corpusStatement(index: index, scopedDocumentCount: scopedDocumentCount,
                                              scopeDescription: scopeDescription, locale: locale),
             extraCaveats: [
                 chronologySummary(chronology, isScoped: scopedDocumentCount != nil, locale: locale),
+                // The owner's wording (row 1.1's copy pass, answer 389), the plate's split of the same sentence
+                // (answer 299); the method keeps the scale's name.
                 String(localized: "seriesMaps.chronology.export.reading",
-                       defaultValue: "How to read it: each row is a decade and each column a day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so a quiet decade still shows its texture; its colors stack the documents by the color lens. Each row names its densest month, shaded, and marks its busiest day."),
+                       defaultValue: "How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day."),
                 lensSentence(lens),
-                artifactSentence(index),
+                artifactSentence(index, locale: locale),
             ],
             sources: [.frusText, .appModel],
             plate: chronologyPlate(index: index, chronology: chronology,
@@ -460,23 +478,26 @@ public enum SeriesMapsExport {
                                        locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [
             graphSummary(links: links, linkedDocuments: linkedDocuments, mask: mask, locale: locale),
-            String(format: String(
-                localized: "seriesMaps.graph.export.footnotes %@ %@",
-                defaultValue: "%1$@ of the %2$@ stand in footnotes. These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described."),
-                links.footnoteCount.formatted(.number.locale(locale)),
-                Self.links(links.linkCount, locale: locale)),
+            // The owner dropped its first sentence, "139,285 of the 146,699 links stand in footnotes." (row 1.1's copy
+            // pass, answer 390): over the whole series the line before says it; under a scope the line before gives the
+            // scope's own count, and the series' would sit beside "every count in this export is taken inside the
+            // current scope".
+            String(localized: "seriesMaps.graph.export.footnotes.v2",
+                   defaultValue: "These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described."),
             // L93 (the sitting's A1): the layout in words of its own. Until L93 this pasted the index's
             // `layout.method`, a note the tool writes for its maintainers, into "laid out by %1$@", which read
             // "laid out by The largest connected web laid out by igraph's DrL … (tools/series-maps/maps_graph.py)".
             // `SeriesMapsRulesTests.positionSentenceDescribesTheBundledLayout` holds the words to the bundled method.
+            // Its first two sentences are the owner's (row 1.1's copy pass, answer 391), as the plate says it (answer
+            // 296): what decides where a document sits, then the comparison as a cue.
             String(format: String(
                 localized: "seriesMaps.graph.export.layout.v2 %@",
-                defaultValue: "How to read position: the drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock. Documents linked by citations tend to sit near one another, since each citation pulls two documents together like a spring while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is %@, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out."),
+                defaultValue: "How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is %@, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out."),
                 String(index.layout.seed)),
             String(localized: "seriesMaps.graph.export.links",
                    defaultValue: "Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it."),
             lensSentence(lens),
-            artifactSentence(index),
+            artifactSentence(index, locale: locale),
         ]
         // The ranks a figure names, which its plate states as its CSV does (row Copy-3).
         let namedRanks = labelledRanks.flatMap { $0.isEmpty ? nil : $0 }
@@ -720,12 +741,21 @@ public enum SeriesMapsExport {
             lens)
     }
 
-    /// The files' own sentence: when they were made, from which corpus, and for which map.
-    private static func artifactSentence(_ index: SeriesMapArtifacts.Index) -> String {
+    /// The files' own sentence: when they were made, from what, and in which order (the owner's wording in row *1.1's
+    /// copy pass*, answer 387, with the day month first and no commit or digest, which the reader can't use). It says
+    /// the volumes are those published on the files' day, which holds for the bundled files: their corpus commit,
+    /// `216cdb76`, is of November 2, 2026, and no volume changed after it until December 4. `SeriesMapsGenerator`'s
+    /// entry in `Planning/Generators-Runbook.md` says what a regeneration owes the sentence.
+    ///
+    /// - Parameters:
+    ///   - index: The series maps' index.
+    ///   - locale: The locale the day is written in.
+    /// - Returns: The sentence.
+    private static func artifactSentence(_ index: SeriesMapArtifacts.Index, locale: Locale) -> String {
         String(format: String(
-            localized: "seriesMaps.export.artifact %@ %@ %@",
-            defaultValue: "Files: generated %1$@ from corpus %2$@, in the row order of the semantic map %3$@."),
-            index.generated, String(index.corpusCommit.prefix(8)), index.mapLayoutIdentity)
+            localized: "seriesMaps.export.artifact.v2 %@",
+            defaultValue: "Files: made on %@, from the FRUS volumes as published that day, with the documents in the semantic map’s order."),
+            AnalyticsProvenance.dayText(ofStamp: index.generated, locale: locale) ?? index.generated)
     }
 
     /// A day's number from its ISO form, "1991-11-20".

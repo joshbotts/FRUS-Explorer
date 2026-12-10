@@ -29,27 +29,27 @@ Every search the fixture records, in one export.
 
 > | Executed | Query | Results | Volumes indexed | Scope |
 > | --- | --- | ---: | ---: | --- |
-> | 10/20/2026, 9:15 AM | Berlin airlift | 212 | 553 | searched document text, summaries, notes, and front matter; dated 1948-06-01..1949-05-31 |
+> | 10/20/2026, 9:15 AM | Berlin airlift | 212 | 553 | searched document text, summaries, notes, and front matter; dated June 1, 1948, to May 31, 1949 |
 > | 10/21/2026, 4:40 PM | wheat \| embargo | at least 7,500 | 553 | in the working corpus “Grain diplomacy”; searched document text; any term matches; 1,200 documents |
-> | 10/22/2026, 11:05 AM | "offset agreement" | 0 | 553 | searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered to one person, by a single volume’s spelling; phrase search; gated to a project |
+> | 10/22/2026, 11:05 AM | "offset agreement" | 0 | 553 | searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered to one person, as one volume spells the name; phrase search; your tags limited to one project |
 > | 10/23/2026, 8:00 AM | how did the embassy respond to the embargo | 100 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear; inside the results of a keyword search for “wheat shipments” (212 documents) |
 > | 10/23/2026, 8:30 AM | a question nobody asked | 0 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear |
-> | 10/24/2026, 1:20 PM | Bevin | 37 | 12 | searched document text and front matter; prefix wildcard; with excluded terms |
+> | 10/24/2026, 1:20 PM | Bevin | 37 | 12 | searched document text and front matter; words matched by their beginnings; with excluded terms |
 > | — | Kennan | 41 (as reported) | — | not recorded |
 
-¶3 · `appendix.scope.corpus %@` · `appendix.scope.mode.or` · `appendix.scope.userTags %lld` · `appendix.scope.person.ref` · `appendix.scope.project` · `appendix.scope.semantic` · `appendix.scope.base.keywords %@ %@` · `appendix.scope.excluded`
+¶3 · `appendix.scope.corpus %@` · `appendix.scope.mode.or` · `appendix.scope.userTags %lld` · `appendix.scope.person.ref` · `appendix.scope.project` · `appendix.scope.semantic` · `appendix.scope.base.keywords %@ %@` · `appendix.scope.prefix` · `appendix.scope.excluded`
 
 > ## How much of each working corpus you examined
 > - Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection in this project. It does not count what the searches found.
 > - Grain diplomacy: 45 of 1,200 documents worked on · 43 opened · 12 annotated · 5 collected · 1,155 untouched
 > - Grain diplomacy: Saved 1,200 of 40,000 matches
-> - Opened is a floor, not a total — research logging is off.
+> - Research logging is off, so the count of documents opened may be lower than the number you opened.
 
 ¶4 · `appendix.coverage.heading` · `appendix.coverage.preamble.project` · `engagement.coverage %@ %@` · `engagement.breakdown %@ %@ %@` · `engagement.caveat.loggingOff`
 
 > ## How to read this table
 > - Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
-> - One of these searches found nothing. That zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.
+> - One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.
 > - 2 searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
 > - One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.
 > - One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.
@@ -79,11 +79,11 @@ Every search the fixture records, in one export.
 > # Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection in this project. It does not count what the searches found.
 > # Grain diplomacy: 45 of 1,200 documents worked on · 43 opened · 12 annotated · 5 collected · 1,155 untouched
 > # Grain diplomacy: Saved 1,200 of 40,000 matches
-> # Opened is a floor, not a total — research logging is off.
+> # Research logging is off, so the count of documents opened may be lower than the number you opened.
 > #
 > # How to read this table
 > # Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
-> # One of these searches found nothing. That zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.
+> # One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.
 > # 2 searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
 > # One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.
 > # One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.
@@ -114,7 +114,7 @@ Every search the fixture records, in one export.
 
 ¶2 · `appendix.caveat.snapshot`
 
-> — One of these searches found nothing. That zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.
+> — One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.
 
 ¶3 · `appendix.caveat.zero.one`
 
@@ -146,7 +146,7 @@ Every search the fixture records, in one export.
 
 ¶10 · no key: values only
 
-> Opened is a floor, not a total — research logging is off.
+> Research logging is off, so the count of documents opened may be lower than the number you opened.
 
 ¶11 · `engagement.caveat.loggingOff`
 
@@ -162,7 +162,7 @@ Every search the fixture records, in one export.
 
 ¶14 · no key: values only
 
-> 10/20/2026, 9:15 AM · “Berlin airlift” · 212 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; dated 1948-06-01..1949-05-31
+> 10/20/2026, 9:15 AM · “Berlin airlift” · 212 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; dated June 1, 1948, to May 31, 1949
 
 ¶15 · no key: values only
 
@@ -170,7 +170,7 @@ Every search the fixture records, in one export.
 
 ¶16 · `appendix.scope.corpus %@` · `appendix.scope.mode.or`
 
-> 10/22/2026, 11:05 AM · “"offset agreement"” · 0 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered to one person, by a single volume’s spelling; phrase search; gated to a project
+> 10/22/2026, 11:05 AM · “"offset agreement"” · 0 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered to one person, as one volume spells the name; phrase search; your tags limited to one project
 
 ¶17 · `appendix.scope.userTags %lld` · `appendix.scope.person.ref` · `appendix.scope.project`
 
@@ -182,10 +182,10 @@ Every search the fixture records, in one export.
 
 ¶19 · `appendix.scope.semantic`
 
-> 10/24/2026, 1:20 PM · “Bevin” · 37 results · 12 volumes indexed · searched document text and front matter; prefix wildcard; with excluded terms
+> 10/24/2026, 1:20 PM · “Bevin” · 37 results · 12 volumes indexed · searched document text and front matter; words matched by their beginnings; with excluded terms
 
-¶20 · `appendix.scope.excluded`
+¶20 · `appendix.scope.prefix` · `appendix.scope.excluded`
 
-> — · “Kennan” · 41 (as reported) results · not recorded
+> — · “Kennan” · 41 results (as reported) · not recorded
 
 ¶21 · no key: values only

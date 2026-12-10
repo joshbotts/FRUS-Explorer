@@ -193,7 +193,7 @@ Every repository, with every deliverable.
 ¶25 · no key: values only
 
 > Before you write:
->   FRUS Explorer holds no confirmed postal address or reference email for Harry S. Truman Presidential Library, so this draft has no recipient yet. Before you send it, find the current contact on the repository's own pages below.
+>   FRUS Explorer holds no confirmed postal address or reference email for the Harry S. Truman Presidential Library, so this draft has no recipient yet. Before you send it, find the current contact on the repository's own pages below.
 >   Plan a research visit: https://www.trumanlibrary.gov/library/researching-our-holdings
 >   Finding aids for the library's holdings: https://www.trumanlibrary.gov/library/truman-papers
 
@@ -237,7 +237,7 @@ Every repository, with every deliverable.
 
 ¶32 · no key: values only
 
-> Please help me locate the following. FRUS cites them as printed below. Their file designations may not have carried over into use by the National Archives:
+> Please help me locate the following files, which FRUS cites as printed below. The National Archives may file them under other designations:
 >   - Lot 71 D 483 (3 documents published from this file)
 >       FRUS 1948 II, Document 1.
 >       Cited as: Department of State, Lot 71 D 483, Box 2
@@ -248,7 +248,7 @@ Every repository, with every deliverable.
 
 ¶33 · no key: values only
 
-> FRUS's editors also cite the following files in footnotes without printing documents from them. The citations are quoted as printed. These designations may not have carried over either:
+> FRUS's editors also cite the following files in footnotes without printing documents from them. The citations are quoted as printed. The National Archives may file these under other designations too:
 >   - Lot 99 Z 999 (cited in 1 footnote)
 >       FRUS 1948 II, Document 42, footnote 5.
 >       Cited as: Memorandum of conversation, in Department of State, Lot 99 Z 999, Box 4; not printed.
@@ -279,7 +279,7 @@ Every repository, with every deliverable.
 ¶39 · `archiveVisit.section.unplaced`
 
 > FRUS Explorer read the footnotes of 53 documents. 2 of those documents cite a lot file, a library collection, or a central-file class.
-> Only a small minority of FRUS documents cite these kinds of records, so a short list is expected. It does not mean that FRUS Explorer failed to look.
+> Only a small minority of FRUS documents cite these kinds of records, so a short list is expected.
 
 ¶40 · no key: values only
 
@@ -289,10 +289,10 @@ Every repository, with every deliverable.
 
 ¶41 · no key: values only
 
-> The one series this packet cites is restricted or has no stated access status.
+> The one series this packet cites is restricted or has no recorded access status.
 > That count leaves out 1 lot file that NARA divides across several series.
 > NARA's catalog records an access status for 1 of the 2 series that claim it.
-> In that lot, at least one series that claims it is restricted or has no stated access status.
+> In that lot, at least one series that claims it is restricted or has no recorded access status.
 > The row of each affected target gives its access status. Staff cannot pull records from a closed series, so ask about these series in your inquiry, before you arrive.
 > A series with no recorded access status is one that NARA has not ruled on, not one that is open.
 > 4 documents cite no series that FRUS Explorer could match, so their access is unknown.
@@ -365,7 +365,7 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 ¶1 · no key: values only
 
-> This packet covers only Harry S. Truman Presidential Library, one of the plan's repositories. The section "What this packet covers" still describes the whole plan.
+> This packet covers only the Harry S. Truman Presidential Library, one of the plan's repositories. The section "What this packet covers" still describes the whole plan.
 
 ¶2 · no key: values only
 
@@ -425,7 +425,7 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 ¶11 · no key: values only
 
 > Before you write:
->   FRUS Explorer holds no confirmed postal address or reference email for Harry S. Truman Presidential Library, so this draft has no recipient yet. Before you send it, find the current contact on the repository's own pages below.
+>   FRUS Explorer holds no confirmed postal address or reference email for the Harry S. Truman Presidential Library, so this draft has no recipient yet. Before you send it, find the current contact on the repository's own pages below.
 >   Plan a research visit: https://www.trumanlibrary.gov/library/researching-our-holdings
 >   Finding aids for the library's holdings: https://www.trumanlibrary.gov/library/truman-papers
 
@@ -451,7 +451,7 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 ¶16 · `archiveVisit.section.unplaced`
 
 > FRUS Explorer read the footnotes of 53 documents. 2 of those documents cite a lot file, a library collection, or a central-file class.
-> Only a small minority of FRUS documents cite these kinds of records, so a short list is expected. It does not mean that FRUS Explorer failed to look.
+> Only a small minority of FRUS documents cite these kinds of records, so a short list is expected.
 
 ¶17 · no key: values only
 
@@ -461,10 +461,10 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 ¶18 · no key: values only
 
-> The one series this packet cites is restricted or has no stated access status.
+> The one series this packet cites is restricted or has no recorded access status.
 > That count leaves out 1 lot file that NARA divides across several series.
 > NARA's catalog records an access status for 1 of the 2 series that claim it.
-> In that lot, at least one series that claims it is restricted or has no stated access status.
+> In that lot, at least one series that claims it is restricted or has no recorded access status.
 > The row of each affected target gives its access status. Staff cannot pull records from a closed series, so ask about these series in your inquiry, before you arrive.
 > A series with no recorded access status is one that NARA has not ruled on, not one that is open.
 > 4 documents cite no series that FRUS Explorer could match, so their access is unknown.

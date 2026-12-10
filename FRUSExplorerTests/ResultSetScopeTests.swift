@@ -948,7 +948,7 @@ struct ResultSetScopeNarrowingTests {
         #expect(narrowing(SearchParameters(keywords: "x", yearKeys: ["1946", "1945"])) == ["years 1945, 1946"])
         #expect(narrowing(SearchParameters(keywords: "x", dateRange: DateRange(earliest: "1945-01-01",
                                                                                latest: "1945-12-31")))
-                == ["dated 1945-01-01..1945-12-31"])
+                == ["dated January 1, 1945, to December 31, 1945"], "month first (row 1.1's copy pass, answer 376)")
         #expect(narrowing(SearchParameters(keywords: "x", yearKeys: ["1945"], documentTypeFilter: .documentsOnly))
                 == ["years 1945", "documents only"])
         #expect(narrowing(SearchParameters(keywords: "x", personRollupId: 77, personLabel: "Acheson, Dean"))

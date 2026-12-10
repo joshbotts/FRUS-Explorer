@@ -39,7 +39,7 @@ A collection of document 669 of 1946, vol. VI, whose note cites page 931, where 
 
 ¶1 · `collection.generated.documentsCited`
 
-> - _FRUS_, 1946, vol. VI, p. 931.  Documents 659 and 660 begin on this page. The note does not specify which the FRUS editor meant to reference.
+> - _FRUS_, 1946, vol. VI, p. 931.  Documents 659 and 660 begin on this page. The note does not say which one the editors meant.
 >   - _FRUS_, 1946, vol. VI, doc. 669.
 
 ¶2 · `collection.generated.documentsCited.begins.many`
@@ -106,11 +106,11 @@ A collection of one telegram, whose notes name no archival file and which carrie
 
 ¶1 · `collection.generated.archivalFilesCited`
 
-> Lists the archival files the documents’ footnotes name: lot files and presidential library collections; the Department’s central files by decimal number (to 1963) and by subject (1963–1973); and the Central Foreign Policy File (from 1973). A subject file named without a number, such as POL US–USSR, is not listed. An archival location is listed wherever a note names it, even the file a document was itself printed from.
+> This list names the archival files that the documents’ footnotes cite. They are lot files, presidential library collections, the Department’s central files (by decimal number to 1963, and by subject from 1963 to 1973), and the Central Foreign Policy File (from 1973). A subject file cited without a number, such as POL US–USSR, is not listed. A file is listed wherever a footnote cites it, even when the document itself was printed from that file.
 
 ¶2 · `collection.generated.archivalFilesCited.line.kinds` · `collection.generated.archivalFilesCited.line.unread` · `collection.generated.archivalFilesCited.line.ownFile`
 
-> - This collection’s documents provide nothing for this list.
+> - None of this collection’s documents has anything to list here.
 
 ¶3 · `collection.generated.emptyRow`
 
@@ -120,7 +120,7 @@ A collection of one telegram, whose notes name no archival file and which carrie
 
 ¶1 · `collection.generated.thematicIndex`
 
-> - This collection’s documents provide nothing for this list.
+> - None of this collection’s documents has anything to list here.
 
 ¶2 · `collection.generated.emptyRow`
 
@@ -134,7 +134,7 @@ Six documents: one of December 1860, four of 1881, one of them dated on the day 
 
 ¶1 · `collection.generated.chronology`
 
-> A heading opens each presidential administration’s documents. A document is listed by the first day of its date: under the president in office that day, or, where the presidency changed that day, under a heading of the day between the two.
+> FRUS Explorer lists each document under the president in office on the first day it is dated. A document dated to the day the presidency changed gets a heading of its own, for that day, between the two administrations.
 
 ¶2 · `collection.generated.chronology.line`
 
@@ -163,19 +163,19 @@ Four telegrams as their author set them: two retitled, one summarized, one liste
 
 ¶1 · `collection.generated.noteOnTheText`
 
-> The titles of documents 470 and 474 were set by this collection’s author; under each, the _As published:_ line shows the document’s heading as its volume printed it. So was the date line under the title of document 470.
+> This collection’s author set the titles of documents 470 and 474; under each, the _As published:_ line shows the document’s heading as its volume printed it. The author also set the date line under the title of document 470.
 
 ¶2 · `collection.note.titles.some` · `collection.note.dateLines.one`
 
-> Document 473 is summarized by Apple Intelligence, in place of its text. Document 475 is listed by its citation alone. Footnotes’ text is left out of document 474; their numbers remain in the text. The archival source note of document 475 is left out.
+> Apple Intelligence summarized document 473; the summary stands in place of its text. Document 475 is listed by its citation alone. Footnotes’ text is left out of document 474; their numbers remain in the text. The archival source note of document 475 is left out.
 
 ¶3 · `collection.note.summaries.one` · `collection.note.citations.one` · `collection.note.footnotes.some` · `collection.note.sourceNotes.one`
 
-> The headnote to document 470 was written by Apple Intelligence. The headnote to document 474 was written by Jane Doe.
+> Apple Intelligence wrote the headnote to document 470. Jane Doe wrote the headnote to document 474.
 
-¶4 · `collection.note.headnotes.one` · `collection.note.headnotes.byAppleIntelligence`
+¶4 · `collection.note.headnotes.appleIntelligence.one` · `collection.note.headnotes.person.one`
 
-> The 2 passages quoted in this collection are excerpts from their cited documents, with any omission marked. FRUS Explorer looks for each in its document’s text, allowing for differences of spacing, quotation marks, dashes and capitals, and for the omissions marked, but not for any difference of wording.
+> The 2 passages quoted in this collection are excerpts from their cited documents, with any omission marked. FRUS Explorer looks for each in its document’s text, allowing for differences of spacing, quotation marks, dashes, and capitals, and for the omissions marked, but not for any difference of wording.
 
 ¶5 · `collection.note.excerpts.many`
 

@@ -1085,11 +1085,15 @@ struct ExportProofTests {
         document.situation("5. A slice", [
             "The map sliced from frus1961-63v05 to frus1961-63v14, two of the device's volumes, with no scope: the figure lays every document out between the two and names no region.",
         ])
+        // The two volumes by their short citations, from the bundled manifest, as the app names them (row 1.1's copy
+        // pass, answer 382).
+        let manifest = Dictionary(try testManifestEntries().map { ($0.volumeId, $0) }, uniquingKeysWith: { first, _ in first })
         let slice = SemanticMapExport.provenance(
             index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster,
             indexedVolumeCount: Self.indexedVolumeCount,
             figureTitle: ExportProofAppStrings.value("semanticMap.export.figureTitle"),
-            slice: (from: "frus1961-63v05", to: "frus1961-63v14"),
+            slice: SemanticMapExport.sliceVolumeNames(negative: ("frus1961-63v05", manifest["frus1961-63v05"]),
+                                                      positive: ("frus1961-63v14", manifest["frus1961-63v14"])),
             frame: SemanticMapExport.FigureFrame(camera: whole, size: Self.figureSize, labelledRegionCount: 0),
             locale: ExportProof.locale)
         document.export("The figure")

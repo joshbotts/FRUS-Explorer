@@ -313,7 +313,7 @@ public enum SearchScopeSignature {
             phrases.append(String(localized: "appendix.scope.mode.or", defaultValue: "any term matches"))
         }
         if let dates = pairs["dates"], dates != "none" {
-            phrases.append(String(localized: "appendix.scope.dates %@", defaultValue: "dated \(dates)"))
+            phrases.append(datesPhrase(dates, locale: locale))
         }
         // #775: the year set, named rather than counted — which years were kept is the finding,
         // and an appendix reading "2 years" would leave a reader unable to reproduce the search.
@@ -375,25 +375,65 @@ public enum SearchScopeSignature {
                            ? String(localized: "appendix.scope.person.rollup",
                                     defaultValue: "filtered to one person")
                            : String(localized: "appendix.scope.person.ref",
-                                    defaultValue: "filtered to one person, by a single volume’s spelling"))
+                                    defaultValue: "filtered to one person, as one volume spells the name"))
         }
         if pairs["phrase"] == "1" {
             phrases.append(String(localized: "appendix.scope.phrase", defaultValue: "phrase search"))
         }
         if pairs["prefix"] == "1" {
-            phrases.append(String(localized: "appendix.scope.prefix", defaultValue: "prefix wildcard"))
+            phrases.append(String(localized: "appendix.scope.prefix", defaultValue: "words matched by their beginnings"))
         }
         if pairs["excl"] == "1" {
             phrases.append(String(localized: "appendix.scope.excluded", defaultValue: "with excluded terms"))
         }
         if pairs["proj"] != nil, pairs["proj"] != "none" {
-            phrases.append(String(localized: "appendix.scope.project", defaultValue: "gated to a project"))
+            // A search's project limits which of the reader's tags its tag filter offers, and nothing else.
+            phrases.append(String(localized: "appendix.scope.project", defaultValue: "your tags limited to one project"))
         }
         // #1577 lane 4: the held list words were found in.
         if let base = pairs["base"], let phrase = basePhrase(base, locale: locale) {
             phrases.append(phrase)
         }
         return phrases
+    }
+
+    /// The date filter's days, written out ("dated June 1, 1948, to May 31, 1949", the owner's wording in row *1.1's
+    /// copy pass*, answer 376), from the signature's `yyyy-MM-dd..yyyy-MM-dd`, which the CSV's `scope_signature` column
+    /// keeps as stored. Each day is written as `locale` writes a long date; one written with a comma before its year
+    /// takes another after it when the phrase goes on, as American usage pairs them. A part with a missing or unreadable
+    /// day is printed as recorded (`appendix.scope.dates %@`), since a search's filter always holds both days.
+    ///
+    /// - Parameters:
+    ///   - component: The signature's `dates` part.
+    ///   - locale: The locale that writes the days.
+    /// - Returns: The phrase.
+    static func datesPhrase(_ component: String, locale: Locale) -> String {
+        let ends = component.components(separatedBy: "..")
+        guard ends.count == 2, let start = longDay(ends[0], locale: locale), let end = longDay(ends[1], locale: locale)
+        else {
+            return String(localized: "appendix.scope.dates %@", defaultValue: "dated \(component)")
+        }
+        if ends[0] == ends[1] {
+            return String(localized: "appendix.scope.dates.day %@", defaultValue: "dated \(start)")
+        }
+        let opening = start.hasSuffix(", \(Self.year(ofDay: ends[0], locale: locale))") ? start + "," : start
+        return String(localized: "appendix.scope.dates.range %@ %@", defaultValue: "dated \(opening) to \(end)")
+    }
+
+    /// A `yyyy-MM-dd` day as `locale` writes a long date ("June 1, 1948"), read in UTC so that no zone moves it; `nil`
+    /// for a string that names no day.
+    private static func longDay(_ day: String, locale: Locale) -> String? {
+        let utc = TimeZone(secondsFromGMT: 0)!
+        guard let date = DateRange.firstMoment(ofDay: day, in: utc) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = utc
+        return date.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: locale, calendar: calendar,
+                                               timeZone: utc))
+    }
+
+    /// The year of a `yyyy-MM-dd` day as `locale` writes a year alone ("1948").
+    private static func year(ofDay day: String, locale: Locale) -> String {
+        Int(day.prefix(4))?.formatted(.number.grouping(.never).locale(locale)) ?? String(day.prefix(4))
     }
 
     /// "inside the closest matches of a Meaning search for “how did the embassy…” (100 documents)":

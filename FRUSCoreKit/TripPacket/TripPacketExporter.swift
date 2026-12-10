@@ -35,6 +35,12 @@ enum TripPacketEnglish {
         count.formatted(.number.locale(locale))
     }
 
+    /// A repository's name as a sentence reads it, with "the" before a name that doesn't open with it: "the Harry S.
+    /// Truman Presidential Library" (the owner's ruling in row *1.1's copy pass*, answer 379).
+    static func repository(_ name: String) -> String {
+        name.hasPrefix("The ") || name.hasPrefix("the ") ? name : "the " + name
+    }
+
     /// A count and the words that follow it, in the singular for one: "1 document", "1,204 documents".
     static func count(_ count: Int, _ one: String, _ many: String) -> String {
         number(count) + " " + (count == 1 ? one : many)
@@ -286,7 +292,8 @@ public struct TripPacketExporter {
     public var header: String {
         var out = ["# Archive visit packet: \(projectName)", ""]
         if let facilityScope {
-            out.append("This packet covers only \(facilityScope), one of the plan's repositories. The section "
+            out.append("This packet covers only \(TripPacketEnglish.repository(facilityScope)), one of the plan's "
+                       + "repositories. The section "
                        + "\"What this packet covers\" still describes the whole plan.")
             out.append("")
         }
@@ -491,7 +498,8 @@ public struct TripPacketExporter {
                 // which ARE confirmed where a row carries them, for the current one.
                 let hasLinks = row?.links.contains(where: \.isPrintable) == true
                 notes.append("FRUS Explorer holds no confirmed postal address or reference email for "
-                             + "\(facility), so this draft has no recipient yet. Before you send it, find the "
+                             + "\(TripPacketEnglish.repository(facility)), so this draft has no recipient yet. "
+                             + "Before you send it, find the "
                              + "current contact on the repository's own " + (hasLinks ? "pages below." : "website."))
             }
             if let row {
@@ -546,15 +554,17 @@ public struct TripPacketExporter {
             // says resolving poorly-described records "cannot be done effectively on an ad
             // hoc basis while researchers wait in a research room", and the lot numbers
             // FRUS prints "do not always carry over into use by the National Archives"
-            // (both quoted from the deposited research-visit FAQ). The consultation desk
-            // is the day-of fallback; this is the advance route.
+            // (both quoted from the deposited research-visit FAQ), which the letter says in the
+            // owner's words. The consultation desk is the day-of fallback; this is the advance route.
             let unresolvedDrawn = targets.filter {
                 $0.form == .lotFile && $0.resolution == nil && !$0.drawnFrom.isEmpty
             }
             if !unresolvedDrawn.isEmpty {
                 out.append("")
-                out.append("Please help me locate the following. FRUS cites them as printed below. Their file "
-                           + "designations may not have carried over into use by the National Archives:")
+                // The owner's wording (row 1.1's copy pass, answer 381), for "may not have carried over into use
+                // by the National Archives".
+                out.append("Please help me locate the following files, which FRUS cites as printed below. The "
+                           + "National Archives may file them under other designations:")
                 for target in unresolvedDrawn {
                     out.append("  - \(target.label) (\(Self.claimCounts(target)))")
                     for document in target.drawnFrom.prefix(Self.unresolvedNoteLimit) {
@@ -581,8 +591,8 @@ public struct TripPacketExporter {
             if !unresolvedPointed.isEmpty {
                 out.append("")
                 out.append("FRUS's editors also cite the following files in footnotes without printing "
-                           + "documents from them. The citations are quoted as printed. These designations may "
-                           + "not have carried over either:")
+                           + "documents from them. The citations are quoted as printed. The National Archives may "
+                           + "file these under other designations too:")
                 for target in unresolvedPointed {
                     out.append("  - \(target.label) (\(Self.claimCounts(target)))")
                     for seeding in target.pointedAt.prefix(Self.unresolvedNoteLimit) {
@@ -781,8 +791,10 @@ public struct TripPacketExporter {
                            + "FRUS Explorer read. Lot files and presidential libraries date from after World War "
                            + "II. Earlier footnotes seldom cite a central file by its number.")
             } else {
+                // The owner dropped a second sentence, that a short list "does not mean that FRUS Explorer failed
+                // to look" (row 1.1's copy pass, answer 380): the sentence before says what it read.
                 out.append("Only a small minority of FRUS documents cite these kinds of records, so a short list "
-                           + "is expected. It does not mean that FRUS Explorer failed to look.")
+                           + "is expected.")
             }
             out.append("")
         }
@@ -840,7 +852,7 @@ public struct TripPacketExporter {
                 out.append(TripPacketEnglish.share(part, of: whole, "series this packet cites",
                                                    capitalized: true)
                            + (part == 1 ? " is restricted or has" : " are restricted or have")
-                           + " no stated access status.")
+                           + " no recorded access status.")
             } else if !triage.rows.isEmpty {
                 // Beside a divided lot, "every series this packet cites" would take in the lot's own series, one of
                 // which may be closed (#1514's all-clear), so the sentence names the series a target matched alone.
@@ -881,7 +893,7 @@ public struct TripPacketExporter {
                     let which = divided.count == 1 ? "In that lot"
                         : unclear == divided.count ? "In each of those \(lots) lots"
                         : "In \(TripPacketEnglish.number(unclear)) of those \(lots) lots"
-                    out.append(which + ", at least one series that claims it is restricted or has no stated access "
+                    out.append(which + ", at least one series that claims it is restricted or has no recorded access "
                                + "status.")
                 }
             }

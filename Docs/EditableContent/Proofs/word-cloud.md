@@ -38,11 +38,11 @@ The Word Cloud of every volume the device has indexed, which here is every volum
 # Corpus: counts cover the whole FRUS series as checked online on December 5, 2026. All 553 published volumes are indexed on this device.
 # Population: these counts cover the 314,616 documents in this scope. The share column divides by 94,682,065, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
-# Tuning: words shorter than 3 characters and words occurring fewer than 1 time are excluded; plural folding is on.
+# Tuning: words shorter than 3 characters are left out, and plurals are counted with their singulars.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -56,7 +56,7 @@ The Word Cloud of every volume the device has indexed, which here is every volum
 | 9 | `analytics.export.caveat.corpus.checked.many %@ %@` |
 | 10 | `wordcloud.export.caveat.population %@ %@ %@` |
 | 11 | `wordcloud.export.caveat.stopwords %@ %@` |
-| 12 | `wordcloud.export.caveat.tuning %@ %@ %@` |
+| 12 | `wordcloud.export.caveat.tuning.folded %@` |
 | 13 | `provenance.method.frusText` |
 | 14 | `provenance.method.computed` |
 | 16 | `analytics.export.attribution` |
@@ -124,11 +124,11 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 # Population: these counts cover the 963 documents in this scope. The share column divides by 289,810, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
 # Coverage: 963 of 963 documents indexed on this device.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
-# Tuning: words shorter than 3 characters and words occurring fewer than 1 time are excluded; plural folding is on.
+# Tuning: words shorter than 3 characters are left out, and plurals are counted with their singulars.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -143,7 +143,7 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 | 10 | `wordcloud.export.caveat.population %@ %@ %@` |
 | 11 | `wordcloud.export.caveat.coverage %@` · `wordcloud.export.caption.terms %@ %@` · `workingCorpus.coverage.many %@ %@` |
 | 12 | `wordcloud.export.caveat.stopwords %@ %@` |
-| 13 | `wordcloud.export.caveat.tuning %@ %@ %@` |
+| 13 | `wordcloud.export.caveat.tuning.folded %@` |
 | 14 | `provenance.method.frusText` |
 | 15 | `provenance.method.computed` |
 | 17 | `analytics.export.attribution` |
@@ -169,10 +169,10 @@ Line 4 of its CSV · `analytics.export.field.groupedBy` · `wordcloud.export.axi
 Line 14 of its CSV · `wordcloud.export.caveat.keyness %lld %lld %@`
 
 ```text
-# Keyness candidates: only this scope’s 1000 most frequent words were scored, so a word that is rare here but unique to it is outside this ranking.
+# Keyness candidates: only this scope’s 1,000 most frequent words were scored, so a word that is rare here but unique to it is outside this ranking.
 ```
 
-Line 15 of its CSV · `wordcloud.export.caveat.keyness.truncated %lld`
+Line 15 of its CSV · `wordcloud.export.caveat.keyness.truncated %@`
 
 ```text
 # Reference coverage: the reference counts only words occurring at least 110 times across the corpus. A rarer word is marked unpriced rather than absent. It is scored as though the corpus never used it. Treat a high score on a rare word with care.

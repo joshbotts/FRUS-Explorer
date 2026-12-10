@@ -163,6 +163,8 @@ import Foundation
 ///         files; then four entries gone, the Add Documents toast, the preview's cap notice, the concordance's count on a
 ///         page and a search's volume scope, re-keyed with their counts through `CountCopy` or grouped, so the ceiling
 ///         goes 252 → 248
+///   1.32 — 2026-12-10: row 1.1's copy pass — Archival Analytics' unprinted pointers name their citations grouped, under
+///         a key re-keyed for it (the owner's answer 399), so the ceiling goes 248 → 247
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -892,7 +894,7 @@ extension CodingStandardsAuditTests {
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
     /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 248
+    static let countCopyBaselineCeiling = 247
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
     static let countScanFalsePositivesCeiling = 3
@@ -969,7 +971,6 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.volumes %lld"#,
         #"../FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | archival.flows.remainder %lld"#,
         #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.sameUnit %lld"#,
-        #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.unprinted.claim %lld %lld"#,
         #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.network.scope %lld %lld %lld"#,
         #"../FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | crossRefAnalytics.export.caveat.matrixLimit %lld"#,
         #"../FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | wordcloud.export.caveat.keyness %lld %lld %@"#,
@@ -3389,6 +3390,11 @@ extension CodingStandardsAuditTests {
 ///   1.1 — 2026-12-09: row Copy-6m — the coverage scan reads the screens' proofs, `Proofs/Screens/`, with the export
 ///         proofs, which place 24 more keys; with the two Copy-5's export proofs place, the coverage ceiling goes
 ///         625 → 599. Eight `numberBaseline` entries gone, re-keyed with their counts grouped, so its ceiling goes 78 → 70
+///   1.2 — 2026-12-10: row 1.1's copy pass — the chronology's dating line names no attribute (the owner's answer 388), so
+///         `internalNameBaseline`'s ceiling goes 3 → 2, and About the Series' administration line none either (answer
+///         398), 2 → 1; the semantic map's method line is sentences with grouped figures under new keys (answer 386), and
+///         About the Series' source-note unit and the Word Cloud's keyness candidates group theirs (answers 398 and 399),
+///         so `numberBaseline`'s goes 70 → 67
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3736,18 +3742,16 @@ extension CodingStandardsAuditTests {
     // MARK: - The baselines
 
     /// Entries in `internalNameBaseline`. Lower it with every entry deleted.
-    static let internalNameBaselineCeiling = 3
+    static let internalNameBaselineCeiling = 1
 
     /// Shown texts that named an internal when the scan was written, keyed by file (a kit file as `../FRUSCoreKit/…`)
     /// and string key. **Only shrinks.**
     static let internalNameBaseline: [String] = [
-        #"../FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | series.export.dating.administration.v2"#,
         #"../FRUSCoreKit/Provenance/ProvenanceSource.swift | provenance.partner.ohPeople"#,
-        #"../FRUSCoreKit/Semantic/SeriesMapsExport.swift | seriesMaps.chronology.export.dating %@"#,
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 70
+    static let numberBaselineCeiling = 67
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3799,14 +3803,11 @@ extension CodingStandardsAuditTests {
     /// Literals that wrote an ungrouped `%lld` when the scan was written, keyed by file and string key. **Only
     /// shrinks.**
     static let numberBaseline: [String] = [
-        #"../FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | series.export.caveat.provenanceNotes %lld"#,
-        #"../FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | wordcloud.export.caveat.keyness.truncated %lld"#,
         #"../FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | graph.a11y.extended %@ %lld"#,
         #"../FRUSCoreKit/Models/NotesPaneSnapshot.swift | settings.notes.showing %lld %@"#,
         #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.cited %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame %lld %lld %lld %lld %@"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame.labels %lld %lld"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.method %@ %lld %lld %@ %@"#,
         #"../FRUSCoreKit/Semantic/SemanticMapLens.swift | semanticMap.scope.summary.v3 %@ %lld %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapSlice.swift | semanticMap.caveat.slice.position.v2 %@ %@ %lld"#,
         #"../FRUSCoreKit/SourceExplorer/LotClaimantsIndex.swift | source.explorer.dividedLot.rationale %lld"#,

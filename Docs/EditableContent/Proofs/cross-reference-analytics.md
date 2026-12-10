@@ -30,7 +30,7 @@ No scope, over 1861–1992.
 
 ¶3 · caveat · `crossRefAnalytics.plate.ranking %@` · `analytics.plate.volumes.device %@` · `crossRefAnalytics.plate.ranking.bars`
 
-> A reference counts when the document that makes it is dated within the years shown. 1,214 references point to a document, page or volume these volumes do not hold, and are left out.
+> A reference counts when the document that makes it is dated within the years shown. 1,214 references point to a document, page, or volume these volumes do not hold, and are left out.
 
 ¶4 · caveat · `crossRefAnalytics.plate.dated` · `crossRefAnalytics.plate.excluded.many`
 
@@ -57,11 +57,11 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
-# Unresolvable references: 1,214 cross-references are excluded from this analysis — references in the printed volumes that point to a document, page, or volume not present in this corpus.
+# Unresolvable references: 1,214 cross-references in the printed volumes are left out, because they point to a document, page, or volume these volumes do not hold.
 # Attribution: the document-level figures count same-volume references, including resolved page references, toward the document’s own volume. The volume heat matrix counts only citations between different volumes, so it leaves same-volume references out.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -172,7 +172,7 @@ Line 3 of its CSV · `analytics.export.field.figure` · `crossRefAnalytics.landm
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `crossRefAnalytics.export.axis.pageRank`
 
 ```text
-# Score: an offline PageRank over the resolved citation graph — a structural measure of how often a document is cited by other well-cited documents. It is a measure of editorial handling, not a claim of historical importance.
+# Score: PageRank over the citations FRUS Explorer could match, a structural measure of how often a document is cited by other well-cited documents. It is a measure of editorial handling, not a claim of historical importance.
 ```
 
 Line 13 of its CSV · `crossRefAnalytics.export.caveat.pageRank`
@@ -201,7 +201,7 @@ Scoped to the working corpus “Berlin and the Soviet Union, 1961–1963”, ove
 
 ¶3 · caveat · `crossRefAnalytics.plate.ranking %@` · `analytics.plate.volumes.device %@` · `crossRefAnalytics.plate.ranking.bars`
 
-> A reference counts when the document that makes it is dated within the years shown. 1 reference points to a document, page or volume these volumes do not hold, and is left out.
+> A reference counts when the document that makes it is dated within the years shown. 1 reference points to a document, page, or volume these volumes do not hold, and is left out.
 
 ¶4 · caveat · `crossRefAnalytics.plate.dated` · `crossRefAnalytics.plate.excluded.one`
 
@@ -232,11 +232,11 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
-# Unresolvable references: 1 cross-reference is excluded from this analysis — a reference in the printed volumes that points to a document, page, or volume not present in this corpus.
+# Unresolvable references: 1 cross-reference in the printed volumes is left out, because it points to a document, page, or volume these volumes do not hold.
 # Attribution: the document-level figures count same-volume references, including resolved page references, toward the document’s own volume. The volume heat matrix counts only citations between different volumes, so it leaves same-volume references out.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -347,7 +347,7 @@ Line 3 of its CSV · `analytics.export.field.figure` · `crossRefAnalytics.landm
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `crossRefAnalytics.export.axis.pageRank`
 
 ```text
-# Score: an offline PageRank over the resolved citation graph — a structural measure of how often a document is cited by other well-cited documents. It is a measure of editorial handling, not a claim of historical importance.
+# Score: PageRank over the citations FRUS Explorer could match, a structural measure of how often a document is cited by other well-cited documents. It is a measure of editorial handling, not a claim of historical importance.
 ```
 
 Line 13 of its CSV · `crossRefAnalytics.export.caveat.pageRank`

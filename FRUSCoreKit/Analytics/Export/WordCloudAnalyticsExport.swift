@@ -101,24 +101,7 @@ public enum WordCloudAnalyticsExport {
                    tuning.filterMarkings
                    ? String(localized: "wordcloud.export.caveat.stopwords.excluded", defaultValue: "also removed")
                    : String(localized: "wordcloud.export.caveat.stopwords.kept", defaultValue: "kept")),
-            // #1374 review, round 1: each threshold is a count and its noun, singular at one.
-            String(format: String(localized: "wordcloud.export.caveat.tuning %@ %@ %@",
-                                  defaultValue: "Tuning: words shorter than %1$@ and words occurring fewer than %2$@ are excluded; plural folding is %3$@."),
-                   CountCopy.phrase(tuning.minimumLength,
-                                    one: String(localized: "wordcloud.export.caveat.tuning.characters.one",
-                                                defaultValue: "%@ character"),
-                                    many: String(localized: "wordcloud.export.caveat.tuning.characters.many",
-                                                 defaultValue: "%@ characters"),
-                                    locale: locale),
-                   CountCopy.phrase(tuning.minimumCount,
-                                    one: String(localized: "wordcloud.export.caveat.tuning.times.one",
-                                                defaultValue: "%@ time"),
-                                    many: String(localized: "wordcloud.export.caveat.tuning.times.many",
-                                                 defaultValue: "%@ times"),
-                                    locale: locale),
-                   tuning.foldPlurals
-                   ? String(localized: "common.on", defaultValue: "on")
-                   : String(localized: "common.off", defaultValue: "off")),
+            tuningCaveat(tuning, locale: locale),
         ]
         // Two distinct kinds of user curation, and they act at different points, so they are stated
         // separately rather than added together:
@@ -153,9 +136,9 @@ public enum WordCloudAnalyticsExport {
             // carries; it is not restated here.
             caveats.append(ranking.rankedAmongTopFrequent
                 ? String(format: String(
-                    localized: "wordcloud.export.caveat.keyness.truncated %lld",
-                    defaultValue: "Keyness candidates: only this scope’s %lld most frequent words were scored, so a word that is rare here but unique to it is outside this ranking."),
-                    Int64(ranking.candidateCount))
+                    localized: "wordcloud.export.caveat.keyness.truncated %@",
+                    defaultValue: "Keyness candidates: only this scope’s %@ most frequent words were scored, so a word that is rare here but unique to it is outside this ranking."),
+                    ranking.candidateCount.formatted(.number.locale(locale)))
                 : String(format: String(
                     localized: "wordcloud.export.caveat.keyness.complete %lld",
                     defaultValue: "Keyness candidates: every word occurring at least %lld times in this scope was scored."),
@@ -303,6 +286,51 @@ public enum WordCloudAnalyticsExport {
                               defaultValue: "Population: these counts cover the %1$@ in this scope. The share column divides by %2$@, which is every word counted under the “%3$@” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared."),
                CountCopy.documents(documentCount, locale: locale), totalTokens.formatted(.number.locale(locale)),
                lensLabel)
+    }
+
+    /// The CSV's tuning line: how short a word may be, how rarely it may occur, and whether a plural counts with its
+    /// singular (the owner's wording in row *1.1's copy pass*, answer 395). The occurrence threshold is named only above
+    /// one, since a minimum of one occurrence leaves nothing out; the length threshold is always at least two
+    /// (`WordCloudTuning`), so it always leaves something out. Each threshold is a count and its noun, singular at one
+    /// (#1374).
+    ///
+    /// - Parameters:
+    ///   - tuning: The thresholds the cloud was counted with.
+    ///   - locale: The locale that groups the counts; the reader's own unless a host passes one.
+    /// - Returns: The caveat.
+    public static func tuningCaveat(_ tuning: WordCloudTuning, locale: Locale = .autoupdatingCurrent) -> String {
+        let length = CountCopy.phrase(tuning.minimumLength,
+                                      one: String(localized: "wordcloud.export.caveat.tuning.characters.one",
+                                                  defaultValue: "%@ character"),
+                                      many: String(localized: "wordcloud.export.caveat.tuning.characters.many",
+                                                   defaultValue: "%@ characters"),
+                                      locale: locale)
+        guard tuning.minimumCount > 1 else {
+            return tuning.foldPlurals
+                ? String(format: String(
+                    localized: "wordcloud.export.caveat.tuning.folded %@",
+                    defaultValue: "Tuning: words shorter than %@ are left out, and plurals are counted with their singulars."),
+                    length)
+                : String(format: String(
+                    localized: "wordcloud.export.caveat.tuning.apart %@",
+                    defaultValue: "Tuning: words shorter than %@ are left out, and plurals are counted apart from their singulars."),
+                    length)
+        }
+        let rare = CountCopy.phrase(tuning.minimumCount,
+                                    one: String(localized: "wordcloud.export.caveat.tuning.times.one",
+                                                defaultValue: "%@ time"),
+                                    many: String(localized: "wordcloud.export.caveat.tuning.times.many",
+                                                 defaultValue: "%@ times"),
+                                    locale: locale)
+        return tuning.foldPlurals
+            ? String(format: String(
+                localized: "wordcloud.export.caveat.tuning.rare.folded %@ %@",
+                defaultValue: "Tuning: words shorter than %1$@ and words occurring fewer than %2$@ are left out, and plurals are counted with their singulars."),
+                length, rare)
+            : String(format: String(
+                localized: "wordcloud.export.caveat.tuning.rare.apart %@ %@",
+                defaultValue: "Tuning: words shorter than %1$@ and words occurring fewer than %2$@ are left out, and plurals are counted apart from their singulars."),
+                length, rare)
     }
 
     // A working corpus's coverage (L65). A corpus may name documents in volumes this device has not indexed, and the

@@ -53,16 +53,16 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Dating: each document is drawn on the day it is dated, read from its frus:doc-dateTime-min and -max by the app’s own rule for a day, and only when both name one day on or after 1 January 1860. A document dated earlier, or to a span of days, months or years, is counted and not drawn.
+# Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
 # Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded.
 # 303,030 documents placed on the day each is dated. Not drawn: 11,166 dated to a span of days, months or years and 420 dated before 1860.
-# How to read it: each row is a decade and each column a day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so a quiet decade still shows its texture; its colors stack the documents by the color lens. Each row names its densest month, shaded, and marks its busiest day.
+# How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
-# Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
+# Files: made on December 1, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -80,7 +80,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 13 | `seriesMaps.chronology.summary.whole %@` · `seriesMaps.chronology.unplaced.early %@ %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
-| 16 | `seriesMaps.export.artifact %@ %@ %@` |
+| 16 | `seriesMaps.export.artifact.v2 %@` |
 | 17 | `provenance.method.frusText` |
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |
@@ -128,16 +128,16 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Dating: each document is drawn on the day it is dated, read from its frus:doc-dateTime-min and -max by the app’s own rule for a day, and only when both name one day on or after 1 January 1860. A document dated earlier, or to a span of days, months or years, is counted and not drawn.
+# Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
 # Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the working corpus’s 963 documents on the map, in 3 volumes.
 # In scope: 784 documents placed on the day each is dated. Not drawn: 179 dated to a span of days, months or years.
-# How to read it: each row is a decade and each column a day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so a quiet decade still shows its texture; its colors stack the documents by the color lens. Each row names its densest month, shaded, and marks its busiest day.
+# How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
-# Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
+# Files: made on December 1, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -155,7 +155,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.summary.whole %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
-| 16 | `seriesMaps.export.artifact %@ %@ %@` |
+| 16 | `seriesMaps.export.artifact.v2 %@` |
 | 17 | `provenance.method.frusText` |
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |
@@ -203,16 +203,16 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Dating: each document is drawn on the day it is dated, read from its frus:doc-dateTime-min and -max by the app’s own rule for a day, and only when both name one day on or after 1 January 1860. A document dated earlier, or to a span of days, months or years, is counted and not drawn.
-# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961 to November 21, 1963, in 31 volumes. 946 of them are dated to a span rather than a day, and are in scope because the span meets the term.
+# Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
+# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. 946 of them are dated to a span rather than a day, and are in scope because the span overlaps the term.
 # In scope: 9,428 documents placed on the day each is dated. Not drawn: 946 dated to a span of days, months or years.
-# How to read it: each row is a decade and each column a day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so a quiet decade still shows its texture; its colors stack the documents by the color lens. Each row names its densest month, shaded, and marks its busiest day.
+# How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
-# Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
+# Files: made on December 1, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -230,7 +230,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.summary.whole %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
-| 16 | `seriesMaps.export.artifact %@ %@ %@` |
+| 16 | `seriesMaps.export.artifact.v2 %@` |
 | 17 | `provenance.method.frusText` |
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |
@@ -278,16 +278,16 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Dating: each document is drawn on the day it is dated, read from its frus:doc-dateTime-min and -max by the app’s own rule for a day, and only when both name one day on or after 1 January 1860. A document dated earlier, or to a span of days, months or years, is counted and not drawn.
+# Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
 # Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the collection’s 24 documents on the map, in 1 volume.
 # In scope: 20 documents placed on the day each is dated. Not drawn: 4 dated to a span of days, months or years.
-# How to read it: each row is a decade and each column a day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so a quiet decade still shows its texture; its colors stack the documents by the color lens. Each row names its densest month, shaded, and marks its busiest day.
+# How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
 # Color lens in effect when this export was taken: Era, the semantic map’s. The lens changes only how the documents are colored.
-# Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
+# Files: made on December 1, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
-# Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
 
 | Line | Keys |
@@ -305,7 +305,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.summary.whole %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
-| 16 | `seriesMaps.export.artifact %@ %@ %@` |
+| 16 | `seriesMaps.export.artifact.v2 %@` |
 | 17 | `provenance.method.frusText` |
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |

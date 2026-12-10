@@ -1371,17 +1371,17 @@ Each count is what the search found when it ran, in the volumes downloaded to th
 
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.zero.one -->
 
-One of these searches found nothing. That zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.
+One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.
 
 <!-- END SOURCE: appendix.caveat.zero.one -->
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.zero.many %lld -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.zero.many %@ -->
 
-*Interpolated with a count. Kept separate from the singular above because there is no String Catalog to inflect it.*
+*Interpolated with a count, grouped for the reader's locale (“1,204”). Kept separate from the singular above because there is no String Catalog to inflect it.*
 
-%lld of these searches found nothing. Each zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.
+%@ of these searches found nothing. No document in the volumes downloaded at the time matched them, which does not mean that the FRUS series holds none.
 
-<!-- END SOURCE: appendix.caveat.zero.many %lld -->
+<!-- END SOURCE: appendix.caveat.zero.many %@ -->
 
 <!-- The Meaning route's own caveat (#1127): its counts are a ranked top-K, not a match total, and
      its zeros are not term absence — different claims than the keyword rows make. Both sentences
@@ -1484,7 +1484,7 @@ Coverage counts the documents in each working corpus that you opened, annotated,
 
 *Shown whenever “Log Research Sessions” is off. The opened count is not zeroed — entries written before the switch was flipped are still there — so the sentence says what the number is rather than hiding it.*
 
-Opened is a floor, not a total — research logging is off.
+Research logging is off, so the count of documents opened may be lower than the number you opened.
 
 <!-- END SOURCE: engagement.caveat.loggingOff -->
 
@@ -2209,7 +2209,7 @@ Search Tips
 <!-- END SOURCE: search.tips.open -->
 
 ##### More menu hint (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenu .controlHelp detail | lines: 1669–1670 | key: search.moreActions.help.v4 -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenu .controlHelp detail | lines: 1670–1671 | key: search.moreActions.help.v4 -->
 
 *The VoiceOver hint and Large Content Viewer detail for the More menu. It lists the menu's contents, so it is re-keyed whenever an item joins: `.v2` named the abbreviation lookup and the tips, `.v3` added Select Results (#1576), and `.v4` adds Search Within These Results (#1577 lane 4).*
 

@@ -196,12 +196,12 @@ public enum ArchivalAnalyticsExport {
             caveats.append(rowCapApplied
                 ? String(format: String(
                     localized: "archival.export.caveat.denominator %@ %@",
-                    defaultValue: "Denominator: the era’s volumes carry %1$@ in all, and the rows in this table account for %2$@ of them. The rest name a unit of the other kind, a unit below the row cap, or nothing this app resolves."),
+                    defaultValue: "Denominator: the era’s volumes carry %1$@ in all, and the rows in this table account for %2$@ of them. The rest name a unit of the other kind, a unit below the row cap, or nothing FRUS Explorer resolves."),
                     ArchivalCounts.sourceNotes(noteCount, locale: locale),
                     shownValue.formatted(.number.locale(locale)))
                 : String(format: String(
                     localized: "archival.export.caveat.denominator.uncapped %@ %@",
-                    defaultValue: "Denominator: the era’s volumes carry %1$@ in all, and this table — every unit the era reaches, uncapped — accounts for %2$@ of them. The rest name a unit of the other kind, or nothing this app resolves."),
+                    defaultValue: "Denominator: the era’s volumes carry %1$@ in all, and this table — every unit the era reaches, uncapped — accounts for %2$@ of them. The rest name a unit of the other kind, or nothing FRUS Explorer resolves."),
                     ArchivalCounts.sourceNotes(noteCount, locale: locale),
                     shownValue.formatted(.number.locale(locale))))
         }
@@ -378,7 +378,7 @@ public enum ArchivalAnalyticsExport {
                 baseCaveat,
                 String(
                     localized: "archival.export.caveat.timeline.v3",
-                    defaultValue: "What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection — volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950 and 1951–1954."),
+                    defaultValue: "What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection. It counts volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950 and 1951–1954."),
             ])
     }
 
@@ -492,9 +492,10 @@ public enum ArchivalAnalyticsExport {
         if let facts = data.externalFacts {
             caveats = [
                 String(format: String(
-                    localized: "archival.export.caveat.flows.unprinted.claim %lld %lld",
-                    defaultValue: "Read this first: every row is an editorial footnote naming archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. %1$lld citations were found; %2$lld matched a known collection."),
-                    Int64(facts.referencesFound), Int64(facts.referencesJoined)),
+                    localized: "archival.export.caveat.flows.unprinted.claim %@ %@",
+                    defaultValue: "Read this first: every row is an editorial footnote naming archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. FRUS Explorer found %1$@ citations, and matched %2$@ of them to a known collection."),
+                    facts.referencesFound.formatted(.number.locale(locale)),
+                    facts.referencesJoined.formatted(.number.locale(locale))),
                 String(format: String(
                     localized: "archival.export.caveat.flows.unprinted.scope.v2 %@ %@",
                     defaultValue: "Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. %1$@ of the %2$@ counted contribute a row."),
@@ -502,7 +503,7 @@ public enum ArchivalAnalyticsExport {
                     CountCopy.volumes(data.volumesScanned, locale: locale)),
                 String(format: String(
                     localized: "archival.export.caveat.flows.unprinted.ibid %@",
-                    defaultValue: "Method: %@ of these citations come from an “Ibid.” — the archive is named once and referred back to. The app follows that back the way a reader would; it is a reading, not a quotation."),
+                    defaultValue: "Method: %@ of these citations come from an “Ibid.”, where the archive is named once and then referred back to. FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation."),
                     facts.inheritedShare.formatted(.percent.precision(.fractionLength(1)).locale(locale))),
             ]
             if let span = facts.eraSpan {
@@ -524,7 +525,7 @@ public enum ArchivalAnalyticsExport {
                     CountCopy.volumes(data.volumesScanned, locale: locale)),
                 String(format: String(
                     localized: "archival.export.caveat.flows.classes.v2 %@ %@ %@",
-                    defaultValue: "Excluded: central-file classes. Across the %1$@ counted, references from one class to another number %2$@ over %3$@ pairs — under two per pair — which is too thin to rank, and there are no labels to rank them with."),
+                    defaultValue: "Excluded: central-file classes. Across the %1$@ counted, references from one class to another number %2$@ over %3$@ pairs, under two per pair, which is too thin to rank, and there are no labels to rank them with."),
                     CountCopy.volumes(data.volumesScanned, locale: locale),
                     data.classBetweenReferences.formatted(.number.locale(locale)),
                     data.classBetweenPairs.formatted(.number.locale(locale))),

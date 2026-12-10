@@ -503,8 +503,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
         lines.append("")
         for row in rows {
             var parts = [row.executedAt.map { Self.tableDate($0, for: host) } ?? "—", "“\(row.queryText)”"]
-            parts.append(String(localized: "appendix.line.results %@",
-                                defaultValue: "\(row.count.appendixDescription(locale: host.locale)) results"))
+            parts.append(Self.resultsPart(row.count, locale: host.locale))
             if let indexed = row.indexedVolumeCount {
                 parts.append(String(localized: "appendix.line.indexed %lld",
                                     defaultValue: "\(indexed) volumes indexed", locale: host.locale))
@@ -612,11 +611,14 @@ public struct QueryMethodAppendix: Sendable, Equatable {
                    defaultValue: "Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.")
         ]
         if keywordZeroResultRowCount > 0 {
+            // The owner's wording (row *1.1's copy pass*, answer 374). It speaks of the search, not of a term: a search
+            // of several words finds nothing where no document holds them together. The count is grouped for the
+            // locale (rule 19).
             caveats.append(keywordZeroResultRowCount == 1
                 ? String(localized: "appendix.caveat.zero.one",
-                         defaultValue: "One of these searches found nothing. That zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.")
-                : String(localized: "appendix.caveat.zero.many %lld",
-                         defaultValue: "\(keywordZeroResultRowCount) of these searches found nothing. Each zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.",
+                         defaultValue: "One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.")
+                : String(localized: "appendix.caveat.zero.many %@",
+                         defaultValue: "\(keywordZeroResultRowCount.formatted(.number.locale(locale))) of these searches found nothing. No document in the volumes downloaded at the time matched them, which does not mean that the FRUS series holds none.",
                          locale: locale))
         }
         if semanticRowCount > 0 {
@@ -660,6 +662,18 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     /// (``Host/appVersion``): the app reads its bundle's short version string, as this read before S17b.
     private static func appCredit(version: String?) -> String {
         "FRUS Explorer \(version ?? "")".trimmingCharacters(in: .whitespaces)
+    }
+
+    /// A row's count with its noun, as the PDF's and Word's lines print it: "212 results", "at least 1,000 results".
+    /// A count an earlier version reported takes its mark after the noun, "41 results (as reported)" (the owner's
+    /// wording in row *1.1's copy pass*, answer 378), and the table's cell keeps "41 (as reported)".
+    private static func resultsPart(_ count: RecordedSearch.RecordedCount, locale: Locale) -> String {
+        if case let .unrecorded(reported) = count {
+            return String(localized: "appendix.line.results.unrecorded %@",
+                          defaultValue: "\(reported.formatted(.number.locale(locale))) results (as reported)")
+        }
+        return String(localized: "appendix.line.results %@",
+                      defaultValue: "\(count.appendixDescription(locale: locale)) results")
     }
 
     /// The source attribution every export carries.

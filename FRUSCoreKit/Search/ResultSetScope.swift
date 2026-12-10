@@ -806,7 +806,7 @@ public struct ResultSetScope: Equatable, Sendable {
     ///
     /// In the method appendix's words for a search's scope (`SearchScopeSignature.describe(_:)`), so a
     /// corpus and the trail's row for the search it came from describe one scope alike: "years 1945",
-    /// "dated 1945-01-01..1945-12-31", "documents only", "filtered to one person". The fields searched are
+    /// "dated January 1, 1945, to December 31, 1945", "documents only", "filtered to one person". The fields searched are
     /// said only when they are not every field, since every field narrows nothing. And two phrases are
     /// the capture's own: a set of volumes or of documents (an applied working corpus, a project's
     /// History) is "within 12 volumes" or "within a set of 312 documents", where the appendix's bare

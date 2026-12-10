@@ -699,12 +699,19 @@ struct SemanticMapReaderSetTests {
         #expect(AnalyticsProvenance.plateMethodPointer
             == "The full method is in the CSV export and the exported image’s metadata.")
         let onPlate = lines.map(\.text).joined(separator: " ")
-        for kept in [index.provenanceDigest, "experimental", "Method:", "Frame:"] {
+        for kept in ["experimental", "Method:", "Frame:", "Map data:"] {
             #expect(!onPlate.contains(kept), "the plate prints \(kept), which the CSV keeps")
         }
-        // The CSV keeps the whole method, its counts grouped and the day the map counted them named.
+        // The CSV keeps the whole method, its counts grouped and the day the map counted them named. Since row 1.1's copy
+        // pass it names the day the map's data was made, and no digest (the owner's answer 387), and states the method
+        // in sentences read from the index's notes (answer 386), which the bundled index must stay in the form of.
         let csv = whole.csvPreambleLines.joined(separator: "\n")
-        #expect(csv.contains("This surface is experimental.") && csv.contains(index.provenanceDigest))
+        #expect(csv.contains("The semantic map is experimental."))
+        #expect(csv.contains("Map data: made on \(day), from a fixed random seed, so the same data always draws the same map."))
+        #expect(!csv.contains(index.provenanceDigest), "a digest is machine detail (rule 14)")
+        #expect(SemanticMapExport.MethodSteps(index.layout) != nil,
+                "the bundled index's notes are no longer in the form the method's sentences read: \(index.layout)")
+        #expect(csv.contains("Method: each document’s \(index.layout.sourceDims.formatted(.number.locale(english)))-dimension embedding"))
         #expect(csv.contains("the map covers all \(documents) documents FRUS Explorer counted in the published series on \(day)"))
         #expect(csv.contains("regions cover \(inRegions) documents."))
         // Under a scope: the series' paragraphs, then the scope's own, after the body and before the source line;
@@ -775,6 +782,6 @@ struct SemanticMapReaderSetTests {
         #expect(method.first?.hasPrefix("Slice: in place of the map, this figure lays the documents out") == true)
         #expect(method.first?.contains("from frus1961-63v05 toward frus1961-63v14") == true)
         #expect(!method.contains { $0.hasPrefix("How to read position") || $0.hasPrefix("Frame:") })
-        #expect(method.contains { $0.hasPrefix("This surface is experimental.") })
+        #expect(method.contains { $0.hasPrefix("The semantic map is experimental.") })
     }
 }

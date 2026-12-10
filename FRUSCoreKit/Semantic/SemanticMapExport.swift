@@ -207,27 +207,56 @@ public enum SemanticMapExport {
             }())
     }
 
+    /// The slice's two volumes as its plate and CSV name them (the owner's ruling in row *1.1's copy pass*, answer 382):
+    /// each by its short citation, "FRUS, 1961–1963, vol. V", the second by its locator alone where the two share
+    /// their years, "vol. XIV", since whoever reads an exported figure hasn't seen the screen's volume ids. A volume
+    /// the catalogue does not know is named by its id, as the screen names it.
+    ///
+    /// - Parameters:
+    ///   - negative: The left end's id, and its catalogue entry where the catalogue knows it.
+    ///   - positive: The right end's id and entry.
+    /// - Returns: The two names, for ``provenance(index:scopeLabel:scopedDocumentCount:lens:indexedVolumeCount:figureTitle:slice:frame:scopeDescription:plateScope:locale:)``'s `slice`.
+    public static func sliceVolumeNames(negative: (id: String, entry: VolumeManifestEntry?),
+                                        positive: (id: String, entry: VolumeManifestEntry?)) -> (from: String, to: String) {
+        let left = negative.entry.map(FRUSShortCitation.init)
+        let right = positive.entry.map(FRUSShortCitation.init)
+        func named(_ short: FRUSShortCitation?, id: String) -> String {
+            short.map { CitationPlainText.plain($0.volume(in: .historyAtState)) } ?? id
+        }
+        var to = named(right, id: positive.id)
+        if let left, let right, !right.names.isEmpty, left.names == right.names {
+            let shared = (["FRUS"] + right.names).joined(separator: ", ") + ", "
+            if to.hasPrefix(shared) { to.removeFirst(shared.count) }
+        }
+        return (named(left, id: negative.id), to)
+    }
+
+    /// A volume's name before the rest of a sentence: a short citation, whose commas set its parts apart, takes one
+    /// after it too, "from FRUS, 1961–1963, vol. V, toward vol. XIV" (the owner's ruling, answer 382), as a date with its
+    /// year does; an id takes none.
+    static func closed(_ name: String) -> String { name.contains(", ") ? name + "," : name }
+
     /// The sentence that leads a slice figure's method (row Copy-5, decision 632): what a slice is, what its two
     /// directions show, and why the map's region names are not on it. Until Copy-5 the app wrote it, as "This figure
     /// shows a SLICE (… → …), not a map: the horizontal axis is the slice projection and the vertical axis is time", and
     /// the figure printed the whole method in place of a plate.
     ///
     /// - Parameters:
-    ///   - negative: The volume at the left end, as the screen names it.
+    ///   - negative: The volume at the left end, by ``sliceVolumeNames(negative:positive:)``.
     ///   - positive: The volume at the right end.
     /// - Returns: The sentences.
     public static func sliceCaveat(from negative: String, to positive: String) -> String {
         String(format: String(
             localized: "semanticMap.export.caveat.slice %@ %@",
             defaultValue: "Slice: in place of the map, this figure lays the documents out between two volumes. Left to right is how far each document leans in meaning from %1$@ toward %2$@. Up and down is the middle year its volume covers, with later years higher, not the document’s own date. The map’s region names are left out, because a region’s place is on the map and not on the slice."),
-            negative, positive)
+            closed(negative), positive)
     }
 
     /// The short plate under a slice's figure (row Copy-5, decision 632, written to the guide rather than copied from
     /// the map's): what the figure covers, then what decides where a document sits, left to right and up and down, and
     /// how far to trust it; then who measured it, and under the regions' lens what the colors are. The map's sentence
     /// that it has no axis is false here, and a slice names no region, so the scope's sentence says what it colors and
-    /// not which regions it names. The volumes are named as the slice's caption on screen names them.
+    /// not which regions it names. The volumes are named by ``sliceVolumeNames(negative:positive:)``.
     private static func slicePlate(index: SemanticMapArtifacts.MapIndex, from negative: String, to positive: String,
                                    scope: (SemanticMapPlateScope, Int)?, lens: SemanticMapLens,
                                    locale: Locale) -> AnalyticsProvenance.Plate {
@@ -236,7 +265,7 @@ public enum SemanticMapExport {
             String(format: String(
                 localized: "semanticMap.plate.slice.across %@ %@",
                 defaultValue: "Left to right is how far each document leans in meaning from %1$@ toward %2$@."),
-                negative, positive),
+                closed(negative), positive),
             String(localized: "semanticMap.plate.slice.height",
                    defaultValue: "Up and down is the middle year its volume covers, with later years higher, not its own date."),
             String(localized: "semanticMap.plate.slice.approximate",
@@ -374,6 +403,85 @@ public enum SemanticMapExport {
                defaultValue: "Every count in this export is taken inside the current scope.")
     }
 
+    /// The method line (the owner's ruling in row *1.1's copy pass*, answer 386): how the map was made, in two sentences
+    /// whose figures are read from the index's notes (``MethodSteps``). Where a note is not in the form
+    /// `SemanticVectorsGenerator` writes, the line gives the notes as written, so it never states a step the map did not
+    /// take; `SemanticMapHostTests` holds the bundled index to the form. The algorithms' names stay, since in the
+    /// method they answer the reader's question (rule 7).
+    ///
+    /// - Parameters:
+    ///   - layout: The map index's layout record.
+    ///   - locale: The locale that groups the figures.
+    /// - Returns: The line.
+    static func methodLine(_ layout: SemanticMapArtifacts.MapIndex.Layout, locale: Locale) -> String {
+        func number(_ value: Int) -> String { value.formatted(.number.locale(locale)) }
+        guard let steps = MethodSteps(layout) else {
+            return String(format: String(
+                localized: "semanticMap.export.caveat.method.notes %@ %@ %@ %@ %@",
+                defaultValue: "Method: %1$@ from %2$@ dimensions (neighbors %3$@), clustered with %4$@. Labels: %5$@."),
+                layout.method, number(layout.sourceDims), number(layout.neighbors), layout.clustering,
+                layout.labelSampling)
+        }
+        // Two sentences, joined with a space into one line of the CSV.
+        let reduced = String(format: String(
+            localized: "semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@",
+            defaultValue: "Method: each document’s %1$@-dimension embedding was reduced to %2$@ dimensions (PCA) and then to the map’s two (UMAP, %3$@ distance, %4$@ neighbors), and clustered with HDBSCAN, at least %5$@ documents to a cluster."),
+            number(layout.sourceDims), number(steps.pcaDimensions), steps.metric, number(layout.neighbors),
+            number(steps.minimumClusterSize))
+        let named = String(format: String(
+            localized: "semanticMap.export.caveat.method.labels %@ %@ %@",
+            defaultValue: "Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to %1$@ of its documents, sampled evenly: %2$@ of the %3$@ clustered."),
+            number(steps.sampleLimit), number(steps.sampled), number(steps.clustered))
+        return reduced + " " + named
+    }
+
+    /// The figures ``methodLine(_:locale:)`` states, read from the three notes `SemanticVectorsGenerator`'s packer writes
+    /// into the map index: `"PCA-50 -> UMAP-2 (cosine)"`, `"HDBSCAN(min_cluster_size=250) over the 2-D embedding"` and
+    /// `"c-TF-IDF over up to 300 stride-sampled documents per cluster (41670 read of 226557 clustered)"`.
+    struct MethodSteps: Equatable {
+        /// The dimensions PCA reduced each embedding to.
+        let pcaDimensions: Int
+        /// The distance UMAP measured, "cosine".
+        let metric: String
+        /// HDBSCAN's smallest cluster.
+        let minimumClusterSize: Int
+        /// The most documents of a cluster read to name it.
+        let sampleLimit: Int
+        /// The documents read to name the clusters.
+        let sampled: Int
+        /// The documents in a cluster.
+        let clustered: Int
+
+        /// The figures of `layout`, or `nil` where a note is not in the packer's form.
+        ///
+        /// - Parameter layout: The map index's layout record.
+        init?(_ layout: SemanticMapArtifacts.MapIndex.Layout) {
+            guard let method = Self.captures(#"^PCA-(\d+) -> UMAP-2 \(([a-z]+)\)$"#, in: layout.method),
+                  let clustering = Self.captures(#"^HDBSCAN\(min_cluster_size=(\d+)\) over the 2-D embedding$"#,
+                                                 in: layout.clustering),
+                  let labels = Self.captures(
+                    #"^c-TF-IDF over up to (\d+) stride-sampled documents per cluster \((\d+) read of (\d+) clustered\)$"#,
+                    in: layout.labelSampling),
+                  let pcaDimensions = Int(method[0]), let minimumClusterSize = Int(clustering[0]),
+                  let sampleLimit = Int(labels[0]), let sampled = Int(labels[1]), let clustered = Int(labels[2])
+            else { return nil }
+            self.pcaDimensions = pcaDimensions
+            metric = method[1]
+            self.minimumClusterSize = minimumClusterSize
+            self.sampleLimit = sampleLimit
+            self.sampled = sampled
+            self.clustered = clustered
+        }
+
+        /// The groups `pattern` captures in the whole of `text`, or `nil` where it does not match.
+        private static func captures(_ pattern: String, in text: String) -> [String]? {
+            guard let expression = try? NSRegularExpression(pattern: pattern),
+                  let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))
+            else { return nil }
+            return (1..<match.numberOfRanges).compactMap { Range(match.range(at: $0), in: text).map { String(text[$0]) } }
+        }
+    }
+
     /// The caveats, every one of which is a fact the reader can otherwise only get off the screen.
     ///
     /// - Parameters:
@@ -388,11 +496,14 @@ public enum SemanticMapExport {
         // The sentence the map already prints under itself. An export that dropped it would let a reader treat the
         // distance between two rows' centres as a measurement. A slice's figure leaves it out (row Copy-5): its "no
         // axis, no scale and no origin" is false of a slice, whose own sentence leads the method.
+        // The owner's wording (row 1.1's copy pass, answer 384), the plate's own for the same fact.
         let position = String(localized: "semanticMap.export.caveat.layout",
-                              defaultValue: "How to read position: the projection preserves local similarity, so documents near each other are alike. Distances between far-apart regions are not meaningful, and neither is direction — there is no axis, no scale and no origin.")
+                              defaultValue: "How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.")
         var lines: [String] = (isSlice ? [] : [position]) + [
+            // The owner's wording (row 1.1's copy pass, answer 383), after the plate's (answer 287). The next line
+            // counts the clustered documents, so this one doesn't.
             String(localized: "semanticMap.export.caveat.experimental",
-                   defaultValue: "This surface is experimental. The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents — not subject headings."),
+                   defaultValue: "The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents."),
             // Row Copy-3: the counts grouped, where they read "140 regions cover 226557 documents".
             String(format: String(
                 localized: "semanticMap.export.caveat.unclustered.v2 %@ %@ %@",
@@ -400,21 +511,20 @@ public enum SemanticMapExport {
                 index.clusters.count.formatted(.number.locale(locale)),
                 CountCopy.documents(index.documentCount - layout.unclusteredCount, locale: locale),
                 layout.unclusteredCount.formatted(.number.locale(locale))),
+            methodLine(layout, locale: locale),
+            // The owner's wording (row 1.1's copy pass, answer 387): the day month first, and no digest, which the
+            // reader can't use (rule 14).
             String(format: String(
-                localized: "semanticMap.export.caveat.method %@ %lld %lld %@ %@",
-                defaultValue: "Method: %1$@ from %2$lld dimensions (neighbors %3$lld), clustered with %4$@. Labels: %5$@."),
-                layout.method, Int64(layout.sourceDims), Int64(layout.neighbors),
-                layout.clustering, layout.labelSampling),
-            String(format: String(
-                localized: "semanticMap.export.caveat.artifact %@ %@",
-                defaultValue: "Artifact: generated %1$@, provenance %2$@. The layout is pinned to a fixed seed, so the same artifact always draws the same map."),
-                index.generated, index.provenanceDigest),
+                localized: "semanticMap.export.caveat.artifact.v2 %@",
+                defaultValue: "Map data: made on %@, from a fixed random seed, so the same data always draws the same map."),
+                AnalyticsProvenance.dayText(ofStamp: index.generated, locale: locale) ?? index.generated),
             String(format: String(
                 localized: "semanticMap.export.caveat.lens %@",
                 defaultValue: "Color lens in effect when this export was taken: %1$@. The lens changes only what the points are colored by, never where they sit."),
                 lens.displayName),
+            // The owner's wording (row 1.1's copy pass, answer 385).
             String(localized: "semanticMap.export.caveat.identity",
-                   defaultValue: "The map artifact stores positions and region membership only — no document titles and no dates — so an export from it can name regions and counts, and cannot name a document."),
+                   defaultValue: "The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document."),
         ]
         // The lens's OWN caveat, which until now reached only the on-screen legend. A lens carries
         // a caption exactly when its colouring would otherwise overstate the evidence — the

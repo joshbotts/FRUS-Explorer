@@ -15,6 +15,11 @@ import Testing
 #else
 @testable import FRUSExplorer
 #endif
+// The package builds WordCloudKit as a module of its own (the tuning line's `WordCloudTuning`); Xcode compiles it into
+// the app.
+#if canImport(WordCloudKit)
+import WordCloudKit
+#endif
 
 // MARK: - AnalyticsProvenanceTests
 
@@ -294,7 +299,7 @@ struct AnalyticsProvenanceTests {
         }
         let ranking = try #require(statement(.ranking, excluded: 1_214).plate)
         #expect(ranking.paragraphs.first?.hasSuffix("counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.") == true)
-        #expect(ranking.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown. 1,214 references point to a document, page or volume these volumes do not hold, and are left out.")
+        #expect(ranking.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown. 1,214 references point to a document, page, or volume these volumes do not hold, and are left out.")
         let none = try #require(statement(.matrix(volumes: 15), excluded: 0).plate)
         #expect(none.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown.")
         #expect(none.paragraphs.first?.contains("for the 15 volumes with the most references in and out") == true)
@@ -373,7 +378,7 @@ struct AnalyticsProvenanceTests {
             includesEditorialNotes: true, figure: .adminPerYear, locale: english).plate)
         #expect(perYear.paragraphs == [
             "The figure covers the 553 volumes FRUS Explorer counted in the series on October 20, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.",
-            "A volume that covers two terms counts in both. Editorial notes, which carry a span of dates, are counted. The years shown decide which administrations appear. Each keeps its full count.",
+            "A volume that covers two terms counts in both. Editorial notes, which carry a span of dates, are counted. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.",
         ])
         #expect(perYear.coloring == "Colored by party")
         #expect(SeriesAnalyticsExport.administration(
@@ -746,5 +751,23 @@ struct AnalyticsWordCloudExportTests {
         let csv = AnalyticsChartTables.wordCloudTable(
             title: "T", terms: [(term: "a,b\"c", count: 1)], totalTokens: 0).csv
         #expect(csv.contains("\"a,b\"\"c\""))
+    }
+
+    /// The tuning line in the owner's wording (row 1.1's copy pass, answer 395): an occurrence threshold of one leaves
+    /// nothing out and goes unnamed, a higher one is named, and plurals are counted with their singulars or apart.
+    @Test("The tuning line names a threshold only where it leaves something out, and how plurals were counted")
+    func tuningLine() {
+        let english = Locale(identifier: "en_US")
+        #expect(WordCloudAnalyticsExport.tuningCaveat(.standard, locale: english)
+                == "Tuning: words shorter than 3 characters are left out, and plurals are counted with their singulars.")
+        #expect(WordCloudAnalyticsExport.tuningCaveat(WordCloudTuning(foldPlurals: false), locale: english)
+                == "Tuning: words shorter than 3 characters are left out, and plurals are counted apart from their singulars.")
+        #expect(WordCloudAnalyticsExport.tuningCaveat(WordCloudTuning(minimumCount: 5), locale: english)
+                == "Tuning: words shorter than 3 characters and words occurring fewer than 5 times are left out, and plurals "
+                + "are counted with their singulars.")
+        #expect(WordCloudAnalyticsExport.tuningCaveat(WordCloudTuning(minimumLength: 2, minimumCount: 1_500,
+                                                                      foldPlurals: false), locale: english)
+                == "Tuning: words shorter than 2 characters and words occurring fewer than 1,500 times are left out, and "
+                + "plurals are counted apart from their singulars.")
     }
 }

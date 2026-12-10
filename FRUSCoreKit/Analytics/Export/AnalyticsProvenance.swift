@@ -556,10 +556,11 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         SeriesCount(generated: stamp, volumes: 1)?.dayText(locale: locale, timeZone: timeZone)
     }
 
-    /// The corpus attribution, matching the app's own About/Settings wording.
+    /// The CSV's closing source line: the plate's source line (`provenance.plate.source`) with the site added, so an
+    /// export states its source in one wording (row *1.1's copy pass*, the owner's answer 366).
     public static var corpusAttribution: String {
         String(localized: "analytics.export.attribution",
-               defaultValue: "Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.")
+               defaultValue: "Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).")
     }
 
     // MARK: - Derived text
@@ -581,7 +582,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     public var yearRangeDescription: String {
         guard let yearRange else {
             return String(localized: "analytics.export.range.notApplied",
-                          defaultValue: "Not applied — this breakdown covers the whole corpus span")
+                          defaultValue: "not applied, since this breakdown covers every year")
         }
         return String(format: String(localized: "analytics.export.range %lld %lld",
                                      defaultValue: "%lld–%lld"),

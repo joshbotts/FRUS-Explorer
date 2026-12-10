@@ -229,7 +229,7 @@ struct HybridSearchModeTests {
             projectName: nil, researchQuestion: nil,
             generatedAt: Date(timeIntervalSince1970: 1_000))
         #expect(mixed.keywordZeroResultRowCount == 1)
-        #expect(mixed.markdown.contains("the term did not appear"))
+        #expect(mixed.markdown.contains("No document in the volumes downloaded at the time matched it"))
         #expect(mixed.markdown.contains("ran by meaning"))
     }
 

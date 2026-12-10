@@ -338,7 +338,7 @@ struct TripPacketExporterTests {
                                  "no Truman Library draft:\n\(inquiry)")
         #expect(!draft.contains("To:"), "the table holds no confirmed library email:\n\(draft)")
         #expect(draft.contains("FRUS Explorer holds no confirmed postal address or reference email for "
-                               + "Harry S. Truman Presidential Library, so this draft has no "
+                               + "the Harry S. Truman Presidential Library, so this draft has no "
                                + "recipient yet. Before you send it, find the current contact on the "
                                + "repository's own pages below."), "draft:\n\(draft)")
         #expect(draft.contains("Finding aids for the library's holdings: "
@@ -433,7 +433,7 @@ struct TripPacketExporterTests {
         var scoped = TripPacketExporter(model: Self.libraryPlan(), projectName: "Berlin")
         scoped.facilityScope = "Dwight D. Eisenhower Presidential Library"
         let text = scoped.export()
-        #expect(text.contains("This packet covers only Dwight D. Eisenhower Presidential Library, one of the "
+        #expect(text.contains("This packet covers only the Dwight D. Eisenhower Presidential Library, one of the "
                               + "plan's repositories."))
         #expect(text.contains("\n2 research targets across 1 repository · 4 documents published from them\n"))
         let chapter = try #require(Self.section(
@@ -516,7 +516,7 @@ struct TripPacketExporterTests {
         let draft = try #require(Self.section(of: inquiry,
                                               headed: "### National Archives at Kansas City"))
         #expect(draft.contains("FRUS Explorer holds no confirmed postal address or reference email for "
-                               + "National Archives at Kansas City, so this draft has no recipient "
+                               + "the National Archives at Kansas City, so this draft has no recipient "
                                + "yet. Before you send it, find the current contact on the repository's "
                                + "own website."), "draft:\n\(draft)")
         #expect(!draft.contains("To:"))
@@ -1068,7 +1068,8 @@ struct TripPacketExporterTests {
         #expect(inquiry.contains("Cited as: Department of State, Lot 71 D 483, Box 2"),
                 "the note must be quoted verbatim — staff match on the printed designation")
         #expect(inquiry.contains("FRUS 1948 II, Document 1"), "each note carries its FRUS citation")
-        #expect(inquiry.contains("may not have carried over into use by the National Archives"),
+        // The owner's wording (row 1.1's copy pass, answer 381) of the FAQ's explanation, which frames the ask.
+        #expect(inquiry.contains("The National Archives may file them under other designations:"),
                 "the FAQ's own explanation frames the ask")
         // The RESOLVED lot is not a locate request — it resolved.
         let locate = inquiry.components(separatedBy: "Please help me locate")[1]
@@ -1105,7 +1106,9 @@ struct TripPacketExporterTests {
         #expect(text.contains("## What this packet covers"))
         #expect(text.contains("FRUS Explorer read the footnotes of 53 documents. 2 of those documents cite a lot "
                               + "file, a library collection, or a central-file class."))
-        #expect(text.contains("so a short list is expected. It does not mean that FRUS Explorer failed to look."))
+        // The owner dropped the sentence after it (row 1.1's copy pass, answer 380).
+        #expect(text.contains("so a short list is expected.\n"))
+        #expect(!text.contains("failed to look"))
     }
 
     /// An empty refs channel over a pre-1946 reading list is the filing practice, not a gap
@@ -1150,7 +1153,7 @@ struct TripPacketExporterTests {
                                 + "documents cites a file in a digitized range or on a filmed roll."))
         #expect(report.contains("partly digitized, but not the parts they name"))
         #expect(report.contains("the microfilm publication number"))
-        #expect(report.contains("The one series this packet cites is restricted or has no stated access status."))
+        #expect(report.contains("The one series this packet cites is restricted or has no recorded access status."))
         #expect(report.contains("NARA's catalog records an access status for 1 of the 2 series that claim it."))
         #expect(report.contains("A series with no recorded access status is one that NARA has not ruled on, not "
                                 + "one that is open."))
@@ -1169,7 +1172,7 @@ struct TripPacketExporterTests {
         var scoped = exporter()
         scoped.facilityScope = "National Archives at College Park"
         let text = scoped.export()
-        #expect(text.contains("This packet covers only National Archives at College Park, one of the plan's "
+        #expect(text.contains("This packet covers only the National Archives at College Park, one of the plan's "
                               + "repositories."))
         #expect(text.contains("## What this packet covers"))
         #expect(text.contains("4 documents cite no series"), "the report stays plan-level")
@@ -1593,7 +1596,7 @@ struct TripPacketExporterTests {
                 "the divided lot's opening: \(text)")
         #expect(text.contains("NARA's catalog records an access status for both series that claim it."),
                 "the claimant line: \(text)")
-        #expect(text.contains("In that lot, at least one series that claims it is restricted or has no stated "
+        #expect(text.contains("In that lot, at least one series that claims it is restricted or has no recorded "
                               + "access status."))
         #expect(!text.contains("as unrestricted"), "an all-clear printed beside a closed claimant: \(text)")
     }
@@ -1611,7 +1614,7 @@ struct TripPacketExporterTests {
                 "the all-clear printed beside an unclear divided lot: \(text)")
         #expect(text.contains("For every target that FRUS Explorer matched to a single NARA series, NARA's catalog "
                               + "records that series as unrestricted."), "\(text)")
-        #expect(text.contains("In that lot, at least one series that claims it is restricted or has no stated "
+        #expect(text.contains("In that lot, at least one series that claims it is restricted or has no recorded "
                               + "access status."), "\(text)")
     }
 
@@ -1626,11 +1629,11 @@ struct TripPacketExporterTests {
     func flaggedCountNamesTheDividedLots(_ statuses: [String?]) {
         let text = Self.coverage(Self.dividedPlan(statuses: statuses, extra: true,
                                                   extraStatus: "Restricted - Fully"))
-        #expect(text.contains("The one series this packet cites is restricted or has no stated access status."),
+        #expect(text.contains("The one series this packet cites is restricted or has no recorded access status."),
                 "the flagged count: \(text)")
         #expect(text.contains("That count leaves out 1 lot file that NARA divides across several series."),
                 "the divided lot beside a flagged series: \(text)")
-        #expect(text.contains("In that lot, at least one series that claims it is restricted or has no stated "
+        #expect(text.contains("In that lot, at least one series that claims it is restricted or has no recorded "
                               + "access status."), "\(text)")
     }
 
@@ -1641,7 +1644,7 @@ struct TripPacketExporterTests {
     func flaggedCountWithClearDividedLots() {
         let text = Self.coverage(Self.dividedPlan(statuses: ["Unrestricted", "Unrestricted"], extra: true,
                                                   extraStatus: "Restricted - Fully"))
-        #expect(text.contains("The one series this packet cites is restricted or has no stated access status."))
+        #expect(text.contains("The one series this packet cites is restricted or has no recorded access status."))
         #expect(text.contains("The catalog records each of those series as unrestricted."), "\(text)")
         #expect(!text.contains("at least one series that claims it is restricted"), "\(text)")
     }
