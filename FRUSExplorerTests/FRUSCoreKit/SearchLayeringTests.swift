@@ -449,11 +449,11 @@ struct SearchLayeringTests {
         #expect(hidingOne.captureChecklistWarning
                 == "Checklist mode is hiding 1 reviewed document. It won’t be in this corpus.")
         #expect(hidingOne.captureProvenanceDescription == "Search results; 1 reviewed document excluded")
-        #expect(hidingOne.collocationScopeDescription.hasSuffix(" 1 reviewed document is excluded."))
+        #expect(hidingOne.collocationNote(occurrences: 9, documents: 4).hasSuffix(" 1 reviewed document is excluded."))
         let hidingTwo = scope(loaded: 5, shown: 3, route: .keywords)
         #expect(hidingTwo.captureChecklistWarning
                 == "Checklist mode is hiding 2 reviewed documents. They won’t be in this corpus.")
-        #expect(hidingTwo.collocationScopeDescription.hasSuffix(" 2 reviewed documents are excluded."))
+        #expect(hidingTwo.collocationNote(occurrences: 9, documents: 3).hasSuffix(" 2 reviewed documents are excluded."))
     }
     #endif
 

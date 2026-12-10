@@ -529,7 +529,7 @@ struct SemanticSetBackendTests {
         #expect(!statement.contains("filters"))
         let strip = SemanticModeStripCopy.caption(
             disclosure: outcome.disclosure, beyondCount: 0, locale: english)
-        #expect(strip.contains("2 close matches are not listed"))
+        #expect(strip.contains("Of the close matches, 2 aren’t listed"))
         #expect(!strip.contains("Your filters removed"))
     }
 
@@ -574,7 +574,7 @@ struct SemanticSetBackendTests {
         let strip = SemanticModeStripCopy.caption(
             disclosure: outcome.disclosure, beyondCount: 0, locale: Locale(identifier: "en_US"))
         #expect(strip.contains("across the whole series"))
-        #expect(strip.contains("2 close matches are not listed"))
+        #expect(strip.contains("Of the close matches, 2 aren’t listed"))
     }
 
     // MARK: Through the view model
@@ -787,16 +787,16 @@ struct SemanticSetRecordAndCopyTests {
 
         let pending = SemanticModeStripCopy.caption(
             disclosure: nil, beyondCount: 0, pendingSetSize: 212, locale: Self.enUS)
-        #expect(pending.contains("inside the 212 documents you are searching within"))
+        #expect(pending.contains("inside the 212 documents you’re searching within"))
         #expect(!pending.contains("across the whole series"))
 
         let one = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(rankedWithin: 1), beyondCount: 0, locale: Self.enUS)
-        #expect(one.contains("inside the 1 document you are searching within"))
+        #expect(one.contains("inside the 1 document you’re searching within"))
 
         let grouped = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(rankedWithin: 1_204), beyondCount: 0, locale: Self.enUS)
-        #expect(grouped.contains("inside the 1,204 documents you are searching within"))
+        #expect(grouped.contains("inside the 1,204 documents you’re searching within"))
 
         let none = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(rankedWithin: 0), beyondCount: 0, locale: Self.enUS)
@@ -825,17 +825,17 @@ struct SemanticSetRecordAndCopyTests {
     func stripCountsMembersWithoutAVector() {
         let clean = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(rankedWithin: 40), beyondCount: 0, locale: Self.enUS)
-        #expect(!clean.contains("cannot be ranked"))
+        #expect(!clean.contains("can’t be ranked"))
 
         let one = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(rankedWithin: 40, withoutVector: 1), beyondCount: 0,
             locale: Self.enUS)
-        #expect(one.contains("1 document in the set has no match data and cannot be ranked."))
+        #expect(one.contains("Of the documents in the set, 1 has no match data and can’t be ranked."))
 
         let many = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(rankedWithin: 4_000, withoutVector: 1_015), beyondCount: 0,
             locale: Self.enUS)
-        #expect(many.contains("1,015 documents in the set have no match data and cannot be ranked."))
+        #expect(many.contains("Of the documents in the set, 1,015 have no match data and can’t be ranked."))
     }
 
     @Test("The strip counts close matches the index does not hold, in either kind of search")
@@ -847,13 +847,13 @@ struct SemanticSetRecordAndCopyTests {
 
         let one = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(notIndexedHere: 1), beyondCount: 0, locale: Self.enUS)
-        #expect(one.contains("1 close match is not listed: this device's index does not hold that document."))
+        #expect(one.contains("Of the close matches, 1 isn’t listed: this device’s index doesn’t hold that document."))
 
         let many = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(rankedWithin: 4_000, notIndexedHere: 1_047),
             beyondCount: 0, locale: Self.enUS)
         #expect(many.contains(
-            "1,047 close matches are not listed: this device's index does not hold those documents."))
+            "Of the close matches, 1,047 aren’t listed: this device’s index doesn’t hold those documents."))
     }
 
     /// The same counts, worded for the run they describe. Inside a set the files wanted are for the
@@ -865,7 +865,7 @@ struct SemanticSetRecordAndCopyTests {
         let inSet = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(unscored: 12, volumes: 3, rankedWithin: 40),
             beyondCount: 0, locale: Self.enUS)
-        #expect(inSet.contains("12 documents in 3 volumes could not be ranked"))
+        #expect(inSet.contains("The app couldn’t rank 12 documents in 3 volumes"))
         #expect(inSet.contains("Download Missing Vectors"))
         #expect(!inSet.contains("Download Vectors for Every Volume"))
         #expect(!inSet.contains("possible match"))
@@ -883,9 +883,9 @@ struct SemanticSetRecordAndCopyTests {
         let some = SemanticUnscoredCopy.unranked(members: 12, volumes: 3, downloading: 2, locale: Self.enUS)
         #expect(!some.contains("downloading"))
         let all = SemanticUnscoredCopy.unranked(members: 12, volumes: 3, downloading: 3, locale: Self.enUS)
-        #expect(all == "12 documents in 3 volumes could not be ranked yet; their match files are downloading.")
+        #expect(all == "The app couldn’t rank 12 documents in 3 volumes yet; their match files are downloading.")
         let single = SemanticUnscoredCopy.unranked(members: 1, volumes: 1, downloading: 1, locale: Self.enUS)
-        #expect(single.hasPrefix("1 document in 1 volume "))
+        #expect(single.contains("couldn’t rank 1 document in 1 volume yet"))
     }
 
     // MARK: The empty state

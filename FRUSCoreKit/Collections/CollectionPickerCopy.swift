@@ -23,7 +23,7 @@ import Foundation
 ///   1.0 — #1576 lane 2: initial implementation
 ///   1.1 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit word for word; a failure's three messages are read here
 ///         from values (``addFailureSmartCollection``, ``addFailureOverLimit(count:limit:locale:)``,
-///         ``addFailureSave(_:)``), and the app's `addFailure(_:locale:)`, which takes its refusal, stays in the app
+///         ``addFailureSave``), and the app's `addFailure(_:locale:)`, which takes its refusal, stays in the app
 public enum CollectionPickerCopy {
 
     /// The picker's title for one document.
@@ -82,7 +82,7 @@ public enum CollectionPickerCopy {
     /// What a failed documents-mode add says of a smart collection, whose documents come from its saved search.
     public static var addFailureSmartCollection: String {
         String(localized: "collection.picker.addFailed.smart",
-               defaultValue: "This is a smart collection. Its documents come from its saved search, so nothing can be added to it by hand.")
+               defaultValue: "This is a smart collection: its saved search chooses its documents, so you can’t add any by hand.")
     }
 
     /// What a failed documents-mode add says when more documents were chosen than a collection takes at a time.
@@ -93,21 +93,18 @@ public enum CollectionPickerCopy {
     ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
     /// - Returns: The alert's message.
     public static func addFailureOverLimit(count: Int, limit: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        // The reader's choice first, then the limit (row *1.1's copy pass*, answer 411).
         String(format: String(
             localized: "collection.picker.addFailed.overLimit %@ %@",
-            defaultValue: "A collection takes up to %2$@ at a time, and %1$@ were chosen."),
+            defaultValue: "You chose %1$@, but you can add only %2$@ at a time."),
             CountCopy.documents(count, locale: locale),
-            CountCopy.documents(limit, locale: locale))
+            limit.formatted(.number.locale(locale)))
     }
 
-    /// What a failed documents-mode add says when the collection could not be saved.
-    ///
-    /// - Parameter errorDescription: The error's own description, which the message ends with.
-    /// - Returns: The alert's message.
-    public static func addFailureSave(_ errorDescription: String) -> String {
-        String(format: String(
-            localized: "collection.picker.addFailed.save %@",
-            defaultValue: "The app couldn’t save the collection, so nothing was added. %@"),
-            errorDescription)
+    /// What a failed documents-mode add says when the collection could not be saved. The system's own description of
+    /// the error is left out, since it names nothing the reader can act on (row *1.1's copy pass*, answer 410).
+    public static var addFailureSave: String {
+        String(localized: "collection.picker.addFailed.save.v2",
+               defaultValue: "The app couldn’t save the collection, so nothing was added. Try again in a moment.")
     }
 }

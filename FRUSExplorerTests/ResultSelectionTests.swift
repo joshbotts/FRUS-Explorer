@@ -166,16 +166,12 @@ struct ResultSelectionCopyTests {
         #expect(ResultSelectionCopy.overLimit(1_000, locale: Self.enUS) == "Select 1,000 documents or fewer")
     }
 
-    private struct Refused: LocalizedError {
-        var errorDescription: String? { "The disk is full." }
-    }
-
     /// The line must not say that nothing changed: a removal whose save failed has taken the
     /// entries out of the collection in memory.
-    @Test("A failed Undo says it did not finish, and gives the reason")
+    @Test("A failed Undo says it did not finish, and why")
     func undoFailure() {
-        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
-        #expect(ResultSelectionCopy.undoFailed(Refused()) == "Undo didn’t finish: The disk is full.")
+        // The owner's wording in row 1.1's copy pass (answer 410): the system's own description is left out.
+        #expect(ResultSelectionCopy.undoFailed == "Undo didn’t finish, because the app couldn’t save the change.")
     }
 
     /// The row is compiled for the Mac too, where `macTextNeverSaysTap` refuses the word, and a
@@ -867,9 +863,9 @@ struct SearchSelectionModelTests {
 
         vm.undoBulkOutcome(removingEntries: { _ in throw RemovalRefused() }, removingTagAssignments: Self.noTagUndo)
         #expect(vm.bulkOutcome?.undo == nil)
-        #expect(vm.bulkOutcome?.message == ResultSelectionCopy.undoFailed(RemovalRefused()))
-        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
-        #expect(vm.bulkOutcome?.message.hasPrefix("Undo didn’t finish: ") == true)
+        #expect(vm.bulkOutcome?.message == ResultSelectionCopy.undoFailed)
+        // The owner's wording in row 1.1's copy pass (answer 410).
+        #expect(vm.bulkOutcome?.message.hasPrefix("Undo didn’t finish, ") == true)
     }
 
     /// Outside selection there is no bar to show an outcome in: a single row's add from its menu

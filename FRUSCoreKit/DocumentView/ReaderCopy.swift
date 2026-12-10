@@ -25,23 +25,34 @@ import Foundation
 ///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from `DocumentView`
 public enum ReaderCopy {
 
+    /// A volume as the reader's sentences name it: its short citation, "FRUS, 1961–1963, vol. XIV", or its identifier
+    /// where the catalogue doesn't list it (row *1.1's copy pass*, answer 413).
+    ///
+    /// - Parameters:
+    ///   - volumeId: The volume's identifier.
+    ///   - entry: The catalogue's entry for the volume, or `nil` where it has none.
+    /// - Returns: The name.
+    public static func volumeName(_ volumeId: String, entry: VolumeManifestEntry?) -> String {
+        entry.map { CitationPlainText.plain(FRUSShortCitation($0).volume(in: .historyAtState)) } ?? volumeId
+    }
+
     /// What the reader says in place of a document whose volume is not on the device (F-19).
     ///
-    /// - Parameter volumeId: The volume's identifier.
+    /// - Parameter volume: The volume's name (``volumeName(_:entry:)``).
     /// - Returns: The sentence.
-    public static func volumeMissingDetail(volumeId: String) -> String {
+    public static func volumeMissingDetail(volume: String) -> String {
         String(localized: "document.volumeMissing.detail",
-               defaultValue: "This document is in \(volumeId), which isn’t on this device. Download the volume in Browse to read it.")
+               defaultValue: "This document is in \(volume), which isn’t on this device. Download the volume in Browse to read it.")
     }
 
     /// The message of the alert a cross-reference into a volume that is not downloaded shows.
     ///
-    /// - Parameter volumeTitle: The volume's title, or its identifier where the manifest has no entry for it.
+    /// - Parameter volume: The volume's name (``volumeName(_:entry:)``).
     /// - Returns: The message.
-    public static func crossReferenceDownloadMessage(volumeTitle: String) -> String {
+    public static func crossReferenceDownloadMessage(volume: String) -> String {
         String(format: String(localized: "document.crossref.download.message %@",
-                              defaultValue: "The linked document is in “%@”, which isn’t downloaded yet. Download it to open the document, or view how it connects to this one."),
-               volumeTitle)
+                              defaultValue: "The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document, or view how the two documents connect."),
+               volume)
     }
 
     /// A person's line in the person sheet: how many indexed documents mention them.

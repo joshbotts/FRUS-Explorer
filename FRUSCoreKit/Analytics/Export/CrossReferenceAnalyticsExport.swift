@@ -150,7 +150,8 @@ public enum CrossReferenceAnalyticsExport {
                        defaultValue: "Same-volume references are left out, so the diagonal is gray."),
             ]
         }
-        // The count of references left out is said only when there is one.
+        // The count of references left out is said only when there is one. The figure is the subject, so the sentence
+        // doesn't open on the count's digits (rule 19, row *1.1's copy pass*, answer 400).
         let making = [
             String(localized: "crossRefAnalytics.plate.dated",
                    defaultValue: "A reference counts when the document that makes it is dated within the years shown."),
@@ -158,9 +159,9 @@ public enum CrossReferenceAnalyticsExport {
             CountCopy.phrase(
                 excludedCount,
                 one: String(localized: "crossRefAnalytics.plate.excluded.one",
-                            defaultValue: "%@ reference points to a document, page, or volume these volumes do not hold, and is left out."),
+                            defaultValue: "The figure leaves out %@ reference that points to a document, page, or volume these volumes do not hold."),
                 many: String(localized: "crossRefAnalytics.plate.excluded.many",
-                             defaultValue: "%@ references point to a document, page, or volume these volumes do not hold, and are left out."),
+                             defaultValue: "The figure leaves out %@ references that point to a document, page, or volume these volumes do not hold."),
                 locale: locale),
         ])
         let scope = scopeLabel.flatMap { $0.isEmpty ? nil : $0 }.map {

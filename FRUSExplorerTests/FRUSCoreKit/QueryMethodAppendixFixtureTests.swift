@@ -172,7 +172,7 @@ struct QueryMethodAppendixFixtureTests {
         ## How to read this table
         - Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
         - One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.
-        - 2 searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
+        - Of these searches, 2 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
         - One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.
         - One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.
 
@@ -202,7 +202,7 @@ struct QueryMethodAppendixFixtureTests {
         # How to read this table
         # Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
         # One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.
-        # 2 searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
+        # Of these searches, 2 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
         # One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.
         # One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.
         #
@@ -227,7 +227,7 @@ struct QueryMethodAppendixFixtureTests {
         "Method appendix: the search log",
         "— Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.",
         "— One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.",
-        "— 2 searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
+        "— Of these searches, 2 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
         "— One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.",
         "— One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.",
         "",

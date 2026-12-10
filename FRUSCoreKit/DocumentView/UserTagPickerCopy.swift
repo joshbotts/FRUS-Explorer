@@ -22,7 +22,7 @@ import Foundation
 /// Version history:
 ///   1.0 — #1576 lane 5: initial implementation
 ///   1.1 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit word for word; a failure's two messages are read here
-///         from values (``addFailureOverLimit(count:limit:locale:)``, ``addFailureSave(_:)``), and the app's
+///         from values (``addFailureOverLimit(count:limit:locale:)``, ``addFailureSave``), and the app's
 ///         `addFailure(_:locale:)` and `carriedCounts(of:in:)`, which take its types, stay in the app
 public enum UserTagPickerCopy {
 
@@ -39,10 +39,10 @@ public enum UserTagPickerCopy {
             locale: locale)
     }
 
-    /// The line under the adding mode's tags.
+    /// The line under the adding mode's tags: who adds what to which documents (row 1.1's copy pass, answer 421).
     public static var addingFooter: String {
         String(localized: "tags.picker.adding.footer",
-               defaultValue: "Tags are added. A document keeps the tags it already has.")
+               defaultValue: "The tags you choose are added to every document, and each keeps the tags it already has.")
     }
 
     /// Beside a tag in the adding mode: how many of the documents carry it already. Nothing when
@@ -83,21 +83,18 @@ public enum UserTagPickerCopy {
     ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
     /// - Returns: The alert's message.
     public static func addFailureOverLimit(count: Int, limit: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        // The reader's choice first, then the limit (row *1.1's copy pass*, answer 411).
         String(format: String(
             localized: "tags.picker.addFailed.overLimit %@ %@",
-            defaultValue: "Up to %2$@ can be tagged at a time, and %1$@ were chosen."),
+            defaultValue: "You chose %1$@, but you can tag only %2$@ at a time."),
             CountCopy.documents(count, locale: locale),
-            CountCopy.documents(limit, locale: locale))
+            limit.formatted(.number.locale(locale)))
     }
 
-    /// What a failed adding-mode Done says when the store could not be read or saved.
-    ///
-    /// - Parameter errorDescription: The error's own description, which the message ends with.
-    /// - Returns: The alert's message.
-    public static func addFailureSave(_ errorDescription: String) -> String {
-        String(format: String(
-            localized: "tags.picker.addFailed.save %@",
-            defaultValue: "The app couldn’t read or save the tags, so no document was tagged. %@"),
-            errorDescription)
+    /// What a failed adding-mode Done says when the store could not be read or saved. The system's own description of
+    /// the error is left out, since it names nothing the reader can act on (row *1.1's copy pass*, answer 410).
+    public static var addFailureSave: String {
+        String(localized: "tags.picker.addFailed.save.v2",
+               defaultValue: "The app couldn’t read or save the tags, so no document was tagged. Try again in a moment.")
     }
 }

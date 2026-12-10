@@ -95,15 +95,19 @@ public enum SemanticModeStripCopy {
         var parts: [String] = [opening(setSize: setSize, locale: locale)]
         guard let disclosure else { return parts }
         if disclosure.filtersApplied, disclosure.filteredOut > 0 {
-            parts.append(String(format: String(
-                localized: "search.meaning.strip.filtered %lld",
-                defaultValue: "Your filters removed %lld matches."),
-                Int64(disclosure.filteredOut)))
+            // Grouped, and singular at one (row *1.1's copy pass*, answer 416).
+            parts.append(CountCopy.phrase(
+                disclosure.filteredOut,
+                one: String(localized: "search.meaning.strip.filtered.one",
+                            defaultValue: "Your filters removed %@ match."),
+                many: String(localized: "search.meaning.strip.filtered.many",
+                             defaultValue: "Your filters removed %@ matches."),
+                locale: locale))
         }
         if disclosure.beyondUncheckedByFilters, beyondCount > 0 {
             parts.append(String(
                 localized: "search.meaning.strip.beyondUnchecked",
-                defaultValue: "Matches in volumes you have not downloaded are checked against your volume scope only, not your other filters."))
+                defaultValue: "Matches in volumes you haven’t downloaded are checked against your volume scope only, not your other filters."))
         }
         if disclosure.notIndexedHere > 0 {
             parts.append(SemanticUnscoredCopy.notIndexedHere(disclosure.notIndexedHere, locale: locale))
@@ -135,16 +139,16 @@ public enum SemanticModeStripCopy {
         guard let setSize else {
             return String(
                 localized: "search.meaning.strip.base",
-                defaultValue: "Meaning search (experimental): ranked by what your question means, across the whole series — your exact words may not appear. Front matter and chapter headings are not reachable this way.")
+                defaultValue: "Meaning search (experimental): ranked by what an AI model detects your question to mean, across the whole series — your exact words may not appear. Front matter and chapter headings aren’t reachable this way.")
         }
         guard setSize > 0 else {
             return String(
                 localized: "search.meaning.strip.base.emptySet",
-                defaultValue: "Meaning search (experimental): the set you are searching within holds no documents on this device, so there is nothing to rank.")
+                defaultValue: "Meaning search (experimental): the set you’re searching within holds no documents on this device, so there is nothing to rank.")
         }
         return String(format: String(
             localized: "search.meaning.strip.base.within %@",
-            defaultValue: "Meaning search (experimental): ranked by what your question means, inside the %@ you are searching within — your exact words may not appear. Front matter and chapter headings are not reachable this way."),
+            defaultValue: "Meaning search (experimental): ranked by what an AI model detects your question to mean, inside the %@ you’re searching within — your exact words may not appear. Front matter and chapter headings aren’t reachable this way."),
             CountCopy.documents(setSize, locale: locale))
     }
 
@@ -291,12 +295,12 @@ public enum SemanticUnscoredCopy {
         if isDownloading(volumes: volumes, downloading: downloading) {
             return String(format: String(
                 localized: "search.meaning.strip.unranked.downloading %@ %@",
-                defaultValue: "%1$@ in %2$@ could not be ranked yet; their match files are downloading."),
+                defaultValue: "The app couldn’t rank %1$@ in %2$@ yet; their match files are downloading."),
                 CountCopy.documents(members, locale: locale), CountCopy.volumes(volumes, locale: locale))
         }
         return String(format: String(
             localized: "search.meaning.strip.unranked.notFetching %@ %@",
-            defaultValue: "%1$@ in %2$@ could not be ranked: their match files are not on this device. Download Missing Vectors in Settings fetches the files for volumes you have downloaded."),
+            defaultValue: "The app couldn’t rank %1$@ in %2$@: their match files aren’t on this device. Download Missing Vectors in Settings fetches the files for volumes you’ve downloaded."),
             CountCopy.documents(members, locale: locale), CountCopy.volumes(volumes, locale: locale))
     }
 
@@ -314,9 +318,9 @@ public enum SemanticUnscoredCopy {
         CountCopy.phrase(
             count,
             one: String(localized: "search.meaning.strip.notIndexed.one",
-                        defaultValue: "%@ close match is not listed: this device's index does not hold that document."),
+                        defaultValue: "Of the close matches, %@ isn’t listed: this device’s index doesn’t hold that document."),
             many: String(localized: "search.meaning.strip.notIndexed.many",
-                         defaultValue: "%@ close matches are not listed: this device's index does not hold those documents."),
+                         defaultValue: "Of the close matches, %@ aren’t listed: this device’s index doesn’t hold those documents."),
             locale: locale)
     }
 
@@ -334,9 +338,9 @@ public enum SemanticUnscoredCopy {
         CountCopy.phrase(
             count,
             one: String(localized: "search.meaning.strip.withoutVector.one",
-                        defaultValue: "%@ document in the set has no match data and cannot be ranked."),
+                        defaultValue: "Of the documents in the set, %@ has no match data and can’t be ranked."),
             many: String(localized: "search.meaning.strip.withoutVector.many",
-                         defaultValue: "%@ documents in the set have no match data and cannot be ranked."),
+                         defaultValue: "Of the documents in the set, %@ have no match data and can’t be ranked."),
             locale: locale)
     }
 
@@ -453,9 +457,9 @@ public enum SemanticModelOfferCopy {
         followsKeywordSearch
             ? String(
                 localized: "search.semantic.offer.body",
-                defaultValue: "Keyword search found nothing, but the app can also search by what an AI model detects your question to mean — including questions whose words never appear in the documents. This needs a one-time 310 MB model download that runs entirely on this device.")
+                defaultValue: "Keyword search found nothing, but the app can also search by what an AI model detects your question to mean — including questions whose words never appear in the documents. The model is a one-time 310 MB download and runs entirely on this device.")
             : String(
                 localized: "search.semantic.offer.body.meaning",
-                defaultValue: "A Meaning search ranks documents by what an AI model detects your question to mean, including questions whose words never appear in the documents. This needs a one-time 310 MB model download that runs entirely on this device.")
+                defaultValue: "A Meaning search ranks documents by what an AI model detects your question to mean, including questions whose words never appear in the documents. The model is a one-time 310 MB download and runs entirely on this device.")
     }
 }

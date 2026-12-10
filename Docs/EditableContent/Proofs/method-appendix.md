@@ -50,11 +50,11 @@ Every search the fixture records, in one export.
 > ## How to read this table
 > - Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
 > - One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.
-> - 2 searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
+> - Of these searches, 2 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
 > - One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.
 > - One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.
 
-¶5 · `appendix.method.heading` · `appendix.caveat.snapshot` · `appendix.caveat.zero.one` · `appendix.caveat.semantic.many %lld` · `appendix.caveat.floor.one` · `appendix.caveat.unrecorded.one`
+¶5 · `appendix.method.heading` · `appendix.caveat.snapshot` · `appendix.caveat.zero.one` · `appendix.caveat.semantic.many %@` · `appendix.caveat.floor.one` · `appendix.caveat.unrecorded.one`
 
 > ## Where this came from
 > - FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
@@ -84,7 +84,7 @@ Every search the fixture records, in one export.
 > # How to read this table
 > # Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
 > # One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.
-> # 2 searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
+> # Of these searches, 2 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
 > # One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.
 > # One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.
 > #
@@ -102,7 +102,7 @@ Every search the fixture records, in one export.
 > 2026-10-24T13:20:00Z,"Bevin",complete,37,37,,,12,"",00000000-0000-0000-0000-00000000F002,"mode=and;dates=none;years=any;vols=none;docs=none;exdocs=none;subj=any;stags=empty;utags=empty;type=all;person=none;phrase=0;prefix=1;excl=1;text=1;summ=0;notes=0;front=1;proj=none","""bevin"" negoti* NOT ""attlee"""
 > ,"Kennan",unrecorded,,,,41,,"",,"",""
 
-¶1 · `appendix.title` · `appendix.coverage.heading` · `appendix.coverage.preamble.project` · `engagement.coverage %@ %@` · `engagement.breakdown %@ %@ %@` · `engagement.caveat.loggingOff` · `appendix.method.heading` · `appendix.caveat.snapshot` · `appendix.caveat.zero.one` · `appendix.caveat.semantic.many %lld` · `appendix.caveat.floor.one` · `appendix.caveat.unrecorded.one` · `appendix.attribution`
+¶1 · `appendix.title` · `appendix.coverage.heading` · `appendix.coverage.preamble.project` · `engagement.coverage %@ %@` · `engagement.breakdown %@ %@ %@` · `engagement.caveat.loggingOff` · `appendix.method.heading` · `appendix.caveat.snapshot` · `appendix.caveat.zero.one` · `appendix.caveat.semantic.many %@` · `appendix.caveat.floor.one` · `appendix.caveat.unrecorded.one` · `appendix.attribution`
 
 ### A collection's method appendix (PDF and Word)
 
@@ -118,9 +118,9 @@ Every search the fixture records, in one export.
 
 ¶3 · `appendix.caveat.zero.one`
 
-> — 2 searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
+> — Of these searches, 2 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
 
-¶4 · `appendix.caveat.semantic.many %lld`
+¶4 · `appendix.caveat.semantic.many %@`
 
 > — One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.
 

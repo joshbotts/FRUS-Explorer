@@ -552,7 +552,7 @@ public enum SemanticMapColouring {
         } else if mask.spanDocumentCount > 1 {
             sentence += " " + String(format: String(
                 localized: "semanticMap.scope.term.spans.many %@",
-                defaultValue: "%@ of them are dated to a span rather than a day, and are in scope because the span overlaps the term."),
+                defaultValue: "Of them, %@ are dated to a span rather than a day, and are in scope because the span overlaps the term."),
                 mask.spanDocumentCount.formatted(.number.locale(locale)))
         }
         return sentence

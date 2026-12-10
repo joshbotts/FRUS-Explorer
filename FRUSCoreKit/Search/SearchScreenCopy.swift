@@ -299,38 +299,65 @@ public enum ZeroResultCopy {
 
     /// The sentence under the heading, from what the decomposition of the search on screen counted, or `nil` for none.
     ///
+    /// Worded by the owner in row *1.1's copy pass* (answers 404 to 406), which settled L122's choices (decision 711) for
+    /// these strings. The reader's terms are quoted as they typed them, and several are joined as a list.
+    ///
     /// - Before that decomposition finishes (`nil`): no sentence. Nothing has counted the terms yet, and until L122 the
     ///   view said that each of them matches on its own (Copy-6m's census).
-    /// - A search with no term to count, of filters alone: what the reader can change.
-    /// - One term that matches nothing on its own: that term, and, where the search holds other operands and none of their
-    ///   counts failed, that the rest of the query isn't the problem. Several: each of them.
-    /// - Every term counted and none empty: that each matches documents on its own but no single document matches their
-    ///   combination, in a search of two operands or more. A one-term search can't be a combination, and a term whose
-    ///   count failed may match nothing, so neither is given a sentence.
+    /// - A search of filters alone: that no document passes all of them, and what the reader can change.
+    /// - A search of exclusions alone: that a search needs a term to search for. The search refuses such a query before
+    ///   it runs (`SearchQueryRefusal.nothingToSearch`), so this is for a decomposition that holds nothing else.
+    /// - One term that matches nothing on its own: that term, and, where the reader searched for another term and every
+    ///   count came back, that each of the others matches documents on its own. Several: each of them.
+    /// - Every term counted and none empty: in a search for two terms or more, that each matches documents on its own
+    ///   but no document matches the whole query; in a search for one term beside exclusions, that every document it
+    ///   matches also contains a term the reader excluded. A search for one term alone can't come to nothing when that
+    ///   term matches, and a term whose count failed may match nothing, so neither is given a sentence.
     ///
-    /// - Parameter decomposition: What the decomposition of the search on screen counted, or `nil` before it finishes.
+    /// - Parameters:
+    ///   - decomposition: What the decomposition of the search on screen counted, or `nil` before it finishes.
+    ///   - locale: The locale that joins several terms as a list; the user's own unless a test passes one.
     /// - Returns: The sentence, or `nil` for none.
-    public static func explanation(for decomposition: ZeroResultDecomposition?) -> String? {
+    public static func explanation(for decomposition: ZeroResultDecomposition?,
+                                   locale: Locale = .autoupdatingCurrent) -> String? {
         guard let decomposition else { return nil }
-        guard decomposition.terms.contains(where: { !$0.operand.isNegated }) else {
-            return String(localized: "search.empty.detail", defaultValue: "Try different keywords or adjust your filters.")
+        guard !decomposition.terms.isEmpty else {
+            return String(localized: "search.empty.detail",
+                          defaultValue: "No document passes all of your filters. Try changing or removing one.")
         }
-        let emptyTerms = decomposition.emptyOperands.map(\.text)
+        let searchedFor = decomposition.terms.filter { !$0.operand.isNegated }
+        guard let onlyTerm = searchedFor.first else {
+            return String(localized: "search.empty.exclusionsOnly",
+                          defaultValue: "A search can’t run on exclusions alone. Add a term to search for.")
+        }
+        let emptyTerms = decomposition.emptyOperands.map { quoted($0.text) }
         if let first = emptyTerms.first {
             if emptyTerms.count > 1 {
                 return String(localized: "search.empty.severalEmpty",
-                              defaultValue: "\(emptyTerms.joined(separator: ", ")) match no document in your current scope.")
+                              defaultValue: "\(emptyTerms.formatted(.list(type: .and).locale(locale))) match no document in your current scope.")
             }
-            // The rest of the query is cleared only where there is a rest and every term of it was counted.
-            return decomposition.terms.count > 1 && decomposition.countedEveryTerm
+            // The others are cleared only where the reader searched for another term and every count came back.
+            return searchedFor.count > 1 && decomposition.countedEveryTerm
                 ? String(localized: "search.empty.oneEmpty",
-                         defaultValue: "\(first) matches no document in your current scope. The rest of your query isn’t the problem.")
+                         defaultValue: "\(first) matches no document in your current scope. Each of the other terms you searched for matches documents on its own.")
                 : String(localized: "search.empty.onlyTerm",
                          defaultValue: "\(first) matches no document in your current scope.")
         }
-        guard decomposition.countedEveryTerm, decomposition.terms.count > 1 else { return nil }
-        return String(localized: "search.empty.combination",
-                      defaultValue: "Each of your terms matches documents on its own, but no single document matches their combination.")
+        guard decomposition.countedEveryTerm else { return nil }
+        if searchedFor.count > 1 {
+            return String(localized: "search.empty.combination",
+                          defaultValue: "Each term you searched for matches documents on its own, but no document matches your whole query.")
+        }
+        // One term searched for, which matches, beside the exclusions that left nothing of it.
+        guard decomposition.terms.count > 1 else { return nil }
+        return String(localized: "search.empty.everyMatchExcluded",
+                      defaultValue: "\(quoted(onlyTerm.operand.text)) matches documents on its own, but every one of them also contains a term you excluded.")
+    }
+
+    /// A term as the reader typed it, between quotation marks. A phrase's own marks are not part of its text
+    /// (`ParsedOperand.text`), so it is quoted once.
+    private static func quoted(_ term: String) -> String {
+        "\u{201C}\(term)\u{201D}"
     }
 
     /// The last line, which says what the zero counts. A search with no volume indexed shows the empty-library
@@ -342,7 +369,7 @@ public enum ZeroResultCopy {
     /// - Returns: The line.
     public static func denominator(indexedVolumeCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
         String(format: String(localized: "search.empty.denominator %@",
-                              defaultValue: "0 here means 0 in what you’ve indexed: the %@ on this device."),
+                              defaultValue: "No results here means none in what you’ve indexed: the %@ on this device."),
                CountCopy.volumes(indexedVolumeCount, locale: locale))
     }
 }
@@ -385,7 +412,7 @@ public enum QueryInspectorCopy {
     public static func refusedNear(_ proximity: String) -> String {
         String(format: String(
             localized: "search.inspector.refused.near %@",
-            defaultValue: "No expression. %@ holds something a NEAR can’t: a boolean, a minus sign, a nested group, or a distance that isn’t a whole number. The app refused the query rather than run it as an ordinary boolean search."),
+            defaultValue: "No expression. %@ holds something a NEAR can’t: AND, OR, NOT, a minus sign, parentheses, or a distance that isn’t a whole number. The app refused the query rather than run it as something else."),
             proximity)
     }
 
@@ -438,21 +465,24 @@ public enum QueryInspectorCopy {
                                 defaultValue: "\(occurrences.formatted(.number.locale(locale))) occurrences, \(perDocument.formatted(.number.precision(.fractionLength(1)).locale(locale))) per document"))
         }
         if parts.isEmpty {
+            // A phrase, a prefix or a NEAR: the row beside it says "6,812 across everything you’ve indexed" for a word
+            // (row 1.1's copy pass, answer 419).
             return String(localized: "search.inspector.noCount",
-                          defaultValue: "no corpus count: this term has no single index form")
+                          defaultValue: "no count across everything you’ve indexed, since the index counts single words only")
         }
         return parts.joined(separator: " · ")
     }
 
-    /// The warning under a term whose stem matches other words with the same root.
+    /// The warning under a term whose stem matches other words with the same root: the reader's word and its root in
+    /// quotation marks (row 1.1's copy pass, answer 419).
     ///
     /// - Parameters:
-    ///   - term: The term as typed.
+    ///   - term: The term as typed, without the quotation marks of a phrase.
     ///   - stem: The stem it is searched as.
     /// - Returns: The warning.
     public static func stemWarning(term: String, stem: String) -> String {
         String(localized: "search.inspector.stemWarning",
-               defaultValue: "\(term) is searched as \(stem), so other words with that root match too")
+               defaultValue: "\u{201C}\(term)\u{201D} is searched as \u{201C}\(stem)\u{201D}, so other words with that root match too")
     }
 
     /// Why a term the expression leaves out was not searched. Not "an OR alternative": `-(war -korea)` leaves war out
@@ -617,7 +647,7 @@ public enum FacetPanelCopy {
     /// - Returns: The line.
     public static func filterMatchesNothing(totalCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
         String(localized: "facets.filter.noMatches",
-               defaultValue: "No rows contain that. Clear the filter to see all \(totalCount.formatted(.number.locale(locale))).")
+               defaultValue: "No row matches your filter. Clear it to see all \(totalCount.formatted(.number.locale(locale))).")
     }
 
     /// Under Years, the matched documents that carry no date: reported, not dropped, since otherwise the bars sum to
@@ -640,7 +670,7 @@ public enum FacetPanelCopy {
     /// - Returns: The line.
     public static func stoppedAt(_ bound: FacetBound, locale: Locale = .autoupdatingCurrent) -> String {
         String(localized: "facets.bound",
-               defaultValue: "This breakdown stopped at \(bound.shown.formatted(.number.locale(locale))) of \(bound.total.formatted(.number.locale(locale))) values.")
+               defaultValue: "This breakdown stops at \(bound.shown.formatted(.number.locale(locale))) of its \(bound.total.formatted(.number.locale(locale))) rows.")
     }
 
     /// Under Volumes, how much of the match the three largest volumes hold, said only when it is a concentration.
@@ -649,7 +679,7 @@ public enum FacetPanelCopy {
     /// - Returns: The line.
     public static func concentration(_ share: Double) -> String {
         String(localized: "facets.concentration",
-               defaultValue: "The top three hold \(Int((share * 100).rounded()))% of the match.")
+               defaultValue: "The top three volumes hold \(Int((share * 100).rounded()))% of the match.")
     }
 
     /// What a section's page is showing: its rows' numbers, of the rows the filter matches, and of the section's rows
@@ -692,12 +722,12 @@ public enum FacetPanelCopy {
     /// - Returns: The line.
     public static func provenanceCoverage(_ coverage: ProvenanceCoverage, locale: Locale = .autoupdatingCurrent) -> String {
         String(localized: "facets.provenance.coverage",
-               defaultValue: "Source notes read for \(coverage.parsed.formatted(.number.locale(locale))) of \(coverage.matchCount.formatted(.number.locale(locale))) matches. Of those, \(coverage.withRecordGroup.formatted(.number.locale(locale))) name a record group.")
+               defaultValue: "The app read the source notes of \(coverage.parsed.formatted(.number.locale(locale))) of \(coverage.matchCount.formatted(.number.locale(locale))) matches. Of those, \(coverage.withRecordGroup.formatted(.number.locale(locale))) name a record group.")
     }
 
     /// Under Provenance, that the section describes and cannot narrow.
     public static var provenanceDescriptiveOnly: String {
         String(localized: "facets.provenance.descriptiveOnly",
-               defaultValue: "Descriptive only: the search has no provenance filter to narrow to.")
+               defaultValue: "These rows describe the match but can’t narrow it: Search has no provenance filter.")
     }
 }

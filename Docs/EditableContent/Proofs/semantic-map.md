@@ -230,7 +230,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. Every count in this export is taken inside the current scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. 946 of them are dated to a span rather than a day, and are in scope because the span overlaps the term.
+# Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. Every count in this export is taken inside the current scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. Of them, 946 are dated to a span rather than a day, and are in scope because the span overlaps the term.
 # How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.
 # The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
 # Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
@@ -254,7 +254,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 6 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 10 | `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.scope.term.spans.many %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.term %@ %@ %@ %@` |
+| 10 | `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.term %@ %@ %@ %@` · `semanticMap.scope.term.spans.many %@` |
 | 11 | `semanticMap.export.caveat.layout` |
 | 12 | `semanticMap.export.caveat.experimental` |
 | 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |

@@ -16,10 +16,11 @@ owner edits the app's text (decision 588 of the plan of record from 2026-12-05).
 writes text the app shows or exports without opening one of those files reads this one first.
 
 It holds the owner's voice: D2 and Appendix A of `Planning/App-Copy-Strategy-2026-12-04.md`, as
-the voice trial amended them (Copy-2a, decisions 567 to 572) and as the owner's revision of three
-map plates amended them (Copy-3, decisions 606 to 616), written as rules to apply. From 2026-12-07
-this file is the rules' text (decision 589). The appendix keeps the evidence for each rule and more
-of the owner's own before→after pairs.
+the voice trial amended them (Copy-2a, decisions 567 to 572), as the owner's revision of three map
+plates amended them (Copy-3, decisions 606 to 616), and as the owner's rulings in 1.1's copy pass
+amended rule 19 (decision 747), written as rules to apply. From 2026-12-07 this file is the rules'
+text (decision 589). The appendix keeps the evidence for each rule and more of the owner's own
+before→after pairs.
 
 **These rules are a work in progress** (the owner's answer 270, decision 577):
 - Apply them as they stand to the text you write or change. Leave the rest of a file's text to the
@@ -51,11 +52,14 @@ of the owner's own before→after pairs.
 They are numbered as in Appendix A, whose numbers the plan's decisions cite. A pair tagged W, EC,
 J or P is the owner's own edit, quoted exactly: W is the website, EC an EditableContent pass, J
 the owner's June draft of the Research Guide, and P the owner's revision of Copy-3's map plates
-(answer 287), whose before is Copy-3's draft. A text that "stands" is one the owner kept when the
-voice trial changed it.
+(answer 287), whose before is Copy-3's draft. A pair tagged C is a ruling in 1.1's copy pass
+(answers 366 to 423): its before is the text the app shipped, and its after is the draft the owner
+chose, quoted exactly. A text that "stands" is one the owner kept when the voice trial changed it.
 
 1. **Write to the reader as "you", and say what they can do.** W: "Read it as printed, and mark it
-   as you go" → "Add your own annotations as you read".
+   as you go" → "Add your own annotations as you read". C: "A collection takes up to 1,000
+   documents at a time, and 1,204 documents were chosen." → "You chose 1,204 documents, but you can
+   add only 1,000 at a time."
 2. **Say who did it, and make the doer the subject: the editors, the app, or an AI model** (611).
    P: "The regions are detected by an AI model and a clustering algorithm, not by an editor" → "An
    AI model and a clustering algorithm measured the entire FRUS corpus and placed 226,557
@@ -63,7 +67,8 @@ voice trial changed it.
    EC: "The regions are found by a clustering algorithm, not by an editor" → "The regions are
    detected by an AI model and a clustering algorithm, not by an editor". Name the app as D2 says:
    in an export, the owner took the trial's "FRUS Explorer's default" for their own "the app's
-   default" (568).
+   default" (568). C: "The headnote to document 470 was written by Apple Intelligence." → "Apple
+   Intelligence wrote the headnote to document 470."
 3. **Keep what the editors did apart from what the app derived.** EC: "These topics are detected
    automatically from the text, not editorial subject headings" → "These topics are experimental
    enrichment data, not editorial subject headings reviewed as part of the FRUS publication
@@ -75,7 +80,8 @@ voice trial changed it.
 4. **Name the thing; don't point at it.** EC: "what informed it, what it fed into, …" → "what other
    records informed it, what records it fed into, …". Keep "it" where it can only be what the
    sentence has just named: "Retry below; if it keeps failing, index this volume again" stands
-   (570).
+   (570). C: "The top three hold 62% of the match." → "The top three volumes hold 62% of the
+   match."
 5. **Use plain, literal verbs.** EC: "Every document is given by its citation alone." → "Every
    document is listed by its citation alone." For a model, say what it does, such as detect, match
    or rank, not that it reads or understands: "by what an AI model detects your question to mean"
@@ -118,7 +124,10 @@ voice trial changed it.
     "Search what you've downloaded", "Track everything you've marked up". Exports take none (D2).
 14. **No machine detail where a reader sees it:** no file or attribute names, SQL, table or column
     names, digests or issue numbers. An identifier the reader can use to find a document, such as a
-    volume's short form and a document's number, is not machine detail.
+    volume's short form and a document's number, is not machine detail. C: "Artifact: generated
+    2026-10-15, provenance 89481b18…" → "Map data: made on October 15, 2026, from a fixed random
+    seed, so the same data always draws the same map." And C: "Undo didn’t finish: The library
+    could not be saved." → "Undo didn’t finish, because the app couldn’t save the change."
 15. **One claim to a sentence, and few sentences over 30 words.**
 16. **Every number is a count of a named set, and only the numbers the point needs.** "Three ways"
     is a number too.
@@ -128,18 +137,23 @@ voice trial changed it.
     scale, stacked colors) are technical terms too. Whoever reads an exported figure hasn't seen
     the screen. Say what the thing is, then the name the figure shows: "similarity clusters,
     represented on the map as colored regions". A scale's name goes to the method: "a scaled
-    count" (613).
+    count" (613). C: "Words occurring fewer than 110 times corpus-wide are unpriced and score as if
+    new." → "Unpriced: a word used fewer than 110 times in the whole series has no series-wide
+    count, so it scores as if the series never used it."
 18. **State each fact once per screen or export.** Before adding a qualifier to answer a review
     finding, check that a neighbouring sentence doesn't already say it.
 19. **Put commas in every count.** Use `CountCopy` or `.formatted()`, never `%lld`, for a count
-    that can pass 999.
+    that can pass 999. **Don't open a sentence on a count's digits.** Recast it: “Of those
+    documents, 2 cite …” (the owner's answer 400, decision 747). C: "946 of them are dated to a
+    span rather than a day" → "Of them, 946 are dated to a span rather than a day".
 20. **Write each string to stand alone, or say in its comment which string it joins.** Read the
     joined result, with real values, before calling it done. An export's proof, under
     `Docs/EditableContent/Proofs/`, shows its text joined; `ExportProofTests` writes the proofs, so
     change the app's text and never a proof.
 21. **Write a date in the app's own text month first: "January 1, 1860".** A date the app computes
     is formatted in the reader's region, and a citation keeps the Chicago Manual's form (decision
-    161). A string that writes a date day first is rewritten when a copy row reaches it (569).
+    161). A string that writes a date day first is rewritten when a copy row reaches it (569). C:
+    "dated 1948-06-01..1949-05-31" → "dated June 1, 1948, to May 31, 1949".
 
 ## A claim to the whole series (decision 566)
 

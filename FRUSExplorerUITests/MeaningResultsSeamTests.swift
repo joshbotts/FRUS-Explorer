@@ -37,7 +37,7 @@ import notify
 /// search lists the fixture's three documents that have vectors, that one first: 100, 32 and 3
 /// percent. They are three of 80 hits. The real volume has 120 documents, 80 of whose rows are
 /// among the question's 800 candidates, and the seam's match file scores them all; the fixture
-/// holds three, so the strip above the list says that 77 close matches are not listed and that 720
+/// holds three, so the strip above the list says that 77 close matches aren’t listed and that 720
 /// possible matches could not be scored. (Through build 50, with EmbeddingGemma 300m's bits and
 /// no score calibration, the three read 100, 65 and 61 percent; `UITestMeaningSeeder`'s header
 /// says why the calibrated figures of the seam's sign vectors sit lower.)
@@ -964,7 +964,7 @@ final class FilterDateRangeHandOffTests: XCTestCase {
 /// ## The defect it guards
 /// The Meaning strip (`SemanticModeStrip`) is drawn in the top inset under the actions bar, and its sentences grew with
 /// the reader's text size. A Meaning search adds to its opening what the run could not do, and the fixture's near
-/// question gives it its longest caption: "77 close matches are not listed…" and "720 possible matches in 248 volumes
+/// question gives it its longest caption: "Of the close matches, 77 aren’t listed…" and "720 possible matches in 248 volumes
 /// could not be scored…" (the `MeaningResultsSeamTests` header says why). At the accessibility sizes the inset was then
 /// taller than the screen, and SwiftUI centres a view taller than its room, so the control and the actions bar went
 /// above the screen and the list below it. Found by #1577 lane 7 on an iPhone 17 (iOS 27.0): the More menu at y −394 at
@@ -1010,7 +1010,7 @@ final class MeaningStripFitTests: XCTestCase {
     private static let stripOpening = "Meaning search (experimental)"
     /// What only the near question's run that listed the fixture's three adds to the strip: of its 80 hits in the real
     /// volume the fixture holds three, and 720 of its 800 candidates lie in volumes the seam has no match file for.
-    private static let disclosures = ["77 close matches are not listed",
+    private static let disclosures = ["Of the close matches, 77 aren’t listed",
                                       "720 possible matches in 248 volumes could not be scored"]
     /// The actions bar's controls, in the order the row lays them out.
     private static let barIdentifiers = ["search.actions.filter", "search.actions.examine", "search.actions.checklist",

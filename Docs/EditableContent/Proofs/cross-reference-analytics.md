@@ -30,7 +30,7 @@ No scope, over 1861–1992.
 
 ¶3 · caveat · `crossRefAnalytics.plate.ranking %@` · `analytics.plate.volumes.device %@` · `crossRefAnalytics.plate.ranking.bars`
 
-> A reference counts when the document that makes it is dated within the years shown. 1,214 references point to a document, page, or volume these volumes do not hold, and are left out.
+> A reference counts when the document that makes it is dated within the years shown. The figure leaves out 1,214 references that point to a document, page, or volume these volumes do not hold.
 
 ¶4 · caveat · `crossRefAnalytics.plate.dated` · `crossRefAnalytics.plate.excluded.many`
 
@@ -201,7 +201,7 @@ Scoped to the working corpus “Berlin and the Soviet Union, 1961–1963”, ove
 
 ¶3 · caveat · `crossRefAnalytics.plate.ranking %@` · `analytics.plate.volumes.device %@` · `crossRefAnalytics.plate.ranking.bars`
 
-> A reference counts when the document that makes it is dated within the years shown. 1 reference points to a document, page, or volume these volumes do not hold, and is left out.
+> A reference counts when the document that makes it is dated within the years shown. The figure leaves out 1 reference that points to a document, page, or volume these volumes do not hold.
 
 ¶4 · caveat · `crossRefAnalytics.plate.dated` · `crossRefAnalytics.plate.excluded.one`
 

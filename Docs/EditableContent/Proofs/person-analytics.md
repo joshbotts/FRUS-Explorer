@@ -34,7 +34,7 @@ By year, in raw counts.
 
 ¶4 · caveat · `analytics.export.credit %@` · `personAnalytics.plate.identity` · `personAnalytics.plate.undated`
 
-> Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s records of people, both from the Office of the Historian, U.S. Department of State.
+> Sources: Foreign Relations of the United States (public domain) and records of people, both from the Office of the Historian, U.S. Department of State.
 
 ¶5 · credit · `provenance.plate.source.ohPeople`
 
@@ -175,7 +175,7 @@ The trajectories by decade, as a percentage of documents. The CSV carries a cave
 
 ¶4 · caveat · `analytics.export.credit %@` · `personAnalytics.plate.identity` · `personAnalytics.plate.undated`
 
-> Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s records of people, both from the Office of the Historian, U.S. Department of State.
+> Sources: Foreign Relations of the United States (public domain) and records of people, both from the Office of the Historian, U.S. Department of State.
 
 ¶5 · credit · `provenance.plate.source.ohPeople`
 

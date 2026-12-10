@@ -618,17 +618,18 @@ public struct QueryMethodAppendix: Sendable, Equatable {
                 ? String(localized: "appendix.caveat.zero.one",
                          defaultValue: "One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.")
                 : String(localized: "appendix.caveat.zero.many %@",
-                         defaultValue: "\(keywordZeroResultRowCount.formatted(.number.locale(locale))) of these searches found nothing. No document in the volumes downloaded at the time matched them, which does not mean that the FRUS series holds none.",
+                         defaultValue: "Of these searches, \(keywordZeroResultRowCount.formatted(.number.locale(locale))) found nothing. No document in the volumes downloaded at the time matched them, which does not mean that the FRUS series holds none.",
                          locale: locale))
         }
         if semanticRowCount > 0 {
             // The Meaning route's own caveat: its counts are a ranked top-K, not a match total,
-            // and its zeros are not term absence — different claims than the keyword rows make.
+            // and its zeros are not term absence — different claims than the keyword rows make. Its count is grouped,
+            // and no sentence opens on its digits (rule 19, row *1.1's copy pass*, answer 400).
             caveats.append(semanticRowCount == 1
                 ? String(localized: "appendix.caveat.semantic.one",
                          defaultValue: "One search ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match the search, so its count is the length of that ranked list, not a number of matches. A zero there does not mean that any term is absent.")
-                : String(localized: "appendix.caveat.semantic.many %lld",
-                         defaultValue: "\(semanticRowCount) searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
+                : String(localized: "appendix.caveat.semantic.many %@",
+                         defaultValue: "Of these searches, \(semanticRowCount.formatted(.number.locale(locale))) ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
                          locale: locale))
         }
         if floorRowCount > 0 {
@@ -669,8 +670,13 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     /// wording in row *1.1's copy pass*, answer 378), and the table's cell keeps "41 (as reported)".
     private static func resultsPart(_ count: RecordedSearch.RecordedCount, locale: Locale) -> String {
         if case let .unrecorded(reported) = count {
-            return String(localized: "appendix.line.results.unrecorded %@",
-                          defaultValue: "\(reported.formatted(.number.locale(locale))) results (as reported)")
+            return CountCopy.phrase(
+                reported,
+                one: String(localized: "appendix.line.results.unrecorded.one",
+                            defaultValue: "%@ result (as reported)"),
+                many: String(localized: "appendix.line.results.unrecorded.many",
+                             defaultValue: "%@ results (as reported)"),
+                locale: locale)
         }
         return String(localized: "appendix.line.results %@",
                       defaultValue: "\(count.appendixDescription(locale: locale)) results")

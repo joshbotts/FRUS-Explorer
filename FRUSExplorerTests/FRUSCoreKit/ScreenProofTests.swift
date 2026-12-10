@@ -140,7 +140,8 @@ struct ScreenProofTests {
         let terms = zip(SearchService.parsedQuery(for: parameters).operands, counts).map {
             ZeroResultDecomposition.Term(operand: $0, count: $1)
         }
-        return ZeroResultCopy.explanation(for: ZeroResultDecomposition(parameters: parameters, terms: terms)) ?? ""
+        return ZeroResultCopy.explanation(for: ZeroResultDecomposition(parameters: parameters, terms: terms),
+                                          locale: locale) ?? ""
     }
 
     /// Sections 1 and 2: an empty library, and a keyword search that finds every match.
@@ -174,18 +175,24 @@ struct ScreenProofTests {
                        "the concordance's count, with the results on more than one page")
         document.shows(phone(loaded: 18).concordanceCountDescription(occurrences: 57),
                        "the concordance's count, with the results on one page")
-        document.shows([berlin.collocationScopeDescription,
-                        CollocationCaveatCopy.scanned(matches: 1_268, documents: 409, locale: locale)]
-                        .joined(separator: " "),
+        document.shows(berlin.collocationNote(occurrences: 1_268, documents: 409),
                        "the note under Collocates: what was measured, and how much of it was seen",
                        separators: Self.collocationNoteParts)
-        document.shows([berlin.collocationScopeDescription,
-                        CollocationCaveatCopy.scanned(matches: 1, documents: 1, locale: locale),
+        document.shows([berlin.collocationNote(occurrences: 1, documents: 1),
                         CollocationCaveatCopy.bounded(offered: 300, inScope: 412, locale: locale)]
                         .joined(separator: " "),
-                       "the note under Collocates, after a scan stopped short, with one match seen",
+                       "the note under Collocates, after a scan stopped short, with one occurrence seen",
                        separators: Self.collocationNoteParts)
-        document.note("The app adds two sentences of its own to that note where they apply, on the matches skipped in one document and on words too rare to price; they are still in `CollocationView`.")
+        document.shows([CollocationCaveatCopy.unpriced(cutoff: 110, locale: locale),
+                        berlin.collocationNote(occurrences: 1_268, documents: 409),
+                        CollocationCaveatCopy.omitted(52, locale: locale)].joined(separator: " "),
+                       "the note under Collocates, where the series' counts leave out rare words and one document held more occurrences than the scan reads in one",
+                       separators: Self.collocationNoteParts)
+        document.shows(CollocationCaveatCopy.omitted(1, locale: locale), "the note's last sentence, for one occurrence")
+        document.shows(CollocationCaveatCopy.rowCounts(fold: "3.4", nearby: 12, seriesWide: 3_438, locale: locale),
+                       "a Collocates row's numbers")
+        document.shows(CollocationCaveatCopy.rowCountsUnpriced(fold: "8.0", nearby: 6, cutoff: 110, locale: locale),
+                       "a Collocates row's numbers, for a word with no series-wide count")
         document.shows(SearchScopeCopy.volumeScope(
             volumeCount: 1, title: "Foreign Relations of the United States, 1961–1963, Volume XIV, Berlin Crisis, 1961–1962"),
                        "the chip over the results, scoped to one volume, on iPhone and iPad")
@@ -316,7 +323,8 @@ struct ScreenProofTests {
                        "the count line of a short list whose count did not come back, on the Mac")
         document.note("The Mac also draws a banner under the count line of a search cut at its ceiling. Its sentences are still the window's own (`SearchSheet.overCapAdvisory`).")
         document.shows(soviet.timelineBiasCaption ?? "", "under the timeline")
-        document.shows(soviet.collocationScopeDescription, "the note under Collocates, its first sentence")
+        document.shows(soviet.collocationNote(occurrences: 4_861, documents: 1_000),
+                       "the note under Collocates, its first sentences", separators: Self.collocationNoteParts)
         document.shows(soviet.captureTruncationWarning ?? "", "the warning as it is saved as a working corpus, on iPhone and iPad")
         document.shows(soviet.captureProvenanceDescription, "the working corpus's record, on iPhone and iPad")
         document.shows(sovietMac.captureTruncationWarning ?? "", "the warning as it is saved as a working corpus, on the Mac")
@@ -346,7 +354,8 @@ struct ScreenProofTests {
         document.shows(FacetPanelCopy.checklistNote(displayedCount: 380, locale: locale), "under Facets' first two lines")
         for shown in [380, 411] {
             let scope = phone(loaded: 412, shown: shown)
-            document.shows(scope.collocationScopeDescription, "the note under Collocates, its first sentence")
+            document.shows(scope.collocationNote(occurrences: 1_268, documents: 409),
+                           "the note under Collocates, its first sentences", separators: Self.collocationNoteParts)
             document.shows(scope.captureChecklistWarning ?? "", "the warning as it is saved as a working corpus")
             document.shows(scope.captureProvenanceDescription, "the working corpus's record", separators: ["; "])
         }
@@ -422,7 +431,8 @@ struct ScreenProofTests {
         document.shows(FacetPanelCopy.preambleDetail(isMeaningSearch: false, layerRoute: .wordsInMatches(base: 100)),
                        "Facets' second line")
         document.shows(words.timelineBiasCaption ?? "", "under the timeline")
-        document.shows(words.collocationScopeDescription, "the note under Collocates, its first sentence")
+        document.shows(words.collocationNote(occurrences: 23, documents: 7),
+                       "the note under Collocates, its first sentences", separators: Self.collocationNoteParts)
         for shown in [7, 1] {
             let scope = ResultSetScope(loaded: shown, shown: shown, fetchLimit: 100, totalMatchCount: nil,
                                        documentsOnPage: shown, pageCount: 1, route: .wordsInMatches(base: 100),
@@ -514,7 +524,7 @@ struct ScreenProofTests {
     /// Sections 10 to 12: a search that finds nothing, selecting results, and what VoiceOver says.
     private static func searchNothingSelectionAndVoiceOver(_ document: inout ScreenProofDocument) {
         document.section("10. A search that finds nothing", [
-            "“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Berlin”; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then a search of filters alone.",
+            "“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Berlin”; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then “Berlin -wall”, every match of whose first word holds the second; then a search of filters alone. Last, the sentence for a search of exclusions alone, which the app refuses before it runs.",
             "Until the app has counted each term on its own, the heading and the last line show alone, with no sentence between them.",
         ])
         let none = phone(loaded: 0)
@@ -527,7 +537,15 @@ struct ScreenProofTests {
         document.shows(zeroResultSentence("Khrushchevism Ulbrichtism", counts: [0, 0]), "the sentence under it, two terms")
         document.shows(zeroResultSentence("Berlin Tonkin", counts: [1_874, 312]),
                        "the sentence under it, when every term finds something")
+        document.shows(zeroResultSentence("Berlin -wall", counts: [1_874, nil]),
+                       "the sentence under it, when the one term searched for finds something and an exclusion removes all of it")
         document.shows(zeroResultSentence(nil, counts: []), "the sentence under it, for a search of filters alone")
+        let exclusions = SearchService.parsedQuery(for: SearchParameters(keywords: "Berlin -wall")).operands
+            .filter(\.isNegated).map { ZeroResultDecomposition.Term(operand: $0, count: nil) }
+        document.shows(ZeroResultCopy.explanation(for: ZeroResultDecomposition(parameters: SearchParameters(),
+                                                                               terms: exclusions),
+                                                  locale: locale) ?? "",
+                       "the sentence under it, for a search of exclusions alone")
         document.shows(ZeroResultCopy.denominator(indexedVolumeCount: 553, locale: locale), "the last line")
 
         document.section("11. Selecting results", [
@@ -583,8 +601,7 @@ struct ScreenProofTests {
             (ResultSelectionCopy.removed(12, from: "Reading list", locale: locale), "after Undo"),
             (ResultSelectionCopy.dropped(3, locale: locale), "after the list changed under the selection"),
             (ResultSelectionCopy.dropped(1, locale: locale), "after the list changed under the selection"),
-            (ResultSelectionCopy.undoFailed(NSError(domain: "ScreenProofTests", code: 1, userInfo: [
-                NSLocalizedDescriptionKey: "The library could not be saved."])), "after an Undo that failed"),
+            (ResultSelectionCopy.undoFailed, "after an Undo that failed"),
         ]
         for outcome in outcomes { document.shows(outcome.text, "the outcome line, \(outcome.role)") }
 
@@ -611,12 +628,12 @@ struct ScreenProofTests {
     // MARK: The reader
 
     @Test("The reader: a missing volume, a cross-reference, a person's mentions, tagging several documents, and the graph's error")
-    func reader() {
-        ScreenProof.check(Self.readerProof(), file: "reader.md")
+    func reader() throws {
+        ScreenProof.check(try Self.readerProof(), file: "reader.md")
     }
 
     /// The reader's proof.
-    static func readerProof() -> String {
+    static func readerProof() throws -> String {
         var document = ScreenProofDocument(
             title: "The reader",
             intro: [
@@ -624,15 +641,19 @@ struct ScreenProofTests {
                 "Taken as given: the volume, the counts and the reader's choices below.",
             ],
             strings: ScreenProofStrings.strings(in: readerFiles + readerCarriedFiles))
-        let title = "Foreign Relations of the United States, 1961–1963, Volume XIV, Berlin Crisis, 1961–1962"
         document.section("1. A document whose volume is not on the device", [
-            "A link, a search result or a collection opens document 42 of frus1961-63v14, and the volume is not downloaded.",
+            "A link, a search result or a collection opens document 42 of frus1961-63v14, and the volume is not downloaded. The sentence names the volume by its short citation, and a volume the app's catalogue doesn't list by its identifier.",
         ])
-        document.shows(ReaderCopy.volumeMissingDetail(volumeId: "frus1961-63v14"), "the sentence in place of the document")
+        let v14 = try testManifestEntries().first { $0.volumeId == "frus1961-63v14" }
+        #expect(v14 != nil, "the catalogue lists frus1961-63v14")
+        let v14Name = ReaderCopy.volumeName("frus1961-63v14", entry: v14)
+        document.shows(ReaderCopy.volumeMissingDetail(volume: v14Name), "the sentence in place of the document")
+        document.shows(ReaderCopy.volumeMissingDetail(volume: ReaderCopy.volumeName("frus2030v01", entry: nil)),
+                       "the sentence in place of a document in frus2030v01, a volume the app's catalogue doesn't list")
         document.section("2. A cross-reference into a volume that is not downloaded", [
-            "The reader follows a cross-reference to a document in “\(title)”, which is not downloaded.",
+            "The reader follows a cross-reference to a document in frus1961-63v14, which is not downloaded.",
         ])
-        document.shows(ReaderCopy.crossReferenceDownloadMessage(volumeTitle: title), "the message")
+        document.shows(ReaderCopy.crossReferenceDownloadMessage(volume: v14Name), "the message")
         document.section("3. A person in the document", [
             "The people the document names, each with the count of indexed documents that mention them.",
         ])
@@ -654,7 +675,7 @@ struct ScreenProofTests {
         document.labels([("the alert's title when no tag was added", UserTagPickerCopy.addFailedTitle)])
         document.shows(UserTagPickerCopy.addFailureOverLimit(count: 1_204, limit: 1_000, locale: locale),
                        "the alert's message, over the limit")
-        document.shows(UserTagPickerCopy.addFailureSave("The library could not be saved."),
+        document.shows(UserTagPickerCopy.addFailureSave,
                        "the alert's message, when the tags could not be saved")
         document.section("5. The cross-reference graph, when it can't read the index", [
             "The graph of the document's cross-references, or of its volume's, opens while the index can't be read: SQLite reports the file locked, or the index can't be opened. Its title is the view's own, *Graph Error*.",
@@ -715,7 +736,7 @@ struct ScreenProofTests {
             document.shows(CollectionScreenCopy.addedToast(count, locale: locale), "the message after adding")
         }
         document.shows(CollectionScreenCopy.citationsResolved(9, of: 12, locale: locale),
-                       "the citations' tally, 9 of 12 found")
+                       "the citations' tally, 9 of 12 matched")
         document.shows(CollectionScreenCopy.citationsToReview(3, locale: locale), "beside it, with 3 to choose between")
 
         document.section("4. Adding to a collection from Search or the reader", [
@@ -733,7 +754,7 @@ struct ScreenProofTests {
         document.shows(CollectionPickerCopy.addFailureSmartCollection, "the alert's message, over a smart collection")
         document.shows(CollectionPickerCopy.addFailureOverLimit(count: 1_204, limit: 1_000, locale: locale),
                        "the alert's message, over the limit")
-        document.shows(CollectionPickerCopy.addFailureSave("The library could not be saved."),
+        document.shows(CollectionPickerCopy.addFailureSave,
                        "the alert's message, when the collection could not be saved")
 
         document.section("5. Exporting a collection", [
@@ -863,8 +884,8 @@ struct ScreenProofTests {
         "corpus.save.source.narrowed %@ %@": "“%1$@ (%2$@)” has no word of its own, so no text can be matched to it",
     ]
 
-    /// The marks between the Collocates note's parts: its sentences, and the matches its count joins to the documents. A
-    /// count of one word, "1,268 matches", is named only where it is a part whole (`ExportProofKeyMatcher`).
+    /// The marks between the Collocates note's parts: its sentences, and the occurrences its count joins to the
+    /// documents (`ExportProofKeyMatcher`).
     static let collocationNoteParts = [". ", ", in "]
 
     /// The keys a proof must name beyond its files': the model's offer, which row Copy-6m made the kit's in a file it
@@ -876,7 +897,7 @@ struct ScreenProofTests {
     @Test("Every key of the screens' files is named in a proof, or the reason it cannot be is given")
     func everyKeyIsProofed() throws {
         let named = ScreenProof.namedKeys(in: Self.searchProof())
-            .union(ScreenProof.namedKeys(in: Self.readerProof()))
+            .union(ScreenProof.namedKeys(in: try Self.readerProof()))
             .union(ScreenProof.namedKeys(in: Self.collectionsProof()))
             .union(ScreenProof.namedKeys(in: try Self.firstRunProof()))
         let files = Self.searchFiles + Self.readerFiles + Self.collectionFiles + Self.firstRunFiles

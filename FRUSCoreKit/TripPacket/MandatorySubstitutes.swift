@@ -168,7 +168,8 @@ public struct MandatorySubstitutes: Equatable, Sendable {
                                       "documents that cite a file number") + ". "
         sentence += documentsWithSubstitute == 0
             ? "None of those documents cites a file in a digitized range or on a filmed roll."
-            : TripPacketEnglish.number(documentsWithSubstitute) + " of those documents "
+            // Not on the count's digits (rule 19, row *1.1's copy pass*, answer 400).
+            : "Of those documents, " + TripPacketEnglish.number(documentsWithSubstitute) + " "
               + (documentsWithSubstitute == 1 ? "cites a file" : "cite files")
               + " in a digitized range or on a filmed roll."
         if partiallyDigitizedCount > 0 {

@@ -177,8 +177,8 @@ FRUS Explorer is an independent research tool. It is not an official product of 
   *The long labels are macOS; iOS uses the short ones, because three full labels cannot
   share an iPhone’s segment width without truncating.*
 
-- `onboarding.scope.caption.corpus.v3 %@` — %@+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended for full functionality. *(the count is the bundled manifest’s — R-3; the size once indexed is measured, two full libraries at index version 74 holding 6.5 to 7.2 GB — L20, #1920)*
-- `onboarding.scope.caption.subseries` — A coherent editorial era. Recommended if you want to start smaller.
+- `onboarding.scope.caption.corpus.v3 %@` — %@+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended, so that Search reads every volume. *(the count is the bundled manifest’s — R-3; the size once indexed is measured, two full libraries at index version 74 holding 6.5 to 7.2 GB — L20, #1920)*
+- `onboarding.scope.caption.subseries` — The volumes for one period, such as 1961-63. Recommended if you want to start smaller.
 - `onboarding.scope.caption.volume` — One volume to explore, typically a few MB.
 - A subseries' count of volumes in the list of subseries — “1 volume”, “12 volumes”, written by `CountCopy.volumes` (it was `onboarding.scope.sheet.volumeCount` until row Copy-6m)
 
@@ -194,7 +194,7 @@ FRUS Explorer is an independent research tool. It is not an official product of 
   series still downloading behind it.
 
 **Shared** — `onboarding.action.back` (Back), `onboarding.action.skip` (Skip),
-`onboarding.offline.banner` (You’re offline. Showing the bundled catalog only.).
+`onboarding.offline.banner` (You’re offline. The volumes you choose will download once you’re back online.).
 “Get Started” / “Continue” / “Finish” come from `OnboardingStep.continueLabel`.
 
 **Accessibility** — `onboarding.step.position` gives the page dots a spoken position

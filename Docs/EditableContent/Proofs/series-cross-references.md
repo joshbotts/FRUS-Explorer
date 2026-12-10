@@ -222,7 +222,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. 946 of them are dated to a span rather than a day, and are in scope because the span overlaps the term.
+# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. Of them, 946 are dated to a span rather than a day, and are in scope because the span overlaps the term.
 # In scope: 6,046 links between its documents, 5,610 in footnotes. 177 links leave the scope and 404 enter it, drawn dimmer.
 # These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
 # How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
@@ -244,7 +244,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 6 | `analytics.export.field.counting` · `seriesMaps.graph.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 10 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.scope.term.spans.many %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.term %@ %@ %@ %@` |
+| 10 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.term %@ %@ %@ %@` · `semanticMap.scope.term.spans.many %@` |
 | 11 | `seriesMaps.graph.summary.scoped %@ %@` · `seriesMaps.graph.summary.crossing %@ %@` |
 | 12 | `seriesMaps.graph.export.footnotes.v2` |
 | 13 | `seriesMaps.graph.export.layout.v2 %@` |

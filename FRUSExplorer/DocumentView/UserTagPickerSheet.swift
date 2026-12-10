@@ -595,7 +595,7 @@ extension UserTagPickerCopy {
         case .overLimit(let count, let limit):
             return addFailureOverLimit(count: count, limit: limit, locale: locale)
         case nil:
-            return addFailureSave(error.localizedDescription)
+            return addFailureSave
         }
     }
 }

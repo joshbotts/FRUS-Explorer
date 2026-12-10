@@ -621,24 +621,27 @@ public struct ResultSetScope: Equatable, Sendable {
     ///
     /// **Never `nil` for a Meaning search** (#1598). Its list is not a match at all, so no count of rows makes it
     /// "every matching document". The sentence carries no number: the sheet's Documents row is one line above it.
+    ///
+    /// Each warning ends "Counts you take inside this corpus cover only these documents.", or "this document" where
+    /// its first sentence speaks of one (row 1.1's copy pass, answer 420).
     public var captureTruncationWarning: String? {
         if isMeaningSearch {
             // The capture is of what is shown, so the number agrees with that (#1683: a list of one
             // read "These documents").
             return shown == 1
                 ? String(localized: "corpus.save.meaning.one",
-                         defaultValue: "This document is the closest match a Meaning search found, not every document on your subject. Counts taken inside this corpus are counts inside that set.")
+                         defaultValue: "This document is the closest match a Meaning search found, not every document on your subject. Counts you take inside this corpus cover only this document.")
                 : String(localized: "corpus.save.meaning",
-                         defaultValue: "These documents are the closest matches a Meaning search found, not every document on your subject. Counts taken inside this corpus are counts inside that set.")
+                         defaultValue: "These documents are the closest matches a Meaning search found, not every document on your subject. Counts you take inside this corpus cover only these documents.")
         }
         // Never `nil` for words found in a Meaning list either: they are some of that list (#1577 lane 2).
         if case .wordsInMatches = route {
             // The capture is of what is shown, so the number agrees with that.
             return shown == 1
                 ? String(localized: "corpus.save.wordsInMatches.one",
-                         defaultValue: "This document is the one among a Meaning search’s closest matches that contains your words, not every document that contains them. Counts taken inside this corpus are counts inside that set.")
+                         defaultValue: "This document is the one among a Meaning search’s closest matches that contains your words, not every document that contains them. Counts you take inside this corpus cover only this document.")
                 : String(localized: "corpus.save.wordsInMatches",
-                         defaultValue: "These documents are the ones among a Meaning search’s closest matches that contain your words, not every document that contains them. Counts taken inside this corpus are counts inside that set.")
+                         defaultValue: "These documents are the ones among a Meaning search’s closest matches that contain your words, not every document that contains them. Counts you take inside this corpus cover only these documents.")
         }
         guard didHitFetchLimit else { return nil }
         // The closest of a whole match, not its highest-scoring rows (#1577 lane 6), counted from what the ranking
@@ -651,22 +654,22 @@ public struct ResultSetScope: Equatable, Sendable {
                 return wholeMatch.closest == 1
                     ? String(format: String(
                         localized: "corpus.save.rankedWholeMatch.one %@",
-                        defaultValue: "This document is the closest to your question of %@ matching documents, not all of them. Counts taken inside this corpus are counts inside that subset."),
+                        defaultValue: "This document is the closest to your question of %@ matching documents, not all of them. Counts you take inside this corpus cover only this document."),
                         grouped(wholeMatch.size))
                     : String(format: String(
                         localized: "corpus.save.rankedWholeMatch %@ %@",
-                        defaultValue: "These %1$@ documents are the closest to your question of %2$@ matching documents, not all of them. Counts taken inside this corpus are counts inside that subset."),
+                        defaultValue: "These %1$@ documents are the closest to your question of %2$@ matching documents, not all of them. Counts you take inside this corpus cover only these documents."),
                         grouped(wholeMatch.closest), grouped(wholeMatch.size))
             }
             return String(format: String(
                 localized: "corpus.save.rankedWholeMatch.unranked %@ %@ %@ %@",
-                defaultValue: "These %1$@ documents are the %2$@ closest to your question of %3$@ matching documents, and %4$@ that it could not rank. Counts taken inside this corpus are counts inside that subset."),
+                defaultValue: "These %1$@ documents are the %2$@ closest to your question of %3$@ matching documents, and %4$@ that it could not rank. Counts you take inside this corpus cover only these documents."),
                 grouped(loaded), grouped(wholeMatch.closest), grouped(wholeMatch.size), grouped(unranked))
         }
         if let totalMatchCount { return highestScoringWarning(of: totalMatchCount) }
         return String(format: String(
             localized: "corpus.save.truncated.unknown %@",
-            defaultValue: "These %@ documents are the highest-scoring of a larger match, not all of it. Counts taken inside this corpus are counts inside that subset."),
+            defaultValue: "These %@ documents are the highest-scoring of a larger match, not all of it. Counts you take inside this corpus cover only these documents."),
             grouped(loaded))
     }
 
@@ -679,7 +682,7 @@ public struct ResultSetScope: Equatable, Sendable {
     private func highestScoringWarning(of total: Int) -> String {
         String(format: String(
             localized: "corpus.save.truncated.total %@ %@",
-            defaultValue: "These %1$@ documents are the highest-scoring of %2$@ matching documents. Counts taken inside this corpus are counts inside that subset."),
+            defaultValue: "These %1$@ documents are the highest-scoring of %2$@ matching documents. Counts you take inside this corpus cover only these documents."),
             grouped(loaded), grouped(total))
     }
 
@@ -928,27 +931,43 @@ public struct ResultSetScope: Equatable, Sendable {
             grouped(occurrences), grouped(documentsOnPage))
     }
 
-    /// What the collocation measured over.
+    /// The note under Collocates: what the collocation measured over and how much of it the scan read, then which results
+    /// those are where the search was cut or kept its rows for their words, and the documents Checklist Mode left out.
     ///
-    /// Carries **no numbers** deliberately: on macOS the over-cap advisory sits two lines above
-    /// with the same two figures, and the sort bar's result count is a third. The distinction this
-    /// draws — the whole loaded set, not the page — is the one nothing else on screen states.
-    public var collocationScopeDescription: String {
-        var description: String
+    /// The count follows the scope's opening clause after a colon, as the owner worded the note over a search that loaded
+    /// every match (row *1.1's copy pass*, answer 414): "Measured over every result this search loaded, which is every
+    /// matching document: 1,268 occurrences of your terms, in 409 documents that had indexed text." A cut search and
+    /// words found in a Meaning list take the count in the same place and say which results those are after it, so no
+    /// sentence opens on a count's digits (rule 19, answer 400).
+    ///
+    /// Names **no count of results**: on macOS the over-cap advisory sits two lines above with the loaded and total
+    /// figures, and the sort bar's result count is a third. The distinction this draws, the whole loaded set and not the
+    /// page, is the one nothing else on screen states.
+    ///
+    /// - Parameters:
+    ///   - occurrences: The occurrences the windows centred on (`CollocationResult.anchorCount`).
+    ///   - documents: The documents that had indexed text (`CollocationResult.documentsScanned`).
+    /// - Returns: The note's first sentences.
+    public func collocationNote(occurrences: Int, documents: Int) -> String {
+        let counted = CollocationCaveatCopy.counted(occurrences: occurrences, documents: documents, locale: locale)
+        var note: String
         if case .wordsInMatches = route {
             // Not "the highest-scoring matches": these rows were chosen by a question, and kept for their words.
-            description = String(localized: "search.collocation.caveat.scope.loaded.wordsInMatches",
-                                 defaultValue: "Measured over every result this search loaded, not the page on screen. Those are the closest matches that contain your words, not every document that contains them.")
+            note = String(format: String(localized: "search.collocation.caveat.measured.wordsInMatches %@",
+                                         defaultValue: "Measured over every result this search loaded, not the page on screen: %@. Those are the closest matches that contain your words, not every document that contains them."),
+                          counted)
+        } else if isPartialEvidence {
+            note = String(format: String(localized: "search.collocation.caveat.measured.capped %@",
+                                         defaultValue: "Measured over every result this search loaded, not the page on screen: %@. Those are the highest-scoring matches, not a sample of all of them."),
+                          counted)
         } else {
-            description = isPartialEvidence
-                ? String(localized: "search.collocation.caveat.scope.loaded.capped",
-                         defaultValue: "Measured over every result this search loaded, not the page on screen. Those are the highest-scoring matches, not a sample of all of them.")
-                : String(localized: "search.collocation.caveat.scope.loaded.complete",
-                         defaultValue: "Measured over every result this search loaded, which is every matching document.")
+            note = String(format: String(localized: "search.collocation.caveat.measured.complete %@",
+                                         defaultValue: "Measured over every result this search loaded, which is every matching document: %@."),
+                          counted)
         }
         if hiddenByChecklist > 0 {
             // #1683: one excluded document read "1 reviewed documents are excluded."
-            description += CountCopy.phrase(
+            note += CountCopy.phrase(
                 hiddenByChecklist,
                 one: String(localized: "search.collocation.caveat.scope.checklist.one",
                             defaultValue: " %@ reviewed document is excluded."),
@@ -956,7 +975,7 @@ public struct ResultSetScope: Equatable, Sendable {
                              defaultValue: " %@ reviewed documents are excluded."),
                 locale: locale)
         }
-        return description
+        return note
     }
 
     /// That the timeline's **shape** is skewed, not merely its size.
@@ -973,10 +992,10 @@ public struct ResultSetScope: Equatable, Sendable {
         guard isPartialEvidence else { return nil }
         if case .wordsInMatches = route {
             return String(localized: "search.timeline.bias.wordsInMatches",
-                          defaultValue: "These are the closest matches that contain your words, not a sample across time. This shape is theirs, not the whole match’s.")
+                          defaultValue: "These are the closest matches that contain your words, not a sample across time, so the whole match may fall differently over the years.")
         }
         return String(localized: "search.timeline.bias",
-                      defaultValue: "These are the highest-scoring matches, not a sample across time. This shape is theirs, not the whole match’s.")
+                      defaultValue: "These are the highest-scoring matches, not a sample across time, so the whole match may fall differently over the years.")
     }
 }
 

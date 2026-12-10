@@ -273,18 +273,18 @@ Every repository, with every deliverable.
 
 ¶38 · no key: values only
 
-> 55 of the 57 documents this plan is built from are indexed on this device. Targets from the other 2 may be missing.
+> Of the 57 documents this plan is built from, 55 are indexed on this device. Targets from the other 2 may be missing.
 > This plan has 6 research targets. FRUS Explorer found a NARA series for 1 of these targets. It could not place 1 target at any repository. That target is listed under "Confirm before you travel."
 
 ¶39 · `archiveVisit.section.unplaced`
 
-> FRUS Explorer read the footnotes of 53 documents. 2 of those documents cite a lot file, a library collection, or a central-file class.
+> FRUS Explorer read the footnotes of 53 documents. Of those documents, 2 cite a lot file, a library collection, or a central-file class.
 > Only a small minority of FRUS documents cite these kinds of records, so a short list is expected.
 
 ¶40 · no key: values only
 
 > NARA's research-visit guidance requires you to use a digitized or filmed copy where one exists: "Researchers must use microfilm and online resources when those options are available." FRUS Explorer marks each document this applies to under its target above.
-> FRUS Explorer checked 30 documents that cite a file number. 1 of those documents cites a file in a digitized range or on a filmed roll. Another 2 cite files that NARA has partly digitized, but not the parts they name. FRUS Explorer checks only two kinds of copy: NARA's scans of decimal-file ranges, and the M862 microfilm rolls of the 1906–1910 Numerical File. A record it does not mark may still have been filmed or scanned, so confirm with staff.
+> FRUS Explorer checked 30 documents that cite a file number. Of those documents, 1 cites a file in a digitized range or on a filmed roll. Another 2 cite files that NARA has partly digitized, but not the parts they name. FRUS Explorer checks only two kinds of copy: NARA's scans of decimal-file ranges, and the M862 microfilm rolls of the 1906–1910 Numerical File. A record it does not mark may still have been filmed or scanned, so confirm with staff.
 > When you cite a digitized or filmed record, NARA's guidance asks for the microfilm publication number. For a record you read online, it asks for a full citation, not just the URL.
 
 ¶41 · no key: values only
@@ -444,19 +444,19 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 ¶15 · no key: values only
 
-> 55 of the 57 documents this plan is built from are indexed on this device. Targets from the other 2 may be missing.
+> Of the 57 documents this plan is built from, 55 are indexed on this device. Targets from the other 2 may be missing.
 > This plan has 6 research targets. FRUS Explorer found a NARA series for 1 of these targets. It could not place 1 target at any repository. That target is listed under "Confirm before you travel" in the export of the whole plan.
 > This export leaves out 4 targets at other repositories.
 
 ¶16 · `archiveVisit.section.unplaced`
 
-> FRUS Explorer read the footnotes of 53 documents. 2 of those documents cite a lot file, a library collection, or a central-file class.
+> FRUS Explorer read the footnotes of 53 documents. Of those documents, 2 cite a lot file, a library collection, or a central-file class.
 > Only a small minority of FRUS documents cite these kinds of records, so a short list is expected.
 
 ¶17 · no key: values only
 
 > NARA's research-visit guidance requires you to use a digitized or filmed copy where one exists: "Researchers must use microfilm and online resources when those options are available." FRUS Explorer marks each document this applies to under its target above.
-> FRUS Explorer checked 30 documents that cite a file number. 1 of those documents cites a file in a digitized range or on a filmed roll. Another 2 cite files that NARA has partly digitized, but not the parts they name. FRUS Explorer checks only two kinds of copy: NARA's scans of decimal-file ranges, and the M862 microfilm rolls of the 1906–1910 Numerical File. A record it does not mark may still have been filmed or scanned, so confirm with staff.
+> FRUS Explorer checked 30 documents that cite a file number. Of those documents, 1 cites a file in a digitized range or on a filmed roll. Another 2 cite files that NARA has partly digitized, but not the parts they name. FRUS Explorer checks only two kinds of copy: NARA's scans of decimal-file ranges, and the M862 microfilm rolls of the 1906–1910 Numerical File. A record it does not mark may still have been filmed or scanned, so confirm with staff.
 > When you cite a digitized or filmed record, NARA's guidance asks for the microfilm publication number. For a record you read online, it asks for a full citation, not just the URL.
 
 ¶18 · no key: values only

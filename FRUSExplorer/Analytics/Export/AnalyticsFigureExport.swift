@@ -131,7 +131,9 @@ struct AnalyticsFigureCanvas<Content: View>: View {
 /// printed until then goes to the CSV, as before, and to the file's own metadata, so the method travels with the image
 /// as far as the image is passed on whole. The method is ``AnalyticsProvenance/methodText(for:)``, the CSV's preamble
 /// without its `# ` marks, so the two say the same thing. Every figure drawn on ``AnalyticsFigureCanvas`` carries it,
-/// a short plate's or not; the word cloud's figure has a writer of its own and a caption, not a plate, and does not.
+/// a short plate's or not. So, since row Copy-5 (decision 675), does the word cloud's figure, which has a writer of its
+/// own (`WordCloudExporter.imageData`) and a caption, not a plate: it takes this value from the statement its CSV
+/// prints, so the file holds nothing that CSV does not.
 ///
 /// A PNG keeps them in its text chunks (Title, Description and Software), and a PDF in its document information (Title,
 /// Subject and Creator). `SemanticMapOffscreenTests.figureFilesCarryTheMethod` writes a figure's PNG and PDF and reads
@@ -139,6 +141,8 @@ struct AnalyticsFigureCanvas<Content: View>: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-07 (row Copy-3): initial implementation
+///   1.1 — 2026-12-10 (row 1.1's copy pass, the owner's answer 428): the comment says the word cloud's figure carries
+///          it too, as it has since row Copy-5; it said the word cloud's did not
 struct AnalyticsFigureMetadata: Equatable {
     /// The figure's title, as its plate prints it.
     var title: String

@@ -26,9 +26,9 @@ Documents and your own summaries and notes are searched with different expressio
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: search.inspector.stemWarning -->
 
-*Interpolated: `\(term) is searched as \(stem), so other words with that root match too`. Keep both placeholders.*
+*Interpolated: `“\(term)” is searched as “\(stem)”, so other words with that root match too`, the reader's word and its root in quotation marks (row 1.1's copy pass, the owner's answer 419). Keep both placeholders.*
 
-%@ is searched as %@, so other words with that root match too
+“%@” is searched as “%@”, so other words with that root match too
 
 <!-- END SOURCE: search.inspector.stemWarning -->
 
@@ -90,35 +90,51 @@ Note: shown in place of the MATCH line when the query holds something to search 
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: search.empty.combination -->
 
-Each of your terms matches documents on its own, but no single document matches their combination.
+Each term you searched for matches documents on its own, but no document matches your whole query.
 
 <!-- END SOURCE: search.empty.combination -->
 
-Note (L122): shown only once the app has counted each term on its own and found that every one matches, in a search of two terms or more. Until L122 it showed whenever no term was named as the reason: before the count had finished, and to a search of one term, which can’t be a combination. Until the count finishes, nothing shows between the heading and the last line.
+Note (L122): shown only once the app has counted each term on its own and found that every one matches, in a search of two terms or more. Until L122 it showed whenever no term was named as the reason: before the count had finished, and to a search of one term, which can’t be a combination. Until the count finishes, nothing shows between the heading and the last line. Since 1.1's copy pass (the owner's answer 405) it speaks of the terms you searched for, which the app counts, and not of the ones you excluded, which it doesn’t; a search for one term beside exclusions is told `search.empty.everyMatchExcluded` below.
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: search.empty.oneEmpty -->
 
-*Interpolated with the term that matched nothing.*
+*Interpolated with the term that matched nothing, in quotation marks (row 1.1's copy pass, the owner's answer 404). Shown when you searched for another term too and the app counted every one; otherwise `search.empty.onlyTerm` below.*
 
-%@ matches no document in your current scope. The rest of your query isn’t the problem.
+%@ matches no document in your current scope. Each of the other terms you searched for matches documents on its own.
 
 <!-- END SOURCE: search.empty.oneEmpty -->
 
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | ZeroResultCopy.explanation(for:locale:) | key: search.empty.everyMatchExcluded -->
+
+*Interpolated with the one term searched for, in quotation marks, when it matches documents on its own and the search also excludes a term (row 1.1's copy pass, the owner's answer 405; L122's finding). Until then the combination sentence below spoke of “each of your terms”, the excluded ones too, which no count measures.*
+
+%@ matches documents on its own, but every one of them also contains a term you excluded.
+
+<!-- END SOURCE: search.empty.everyMatchExcluded -->
+
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | ZeroResultCopy.explanation(for:locale:) | key: search.empty.exclusionsOnly -->
+
+*A search of exclusions alone, which the app refuses before it runs (row 1.1's copy pass, the owner's answer 406).*
+
+A search can’t run on exclusions alone. Add a term to search for.
+
+<!-- END SOURCE: search.empty.exclusionsOnly -->
+
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: search.empty.onlyTerm -->
 
-*Interpolated with the term that matched nothing.*
+*Interpolated with the term that matched nothing, in quotation marks.*
 
 %@ matches no document in your current scope.
 
 <!-- END SOURCE: search.empty.onlyTerm -->
 
-Note: added by L122, for a search of one term that matches nothing, which until L122 was told the sentence above: its second half names a rest of the query that a one-term search doesn’t have. A search of several terms is told this one too when one term matches nothing and the app couldn’t count another, since nothing then says the rest isn’t the problem.
+Note: added by L122, for a search of one term that matches nothing, which until L122 was told the sentence above: its second half names other terms that a one-term search doesn’t have. A search of several terms is told this one too when one term matches nothing and the app couldn’t count another, since nothing then says the others match.
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: search.empty.denominator %@ -->
 
 *Interpolated with the indexed-volume count, written by `CountCopy` (“1 volume”, “552 volumes”). Keep the placeholder.*
 
-0 here means 0 in what you’ve indexed: the %@ on this device.
+No results here means none in what you’ve indexed: the %@ on this device.
 
 <!-- END SOURCE: search.empty.denominator %@ -->
 
@@ -504,7 +520,7 @@ Checklist mode is hiding reviewed results. These facets still describe the whole
 
 *Interpolated with three counts. This is the two-denominator caveat — parsed at all vs. named a record group — and both numbers matter.*
 
-Source notes read for %@ of %@ matches. Of those, %@ name a record group.
+The app read the source notes of %@ of %@ matches. Of those, %@ name a record group.
 
 <!-- END SOURCE: facets.provenance.coverage -->
 
@@ -620,7 +636,7 @@ Nothing near your matches is used more here than across the corpus. That is a re
 
 <!-- END SOURCE: search.collocation.unavailable.nothingDistinctive -->
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.unavailableDetail | lines: 326–327 | key: search.collocation.unavailable.nothingDistinctive.v2 -->
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.unavailableDetail | lines: 315–316 | key: search.collocation.unavailable.nothingDistinctive.v2 -->
 
 Compared with the whole series, no word is used more often near your matches. That is a real result, not an error: this query sits in ordinary FRUS prose.
 
@@ -634,45 +650,63 @@ The scan stopped at %1$@ of your %2$@ results, so this ranking covers part of th
 
 <!-- END SOURCE: search.collocation.caveat.bounded.v3 %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.scanned | key: search.collocation.caveat.scope.v3 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.counted(occurrences:documents:locale:) | key: search.collocation.caveat.counted %@ %@ -->
 
-*Collocates' line of what the scan read, after the sentence naming the set it read (#1683). %1$@ is the matches with their noun and %2$@ the documents with theirs, from the forms below and “1 document” / “12 documents”: “6,387 matches, in 1,512 documents that had indexed text.” Its `.v2` printed both counts through `%lld`, as "6387 matches, in 1512 documents", and had no block here.*
+*What the scan read, which the sentence naming the set it read ends on, after its colon (row 1.1's copy pass, the owner's answer 414): “Measured over every result this search loaded, which is every matching document: 1,268 occurrences of your terms, in 409 documents that had indexed text.” %1$@ is the occurrences with their noun, from the forms below, and %2$@ the documents with theirs, “1 document” or “12 documents”. Until 1.1's copy pass it was a sentence of its own, “6,387 matches, in 1,512 documents that had indexed text.” (`search.collocation.caveat.scope.v3`).*
 
-%1$@, in %2$@ that had indexed text.
+%1$@, in %2$@ that had indexed text
 
-<!-- END SOURCE: search.collocation.caveat.scope.v3 %@ %@ -->
+<!-- END SOURCE: search.collocation.caveat.counted %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.scanned | key: search.collocation.caveat.matches.one -->
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.counted(occurrences:documents:locale:) | key: search.collocation.caveat.occurrences.one -->
 
-*The line's count of matches, for one (#1683).*
+*The count of occurrences, for one. It read “1 match” until 1.1's copy pass.*
 
-%@ match
+%@ occurrence of your terms
 
-<!-- END SOURCE: search.collocation.caveat.matches.one -->
+<!-- END SOURCE: search.collocation.caveat.occurrences.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.scanned | key: search.collocation.caveat.matches.many -->
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.counted(occurrences:documents:locale:) | key: search.collocation.caveat.occurrences.many -->
 
 *The same, for any other number.*
 
-%@ matches
+%@ occurrences of your terms
 
-<!-- END SOURCE: search.collocation.caveat.matches.many -->
+<!-- END SOURCE: search.collocation.caveat.occurrences.many -->
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | key: search.collocation.caveat.perDocument %lld -->
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.omitted(_:locale:) | keys: search.collocation.caveat.omitted.one, search.collocation.caveat.omitted.many -->
 
-*Interpolated with the number of matches skipped. Shown only when the per-document cap dropped some.*
+*The note's last sentence, shown only when the cap on occurrences read in one document left some out (row 1.1's copy pass, the owner's answer 414). `%@` is that count, grouped; it printed through `%lld` until then, as “52 further matches were skipped so no single document can dominate.” (`search.collocation.caveat.perDocument`).*
 
-%lld further matches were skipped so no single document can dominate.
+**One:** The app left out %@ more occurrence, so that no single document dominates the ranking.
 
-<!-- END SOURCE: search.collocation.caveat.perDocument %lld -->
+**More:** The app left out %@ more occurrences, so that no single document dominates the ranking.
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | key: search.collocation.caveat.unpriced %lld -->
+<!-- END SOURCE: search.collocation.caveat.omitted.one/.many -->
 
-*Interpolated with the reference cutoff.*
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.unpriced(cutoff:locale:) | key: search.collocation.caveat.unpriced %@ -->
 
-Words occurring fewer than %lld times corpus-wide are unpriced and score as if new.
+*The note's first sentence, shown when the series' counts leave out the rarest words (row 1.1's copy pass, the owner's answer 415; Copy-6m's finding). `%@` is the cutoff, grouped. It read “Words occurring fewer than 110 times corpus-wide are unpriced and score as if new.” until then.*
 
-<!-- END SOURCE: search.collocation.caveat.unpriced %lld -->
+Unpriced: a word used fewer than %@ times in the whole series has no series-wide count, so it scores as if the series never used it.
+
+<!-- END SOURCE: search.collocation.caveat.unpriced %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.rowCounts(fold:nearby:seriesWide:locale:) | key: search.collocation.row.counts %@ %@ %@ -->
+
+*A Collocates row's numbers, under its word (the owner's answer 415): how many times more often the word is used near your terms than across the series, its count near them, and its count in the whole series, each grouped.*
+
+%1$@× more often here · %2$@ nearby · %3$@ series-wide
+
+<!-- END SOURCE: search.collocation.row.counts %@ %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.rowCountsUnpriced(fold:nearby:cutoff:locale:) | key: search.collocation.row.unpriced %@ %@ %@ -->
+
+*The same, for a word the series' counts leave out: %3$@ is the cutoff the note above names.*
+
+%1$@× more often here · %2$@ nearby · fewer than %3$@ series-wide (unpriced)
+
+<!-- END SOURCE: search.collocation.row.unpriced %@ %@ %@ -->
 
 ---
 
@@ -680,27 +714,31 @@ Words occurring fewer than %lld times corpus-wide are unpriced and score as if n
 
 *Source: `FRUSExplorer/Search/ResultSetScope.swift`*
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | key: search.collocation.caveat.scope.loaded.capped -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.measured.capped %@ -->
 
-Measured over every result this search loaded, not the page on screen. Those are the highest-scoring matches, not a sample of all of them.
+*The note over a list cut at its ceiling. `%@` is what the scan read, from the block above: “1,268 occurrences of your terms, in 409 documents that had indexed text”. The owner chose the count after a colon for a search that loads every match (answer 414); 1.1's copy pass gave the other forms the same colon.*
 
-<!-- END SOURCE: search.collocation.caveat.scope.loaded.capped -->
+Measured over every result this search loaded, not the page on screen: %@. Those are the highest-scoring matches, not a sample of all of them.
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | key: search.collocation.caveat.scope.loaded.complete -->
+<!-- END SOURCE: search.collocation.caveat.measured.capped %@ -->
 
-Measured over every result this search loaded, which is every matching document.
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.measured.complete %@ -->
 
-<!-- END SOURCE: search.collocation.caveat.scope.loaded.complete -->
+*The note over a search that loaded every match (the owner's answer 414).*
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | key: search.collocation.caveat.scope.loaded.wordsInMatches -->
+Measured over every result this search loaded, which is every matching document: %@.
 
-*The Collocates reading's scope line over words found inside a held Meaning list. The line above it says "the highest-scoring matches", which those rows are not: they were chosen by a question and kept for their words. Shown on iPhone and iPad since #1577 lane 4 and in the Mac's Search window since lane 5, over a list held with Search Within These Results (§7.15); written in lane 2.*
+<!-- END SOURCE: search.collocation.caveat.measured.complete %@ -->
 
-Measured over every result this search loaded, not the page on screen. Those are the closest matches that contain your words, not every document that contains them.
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.measured.wordsInMatches %@ -->
 
-<!-- END SOURCE: search.collocation.caveat.scope.loaded.wordsInMatches -->
+*The note over words found inside a held Meaning list. The line above it says "the highest-scoring matches", which those rows are not: they were chosen by a question and kept for their words. Shown on iPhone and iPad since #1577 lane 4 and in the Mac's Search window since lane 5, over a list held with Search Within These Results (§7.15); written in lane 2.*
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationScopeDescription | key: search.collocation.caveat.scope.checklist %@ -->
+Measured over every result this search loaded, not the page on screen: %@. Those are the closest matches that contain your words, not every document that contains them.
+
+<!-- END SOURCE: search.collocation.caveat.measured.wordsInMatches %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.scope.checklist %@ -->
 
 *Added after the Collocates scope line while Checklist Mode hides rows. Its leading space joins it to the sentence before.*
 
@@ -708,7 +746,7 @@ Measured over every result this search loaded, not the page on screen. Those are
 
 <!-- END SOURCE: search.collocation.caveat.scope.checklist %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationScopeDescription | key: search.collocation.caveat.scope.checklist.one -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.scope.checklist.one -->
 
 *The same for one hidden document (#1683): it read "1 reviewed documents are excluded."*
 
@@ -718,7 +756,7 @@ Measured over every result this search loaded, not the page on screen. Those are
 
 <!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | key: search.timeline.bias -->
 
-These are the highest-scoring matches, not a sample across time. This shape is theirs, not the whole match’s.
+These are the highest-scoring matches, not a sample across time, so the whole match may fall differently over the years.
 
 <!-- END SOURCE: search.timeline.bias -->
 
@@ -726,7 +764,7 @@ These are the highest-scoring matches, not a sample across time. This shape is t
 
 *The Timeline reading's caption over words found inside a held Meaning list, for the same reason. Shown on iPhone and iPad since #1577 lane 4 and in the Mac's Search window since lane 5, over a list held with Search Within These Results (§7.15); written in lane 2.*
 
-These are the closest matches that contain your words, not a sample across time. This shape is theirs, not the whole match’s.
+These are the closest matches that contain your words, not a sample across time, so the whole match may fall differently over the years.
 
 <!-- END SOURCE: search.timeline.bias.wordsInMatches -->
 
@@ -754,19 +792,19 @@ The set is fixed at capture. Re-running the query later may find different docum
 
 <!-- END SOURCE: corpus.save.footer -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 681–682 | key: corpus.save.truncated.total %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 684–685 | key: corpus.save.truncated.total %@ %@ -->
 
 *Interpolated with the captured and total counts. Since #1577 lane 6 it is also the warning over a ranking of a whole match that could rank none of it, whose rows are then the held list's own, the highest-scoring of the documents it ranked inside; the total is then theirs.*
 
-These %1$@ documents are the highest-scoring of %2$@ matching documents. Counts taken inside this corpus are counts inside that subset.
+These %1$@ documents are the highest-scoring of %2$@ matching documents. Counts you take inside this corpus cover only these documents.
 
 <!-- END SOURCE: corpus.save.truncated.total %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 668–669 | key: corpus.save.truncated.unknown %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 671–672 | key: corpus.save.truncated.unknown %@ -->
 
 *Interpolated with the captured count.*
 
-These %@ documents are the highest-scoring of a larger match, not all of it. Counts taken inside this corpus are counts inside that subset.
+These %@ documents are the highest-scoring of a larger match, not all of it. Counts you take inside this corpus cover only these documents.
 
 <!-- END SOURCE: corpus.save.truncated.unknown %@ -->
 
@@ -774,7 +812,7 @@ These %@ documents are the highest-scoring of a larger match, not all of it. Cou
 
 *Save as Working Corpus's warning over a ranking of a whole match that listed the closest of it (#1577 lane 6), in place of the highest-scoring sentence above: these rows were chosen by a question, not by the keyword score. Interpolated with the closest count and the documents ranked inside, which are those that pass the filters chosen since.*
 
-These %1$@ documents are the closest to your question of %2$@ matching documents, not all of them. Counts taken inside this corpus are counts inside that subset.
+These %1$@ documents are the closest to your question of %2$@ matching documents, not all of them. Counts you take inside this corpus cover only these documents.
 
 <!-- END SOURCE: corpus.save.rankedWholeMatch %@ %@ -->
 
@@ -782,7 +820,7 @@ These %1$@ documents are the closest to your question of %2$@ matching documents
 
 *The same when only one document is captured.*
 
-This document is the closest to your question of %@ matching documents, not all of them. Counts taken inside this corpus are counts inside that subset.
+This document is the closest to your question of %@ matching documents, not all of them. Counts you take inside this corpus cover only this document.
 
 <!-- END SOURCE: corpus.save.rankedWholeMatch.one %@ -->
 
@@ -790,11 +828,11 @@ This document is the closest to your question of %@ matching documents, not all 
 
 *The same when rows the ranking could not rank were listed after the closest: the captured count, how many of them are the closest, the documents ranked inside, and how many it could not rank. The unranked rows are not the closest of anything, so the closest are counted apart.*
 
-These %1$@ documents are the %2$@ closest to your question of %3$@ matching documents, and %4$@ that it could not rank. Counts taken inside this corpus are counts inside that subset.
+These %1$@ documents are the %2$@ closest to your question of %3$@ matching documents, and %4$@ that it could not rank. Counts you take inside this corpus cover only these documents.
 
 <!-- END SOURCE: corpus.save.rankedWholeMatch.unranked %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 710–711 | key: corpus.save.checklistHiding %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 713–714 | key: corpus.save.checklistHiding %@ -->
 
 *Interpolated with the hidden count.*
 
@@ -810,11 +848,11 @@ Checklist mode is hiding %@ reviewed document. It won’t be in this corpus.
 
 <!-- END SOURCE: corpus.save.checklistHiding.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 631–632 | key: corpus.save.meaning -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 634–635 | key: corpus.save.meaning -->
 
 *The Save Working Corpus sheet's warning for a list saved from a Meaning search (#1598).*
 
-These documents are the closest matches a Meaning search found, not every document on your subject. Counts taken inside this corpus are counts inside that set.
+These documents are the closest matches a Meaning search found, not every document on your subject. Counts you take inside this corpus cover only these documents.
 
 <!-- END SOURCE: corpus.save.meaning -->
 
@@ -822,7 +860,7 @@ These documents are the closest matches a Meaning search found, not every docume
 
 *The Meaning caution for a capture of one document (#1683): it read "These documents are…" whatever the count.*
 
-This document is the closest match a Meaning search found, not every document on your subject. Counts taken inside this corpus are counts inside that set.
+This document is the closest match a Meaning search found, not every document on your subject. Counts you take inside this corpus cover only this document.
 
 <!-- END SOURCE: corpus.save.meaning.one -->
 
@@ -834,7 +872,7 @@ Meaning search — the %@ closest matches
 
 <!-- END SOURCE: corpus.save.source.meaning %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 728–729 | key: corpus.save.source.meaning.one -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 731–732 | key: corpus.save.source.meaning.one -->
 
 *The same, when the search returned one row.*
 
@@ -846,7 +884,7 @@ Meaning search — the closest match
 
 *The caution in the Save Working Corpus sheet when the list is words found inside a Meaning list. Like the Meaning list's own caution it carries no number, since the sheet's Documents row is one line above it. Shown on iPhone and iPad since #1577 lane 4 and in the Mac's Search window since lane 5, over a list held with Search Within These Results (§7.15); written in lane 2.*
 
-These documents are the ones among a Meaning search’s closest matches that contain your words, not every document that contains them. Counts taken inside this corpus are counts inside that set.
+These documents are the ones among a Meaning search’s closest matches that contain your words, not every document that contains them. Counts you take inside this corpus cover only these documents.
 
 <!-- END SOURCE: corpus.save.wordsInMatches -->
 
@@ -854,7 +892,7 @@ These documents are the ones among a Meaning search’s closest matches that con
 
 *The same caution when the capture is one document. Shown on iPhone and iPad since #1577 lane 4 and in the Mac's Search window since lane 5, over a list held with Search Within These Results (§7.15); written in lane 2.*
 
-This document is the one among a Meaning search’s closest matches that contains your words, not every document that contains them. Counts taken inside this corpus are counts inside that set.
+This document is the one among a Meaning search’s closest matches that contains your words, not every document that contains them. Counts you take inside this corpus cover only this document.
 
 <!-- END SOURCE: corpus.save.wordsInMatches.one -->
 
@@ -1379,26 +1417,26 @@ One of these searches found nothing. No document in the volumes downloaded at th
 
 *Interpolated with a count, grouped for the reader's locale (“1,204”). Kept separate from the singular above because there is no String Catalog to inflect it.*
 
-%@ of these searches found nothing. No document in the volumes downloaded at the time matched them, which does not mean that the FRUS series holds none.
+Of these searches, %@ found nothing. No document in the volumes downloaded at the time matched them, which does not mean that the FRUS series holds none.
 
 <!-- END SOURCE: appendix.caveat.zero.many %@ -->
 
 <!-- The Meaning route's own caveat (#1127): its counts are a ranked top-K, not a match total, and
      its zeros are not term absence — different claims than the keyword rows make. Both sentences
      are the caveat; neither may be dropped for brevity. -->
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 626–627 | key: appendix.caveat.semantic.one -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 629–630 | key: appendix.caveat.semantic.one -->
 
 One search ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match the search, so its count is the length of that ranked list, not a number of matches. A zero there does not mean that any term is absent.
 
 <!-- END SOURCE: appendix.caveat.semantic.one -->
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 628–629 | key: appendix.caveat.semantic.many %lld -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 631–632 | key: appendix.caveat.semantic.many %@ -->
 
-*Interpolated with a count — keep `\(semanticRowCount)` intact.*
+*`%@` is the count, grouped; it printed through `%lld` until 1.1's copy pass, which put it after “Of these searches,” so that the sentence doesn't open on a count (the owner's answer 400).*
 
-\(semanticRowCount) searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
+Of these searches, %@ ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
 
-<!-- END SOURCE: appendix.caveat.semantic.many %lld -->
+<!-- END SOURCE: appendix.caveat.semantic.many %@ -->
 
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.floor.one -->
 
@@ -1643,21 +1681,21 @@ the container is a finding or a filing-cabinet coincidence.*
 
 *The card's Download Search Model button starts the download (B4, 2026-10-15); through build 50 it opened the consent sheet, §1.4c, now retired with the Gemma Terms.*
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModelOfferCopy.offerText(followsKeywordSearch:) | lines: 455–456 | key: search.semantic.offer.body -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModelOfferCopy.offerText(followsKeywordSearch:) | lines: 459–460 | key: search.semantic.offer.body -->
 
-Keyword search found nothing, but the app can also search by what an AI model detects your question to mean — including questions whose words never appear in the documents. This needs a one-time 310 MB model download that runs entirely on this device.
+Keyword search found nothing, but the app can also search by what an AI model detects your question to mean — including questions whose words never appear in the documents. The model is a one-time 310 MB download and runs entirely on this device.
 
 <!-- END SOURCE: search.semantic.offer.body -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModelOfferCopy.offerText(followsKeywordSearch:) | lines: 458–459 | key: search.semantic.offer.body.meaning -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModelOfferCopy.offerText(followsKeywordSearch:) | lines: 462–463 | key: search.semantic.offer.body.meaning -->
 
 *The same card in Meaning mode, where no keyword search ran: shown when a Meaning search is submitted and the model is not on the device.*
 
-A Meaning search ranks documents by what an AI model detects your question to mean, including questions whose words never appear in the documents. This needs a one-time 310 MB model download that runs entirely on this device.
+A Meaning search ranks documents by what an AI model detects your question to mean, including questions whose words never appear in the documents. The model is a one-time 310 MB download and runs entirely on this device.
 
 <!-- END SOURCE: search.semantic.offer.body.meaning -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticFallbackCopy.caption | lines: 423–424 | key: search.semantic.results.caption -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticFallbackCopy.caption | lines: 427–428 | key: search.semantic.results.caption -->
 
 Ranked by meaning, not keywords, across the whole series — your exact words may not appear.
 
@@ -1669,13 +1707,13 @@ Ranked by meaning, not keywords, across the whole series — your exact words ma
      volume's fetch failed; the second otherwise. Both search surfaces read them from
      SemanticUnscoredCopy. %@ in each is the volume count with its noun ("1 volume", "12 volumes");
      the first was "%lld volumes" until review round 1 (2026-09-30), which read "1 volumes". -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 271–272 | key: search.semantic.empty.warming.v2 %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 275–276 | key: search.semantic.empty.warming.v2 %@ -->
 
 Match files for %@ are still downloading in the background. Searching again in a moment may find more.
 
 <!-- END SOURCE: search.semantic.empty.warming.v2 %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 276–277 | key: search.semantic.empty.notFetching %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 280–281 | key: search.semantic.empty.notFetching %@ -->
 
 Match files for %@ are required. Use Download Vectors for Every Volume in Settings to get the data needed to run this search.
 
@@ -1689,37 +1727,37 @@ Match files for %@ are required. Use Download Vectors for Every Volume in Settin
      device's copy of a volume does not hold); no document in the set has match data; the match
      files are downloading; or they are not on the device. The first is also the pre-search prompt for an
      empty set. In the last two %@ is the volume count with its noun. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 364–365 | key: search.semantic.empty.set.none -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 368–369 | key: search.semantic.empty.set.none -->
 
 The set you are searching within holds no documents on this device, so there is nothing to rank.
 
 <!-- END SOURCE: search.semantic.empty.set.none -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 369–370 | key: search.semantic.empty.set.filtered -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 373–374 | key: search.semantic.empty.set.filtered -->
 
 None of the closest matches inside the documents you are searching within passes your other filters.
 
 <!-- END SOURCE: search.semantic.empty.set.filtered -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 371–372 | key: search.semantic.empty.set.notIndexed -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 375–376 | key: search.semantic.empty.set.notIndexed -->
 
 None of the closest matches inside the documents you are searching within is indexed on this device.
 
 <!-- END SOURCE: search.semantic.empty.set.notIndexed -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 375–376 | key: search.semantic.empty.set.noVectors -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 379–380 | key: search.semantic.empty.set.noVectors -->
 
 None of the documents you are searching within can be ranked by meaning: the app has no match data for them. Front matter and chapter headings never have any.
 
 <!-- END SOURCE: search.semantic.empty.set.noVectors -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 380–381 | key: search.semantic.empty.set.warming %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 384–385 | key: search.semantic.empty.set.warming %@ -->
 
 Match files for %@ are still downloading in the background. Searching again in a moment may rank the documents you are searching within.
 
 <!-- END SOURCE: search.semantic.empty.set.warming %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 385–386 | key: search.semantic.empty.set.notFetching %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 389–390 | key: search.semantic.empty.set.notFetching %@ -->
 
 The documents you are searching within could not be ranked: match files for %@ are not on this device. Download Missing Vectors in Settings fetches the files for volumes you have downloaded.
 
@@ -1727,9 +1765,9 @@ The documents you are searching within could not be ranked: match files for %@ a
 
 ---
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | property: SemanticModeStripCopy.caption | lines: 137–138 | key: search.meaning.strip.base -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | property: SemanticModeStripCopy.caption | lines: 141–142 | key: search.meaning.strip.base -->
 
-Meaning search (experimental): ranked by what your question means, across the whole series — your exact words may not appear. Front matter and chapter headings are not reachable this way.
+Meaning search (experimental): ranked by what an AI model detects your question to mean, across the whole series — your exact words may not appear. Front matter and chapter headings aren’t reachable this way.
 
 <!-- END SOURCE: search.meaning.strip.base -->
 
@@ -1737,17 +1775,17 @@ Meaning search (experimental): ranked by what your question means, across the wh
      a project's History scope) ranks that set's members and no others, so the strip's opening
      names the set where it said "across the whole series". The block above is still what a search
      of the whole series shows. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.opening | lines: 146–147 | key: search.meaning.strip.base.within %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.opening | lines: 150–151 | key: search.meaning.strip.base.within %@ -->
 
-Meaning search (experimental): ranked by what your question means, inside the %@ you are searching within — your exact words may not appear. Front matter and chapter headings are not reachable this way. *(%@ is the set's size with its noun, “1 document” or “212 documents”.)*
+Meaning search (experimental): ranked by what an AI model detects your question to mean, inside the %@ you’re searching within — your exact words may not appear. Front matter and chapter headings aren’t reachable this way. *(%@ is the set's size with its noun, “1 document” or “212 documents”.)*
 
 <!-- END SOURCE: search.meaning.strip.base.within %@ -->
 
 <!-- The same opening when the set is empty here: a History scope with nothing in it yet, or a
      corpus and a History scope with no document in common. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.opening | lines: 142–143 | key: search.meaning.strip.base.emptySet -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.opening | lines: 146–147 | key: search.meaning.strip.base.emptySet -->
 
-Meaning search (experimental): the set you are searching within holds no documents on this device, so there is nothing to rank.
+Meaning search (experimental): the set you’re searching within holds no documents on this device, so there is nothing to rank.
 
 <!-- END SOURCE: search.meaning.strip.base.emptySet -->
 
@@ -1758,15 +1796,15 @@ Meaning search (experimental): the set you are searching within holds no documen
      removed since the build's match data was made. Such a match was dropped without a word, or
      counted under "Your filters removed" when any filter was set. One and many forms; %@ is the
      count. It names no cause, because the app cannot tell which applies. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.notIndexedHere | lines: 316–317 | key: search.meaning.strip.notIndexed.one -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.notIndexedHere | lines: 320–321 | key: search.meaning.strip.notIndexed.one -->
 
-%@ close match is not listed: this device's index does not hold that document.
+Of the close matches, %@ isn’t listed: this device’s index doesn’t hold that document.
 
 <!-- END SOURCE: search.meaning.strip.notIndexed.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.notIndexedHere | lines: 318–319 | key: search.meaning.strip.notIndexed.many -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.notIndexedHere | lines: 322–323 | key: search.meaning.strip.notIndexed.many -->
 
-%@ close matches are not listed: this device's index does not hold those documents.
+Of the close matches, %@ aren’t listed: this device’s index doesn’t hold those documents.
 
 <!-- END SOURCE: search.meaning.strip.notIndexed.many -->
 
@@ -1774,15 +1812,15 @@ Meaning search (experimental): the set you are searching within holds no documen
      forms; %@ is the count. Kept short: it follows the opening, which has just said that front
      matter and chapter headings are not reachable, and on an iPhone the strip sits above the
      results. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.withoutVector | lines: 336–337 | key: search.meaning.strip.withoutVector.one -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.withoutVector | lines: 340–341 | key: search.meaning.strip.withoutVector.one -->
 
-%@ document in the set has no match data and cannot be ranked.
+Of the documents in the set, %@ has no match data and can’t be ranked.
 
 <!-- END SOURCE: search.meaning.strip.withoutVector.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.withoutVector | lines: 338–339 | key: search.meaning.strip.withoutVector.many -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.withoutVector | lines: 342–343 | key: search.meaning.strip.withoutVector.many -->
 
-%@ documents in the set have no match data and cannot be ranked.
+Of the documents in the set, %@ have no match data and can’t be ranked.
 
 <!-- END SOURCE: search.meaning.strip.withoutVector.many -->
 
@@ -1792,15 +1830,15 @@ Meaning search (experimental): the set you are searching within holds no documen
      ways: the count is of the reader's own documents ("12 documents", not "12 possible matches"),
      and the control named is Download Missing Vectors, which fetches files for downloaded volumes.
      %1$@ is the documents with their noun and %2$@ the volumes with theirs. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 293–294 | key: search.meaning.strip.unranked.downloading %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 297–298 | key: search.meaning.strip.unranked.downloading %@ %@ -->
 
-%1$@ in %2$@ could not be ranked yet; their match files are downloading.
+The app couldn’t rank %1$@ in %2$@ yet; their match files are downloading.
 
 <!-- END SOURCE: search.meaning.strip.unranked.downloading %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 298–299 | key: search.meaning.strip.unranked.notFetching %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 302–303 | key: search.meaning.strip.unranked.notFetching %@ %@ -->
 
-%1$@ in %2$@ could not be ranked: their match files are not on this device. Download Missing Vectors in Settings fetches the files for volumes you have downloaded.
+The app couldn’t rank %1$@ in %2$@: their match files aren’t on this device. Download Missing Vectors in Settings fetches the files for volumes you’ve downloaded.
 
 <!-- END SOURCE: search.meaning.strip.unranked.notFetching %@ %@ -->
 
@@ -1808,9 +1846,9 @@ Meaning search (experimental): the set you are searching within holds no documen
      active (#1127). The claim is precise: the volume scope IS checked for those matches, the other
      filters are NOT — a rewrite that says "filters are ignored" would claim too much, one that
      stays silent would claim too little. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | property: SemanticModeStripCopy.parts | lines: 105–106 | key: search.meaning.strip.beyondUnchecked -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | property: SemanticModeStripCopy.parts | lines: 109–110 | key: search.meaning.strip.beyondUnchecked -->
 
-Matches in volumes you have not downloaded are checked against your volume scope only, not your other filters.
+Matches in volumes you haven’t downloaded are checked against your volume scope only, not your other filters.
 
 <!-- END SOURCE: search.meaning.strip.beyondUnchecked -->
 
@@ -2130,7 +2168,7 @@ Order results by relevance or by document date
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | QueryInspectorCopy.refusedNear(_:) | key: search.inspector.refused.near %@ | shared: iOS+macOS (single edit point) -->
 
-No expression. %@ holds something a NEAR can’t: a boolean, a minus sign, a nested group, or a distance that isn’t a whole number. The app refused the query rather than run it as an ordinary boolean search.
+No expression. %@ holds something a NEAR can’t: AND, OR, NOT, a minus sign, parentheses, or a distance that isn’t a whole number. The app refused the query rather than run it as something else.
 
 <!-- END SOURCE: search.inspector.refused.near %@ -->
 
@@ -2302,14 +2340,14 @@ Select %@ or fewer
 
 <!-- END SOURCE: search.selection.overLimit.v3 %@ -->
 
-##### Undo didn’t finish: %@
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.undoFailed(_:) | lines: 297–298 | key: search.selection.outcome.undoFailed %@ -->
+##### Undo didn’t finish, because the app couldn’t save the change.
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.undoFailed | lines: 296–297 | key: search.selection.outcome.undoFailed.v2 -->
 
-*The line when the Undo of an add threw. `%@` is the system's own description of the failure. No Undo is offered beside it. It does not say that nothing changed: a removal whose save failed has already taken the documents out of the collection in memory.*
+*The line when the Undo of an add threw. No Undo is offered beside it. It does not say that nothing changed: a removal whose save failed has already taken the documents out of the collection in memory. Until 1.1's copy pass it ended on the system's own description of the failure (`search.selection.outcome.undoFailed %@`, “Undo didn’t finish: %@”), which the owner left out (answer 410).*
 
-Undo didn’t finish: %@
+Undo didn’t finish, because the app couldn’t save the change.
 
-<!-- END SOURCE: search.selection.outcome.undoFailed %@ -->
+<!-- END SOURCE: search.selection.outcome.undoFailed.v2 -->
 
 #### Selecting results: what an Add Tags did (iOS and macOS)
 
@@ -2527,7 +2565,7 @@ Closest to a Question…
 
 *Save this search's second line in the More menu while a base is held, when the item is off: a layered search is not saved (the owner's decision 4), and the durable form is the result set. On the Mac it is the bookmark button's help while the button is off (`SearchSheet.swift`).*
 
-Not while searching within results. Save as Working Corpus keeps these results.
+Save Search is off while you search within results. Save as Working Corpus keeps these results.
 
 <!-- END SOURCE: search.saveSearch.layered -->
 
@@ -3147,15 +3185,15 @@ Open advanced filters — date range, volume scope, document type, person, searc
 
 <!-- END SOURCE: search.filter.advanced.help -->
 
-#### This breakdown stopped at \(…) of \(…) values.
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.stoppedAt(_:locale:) | lines: 642–643 | key: facets.bound -->
+#### This breakdown stops at \(…) of its \(…) rows.
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.stoppedAt(_:locale:) | lines: 672–673 | key: facets.bound -->
 
-This breakdown stopped at \(bound.shown.formatted()) of \(bound.total.formatted()) values.
+This breakdown stops at \(bound.shown.formatted()) of its \(bound.total.formatted()) rows.
 
 <!-- END SOURCE: facets.bound -->
 
 #### Subject data covers \(…) of \(…) matches.
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.subjectsCoverage(_:locale:) | lines: 678–679 | key: facets.subjects.coverage -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.subjectsCoverage(_:locale:) | lines: 708–709 | key: facets.subjects.coverage -->
 
 Subject data covers \(facets.subjectCoverage.formatted()) of \(facets.matchCount.formatted()) matches.
 
@@ -3181,9 +3219,11 @@ Ranks the collections behind all %lld volumes these matches sit in — whole vol
 <!-- END SOURCE: facets.provenance.openProfile.detail %lld -->
 
 #### \(…) match no document in your current scope.
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | ZeroResultCopy.explanation(for:) | lines: 321–322 | key: search.empty.severalEmpty -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | ZeroResultCopy.explanation(for:locale:) | lines: 336–337 | key: search.empty.severalEmpty -->
 
-\(emptyTerms.joined(separator: ", ")) match no document in your current scope.
+*The terms that matched nothing, each in quotation marks and joined as a list: “formosa” and “zzzq”, or “formosa”, “zzzq”, and “quux” (row 1.1's copy pass, the owner's answer 404). They were joined with commas alone until then.*
+
+\(emptyTerms.formatted(.list(type: .and).locale(locale))) match no document in your current scope.
 
 <!-- END SOURCE: search.empty.severalEmpty -->
 
@@ -3298,13 +3338,13 @@ Enter keywords to search the %@ you are searching within. *(%@ is the set's size
      above. In each, %1$@ is the count of possible matches with its noun and %2$@ the volumes'
      ("1 possible match", "1 volume"), from the forms below; the first was "%lld … %lld" until review
      round 1 (2026-09-30), which read "1 possible matches in 1 volumes". -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 250–251 | key: search.semantic.results.unscored.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 254–255 | key: search.semantic.results.unscored.v2 %@ %@ -->
 
 %1$@ in %2$@ could not be scored yet; their match files are downloading.
 
 <!-- END SOURCE: search.semantic.results.unscored.v2 %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 255–256 | key: search.semantic.results.unscored.notFetching %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 259–260 | key: search.semantic.results.unscored.notFetching %@ %@ -->
 
 %1$@ in %2$@ could not be scored. Try Download Vectors for Every Volume in Settings to enable scoring.
 

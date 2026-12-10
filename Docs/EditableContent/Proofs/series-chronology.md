@@ -204,7 +204,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
-# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. 946 of them are dated to a span rather than a day, and are in scope because the span overlaps the term.
+# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. Of them, 946 are dated to a span rather than a day, and are in scope because the span overlaps the term.
 # In scope: 9,428 documents placed on the day each is dated. Not drawn: 946 dated to a span of days, months or years.
 # How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
@@ -226,7 +226,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
-| 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.scope.term.spans.many %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.term %@ %@ %@ %@` |
+| 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.term %@ %@ %@ %@` · `semanticMap.scope.term.spans.many %@` |
 | 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.summary.whole %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |

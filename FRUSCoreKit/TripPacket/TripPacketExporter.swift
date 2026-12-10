@@ -783,7 +783,8 @@ public struct TripPacketExporter {
                        + TripPacketEnglish.count(refs.documentsScanned, "document", "documents") + ". "
                        + (citing == 0
                           ? "None of those documents cites"
-                          : TripPacketEnglish.number(citing) + " of those documents "
+                          // Not on the count's digits (rule 19, row *1.1's copy pass*, answer 400).
+                          : "Of those documents, " + TripPacketEnglish.number(citing) + " "
                             + (citing == 1 ? "cites" : "cite"))
                        + " a lot file, a library collection, or a central-file class.")
             if citing == 0, model.seededSpanPredates1946 {
@@ -849,8 +850,12 @@ public struct TripPacketExporter {
             if !flagged.isEmpty {
                 let whole = triage.rows.count
                 let part = flagged.count
-                out.append(TripPacketEnglish.share(part, of: whole, "series this packet cites",
-                                                   capitalized: true)
+                // A part opens on its whole, not on its count's digits (rule 19, row *1.1's copy pass*, answer 400):
+                // "Of the 5 series this packet cites, 2 are …". The whole keeps "All 5", "Both" or "The one".
+                out.append((part == whole
+                            ? TripPacketEnglish.share(part, of: whole, "series this packet cites", capitalized: true)
+                            : "Of the \(TripPacketEnglish.number(whole)) series this packet cites, "
+                              + TripPacketEnglish.number(part))
                            + (part == 1 ? " is restricted or has" : " are restricted or have")
                            + " no recorded access status.")
             } else if !triage.rows.isEmpty {
@@ -1241,7 +1246,9 @@ public struct TripPacketExporter {
     ///
     /// Each case is one whole sentence, or two, and never a fragment joined to another, so a host that reads another
     /// index can write its own line beside this one. Both numbers stay when they are equal, because "51 of 51" told
-    /// the reader the check ran on every document (1h); "All 51 documents …" tells them so in words.
+    /// the reader the check ran on every document (1h); "All 51 documents …" tells them so in words. A part opens on
+    /// the whole, "Of the 57 documents this plan is built from, 55 are indexed on this device.", not on its count's
+    /// digits (rule 19, row *1.1's copy pass*, answer 400).
     public static func deviceCoverageLine(indexed: Int, of seeded: Int) -> String {
         let number = TripPacketEnglish.number
         if seeded == 0 {
@@ -1260,7 +1267,7 @@ public struct TripPacketExporter {
                   + "their targets may be missing."
         }
         let missing = seeded - indexed
-        return "\(number(indexed)) of the \(number(seeded)) documents this plan is built from "
+        return "Of the \(number(seeded)) documents this plan is built from, \(number(indexed)) "
             + (indexed == 1 ? "is" : "are") + " indexed on this device. "
             + (missing == 1
                ? "Targets from the other document may be missing."

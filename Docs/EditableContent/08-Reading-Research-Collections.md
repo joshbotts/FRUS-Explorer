@@ -529,14 +529,14 @@ Share or export this document
 <!-- END SOURCE: researchRail.tile.share.help -->
 
 #### Share (iOS) — the menu's VoiceOver name
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2572–2572 | key: document.toolbar.share | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2573–2573 | key: document.toolbar.share | shared: iOS only -->
 
 Share
 
 <!-- END SOURCE: document.toolbar.share -->
 
 #### Share (iOS) — the menu's VoiceOver hint
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2573–2574 | key: document.toolbar.share.help | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2574–2575 | key: document.toolbar.share.help | shared: iOS only -->
 
 Send this document to your Zotero library, export a Zotero file, or share its citation
 
@@ -749,7 +749,7 @@ Summary %lld of %lld
 <!-- END SOURCE: summary.history.position.a11y %lld %lld -->
 
 #### Regenerate — spoken
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 2917–2918 | key: summary.block.regenerate.a11y | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 2918–2919 | key: summary.block.regenerate.a11y | shared: iOS only -->
 
 Regenerate this summary
 
@@ -3267,7 +3267,7 @@ Grain: central-file rows are one unit deep. A decimal file number (763.72) stand
 
 #### Why the three weights disagree
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 562–563 | key: archival.export.caveat.weight.v2 -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 563–564 | key: archival.export.caveat.weight.v2 -->
 
 The three weights count different things. A document counts only when its own source note names the collection. A volume counts when either its front matter or any document source note names the collection. So a collection named only in front matter has volumes but no documents. Unprinted pointers counts neither: it counts footnotes naming material FRUS did not print, and is never added to the other two. Switching the weight changes which collections appear in the ranking, not just their order.
 
@@ -3279,7 +3279,7 @@ The three weights count different things. A document counts only when its own so
 
 #### Why an era can look empty
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 580–581 | key: archival.export.caveat.coverage -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 581–582 | key: archival.export.caveat.coverage -->
 
 Coverage is uneven by era. Named collections are scarce before 1948, where central-file classes carry almost the whole record. Classes all but disappear after 1976, where the presidential libraries carry it. A thin ranking usually means you have the wrong unit selected, not a thin era.
 
@@ -3477,7 +3477,7 @@ Scope: this table lists %1$lld of the %2$lld units above the current threshold. 
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 517–518 | key: archival.export.caveat.flows.footnotes %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 518–519 | key: archival.export.caveat.flows.footnotes %@ -->
 
 Read this first: %@ of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.
 
@@ -3505,7 +3505,7 @@ Coverage: only %1$lld of the %2$lld volumes in the series contribute any of thes
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 521–522 | key: archival.export.caveat.flows.coverage.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 522–523 | key: archival.export.caveat.flows.coverage.v2 %@ %@ -->
 
 Coverage: only %1$@ of the %2$@ counted contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period. *(Interpolated with the volumes that contribute a reference, grouped — “255” — and the volumes the flow index counted, in the count's own noun — “553 volumes”. “No document dates”, where the retired block said “no dates”, since the corpus sentence above it now gives the day the data was counted.)*
 
@@ -3533,7 +3533,7 @@ Excluded: central-file classes. Between them the whole series carries %1$lld ref
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 526–527 | key: archival.export.caveat.flows.classes.v2 %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 527–528 | key: archival.export.caveat.flows.classes.v2 %@ %@ %@ -->
 
 Excluded: central-file classes. Across the %1$@ counted, references from one class to another number %2$@ over %3$@ pairs, under two per pair, which is too thin to rank, and there are no labels to rank them with. *(Interpolated with the volumes the flow index counted, in the count's own noun — “553 volumes” — then the references and the pairs, grouped — “5,392”, “3,256”, which the retired block printed as 5392 and 3256.)*
 
@@ -3545,7 +3545,7 @@ Excluded: central-file classes. Across the %1$@ counted, references from one cla
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 535–536 | key: archival.export.caveat.flows.sameUnit %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 536–537 | key: archival.export.caveat.flows.sameUnit %lld -->
 
 Excluded: %lld references from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible.
 
@@ -3585,7 +3585,7 @@ Scope: State Department central-file numbers (decimal and, from February 1963, S
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 499–500 | key: archival.export.caveat.flows.unprinted.scope.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 500–501 | key: archival.export.caveat.flows.unprinted.scope.v2 %@ %@ -->
 
 Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. %1$@ of the %2$@ counted contribute a row. *(Interpolated with the volumes that contribute a row, grouped — “443” — and the volumes the external-citation index counted, in the count's own noun — “553 volumes”.)*
 
@@ -3597,7 +3597,7 @@ Scope: State Department central-file numbers (decimal and, from February 1963, S
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 504–505 | key: archival.export.caveat.flows.unprinted.ibid %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 505–506 | key: archival.export.caveat.flows.unprinted.ibid %@ -->
 
 Method: %@ of these citations come from an “Ibid.”, where the archive is named once and then referred back to. FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation.
 
@@ -3609,7 +3609,7 @@ Method: %@ of these citations come from an “Ibid.”, where the archive is nam
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 510–511 | key: archival.export.caveat.flows.unprinted.era %lld %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 511–512 | key: archival.export.caveat.flows.unprinted.era %lld %lld -->
 
 Coverage span: the contributing volumes cover %1$lld to %2$lld.
 
@@ -4394,7 +4394,7 @@ Finish Sending sends the rest into the same Zotero collection, and nothing twice
 
 #### A document's Share menu — a send to finish (iPhone and iPad)
 <!-- In place of "Send to Zotero Library…" while this document has a stopped send to the connected account. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2518–2519 | key: document.share.finishZoteroLibrary | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2519–2520 | key: document.share.finishZoteroLibrary | shared: iOS only -->
 
 Finish Sending to Zotero Library…
 
@@ -4410,7 +4410,7 @@ Finish Sending to Zotero Library
 
 #### The stop's alert — its button
 <!-- The alert "Couldn’t Send to Zotero" after a document's send stopped part-way, beside OK. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2586–2586 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2587–2587 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
 
 Finish Sending
 
@@ -4613,29 +4613,29 @@ Where this came from
 
 #### provenance.collection.compilersLines — a collection's own sentence for its compiler's lines (L58)
 <!-- L58 (2026-11-28; #2005; the Collections design's §3.7): printed last in a collection export's "Where this came from", wherever a document prints a title, a date line or a headnote the compiler wrote. The shared sentences above are left as the other exports print them. -->
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 133–134 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 134–135 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
 
 Titles, date lines and headnotes set by the collection’s author are distinguished from the volumes’ text: a title and the date line under it stand above the words “As published:”, and a headnote names its writer.
 
 <!-- END SOURCE: provenance.collection.compilersLines -->
 
 #### provenance.plate.source — a short plate’s source line (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 124–125 | key: provenance.plate.source | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 125–126 | key: provenance.plate.source | shared: iOS+macOS (single edit point) -->
 
 Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain). *(Printed on a figure’s short plate after its paragraphs and before the pointer to the method, in place of the sources’ sentences and the publisher’s credit, where its sources are the volumes and FRUS Explorer’s own computation, as the three maps’ are, or, since row Copy-5, the volumes alone, as Corpus Analytics’ are. A plate with a partner’s source prints its sources whole. Your answers 284 (D1) and 288.)*
 
 <!-- END SOURCE: provenance.plate.source -->
 
 #### provenance.plate.source.ohPeople — the source line of Person Analytics’ plates (Copy-5)
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 115–116 | key: provenance.plate.source.ohPeople | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 116–117 | key: provenance.plate.source.ohPeople | shared: iOS+macOS (single edit point) -->
 
-Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s records of people, both from the Office of the Historian, U.S. Department of State. *(Printed on a Person Analytics figure’s short plate in place of the two sources’ sentences and the publisher’s credit, which the CSV keeps. It names both sources; “public domain” is said of the volumes only. The plate’s own paragraph says that FRUS Explorer matched the names to the Office’s records.)*
+Sources: Foreign Relations of the United States (public domain) and records of people, both from the Office of the Historian, U.S. Department of State. *(Printed on a Person Analytics figure’s short plate in place of the two sources’ sentences and the publisher’s credit, which the CSV keeps. It names both sources; “public domain” is said of the volumes only. The plate’s own paragraph says that FRUS Explorer matched the names to the Office’s records. The Office is named once, as both sources’ publisher (row 1.1’s copy pass, the owner’s answer 435); it was named twice.)*
 
 <!-- END SOURCE: provenance.plate.source.ohPeople -->
 
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 119–120 | key: provenance.plate.source.ohSubjects | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 120–121 | key: provenance.plate.source.ohSubjects | shared: iOS+macOS (single edit point) -->
 
-Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s subject tags, both from the Office of the Historian, U.S. Department of State. *(Printed on an About the Series geography figure’s short plate in place of the two sources’ sentences and the publisher’s credit, which the CSV keeps. The plate’s own paragraph says that a volume’s regions and places come from those tags.)*
+Sources: Foreign Relations of the United States (public domain) and subject tags, both from the Office of the Historian, U.S. Department of State. *(Printed on an About the Series geography figure’s short plate in place of the two sources’ sentences and the publisher’s credit, which the CSV keeps. The plate’s own paragraph says that a volume’s regions and places come from those tags. The Office is named once, as Person Analytics’ line names it (row 1.1’s copy pass, the owner’s answer 435).)*
 
 <!-- END SOURCE: provenance.plate.source.ohSubjects -->
 
@@ -5179,10 +5179,10 @@ This is a “%@” link from inside a FRUS document. It works while reading that
 
 <!-- END SOURCE: deepLink.inAppOnly %@ -->
 
-#### Alert message — The linked document is in “%@”, which isn’t downloaded yet.… (macOS)
+#### Alert message — The linked document is in %@, which isn’t downloaded yet.… (macOS)
 <!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 384–385 | key: document.crossref.download.message.mac %@ | shared: macOS (a key of its own since #1483; the iPhone and iPad text is document.crossref.download.message %@, later in §18.10) -->
 
-The linked document is in “%@”, which isn’t downloaded yet. Download it to open the document.
+The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document.
 
 <!-- END SOURCE: document.crossref.download.message.mac %@ -->
 
@@ -5648,16 +5648,18 @@ View cross-volume reference counts for this volume — click for details and to 
 <!-- END SOURCE: volumeGraph.node.help -->
 
 #### Empty state — This document is in \(…), which isn’t on this device.…
-<!-- SOURCE: FRUSCoreKit/DocumentView/ReaderCopy.swift | ReaderCopy.volumeMissingDetail(volumeId:) | lines: 33–34 | key: document.volumeMissing.detail | shared: iOS only -->
+<!-- SOURCE: FRUSCoreKit/DocumentView/ReaderCopy.swift | ReaderCopy.volumeMissingDetail(volume:) | lines: 44–45 | key: document.volumeMissing.detail | shared: iOS only -->
 
-This document is in \(volumeId), which isn’t on this device. Download the volume in Browse to read it.
+*`\(volume)` is the volume's short citation, such as “FRUS, 1961–1963, vol. XIV”, or its identifier when the app's catalogue doesn't list it (row 1.1's copy pass, the owner's answer 413).*
+
+This document is in \(volume), which isn’t on this device. Download the volume in Browse to read it.
 
 <!-- END SOURCE: document.volumeMissing.detail -->
 
-#### Alert message — The linked document is in “%@”, which isn’t downloaded yet.… (iOS)
-<!-- SOURCE: FRUSCoreKit/DocumentView/ReaderCopy.swift | ReaderCopy.crossReferenceDownloadMessage(volumeTitle:) | lines: 42–43 | key: document.crossref.download.message %@ | shared: iOS (the Mac’s text is document.crossref.download.message.mac %@, a key of its own since #1483, earlier in §18.10) -->
+#### Alert message — The linked document is in %@, which isn’t downloaded yet.… (iOS)
+<!-- SOURCE: FRUSCoreKit/DocumentView/ReaderCopy.swift | ReaderCopy.crossReferenceDownloadMessage(volume:) | lines: 53–54 | key: document.crossref.download.message %@ | shared: iOS (the Mac’s text is document.crossref.download.message.mac %@, a key of its own since #1483, earlier in §18.10) -->
 
-The linked document is in “%@”, which isn’t downloaded yet. Download it to open the document, or view how it connects to this one.
+The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document, or view how the two documents connect.
 
 <!-- END SOURCE: document.crossref.download.message %@ -->
 
@@ -5700,7 +5702,7 @@ Open Page %@ on history.state.gov
 *A button under the line that says why a page link opened the volume's page (#2107). It opens the Office of the Historian's page for that printed page, the scan of the page with its documents, in the app's built-in browser. It shows for a volume that isn't downloaded, and for a downloaded volume whose copy prints the page; the site has no page for one the volume doesn't print. `%@` is the page as the link names it.*
 
 #### VoiceOver hint — Read mode also enables edge-tap navigation to the previous…
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.documentToolbar | lines: 1760–1761 | key: document.toolbar.panelMode.hint | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.documentToolbar | lines: 1761–1762 | key: document.toolbar.panelMode.hint | shared: iOS only -->
 
 Read mode also enables edge-tap navigation to the previous and next document in this volume
 
@@ -6221,27 +6223,27 @@ Not Added
 
 *The alert's message when the collection is a smart one. A smart collection's row takes no tap, so the sheet does not reach this today; it is what the add itself answers with if anything else asks.*
 
-This is a smart collection. Its documents come from its saved search, so nothing can be added to it by hand.
+This is a smart collection: its saved search chooses its documents, so you can’t add any by hand.
 
 <!-- END SOURCE: collection.picker.addFailed.smart -->
 
 #### A collection takes up to %2$@ at a time, and %1$@ were chosen.
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionPickerCopy.swift | CollectionPickerCopy.addFailureOverLimit(count:limit:locale:) | lines: 97–98 | key: collection.picker.addFailed.overLimit %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionPickerCopy.swift | CollectionPickerCopy.addFailureOverLimit(count:limit:locale:) | lines: 98–99 | key: collection.picker.addFailed.overLimit %@ %@ -->
 
 *The alert's message when more documents were chosen than one add takes: "A collection takes up to 1,000 documents at a time, and 1,200 documents were chosen." `%1$@` is the number chosen and `%2$@` the limit, each with its noun. Keep both tokens and their numbers.*
 
-A collection takes up to %2$@ at a time, and %1$@ were chosen.
+You chose %1$@, but you can add only %2$@ at a time.
 
 <!-- END SOURCE: collection.picker.addFailed.overLimit %@ %@ -->
 
-#### The app couldn’t save the collection, so nothing was added. %@
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionPickerCopy.swift | CollectionPickerCopy.addFailureSave(_:) | lines: 109–110 | key: collection.picker.addFailed.save %@ -->
+#### The app couldn’t save the collection, so nothing was added. Try again in a moment.
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionPickerCopy.swift | CollectionPickerCopy.addFailureSave | lines: 107–108 | key: collection.picker.addFailed.save.v2 -->
 
-*The alert's message when saving failed. The documents are taken back out of the collection, so the sentence is true as it stands. `%@` is the system's own description of the failure.*
+*The alert's message when saving failed. The documents are taken back out of the collection, so the sentence is true as it stands. Until 1.1's copy pass it ended on the system's own description of the failure (`collection.picker.addFailed.save %@`), which the owner left out (answer 410).*
 
-The app couldn’t save the collection, so nothing was added. %@
+The app couldn’t save the collection, so nothing was added. Try again in a moment.
 
-<!-- END SOURCE: collection.picker.addFailed.save %@ -->
+<!-- END SOURCE: collection.picker.addFailed.save.v2 -->
 
 #### Added to “\(…)”
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionPickerCopy.swift | CollectionPickerCopy.announcement(_:collectionName:) | lines: 61–61 | key: collection.picker.announce.added -->
@@ -6265,32 +6267,32 @@ Already in “\(collectionName)”
 
 *The tag picker as Add Tags… on search results opens it (#1576 lane 5), for one result or a selection. It is titled "Tag 37 Documents", every tag starts off, and Done adds the tags switched on and takes none off.*
 
-#### Tags are added. A document keeps the tags it already has.
+#### The tags you choose are added to every document, and each keeps the tags it already has.
 <!-- SOURCE: FRUSCoreKit/DocumentView/UserTagPickerCopy.swift | UserTagPickerCopy.addingFooter | lines: 44–45 | key: tags.picker.adding.footer -->
 
 *The line under the list of tags in the adding mode. It is what tells a reader that switching a tag on here cannot take another tag off.*
 
-Tags are added. A document keeps the tags it already has.
+The tags you choose are added to every document, and each keeps the tags it already has.
 
 <!-- END SOURCE: tags.picker.adding.footer -->
 
 #### Up to %2$@ can be tagged at a time, and %1$@ were chosen.
-<!-- SOURCE: FRUSCoreKit/DocumentView/UserTagPickerCopy.swift | UserTagPickerCopy.addFailureOverLimit(count:limit:locale:) | lines: 87–88 | key: tags.picker.addFailed.overLimit %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/DocumentView/UserTagPickerCopy.swift | UserTagPickerCopy.addFailureOverLimit(count:limit:locale:) | lines: 88–89 | key: tags.picker.addFailed.overLimit %@ %@ -->
 
 *The message of the "Not Tagged" alert when more documents were chosen than one Add Tags takes. `%1$@` is the number chosen and `%2$@` the limit, each with its noun. The command is dimmed over the limit, so a reader should not reach this.*
 
-Up to %2$@ can be tagged at a time, and %1$@ were chosen.
+You chose %1$@, but you can tag only %2$@ at a time.
 
 <!-- END SOURCE: tags.picker.addFailed.overLimit %@ %@ -->
 
-#### The app couldn’t read or save the tags, so no document was tagged. %@
-<!-- SOURCE: FRUSCoreKit/DocumentView/UserTagPickerCopy.swift | UserTagPickerCopy.addFailureSave(_:) | lines: 99–100 | key: tags.picker.addFailed.save %@ -->
+#### The app couldn’t read or save the tags, so no document was tagged. Try again in a moment.
+<!-- SOURCE: FRUSCoreKit/DocumentView/UserTagPickerCopy.swift | UserTagPickerCopy.addFailureSave | lines: 97–98 | key: tags.picker.addFailed.save.v2 -->
 
-*The alert's message when the tags could not be read or saved. Nothing is written then, so the sentence is true as it stands. `%@` is the system's own description of the failure.*
+*The alert's message when the tags could not be read or saved. Nothing is written then, so the sentence is true as it stands. Until 1.1's copy pass it ended on the system's own description of the failure (`tags.picker.addFailed.save %@`), which the owner left out (answer 410).*
 
-The app couldn’t read or save the tags, so no document was tagged. %@
+The app couldn’t read or save the tags, so no document was tagged. Try again in a moment.
 
-<!-- END SOURCE: tags.picker.addFailed.save %@ -->
+<!-- END SOURCE: tags.picker.addFailed.save.v2 -->
 
 #### VoiceOver label — Add documents, a section heading, a note block, highlighted…
 <!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | CollectionEditorView.iPhoneAddMenu | lines: 1541–1542 | key: collection.add.menu | shared: iOS only -->
@@ -6627,7 +6629,7 @@ This collection was made with a newer version of FRUS Explorer (format \(version
 <!-- END SOURCE: collection.import.error.version -->
 
 #### %@, footnote (no printed number recorded).
-<!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketExporter.swift | TripPacketExporter.footnoteLine | lines: 1199–1200 | key: archiveVisit.seeding.footnote.unrecorded %@ -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketExporter.swift | TripPacketExporter.footnoteLine | lines: 1204–1205 | key: archiveVisit.seeding.footnote.unrecorded %@ -->
 
 %@, footnote (no printed number recorded).
 
@@ -6636,7 +6638,7 @@ This collection was made with a newer version of FRUS Explorer (format \(version
 <!-- END SOURCE: archiveVisit.seeding.footnote.unrecorded %@ -->
 
 #### %@, footnote %@.
-<!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketExporter.swift | TripPacketExporter.footnoteLine | lines: 1203–1204 | key: archiveVisit.seeding.footnote.printed %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketExporter.swift | TripPacketExporter.footnoteLine | lines: 1208–1209 | key: archiveVisit.seeding.footnote.printed %@ %@ -->
 
 %@, footnote %@.
 

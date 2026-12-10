@@ -138,15 +138,15 @@ public enum CollectionScreenCopy {
                                 locale: locale)
     }
 
-    /// The pasted citations' tally: how many resolved to a document.
+    /// The pasted citations' tally: how many matched a document, "9 of 12 matched" (row 1.1's copy pass, answer 422).
     ///
     /// - Parameters:
-    ///   - resolved: The citations that resolved.
+    ///   - resolved: The citations that matched a document.
     ///   - total: The citations pasted.
     /// - Returns: The line.
     public static func citationsResolved(_ resolved: Int, of total: Int, locale: Locale = .autoupdatingCurrent) -> String {
         String(format: String(localized: "collection.addDocs.citations.resolvedHeader %1$@ %2$@",
-                              defaultValue: "%1$@ of %2$@ resolved"),
+                              defaultValue: "%1$@ of %2$@ matched"),
                resolved.formatted(.number.locale(locale)), total.formatted(.number.locale(locale)))
     }
 

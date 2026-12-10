@@ -1104,7 +1104,7 @@ struct TripPacketExporterTests {
     func coverageReportStatesRefsReach() {
         let text = exporter().export()
         #expect(text.contains("## What this packet covers"))
-        #expect(text.contains("FRUS Explorer read the footnotes of 53 documents. 2 of those documents cite a lot "
+        #expect(text.contains("FRUS Explorer read the footnotes of 53 documents. Of those documents, 2 cite a lot "
                               + "file, a library collection, or a central-file class."))
         // The owner dropped the sentence after it (row 1.1's copy pass, answer 380).
         #expect(text.contains("so a short list is expected.\n"))
@@ -1149,8 +1149,8 @@ struct TripPacketExporterTests {
     func coverageReportCarriesHomelessFacts() {
         let text = exporter().export()
         let report = text.components(separatedBy: "## What this packet covers")[1]
-        #expect(report.contains("FRUS Explorer checked 30 documents that cite a file number. 1 of those "
-                                + "documents cites a file in a digitized range or on a filmed roll."))
+        #expect(report.contains("FRUS Explorer checked 30 documents that cite a file number. Of those "
+                                + "documents, 1 cites a file in a digitized range or on a filmed roll."))
         #expect(report.contains("partly digitized, but not the parts they name"))
         #expect(report.contains("the microfilm publication number"))
         #expect(report.contains("The one series this packet cites is restricted or has no recorded access status."))

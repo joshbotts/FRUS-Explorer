@@ -165,6 +165,11 @@ import Foundation
 ///         goes 252 → 248
 ///   1.32 — 2026-12-10: row 1.1's copy pass — Archival Analytics' unprinted pointers name their citations grouped, under
 ///         a key re-keyed for it (the owner's answer 399), so the ceiling goes 248 → 247
+///   1.33 — 2026-12-10: row 1.1's copy pass, items 35 to 58 — the method appendix's Meaning caveat, the Meaning strip's
+///         filters sentence and Collocates' note and rows take their counts grouped, the strip's and the note's through
+///         `CountCopy`, and Collocates' strings move into `CollocationCaveatCopy` under new keys (the owner's answers 400,
+///         414, 415 and 416). So the count ceiling goes 247 → 243, the number ceiling 67 → 65 and the coverage ceiling
+///         599 → 598; and the false positives take `search.empty.everyMatchExcluded` (answer 405), 3 → 4
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -894,17 +899,19 @@ extension CodingStandardsAuditTests {
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
     /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 247
+    static let countCopyBaselineCeiling = 243
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
-    static let countScanFalsePositivesCeiling = 3
+    static let countScanFalsePositivesCeiling = 4
 
-    /// The three flagged literals whose interpolation is not a count, each with the reason.
+    /// The four flagged literals whose interpolation is not a count, each with the reason.
     static let countScanFalsePositives: [String: String] = [
         "../FRUSCoreKit/Search/SearchScreenCopy.swift | search.empty.oneEmpty":
             #"the interpolation is a search term and "matches" is its verb: "\(text) matches no document""#,
         "../FRUSCoreKit/Search/SearchScreenCopy.swift | search.empty.onlyTerm":
             #"the interpolation is a search term and "matches" is its verb, oneEmpty's sentence without its second (L122)"#,
+        "../FRUSCoreKit/Search/SearchScreenCopy.swift | search.empty.everyMatchExcluded":
+            #"the interpolation is a search term and "matches" is its verb: "\(term) matches documents on its own" (1.1's copy pass)"#,
         "Browser/SubjectIndexView.swift | subjects.detail.browseArea":
             #"the interpolation is a subject area's name: "All \(subject.subcategory) subjects""#,
     ]
@@ -988,7 +995,6 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/Export/ExcerptVerifier.swift | excerpt.verify.failures.many %lld"#,
         #"../FRUSCoreKit/Export/ExcerptVerifier.swift | excerpt.verify.vanished.many %lld"#,
         #"../FRUSCoreKit/Export/QueryMethodAppendix.swift | appendix.caveat.floor.many %lld"#,
-        #"../FRUSCoreKit/Export/QueryMethodAppendix.swift | appendix.caveat.semantic.many %lld"#,
         #"../FRUSCoreKit/Export/QueryMethodAppendix.swift | appendix.caveat.unrecorded.many %lld"#,
         #"../FRUSCoreKit/Export/QueryMethodAppendix.swift | appendix.line.indexed %lld"#,
         #"../FRUSCoreKit/Export/QueryMethodAppendix.swift | appendix.line.results %@"#,
@@ -997,7 +1003,6 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/Search/SearchScopeSignature.swift | appendix.scope.excludedDocuments %lld"#,
         #"../FRUSCoreKit/Search/SearchScopeSignature.swift | appendix.scope.subjectTags %lld"#,
         #"../FRUSCoreKit/Search/SearchScopeSignature.swift | appendix.scope.volumes %lld"#,
-        #"../FRUSCoreKit/Search/SemanticSearchCopy.swift | search.meaning.strip.filtered %lld"#,
         #"../FRUSCoreKit/Semantic/ClustersAxis.swift | browser.clusters.caption"#,
         #"../FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | source.explorer.unprinted.row.repeat %lld %lld"#,
         #"Analytics/AnalyticsView.swift | analytics.chart.source.legend.a11y %@ %lld"#,
@@ -1122,8 +1127,6 @@ extension CodingStandardsAuditTests {
         #"ProjectContext/SessionLogView.swift | sessionLog.results.many %lld"#,
         #"Research/ResearchView.swift | research.row.noteCount %lld"#,
         #"Research/ResearchView.swift | research.row.summaries %lld"#,
-        #"Search/CollocationView.swift | search.collocation.caveat.perDocument %lld"#,
-        #"Search/CollocationView.swift | search.collocation.caveat.unpriced %lld"#,
         #"Search/CollocationView.swift | search.collocation.unavailable.floor %lld"#,
         #"Search/CollocationView.swift | search.collocation.window %lld"#,
         #"Search/ConcordanceView.swift | search.kwic.omitted"#,
@@ -2664,10 +2667,10 @@ extension CodingStandardsAuditTests {
         // The five found after the ten. The cross-reference alert keeps its text on iOS, whose
         // alert has a View Connections button; the Mac's has none.
         SettledKey(key: "document.crossref.download.message %@",
-                   text: "The linked document is in “%@”, which isn’t downloaded yet. Download it to open the document, or view how it connects to this one.",
+                   text: "The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document, or view how the two documents connect.",
                    declarations: 1, files: ["../FRUSCoreKit/DocumentView/ReaderCopy.swift"]),
         SettledKey(key: "document.crossref.download.message.mac %@",
-                   text: "The linked document is in “%@”, which isn’t downloaded yet. Download it to open the document.",
+                   text: "The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document.",
                    declarations: 1, files: ["App/MacDocumentView.swift"]),
         // L20 (#1920, HCD-1, the owner's word of 2026-11-16, "7 GB, hub too"): the index measured
         // again in two full v74 libraries is 0.86 to 1.07 times the XML, not 2.8 times, so the
@@ -3751,7 +3754,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 67
+    static let numberBaselineCeiling = 65
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3830,8 +3833,6 @@ extension CodingStandardsAuditTests {
         #"ProjectContext/SessionLogView.swift | sessionLog.showing %lld %lld"#,
         #"RelatedDocuments/RelatedDocumentsView.swift | related.overflow %lld"#,
         #"Research/ResearchView.swift | research.row.moreHighlights %lld"#,
-        #"Search/CollocationView.swift | search.collocation.row.counts %@ %lld %lld"#,
-        #"Search/CollocationView.swift | search.collocation.row.unpriced %@ %lld %lld"#,
         #"Search/SearchFilterView.swift | search.scope.selectedCount %lld"#,
         #"Search/SearchView.swift | search.page.indicator %lld %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.lasso.truncated %lld %lld"#,
@@ -3873,7 +3874,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 599
+    static let coverageBaselineCeiling = 598
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4242,7 +4243,6 @@ extension CodingStandardsAuditTests {
         #"search.checklist.on.help"#,
         #"search.citationLookup.help"#,
         #"search.collocation.loading"#,
-        #"search.collocation.row.unpriced %@ %lld %lld"#,
         #"search.collocation.unavailable.scanFailed"#,
         #"search.corpus.save.help"#,
         #"search.corpusScope.clear.help"#,

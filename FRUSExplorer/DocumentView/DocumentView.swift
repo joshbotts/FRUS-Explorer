@@ -948,7 +948,8 @@ struct DocumentView: View {
                                  defaultValue: "Volume Not Downloaded"),
                           systemImage: "arrow.down.circle.dotted")
                 } description: {
-                    Text(ReaderCopy.volumeMissingDetail(volumeId: entry.volumeId))
+                    Text(ReaderCopy.volumeMissingDetail(volume: ReaderCopy.volumeName(
+                        entry.volumeId, entry: appState.manifestStore.entry(forVolumeId: entry.volumeId))))
                 }
             case .awaitingBoot:
                 // The graph scene's #753 treatment, at the level every presentation shares.
@@ -1009,8 +1010,8 @@ struct DocumentView: View {
                 crossRefDownloadVolumeId = nil
             }
         } message: { volumeId in
-            let title = appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
-            Text(ReaderCopy.crossReferenceDownloadMessage(volumeTitle: title))
+            Text(ReaderCopy.crossReferenceDownloadMessage(volume: ReaderCopy.volumeName(
+                volumeId, entry: appState.manifestStore.entry(forVolumeId: volumeId))))
         }
         // Single consolidated sheet driven by the DocumentSheet enum (F-024).
         // One .sheet modifier is cheaper than 7 and makes the "only one sheet at a

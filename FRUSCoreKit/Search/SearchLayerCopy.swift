@@ -33,10 +33,11 @@ public enum SearchLayerCopy {
     }
 
     /// Save this search's second line while a base is held, when the command is off: a layered search
-    /// is not saved (the owner's decision 4), and the durable form is the result set.
+    /// is not saved (the owner's decision 4), and the durable form is the result set. A full sentence with its subject
+    /// (row 1.1's copy pass, answer 423).
     public static var saveSearchUnavailable: String {
         String(localized: "search.saveSearch.layered",
-               defaultValue: "Not while searching within results. Save as Working Corpus keeps these results.")
+               defaultValue: "Save Search is off while you search within results. Save as Working Corpus keeps these results.")
     }
 
     /// What VoiceOver hears when the reader leaves a base.

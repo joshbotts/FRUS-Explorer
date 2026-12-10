@@ -201,7 +201,7 @@ Its CSV does not print: `# Corpus: these figures come from the whole FRUS series
 
 ¶4 · caveat · `series.plate.tags`
 
-> Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s subject tags, both from the Office of the Historian, U.S. Department of State.
+> Sources: Foreign Relations of the United States (public domain) and subject tags, both from the Office of the Historian, U.S. Department of State.
 
 ¶5 · credit · `provenance.plate.source.ohSubjects`
 
@@ -769,7 +769,7 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 
 ¶5 · caveat · `series.plate.scope %@`
 
-> Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s subject tags, both from the Office of the Historian, U.S. Department of State.
+> Sources: Foreign Relations of the United States (public domain) and subject tags, both from the Office of the Historian, U.S. Department of State.
 
 ¶6 · credit · `provenance.plate.source.ohSubjects`
 
@@ -1351,7 +1351,7 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 
 ¶5 · caveat · `series.plate.scope %@`
 
-> Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s subject tags, both from the Office of the Historian, U.S. Department of State.
+> Sources: Foreign Relations of the United States (public domain) and subject tags, both from the Office of the Historian, U.S. Department of State.
 
 ¶6 · credit · `provenance.plate.source.ohSubjects`
 

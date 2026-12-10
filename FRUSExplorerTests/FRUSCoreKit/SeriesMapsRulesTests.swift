@@ -829,12 +829,12 @@ struct SeriesMapsRulesTests {
         // 946 of them dated to a span. The last day named is the last the term holds, the day before the successor's.
         #expect(line(Self.termMask(10_374, in: 31, spans: 946), Self.kennedy)
                 == "In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. "
-                + "946 of them are dated to a span rather than a day, and are in scope because the span overlaps the term.")
+                + "Of them, 946 are dated to a span rather than a day, and are in scope because the span overlaps the term.")
         #expect(line(Self.termMask(2, in: 1, spans: 1), Self.kennedy)
                 == "In scope: the 2 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 1 volume. "
                 + "One of them is dated to a span rather than a day, and is in scope because the span overlaps the term.")
         #expect(line(Self.termMask(1_200, in: 3, spans: 1_025), Self.kennedy).hasSuffix(
-            "1,025 of them are dated to a span rather than a day, and are in scope because the span overlaps the term."))
+            "Of them, 1,025 are dated to a span rather than a day, and are in scope because the span overlaps the term."))
         let sitting = SemanticMapTerm(administrationID: "trump-2", president: "Donald J. Trump",
                                       firstDay: Self.day(2025, 1, 20), endDay: nil)
         #expect(line(Self.termMask(1, in: 1, spans: 0), sitting)

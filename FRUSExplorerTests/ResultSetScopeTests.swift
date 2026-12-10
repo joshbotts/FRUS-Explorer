@@ -198,7 +198,7 @@ struct ResultSetScopeTests {
     /// total already on it. A panel line repeating them puts the same fact on screen three times.
     @Test("The collocation scope line carries no numbers of its own")
     func collocationScopeIsNumberless() {
-        let text = mac(loaded: 7_500, total: 195_519).collocationScopeDescription
+        let text = mac(loaded: 7_500, total: 195_519).collocationNote(occurrences: 1_268, documents: 409)
         #expect(!text.contains("7500") && !text.contains("7,500"))
         #expect(!text.contains("195519") && !text.contains("195,519"))
         #expect(text.contains("not the page on screen"))
@@ -206,13 +206,13 @@ struct ResultSetScopeTests {
 
     @Test("An uncapped collocation says the set is every matching document")
     func collocationComplete() {
-        #expect(iOS(loaded: 412).collocationScopeDescription.contains("every matching document"))
+        #expect(iOS(loaded: 412).collocationNote(occurrences: 1_268, documents: 409).contains("every matching document"))
     }
 
     @Test("The collocation line adds the checklist exclusion, and only then")
     func collocationChecklist() {
-        #expect(iOS(loaded: 1_000, shown: 987).collocationScopeDescription.contains("13"))
-        #expect(!iOS(loaded: 1_000).collocationScopeDescription.contains("excluded"))
+        #expect(iOS(loaded: 1_000, shown: 987).collocationNote(occurrences: 1_268, documents: 409).contains("13"))
+        #expect(!iOS(loaded: 1_000).collocationNote(occurrences: 1_268, documents: 409).contains("excluded"))
     }
 
     // MARK: - The timeline's shape
@@ -223,11 +223,13 @@ struct ResultSetScopeTests {
     }
 
     /// The distinction the whole caption exists for: every other capped surface reports a size,
-    /// which a reader can discount. This one has to say the SHAPE is not the whole match's.
+    /// which a reader can discount. This one has to say the SHAPE is not the whole match's, since
+    /// row 1.1's copy pass (the owner's answer 417) in the words "the whole match may fall
+    /// differently over the years".
     @Test("A capped timeline states that the shape is skewed, not merely the size")
     func cappedTimelineNamesTheShape() throws {
         let caption = try #require(iOS(loaded: 1_000).timelineBiasCaption)
-        #expect(caption.contains("shape"))
+        #expect(caption.contains("the whole match may fall differently over the years"))
         #expect(caption.contains("highest-scoring"))
     }
 }
@@ -382,16 +384,17 @@ struct CaptureTruncationTests {
         // The highest-value line in the change: the caption was guarded on the fetch, so it
         // vanished exactly when the skew had been frozen, synced and made citable.
         let caption = try #require(inCorpus(.truncated(total: 195_519)).timelineBiasCaption)
-        #expect(caption.contains("shape"))
+        #expect(caption.contains("may fall differently over the years"))
         #expect(inCorpus(.complete).timelineBiasCaption == nil)
     }
 
     @Test("The collocation stops claiming it saw every matching document")
     func collocationStopsClaimingCompleteness() {
-        let truncated = inCorpus(.truncated(total: 195_519)).collocationScopeDescription
+        let truncated = inCorpus(.truncated(total: 195_519)).collocationNote(occurrences: 1_268, documents: 409)
         #expect(!truncated.contains("every matching document"),
                 "a positive assertion of completeness atop a frozen relevance-ranked sample")
-        #expect(inCorpus(.complete).collocationScopeDescription.contains("every matching document"))
+        #expect(inCorpus(.complete).collocationNote(occurrences: 1_268, documents: 409)
+                .contains("every matching document"))
     }
 
     /// Nesting. A capture taken inside a truncated corpus is itself partial, for a reason the
@@ -834,18 +837,18 @@ struct ResultSetScopeRouteTests {
     func captureWarningByRoute() {
         #expect(scope(.keywords, loaded: 412, total: 412).captureTruncationWarning == nil)
         #expect(scope(.meaning, loaded: 100, fetchLimit: 100).captureTruncationWarning
-                == "These documents are the closest matches a Meaning search found, not every document on your subject. Counts taken inside this corpus are counts inside that set.")
+                == "These documents are the closest matches a Meaning search found, not every document on your subject. Counts you take inside this corpus cover only these documents.")
         #expect(scope(.wordsInMatches(base: 100), loaded: 7, fetchLimit: 100).captureTruncationWarning
-                == "These documents are the ones among a Meaning search’s closest matches that contain your words, not every document that contains them. Counts taken inside this corpus are counts inside that set.")
+                == "These documents are the ones among a Meaning search’s closest matches that contain your words, not every document that contains them. Counts you take inside this corpus cover only these documents.")
         #expect(scope(.rankedByMeaning(unranked: 0), loaded: 212, total: 212).captureTruncationWarning == nil,
                 "a keyword list is the same set in any order")
         #expect(scope(.rankedByMeaning(unranked: 0), loaded: 1_000, total: 35_275).captureTruncationWarning
-                == "These 1,000 documents are the highest-scoring of 35,275 matching documents. Counts taken inside this corpus are counts inside that subset.")
+                == "These 1,000 documents are the highest-scoring of 35,275 matching documents. Counts you take inside this corpus cover only these documents.")
     }
 
     @Test("Words in matches: the capture's caution is singular when the capture is one document")
     func captureWarningForOneDocumentFound() {
-        let one = "This document is the one among a Meaning search’s closest matches that contains your words, not every document that contains them. Counts taken inside this corpus are counts inside that set."
+        let one = "This document is the one among a Meaning search’s closest matches that contains your words, not every document that contains them. Counts you take inside this corpus cover only this document."
         #expect(scope(.wordsInMatches(base: 100), loaded: 1, fetchLimit: 100).captureTruncationWarning == one)
         // The capture is of what is shown: three found, two of them hidden by the checklist, is a capture of one.
         #expect(scope(.wordsInMatches(base: 100), loaded: 3, shown: 1, fetchLimit: 100).captureTruncationWarning == one)
@@ -897,23 +900,25 @@ struct ResultSetScopeRouteTests {
     @Test("A reading taken over words found in a Meaning list is captioned in its own words")
     func readingsOverWordsInMatchesHaveTheirOwnCaptions() {
         let found = scope(.wordsInMatches(base: 100), loaded: 7, fetchLimit: 100)
-        // Copy-6m reworded this text to the voice guide (decision 9): a sentence each, for the dash.
+        // The owner's wording in row 1.1's copy pass (answers 414 and 417); the count follows the colon in each form.
+        let counted = "12 occurrences of your terms, in 7 documents that had indexed text"
         #expect(found.timelineBiasCaption
-                == "These are the closest matches that contain your words, not a sample across time. This shape is theirs, not the whole match’s.")
-        #expect(found.collocationScopeDescription
-                == "Measured over every result this search loaded, not the page on screen. Those are the closest matches that contain your words, not every document that contains them.")
-        #expect(scope(.wordsInMatches(base: 100), loaded: 7, shown: 5, fetchLimit: 100).collocationScopeDescription
-                == "Measured over every result this search loaded, not the page on screen. Those are the closest matches that contain your words, not every document that contains them. 2 reviewed documents are excluded.")
+                == "These are the closest matches that contain your words, not a sample across time, so the whole match may fall differently over the years.")
+        #expect(found.collocationNote(occurrences: 12, documents: 7)
+                == "Measured over every result this search loaded, not the page on screen: \(counted). Those are the closest matches that contain your words, not every document that contains them.")
+        #expect(scope(.wordsInMatches(base: 100), loaded: 7, shown: 5, fetchLimit: 100)
+                    .collocationNote(occurrences: 12, documents: 7)
+                == "Measured over every result this search loaded, not the page on screen: \(counted). Those are the closest matches that contain your words, not every document that contains them. 2 reviewed documents are excluded.")
 
         let complete = scope(.keywords, loaded: 7, total: 7)
         #expect(complete.timelineBiasCaption == nil)
-        #expect(complete.collocationScopeDescription
-                == "Measured over every result this search loaded, which is every matching document.")
+        #expect(complete.collocationNote(occurrences: 12, documents: 7)
+                == "Measured over every result this search loaded, which is every matching document: \(counted).")
         let cut = scope(.keywords, loaded: 1_000, total: 35_275)
         #expect(cut.timelineBiasCaption
-                == "These are the highest-scoring matches, not a sample across time. This shape is theirs, not the whole match’s.")
-        #expect(cut.collocationScopeDescription
-                == "Measured over every result this search loaded, not the page on screen. Those are the highest-scoring matches, not a sample of all of them.")
+                == "These are the highest-scoring matches, not a sample across time, so the whole match may fall differently over the years.")
+        #expect(cut.collocationNote(occurrences: 12, documents: 7)
+                == "Measured over every result this search loaded, not the page on screen: \(counted). Those are the highest-scoring matches, not a sample of all of them.")
     }
 }
 

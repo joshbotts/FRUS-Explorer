@@ -299,7 +299,7 @@ struct AnalyticsProvenanceTests {
         }
         let ranking = try #require(statement(.ranking, excluded: 1_214).plate)
         #expect(ranking.paragraphs.first?.hasSuffix("counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.") == true)
-        #expect(ranking.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown. 1,214 references point to a document, page, or volume these volumes do not hold, and are left out.")
+        #expect(ranking.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown. The figure leaves out 1,214 references that point to a document, page, or volume these volumes do not hold.")
         let none = try #require(statement(.matrix(volumes: 15), excluded: 0).plate)
         #expect(none.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown.")
         #expect(none.paragraphs.first?.contains("for the 15 volumes with the most references in and out") == true)
