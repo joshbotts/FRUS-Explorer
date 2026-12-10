@@ -166,10 +166,11 @@ import Foundation
 ///   1.32 — 2026-12-10: row 1.1's copy pass — Archival Analytics' unprinted pointers name their citations grouped, under
 ///         a key re-keyed for it (the owner's answer 399), so the ceiling goes 248 → 247
 ///   1.33 — 2026-12-10: row 1.1's copy pass, items 35 to 58 — the method appendix's Meaning caveat, the Meaning strip's
-///         filters sentence and Collocates' note and rows take their counts grouped, the strip's and the note's through
-///         `CountCopy`, and Collocates' strings move into `CollocationCaveatCopy` under new keys (the owner's answers 400,
-///         414, 415 and 416). So the count ceiling goes 247 → 243, the number ceiling 67 → 65 and the coverage ceiling
-///         599 → 598; and the false positives take `search.empty.everyMatchExcluded` (answer 405), 3 → 4
+///         filters sentence and Collocates' note take their counts grouped through `CountCopy`, and Collocates' strings
+///         move into `CollocationCaveatCopy` under new keys (the owner's answers 400, 414, 415 and 416), so the count
+///         ceiling goes 247 → 243; and the false positives take `search.empty.everyMatchExcluded` (answer 405), 3 → 4
+///   1.34 — 2026-12-10: row 1.1's copy pass, the owner's answers 451 and 452 — the Word Cloud's unpriced note and its
+///         CSV's two keyness lines take their counts grouped, so the count ceiling goes 243 → 240
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -899,7 +900,7 @@ extension CodingStandardsAuditTests {
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
     /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 243
+    static let countCopyBaselineCeiling = 240
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
     static let countScanFalsePositivesCeiling = 4
@@ -980,9 +981,7 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.sameUnit %lld"#,
         #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.network.scope %lld %lld %lld"#,
         #"../FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | crossRefAnalytics.export.caveat.matrixLimit %lld"#,
-        #"../FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | wordcloud.export.caveat.keyness %lld %lld %@"#,
         #"../FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | wordcloud.export.caveat.keyness.complete %lld"#,
-        #"../FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | wordcloud.export.caveat.keyness.cutoff %lld"#,
         #"../FRUSCoreKit/Analytics/PersonCoMentionNetwork.swift | personCoMention.cap.disclosed"#,
         #"../FRUSCoreKit/Chronology/ChronologyGrouping.swift | chronology.overflow.chip.a11y.many"#,
         #"../FRUSCoreKit/Chronology/ChronologyGrouping.swift | chronology.overflow.chip.many"#,
@@ -1043,7 +1042,6 @@ extension CodingStandardsAuditTests {
         #"Analytics/WordCloud/WordCloudBench.swift | settings.wordcloud.bench.keeps %lld %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | wordcloud.filter.showHidden %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.caveat.complete %lld"#,
-        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.caveat.reference %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.unavailable.floor %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | wordcloud.occurrences %lld"#,
         #"App/IndexingBannerView.swift | indexing.banner.meta.docs"#,
@@ -3398,6 +3396,9 @@ extension CodingStandardsAuditTests {
 ///         398), 2 → 1; the semantic map's method line is sentences with grouped figures under new keys (answer 386), and
 ///         About the Series' source-note unit and the Word Cloud's keyness candidates group theirs (answers 398 and 399),
 ///         so `numberBaseline`'s goes 70 → 67
+///   1.3 — 2026-12-10: row 1.1's copy pass — Collocates' rows group their counts, under new keys in the kit (the owner's
+///         answers 414 and 415), so `numberBaseline`'s ceiling goes 67 → 65, and their unpriced row, which now has a
+///         block, leaves `coverageBaseline`, 599 → 598; the Word Cloud's rows group theirs too (answer 451), 65 → 63
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3754,7 +3755,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 65
+    static let numberBaselineCeiling = 63
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3820,8 +3821,6 @@ extension CodingStandardsAuditTests {
         #"Analytics/ArchivalAnalyticsView.swift | archival.families.count %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | analytics.scope.customScope %@ %lld %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.caveat.truncated %lld"#,
-        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.row.counts %lld %lld"#,
-        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.row.counts.unpriced %lld %lld"#,
         #"App/AppState.swift | settings.model.error.length %lld %lld"#,
         #"App/MacCorpusBrowserWindow.swift | corpus.section.documents %lld"#,
         #"Browser/VolumeSourcesView.swift | browser.sources.lotFile.divided %lld"#,

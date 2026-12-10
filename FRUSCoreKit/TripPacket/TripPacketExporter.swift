@@ -788,9 +788,11 @@ public struct TripPacketExporter {
                             + (citing == 1 ? "cites" : "cite"))
                        + " a lot file, a library collection, or a central-file class.")
             if citing == 0, model.seededSpanPredates1946 {
+                // The owner's wording (row 1.1's copy pass, answer 443): what the footnotes seldom cite, where
+                // it said that lot files and presidential libraries date from after World War II.
                 out.append("For records before 1946, that reflects how the records were filed, not a gap in what "
-                           + "FRUS Explorer read. Lot files and presidential libraries date from after World War "
-                           + "II. Earlier footnotes seldom cite a central file by its number.")
+                           + "FRUS Explorer read. For documents from before 1946, FRUS’s footnotes seldom cite a lot "
+                           + "file, a presidential library, or a central file by its number.")
             } else {
                 // The owner dropped a second sentence, that a short list "does not mean that FRUS Explorer failed
                 // to look" (row 1.1's copy pass, answer 380): the sentence before says what it read.

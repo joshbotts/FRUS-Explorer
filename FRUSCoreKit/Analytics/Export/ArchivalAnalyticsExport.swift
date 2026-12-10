@@ -378,7 +378,7 @@ public enum ArchivalAnalyticsExport {
                 baseCaveat,
                 String(
                     localized: "archival.export.caveat.timeline.v3",
-                    defaultValue: "What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection. It counts volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950 and 1951–1954."),
+                    defaultValue: "What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection. It counts volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950, and 1951–1954."),
             ])
     }
 

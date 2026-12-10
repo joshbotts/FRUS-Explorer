@@ -127,11 +127,21 @@ public enum WordCloudAnalyticsExport {
             caveats.append(stopLists)
         }
         if let ranking {
-            caveats.append(String(format: String(
-                localized: "wordcloud.export.caveat.keyness %lld %lld %@",
-                defaultValue: "Keyness: each word is scored against a built-in reference for the whole FRUS corpus. That reference covers %lld of the corpus’s %lld distinct words for this lens, and was generated %@. Only words used more here than in the corpus are listed. A word this scope conspicuously avoids is a real finding, and this table does not carry it."),
-                Int64(ranking.referenceRetained), Int64(ranking.referenceDistinct),
-                ranking.generated ?? String(localized: "common.unknown", defaultValue: "unknown")))
+            // The owner's wording (row 1.1's copy pass, answer 452): "series" for "corpus", the counts grouped and the
+            // day month first. A reference with no day drops the clause, where it read "was generated unknown".
+            let retained = ranking.referenceRetained.formatted(.number.locale(locale))
+            let distinct = ranking.referenceDistinct.formatted(.number.locale(locale))
+            if let stamp = ranking.generated {
+                caveats.append(String(format: String(
+                    localized: "wordcloud.export.caveat.keyness %@ %@ %@",
+                    defaultValue: "Keyness: each word is scored against a built-in reference for the whole FRUS series. That reference covers %1$@ of the series’ %2$@ distinct words for this lens, and was made on %3$@. Only words used more here than in the series are listed. A word this scope conspicuously avoids is a real finding, and this table does not carry it."),
+                    retained, distinct, AnalyticsProvenance.dayText(ofStamp: stamp, locale: locale) ?? stamp))
+            } else {
+                caveats.append(String(format: String(
+                    localized: "wordcloud.export.caveat.keyness.undated %@ %@",
+                    defaultValue: "Keyness: each word is scored against a built-in reference for the whole FRUS series. That reference covers %1$@ of the series’ %2$@ distinct words for this lens. Only words used more here than in the series are listed. A word this scope conspicuously avoids is a real finding, and this table does not carry it."),
+                    retained, distinct))
+            }
             // The floor is the one the ranking held (`KeynessCloud.minimumScopeCount(for:)`, #2080), which the ranking
             // carries; it is not restated here.
             caveats.append(ranking.rankedAmongTopFrequent
@@ -145,9 +155,9 @@ public enum WordCloudAnalyticsExport {
                     Int64(ranking.minimumScopeCount)))
             if ranking.referenceCutoffCount > 1 {
                 caveats.append(String(format: String(
-                    localized: "wordcloud.export.caveat.keyness.cutoff %lld",
-                    defaultValue: "Reference coverage: the reference counts only words occurring at least %lld times across the corpus. A rarer word is marked unpriced rather than absent. It is scored as though the corpus never used it. Treat a high score on a rare word with care."),
-                    Int64(ranking.referenceCutoffCount)))
+                    localized: "wordcloud.export.caveat.keyness.cutoff %@",
+                    defaultValue: "Reference coverage: the reference counts only words occurring at least %@ times across the series. A rarer word is marked unpriced rather than absent. It is scored as though the series never used it. Treat a high score on a rare word with care."),
+                    ranking.referenceCutoffCount.formatted(.number.locale(locale))))
             }
         }
         // How the words were counted, when it was not in dictionary forms (#1373): a CSV that leaves

@@ -91,7 +91,7 @@ public enum PersonAnalyticsExport {
                 String(localized: "personAnalytics.export.caveat.dated",
                        defaultValue: "Population: person mentions are counted in dated documents only. The Corpus Analytics charts fall back to the volume’s start year for undated documents; these charts do not. Counts from the two views are therefore not directly comparable."),
                 String(localized: "personAnalytics.export.caveat.identity",
-                       defaultValue: "Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The person id column is that grouped identity."),
+                       defaultValue: "Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The person id column gives each person one number."),
             ] + extra,
             // PV-1: a person is a `person_rollup` cluster, consolidated through the Office of the Historian's people
             // register (`person-authority-index.json`) — the join is the app's, as PV-5 badges it on screen.

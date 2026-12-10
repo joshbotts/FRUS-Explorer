@@ -1137,8 +1137,8 @@ struct TripPacketExporterTests {
             """)
         // The packet no longer says it covers a footnote's class through the documents' own notes:
         // since L63 it reads the footnote's class itself.
-        #expect(text.contains("Lot files and presidential libraries date from after World War II. Earlier "
-                              + "footnotes seldom cite a central file by its number."))
+        #expect(text.contains("For documents from before 1946, FRUS’s footnotes seldom cite a lot file, a "
+                              + "presidential library, or a central file by its number."))
         #expect(!text.contains("already covers through the documents' own source notes"))
     }
 
