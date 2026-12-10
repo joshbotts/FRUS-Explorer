@@ -1485,6 +1485,12 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 795. **The freeze starts now, and the release candidate comes later** (answer 477, "Freeze, RC later", at 12:07:31 UTC on 2026-12-10, the recommendation, over cutting the release candidate straight away, holding the freeze until the owner had tried 1865, and "Tell me more"; first put at 06:02 UTC, after #2205 merged). It is decision 510's word. R11 starts from `v2` at `a07411b7`, the commit 1865 was archived from and `build-58` tags, and runs the release checklist and every UI suite once there, on 1865's own code, while the owner and the testers try 1865. The release candidate's bump waits until the owner has tried 1865 and names its number, above 1865 (791). A problem found in 1865 becomes a fix row, and R11 runs again only what the fix touches. From the freeze until R13, `v2` takes only what the checklist and the device pass send back (*Rules that still bind*). `HistoryAtState/frus#479` was still open at R11's corpus step, so its 15 sizes go after 1.1 (703, §4).
 
+### The re-index time, recorded by R11
+
+*The owner's answer 478 came while R11's checks ran, from R11's drafts of the release's notes, and added a row, L123, whose records R11 writes from its findings (its brief, `L123-go.md`, in the orchestrator's notes).*
+
+796. **The release's re-index time is looked into before the notes state one** (answer 478, "Look into it first", at 13:01:00 UTC on 2026-12-10, over the recommendation, the times the owner's devices measured, R11's line of about 20 minutes on an iPhone, 30 on an older iPad and 7 on a Mac; over keeping 1865's figures, 17, 24 and 6, below what the devices measured; and "Tell me more"; asked at 12:45 UTC, as #2118's question, which the owner's checklist held for R11's notes). A new row, L123, looks for what in index versions 76 to 78 (1.0's is 75) adds time to the first launch's whole-library re-index, and measures before anything changes: 1864's kit against 1865's on this Mac, from L82's and L91's bench. It writes no app code. A fix it finds is put to the owner before anyone writes it, and would be a code change in the freeze, so R11 would rerun the checks it touches and the release candidate would wait. The re-index line of both TestFlight notes and of What's New waits for L123's result, and R11's other checks go on. No index bump without the owner's word.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -1558,6 +1564,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | L122 | Search: an empty search's message never says what isn't yet known | Copy-6m's finding in §3 (answer 360) | wrong data | yes |
 | **1.1's copy pass** | The owner's wordings, over the proofs changed since `744e8ac7`, and build 1865, the fourth early build (answers 475 and 476) | Copy-6m's two findings in §3 (answer 361) and L122's first (item 40) | copy (D5) | yes |
 | | **The release** | | | |
+| L123 | What the release's re-index time rests on, measured before the notes state one | #2118's question (answer 478) | release | no |
 | R11 | The freeze, the checklist and every UI suite on 1865's code, the release candidate, T3 | — (answer 477) | release | no |
 | R12 | The device pass | — | | |
 | R13 | The submission | — | | |
@@ -2898,6 +2905,12 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **Merged** as #2205, `a07411b7`, a squash onto `d67c3acf` (#2204, L122) at 05:59:29 UTC on 2026-12-10, from its head `49ea6bb3`, whose tree, `4cdc063f`, it keeps; it closed no issue. A and B passed on the pull request (B in 50 minutes), and C is skipped on pull requests; the landing set ran at `7a88e9c7` (tree `31cacce3`), which already held `v2` at `d67c3acf`, after which only the census records (`Docs/EditableContent/Census/`, merged with ALLOW_EDITABLE, since no test reads them) and Planning changed. It carries build 1865, the fourth early build of 1.1 (answers 475 and 476). 1865 is archived from `a07411b7`: the owner archived both platforms in the main checkout at `a07411b7` (the Mac at 11:48:32 UTC and iOS at 11:54:38 UTC, by each `.xcarchive`'s `CreationDate`, both `CFBundleVersion` 1865) and said "both uploaded" at 12:00:45 UTC on 2026-12-10; on the owner's "Tag build-58" (12:05:37 UTC), the copy pass made `build-58`, annotated "TestFlight 1.1 (1865), both platforms." as `build-57` is, tag object `f827c164`, on `a07411b7` at 12:09:13 UTC, its tagger date, read back from GitHub at 12:12 UTC. v2's CI passed at `a07411b7` at 07:29:20 UTC (A, B and C, 9,392 unit tests in 1,186 suites, no rerun). Recorded by R11, at its head.
 
 ### The release
+
+- **L123: what the release's re-index time rests on** (#2118's question; the owner's answer 478, decision 796). One session, from L82's and L91's bench (`~/Library/Caches/FRUS-Explorer/l91/`, never committed), during R11's checks.
+  - **It measures and writes no app code.** 1864's kit against 1865's, `build-57` (`d9037ea8`, index 77) against `a07411b7` (index 78), with iOS's settings (one parser, a batch of 50), on one input, alternated in one `Scripts/heavy.sh` job; `1.0-release` (index 75) too, if its kit runs on that input. Where any difference goes: parse, store and the passes after it, with the peak memory. A fix is sized, not written.
+  - **The line it supports** for both TestFlight notes and What's New: the Mac's times scaled to the devices by L82's ratios, against R9c's 20 min 16 s on the iPhone 14 Pro (1864 from 1.0).
+  - **A fix** goes to the owner before anyone writes it, since 1.1 is frozen (795); R11 then reruns what it touches.
+  - **Its slot:** the orchestrator holds R11's UI suites at a job boundary for its bench. No pull request unless the owner asks for a fix: R11 writes its record from `L123-findings.md`.
 
 - **R11: the freeze and the release candidate.** One session from `v2`, on the owner's word (decision 510).
   - **The corpus read again.** If a file under `volumes/` changed since R10c, the corrected-volume steps run for it first (decision 507). A re-packed shard is pushed now: the owner's step.
