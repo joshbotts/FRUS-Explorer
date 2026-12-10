@@ -8807,7 +8807,7 @@ Row R10d of the plan of record from 2026-12-05 (the owner's answers 276, 279, 36
 
 ## Session 2026-12-09 — L122, an empty search's message: nothing about its terms before they're counted, a count shown only for the search it counted, and a one-term search's own sentence
 
-Row L122 of the plan of record from 2026-12-05 (Copy-6m's finding; the owner's answer 360, "Row after Copy-6m", at 21:22:40 UTC on 2026-12-09, decision 707), from Copy-6m's pushed head `b3bb6cf2` (#2202), in the worktree `wonderful-albattani-6c53f7`, on `claude/l122-empty-search`, merging `v2` at `91183029` (#2202) and R10d's pushed head `2494d7c9` (#2203) for its landing set, a merge whose 16 conflicts Copy-6m's squash made and the trees settled, each file to one side, checked whole. Its choices are decisions 708 to 711, provisional.
+Row L122 of the plan of record from 2026-12-05 (Copy-6m's finding; the owner's answer 360, "Row after Copy-6m", at 21:22:40 UTC on 2026-12-09, decision 707), from Copy-6m's pushed head `b3bb6cf2` (#2202), in the worktree `wonderful-albattani-6c53f7`, on `claude/l122-empty-search`, merging `v2` at `91183029` (#2202) and R10d's pushed head `2494d7c9` (#2203) for its landing set, a merge whose 16 conflicts Copy-6m's squash made and the trees settled, each file to one side, checked whole. After the landing set it merged `v2` at `b86d0bea`, #2203's squash, which changed no file. Its choices are decisions 708 to 711, provisional.
 
 **What it does.**
 - **The count is a value** (709): `ZeroResultDecomposition`, in the kit, holds each term's count on its own, `nil` for an excluded term or a count that failed, and the parts of the search a count reads. `QueryInspector.zeroResultDecomposition(parameters:)` makes it; `emptyConjuncts(parameters:)` reads it.
@@ -8826,6 +8826,7 @@ Row L122 of the plan of record from 2026-12-05 (Copy-6m's finding; the owner's a
 - the package, at `d565c15b`: the kit built; `swift test`, 40 runs, 5,959 tests in 711 suites, one failure, the Search proof it rewrote (committed as `bafc9e4c`); then `ScreenProofTests`, 6 of 6;
 - the app, at `bafc9e4c`: build-for-testing on the iPhone 17 under iOS 27.0; the census, 4 of 4 and all 18 stops on the iPhone and on the iPad Pro 13-inch (M5) under iOS 27.2; the unit target, 9,387 tests in 1,186 suites, 9,369 passed, 17 skipped, 1 an expected failure, none failed; the `FRUSExplorerMac` build; each with the two known residues alone;
 - hygiene, 6 of 6; by reading, at the record: the decisions 499 to 711 whole and in order, the plan's headings unique, and every ranged EditableContent block's key within its range (1,984 checks).
+- the landing set, at `b7edce6c` (tree `7a681e5e`), 23:47:42 to 00:08:42 UTC: the kit built; `swift test`, 5,960 tests in 711 suites; build-for-testing; the unit target, 9,388 tests in 1,186 suites, 9,370 passed, 17 skipped, 1 an expected failure, none failed; the Mac build; hygiene, 6 of 6. Neither retry was needed.
 
 **Records.** The plan: decision 707 under *The owner's answer of 2026-12-09, recorded by L122*, and 708 to 711 under *L122's, 2026-12-09*, the row's own, provisional; the row's line in §1's table, its entry and record; R10d's Merged line. The Amendment Log's bullet. The kit runbook's paragraph.
 
