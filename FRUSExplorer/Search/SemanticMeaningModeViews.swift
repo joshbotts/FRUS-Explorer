@@ -212,9 +212,9 @@ struct SemanticModeStrip: View {
 // MARK: - SemanticModeStripCaptionSheet
 
 /// The Meaning strip's whole caption at the reader's own text size: what the strip's ⓘ opens where the strip
-/// is one row, from XXXL up on an iPhone and at the accessibility sizes on an iPad (``SemanticModeStrip``). Each part of the caption is a
-/// paragraph, what a meaning search is first and then each thing the run could not do, and the text
-/// scrolls where it is taller than the sheet.
+/// is one row, from XXXL up on an iPhone and at the accessibility sizes on an iPad (``SemanticModeStrip``).
+/// Each part of the caption is a paragraph, what a meaning search is first and then each thing the run could
+/// not do, and the text scrolls where it is taller than the sheet.
 ///
 /// Version history:
 ///   1.0 — 2026-10-18: initial implementation
