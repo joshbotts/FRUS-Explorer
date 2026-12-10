@@ -275,7 +275,8 @@ pasted**, every one ASCII, so 2,804 bytes too.
 Written against 1.0 (1861), the version a customer updates from, as the TestFlight notes are
 (decision 360). It describes features only, with every fix in its one line. Drafted by R11 for the
 release candidate from the 1864 draft of 2026-12-03, with what the rows since 1864 added that a
-reader would notice. The re-index line's times are the owner's to choose (#2118).
+reader would notice. **The re-index line, the block's last paragraph, is pending:** its times wait
+for L123's measurements and the owner's choice (decision 796).
 
 ```
 FRUS Explorer 1.1 gives collections their own settings, citations and apparatus, maps the whole
