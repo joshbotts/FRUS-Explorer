@@ -26,7 +26,7 @@ No scope, and each dashboard's own year range, as it opens.
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `series.plate.coloring.era` · `analytics.export.credit %@`
 
-> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing. Its color marks that year’s era, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.
 
 ¶3 · caveat · `series.plate.covers.checked %@ %@` · `series.plate.lag.points` · `series.plate.lag.color` · `series.plate.lag.target`
 
@@ -97,7 +97,7 @@ Everything else is as above. What differs:
 
 Its plate does not print: “Publication lag over time”
 
-Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing. Its color marks that year’s era, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
 
 Its plate does not print: “FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.”
 
@@ -141,7 +141,7 @@ Its plate does not print: “Publication lag over time”
 
 Its plate does not print: “Whole corpus · 1861–2026 · Colored by era · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing. Its color marks that year’s era, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
 
 Its plate does not print: “FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.”
 
@@ -167,11 +167,11 @@ The same chart on a device that has not read the live listing of published volum
 
 Everything else is as above. What differs:
 
-> The figure covers the 553 volumes this version of FRUS Explorer offers, since it could not check online for newer ones. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.
+> The figure covers the 553 volumes this version of FRUS Explorer offers, since it could not check online for newer ones. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing. Its color marks that year’s era, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.
 
 ¶3 on its plate · `series.plate.covers.offered %@` · `series.plate.lag.points` · `series.plate.lag.color` · `series.plate.lag.target`
 
-Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing. Its color marks that year’s era, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
 
 ```text
 # Corpus: these figures come from all 553 volumes this version of FRUS Explorer offers. FRUS Explorer could not check online for volumes published since this version. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
@@ -491,11 +491,11 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `series.plate.coloring.party` · `analytics.export.credit %@`
 
-> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of documents whose dates fall within that president’s term. Its color marks the president’s party, as the legend shows.
+> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.
 
 ¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
-> A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
+> A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
 ¶4 · caveat · `series.plate.adminDocuments.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
 
@@ -562,15 +562,15 @@ Everything else is as above. What differs:
 
 ¶3 on its plate · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminPerYear.length` · `series.plate.admin.party`
 
-> A volume that covers two terms counts in both. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
+> A volume that covers two terms counts in both. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
 ¶4 on its plate · `series.plate.adminPerYear.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
 
 Its plate does not print: “Documents per administration”
 
-Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of documents whose dates fall within that president’s term. Its color marks the president’s party, as the legend shows.”
+Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.”
 
-Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
+Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
 
 ```text
 # Figure: Volumes per administration-year
@@ -604,7 +604,7 @@ Scoped to the 1961-63 subseries (27 volumes), the Kennedy administration's, with
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.era` · `analytics.export.credit %@`
 
-> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing. Its color marks that year’s era, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.
 
 ¶3 · caveat · `series.plate.covers.checked %@ %@` · `series.plate.lag.points` · `series.plate.lag.color` · `series.plate.lag.target`
 
@@ -681,7 +681,7 @@ Everything else is as above. What differs:
 
 Its plate does not print: “Publication lag over time”
 
-Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing. Its color marks that year’s era, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
 
 Its plate does not print: “FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.”
 
@@ -725,7 +725,7 @@ Its plate does not print: “Publication lag over time”
 
 Its plate does not print: “1961-63 · 1961–1963 · Colored by era · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing. Its color marks that year’s era, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
 
 Its plate does not print: “FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.”
 
@@ -1067,11 +1067,11 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.party` · `analytics.export.credit %@`
 
-> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of documents whose dates fall within that president’s term. Its color marks the president’s party, as the legend shows.
+> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.
 
 ¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
-> A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
+> A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
 ¶4 · caveat · `series.plate.adminDocuments.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
 
@@ -1144,15 +1144,15 @@ Everything else is as above. What differs:
 
 ¶3 on its plate · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminPerYear.length` · `series.plate.admin.party`
 
-> A volume that covers two terms counts in both. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
+> A volume that covers two terms counts in both. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
 ¶4 on its plate · `series.plate.adminPerYear.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
 
 Its plate does not print: “Documents per administration”
 
-Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of documents whose dates fall within that president’s term. Its color marks the president’s party, as the legend shows.”
+Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.”
 
-Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
+Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
 
 ```text
 # Figure: Volumes per administration-year
@@ -1186,7 +1186,7 @@ Scoped By Subject to Arms Control and Disarmament ▸ Nuclear Weapons (327 volum
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.era` · `analytics.export.credit %@`
 
-> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing. Its color marks that year’s era, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.
 
 ¶3 · caveat · `series.plate.covers.checked %@ %@` · `series.plate.lag.points` · `series.plate.lag.color` · `series.plate.lag.target`
 
@@ -1263,7 +1263,7 @@ Everything else is as above. What differs:
 
 Its plate does not print: “Publication lag over time”
 
-Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing. Its color marks that year’s era, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
 
 Its plate does not print: “FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.”
 
@@ -1307,7 +1307,7 @@ Its plate does not print: “Publication lag over time”
 
 Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–2026 · Colored by era · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing. Its color marks that year’s era, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.”
 
 Its plate does not print: “FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.”
 
@@ -1649,11 +1649,11 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.party` · `analytics.export.credit %@`
 
-> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of documents whose dates fall within that president’s term. Its color marks the president’s party, as the legend shows.
+> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.
 
 ¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
-> A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
+> A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
 ¶4 · caveat · `series.plate.adminDocuments.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
 
@@ -1726,15 +1726,15 @@ Everything else is as above. What differs:
 
 ¶3 on its plate · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminPerYear.length` · `series.plate.admin.party`
 
-> A volume that covers two terms counts in both. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
+> A volume that covers two terms counts in both. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
 ¶4 on its plate · `series.plate.adminPerYear.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
 
 Its plate does not print: “Documents per administration”
 
-Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of documents whose dates fall within that president’s term. Its color marks the president’s party, as the legend shows.”
+Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.”
 
-Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
+Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
 
 ```text
 # Figure: Volumes per administration-year

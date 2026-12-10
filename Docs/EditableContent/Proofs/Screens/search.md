@@ -934,7 +934,7 @@ The reader selects results to act on several at once. The menu's items and butto
 
 ¶29 · the outcome line, after the list changed under the selection · `search.selection.outcome.dropped.one %@`
 
-> Undo didn’t finish, because the app couldn’t save the change.
+> Undo didn’t finish, because the app couldn’t read or save the change.
 
 ¶30 · the outcome line, after an Undo that failed · `search.selection.outcome.undoFailed.v2`
 
