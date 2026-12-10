@@ -252,12 +252,12 @@ public enum SemanticUnscoredCopy {
         if isDownloading(volumes: volumes, downloading: downloading) {
             return String(format: String(
                 localized: "search.semantic.results.unscored.v2 %@ %@",
-                defaultValue: "%1$@ in %2$@ could not be scored yet; their match files are downloading."),
+                defaultValue: "The app couldn’t rank %1$@ in %2$@ yet; their match files are downloading."),
                 possibleMatches(candidates, locale: locale), CountCopy.volumes(volumes, locale: locale))
         }
         return String(format: String(
             localized: "search.semantic.results.unscored.notFetching %@ %@",
-            defaultValue: "%1$@ in %2$@ could not be scored. Try Download Vectors for Every Volume in Settings to enable scoring."),
+            defaultValue: "The app couldn’t rank %1$@ in %2$@. Download Vectors for Every Volume in Settings fetches their match files."),
             possibleMatches(candidates, locale: locale), CountCopy.volumes(volumes, locale: locale))
     }
 
@@ -425,10 +425,10 @@ public enum SemanticFallbackCopy {
                                locale: Locale = .autoupdatingCurrent) -> String {
         var parts: [String] = [String(
             localized: "search.semantic.results.caption",
-            defaultValue: "Ranked by meaning, not keywords, across the whole series — your exact words may not appear.")]
+            defaultValue: "Ranked by meaning, not keywords, across the whole series, so your exact words may not appear.")]
         if filtersActive {
             parts.append(String(localized: "search.semantic.results.filters",
-                                defaultValue: "Your filters are not applied here."))
+                                defaultValue: "Your filters aren’t applied here."))
         }
         if unscored > 0 {
             parts.append(SemanticUnscoredCopy.unscored(

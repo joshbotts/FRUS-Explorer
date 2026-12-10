@@ -3399,6 +3399,8 @@ extension CodingStandardsAuditTests {
 ///   1.3 — 2026-12-10: row 1.1's copy pass — Collocates' rows group their counts, under new keys in the kit (the owner's
 ///         answers 414 and 415), so `numberBaseline`'s ceiling goes 67 → 65, and their unpriced row, which now has a
 ///         block, leaves `coverageBaseline`, 599 → 598; the Word Cloud's rows group theirs too (answer 451), 65 → 63
+///   1.4 — 2026-12-10: row 1.1's copy pass — the keyword fallback's sentence on filters, whose words the owner chose
+///         (answer 464), now has a block, so it leaves `coverageBaseline`, 598 → 597
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3873,7 +3875,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 598
+    static let coverageBaselineCeiling = 597
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4280,7 +4282,6 @@ extension CodingStandardsAuditTests {
         #"search.semantic.error.unavailable"#,
         #"search.semantic.error.unavailable.mac"#,
         #"search.semantic.failed"#,
-        #"search.semantic.results.filters"#,
         #"search.semantic.row.notDownloaded"#,
         #"search.semantic.tooLong"#,
         #"search.sort.dateAsc.help"#,

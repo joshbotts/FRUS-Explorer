@@ -378,7 +378,7 @@ struct AnalyticsProvenanceTests {
             includesEditorialNotes: true, figure: .adminPerYear, locale: english).plate)
         #expect(perYear.paragraphs == [
             "The figure covers the 553 volumes FRUS Explorer counted in the series on October 20, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.",
-            "A volume that covers two terms counts in both. Editorial notes, which carry a span of dates, are counted. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.",
+            "A volume that covers two terms counts in both. Editorial notes are counted. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.",
         ])
         #expect(perYear.coloring == "Colored by party")
         #expect(SeriesAnalyticsExport.administration(

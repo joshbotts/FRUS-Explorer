@@ -255,7 +255,7 @@ struct HybridSearchModeTests {
         let full = SemanticModeStrip.caption(disclosure: disclosure, beyondCount: 2)
         #expect(full.contains("removed 7"))
         #expect(full.contains("volume scope only"))
-        #expect(full.contains("could not be scored"))
+        #expect(full.contains("couldn’t rank"))
     }
 
     // MARK: - Twin-surface parity pins
@@ -391,7 +391,7 @@ struct HybridSearchModeTests {
     @Test("With no download under way, the unscored sentence points to Download Vectors for Every Volume (#1527)")
     func unscoredWithNothingDownloading() {
         let text = SemanticUnscoredCopy.unscored(candidates: 12, volumes: 3, downloading: 0, locale: Self.enUS)
-        #expect(text == "12 possible matches in 3 volumes could not be scored. Try Download Vectors for Every Volume in Settings to enable scoring.")
+        #expect(text == "The app couldn’t rank 12 possible matches in 3 volumes. Download Vectors for Every Volume in Settings fetches their match files.")
         #expect(!text.contains("downloading"), "nothing is downloading: \(text)")
     }
 
@@ -402,10 +402,10 @@ struct HybridSearchModeTests {
     @Test("The unscored sentence claims a download only when every unscored volume has one (#1527)")
     func unscoredClaimsADownloadOnlyForAll() {
         let two = SemanticUnscoredCopy.unscored(candidates: 12, volumes: 3, downloading: 2, locale: Self.enUS)
-        #expect(two.hasSuffix("Try Download Vectors for Every Volume in Settings to enable scoring."), "\(two)")
+        #expect(two.hasSuffix("Download Vectors for Every Volume in Settings fetches their match files."), "\(two)")
         #expect(!two.contains("downloading"), "one of the three volumes was never asked for: \(two)")
         let all = SemanticUnscoredCopy.unscored(candidates: 12, volumes: 3, downloading: 3, locale: Self.enUS)
-        #expect(all == "12 possible matches in 3 volumes could not be scored yet; their match files are downloading.")
+        #expect(all == "The app couldn’t rank 12 possible matches in 3 volumes yet; their match files are downloading.")
     }
 
     /// Both variants go through `CountCopy`: singular at one and grouped past 999. The downloading
@@ -414,13 +414,13 @@ struct HybridSearchModeTests {
     @Test("Both unscored sentences are singular at one and grouped past 999 (#1527)")
     func unscoredCountsReadRight() {
         #expect(SemanticUnscoredCopy.unscored(candidates: 1, volumes: 1, downloading: 0, locale: Self.enUS)
-                == "1 possible match in 1 volume could not be scored. Try Download Vectors for Every Volume in Settings to enable scoring.")
+                == "The app couldn’t rank 1 possible match in 1 volume. Download Vectors for Every Volume in Settings fetches their match files.")
         #expect(SemanticUnscoredCopy.unscored(candidates: 1_204, volumes: 2, downloading: 0, locale: Self.enUS)
-                .hasPrefix("1,204 possible matches in 2 volumes"))
+                .hasPrefix("The app couldn’t rank 1,204 possible matches in 2 volumes"))
         #expect(SemanticUnscoredCopy.unscored(candidates: 1, volumes: 1, downloading: 1, locale: Self.enUS)
-                == "1 possible match in 1 volume could not be scored yet; their match files are downloading.")
+                == "The app couldn’t rank 1 possible match in 1 volume yet; their match files are downloading.")
         #expect(SemanticUnscoredCopy.unscored(candidates: 1_204, volumes: 1_001, downloading: 1_001, locale: Self.enUS)
-                .hasPrefix("1,204 possible matches in 1,001 volumes could not be scored yet"))
+                .hasPrefix("The app couldn’t rank 1,204 possible matches in 1,001 volumes yet"))
     }
 
     /// The empty state's pair, with the same rule.

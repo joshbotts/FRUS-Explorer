@@ -4046,13 +4046,13 @@ Its color marks the president’s party, as the legend shows. *(Closes their fir
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 474–475 | key: series.plate.admin.editorial.included -->
 
-Editorial notes, which carry a span of dates, are counted. *(In their second paragraph, as the Include editorial notes switch stands.)*
+Editorial notes are counted. *(In their second paragraph, as the Include editorial notes switch stands.)*
 
 <!-- END SOURCE: series.plate.admin.editorial.included -->
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 476–477 | key: series.plate.admin.editorial.excluded -->
 
-Editorial notes, which carry a span of dates, are left out.
+Editorial notes are left out.
 
 <!-- END SOURCE: series.plate.admin.editorial.excluded -->
 
@@ -4064,13 +4064,13 @@ The years shown decide which administrations appear. An administration keeps its
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 482–483 | key: series.plate.lag.points -->
 
-Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. *(The publication-lag figure's plate, after its first sentence.)*
+Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing. *(The publication-lag figure's plate, after its first sentence.)*
 
 <!-- END SOURCE: series.plate.lag.points -->
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 484–485 | key: series.plate.lag.color -->
 
-Its color marks the era of that last year, as the legend shows.
+Its color marks that year’s era, as the legend shows.
 
 <!-- END SOURCE: series.plate.lag.color -->
 
@@ -4190,7 +4190,7 @@ Volumes covering the 1970s, 1980s, and 1990s are still being published, so those
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 555–556 | key: series.plate.adminDocuments.length -->
 
-Its length is the number of documents whose dates fall within that president’s term. *(The documents-per-administration figure's plate.)*
+Its length counts the documents dated within that president’s term. *(The documents-per-administration figure's plate.)*
 
 <!-- END SOURCE: series.plate.adminDocuments.length -->
 

@@ -1697,9 +1697,17 @@ A Meaning search ranks documents by what an AI model detects your question to me
 
 <!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticFallbackCopy.caption | lines: 427–428 | key: search.semantic.results.caption -->
 
-Ranked by meaning, not keywords, across the whole series — your exact words may not appear.
+Ranked by meaning, not keywords, across the whole series, so your exact words may not appear.
 
 <!-- END SOURCE: search.semantic.results.caption -->
+
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticFallbackCopy.caption | lines: 430–431 | key: search.semantic.results.filters -->
+
+*After the sentence above, when the keyword search had filters, which results by meaning don't apply (row 1.1's copy pass, the owner's answer 464). It read “Your filters are not applied here.” until then.*
+
+Your filters aren’t applied here.
+
+<!-- END SOURCE: search.semantic.results.filters -->
 
 <!-- #1527 (2026-09-30): two texts, your option (a). The first is shown only while every unscored
      volume's match file is really downloading — the search asked for each volume's file and the app
@@ -3333,20 +3341,20 @@ Enter keywords to search the %@ you are searching within. *(%@ is the set's size
 
 <!-- END SOURCE: search.prompt.withinSet %@ -->
 
-#### %1$@ in %2$@ could not be scored…
+#### The app couldn’t rank %1$@ in %2$@…
 <!-- #1527 (2026-09-30): two texts, your option (a), by the same rule as the empty state's pair
      above. In each, %1$@ is the count of possible matches with its noun and %2$@ the volumes'
      ("1 possible match", "1 volume"), from the forms below; the first was "%lld … %lld" until review
      round 1 (2026-09-30), which read "1 possible matches in 1 volumes". -->
 <!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 254–255 | key: search.semantic.results.unscored.v2 %@ %@ -->
 
-%1$@ in %2$@ could not be scored yet; their match files are downloading.
+The app couldn’t rank %1$@ in %2$@ yet; their match files are downloading.
 
 <!-- END SOURCE: search.semantic.results.unscored.v2 %@ %@ -->
 
 <!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 259–260 | key: search.semantic.results.unscored.notFetching %@ %@ -->
 
-%1$@ in %2$@ could not be scored. Try Download Vectors for Every Volume in Settings to enable scoring.
+The app couldn’t rank %1$@ in %2$@. Download Vectors for Every Volume in Settings fetches their match files.
 
 <!-- END SOURCE: search.semantic.results.unscored.notFetching %@ %@ -->
 

@@ -472,17 +472,17 @@ public enum SeriesAnalyticsExport {
                                 defaultValue: "Its color marks the president’s party, as the legend shows.")
         let editorial = includesEditorialNotes
             ? String(localized: "series.plate.admin.editorial.included",
-                     defaultValue: "Editorial notes, which carry a span of dates, are counted.")
+                     defaultValue: "Editorial notes are counted.")
             : String(localized: "series.plate.admin.editorial.excluded",
-                     defaultValue: "Editorial notes, which carry a span of dates, are left out.")
+                     defaultValue: "Editorial notes are left out.")
         let years = String(localized: "series.plate.admin.years",
                            defaultValue: "The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.")
         switch figure {
         case .lag:
             reading += [String(localized: "series.plate.lag.points",
-                               defaultValue: "Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing."),
+                               defaultValue: "Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to printing."),
                         String(localized: "series.plate.lag.color",
-                               defaultValue: "Its color marks the era of that last year, as the legend shows."),
+                               defaultValue: "Its color marks that year’s era, as the legend shows."),
                         String(localized: "series.plate.lag.target",
                                defaultValue: "The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.")]
             making = [String(localized: "series.plate.lag.years",
@@ -553,7 +553,7 @@ public enum SeriesAnalyticsExport {
         case .adminDocuments:
             reading += [administration,
                         String(localized: "series.plate.adminDocuments.length",
-                               defaultValue: "Its length is the number of documents whose dates fall within that president’s term."),
+                               defaultValue: "Its length counts the documents dated within that president’s term."),
                         partyColor]
             making = [String(localized: "series.plate.adminDocuments.overlap",
                              defaultValue: "A document whose dates span two terms counts in both, so the bars add up to more than the documents."),
