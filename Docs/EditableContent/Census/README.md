@@ -22,7 +22,7 @@ git diff --no-index Docs/EditableContent/Census/1.1 Docs/EditableContent/Census/
 
 | Folder | Taken | At | Devices |
 | --- | --- | --- | --- |
-| [1.1/](1.1/) | 2026-12 (row Copy-6m) | each file's header | iPhone 17, iOS 27.0; iPad Pro 13-inch (M5), iOS 27.2 |
+| [1.1/](1.1/) | 2026-12 (row Copy-6m; Search's two records retaken by row L122) | each file's header | iPhone 17, iOS 27.0; iPad Pro 13-inch (M5), iOS 27.2 |
 
 ## What it is, and what it is not
 

@@ -895,12 +895,14 @@ extension CodingStandardsAuditTests {
     static let countCopyBaselineCeiling = 248
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
-    static let countScanFalsePositivesCeiling = 2
+    static let countScanFalsePositivesCeiling = 3
 
-    /// The two flagged literals whose interpolation is not a count, each with the reason.
+    /// The three flagged literals whose interpolation is not a count, each with the reason.
     static let countScanFalsePositives: [String: String] = [
         "../FRUSCoreKit/Search/SearchScreenCopy.swift | search.empty.oneEmpty":
             #"the interpolation is a search term and "matches" is its verb: "\(text) matches no document""#,
+        "../FRUSCoreKit/Search/SearchScreenCopy.swift | search.empty.onlyTerm":
+            #"the interpolation is a search term and "matches" is its verb, oneEmpty's sentence without its second (L122)"#,
         "Browser/SubjectIndexView.swift | subjects.detail.browseArea":
             #"the interpolation is a subject area's name: "All \(subject.subcategory) subjects""#,
     ]

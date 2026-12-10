@@ -286,6 +286,10 @@ public enum SearchScopeCopy {
 ///   1.0 — Q-2b: initial implementation, in `QueryZeroResultView`
 ///   1.1 — #1918 (L18, HCD-4): the denominator line counts its volumes through `CountCopy`
 ///   1.2 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged
+///   1.3 — L122: `explanation(for:)` reads what the decomposition counted, in place of `explanation(emptyTerms:hasOperands:)`,
+///         whose empty list meant both "not yet counted" and "every term matches on its own"; it says nothing about the
+///         terms before the count finishes, gives a one-term search its blame alone (`search.empty.onlyTerm`) and never
+///         the combination sentence, and says nothing a failed count would have had to measure
 public enum ZeroResultCopy {
 
     /// The view's heading.
@@ -293,28 +297,40 @@ public enum ZeroResultCopy {
         String(localized: "search.empty.title", defaultValue: "No Results")
     }
 
-    /// The sentence under the heading.
+    /// The sentence under the heading, from what the decomposition of the search on screen counted, or `nil` for none.
     ///
-    /// - Parameters:
-    ///   - emptyTerms: The text of each operand that matched nothing on its own, in order.
-    ///   - hasOperands: Whether the query has any operand at all.
-    /// - Returns: The term that matched nothing, the terms, or why no single term is to blame.
-    public static func explanation(emptyTerms: [String], hasOperands: Bool) -> String {
-        if emptyTerms.isEmpty {
-            // Either the decomposition has not run, or every term matches on its own
-            // and it is their combination that is empty — which is itself the answer.
-            return hasOperands
-                ? String(localized: "search.empty.combination",
-                         defaultValue: "Each of your terms matches documents on its own, but no single document matches their combination.")
-                : String(localized: "search.empty.detail",
-                         defaultValue: "Try different keywords or adjust your filters.")
+    /// - Before that decomposition finishes (`nil`): no sentence. Nothing has counted the terms yet, and until L122 the
+    ///   view said that each of them matches on its own (Copy-6m's census).
+    /// - A search with no term to count, of filters alone: what the reader can change.
+    /// - One term that matches nothing on its own: that term, and, where the search holds other operands and none of their
+    ///   counts failed, that the rest of the query isn't the problem. Several: each of them.
+    /// - Every term counted and none empty: that each matches documents on its own but no single document matches their
+    ///   combination, in a search of two operands or more. A one-term search can't be a combination, and a term whose
+    ///   count failed may match nothing, so neither is given a sentence.
+    ///
+    /// - Parameter decomposition: What the decomposition of the search on screen counted, or `nil` before it finishes.
+    /// - Returns: The sentence, or `nil` for none.
+    public static func explanation(for decomposition: ZeroResultDecomposition?) -> String? {
+        guard let decomposition else { return nil }
+        guard decomposition.terms.contains(where: { !$0.operand.isNegated }) else {
+            return String(localized: "search.empty.detail", defaultValue: "Try different keywords or adjust your filters.")
         }
-        let first = emptyTerms[0]
-        return emptyTerms.count == 1
-            ? String(localized: "search.empty.oneEmpty",
-                     defaultValue: "\(first) matches no document in your current scope. The rest of your query isn’t the problem.")
-            : String(localized: "search.empty.severalEmpty",
-                     defaultValue: "\(emptyTerms.joined(separator: ", ")) match no document in your current scope.")
+        let emptyTerms = decomposition.emptyOperands.map(\.text)
+        if let first = emptyTerms.first {
+            if emptyTerms.count > 1 {
+                return String(localized: "search.empty.severalEmpty",
+                              defaultValue: "\(emptyTerms.joined(separator: ", ")) match no document in your current scope.")
+            }
+            // The rest of the query is cleared only where there is a rest and every term of it was counted.
+            return decomposition.terms.count > 1 && decomposition.countedEveryTerm
+                ? String(localized: "search.empty.oneEmpty",
+                         defaultValue: "\(first) matches no document in your current scope. The rest of your query isn’t the problem.")
+                : String(localized: "search.empty.onlyTerm",
+                         defaultValue: "\(first) matches no document in your current scope.")
+        }
+        guard decomposition.countedEveryTerm, decomposition.terms.count > 1 else { return nil }
+        return String(localized: "search.empty.combination",
+                      defaultValue: "Each of your terms matches documents on its own, but no single document matches their combination.")
     }
 
     /// The last line, which says what the zero counts. A search with no volume indexed shows the empty-library

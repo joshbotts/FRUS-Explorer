@@ -8804,3 +8804,32 @@ Row R10d of the plan of record from 2026-12-05 (the owner's answers 276, 279, 36
 - **The PR's own count is not the app's.** Its 1,278 divisions dated by their volume's range could not be reproduced (970 of the four kinds by this row's scan), and nothing in the app reads them.
 
 **Records.** The plan: the owner's answers 276, 279 and 362 as decisions 701 to 703, the row's own choices, 704 and 705, under *R10d's, 2026-12-06 to 2026-12-09*, and answer 363 as 706; R10d's row in §1's table, after L121's, and its entry with its record; the 15 sizes' follow-up under R11's corpus step and in §4. `New-Volume-Release-Plan.md`: a paragraph at its head and a note under D-c0's. At the head: #2202's Merged line under Copy-6m's record. Pushed as one commit on `v2` with the branch's files, so that no commit message names the Office's pull request (706); the commits it was built from are on the Mac only.
+
+## Session 2026-12-09 — L122, an empty search's message: nothing about its terms before they're counted, a count shown only for the search it counted, and a one-term search's own sentence
+
+Row L122 of the plan of record from 2026-12-05 (Copy-6m's finding; the owner's answer 360, "Row after Copy-6m", at 21:22:40 UTC on 2026-12-09, decision 707), from Copy-6m's pushed head `b3bb6cf2` (#2202), in the worktree `wonderful-albattani-6c53f7`, on `claude/l122-empty-search`, merging `v2` at `91183029` (#2202) and R10d's pushed head `2494d7c9` (#2203) for its landing set, a merge whose 16 conflicts Copy-6m's squash made and the trees settled, each file to one side, checked whole. After the landing set it merged `v2` at `b86d0bea`, #2203's squash, which changed no file. Its choices are decisions 708 to 711, provisional.
+
+**What it does.**
+- **The count is a value** (709): `ZeroResultDecomposition`, in the kit, holds each term's count on its own, `nil` for an excluded term or a count that failed, and the parts of the search a count reads. `QueryInspector.zeroResultDecomposition(parameters:)` makes it; `emptyConjuncts(parameters:)` reads it.
+- **Nothing before the count** (708): `ZeroResultCopy.explanation(for:)`, which replaces `explanation(emptyTerms:hasOperands:)`, gives no sentence until the search on screen is counted. Both hosts pass `QueryInspectorController.zeroResultDecomposition(for: submittedSearchParameters)`, so a new search, or the same words under another filter, is told nothing about its terms until its own count.
+- **The refresh and the wait** (710): the inspector's refresh keeps a count of the terms it shows, and `decomposeZeroResult` runs as soon as a search finds nothing, where it waited for an inspection.
+- **The sentences** (711): a one-term search is told *Khrushchevism matches no document in your current scope.* (`search.empty.onlyTerm`, new), without *The rest of your query isn’t the problem.*; the combination sentence needs two terms or more, each one searched for counted; a failed count is unknown; exclusions alone are told to try other keywords or filters.
+- EditableContent: 1 block added, 2 notes, 17 ranges re-pointed. Both manuals. The screen proof's section 10. The census's Search records on both devices, retaken. The count scan lists `search.empty.onlyTerm` beside `oneEmpty`, whose interpolation is a term and not a count.
+
+**The gaps, shown first** (decision 183): at `0df989c1`, the base with only the new tests, `QueryInspectorControllerTests` failed 5 of 14 with 6 issues, exactly the new tests: a one-term search told the combination sentence before its count; a count cleared by the refresh of the terms it counted, the census's race; a search before the first refresh never counted; a one-term search told *The rest of your query isn’t the problem.*; and a new search, and the same words under a narrower filter, shown the last search's count.
+
+**What this row found.**
+- **The combination sentence's *each of your terms* takes in an excluded term,** which no count measures. With one term searched for beside exclusions, a search that finds nothing implies each excluded term matches documents; with two or more, it doesn't. Left as #1297 made it, for the copy pass, which drafts Search's empty states after L122 (answer 361).
+- **The census isn't the same twice at two stops:** the first run's backdrop lens, *Concepts* or *Topics*, is the clock's, and the iPad's Collections export sheet holds the preview's text only when it has loaded. Copy-6m's run and this one differ there with nothing changed.
+
+**Checks**, each heavy job through `Scripts/heavy.sh`:
+- the package, at `d565c15b`: the kit built; `swift test`, 40 runs, 5,959 tests in 711 suites, one failure, the Search proof it rewrote (committed as `bafc9e4c`); then `ScreenProofTests`, 6 of 6;
+- the app, at `bafc9e4c`: build-for-testing on the iPhone 17 under iOS 27.0; the census, 4 of 4 and all 18 stops on the iPhone and on the iPad Pro 13-inch (M5) under iOS 27.2; the unit target, 9,387 tests in 1,186 suites, 9,369 passed, 17 skipped, 1 an expected failure, none failed; the `FRUSExplorerMac` build; each with the two known residues alone;
+- hygiene, 6 of 6; by reading, at the record: the decisions 499 to 711 whole and in order, the plan's headings unique, and every ranged EditableContent block's key within its range (1,984 checks).
+- the landing set, at `b7edce6c` (tree `7a681e5e`), 23:47:42 to 00:08:42 UTC: the kit built; `swift test`, 5,960 tests in 711 suites; build-for-testing; the unit target, 9,388 tests in 1,186 suites, 9,370 passed, 17 skipped, 1 an expected failure, none failed; the Mac build; hygiene, 6 of 6. Neither retry was needed.
+
+**Records.** The plan: decision 707 under *The owner's answer of 2026-12-09, recorded by L122*, and 708 to 711 under *L122's, 2026-12-09*, the row's own, provisional; the row's line in §1's table, its entry and record; R10d's Merged line. The Amendment Log's bullet. The kit runbook's paragraph.
+
+**Owed by the owner:** keeping or changing the row's own choices (708 to 711).
+
+**Not done:** the census on the Mac, where no UI suite runs.

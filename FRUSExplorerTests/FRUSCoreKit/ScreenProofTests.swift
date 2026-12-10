@@ -46,6 +46,9 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — 2026-12-09 (row Copy-6m): initial implementation
+///   1.1 — L122: section 10 builds each sentence under the zero-result heading from a counted decomposition, as the
+///         view now does, quotes a one-term search's own sentence and a two-term search with one empty term, and says
+///         that nothing shows between the heading and the last line before the count
 @Suite("Screen proofs: the main paths' text under a fixed host")
 struct ScreenProofTests {
 
@@ -128,6 +131,16 @@ struct ScreenProofTests {
     private static func macLine(_ scope: ResultSetScope, loaded: Int, total: Int?, first: Int = 1) -> String {
         MacResultCountCopy.countLine(scope: scope, loaded: loaded, total: total, firstShown: first,
                                      lastShown: min(first + 19, loaded), pageSize: 20, locale: locale)
+    }
+
+    /// The sentence under the zero-result heading once each term of `keywords` has been counted on its own, as `counts`
+    /// gives them in order (L122): every case section 10 quotes has one, so an empty quote there is a case that lost it.
+    private static func zeroResultSentence(_ keywords: String?, counts: [Int?]) -> String {
+        let parameters = SearchParameters(keywords: keywords)
+        let terms = zip(SearchService.parsedQuery(for: parameters).operands, counts).map {
+            ZeroResultDecomposition.Term(operand: $0, count: $1)
+        }
+        return ZeroResultCopy.explanation(for: ZeroResultDecomposition(parameters: parameters, terms: terms)) ?? ""
     }
 
     /// Sections 1 and 2: an empty library, and a keyword search that finds every match.
@@ -501,19 +514,20 @@ struct ScreenProofTests {
     /// Sections 10 to 12: a search that finds nothing, selecting results, and what VoiceOver says.
     private static func searchNothingSelectionAndVoiceOver(_ document: inout ScreenProofDocument) {
         document.section("10. A search that finds nothing", [
-            "“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then a search of filters alone.",
+            "“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Berlin”; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then a search of filters alone.",
+            "Until the app has counted each term on its own, the heading and the last line show alone, with no sentence between them.",
         ])
         let none = phone(loaded: 0)
         document.shows(none.headerDescription, "the results' header, on iPhone and iPad")
         document.shows(macLine(mac(loaded: 0, total: 0), loaded: 0, total: 0), "the count line, on the Mac")
         document.shows(ZeroResultCopy.title, "the heading in place of the results")
-        document.shows(ZeroResultCopy.explanation(emptyTerms: ["Khrushchevism"], hasOperands: true), "the sentence under it")
-        document.shows(ZeroResultCopy.explanation(emptyTerms: ["Khrushchevism", "Ulbrichtism"], hasOperands: true),
-                       "the sentence under it, two terms")
-        document.shows(ZeroResultCopy.explanation(emptyTerms: [], hasOperands: true),
+        document.shows(zeroResultSentence("Khrushchevism", counts: [0]), "the sentence under it, once its term is counted")
+        document.shows(zeroResultSentence("Khrushchevism Berlin", counts: [0, 1_874]),
+                       "the sentence under it, when one of two terms finds nothing")
+        document.shows(zeroResultSentence("Khrushchevism Ulbrichtism", counts: [0, 0]), "the sentence under it, two terms")
+        document.shows(zeroResultSentence("Berlin Tonkin", counts: [1_874, 312]),
                        "the sentence under it, when every term finds something")
-        document.shows(ZeroResultCopy.explanation(emptyTerms: [], hasOperands: false),
-                       "the sentence under it, for a search of filters alone")
+        document.shows(zeroResultSentence(nil, counts: []), "the sentence under it, for a search of filters alone")
         document.shows(ZeroResultCopy.denominator(indexedVolumeCount: 553, locale: locale), "the last line")
 
         document.section("11. Selecting results", [

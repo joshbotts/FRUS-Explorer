@@ -40,6 +40,8 @@ import FTS5Store
 ///   1.7 — #1297 round 4 (docs only): `notApplied` names the zero-result blame the hosts run,
 ///         `QueryInspector.emptyConjuncts(parameters:)`, which reads its parse's operands and never its dropped ones
 ///   1.8 — FRUS Explorer Light: moved into the kit, with its reads public, for the web edition's Query Inspector
+///   1.9 — L122 (docs only): `notApplied` names the pass the hosts now run for the blame,
+///         `QueryInspector.zeroResultDecomposition(parameters:)`
 public struct QueryInspection: Sendable, Equatable {
 
     /// The MATCH expression the query rendered to, or `nil` when there is none.
@@ -83,8 +85,8 @@ public struct QueryInspection: Sendable, Equatable {
     /// exclusion something to exclude from.
     ///
     /// Never counted and never blamed: ``QueryInspector/scopedCounts(for:parameters:)`` and ``hasUncountedOperands``
-    /// read ``operands`` only, and the zero-result blame, ``QueryInspector/emptyConjuncts(parameters:)``, reads the
-    /// operands of the parse it decomposes and never its `droppedOperands`, because a number for a term the query did
+    /// read ``operands`` only, and the zero-result blame, ``QueryInspector/zeroResultDecomposition(parameters:)``, reads
+    /// the operands of the parse it decomposes and never its `droppedOperands`, because a number for a term the query did
     /// not use describes nothing in the result set.
     ///
     /// A `var` with a default so every memberwise call site that predates it compiles
@@ -317,6 +319,80 @@ public struct InspectedOperand: Sendable, Equatable {
     }
 }
 
+// MARK: - ZeroResultDecomposition
+
+/// What the zero-result decomposition counted for a search that found nothing: each of its terms on its own, under the
+/// search's own filters, and which search that was (L122).
+///
+/// A value of its own, so the zero-result view can tell "not yet counted" from "counted, and no term is empty". Until
+/// L122 the blame was a list of operands, and an empty list meant both: the view said "Each of your terms matches
+/// documents on its own" before anything had counted them, to a one-term search too (Copy-6m's census). Now a host
+/// holds no decomposition of the search on screen until its count finishes (``describes(_:)``), and
+/// `ZeroResultCopy.explanation(for:)` says nothing about the terms until it does.
+///
+/// Version history:
+///   1.0 — L122: initial implementation
+public struct ZeroResultDecomposition: Sendable, Equatable {
+
+    /// One operand of the search, and how many documents it matches on its own.
+    public struct Term: Sendable, Equatable {
+        /// The operand, as the search's parse reported it.
+        public let operand: ParsedOperand
+
+        /// How many documents the operand matches on its own under the search's filters, or `nil` where nothing counted
+        /// it: an excluded operand, which is never counted, and a count that failed.
+        public let count: Int?
+
+        /// Creates a term.
+        public init(operand: ParsedOperand, count: Int?) {
+            self.operand = operand
+            self.count = count
+        }
+    }
+
+    /// The parts of the counted search that a count reads, which ``describes(_:)`` compares.
+    let inputs: QueryInspector.Inputs
+
+    /// Every operand the search applied, in the order typed, each with its count.
+    ///
+    /// Not the operands it left out (`QueryInspection.notApplied`), which the search never used, so no count of one
+    /// describes it.
+    public let terms: [Term]
+
+    /// Creates the decomposition of the search `parameters` describe.
+    ///
+    /// - Parameters:
+    ///   - parameters: The search that was counted.
+    ///   - terms: Each operand it applied, in order, with its count.
+    public init(parameters: SearchParameters, terms: [Term]) {
+        self.inputs = QueryInspector.Inputs(parameters)
+        self.terms = terms
+    }
+
+    /// The operands, in order, as the Query Inspector's rows hold them (`InspectedOperand.operand`).
+    public var operands: [ParsedOperand] { terms.map(\.operand) }
+
+    /// The operands that match nothing on their own, in order: why the search found nothing.
+    public var emptyOperands: [ParsedOperand] { terms.filter { $0.count == 0 }.map(\.operand) }
+
+    /// Whether every operand the search searches for, not excluded, was counted: no count failed.
+    public var countedEveryTerm: Bool { terms.allSatisfy { $0.operand.isNegated || $0.count != nil } }
+
+    /// Whether this is the decomposition of the search `parameters` describe: every part of them a search or a count
+    /// reads is the same (`QueryInspector.Inputs`).
+    ///
+    /// Not `SearchParameters`' own `==`, which also compares four fields no search reads; a person rollup's rebuild
+    /// re-anchors a filter without running a search, and the blame of the search on screen would have gone with it
+    /// (#1297 round 2, A3). A host shows a decomposition only for the search it describes, so a new search, or the same
+    /// words under a new filter, is told nothing about its terms until its own count finishes (L122).
+    ///
+    /// The index itself is not among them: the same search run again after a volume finished indexing is described
+    /// by the decomposition of its last run until its own lands.
+    public func describes(_ parameters: SearchParameters) -> Bool {
+        inputs == QueryInspector.Inputs(parameters)
+    }
+}
+
 // MARK: - QueryInspector
 
 /// Builds a ``QueryInspection`` from a query.
@@ -325,8 +401,8 @@ public struct InspectedOperand: Sendable, Equatable {
 /// - ``inspect(parameters:indexedVolumeCount:)`` is **cheap**: it parses, asks SQLite for
 ///   each word's stem, and does one `fts5vocab` lookup per operand. No search runs. This
 ///   is the pass that can be driven live from typing.
-/// - ``scopedCounts(for:parameters:)`` and ``emptyConjuncts(parameters:)`` are
-///   **expensive**: one `searchCount` per operand, each a real query, run serially.
+/// - ``scopedCounts(for:parameters:)`` and ``zeroResultDecomposition(parameters:)`` (with ``emptyConjuncts(parameters:)``,
+///   which reads it) are **expensive**: one `searchCount` per operand, each a real query, run serially.
 ///
 ///   This doc previously put a common term at 6–12 s, which was measured but misattributed.
 ///   The Q-M2 prerequisite work found the cost was the unfiltered count's redundant join
@@ -362,6 +438,9 @@ public struct InspectedOperand: Sendable, Equatable {
 ///   1.7 — FRUS Explorer Light: moved into the kit, with its reads public, for the web edition's Query Inspector: the
 ///         passes a host runs, `inspect(parameters:indexedVolumeCount:)`, `scopedCounts(for:parameters:)` and
 ///         `emptyConjuncts(parameters:)`
+///   1.8 — L122: `zeroResultDecomposition(parameters:)`, the pass both hosts now run for a search that found nothing,
+///         keeps every term's count and the search it counted (`ZeroResultDecomposition`); `emptyConjuncts(parameters:)`
+///         and `emptyConjuncts(parsed:parameters:)` read its empty operands
 public struct QueryInspector: Sendable {
 
     /// The service every lookup runs through — counts, stems and vocabulary alike.
@@ -651,8 +730,8 @@ public struct QueryInspector: Sendable {
         return out
     }
 
-    /// Names the operands that return nothing on their own — the reason a conjunctive query came back empty — for the
-    /// query `parameters` describe, from their own combined parse.
+    /// Counts each term of the query `parameters` describe on its own, under its filters, from their own combined parse:
+    /// the decomposition of a search that found nothing, which names the operands that are why.
     ///
     /// This is the whole point of the zero path. "No results" is indistinguishable from a
     /// typo, a stemming surprise and a genuine historical absence; "*guarantee* matches
@@ -665,32 +744,55 @@ public struct QueryInspector: Sendable {
     /// prefix are measured beside the typed text: the blame of typed `europe` beside the restored phrase "zzz qqq" is
     /// that phrase. No stem or vocabulary lookup runs: the blame needs the operands and their counts, nothing else.
     ///
+    /// The decomposition keeps the search it counted (``ZeroResultDecomposition/describes(_:)``) and every term's count,
+    /// so a host can tell a search not yet counted from one whose terms all match (L122).
+    ///
     /// The only entry the hosts reach, through `QueryInspectorController.decomposeZeroResult`.
-    public func emptyConjuncts(parameters: SearchParameters) async -> [ParsedOperand] {
-        await emptyConjuncts(parsed: SearchService.parsedQuery(for: parameters), parameters: parameters)
+    public func zeroResultDecomposition(parameters: SearchParameters) async -> ZeroResultDecomposition {
+        await zeroResultDecomposition(parsed: SearchService.parsedQuery(for: parameters), parameters: parameters)
     }
 
-    /// The operands of `parsed` that return nothing on their own under `parameters`' filters.
+    /// The decomposition of `parameters` from the parse `parsed`: each of its operands with its count on its own under
+    /// `parameters`' filters.
     ///
-    /// ``emptyConjuncts(parameters:)`` is this with the parse `SearchService.parsedQuery(for:)` makes of the same
-    /// parameters, and is its only production caller, as ``inspect(parameters:indexedVolumeCount:)`` is of
+    /// ``zeroResultDecomposition(parameters:)`` is this with the parse `SearchService.parsedQuery(for:)` makes of the
+    /// same parameters, and is its only production caller, as ``inspect(parameters:indexedVolumeCount:)`` is of
     /// ``inspect(parsed:parameters:indexedVolumeCount:)``: a test can hand in a parse of a chosen shape — dropped
-    /// operands included — and run the code the hosts run. It replaced `emptyConjuncts(in:parameters:)`, which read an
-    /// inspection, had no production caller after round 3, and was the only entry the structured, excluded and
-    /// not-applied blame tests reached, so the hosts' entry could stop measuring a restored phrase unseen (#1297
-    /// round 4, B1).
+    /// operands included — and run the code the hosts run (#1297 round 4, B1).
     ///
-    /// Negated operands are excluded: an excluded term matching nothing is not why the query is empty. Neither is an
+    /// Negated operands are not counted: an excluded term matching nothing is not why the query is empty. Neither is an
     /// operand in `parsed.droppedOperands`, the inspection's ``QueryInspection/notApplied``, which is not visited: the
-    /// search never used it, whatever it would match on its own.
-    func emptyConjuncts(parsed: ParsedQuery, parameters: SearchParameters) async -> [ParsedOperand] {
-        var empty: [ParsedOperand] = []
-        for operand in parsed.operands where !operand.isNegated {
+    /// search never used it, whatever it would match on its own. A count that fails is kept as `nil`, not as a match,
+    /// so nothing says a term matches that nothing counted (L122).
+    func zeroResultDecomposition(parsed: ParsedQuery, parameters: SearchParameters) async -> ZeroResultDecomposition {
+        var terms: [ZeroResultDecomposition.Term] = []
+        for operand in parsed.operands {
+            guard !operand.isNegated else {
+                terms.append(ZeroResultDecomposition.Term(operand: operand, count: nil))
+                continue
+            }
             let count = try? await searchService.searchCount(
                 parameters: Self.parameters(parameters, narrowedTo: operand))
-            if count == 0 { empty.append(operand) }
+            terms.append(ZeroResultDecomposition.Term(operand: operand, count: count))
         }
-        return empty
+        return ZeroResultDecomposition(parameters: parameters, terms: terms)
+    }
+
+    /// Names the operands that return nothing on their own — the reason a conjunctive query came back empty — for the
+    /// query `parameters` describe: the empty operands of ``zeroResultDecomposition(parameters:)``, for a host that
+    /// needs only them.
+    public func emptyConjuncts(parameters: SearchParameters) async -> [ParsedOperand] {
+        await zeroResultDecomposition(parameters: parameters).emptyOperands
+    }
+
+    /// The operands of `parsed` that return nothing on their own under `parameters`' filters: the empty operands of
+    /// ``zeroResultDecomposition(parsed:parameters:)``.
+    ///
+    /// It replaced `emptyConjuncts(in:parameters:)`, which read an inspection, had no production caller after round 3,
+    /// and was the only entry the structured, excluded and not-applied blame tests reached, so the hosts' entry could stop
+    /// measuring a restored phrase unseen (#1297 round 4, B1). Those tests reach the hosts' code through it still.
+    func emptyConjuncts(parsed: ParsedQuery, parameters: SearchParameters) async -> [ParsedOperand] {
+        await zeroResultDecomposition(parsed: parsed, parameters: parameters).emptyOperands
     }
 
     /// Rebuilds `parameters` so its text is a single operand, keeping every filter and scope

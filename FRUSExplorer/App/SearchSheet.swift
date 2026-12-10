@@ -172,6 +172,8 @@ import SwiftUI
 ///          so a jump to the panel's end lands there, where the lazy grid's stopped up to 103 points short
 ///   1.35 — 2026-12-09: row Copy-6m — the count line, its "narrowed from" clause and its cap tooltip are FRUSCoreKit's
 ///          `MacResultCountCopy`, word for word
+///   1.36 — 2026-12-09: row L122 — the zero-result view is shown the decomposition of the search on screen alone
+///          (`QueryInspectorController.zeroResultDecomposition(for:)`), and nothing about its terms before their count
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -466,7 +468,8 @@ struct MacSearchWindowView: View {
                                 ?? QueryInspection(expression: nil, operands: [],
                                                    indexedVolumeCount: appState.indexedVolumeIds.count,
                                                    isFilterOnly: false),
-                            emptyConjuncts: inspectorController.emptyConjuncts)
+                            decomposition: inspectorController.zeroResultDecomposition(
+                                for: searchVM.submittedSearchParameters))
                             .frame(maxWidth: .infinity)
                         SemanticSearchFallbackView(
                             query: searchVM.submittedQuery,
