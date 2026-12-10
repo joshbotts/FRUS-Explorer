@@ -171,7 +171,7 @@ struct ResultSelectionCopyTests {
     @Test("A failed Undo says it did not finish, and why")
     func undoFailure() {
         // The owner's wording in row 1.1's copy pass (answer 410): the system's own description is left out.
-        #expect(ResultSelectionCopy.undoFailed == "Undo didn’t finish, because the app couldn’t save the change.")
+        #expect(ResultSelectionCopy.undoFailed == "Undo didn’t finish, because the app couldn’t read or save the change.")
     }
 
     /// The row is compiled for the Mac too, where `macTextNeverSaysTap` refuses the word, and a

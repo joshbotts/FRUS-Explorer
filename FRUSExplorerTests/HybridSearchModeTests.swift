@@ -8,6 +8,7 @@
 
 import Testing
 import Foundation
+import SwiftUI
 import SwiftData
 import Synchronization
 @testable import FRUSExplorer
@@ -257,6 +258,22 @@ struct HybridSearchModeTests {
         #expect(full.contains("volume scope only"))
         #expect(full.contains("couldn’t rank"))
     }
+
+    #if os(iOS)
+    /// On an iPhone the strip is its one row from XXXL up, where its whole caption left no result above the tab
+    /// shell's banner on an iPhone SE; an iPad keeps the caption at XXXL and takes the row at the accessibility sizes
+    /// (row 1.1's copy pass, the owner's answer 474). `MeaningStripFitTests` measures the iPhone's half on screen and
+    /// skips on an iPad, so the iPad's half is pinned here.
+    @Test("The strip is its one row from XXXL up on an iPhone, and at the accessibility sizes on an iPad")
+    func stripIsOneRowFromXXXLOnAnIPhone() {
+        #expect(!SemanticModeStrip.drawsRow(at: .xxLarge, onPhone: true))
+        #expect(SemanticModeStrip.drawsRow(at: .xxxLarge, onPhone: true))
+        #expect(SemanticModeStrip.drawsRow(at: .accessibility1, onPhone: true))
+        #expect(!SemanticModeStrip.drawsRow(at: .xxxLarge, onPhone: false))
+        #expect(SemanticModeStrip.drawsRow(at: .accessibility1, onPhone: false))
+        #expect(SemanticModeStrip.drawsRow(at: .accessibility5, onPhone: false))
+    }
+    #endif
 
     // MARK: - Twin-surface parity pins
 

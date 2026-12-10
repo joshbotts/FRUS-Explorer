@@ -1865,29 +1865,30 @@ Matches in volumes you haven’t downloaded are checked against your volume scop
      the whole strip in a sheet at the reader's own size, the opening and each disclosure a paragraph
      of its own. VoiceOver reads the whole strip from the row, as at every size. Grown with the text,
      the strip had pushed Search's controls and results off the screen. Keep the row's words short:
-     on an iPhone SE they share a line with the glyph and the ⓘ. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.rowTitle | lines: 145–145 | key: search.meaning.strip.row -->
+     on an iPhone SE they share a line with the glyph and the ⓘ. Since 2026-12-10 an iPhone draws
+     the row from XXXL up as well (row 1.1's copy pass, the owner's answer 474). -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.rowTitle | lines: 169–169 | key: search.meaning.strip.row -->
 
 Meaning search (experimental)
 
 <!-- END SOURCE: search.meaning.strip.row -->
 
 <!-- The ⓘ's name, which VoiceOver reads and a touch and hold shows enlarged. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionLabel | lines: 150–150 | key: search.meaning.strip.more.a11y -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionLabel | lines: 174–174 | key: search.meaning.strip.more.a11y -->
 
 About Meaning search
 
 <!-- END SOURCE: search.meaning.strip.more.a11y -->
 
 <!-- What the ⓘ does: VoiceOver's hint, read after its name. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionHelp | lines: 155–156 | key: search.meaning.strip.more.help -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionHelp | lines: 179–180 | key: search.meaning.strip.more.help -->
 
 Shows the strip's whole text at your text size
 
 <!-- END SOURCE: search.meaning.strip.more.help -->
 
 <!-- The title of the sheet the ⓘ opens; its other control is the shared Done. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.sheetTitle | lines: 161–161 | key: search.meaning.strip.sheet.title -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.sheetTitle | lines: 185–185 | key: search.meaning.strip.sheet.title -->
 
 Meaning Search
 
@@ -2348,12 +2349,12 @@ Select %@ or fewer
 
 <!-- END SOURCE: search.selection.overLimit.v3 %@ -->
 
-##### Undo didn’t finish, because the app couldn’t save the change.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.undoFailed | lines: 296–297 | key: search.selection.outcome.undoFailed.v2 -->
+##### Undo didn’t finish, because the app couldn’t read or save the change.
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.undoFailed | lines: 297–298 | key: search.selection.outcome.undoFailed.v2 -->
 
-*The line when the Undo of an add threw. No Undo is offered beside it. It does not say that nothing changed: a removal whose save failed has already taken the documents out of the collection in memory. Until 1.1's copy pass it ended on the system's own description of the failure (`search.selection.outcome.undoFailed %@`, “Undo didn’t finish: %@”), which the owner left out (answer 410).*
+*The line when the Undo of an add threw. No Undo is offered beside it. It does not say that nothing changed: a removal whose save failed has already taken the documents out of the collection in memory. Until 1.1's copy pass it ended on the system's own description of the failure (`search.selection.outcome.undoFailed %@`, “Undo didn’t finish: %@”), which the owner left out (answer 410). It says “read or save” since the owner's answer 472: an Undo can fail as it reads the entries back, before it saves.*
 
-Undo didn’t finish, because the app couldn’t save the change.
+Undo didn’t finish, because the app couldn’t read or save the change.
 
 <!-- END SOURCE: search.selection.outcome.undoFailed.v2 -->
 

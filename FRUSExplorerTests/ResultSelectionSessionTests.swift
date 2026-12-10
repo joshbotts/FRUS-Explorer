@@ -192,7 +192,7 @@ struct ResultSelectionSessionTests {
         session.undo(removingEntries: { _ in throw Refused() }, removingTagAssignments: Self.noTagUndo,
                      restoringMarks: { 0 })
         // The owner's wording in row 1.1's copy pass (answer 410): the system's own description is left out.
-        #expect(session.outcome == BulkOutcome(message: "Undo didn’t finish, because the app couldn’t save the change.",
+        #expect(session.outcome == BulkOutcome(message: "Undo didn’t finish, because the app couldn’t read or save the change.",
                                                undo: nil))
     }
 
@@ -262,7 +262,7 @@ struct ResultSelectionSessionTests {
         session.undo(removingEntries: { _ in 0 }, removingTagAssignments: { _ in throw Refused() },
                      restoringMarks: { 0 })
         // The owner's wording in row 1.1's copy pass (answer 410): the system's own description is left out.
-        #expect(session.outcome == BulkOutcome(message: "Undo didn’t finish, because the app couldn’t save the change.",
+        #expect(session.outcome == BulkOutcome(message: "Undo didn’t finish, because the app couldn’t read or save the change.",
                                                undo: nil))
     }
 

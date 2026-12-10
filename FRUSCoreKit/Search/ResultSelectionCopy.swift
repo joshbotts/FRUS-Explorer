@@ -291,9 +291,10 @@ public enum ResultSelectionCopy {
     /// What an Undo that threw says in the outcome line. It does not say that nothing changed:
     /// a removal whose save failed has taken the entries out of the collection in memory, and
     /// they go for good with the next save that succeeds. The system's own description of the error is left out
-    /// (row *1.1's copy pass*, answer 410).
+    /// (row *1.1's copy pass*, answer 410). It says "read or save", since an Undo can fail as it reads the entries
+    /// back, before it saves (answer 472).
     public static var undoFailed: String {
         String(localized: "search.selection.outcome.undoFailed.v2",
-               defaultValue: "Undo didn’t finish, because the app couldn’t save the change.")
+               defaultValue: "Undo didn’t finish, because the app couldn’t read or save the change.")
     }
 }
