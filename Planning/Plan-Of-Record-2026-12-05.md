@@ -2564,6 +2564,7 @@ The order is decision 506's. Rows are developed side by side where their files d
       - the `FRUSExplorerMac` build: 9 compile steps, exit 0, the residues alone;
       - hygiene, 6 of 6. After it, only these records changed, with the merge of `v2` at `b86d0bea`, #2203's squash, whose tree, `54b95b25`, is the head this branch had merged, so it changed no file.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
+  - **Merged** as #2204, `d67c3acf`, a squash onto `b86d0bea` (#2203, R10d) at 01:04:43 UTC on 2026-12-10, from its head `e91c35e0`, whose tree, `603b199d`, it keeps; it closed no issue. A and B passed on the pull request (B in 52 minutes), and C is skipped on pull requests; the landing set ran at `b7edce6c` (tree `7a681e5e`), after which only Planning changed, with the merge of `v2` at `b86d0bea` (#2203), which changed no file. Merged with the skill's `bin/merge-on-green.sh`. Recorded by 1.1's copy pass, at its head.
 
 - **1.1's copy pass** (decision 637).
   - **What it does:** a copy-editing session drafts to the voice guide over the proofs changed since `744e8ac7`, the most read first, and the owner chooses among two or three wordings, each with its word count. The owner's rulings become examples in `.claude/rules/copy.md`.
