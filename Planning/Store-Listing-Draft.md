@@ -264,18 +264,68 @@ add it to that block, change the count in the heading of §2, and run §6's scri
 
 ---
 
-## 3. What's New (first release)
+## 3. What's New in This Version — 1.1
 
-**Version 1.0 has no such field.** Apple's reference, read 2026-11-10: "This property isn't
-available for the first version of the app but required for all subsequent versions." The text
-below is kept for a page that shows the field after all, and as the form of the first update's:
-169 / 4,000 characters as pasted.
+**4,000-character field, required for every version after the first.** Apple's reference (read
+2026-11-10, and again on 2026-12-03 for an update): "This property isn't available for the first
+version of the app but required for all subsequent versions." Each platform's version page has its
+own, so the same text goes into the iOS page and the Mac page. **2,804 / 4,000 characters as
+pasted**, every one ASCII, so 2,804 bytes too.
+
+Written against 1.0 (1861), the version a customer updates from, as the TestFlight notes are
+(decision 360). It describes features only, with every fix in its one line. Drafted by R11 for the
+release candidate from the 1864 draft of 2026-12-03, with what the rows since 1864 added that a
+reader would notice. The re-index line's times are the owner's to choose (#2118).
 
 ```
-First release.
+FRUS Explorer 1.1 gives collections their own settings, citations and apparatus, maps the whole
+series by date and by citation, and lets you save, combine and reuse sets of documents.
 
-FRUS Explorer reads, searches and sources the Foreign Relations of the United States series
-offline, from the Office of the Historian's own TEI editions.
+COLLECTIONS
+- Collection settings come in two steps, Documents and Apparatus, and are saved on the
+  collection. Save how its documents are presented as a template, or give one document's settings
+  to others.
+- A citation style for each collection. Chicago and Turabian follow the note the Chicago Manual of
+  Style gives for a FRUS document, with a short form when a document is named again.
+- Selected passages: print only the passages you check. What you leave out is marked as left out,
+  and the editors' own marks of omission are kept.
+- A web page, a PDF and a Word file print the same parts in the same order, on Letter or A4. Word
+  can number its pages, a web page's cross-references lead to the documents they cite, and a PDF
+  has an outline of its sections and documents. A PDF made on iOS, iPadOS or macOS 27 is tagged
+  for VoiceOver.
+- New blocks built from your documents: Note on the Text, Documents Cited, Not Included,
+  Abbreviations & Terms and Archival Files Cited. A headnote names who wrote it.
+
+SERIES MAPS
+- The semantic map's window is now Series Maps. It also draws the whole series by date and by
+  cross-reference, on iPhone as on iPad and Mac, from data that comes with the app, so it works
+  before you download a volume.
+- Scope a map to one of your own tags, collections, working corpora or saved searches. The map
+  zooms to the set's documents, and draws a small set as rings you can find.
+
+WORKING CORPORA
+- Save one from a cross-reference graph, or from a range of dates in Chronology.
+- Combine corpora, keep the documents they have in common, or subtract one from another. Each new
+  corpus says how it was made.
+- Make a word cloud of a corpus, or summarize its documents in a batch run.
+
+ARCHIVES
+- Source Explorer reads footnotes that cite the central files after 1963, and an Archives Visit
+  lists the central-file classes its documents' footnotes cite.
+
+ALSO
+- A volume's page in Browse opens on its contents, with its Editors' Annotations and subjects
+  folded until you open them.
+- A link to a page of a volume you haven't downloaded offers that page on history.state.gov.
+- An analytics export says what it counted, and on what day. An exported figure carries a short
+  note, and its method goes in the CSV.
+- Plainer wording throughout, on screen and in exports.
+- A send to Zotero that was cut short can be finished, with nothing sent twice.
+- Many fixes.
+
+The first launch after the update re-indexes your downloaded volumes once. For the whole series
+that takes about 20 minutes on an iPhone, half an hour on an older iPad and 7 minutes on a Mac.
+Keep the app open; you can read while it runs.
 ```
 
 ---
