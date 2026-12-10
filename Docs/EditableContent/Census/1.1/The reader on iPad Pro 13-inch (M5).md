@@ -1,6 +1,6 @@
 # Census: The reader
 
-iPad Pro 13-inch (M5), iOS 27.2, built from `fc6f36c0`, on December 9, 2026. Each stop's text is in the order VoiceOver reads it.
+iPad Pro 13-inch (M5), iOS 27.2, built from `7a88e9c7`, on December 10, 2026. Each stop's text is in the order VoiceOver reads it.
 
 ## The reader: a document opened from Search
 

@@ -1,6 +1,6 @@
 # Census: Search
 
-iPad Pro 13-inch (M5), iOS 27.2, built from `bafc9e4c`, on December 9, 2026. Each stop's text is in the order VoiceOver reads it.
+iPad Pro 13-inch (M5), iOS 27.2, built from `7a88e9c7`, on December 10, 2026. Each stop's text is in the order VoiceOver reads it.
 
 ## Search, before a search
 
@@ -399,23 +399,23 @@ iPad Pro 13-inch (M5), iOS 27.2, built from `bafc9e4c`, on December 9, 2026. Eac
 | Text | ±10 words |
 | Button | Evidence |
 | Button | Concentration |
-| Text | Words occurring fewer than 110 times corpus-wide are unpriced and score as if new. Measured over every result this search loaded, which is every matching document. 30 matches, in 30 documents that had indexed text. |
+| Text | Unpriced: a word used fewer than 110 times in the whole series has no series-wide count, so it scores as if the series never used it. Measured over every result this search loaded, which is every matching document: 30 occurrences of your terms, in 30 documents that had indexed text. |
 | Text | 1 |
 | Text | bulk |
 | Text | 995.8 |
-| Text | 11,016× more often here · 60 nearby · 3438 corpus-wide |
+| Text | 11,016× more often here · 60 nearby · 3,438 series-wide |
 | Text | 2 |
 | Text | fixture |
 | Text | 640.6 |
-| Text | 129,701× more often here · 30 nearby · 146 corpus-wide |
+| Text | 129,701× more often here · 30 nearby · 146 series-wide |
 | Text | 3 |
 | Text | test |
 | Text | 314.9 |
-| Text | 517× more often here · 30 nearby · 36648 corpus-wide |
+| Text | 517× more often here · 30 nearby · 36,648 series-wide |
 | Text | 4 |
 | Text | action |
 | Text | 203.9 |
-| Text | 80× more often here · 30 nearby · 235828 corpus-wide |
+| Text | 80× more often here · 30 nearby · 235,828 series-wide |
 | Button | Local Only. Notes, tags, and collections you make now stay on this device. |
 | Text | Local Only |
 | Text | Notes, tags, and collections you make now stay on this device. |
@@ -443,23 +443,23 @@ iPad Pro 13-inch (M5), iOS 27.2, built from `bafc9e4c`, on December 9, 2026. Eac
 | Text | ±10 words |
 | Button | Evidence |
 | Button | Concentration |
-| Text | Words occurring fewer than 110 times corpus-wide are unpriced and score as if new. Measured over every result this search loaded, which is every matching document. 30 matches, in 30 documents that had indexed text. |
+| Text | Unpriced: a word used fewer than 110 times in the whole series has no series-wide count, so it scores as if the series never used it. Measured over every result this search loaded, which is every matching document: 30 occurrences of your terms, in 30 documents that had indexed text. |
 | Text | 1 |
 | Text | bulk |
 | Text | 995.8 |
-| Text | 11,016× more often here · 60 nearby · 3438 corpus-wide |
+| Text | 11,016× more often here · 60 nearby · 3,438 series-wide |
 | Text | 2 |
 | Text | fixture |
 | Text | 640.6 |
-| Text | 129,701× more often here · 30 nearby · 146 corpus-wide |
+| Text | 129,701× more often here · 30 nearby · 146 series-wide |
 | Text | 3 |
 | Text | test |
 | Text | 314.9 |
-| Text | 517× more often here · 30 nearby · 36648 corpus-wide |
+| Text | 517× more often here · 30 nearby · 36,648 series-wide |
 | Text | 4 |
 | Text | action |
 | Text | 203.9 |
-| Text | 80× more often here · 30 nearby · 235828 corpus-wide |
+| Text | 80× more often here · 30 nearby · 235,828 series-wide |
 | Text | Describing all 30 matches |
 | Text | Facets read the whole match, before any narrowing you apply below. |
 | Button | Years |
@@ -490,10 +490,10 @@ iPad Pro 13-inch (M5), iOS 27.2, built from `bafc9e4c`, on December 9, 2026. Eac
 | Text | MATCH |
 | Text | "xylophonequillwort" |
 | Text | No Results |
-| Text | xylophonequillwort matches no document in your current scope. |
-| Text | 0 here means 0 in what you’ve indexed: the 29 volumes on this device. |
+| Text | “xylophonequillwort” matches no document in your current scope. |
+| Text | No results here means none in what you’ve indexed: the 29 volumes on this device. |
 | Text | Search by meaning (experimental) |
-| Text | Keyword search found nothing, but the app can also search by what an AI model detects your question to mean — including questions whose words never appear in the documents. This needs a one-time 310 MB model download that runs entirely on this device. |
+| Text | Keyword search found nothing, but the app can also search by what an AI model detects your question to mean — including questions whose words never appear in the documents. The model is a one-time 310 MB download and runs entirely on this device. |
 | Button | Download Search Model |
 | Button | Local Only. Notes, tags, and collections you make now stay on this device. |
 | Text | Local Only |

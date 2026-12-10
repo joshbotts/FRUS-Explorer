@@ -1,6 +1,6 @@
 # Census: The first run
 
-iPhone 17, iOS 27.0, built from `fc6f36c0`, on December 9, 2026. Each stop's text is in the order VoiceOver reads it.
+iPhone 17, iOS 27.0, built from `7a88e9c7`, on December 9, 2026. Each stop's text is in the order VoiceOver reads it.
 
 ## Welcome
 
@@ -22,7 +22,7 @@ iPhone 17, iOS 27.0, built from `fc6f36c0`, on December 9, 2026. Each stop's tex
 | Button | Corpus |
 | Button | Subseries |
 | Button | Volume |
-| Text | 553+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended for full functionality. |
+| Text | 553+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended, so that Search reads every volume. |
 | Button | Continue |
 | Button | Back |
 | Button | Skip |
@@ -66,7 +66,7 @@ iPhone 17, iOS 27.0, built from `fc6f36c0`, on December 9, 2026. Each stop's tex
 | Button | Corpus |
 | Button | Subseries |
 | Button | Volume |
-| Text | A coherent editorial era. Recommended if you want to start smaller. |
+| Text | The volumes for one period, such as 1961-63. Recommended if you want to start smaller. |
 | Button | Continue |
 | Button | Back |
 | Button | Skip |

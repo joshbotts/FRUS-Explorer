@@ -1,12 +1,11 @@
 # Census: The first run
 
-iPad Pro 13-inch (M5), iOS 27.2, built from `fc6f36c0`, on December 9, 2026. Each stop's text is in the order VoiceOver reads it.
+iPad Pro 13-inch (M5), iOS 27.2, built from `7a88e9c7`, on December 10, 2026. Each stop's text is in the order VoiceOver reads it.
 
 ## Welcome
 
 | Kind | Text |
 | --- | --- |
-| Text | Concepts |
 | Text | FRUS Explorer |
 | Text | Foreign Relations of the United States · since 1861 |
 | Text | Welcome to FRUS Explorer |
@@ -22,7 +21,7 @@ iPad Pro 13-inch (M5), iOS 27.2, built from `fc6f36c0`, on December 9, 2026. Eac
 | Button | Corpus |
 | Button | Subseries |
 | Button | Volume |
-| Text | 553+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended for full functionality. |
+| Text | 553+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended, so that Search reads every volume. |
 | Button | Continue |
 | Button | Back |
 | Button | Skip |
@@ -61,11 +60,12 @@ iPad Pro 13-inch (M5), iOS 27.2, built from `fc6f36c0`, on December 9, 2026. Eac
 | Text | 28 volumes |
 | Button | 1951, 11 volumes |
 | Text | 1951 |
+| Text | 11 volumes |
 | Text | What would you like to download? |
 | Button | Corpus |
 | Button | Subseries |
 | Button | Volume |
-| Text | A coherent editorial era. Recommended if you want to start smaller. |
+| Text | The volumes for one period, such as 1961-63. Recommended if you want to start smaller. |
 | Button | Continue |
 | Button | Back |
 | Button | Skip |
@@ -119,7 +119,7 @@ iPad Pro 13-inch (M5), iOS 27.2, built from `fc6f36c0`, on December 9, 2026. Eac
 
 | Kind | Text |
 | --- | --- |
-| Text | Topics |
+| Text | Concepts |
 | Text | You’re all set |
 | Text | Your volumes will download and index automatically. You can start searching in minutes. If you don’t have a project yet, one named “My Research” is ready. |
 | Button | Finish |
