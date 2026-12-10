@@ -58,7 +58,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Method and caveats
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
 # Population: person mentions are counted in dated documents only. The Corpus Analytics charts fall back to the volume’s start year for undated documents; these charts do not. Counts from the two views are therefore not directly comparable.
-# Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The person id column is that grouped identity.
+# Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The person id column gives each person one number.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer produced this by matching the FRUS volumes to the Office of the Historian's working data for people (its HistoryAtState/people repository) and its Principal Officers and Chiefs of Mission. The matching is FRUS Explorer's own. A record it could not match is left out rather than matched wrongly.
 #
@@ -201,7 +201,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
 # Values: % of documents. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
 # Population: person mentions are counted in dated documents only. The Corpus Analytics charts fall back to the volume’s start year for undated documents; these charts do not. Counts from the two views are therefore not directly comparable.
-# Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The person id column is that grouped identity.
+# Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The person id column gives each person one number.
 # Decade shares: the share plotted for a decade is the average of the yearly shares for the years this person was tagged. Years with no tags are dropped from that average rather than counted as zero. The “Dated documents in period” column, by contrast, sums every year of the decade. So dividing this file’s columns gives the decade’s own share, which can be far lower than the plotted value. Someone tagged in one year of a decade plots that single year’s share for the whole decade. Use the columns for the decade’s share and the plotted value for the average across the tagged years. They answer different questions.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer produced this by matching the FRUS volumes to the Office of the Historian's working data for people (its HistoryAtState/people repository) and its Principal Officers and Chiefs of Mission. The matching is FRUS Explorer's own. A record it could not match is left out rather than matched wrongly.

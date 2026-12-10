@@ -163,10 +163,10 @@ Its image's caption · `count.documents.many` · `wordcloud.export.caption.terms
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `wordcloud.export.axis.keyness`
 
 ```text
-# Keyness: each word is scored against a built-in reference for the whole FRUS corpus. That reference covers 20054 of the corpus’s 254093 distinct words for this lens, and was generated 2026-10-12. Only words used more here than in the corpus are listed. A word this scope conspicuously avoids is a real finding, and this table does not carry it.
+# Keyness: each word is scored against a built-in reference for the whole FRUS series. That reference covers 20,054 of the series’ 254,093 distinct words for this lens, and was made on October 12, 2026. Only words used more here than in the series are listed. A word this scope conspicuously avoids is a real finding, and this table does not carry it.
 ```
 
-Line 14 of its CSV · `wordcloud.export.caveat.keyness %lld %lld %@`
+Line 14 of its CSV · `wordcloud.export.caveat.keyness %@ %@ %@`
 
 ```text
 # Keyness candidates: only this scope’s 1,000 most frequent words were scored, so a word that is rare here but unique to it is outside this ranking.
@@ -175,10 +175,10 @@ Line 14 of its CSV · `wordcloud.export.caveat.keyness %lld %lld %@`
 Line 15 of its CSV · `wordcloud.export.caveat.keyness.truncated %@`
 
 ```text
-# Reference coverage: the reference counts only words occurring at least 110 times across the corpus. A rarer word is marked unpriced rather than absent. It is scored as though the corpus never used it. Treat a high score on a rare word with care.
+# Reference coverage: the reference counts only words occurring at least 110 times across the series. A rarer word is marked unpriced rather than absent. It is scored as though the series never used it. Treat a high score on a rare word with care.
 ```
 
-Line 16 of its CSV · `wordcloud.export.caveat.keyness.cutoff %lld`
+Line 16 of its CSV · `wordcloud.export.caveat.keyness.cutoff %@`
 
 Its CSV does not print: `# Grouped by: Ranked by frequency across the scope’s documents`
 
