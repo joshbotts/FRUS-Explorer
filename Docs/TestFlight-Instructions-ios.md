@@ -1,8 +1,8 @@
 # Testing FRUS Explorer 1.1 (iOS)
 
-**Fourth early build of 1.1,** the update to 1.0 (1861).
+**Release candidate of 1.1,** the update to 1.0 (1861).
 
-**First launch re-indexes your library once,** from 1.0 or any earlier 1.1 build: for the whole series, about 17 minutes on a recent iPhone and 24 on an older iPad. Leave FRUS Explorer open: the screen stays awake, and you can read meanwhile.
+**First launch re-indexes your library once,** from 1.0 or any earlier 1.1 build: for the whole series, about 20 minutes on an iPhone or iPad. Leave FRUS Explorer open: the screen stays awake, and you can read meanwhile.
 
 ## New since 1.0 (1861)
 

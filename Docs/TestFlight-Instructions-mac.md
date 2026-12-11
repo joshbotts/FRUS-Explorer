@@ -1,8 +1,8 @@
 # Testing FRUS Explorer 1.1 (Mac)
 
-**Fourth early build of 1.1,** the update to 1.0 (1861).
+**Release candidate of 1.1,** the update to 1.0 (1861).
 
-**First launch re-indexes your library once,** from 1.0 or any earlier 1.1 build: about 6 minutes for the whole series on a recent Mac, at full speed behind other windows. You can read meanwhile.
+**First launch re-indexes your library once,** from 1.0 or any earlier 1.1 build: several minutes for the whole series, depending on the Mac, at full speed behind other windows. You can read meanwhile.
 
 ## New since 1.0 (1861)
 
@@ -24,7 +24,7 @@
 
 ## What to test
 
-1. **The re-index:** once it ends, are your notes, highlights, tags and collections all there?
+1. **The re-index:** once it ends, are your notes, highlights, tags and collections there?
 2. **Settings:** in a collection of a few documents of *1946, Volume VI*, try each citation style and opening, then export a web page, a PDF and Word on A4. Do the three agree? Do the web page's links work?
 3. **Selected passages:** set a document's *Body depth* to it, select two passages and export. Is the rest left out, with *Left out of this collection.* in its place?
 4. **Sync:** on one of two devices on one iCloud account, set a citation style and a date line, and save a template. Does the other show them?
