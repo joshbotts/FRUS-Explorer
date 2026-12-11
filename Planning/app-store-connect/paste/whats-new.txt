@@ -1,20 +1,20 @@
-FRUS Explorer 1.1 gives collections their own settings, citations and apparatus, maps the whole series by date and by citation, and lets you save, combine and reuse sets of documents.
+FRUS Explorer 1.1 gives collections their own settings, citations and apparatus, maps the whole series by date and by cross-reference citations, and lets you save, combine and reuse sets of documents.
 
 COLLECTIONS
 - Collection settings come in two steps, Documents and Apparatus, and are saved on the collection. Save how its documents are presented as a template, or give one document's settings to others.
 - A citation style for each collection. Chicago and Turabian follow the note the Chicago Manual of Style gives for a FRUS document, with a short form when a document is named again.
 - Selected passages: print only the passages you check. What you leave out is marked as left out, and the editors' own marks of omission are kept.
 - A web page, a PDF and a Word file print the same parts in the same order, on Letter or A4. Word can number its pages, a web page's cross-references lead to the documents they cite, and a PDF has an outline of its sections and documents. A PDF made on iOS, iPadOS or macOS 27 is tagged for VoiceOver.
-- New blocks built from your documents: Note on the Text, Documents Cited, Not Included, Abbreviations & Terms and Archival Files Cited. A headnote names who wrote it.
+- Four new blocks built from your documents: Note on the Text; Documents Cited, Not Included; Abbreviations & Terms; and Archival Files Cited. A headnote names who wrote it.
 
 SERIES MAPS
-- The semantic map's window is now Series Maps. It also draws the whole series by date and by cross-reference, on iPhone as on iPad and Mac, from data that comes with the app, so it works before you download a volume.
-- Scope a map to one of your own tags, collections, working corpora or saved searches. The map zooms to the set's documents, and draws a small set as rings you can find.
+- The Semantic Analytics window is now Series Maps. It also draws the whole series by date and by cross-reference citations, on iPhone as on iPad and Mac, from data that comes with the app, so it works before you download a volume.
+- Scope a map to one of your own tags, collections, working corpora or saved searches. The map zooms to the set's documents and rings each document of a small set, so you can find it.
 
 WORKING CORPORA
 - Save one from a cross-reference graph, or from a range of dates in Chronology.
 - Combine corpora, keep the documents they have in common, or subtract one from another. Each new corpus says how it was made.
-- Make a word cloud of a corpus, or summarize its documents in a batch run.
+- Make a word cloud of a working corpus, or summarize its documents in a batch run.
 
 ARCHIVES
 - Source Explorer reads footnotes that cite the central files after 1963, and an Archives Visit lists the central-file classes its documents' footnotes cite.
@@ -24,7 +24,7 @@ ALSO
 - A link to a page of a volume you haven't downloaded offers that page on history.state.gov.
 - An analytics export says what it counted, and on what day. An exported figure carries a short note, and its method goes in the CSV.
 - Plainer wording throughout, on screen and in exports.
-- A send to Zotero that was cut short can be finished, with nothing sent twice.
+- If sending to Zotero is cut short, Finish Sending adds the rest, with nothing sent twice.
 - Many fixes.
 
-The first launch after the update re-indexes your downloaded volumes once. For the whole series that takes about 20 minutes on an iPhone, half an hour on an older iPad and 7 minutes on a Mac. Keep the app open; you can read while it runs.
+The first launch after the update re-indexes your downloaded volumes once. For the whole series, that takes about 20 minutes on an iPhone or iPad, and several minutes on a Mac. Keep the app open; you can read while it runs.
