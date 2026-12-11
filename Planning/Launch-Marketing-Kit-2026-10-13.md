@@ -40,7 +40,7 @@ from three audiences (researchers, teachers, analysts) to six groups named for w
 do, and chose every card's words in a review, one card at a time, against the voice guide
 (`.claude/rules/copy.md`). §2 now gives the groups and their cards, and §3 the ten frames in the
 listing's new order, the frames outside it, and the old numbers against the new. §1's *Voice*, rule 3
-below, §5.3's frame references and §6's follow the new set, and §8's decision 6 records the owner's
+below, §5.3's frame references and §6's follow the new set, and §8's decisions 6 and 8 record the owner's
 picks. The audiences' recordings and objections stay in §2.1 as written for them; whether the
 recordings are kept, re-cut or dropped is §8's open decision 7. §7 is the record of the build-50
 sittings and keeps the audience set's numbers.
@@ -424,10 +424,10 @@ take it, and a store run refuses that too. The build in brackets is the capture'
 | 09 | `collections` | `ipad/collections-editor` (build 1861), **retake**: taken before 1.1's collection settings; retake at sitting T3 | `macos/collections` (build 1861), **retake**: taken before 1.1's collection settings; retake at sitting T3 | — |
 | 10 | `check-citation` | `ipad/citation-paste` (build 1861) | **none** (a placeholder) | — |
 
-**The captures the set owes.** Sitting T3 (the plan of record's R11) already holds three of the frames: the
-iPhone's map (L100), and Corpus and Person Analytics on the iPad and the Mac, which T3's list calls store frames 10 and 13, the
-audience set's numbers for 14 and 15. The others are new with this set, and joining them to T3's list is
-§8's open decision 8:
+**The captures the set owes.** Sitting T3 (the plan of record's R11) already holds five: the iPhone's
+map (L100), and Corpus and Person Analytics on the iPad and the Mac, which T3's list calls store frames
+10 and 13, the audience set's numbers for 14 and 15. Seven more are new with this set, and join T3's list
+on the owner's word of 2026-12-11 (§8's decision 8), so T3 owes twelve captures:
 - frame 03 on the iPad and the Mac, the Series Maps window;
 - frame 06 on the iPad, Research ▸ All Research Documents in the project Early Cold War;
 - frame 08 on the Mac, Chronology at September 1 to November 30, 1962;
@@ -760,7 +760,9 @@ ledger's C1 entry has the run, with the `upload/` folders it wrote.*
 8. **The captures the set owes.** §3 lists seven new with this set: frame 03 on the iPad and the Mac,
    06 on the iPad, 08 and 10 on the Mac, and 09 on the iPad and the Mac. Add them to sitting T3's
    list in the plan of record, or take them in a sitting of their own? Until they are taken, a store
-   run refuses those frames. *Open.*
+   run refuses those frames. *Answered 2026-12-11: add them to T3 (the owner's answer 489). R11 adds
+   the seven to T3's list in the plan of record, with the renumbering of its frames 10 and 13 to 14
+   and 15, so T3 owes twelve captures.*
 
 ---
 
