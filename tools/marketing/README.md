@@ -1,13 +1,14 @@
 # Store frames — the composer and its spec
 
 Visual-marketing plan §7 **step 15**, drafted 2026-10-13 in `Planning/Launch-Marketing-Kit-2026-10-13.md`
-(the copy, the audiences, the shot list and the capture plan). This folder holds the part that is
+(the copy, the groups, the shot list and the capture plan; the frames are grouped by what they do since
+2026-12-10, where they were grouped by audience). This folder holds the part that is
 reproducible: a spec of every store frame and a script that renders it.
 
 ```bash
 python3 tools/marketing/compose.py                                           # drafts, half size → Planning/marketing-drafts/
 SCALE=1 STAMP=0 OUT_DIR=~/Desktop/store python3 tools/marketing/compose.py   # the frames for App Store Connect: store size, no stamp
-ONLY=teachers python3 tools/marketing/compose.py                             # one audience; ONLY=<shot id> or ONLY=<preset> also work
+ONLY=editors python3 tools/marketing/compose.py                              # one group; ONLY=<shot id> or ONLY=<preset> also work
 ```
 
 The listing's words are not here: `Planning/app-store-connect/` has them, counted and ready to paste, with
@@ -15,27 +16,30 @@ the owner's page-by-page entry sheet.
 
 | | |
 |---|---|
-| in | `shots.json` (presets, audiences, shots) and the captures under `Docs/screenshots/` it names |
-| out | one PNG per shot, `<audience>-<order>-<id>-<preset>[@0.5x].png`, and `contact-sheet-<audience>.png`; on a store run, `upload/<preset>/NN-<id>.png` as well |
+| in | `shots.json` (presets, listing, groups, shots) and the captures under `Docs/screenshots/` it names |
+| out | one PNG per shot, `<order>-<group>-<id>-<preset>[@0.5x].png`, and two contact sheets, `contact-sheet-listing.png` (each slot's frames in the listing's order) and `contact-sheet-other.png`; on a store run, `upload/<preset>/NN-<id>.png` as well |
 | needs | Python 3 (stdlib only) and a Chromium: a Playwright headless shell if one is installed, else Google Chrome or Chromium (`CHROME=` overrides) |
 
 **A frame is a page of HTML printed at its size.** The caption band, the capture and the disclosure
 row are in flow, so nothing is placed by a guessed pixel offset; a capture bleeds at the foot unless
 its shot says `keepFoot`, which fits it whole so a line the app draws at the bottom of its screen
 (the map's caveat) stays in the pixels. A shot with no `capture` renders as a placeholder carrying
-its `route`, so the set can be reviewed before every capture exists.
+its `route`, so the set can be reviewed before every capture exists. A frame's label, the small capitals
+over its headline, is its group's (`groups`), unless the shot carries an `eyebrow` of its own, as frame
+01 does. A hyphenated word is kept on one line (Chromium breaks after a hard hyphen).
 
 **The stamp.** By default every frame is stamped for review, *DRAFT · id · status · the capture's path*,
 in its top margin. The stamp is the one thing out of flow, so a draft lays out exactly as its store frame
 does, and the disclosure row keeps its width on every preset. `STAMP=0` leaves the stamp out, for the
 frames uploaded to App Store Connect, and refuses to run while a shot it would render has no capture, since
-an unstamped placeholder would pass for a finished frame. Until 2026-10-22 the stamp shared the
+an unstamped placeholder would pass for a finished frame, and while a shot carries a `retake`, a capture
+that no longer shows what its line says (its draft's stamp reads *RETAKE OWED* and the reason). Until 2026-10-22 the stamp shared the
 disclosure row and never wrapped, so on the iPhone preset the disclaimer beside it took five lines on
 frame 01 and the NARA sentence nine on frame 04 (#1763); each takes two now.
 
-**The upload folders.** App Store Connect keeps a slot's screenshots in the order they arrive, and the
-frames' own names sort by audience (`all`, `analysts`, `researchers`, `teachers`), which is not the
-listing's order; nor does a slot take all fourteen. `shots.json`'s `listing` names, for each preset, the
+**The upload folders.** App Store Connect keeps a slot's screenshots in the order they arrive, and a
+slot doesn't take every frame: the iPhone's five are frames 01, 02, 03, 04 and 08, and frames 11 to 16
+are for the landing page and the posts. `shots.json`'s `listing` names, for each preset, the
 frames its slot takes, in order: the ten of the kit's §3 for the iPad and the Mac, and five for the iPhone.
 A store run (`SCALE=1 STAMP=0`, with no `ONLY`) copies them to `upload/<preset>/NN-<id>.png` under
 `OUT_DIR`, so that a folder's files, dragged into its slot together, arrive in order. A folder's earlier

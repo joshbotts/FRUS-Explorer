@@ -1,5 +1,5 @@
 {
-  "_about": "The store-frame set for the first public release, read by compose.py. Figures here come only from Planning/Store-Listing-Draft.md §5. A shot with no `capture` renders as a placeholder carrying its `route`. `keepFoot` fits the capture whole so a disclosure the app draws at the foot of the screen stays in the frame. Order is the order the listing shows; `all` is the universal opening the three audiences share. `listing` names, for each preset, the shot ids App Store Connect's slot takes, in the listing's order (the kit's §3: the ten of decision 32 on the iPad and the Mac, and five on the iPhone, whose `search-facets` is a second take of frame 01 and is left out); a store run copies them to `upload/<preset>/NN-<id>.png`. `uploadAlso` names a folder the store run fills with another preset's upload frames, scaled to a second size.",
+  "_about": "The store-frame set, read by compose.py. Since 2026-12-10 the frames are grouped by what they do, not by audience (the launch kit's §2 and §3; the owner chose every card's words that day). `groups` gives each group's label, the small capitals above a headline; a shot's own `eyebrow` overrides it (frame 01's). Figures here come only from Planning/Store-Listing-Draft.md §5. A shot with no `capture` renders as a placeholder carrying its `route`. A shot with a `retake` stands on a capture that no longer matches its line: its draft is stamped with the reason, and a store run (STAMP=0) refuses it until it is retaken. `keepFoot` fits the capture whole so a disclosure the app draws at the foot of the screen stays in the frame. `order` is the listing's position for frames 01 to 10; 11 and later are for the landing page and the posts, with their copy as it stood before 2026-12-10. `listing` names, for each preset, the shot ids App Store Connect's slot takes, in the listing's order (ten on the iPad and the Mac, and five on the iPhone, whose `search-facets` is a second take of frame 01 and is left out); a store run copies them to `upload/<preset>/NN-<id>.png`. `uploadAlso` names a folder the store run fills with another preset's upload frames, scaled to a second size.",
   "presets": {
     "ipad-13-landscape": {
       "width": 2752,
@@ -57,8 +57,8 @@
     }
   },
   "listing": {
-    "ipad-13-landscape": ["search", "reader", "map", "source-explorer", "archives-visit", "cross-reference", "course-reader", "series-dashboards", "chronology", "meaning"],
-    "mac": ["search", "reader", "map", "source-explorer", "archives-visit", "cross-reference", "course-reader", "series-dashboards", "chronology", "meaning"],
+    "ipad-13-landscape": ["search", "reader", "map", "source-explorer", "cross-reference", "keep-track", "meaning", "chronology", "collections", "check-citation"],
+    "mac": ["search", "reader", "map", "source-explorer", "cross-reference", "keep-track", "meaning", "chronology", "collections", "check-citation"],
     "iphone-6.9": ["search", "reader", "map", "source-explorer", "chronology"]
   },
   "uploadAlso": {
@@ -69,172 +69,318 @@
       "note": "The iPhone's five again, scaled to the medium display's size, in case App Store Connect asks for that size itself. Read on Apple's Screenshot specifications page on 2026-11-10: its list of required sizes names 'iPhone with Dynamic Island (medium display)', 1206×2622 or 1179×2556, and the same page says a larger set is scaled down for smaller sizes."
     }
   },
-  "audiences": {
-    "all": {
-      "eyebrow": "FRUS EXPLORER",
-      "title": "Universal opening — the three frames every listing leads with"
+  "groups": {
+    "find": {
+      "eyebrow": "FIND WHAT YOU NEED",
+      "title": "Find what you need — search, and search by meaning"
     },
-    "researchers": {
-      "eyebrow": "FOR RESEARCHERS",
-      "title": "Researchers — historians and graduate students"
+    "manage": {
+      "eyebrow": "MANAGE YOUR RESEARCH",
+      "title": "Manage your research — reading, marking up and keeping track"
     },
-    "teachers": {
-      "eyebrow": "FOR TEACHERS",
-      "title": "Teachers — course readers, lecture material, classroom analytics"
+    "patterns": {
+      "eyebrow": "SEE THE PATTERNS",
+      "title": "See the patterns — the series maps, the chronology and the analytics"
     },
-    "analysts": {
-      "eyebrow": "FOR POLICY ANALYSTS",
-      "title": "Policy analysts — crisis chronologies, meaning search, who the record orbits"
+    "editors": {
+      "eyebrow": "BUILT ON THE EDITORS' WORK",
+      "title": "Built on the editors' work — source notes and cross-references"
+    },
+    "share": {
+      "eyebrow": "SHARE WHAT YOU FIND",
+      "title": "Share what you find — collections and citations"
+    },
+    "holds-up": {
+      "eyebrow": "WORK THAT HOLDS UP",
+      "title": "Work that holds up — checking citations"
     }
   },
   "shots": [
     {
       "id": "search",
-      "audience": "all",
+      "group": "find",
       "order": 1,
       "preset": "ipad-13-landscape",
-      "headline": "Search 553 volumes of the U.S. diplomatic record. Offline.",
-      "subline": "Full-text search with phrases, proximity and exact words, faceted by year, volume, person, document type and subject.",
+      "eyebrow": "EXPLORE FRUS TO FIND WHAT YOU NEED",
+      "headline": "Powerful offline search tools for all the volumes you choose to download.",
+      "subline": "Use phrase, proximity, and Boolean queries. Use facets to filter results.",
       "capture": "Docs/screenshots/ipad/search-results.png",
       "status": "build 1787",
       "foot": "FRUS Explorer is an independent, private-capacity research tool. It is not an official product of the Office of the Historian or the U.S. Department of State."
     },
     {
       "id": "search",
-      "audience": "all",
+      "group": "find",
       "order": 1,
       "preset": "mac",
-      "headline": "Search 553 volumes of the U.S. diplomatic record. Offline.",
-      "subline": "Full-text search with phrases, proximity and exact words, faceted by year, volume, person, document type and subject.",
+      "eyebrow": "EXPLORE FRUS TO FIND WHAT YOU NEED",
+      "headline": "Powerful offline search tools for all the volumes you choose to download.",
+      "subline": "Use phrase, proximity, and Boolean queries. Use facets to filter results.",
       "capture": "Docs/screenshots/macos/search.png",
       "status": "build 1823",
       "foot": "FRUS Explorer is an independent, private-capacity research tool. It is not an official product of the Office of the Historian or the U.S. Department of State."
     },
     {
       "id": "search",
-      "audience": "all",
+      "group": "find",
       "order": 1,
       "preset": "iphone-6.9",
-      "headline": "553 volumes of the diplomatic record, in your pocket.",
-      "subline": "Full-text search, offline, with facets by year, volume, person and subject.",
+      "eyebrow": "EXPLORE FRUS TO FIND WHAT YOU NEED",
+      "headline": "Powerful offline search tools for all the volumes you choose to download.",
+      "subline": "Use phrase, proximity, and Boolean queries. Use facets to filter results.",
       "capture": "Docs/screenshots/ios/search-results.png",
       "status": "build 1787",
       "foot": "FRUS Explorer is an independent, private-capacity research tool. It is not an official product of the Office of the Historian or the U.S. Department of State."
     },
     {
       "id": "search-facets",
-      "audience": "all",
+      "group": "find",
       "order": 1,
       "preset": "iphone-6.9",
-      "headline": "553 volumes of the diplomatic record, in your pocket.",
-      "subline": "Full-text search, offline, with facets by year, volume, person and subject.",
+      "eyebrow": "EXPLORE FRUS TO FIND WHAT YOU NEED",
+      "headline": "Powerful offline search tools for all the volumes you choose to download.",
+      "subline": "Use phrase, proximity, and Boolean queries. Use facets to filter results.",
       "capture": "Docs/screenshots/ios/search-facets.png",
       "status": "build 1787",
       "foot": "FRUS Explorer is an independent, private-capacity research tool. It is not an official product of the Office of the Historian or the U.S. Department of State."
     },
     {
       "id": "reader",
-      "audience": "all",
+      "group": "manage",
       "order": 2,
       "preset": "ipad-13-landscape",
-      "headline": "Read it as printed. Keep what you find.",
-      "subline": "The editors' headings, footnotes and cross-references, live, with a research rail beside the text for notes, highlights, tags, summaries and citations.",
+      "headline": "Highlight, take notes, and tag as you read.",
+      "subline": "The editors' footnotes and cross-references open the documents they cite. Highlights come in four colors. Your notes and tags stay apart from the published text.",
       "capture": "Docs/screenshots/ipad/research-rail.png",
       "status": "build 1823"
     },
     {
       "id": "reader",
-      "audience": "all",
+      "group": "manage",
       "order": 2,
       "preset": "mac",
-      "headline": "Read it as printed. Keep what you find.",
-      "subline": "The editors' headings, footnotes and cross-references, live, with a research rail beside the text for notes, highlights, tags, summaries and citations.",
+      "headline": "Highlight, take notes, and tag as you read.",
+      "subline": "The editors' footnotes and cross-references open the documents they cite. Highlights come in four colors. Your notes and tags stay apart from the published text.",
       "capture": "Docs/screenshots/macos/research-strip.png",
       "status": "build 1823"
     },
     {
       "id": "reader",
-      "audience": "all",
+      "group": "manage",
       "order": 2,
       "preset": "iphone-6.9",
-      "headline": "Read it as printed.",
-      "subline": "The editors' footnotes, cross-references and people, live. Highlight, note and tag as you read.",
+      "headline": "Highlight, take notes, and tag as you read.",
+      "subline": "The editors' footnotes open what they cite. Highlights come in four colors.",
       "capture": "Docs/screenshots/ios/document.png",
       "status": "build 1861"
     },
     {
       "id": "map",
-      "audience": "all",
+      "group": "patterns",
       "order": 3,
       "preset": "ipad-13-landscape",
       "theme": "dark",
       "keepFoot": true,
-      "headline": "See the whole series at once.",
-      "subline": "314,616 documents placed by the language they share and named by the vocabulary that sets each region apart. Tap a document to open it, lasso a set to keep it.",
+      "headline": "Map the series.",
+      "subline": "Series Maps draws the series three ways: by meaning, by date, and by the editors' cross-references. An AI model placed the meaning map's documents, so that map is experimental.",
       "capture": "Docs/screenshots/ipad/semantic-map.png",
-      "status": "build 1861"
+      "status": "build 1861",
+      "retake": "taken on 1.0, before the window became Series Maps; retake at sitting T3"
     },
     {
       "id": "map",
-      "audience": "all",
+      "group": "patterns",
       "order": 3,
       "preset": "mac",
       "theme": "dark",
       "keepFoot": true,
-      "headline": "See the whole series at once.",
-      "subline": "314,616 documents placed by the language they share and named by the vocabulary that sets each region apart. Click a document to open it, lasso a set to keep it.",
+      "headline": "Map the series.",
+      "subline": "Series Maps draws the series three ways: by meaning, by date, and by the editors' cross-references. An AI model placed the meaning map's documents, so that map is experimental.",
       "capture": "Docs/screenshots/macos/semantic-map.png",
-      "status": "build 1861"
+      "status": "build 1861",
+      "retake": "taken on 1.0, before the window became Series Maps; retake at sitting T3"
     },
     {
       "id": "map",
-      "audience": "all",
+      "group": "patterns",
       "order": 3,
       "preset": "iphone-6.9",
       "theme": "dark",
       "keepFoot": true,
-      "headline": "See the whole series at once.",
-      "subline": "314,616 documents placed by the language they share. Experimental.",
+      "headline": "Map the series.",
+      "subline": "An AI model placed similar documents close together. This map is experimental.",
       "capture": "Docs/screenshots/ios/semantic-map.png",
-      "status": "build 1861"
+      "status": "build 1861",
+      "retake": "on the plan of record's T3 list (L100 changed the iPhone's map)"
     },
     {
       "id": "source-explorer",
-      "audience": "researchers",
+      "group": "editors",
       "order": 4,
       "preset": "ipad-13-landscape",
-      "headline": "From footnote to shelf.",
-      "subline": "The editors' source note, resolved as far as the bundled reference data reaches: record group, entry, lot file, series dates and the repository that holds it. No network, no API key.",
+      "headline": "Follow footnotes to archives.",
+      "subline": "Source Explorer matches the editors' source notes to reference data on your device, so it works offline. It also lists files the footnotes cite that FRUS didn't print.",
       "capture": "Docs/screenshots/ipad/source-explorer.png",
       "status": "build 1787",
       "foot": "Not affiliated with, endorsed by, or sponsored by the National Archives and Records Administration. Catalog data is subject to NARA's terms of use."
     },
     {
       "id": "source-explorer",
-      "audience": "researchers",
+      "group": "editors",
       "order": 4,
       "preset": "mac",
-      "headline": "From footnote to shelf.",
-      "subline": "The editors' source note, resolved as far as the bundled reference data reaches: record group, entry, lot file, series dates and the repository that holds it. No network, no API key.",
+      "headline": "Follow footnotes to archives.",
+      "subline": "Source Explorer matches the editors' source notes to reference data on your device, so it works offline. It also lists files the footnotes cite that FRUS didn't print.",
       "capture": "Docs/screenshots/macos/source-explorer.png",
       "status": "build 1787",
       "foot": "Not affiliated with, endorsed by, or sponsored by the National Archives and Records Administration. Catalog data is subject to NARA's terms of use."
     },
     {
       "id": "source-explorer",
-      "audience": "researchers",
+      "group": "editors",
       "order": 4,
       "preset": "iphone-6.9",
-      "headline": "From footnote to shelf.",
-      "subline": "The editors' source note, resolved as far as the bundled reference data reaches: record group, entry, lot file, series dates and the repository that holds it. No network, no API key.",
+      "headline": "Follow footnotes to archives.",
+      "subline": "Source Explorer matches the editors' source notes to reference data on your device, so it works offline. It also lists files the footnotes cite that FRUS didn't print.",
       "capture": "Docs/screenshots/ios/source-explorer.png",
       "status": "build 1787",
       "foot": "Not affiliated with, endorsed by, or sponsored by the National Archives and Records Administration. Catalog data is subject to NARA's terms of use."
     },
     {
-      "id": "archives-visit",
-      "audience": "researchers",
+      "id": "cross-reference",
+      "group": "editors",
       "order": 5,
+      "preset": "ipad-13-landscape",
+      "headline": "Follow the editors' cross-references.",
+      "subline": "The Cross-Reference Graph draws the cross-references into and out of any document, up to three steps away, as a network or a timeline. Each line is one of the editors' footnotes.",
+      "capture": "Docs/screenshots/ipad/cross-reference-graph.png",
+      "status": "build 1787"
+    },
+    {
+      "id": "cross-reference",
+      "group": "editors",
+      "order": 5,
+      "preset": "mac",
+      "headline": "Follow the editors' cross-references.",
+      "subline": "The Cross-Reference Graph draws the cross-references into and out of any document, up to three steps away, as a network or a timeline. Each line is one of the editors' footnotes.",
+      "capture": "Docs/screenshots/macos/cross-reference-graph.png",
+      "status": "build 1787"
+    },
+    {
+      "id": "keep-track",
+      "group": "manage",
+      "order": 6,
+      "preset": "ipad-13-landscape",
+      "headline": "Keep track of your research.",
+      "subline": "Research gathers every document you've worked on, with your highlights and notes. Sort it by collection, tag, or highlight color.",
+      "route": "Research ▸ All Research Documents, iPad 13-inch landscape, the project Early Cold War: highlights and notes shown, with the sidebar's collections, tags and highlight colors (as macos/research.png)"
+    },
+    {
+      "id": "keep-track",
+      "group": "manage",
+      "order": 6,
+      "preset": "mac",
+      "headline": "Keep track of your research.",
+      "subline": "Research gathers every document you've worked on, with your highlights and notes. Sort it by collection, tag, or highlight color.",
+      "capture": "Docs/screenshots/macos/research.png",
+      "status": "build 1861"
+    },
+    {
+      "id": "meaning",
+      "group": "find",
+      "order": 7,
+      "preset": "ipad-13-landscape",
+      "headline": "Ask a question in your own words.",
+      "subline": "Search by meaning uses an optional AI model that runs on your iPad, so your question stays there. This search is experimental.",
+      "capture": "Docs/screenshots/ipad/semantic-search.png",
+      "status": "build 1787"
+    },
+    {
+      "id": "meaning",
+      "group": "find",
+      "order": 7,
+      "preset": "mac",
+      "headline": "Ask a question in your own words.",
+      "subline": "Search by meaning uses an optional AI model that runs on your Mac, so your question stays there. This search is experimental.",
+      "capture": "Docs/screenshots/macos/search-meaning.png",
+      "status": "build 1787"
+    },
+    {
+      "id": "chronology",
+      "group": "patterns",
+      "order": 8,
+      "preset": "ipad-13-landscape",
+      "headline": "Lay out a crisis day by day.",
+      "subline": "Set September 1 to November 30, 1962, and see the Cuban Missile Crisis volume's documents beside those from the Berlin, Congo, and Vietnam volumes, day by day.",
+      "capture": "Docs/screenshots/ipad/chronology.png",
+      "status": "build 1861"
+    },
+    {
+      "id": "chronology",
+      "group": "patterns",
+      "order": 8,
+      "preset": "mac",
+      "headline": "Lay out a crisis day by day.",
+      "subline": "Set September 1 to November 30, 1962, and see the Cuban Missile Crisis volume's documents beside those from the Berlin, Congo, and Vietnam volumes, day by day.",
+      "capture": "Docs/screenshots/macos/chronology.png",
+      "status": "build 1861",
+      "retake": "shows October 14 to November 20, 1962, with the Soviet Union volume in its legend; retake at September 1 to November 30, 1962"
+    },
+    {
+      "id": "chronology",
+      "group": "patterns",
+      "order": 8,
+      "preset": "iphone-6.9",
+      "headline": "Lay out a crisis day by day.",
+      "subline": "Set September 1 to November 30, 1962, and see the Cuban Missile Crisis volume's documents beside those from the Berlin, Congo, and Vietnam volumes, day by day.",
+      "capture": "Docs/screenshots/ios/chronology.png",
+      "status": "build 1861"
+    },
+    {
+      "id": "collections",
+      "group": "share",
+      "order": 9,
+      "preset": "ipad-13-landscape",
+      "headline": "Build your own document collections.",
+      "subline": "Start from a template, divide the collection into sections, and add your own notes. Export a web page, a PDF, or a Word file, each with the same parts in the same order.",
+      "capture": "Docs/screenshots/ipad/collections-editor.png",
+      "status": "build 1861",
+      "retake": "taken before 1.1's collection settings; retake at sitting T3"
+    },
+    {
+      "id": "collections",
+      "group": "share",
+      "order": 9,
+      "preset": "mac",
+      "headline": "Build your own document collections.",
+      "subline": "Start from a template, divide the collection into sections, and add your own notes. Export a web page, a PDF, or a Word file, each with the same parts in the same order.",
+      "capture": "Docs/screenshots/macos/collections.png",
+      "status": "build 1861",
+      "retake": "taken before 1.1's collection settings; retake at sitting T3"
+    },
+    {
+      "id": "check-citation",
+      "group": "holds-up",
+      "order": 10,
+      "preset": "ipad-13-landscape",
+      "headline": "Check a citation.",
+      "subline": "Track down FRUS documents using different reference formats.",
+      "capture": "Docs/screenshots/ipad/citation-paste.png",
+      "status": "build 1861"
+    },
+    {
+      "id": "check-citation",
+      "group": "holds-up",
+      "order": 10,
+      "preset": "mac",
+      "headline": "Check a citation.",
+      "subline": "Track down FRUS documents using different reference formats.",
+      "route": "Find by citation ▸ Paste Citation on the Mac, the short form FRUS 1955–57, vol. XIV, doc. 23 looked up: one exact match, d23 in frus1955-57v14 (as ipad/citation-paste.png)"
+    },
+    {
+      "id": "archives-visit",
+      "group": "manage",
+      "order": 11,
       "preset": "ipad-13-landscape",
       "headline": "Plan the trip before you book it.",
       "subline": "An Archives Visit turns your documents into research targets with the RG, entry and NAID lines staff ask you to quote, flags restricted series, and drafts the advance inquiry.",
@@ -244,8 +390,8 @@
     },
     {
       "id": "archives-visit",
-      "audience": "researchers",
-      "order": 5,
+      "group": "manage",
+      "order": 11,
       "preset": "mac",
       "headline": "Plan the trip before you book it.",
       "subline": "An Archives Visit turns your documents into research targets with the RG, entry and NAID lines staff ask you to quote, flags restricted series, and drafts the advance inquiry.",
@@ -254,29 +400,9 @@
       "foot": "Not affiliated with, endorsed by, or sponsored by the National Archives and Records Administration."
     },
     {
-      "id": "cross-reference",
-      "audience": "researchers",
-      "order": 6,
-      "preset": "ipad-13-landscape",
-      "headline": "Follow what the editors cited.",
-      "subline": "The editors' own cross-references around any document, as a timeline or a network, one to three hops out. Files they cited without printing open their collection record.",
-      "capture": "Docs/screenshots/ipad/cross-reference-graph.png",
-      "status": "build 1787"
-    },
-    {
-      "id": "cross-reference",
-      "audience": "researchers",
-      "order": 6,
-      "preset": "mac",
-      "headline": "Follow what the editors cited.",
-      "subline": "The editors' own cross-references around any document, as a timeline or a network, one to three hops out. Files they cited without printing open their collection record.",
-      "capture": "Docs/screenshots/macos/cross-reference-graph.png",
-      "status": "build 1787"
-    },
-    {
       "id": "cite",
-      "audience": "researchers",
-      "order": 7,
+      "group": "share",
+      "order": 12,
       "preset": "ipad-13-landscape",
       "headline": "Cite as you write.",
       "subline": "The Department's recommended citation, BibTeX, RIS, or straight into your own Zotero library. Every search you run can be logged for a method appendix.",
@@ -285,8 +411,8 @@
     },
     {
       "id": "cite",
-      "audience": "researchers",
-      "order": 7,
+      "group": "share",
+      "order": 12,
       "preset": "mac",
       "headline": "Cite as you write.",
       "subline": "The Department's recommended citation, BibTeX, RIS, or straight into your own Zotero library. Every search you run can be logged for a method appendix.",
@@ -294,29 +420,9 @@
       "status": "build 1823"
     },
     {
-      "id": "course-reader",
-      "audience": "teachers",
-      "order": 8,
-      "preset": "ipad-13-landscape",
-      "headline": "Build a course reader in an afternoon.",
-      "subline": "Start from a template, section the collection by week, excerpt the passages discussion will centre on, add a headnote per document, export PDF or Word.",
-      "capture": "Docs/screenshots/ipad/collections-editor.png",
-      "status": "build 1861"
-    },
-    {
-      "id": "course-reader",
-      "audience": "teachers",
-      "order": 8,
-      "preset": "mac",
-      "headline": "Build a course reader in an afternoon.",
-      "subline": "Start from a template, section the collection by week, excerpt the passages discussion will centre on, add a headnote per document, export PDF or Word.",
-      "capture": "Docs/screenshots/macos/collections.png",
-      "status": "build 1861"
-    },
-    {
       "id": "series-dashboards",
-      "audience": "teachers",
-      "order": 9,
+      "group": "patterns",
+      "order": 13,
       "preset": "ipad-13-landscape",
       "headline": "Lecture material before a single download.",
       "subline": "How late the official record runs against the law that governs it, and three more dashboards on the series itself. They ship inside the app and work offline.",
@@ -325,8 +431,8 @@
     },
     {
       "id": "series-dashboards",
-      "audience": "teachers",
-      "order": 9,
+      "group": "patterns",
+      "order": 13,
       "preset": "mac",
       "headline": "Lecture material before a single download.",
       "subline": "How late the official record runs against the law that governs it, and three more dashboards on the series itself. They ship inside the app and work offline.",
@@ -335,98 +441,52 @@
     },
     {
       "id": "corpus-analytics",
-      "audience": "teachers",
-      "order": 10,
+      "group": "patterns",
+      "order": 14,
       "preset": "ipad-13-landscape",
       "headline": "Why raw counts mislead, shown live.",
       "subline": "Chart a term by year, switch to share of documents, then narrow the years to the spike and open its documents in Search. The chart exports as a figure or a CSV with its method stated.",
       "capture": "Docs/screenshots/ipad/analytics.png",
-      "status": "build 1823"
+      "status": "build 1823",
+      "retake": "the scope bar now reads All indexed volumes (decision 575); on T3's list"
     },
     {
       "id": "corpus-analytics",
-      "audience": "teachers",
-      "order": 10,
+      "group": "patterns",
+      "order": 14,
       "preset": "mac",
       "headline": "Why raw counts mislead, shown live.",
       "subline": "Chart a term by year, switch to share of documents, then narrow the years to the spike and open its documents in Search. The chart exports as a figure or a CSV with its method stated.",
       "capture": "Docs/screenshots/macos/analytics.png",
-      "status": "build 1861"
-    },
-    {
-      "id": "chronology",
-      "audience": "analysts",
-      "order": 11,
-      "preset": "ipad-13-landscape",
-      "headline": "A crisis, day by day, across every volume.",
-      "subline": "Chronology lays out every dated document in a window you set, whichever volume printed it, with the volumes that carry the weight named.",
-      "capture": "Docs/screenshots/ipad/chronology.png",
-      "status": "build 1861"
-    },
-    {
-      "id": "chronology",
-      "audience": "analysts",
-      "order": 11,
-      "preset": "mac",
-      "headline": "A crisis, day by day, across every volume.",
-      "subline": "Chronology lays out every dated document in a window you set, whichever volume printed it, with the volumes that carry the weight named.",
-      "capture": "Docs/screenshots/macos/chronology.png",
-      "status": "build 1861"
-    },
-    {
-      "id": "chronology",
-      "audience": "analysts",
-      "order": 11,
-      "preset": "iphone-6.9",
-      "headline": "A crisis, day by day, across every volume.",
-      "subline": "Chronology lays out every dated document in a window you set, whichever volume printed it, with the volumes that carry the weight named.",
-      "capture": "Docs/screenshots/ios/chronology.png",
-      "status": "build 1861"
-    },
-    {
-      "id": "meaning",
-      "audience": "analysts",
-      "order": 12,
-      "preset": "ipad-13-landscape",
-      "headline": "Ask a question, not a keyword.",
-      "subline": "Search by meaning ranks the whole series by what you asked, with an optional language model that runs on your device. Nothing you type leaves it. Experimental.",
-      "capture": "Docs/screenshots/ipad/semantic-search.png",
-      "status": "build 1787"
-    },
-    {
-      "id": "meaning",
-      "audience": "analysts",
-      "order": 12,
-      "preset": "mac",
-      "headline": "Ask a question, not a keyword.",
-      "subline": "Search by meaning ranks the whole series by what you asked, with an optional language model that runs on your device. Nothing you type leaves it. Experimental.",
-      "capture": "Docs/screenshots/macos/search-meaning.png",
-      "status": "build 1787"
+      "status": "build 1861",
+      "retake": "the scope bar now reads All indexed volumes (decision 575); on T3's list"
     },
     {
       "id": "person-network",
-      "audience": "analysts",
-      "order": 13,
+      "group": "patterns",
+      "order": 15,
       "preset": "ipad-13-landscape",
       "headline": "Who the record orbits.",
       "subline": "Person Analytics around any name: the people most often in the same documents, and the trajectories of two rivals across the series.",
       "capture": "Docs/screenshots/ipad/person-analytics-network.png",
-      "status": "build 1787"
+      "status": "build 1787",
+      "retake": "the scope bar now reads All indexed volumes (decision 575); on T3's list"
     },
     {
       "id": "person-network",
-      "audience": "analysts",
-      "order": 13,
+      "group": "patterns",
+      "order": 15,
       "preset": "mac",
       "headline": "Who the record orbits.",
       "subline": "Person Analytics around any name: the people most often in the same documents, and the trajectories of two rivals across the series.",
       "capture": "Docs/screenshots/macos/person-analytics-network.png",
-      "status": "build 1787"
+      "status": "build 1787",
+      "retake": "the scope bar now reads All indexed volumes (decision 575); on T3's list"
     },
     {
       "id": "archival-analytics",
-      "audience": "analysts",
-      "order": 14,
+      "group": "patterns",
+      "order": 16,
       "preset": "ipad-13-landscape",
       "headline": "How the archive itself changed.",
       "subline": "Which collections each era's editors drew on, from the Department's central files to the presidential libraries, with the Central Files umbrella set aside so the others can be read.",
@@ -435,8 +495,8 @@
     },
     {
       "id": "archival-analytics",
-      "audience": "analysts",
-      "order": 14,
+      "group": "patterns",
+      "order": 16,
       "preset": "mac",
       "headline": "How the archive itself changed.",
       "subline": "Which collections each era's editors drew on, from the Department's central files to the presidential libraries, with the Central Files umbrella set aside so the others can be read.",

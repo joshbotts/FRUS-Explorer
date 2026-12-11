@@ -23,23 +23,28 @@ placeholder carrying the route to capture, so the set can be reviewed whole befo
 
     python3 tools/marketing/compose.py                  # drafts at half size into Planning/marketing-drafts/
     SCALE=1 STAMP=0 OUT_DIR=~/Desktop/store python3 tools/marketing/compose.py   # the frames for App Store Connect
-    ONLY=researchers python3 tools/marketing/compose.py # one audience, or ONLY=<shot id>
+    ONLY=editors python3 tools/marketing/compose.py     # one group, or ONLY=<shot id> or ONLY=<preset>
+
+A frame's label, the small capitals above its headline, is its group's (`groups` in the spec, by
+what the frames do since 2026-12-10, where it was by audience), unless the shot carries an
+`eyebrow` of its own, as frame 01 does.
 
 A store run (SCALE=1 STAMP=0 with no ONLY) also writes `upload/<preset>/NN-<id>.png` under OUT_DIR:
 the frames one App Store Connect slot takes, numbered in the listing's order, which the spec's
-`listing` names. A slot keeps its screenshots in the order they arrive, and the frames' own names
-sort by audience (all, analysts, researchers, teachers), which is not that order. The spec's
-`uploadAlso` then fills a folder with another preset's upload frames scaled to a second size, for
-a slot that may ask for that size itself.
+`listing` names. A slot keeps its screenshots in the order they arrive, and the iPhone's five are
+not its frames 01 to 05 (Chronology is its fifth and the set's eighth). The spec's `uploadAlso`
+then fills a folder with another preset's upload frames scaled to a second size, for a slot that
+may ask for that size itself.
 
 Environment:
   SCALE      1 writes the store size the preset names; 0.5 (the default) writes a review draft at half
              the pixels, which is what the committed drafts are
   STAMP      1 (the default) stamps each frame for review: DRAFT, the shot's id, its status and its
              capture's path, in the frame's top margin; 0 leaves the stamp out, for the frames uploaded
-             to App Store Connect, and refuses a shot that has no capture
+             to App Store Connect, and refuses a shot that has no capture or that carries a `retake`
+             (a capture that no longer matches its line)
   OUT_DIR    where the frames and the contact sheets go       (default Planning/marketing-drafts)
-  ONLY       an audience name or a shot id, to render a subset (default: everything)
+  ONLY       a group, a shot id or a preset, to render a subset (default: everything)
   CHROME     the browser binary; found by itself in the usual places otherwise (Playwright's
              /opt/pw-browsers on a cloud container; Google Chrome or Chromium in /Applications on a Mac)
   SHOTS      another spec file                                 (default tools/marketing/shots.json)
@@ -69,6 +74,7 @@ import html
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -126,6 +132,12 @@ def png_size(path):
 PRESET_RANK = {"ipad-13-landscape": 0, "ipad-13-portrait": 1, "mac": 2, "iphone-6.9": 3}
 
 
+def typeset(text):
+    """Escapes a caption for the page and keeps each hyphenated word on one line: Chromium breaks
+    after a hard hyphen, and the iPad map frame's subline ended a line on "cross-" (2026-12-10)."""
+    return re.sub(r"\S*\w-\w\S*", lambda m: f'<span class="nobreak">{m.group(0)}</span>', html.escape(text))
+
+
 def frame_html(shot, preset, spec, stamped=True):
     """One frame as a page: a caption band, the capture (bleeding at the foot unless `keepFoot`), and
     the disclosure line. Everything is in flow, so a long subline pushes the capture down rather than
@@ -137,19 +149,21 @@ def frame_html(shot, preset, spec, stamped=True):
     t = PALETTE[shot.get("theme", "light")]
     typo = preset["type"]
     margin = typo["margin"]
-    audience = spec["audiences"].get(shot["audience"], {}).get("eyebrow", shot["audience"].upper())
+    eyebrow = shot.get("eyebrow") or spec["groups"].get(shot["group"], {}).get("eyebrow", shot["group"].upper())
     capture = shot.get("capture")
     capture_path = REPO / capture if capture else None
     if capture_path and capture_path.exists():
         mode = "fit" if shot.get("keepFoot") else "bleed"
         body = f'<div class="shot {mode}"><img src="file://{capture_path}" alt=""></div>'
         status = shot.get("status", "stand-in")
+        if shot.get("retake"):
+            status = f"RETAKE OWED: {shot['retake']}"
     else:
         route = html.escape(shot.get("route", "capture needed"))
         body = (f'<div class="placeholder"><div class="ph-label">CAPTURE NEEDED</div>'
                 f'<div class="ph-route">{route}</div></div>')
         status = "placeholder"
-    foot = html.escape(shot.get("foot", ""))
+    foot = typeset(shot.get("foot", ""))
     stamp = ""
     if stamped:
         label = html.escape(f'DRAFT · {shot["id"]} · {status} · {capture or "no capture"}')
@@ -182,11 +196,12 @@ def frame_html(shot, preset, spec, stamped=True):
   .ph-route{{font-size:{typo['subline']}px;line-height:1.4;color:{t['sub']};margin-top:{typo['subline']}px;max-width:90%}}
   .footrow{{flex:0 0 auto;padding:{typo['gap']*0.6:.0f}px 0 {typo['footBottom']}px 0}}
   .foot{{font-size:{typo['foot']}px;color:{t['sub']};line-height:1.3;max-width:78%}}
+  .nobreak{{white-space:nowrap}}
 </style></head><body><div class="page">{stamp}
   <div class="band">
-    <div class="eyebrow">{html.escape(audience)}</div>
-    <div class="headline">{html.escape(shot['headline'])}</div>
-    <div class="subline">{html.escape(shot.get('subline', ''))}</div>
+    <div class="eyebrow">{html.escape(eyebrow)}</div>
+    <div class="headline">{typeset(shot['headline'])}</div>
+    <div class="subline">{typeset(shot.get('subline', ''))}</div>
   </div>
   <div class="stage">{body}</div>
   <div class="footrow"><div class="foot">{foot}</div></div>
@@ -386,16 +401,20 @@ def main():
     spec = json.loads(SPEC.read_text(encoding="utf-8"))
     shots = spec["shots"]
     if ONLY:
-        shots = [s for s in shots if s["audience"] == ONLY or s["id"] == ONLY or s.get("preset") == ONLY]
+        shots = [s for s in shots if s["group"] == ONLY or s["id"] == ONLY or s.get("preset") == ONLY]
         if not shots:
-            sys.exit(f"ONLY={ONLY} matches no audience, preset or shot id")
+            sys.exit(f"ONLY={ONLY} matches no group, preset or shot id")
     if not stamped:
         # An unstamped placeholder would pass for a finished frame, so a frame without its stamp must
-        # stand on a capture. Checked before anything is written.
+        # stand on a capture, and on one that still matches its line. Checked before anything is written.
         missing = [f"{s['id']} ({s['preset']})" for s in shots
                    if not (s.get("capture") and (REPO / s["capture"]).exists())]
         if missing:
             sys.exit("STAMP=0 writes the frames for App Store Connect, and these have no capture: " + ", ".join(missing))
+        owed = [f"{s['id']} ({s['preset']}): {s['retake']}" for s in shots if s.get("retake")]
+        if owed:
+            sys.exit("STAMP=0 writes the frames for App Store Connect, and these captures are owed a retake:\n  "
+                     + "\n  ".join(owed))
     # The upload folders are the store run's alone: whole, at the store's size, with no stamp.
     upload_rows = listing_frames(spec, shots) if (not stamped and SCALE == 1 and not ONLY) else []
     OUT.mkdir(parents=True, exist_ok=True)
@@ -404,18 +423,25 @@ def main():
         preset = spec["presets"][shot["preset"]]
         w, h = preset["width"], preset["height"]
         suffix = "" if SCALE == 1 else f"@{SCALE:g}x"
-        out_png = OUT / f"{shot['audience']}-{shot['order']:02d}-{shot['id']}-{shot['preset']}{suffix}.png"
+        out_png = OUT / f"{shot['order']:02d}-{shot['group']}-{shot['id']}-{shot['preset']}{suffix}.png"
         render(chrome, frame_html(shot, preset, spec, stamped), out_png, w, h, SCALE)
         ow, oh = png_size(out_png)
         print(f"{out_png.relative_to(REPO) if out_png.is_relative_to(REPO) else out_png}  {ow}×{oh}")
         written.append((shot, out_png))
 
-    # One contact sheet per audience, grouped by device, so a set is judged as the store shows it.
-    by_audience = {}
+    # Two contact sheets, grouped by device: the frames each App Store slot takes, in the listing's
+    # order, so the set is judged as the store shows it; and the frames outside the listing.
+    listed = {(name, shot_id) for name, ids in spec.get("listing", {}).items() for shot_id in ids}
+    sheets = {
+        "listing": ("The listing: the frames each App Store slot takes, in its order", []),
+        "other": ("Outside the listing: the landing page, the posts and the iPhone's second take of frame 01", []),
+    }
     for shot, png in written:
-        by_audience.setdefault(shot["audience"], []).append((shot, png))
+        sheets["listing" if (shot["preset"], shot["id"]) in listed else "other"][1].append((shot, png))
     cols, cell_w, pad, caption_h = 4, 560, 28, 44
-    for audience, items in by_audience.items():
+    for sheet_name, (title, items) in sheets.items():
+        if not items:
+            continue
         items.sort(key=lambda it: (PRESET_RANK.get(it[0]["preset"], 9), it[0]["order"]))
         sections, height = [], pad * 2 + pad * 1.5 + pad
         for preset_name in sorted({s["preset"] for s, _ in items}, key=lambda n: PRESET_RANK.get(n, 9)):
@@ -425,8 +451,7 @@ def main():
             n_rows = math.ceil(len(rows) / cols)
             height += pad * 2 + n_rows * (cell_w * aspect + pad / 3 + caption_h) + (n_rows - 1) * pad
         sheet_w = cols * cell_w + (cols + 1) * pad
-        title = spec["audiences"].get(audience, {}).get("title", audience)
-        sheet = OUT / f"contact-sheet-{audience}.png"
+        sheet = OUT / f"contact-sheet-{sheet_name}.png"
         render(chrome, contact_sheet_html(title, sections, cols, cell_w, pad, caption_h), sheet, sheet_w, int(height), 1)
         print(f"{sheet.relative_to(REPO) if sheet.is_relative_to(REPO) else sheet}  (contact sheet)")
 
