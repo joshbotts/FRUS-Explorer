@@ -35,6 +35,16 @@ in R4, on the owner's word: frame 01's foot in `tools/marketing/shots.json`, on 
 "FRUS Explorer is an independent, private-capacity research tool. It is not an official product of the
 Office of the Historian or the U.S. Department of State."*
 
+**Revised 2026-12-10: the store frames by what they do, not by who uses them.** The owner moved the set
+from three audiences (researchers, teachers, analysts) to six groups named for what the frames let you
+do, and chose every card's words in a review, one card at a time, against the voice guide
+(`.claude/rules/copy.md`). §2 now gives the groups and their cards, and §3 the ten frames in the
+listing's new order, the frames outside it, and the old numbers against the new. §1's *Voice*, rule 3
+below, §5.3's frame references and §6's follow the new set, and §8's decisions 6 and 8 record the owner's
+picks. The audiences' recordings and objections stay in §2.1 as written for them; whether the
+recordings are kept, re-cut or dropped is §8's open decision 7. §7 is the record of the build-50
+sittings and keeps the audience set's numbers.
+
 **What this session could and could not do.** This was written on a Linux container with no simulator
 and no Mac, so **no capture was taken**. Every composed frame in `Planning/marketing-drafts/` stands
 on a capture already in `Docs/screenshots/` (builds 47 and 48, 2026-09-13 to 2026-09-23), and
@@ -54,7 +64,9 @@ layout, the copy and the argument, not as the pixels: the pixels come from §8's
    sentence; the first frame of every set carries the not-an-official-product sentence.
 3. **Describe, never brand.** The optional meaning search is "an optional language model that runs
    on your device"; in the description, "Google's EmbeddingGemma model" is the one permitted form.
-   Nothing says "AI-powered".
+   Nothing says "AI-powered". *Since 2026-12-10 the frames say "an optional AI model that runs on your
+   iPad" (or Mac) and "An AI model placed…", the voice guide's term for a model as the doer (its rule
+   2), on the owner's pick; the bar on brands and on "AI-powered" stands.*
 
 ---
 
@@ -98,8 +110,11 @@ not a disclaimer: it stays in §5.5's FAQ and §8's decision 3 (no `.xcstrings` 
 
 **Voice.** Plain, concrete, in the second person, with the research vocabulary the audience already
 has (source note, lot file, RG, entry, finding aid, course reader, method appendix). No exclamation
-marks. A headline is a verb phrase or a claim, five to eight words. A subline says what the frame
-shows and one honest limit.
+marks. A headline says what the frame lets you do, as a verb phrase where it can, and ends with a
+period; the owner's set of 2026-12-10 runs from three words ("Map the series.") to twelve (frame 01).
+A subline says what the frame shows, to "you", and the frame's limit where it has one: experimental,
+or what Source Explorer reads. (Until 2026-12-10: a headline was a verb phrase or a claim, five to
+eight words, and every subline carried one honest limit.)
 
 ---
 
@@ -176,17 +191,49 @@ lists of persons, glossaries) need a census first.
 
 ---
 
-## 2. The three audiences
+## 2. The six groups
 
-Each audience gets a lead frame, a 60–90 s recording, two headline alternates and the objection it
-will raise. The demo data on the capture devices (`Docs/screenshots/README.md`, *Simulator, build 48*)
-already fits all three: the project **Early Cold War** with its research question, the scopes
+Since 2026-12-10 the frames are grouped by what they let you do, not by who uses them. A group's label
+is the small capitals over a frame's headline (`groups` in `tools/marketing/shots.json`), and frame 01
+carries a label of its own. The owner chose every label, headline and line, one card at a time; §3
+gives the ten in the listing's order with their captures.
+
+| Group label | In the listing | Outside the listing |
+|---|---|---|
+| FIND WHAT YOU NEED | 01 Search (labelled EXPLORE FRUS TO FIND WHAT YOU NEED), 07 Search by meaning | — |
+| MANAGE YOUR RESEARCH | 02 The reader, 06 Research | 11 Archives Visit |
+| SEE THE PATTERNS | 03 Series Maps, 08 Chronology | 13 About the Series, 14 Corpus Analytics, 15 Person Analytics, 16 Archival Analytics |
+| BUILT ON THE EDITORS' WORK | 04 Source Explorer, 05 Cross-Reference Graph | — |
+| SHARE WHAT YOU FIND | 09 Collections | 12 Cite |
+| WORK THAT HOLDS UP | 10 Citation Lookup | — |
+
+**What the owner settled along the way.**
+- Frame 01 keeps "offline", in its headline, on all three devices.
+- Frame 02's line doesn't repeat the headline's highlights, notes and tags.
+- The iPhone takes the iPad's line on frames 01, 04 and 08, and a shorter one on 02 and 03.
+- Frame 08's Mac capture is retaken at September 1 to November 30, 1962, the range its line names.
+- Frame 10 stands on Paste Citation, the mode its line describes.
+- An eleventh card was offered as an alternate and skipped.
+- Every headline ends with a period.
+
+The frames outside the listing keep the copy they had before 2026-12-10, under their new groups'
+labels; this pass did not review it.
+
+The demo data on the capture devices (`Docs/screenshots/README.md`, *Simulator, build 48*)
+already fits every frame: the project **Early Cold War** with its research question, the scopes
 *Berlin Crises 1958-1963*, *Cuba 1958-1963* and *Soviet Union 1945-1950*, working corpora for
 "Berlin airlift" and `"long telegram"`, the collection **The Long Telegram and Its Readers**, and an
 Archives Visit seeded from it plus frus1952-54v02p1/d41 and frus1955-57v19/d81. Reuse it; it was
 built so that `trip-packet` has both claim lists, and no new data set is needed.
 
-### 2.1 Researchers — historians and graduate students
+### 2.1 The audience set's recordings and objections (2026-10-13)
+
+Written for the three audiences the frames were grouped by until 2026-12-10. Each audience got a lead
+frame, a 60–90 s recording, two headline alternates and the objection it would raise. A frame name
+such as `researchers-04` is the audience set's; §3 maps it to the new numbers. Whether recordings R,
+T and A are kept, re-cut by group or dropped is §8's open decision 7.
+
+#### Researchers — historians and graduate students
 
 **Who.** Diplomatic and international historians, graduate students writing a seminar paper or a
 dissertation chapter, archivists and reference librarians who field FRUS questions. They already use
@@ -231,7 +278,7 @@ adds, never with what the site lacks (§6).
 Shoot the Cite sheet step on the iPad in landscape with the rail open: it is the one frame in the
 set with no capture at all (§8).
 
-### 2.2 Teachers — course readers, lecture material, classroom analytics
+#### Teachers — course readers, lecture material, classroom analytics
 
 **Who.** Faculty teaching U.S. foreign relations, Cold War, or methods seminars; advanced high-school
 and community-college instructors with a document-based course; librarians running instruction
@@ -280,7 +327,7 @@ dashboards' year range is a chip whose popover holds two year fields with steppe
 **Administration** preset or, on the Mac, a drag across the chart (#306), and **View N documents ↗** opens the
 documents behind them. Only By Subseries and By Volume bars open Search.
 
-### 2.3 Policy analysts — crisis chronologies, meaning search, who the record orbits
+#### Policy analysts — crisis chronologies, meaning search, who the record orbits
 
 **Who.** Think-tank and government analysts, Foreign Service officers and staff historians,
 journalists on a precedent story, lawyers and students of statecraft. They do not know the series'
@@ -328,39 +375,100 @@ state (§8).
 
 ## 3. The store screenshot set
 
-**One set, fourteen frames, three audiences in order.** App Store Connect shows up to ten per device
-class, and the first three are what a search result shows, so the three universal frames lead and
-the audience frames follow. The listing takes **ten**: the three universal, then
-`researchers-04`, `researchers-05`, `researchers-06`, `teachers-08`, `teachers-09`, `analysts-11` and
-`analysts-12`. The other four (`teachers-10`, `researchers-07`, `analysts-13`, `analysts-14`) are
-for the landing page and the audience posts, where a set can be shown whole. (The owner traded
-`teachers-10` for `researchers-06` on 2026-10-15, §8's decision 1.) *Since 2026-11-10 `shots.json`'s
-`listing` carries that order for the iPad and the Mac, and five frames for the iPhone (01, 02, 03, 04 and
-11), and a store run copies each slot's frames to `upload/<preset>/`, numbered, with the iPhone's five
-again at the medium display's size (`uploadAlso`).*
+**One set, sixteen frames, ten in the listing.** App Store Connect shows up to ten per device
+class, and the first three are what a search result shows. Since 2026-12-10 the listing takes frames 01
+to 10, in the order the owner chose, on the iPad and the Mac, and five on the iPhone (01, 02, 03, 04 and
+08). Frames 11 to 16 are for the landing page and the posts, where a set can be shown whole.
+`shots.json`'s `listing` carries that order, and a store run copies each slot's frames to
+`upload/<preset>/`, numbered, with the iPhone's five again at the medium display's size (`uploadAlso`).
+(From 2026-10-15 to 2026-12-10 the listing was the three universal frames, then `researchers-04`,
+`researchers-05`, `researchers-06`, `teachers-08`, `teachers-09`, `analysts-11` and `analysts-12`, after
+§8's decision 1.)
 
 The spec is `tools/marketing/shots.json`; `tools/marketing/compose.py` renders it (its README has the
-commands); the drafts are in `Planning/marketing-drafts/`, with one contact sheet per audience.
+commands). The drafts are in `Planning/marketing-drafts/`, named `NN-<group>-<id>-<preset>@0.5x.png`, with
+two contact sheets: `contact-sheet-listing.png`, the frames each slot takes in its order, and
+`contact-sheet-other.png`, the rest.
 
-| # | Headline | Subline (as drafted) | iPad capture | Mac capture | iPhone |
+**The ten, as the owner chose them on 2026-12-10.** The feet are as they were: frame 01's
+not-an-official-product sentence and frame 04's NARA sentence, on every device.
+
+| # | Label | Headline | Line (iPad and Mac) | iPhone line |
+|---|---|---|---|---|
+| 01 | EXPLORE FRUS TO FIND WHAT YOU NEED | Powerful offline search tools for all the volumes you choose to download. | Use phrase, proximity, and Boolean queries. Use facets to filter results. | the same |
+| 02 | MANAGE YOUR RESEARCH | Highlight, take notes, and tag as you read. | The editors' footnotes and cross-references open the documents they cite. Highlights come in four colors. Your notes and tags stay apart from the published text. | The editors' footnotes open what they cite. Highlights come in four colors. |
+| 03 | SEE THE PATTERNS | Map the series. | Series Maps draws the series three ways: by meaning, by date, and by the editors' cross-references. An AI model placed the meaning map's documents, so that map is experimental. | An AI model placed similar documents close together. This map is experimental. |
+| 04 | BUILT ON THE EDITORS' WORK | Follow footnotes to archives. | Source Explorer matches the editors' source notes to reference data on your device, so it works offline. It also lists files the footnotes cite that FRUS didn't print. | the same |
+| 05 | BUILT ON THE EDITORS' WORK | Follow the editors' cross-references. | The Cross-Reference Graph draws the cross-references into and out of any document, up to three steps away, as a network or a timeline. Each line is one of the editors' footnotes. | — |
+| 06 | MANAGE YOUR RESEARCH | Keep track of your research. | Research gathers every document you've worked on, with your highlights and notes. Sort it by collection, tag, or highlight color. | — |
+| 07 | FIND WHAT YOU NEED | Ask a question in your own words. | Search by meaning uses an optional AI model that runs on your iPad, so your question stays there. This search is experimental. (The Mac's: "Search by meaning uses an optional AI model that runs on your Mac, so your question stays there. This search is experimental.") | — |
+| 08 | SEE THE PATTERNS | Lay out a crisis day by day. | Set September 1 to November 30, 1962, and see the Cuban Missile Crisis volume's documents beside those from the Berlin, Congo, and Vietnam volumes, day by day. | the same |
+| 09 | SHARE WHAT YOU FIND | Build your own document collections. | Start from a template, divide the collection into sections, and add your own notes. Export a web page, a PDF, or a Word file, each with the same parts in the same order. | — |
+| 10 | WORK THAT HOLDS UP | Check a citation. | Track down FRUS documents using different reference formats. | — |
+
+**Their captures.** A frame whose capture no longer shows what its line says carries a `retake` in
+`shots.json`: its draft is stamped *RETAKE OWED* with the reason, and a store run (`STAMP=0`) refuses it
+until the capture is retaken. A frame with no capture renders as a placeholder carrying the route to
+take it, and a store run refuses that too. The build in brackets is the capture's.
+
+| # | id | iPad | Mac | iPhone |
+|---|---|---|---|---|
+| 01 | `search` | `ipad/search-results` (build 1787) | `macos/search` (build 1823) | `ios/search-results` (build 1787); `ios/search-facets` is a second take, outside the slot |
+| 02 | `reader` | `ipad/research-rail` (build 1823) | `macos/research-strip` (build 1823) | `ios/document` (build 1861) |
+| 03 | `map` | `ipad/semantic-map` (build 1861), **retake**: taken on 1.0, before the window became Series Maps; retake at sitting T3 | `macos/semantic-map` (build 1861), **retake**: taken on 1.0, before the window became Series Maps; retake at sitting T3 | `ios/semantic-map` (build 1861), **retake**: on the plan of record's T3 list (L100 changed the iPhone's map) |
+| 04 | `source-explorer` | `ipad/source-explorer` (build 1787) | `macos/source-explorer` (build 1787) | `ios/source-explorer` (build 1787) |
+| 05 | `cross-reference` | `ipad/cross-reference-graph` (build 1787) | `macos/cross-reference-graph` (build 1787) | — |
+| 06 | `keep-track` | **none** (a placeholder) | `macos/research` (build 1861) | — |
+| 07 | `meaning` | `ipad/semantic-search` (build 1787) | `macos/search-meaning` (build 1787) | — |
+| 08 | `chronology` | `ipad/chronology` (build 1861) | `macos/chronology` (build 1861), **retake**: shows October 14 to November 20, 1962, with the Soviet Union volume in its legend; retake at September 1 to November 30, 1962 | `ios/chronology` (build 1861) |
+| 09 | `collections` | `ipad/collections-editor` (build 1861), **retake**: taken before 1.1's collection settings; retake at sitting T3 | `macos/collections` (build 1861), **retake**: taken before 1.1's collection settings; retake at sitting T3 | — |
+| 10 | `check-citation` | `ipad/citation-paste` (build 1861) | **none** (a placeholder) | — |
+
+**The captures the set owes.** Sitting T3 (the plan of record's R11) already holds five: the iPhone's
+map (L100), and Corpus and Person Analytics on the iPad and the Mac, which T3's list calls store frames
+10 and 13, the audience set's numbers for 14 and 15. Seven more are new with this set, and join T3's list
+on the owner's word of 2026-12-11 (§8's decision 8), so T3 owes twelve captures:
+- frame 03 on the iPad and the Mac, the Series Maps window;
+- frame 06 on the iPad, Research ▸ All Research Documents in the project Early Cold War;
+- frame 08 on the Mac, Chronology at September 1 to November 30, 1962;
+- frame 09 on the iPad and the Mac, the collection editor with 1.1's settings;
+- frame 10 on the Mac, Find by citation ▸ Paste Citation with *FRUS 1955–57, vol. XIV, doc. 23* looked up.
+
+**Outside the listing.** Their copy is as it stood before 2026-12-10, under their new groups' labels;
+the owner's review of 2026-12-10 did not reach it.
+
+| # | id | Label | Headline | iPad | Mac |
 |---|---|---|---|---|---|
-| 01 | Search 553 volumes of the U.S. diplomatic record. Offline. | Full-text search with phrases, proximity and exact words, faceted by year, volume, person, document type and subject. | `ipad/search-results` (build 47, owner's device: re-shoot with the demo status bar) | `macos/search` | **none** |
-| 02 | Read it as printed. Keep what you find. | The editors' headings, footnotes and cross-references, live, with a research rail beside the text… | `ipad/research-rail` (build 47) | `macos/research-strip` | **none** |
-| 03 | See the whole series at once. | 314,616 documents placed by the language they share… Experimental. | `ipad/semantic-map` | `macos/semantic-map` | **none** |
-| 04 | From footnote to shelf. | The editors' source note, resolved as far as the bundled reference data reaches… No network, no API key. | `ipad/source-explorer` | `macos/source-explorer` | — |
-| 05 | Plan the trip before you book it. | An Archives Visit turns your documents into research targets… | `ipad/trip-packet` (packet lines changed, #1514/#1515) | `macos/trip-packet` (**stale**, #1444) | — |
-| 06 | Follow what the editors cited. | The editors' own cross-references around any document… | `ipad/cross-reference-graph` (**stale**, #1438/#1481) | `macos/cross-reference-graph` (**stale**, #1438) | — |
-| 07 | Cite as you write. | The Department's recommended citation, BibTeX, RIS, or straight into your own Zotero library… | **none** | **none** | — |
-| 08 | Build a course reader in an afternoon. | Section the collection by week, excerpt the passages… apply the Teaching reader preset, export PDF or Word. | `ipad/collections-editor` | `macos/collections` (**stale**, #1446) | — |
-| 09 | Lecture material before a single download. | How late the official record runs against the law that governs it, and three more dashboards… | `ipad/series-production` | `macos/series-production` | — |
-| 10 | Why raw counts mislead, shown live. | Chart a term by year, switch to share of documents, then narrow the years to the spike and open its documents in Search… | `ipad/analytics` (build 47) | `macos/analytics` | — |
-| 11 | A crisis, day by day, across every volume. | Chronology lays out every dated document in a window you set… | `ipad/chronology` (build 47) | `macos/chronology` (**stale**, #1387/#1400) | — |
-| 12 | Ask a question, not a keyword. | Search by meaning ranks the whole series by what you asked, with an optional language model that runs on your device… Experimental. | `ipad/semantic-search` (build 47) | **none** | — |
-| 13 | Who the record orbits. | Person Analytics around any name… | **none** | `macos/person-analytics-network` (**stale**, #1370/#1441) | — |
-| 14 | How the archive itself changed. | Which collections each era's editors drew on… | `ipad/archival-analytics` (counts predate #1514) | `macos/archival-analytics` (same) | — |
+| 11 | `archives-visit` | MANAGE YOUR RESEARCH | Plan the trip before you book it. | `ipad/trip-packet` (build 1861) | `macos/trip-packet` (build 1861) |
+| 12 | `cite` | SHARE WHAT YOU FIND | Cite as you write. | `ipad/cite-sheet` (build 1823) | `macos/cite-popover` (build 1823) |
+| 13 | `series-dashboards` | SEE THE PATTERNS | Lecture material before a single download. | `ipad/series-production` (build 1861) | `macos/series-production` (build 1861) |
+| 14 | `corpus-analytics` | SEE THE PATTERNS | Why raw counts mislead, shown live. | `ipad/analytics` (build 1823), **retake**: the scope bar now reads All indexed volumes (decision 575); on T3's list | `macos/analytics` (build 1861), **retake**: the scope bar now reads All indexed volumes (decision 575); on T3's list |
+| 15 | `person-network` | SEE THE PATTERNS | Who the record orbits. | `ipad/person-analytics-network` (build 1787), **retake**: the scope bar now reads All indexed volumes (decision 575); on T3's list | `macos/person-analytics-network` (build 1787), **retake**: the scope bar now reads All indexed volumes (decision 575); on T3's list |
+| 16 | `archival-analytics` | SEE THE PATTERNS | How the archive itself changed. | `ipad/archival-analytics` (build 1861) | `macos/archival-analytics` (build 1861) |
 
-**The captures as of 2026-10-21 (the 2026-10-14 plan of record's §6a, sitting S5).** The table's capture notes
-are the state of 2026-10-13. Every frame now stands on a capture of build 1861, taken in the
+**The audience set's numbers against these.** §2.1, §7 and the plan of record's T3 entry use the old ones.
+
+| Until 2026-12-10 | From 2026-12-10 |
+|---|---|
+| 01, 02, 03 (`all`) | 01, 02, 03 |
+| `researchers-04` Source Explorer | 04 |
+| `researchers-05` Archives Visit | 11 |
+| `researchers-06` Cross-Reference Graph | 05 |
+| `researchers-07` Cite | 12 |
+| `teachers-08` course reader | 09 (`collections`) |
+| `teachers-09` series dashboards | 13 |
+| `teachers-10` Corpus Analytics | 14 |
+| `analysts-11` Chronology | 08 |
+| `analysts-12` Search by meaning | 07 |
+| `analysts-13` Person Analytics | 15 |
+| `analysts-14` Archival Analytics | 16 |
+| none | 06 (`keep-track`) and 10 (`check-citation`), new |
+
+The audience set's table of 2026-10-13, with its headlines, sublines and capture notes, is in the git
+history of this file before 2026-12-10.
+
+**The captures as of 2026-10-21 (the 2026-10-14 plan of record's §6a, sitting S5), in the audience
+set's numbers.** The 2026-10-13 table's capture notes were the state of that day. Every frame now stands on a capture of build 1861, taken in the
 build-51 sweep's sittings S1 to S4 (`Docs/screenshots/README.md`, *The sittings' ledger*), and
 `shots.json` names each file. The frames the table marks **none** have one: 07 is `ipad/cite-sheet`
 and `macos/cite-popover`, 12 on the Mac is `macos/search-meaning`, and 13 on the iPad is
@@ -372,7 +480,7 @@ composer: the drafts are in `Planning/marketing-drafts/`, and the store sizes we
 `~/Desktop/store`, outside the repository.
 
 **Frame design, as drafted.** The launch screen's palette (`LaunchBackground` #F2F2F4, title black at
-0.9) with the icon's red (`FRUSTheme.provenanceFRUS`, #A61C2A) as the eyebrow, Inter Display here and
+0.9) with the icon's red (`FRUSTheme.provenanceFRUS`, #A61C2A) for the eyebrow, the group's label, Inter Display here and
 SF Pro on the Mac; a dark variant (#0F1217, the map film's ground) for the map. Eyebrow, headline,
 subline; the capture whole and bleeding at the foot, except the map, which is fitted so its caveat
 line stays in the frame; the disclosure line in its own row. No device bezel: a store frame with a
@@ -501,7 +609,7 @@ one".
    www.frusexplorer.app*
 2. *Most FRUS documents carry the editors' note on where the original is kept. FRUS Explorer
    resolves it to record group, lot file and entry, then plans the archives trip, including files
-   the editors cited but didn't print. [frame 04 or 05]*
+   the editors cited but didn't print. [frame 04 or 11]*
 3. *A map of 314,616 FRUS documents placed by the language they share, named by the words that set
    each region apart. Experimental, and the layout's own caveat is on the screen. [frame 03]*
 4. *FRUS isn't a document dump. Its editors chose every document, wrote every heading and noted
@@ -558,13 +666,13 @@ Free; the series is public domain.*)
 |---|---|---|
 | anything | *not an official product of the Office of the Historian or the U.S. Department of State* | frame 01's foot on every device; the preview's last card; every piece of copy |
 | the map | *Layout preserves local similarity; distances between far regions are not meaningful.* and *Experimental* | the capture's own lines, kept whole by `keepFoot` |
-| a region name | *This surface is experimental.* | the capture's orange line; the subline says Experimental |
-| NARA data | *not affiliated with, endorsed by, or sponsored by the National Archives…* | frames 04 and 05's foot; the FAQ |
-| meaning search | describe, never brand; *experimental* | frame 12's subline; §5.1's last paragraph |
+| a region name | *This surface is experimental.* | the capture's orange line; frame 03's line says the map is experimental |
+| NARA data | *not affiliated with, endorsed by, or sponsored by the National Archives…* | frame 04's foot on every device, and frame 11's (the Archives Visit, outside the listing); the FAQ |
+| meaning search | describe, never brand; *experimental* | frame 07's subline; §5.1's last paragraph |
 | a count | only a §5-table figure | 553; 314,616; "about 317,000" with "about"; never "every" |
 | the provenance lens | the plurality caption as the app prints it: 86 of 499, which `SemanticMapSurfaceTests.provenanceCaptionFiguresAreMeasured` recomputes from the bundled index | no frame uses the provenance lens, deliberately |
 | the Office of the Historian, by name | the not-an-official-product sentence, in the same asset | §1a rule 4; every §5 piece that names the Office |
-| a feature built on the editors' apparatus | the part it reads (source note, cross-reference, the people they tagged) and its layer: FRUS text, joined or computed | §1a's feature lines; frames 02, 04 and 06 |
+| a feature built on the editors' apparatus | the part it reads (source note, cross-reference, the people they tagged) and its layer: FRUS text, joined or computed | §1a's feature lines; frames 02, 04 and 05 |
 | history.state.gov, by name | the Office's own edition of the series, which every document in the app links back to; never a comparison, a list of what the site lacks, or a claim about how its search works (owner's decision, 2026-10-22) | §1's table, §2.1's answer |
 | the app's commentary, advice or guidance | *independent, private-capacity*, and personal views about historical research methodology that make no interpretive claim about the history of U.S. foreign policy (owner's decision, 2026-10-27); the app's own About screen keeps its earlier wording | the disclaimer in the store draft's §2, the Support page and both manuals; §1's pitch; §5.5's first answer |
 | FRUS Explorer Light, the web edition | never, in any public asset: it is an Office of the Historian initiative and appears only in internal briefings (owner's decision, 2026-10-27) | the briefing deck's web-edition slide and its closing line; nothing in this kit, the store draft, the README, the Support page or the manuals |
@@ -572,6 +680,9 @@ Free; the series is public domain.*)
 ---
 
 ## 7. Capture plan on build 50, in sittings
+
+*The record of the build-50 sittings, in the audience set's frame numbers (§3 maps them to the
+new ones). What the set of 2026-12-10 owes is in §3, under "The captures the set owes".*
 
 The conventions are `Docs/screenshots/README.md`'s (the demo status bar, the two local-only patches
 for the sync banner and CloudKit, the isolated Mac copy, windows captured one at a time) and the
@@ -637,6 +748,21 @@ ledger's C1 entry has the run, with the `upload/` folders it wrote.*
    step. Not done in this pass, because that file's §7 line is checked against
    `Visual-Marketing-Plan.md` by `CodingStandardsAuditTests.planOfRecordMatchesTheVisualMarketingPlan`
    and the edit is better made in the pass that strikes a step.
+6. **The frames by function (2026-12-10).** Group the store frames by what they let you do, in
+   place of the three audiences, with cards like "Map the Series" and "Keep Track of Your Research".
+   *Answered 2026-12-10, card by card: the six groups and the ten of §2 and §3, in that order; frame
+   01 labelled "Explore FRUS to find what you need", with "offline" in its headline; Research (06) and
+   Citation Lookup on Paste Citation (10) in the listing in place of the Archives Visit and the series
+   dashboards; the alternate card skipped; a period at the end of every headline; and frame 08's Mac
+   capture retaken at September 1 to November 30, 1962.*
+7. **The recordings.** Recordings R, T and A (§2.1) follow the audiences. Keep them as written, re-cut
+   them by group, or drop them for the App Preview alone (§4)? *Open.*
+8. **The captures the set owes.** §3 lists seven new with this set: frame 03 on the iPad and the Mac,
+   06 on the iPad, 08 and 10 on the Mac, and 09 on the iPad and the Mac. Add them to sitting T3's
+   list in the plan of record, or take them in a sitting of their own? Until they are taken, a store
+   run refuses those frames. *Answered 2026-12-11: add them to T3 (the owner's answer 489). R11 adds
+   the seven to T3's list in the plan of record, with the renumbering of its frames 10 and 13 to 14
+   and 15, so T3 owes twelve captures.*
 
 ---
 
@@ -655,3 +781,6 @@ ledger's C1 entry has the run, with the `upload/` folders it wrote.*
 | Source notes paired with a document | 264,598, in 502 of 553 volumes | `collection-usage-index.json`, `coverage` |
 | Cross-volume citations | 8,637, into 5,747 documents from 185 volumes | `resolved-edge-index.json`, `coverage`: 77,866 document edges less 69,229 within a volume |
 | Volumes naming no editor | 81, all published 1861–1922 | `manifest.json`, an empty `editors` list |
+| Highlight colors (frame 02) | four | `HighlightColor`'s cases: yellow, green, blue and pink (`FRUSCoreKit/TEI/HighlightColor.swift`) |
+| The graph's reach (frame 05) | up to three steps from a document | the Cross-Reference Graph's degree control, 1 to 3 hops (`CrossReferenceGraphViewModel.graphDegree`) |
+| Series Maps' views (frame 03) | three: meaning, date and cross-references | the Series Maps window's three kinds, Meaning, the chronology and the cross-references (`SeriesViewsModel`), on every device since L100 |
