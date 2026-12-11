@@ -71,7 +71,7 @@ FIELDS = [
     ("promo", "### Promotional text", "Promotional Text", 170, "characters", "promotional-text.txt", True),
     ("keywords", "### Keywords", "Keywords", 100, "bytes", "keywords.txt", True),
     ("description", "## 2. Description", "Description", 4000, "characters", "description.txt", False),
-    ("whats-new", "## 3. What's New", "What's New in This Version (a first version has no such field)",
+    ("whats-new", "## 3. What's New", "What's New in This Version",
      4000, "characters", "whats-new.txt", False),
     ("review-notes", "## 7. App Review notes", "App Review Information: Notes", 4000, "bytes",
      "review-notes.txt", False),

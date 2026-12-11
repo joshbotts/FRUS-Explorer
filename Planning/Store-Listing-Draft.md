@@ -44,6 +44,14 @@ changed since 1.0 (1812) and the 20 the app no longer has, by a diff of every lo
 app and the kit, none is quoted by a field, §7's notes or a file in `paste/`. Most are *detected
 topics* becoming *Subjects* (L15) and the four Collections templates L25 replaced with six.
 
+**Approved for 1.1 on 2026-12-11**, element by element as the owner asked (answer 491); R11 lands it
+(answer 504). What's New is written for 1.1 (§3, answers 492 to 498); the description's SEARCH,
+ANALYSE and COLLECT are revised, and BUILT ON THE EDITORS' WORK ends with the Editors' Annotations
+sentence offered on 2026-11-10 (§2, answers 499 and 514); the keywords take `transparency` in
+`FRUS`'s place (§1, answers 501 and 502); and the App Review notes name *Series Maps* (§7, answer
+503). The name, the subtitle and the promotional text are 1.0's (§1; answer 500 keeps the owner's
+own text).
+
 **Every field below is counted, not estimated.** The plan's headline correction for this step is a
 length failure — a candidate subtitle 83 characters over a 30-character field — so the counts are
 the first thing in each block. Re-count after any edit with the script in §6.
@@ -86,15 +94,17 @@ Alternates, all counted:
 
 ### Promotional text — 137 / 170 ✅
 
-Editable without a review, so it is the field for anything time-sensitive. The owner rewrote it
-when entering 1.0 (1861) on 2026-11-20 (R3); the 153-character text before it led with the volume
-count, which dates the moment a volume is published.
+Editable without a review, so it is the field for anything time-sensitive. The owner rewrote it when
+entering 1.0 (1861) on 2026-11-20 (R3); the 153-character text before it led with the volume count,
+which dates the moment a volume is published. Kept for 1.1 (answer 500, 2026-12-11: "Keep mine"); an
+alternate announcing 1.1, drafted on 3 December, was not taken. Its "165 years" counts from 1861, so
+it reads a year short from 1 January 2027; the field changes without a review.
 
 ```
 FRUS Explorer puts powerful research tools on your device, so you can reach and share insights from 165 years of U.S. diplomatic history.
 ```
 
-### Keywords — 92 / 100 ✅
+### Keywords — 100 / 100 ✅
 
 Comma-separated, no spaces after a comma (a space is billed like any other character). **The limit
 is 100 bytes, not 100 characters**, and each keyword must be longer than two characters (Apple's
@@ -102,27 +112,36 @@ reference, read 2026-11-10: "You can provide up to 100 bytes of content"). All t
 the two counts agree.
 
 ```
-FRUS,diplomacy,history,archives,primary source,NARA,research,foreign policy,declassified,TEI
+transparency,diplomacy,history,archives,primary source,NARA,research,foreign policy,declassified,TEI
 ```
 
 **Offered 2026-11-10: `relations` in place of `FRUS`, 97 / 100.** The same reference says: "Your
 app is searchable by app name and company name, so you shouldn't duplicate these values in the
 keyword list." `FRUS` is a word of the name. Without it the field has room for `relations`, so that
 both words of the series' own title, *foreign relations*, are in it (`foreign` is there already, in
-`foreign policy`). The block above is the copy of record until the owner chooses:
+`foreign policy`). Not taken (answer 501):
 
 ```
 diplomacy,history,archives,primary source,NARA,research,foreign policy,relations,declassified,TEI
 ```
 
+**Chosen for 1.1 on 2026-12-11: `transparency` in `FRUS`'s place, 100 / 100** (answer 501), the
+block at the head of this section. `records` was asked about as well and left out (answer 502): it
+does not fit (108 bytes), and Apple's search page (developer.apple.com/app-store/search/, read
+2026-12-11) counts plurals of words already used as duplicates, and the subtitle reads *record*. The
+same page says not to repeat words of the name, the subtitle or the category, and that search
+matches the title, the subtitle, the keywords and the primary category (Reference).
+
 ---
 
 ## 2. Description
 
-**4,000-character field. This draft is 3,423 / 4,000 ✅** (counted with Python's `len()` over the
-block on 2026-10-27; 3,038 on 2026-10-17, after the BUILT ON THE EDITORS' WORK section and the READ line's credit to the
-editors; 2,525 on 2026-10-15 after the owner's three sentences, 2,324 before them), leaving room for
-the owner to add or cut.
+**4,000-character field. This draft is 3,872 / 4,000 ✅** (counted as pasted by `build_paste.py` on
+2026-12-11, after 1.1's SEARCH, ANALYSE and COLLECT, answer 499, and the Editors' Annotations
+sentence, answer 514; 3,423 by Python's `len()` over the block on 2026-10-27; 3,038 on 2026-10-17,
+after the BUILT ON THE EDITORS' WORK section and the READ line's credit to the editors; 2,525 on
+2026-10-15 after the owner's three sentences, 2,324 before them), leaving room for the owner to add
+or cut.
 
 The disclaimer is in **this** field, immediately after the "official documentary record" sentence,
 which is the placement §4.1 requires — the two must not be separated.
@@ -146,7 +165,9 @@ agencies: its historians select the most important documents, arrange them in da
 annotate them, from headings, source notes and cross-references to descriptions of material
 that cannot be declassified. The Office publishes all of this as open TEI data. FRUS Explorer
 reads that apparatus: source notes become archival leads, cross-references become a graph, and
-the people the editors identified become an index you can search.
+the people the editors identified become an index you can search. Every volume's page shows
+what kinds of annotation it carries, even before you download it, and Browse lays out each
+kind of annotation across the series' eras.
 
 The app downloads the Office of the Historian's TEI editions, indexes them on your device, and
 works offline from then on. What you read, search and write stays with you: notes and collections
@@ -159,7 +180,8 @@ live cross-references, plus highlights, notes, and a per-document research rail.
 
 SEARCH
 Full-text search with stemming, phrases, NEAR() proximity and exact-word matching, across 553
-volumes. Save a scope, or capture a working corpus from a result set and search inside it.
+volumes. Save a scope, or capture a working corpus from a result set, a cross-reference graph or a
+range of dates, combine it with others, and search inside it.
 
 SOURCE
 Most documents carry the editors' own note saying where the original came from. FRUS Explorer
@@ -168,13 +190,15 @@ series, a decimal file number to the subject it encodes, a collection to the arc
 it — so a citation becomes a shelf you could visit.
 
 ANALYSE
-Term frequency over time, cross-reference graphs, person and archival profiles, and a semantic map
-of the whole published series. Nearly every chart exports its data as a CSV carrying its full
-method statement, and most export as a figure too.
+Term frequency over time, cross-reference graphs, person and archival profiles, and maps of the
+whole published series by meaning, by date and by cross-reference citations, each able to
+show where a tag, collection or corpus of your own falls. Nearly every chart exports its data as a
+CSV carrying its full method statement, and most export as a figure too.
 
 COLLECT
-Group documents into collections and projects, annotate them, and export to PDF, DOCX, HTML,
-BibTeX or RIS with citations formatted for you.
+Group documents into collections and projects and annotate them. A collection keeps its own
+settings and citation style, prints whole documents or selected passages, builds its apparatus
+from them, and exports to PDF, DOCX, HTML, BibTeX or RIS.
 
 ON YOUR DEVICE
 Volumes, notes and highlights live on your device; notes and collections sync privately through
@@ -259,23 +283,81 @@ BUILT ON THE EDITORS' WORK paragraph, after *an index you can search.*, and brin
 Every volume's page shows what kinds of annotation it carries, even before you download it, and Browse lays out each kind of annotation across the series' eras.
 ```
 
-The description's block above is the copy of record until the owner chooses. To take the sentence,
-add it to that block, change the count in the heading of §2, and run §6's script.
+Taken for 1.1 on 2026-12-11 (answer 514, "Add it"): the block at the head of this section ends BUILT
+ON THE EDITORS' WORK with it, and the field is 3,872 / 4,000.
 
 ---
 
-## 3. What's New (first release)
+## 3. What's New in This Version — 1.1
 
-**Version 1.0 has no such field.** Apple's reference, read 2026-11-10: "This property isn't
-available for the first version of the app but required for all subsequent versions." The text
-below is kept for a page that shows the field after all, and as the form of the first update's:
-169 / 4,000 characters as pasted.
+**4,000-character field, required for every version after the first.** Apple's reference (read
+2026-11-10, and again on 2026-12-03 for an update): "This property isn't available for the first
+version of the app but required for all subsequent versions." Each platform's version page has its
+own, so the same text goes into the iOS page and the Mac page. **2,860 / 4,000 characters as
+pasted**, every one ASCII, so 2,860 bytes too.
+
+Written against 1.0 (1861), the version a customer updates from, as the TestFlight notes are
+(decision 360). It describes features only, with every fix in its one line. Drafted by R11 for the
+release candidate from the 1864 draft of 2026-12-03, with what the rows since 1864 added that a
+reader would notice, and **approved by the owner part by part on 2026-12-11** (answers 492 to 498,
+decision 816) with eight edits: "cross-reference citations" in the opening and in SERIES MAPS;
+COLLECTIONS' four new blocks set apart by semicolons, since *Documents Cited, Not Included* is one
+block; "The Semantic Analytics window", 1.0's name; the plainer ring sentence; "a working corpus" in
+the word cloud's bullet; the Zotero bullet in the app's own words (*Finish Sending*); and a comma
+after "For the whole series". The re-index line's times are the owner's (decisions 808 and 811): the
+two devices timed, an iPhone 14 Pro and an M1 iPad Pro, took 20 to 21 minutes, and a Mac's time
+varies too much across Macs to state more closely than several minutes.
 
 ```
-First release.
+FRUS Explorer 1.1 gives collections their own settings, citations and apparatus, maps the whole
+series by date and by cross-reference citations, and lets you save, combine and reuse sets of
+documents.
 
-FRUS Explorer reads, searches and sources the Foreign Relations of the United States series
-offline, from the Office of the Historian's own TEI editions.
+COLLECTIONS
+- Collection settings come in two steps, Documents and Apparatus, and are saved on the
+  collection. Save how its documents are presented as a template, or give one document's settings
+  to others.
+- A citation style for each collection. Chicago and Turabian follow the note the Chicago Manual of
+  Style gives for a FRUS document, with a short form when a document is named again.
+- Selected passages: print only the passages you check. What you leave out is marked as left out,
+  and the editors' own marks of omission are kept.
+- A web page, a PDF and a Word file print the same parts in the same order, on Letter or A4. Word
+  can number its pages, a web page's cross-references lead to the documents they cite, and a PDF
+  has an outline of its sections and documents. A PDF made on iOS, iPadOS or macOS 27 is tagged
+  for VoiceOver.
+- Four new blocks built from your documents: Note on the Text; Documents Cited, Not Included;
+  Abbreviations & Terms; and Archival Files Cited. A headnote names who wrote it.
+
+SERIES MAPS
+- The Semantic Analytics window is now Series Maps. It also draws the whole series by date and by
+  cross-reference citations, on iPhone as on iPad and Mac, from data that comes with the app, so it
+  works before you download a volume.
+- Scope a map to one of your own tags, collections, working corpora or saved searches. The map
+  zooms to the set's documents and rings each document of a small set, so you can find it.
+
+WORKING CORPORA
+- Save one from a cross-reference graph, or from a range of dates in Chronology.
+- Combine corpora, keep the documents they have in common, or subtract one from another. Each new
+  corpus says how it was made.
+- Make a word cloud of a working corpus, or summarize its documents in a batch run.
+
+ARCHIVES
+- Source Explorer reads footnotes that cite the central files after 1963, and an Archives Visit
+  lists the central-file classes its documents' footnotes cite.
+
+ALSO
+- A volume's page in Browse opens on its contents, with its Editors' Annotations and subjects
+  folded until you open them.
+- A link to a page of a volume you haven't downloaded offers that page on history.state.gov.
+- An analytics export says what it counted, and on what day. An exported figure carries a short
+  note, and its method goes in the CSV.
+- Plainer wording throughout, on screen and in exports.
+- If sending to Zotero is cut short, Finish Sending adds the rest, with nothing sent twice.
+- Many fixes.
+
+The first launch after the update re-indexes your downloaded volumes once. For the whole series,
+that takes about 20 minutes on an iPhone or iPad, and several minutes on a Mac. Keep the app open;
+you can read while it runs.
 ```
 
 ---
@@ -381,9 +463,11 @@ it; they were caught by running the counter. That is the whole argument for havi
 
 ## 7. App Review notes
 
-**4,000-byte field. This draft is 3,990 / 4,000 ✅**, counted as pasted. The field is on each
-platform's version page, under App Review Information, and customers never see it. One text serves
-both pages. It is plain ASCII, so that bytes and characters agree and no symbol can be refused.
+**4,000-byte field. This draft is 3,997 / 4,000 ✅**, counted as pasted: 1.0's notes with 1.1's two
+edits (answer 503), *Series Maps* among what works before any download in step 4, and "the About
+screen" for "the app's About screen"; 1.0's were 3,990. The field is on each platform's version
+page, under App Review Information, and customers never see it. One text serves both pages. It is
+plain ASCII, so that bytes and characters agree and no symbol can be refused.
 
 It is lifted, not written: the first two paragraphs from §2, the downloads and the two optional
 services from `Docs/Privacy-Policy.md`, the AI answers from the launch kit's §5.5, and the route
@@ -398,7 +482,7 @@ it as open TEI data, which the app downloads and reads.
 
 The app is an independent, private-capacity project. It is not an official product of the Office
 of the Historian or the U.S. Department of State. The description, the first screenshot of each
-set, the Support page and the app's About screen say so.
+set, the Support page and the About screen say so.
 
 NO ACCOUNT
 There is no sign-in, no purchase, no advertising and no tracking. The app is free and collects no
@@ -415,7 +499,7 @@ TO REVIEW
 3. Open a document from Browse or Search. Select text to highlight it or add a note. The Research
    rail holds Cite, Sources, Graph, Related and Summary.
 4. Editors' Annotations (Browse > Annotations on iPhone and iPad, the Corpus Browser's sidebar on
-   the Mac), the series dashboards and each volume's page work before any download.
+   the Mac), the series dashboards, Series Maps and each volume's page work before any download.
 
 WHAT THE APP DOWNLOADS
 - Volumes: public TEI XML files from the Office of the Historian's repository on GitHub

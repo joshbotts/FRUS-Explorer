@@ -260,7 +260,7 @@ Documents appear as the Office of the Historian published them, with working foo
 
 The Research rail next to the text holds **Cite**, **Word Cloud**, **Sources**, **Graph**, **Related**, **On the Map** and **Share**. Below them are the document's subjects and summary along with your notes, your tags, and the custom collections that include the document.
 
-Summaries come from Apple Intelligence on your device. You can generate a summary as you read each document or start a batch run over a volume, a tag, a saved search, or a range of years. A large run takes hours. Any summary can then become the start of a note, which you correct and finish in your own words.
+Summaries come from Apple Intelligence on your device. You can generate a summary as you read each document or start a batch run over a volume, a tag, a saved search, a working corpus, or a range of years. A large run takes hours. Any summary can then become the start of a note, which you correct and finish in your own words.
 
 - **From the editors** — Headings, footnotes, cross-references and links to people are the editorial annotation. Where feasible, the app turns references and links into interactive controls that take you to the applicable document or information.
 - **Made by the app** — Apple Intelligence writes the summary, which the app always labels as generated so it can never be confused with editorial annotation or the user's language.
@@ -287,13 +287,17 @@ Caption — Source: Mac, build 1861. All Research Documents, with a highlight an
 ### 8. Save a set of results to come back to
 *Browse ▸ Working Corpora · iPad*
 
-Save a search's results, or a group of documents you lasso (draw a loop around) on the semantic map, as a working corpus. A *corpus* is a body of texts that you study. A working corpus is a fixed set of documents, a snapshot of one set of results. Later you can search inside it, and you can name it as the underlying sources an argument rests on. Saved searches keep your search query and its filters, and show what's new since you last ran them as you download additional volumes or new volumes are published.
+Save a search's results, a group of documents you lasso (draw a loop around) on the semantic map, the documents of a cross-reference graph, or a range of dates in Chronology as a working corpus. A *corpus* is a body of texts that you study. A working corpus is a fixed set of documents, a snapshot of one set of results. Later you can search inside it, and you can name it as the underlying sources an argument rests on. Saved searches keep your search query and its filters, and show what's new since you last ran them as you download additional volumes or new volumes are published.
+
+Make new corpora from the ones you have: **Combine…** joins them, **Documents in Common…** keeps what they share, and **Subtract…** takes one away from another. Each new corpus says how it was made. A corpus can also be the scope of a word cloud or a batch of summaries.
 
 *Limit:* Each working corpus says how much of the result set it holds when a query exceeds device limits.
 
 **Screen:** `img/browse.jpg`
 Alt text: Working Corpora on iPad in the project Early Cold War: three saved searches, Soviet intentions, Long telegram and Berlin airlift, one marked Saved 1,000 of 11,122 matches
 Caption — Source: iPad, build 1861. Working corpora in the project Early Cold War: three searches, one saved as the highest-scoring 1,000 of 11,122 matches.
+
+> **Production note** — Owed to sitting T3 (1.1): this is 1.0's list, whose line under it says a corpus comes only from a result set and that there is nothing to create here. In 1.1 the line says to select corpora to make a new one from them (L66), and a corpus also comes from a graph or a range of dates (L42, L56).
 
 ### 9. Follow footnotes to archives
 *Source Explorer and Archives Visit · iPad*
@@ -321,7 +325,7 @@ Caption: The Archives Visit plan for Lot 63 D 351: two documents printed from it
 
 ## III. Visualizing results
 
-Build charts from the volumes on your device and use them as gateways to the documents behind them. See the series as a map of model-measured clusters.
+Build charts from the volumes on your device and use them as gateways to the documents behind them. See the whole series at once: as a map of model-measured clusters, by date, and by cross-reference citations.
 
 ### 10. Chart a word or phrase across the years
 *Corpus Analytics · iPad*
@@ -338,7 +342,7 @@ Caption — Source: iPad, build 1861. Sovereignty, legitimacy, rights and empire
 ### 11. Look at how documents fall across a timeline
 *Chronology · iPad*
 
-Pick a date range, and **Chronology** charts every dated document in it from every volume on your device, colored by the volume that printed it. The list below the chart goes day by day.
+Pick a date range, and **Chronology** charts every dated document in it from every volume on your device, colored by the volume that printed it. The list below the chart goes day by day. **This Range** searches inside the range, makes a word cloud of it, or saves it as a working corpus.
 
 *Limit:* The list shows up to 5,000 documents. The chart covers the whole range.
 
@@ -353,7 +357,7 @@ Caption — Source: iPad, build 1861. A second example: September 1 to November 
 
 The **Graph** tile in a document's research rail visualizes both its outgoing and incoming cross-references, up to three hops away, as a network or a timeline. A hop is one cross-reference: one hop reaches the documents linked to the selected starting point, and two hops extends the graph to the documents linked to those. Files the editors cited but didn't print show up as their own points and provide information about the archival collection that holds them.
 
-**Cross-Reference Analytics** ranks the most-cited documents in your library.
+**Save As** keeps every document the graph holds as a working corpus, or adds them to an Archives Visit. **Cross-Reference Analytics** ranks the most-cited documents in your library.
 
 - **From the editors** — Every line in the graph represents one of the editors' footnotes: a cross-reference to a printed document, or a footnote citation to a record they didn't print.
 - **Made by the app** — Rankings such as Landmark Documents are worked out from cross-references, and measure how the editors linked documents, not how important a document was.
@@ -362,16 +366,25 @@ The **Graph** tile in a document's research rail visualizes both its outgoing an
 Alt text: The Cross-Reference Graph on iPad, three hops out from document 16, with hundreds of citing and cited documents and archive points
 Caption — Source: iPad, build 1861. A second example: cross-references around document 16 of `frus1952-54v02p1`, three hops out.
 
+> **Production note** — Owed to sitting T3 (1.1): this is 1.0's toolbar. 1.1 adds **Save As** to it (L42).
+
 ### 13. See the whole series at once on a map
-*Semantic Analytics · iPad · Experimental* (set on a dark band across the page)
+*Series Maps · iPad · Experimental* (set on a dark band across the page)
 
-The semantic map places 314,616 documents⁵ by meaning, so documents whose language was measured by a model as alike sit close together. It labels each of these clusters by the words that set it apart. Tap a document to open it directly or see a list of its closest semantic neighbors. Lasso a group to define a working corpus.
+**Series Maps** draws the whole series three ways, from data that comes with the app. In **Meaning**, the semantic map places 314,616 documents⁵ by meaning, so documents whose language was measured by a model as alike sit close together. It labels each of these clusters by the words that set it apart. Tap a document to open it directly or see a list of its closest semantic neighbors. Lasso a group to define a working corpus.
 
-- **Made by the app** — The map reflects a model's reading of the language in every document.
+**Timeline** puts every document dated to a single day on that day, with a row for each decade, and names each row's busiest day. **Cross-References** draws every link the editors printed from one document to another, and names the most-cited documents.
+
+Under **Your Research**, choose one of your own tags, collections, working corpora or saved searches. The maps keep that set's documents in color against the rest of the series in gray. The semantic map and Cross-References zoom to them, and ring each document of a set of a hundred or fewer, so you can find it.
+
+- **From the editors** — Timeline and Cross-References draw the dates the editors gave and the cross-references they printed.
+- **Made by the app** — The semantic map reflects a model's reading of the language in every document.
 
 **Screen:** `img/map.jpg`
 Alt text: The semantic map of the whole series on a dark background, colored areas labeled by their most telling words, with the app's experimental notice above and its layout warning below
 Caption — Source: iPad, build 1861. Browse ▸ Analysis Tools ▸ Semantic Analytics, Whole corpus, Regions lens.
+
+> **Production note** — Owed to sitting T3 (1.1): this is 1.0's window, *Semantic Analytics*, under 1.0's header. In 1.1 it is *Series Maps*, with its **Meaning**, **Timeline** and **Cross-References** control and a header for each map (L93; L95 renamed the first two); the caption keeps 1.0's route because the screen is 1.0's. The two new maps have no screen here yet: the manuals' placeholders `ipad/series-chronology` and `ipad/series-cross-references` wait for the same sitting.
 
 **Caveat box:**
 *Experimental.* The map keeps similar documents close together. Distances between areas that are far apart don't mean anything.
@@ -414,7 +427,7 @@ Citations, custom collections, archives visit plans, and charts leave the app in
 ### 15. Cite as you write
 *Cite and Share · iPhone, iPad and Mac*
 
-The **Cite** tile copies a document's citation in History at State style, or in Chicago or Turabian style. It can also format it as BibTeX or RIS. **Share** sends the document to your Zotero library with your tags and notes, or sends the citation and its history.state.gov link to anyone.
+The **Cite** tile copies a document's citation in History at State style, or in Chicago or Turabian style, both in the form the *Chicago Manual of Style* gives for a FRUS document. It can also format it as BibTeX or RIS. **Share** sends the document to your Zotero library with your tags and notes, or sends the citation and its history.state.gov link to anyone.
 
 - **From the editors** — Each citation names the volume's editors and the document's number, and links to the page where the Office publishes its authoritative form.
 
@@ -427,13 +440,15 @@ Caption — Source: iPad, build 1861. The Cite tile's sheet for the Long Telegra
 ### 16. Build your own curated document collections
 *Collections · iPad*
 
-Create your own document collections from the documents you select. Use templates such as **Full text with your annotations** and **Summaries** to choose how each document is presented, then the apparatus around them, or customize settings for each document. Add section headings or your own notes to curate your selections and share your interpretive findings. Incorporate document excerpts, a bibliography, a timeline, a list of people, or other apparatus elements that the app can generate directly from the documents.
+Create your own document collections from the documents you select. Collection settings come in two steps. In **Documents**, templates such as **Full text with your annotations** and **Summaries** choose how each document is presented, and you can save your own. In **Apparatus**, you choose what surrounds them. Customize the settings for a section or a document, give one document's settings to others, or print only the passages you check. Add section headings or your own notes to curate your selections and share your interpretive findings. Incorporate document excerpts, a bibliography, a timeline, a list of people, the archival files the documents cite, or other apparatus elements that the app can generate directly from the documents.
 
-Export to PDF, Word or HTML. You can also share a native `.fruscollection` file with other FRUS Explorer users so they can build off your collection. Your research notes stay out of exports unless you add them.
+Choose the collection's citation style, then export to PDF, Word or HTML: all three print the same parts in the same order, on Letter or A4. You can also share a native `.fruscollection` file with other FRUS Explorer users so they can build off your collection. Your research notes stay out of exports unless you add them.
 
 **Screen:** `img/reader.jpg`
 Alt text: The collection editor on iPad for The Long Telegram and Its Readers, with the sections Moscow, February 1946 and Washington Responds, and a live preview of the HTML export
 Caption — Source: iPad, build 1861. *The Long Telegram and Its Readers*, divided by date, with a live preview of its HTML export.
+
+> **Production note** — Owed to sitting T3 (1.1): this is 1.0's collection editor. 1.1's Collections rows (L34 to L60) changed its settings and its preview, so the sitting retakes it with the collection's settings in view.
 
 ### 17. Share a chart and how you made it
 *Export · Mac*

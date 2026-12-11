@@ -27,7 +27,7 @@ A quick start takes you through a first session, with screenshots. A manual cove
 Email **help@frusexplorer.app**. It helps to include:
 
 - your device and its system version;
-- the app's version and build, from **Settings → System → About** (for example, *Version 1.0 (1861)*);
+- the app's version and build, from **Settings → System → About** (for example, *Version 1.1 (1865)*);
 - what you did, what you expected, and what happened instead;
 - for a problem with iCloud sync, the Sync Log, from **Settings → System → Data & Recovery → Sync Log → Export…**. The log holds the kinds of events, their times and any error codes. It never holds your content.
 

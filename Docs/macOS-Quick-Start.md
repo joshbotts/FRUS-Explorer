@@ -1,6 +1,6 @@
 # FRUS Explorer for macOS — Quick Start
 
-> **AI Generated.** This guide was written for version 1.0 (build 1861) by an AI assistant (Claude), from the [user manual](macOS-User-Manual.md), the app's source and the manual's current screenshots, and has not yet been reviewed by the author.
+> **AI Generated.** This guide was written for version 1.1 (build 1865) by an AI assistant (Claude), from the [user manual](macOS-User-Manual.md), the app's source and the manual's current screenshots, and has not yet been reviewed by the author.
 
 > **Foreign Relations of the United States Explorer** — *Research the official record of U.S. foreign policy since 1861*
 
@@ -53,7 +53,7 @@ While you wait, the **Learn** button beside the progress opens the **FRUS Resear
 
 ## 3. Know the Main Window
 
-The main window is where you read. It is titled with the open document's heading, the center of its toolbar says where the document is (*… · 1946 v6 · Doc 475*, the volume and the document's number), and five controls sit at the right:
+The main window is where you read. It is titled with where the open document is, its volume and its number (*1946 v6 · Doc 475*), the center of its toolbar holds the document's heading, and five controls sit at the right:
 
 ![The main window's toolbar: the back button, the window's title (the document's head), the centre naming the volume and number, Eastern Europe, The Soviet Union · 1946 v6 · Doc 475, and at the right Search, Browse, the Analytics and My Research menus, and the Research rail button.](screenshots/macos/toolbar.png)
 

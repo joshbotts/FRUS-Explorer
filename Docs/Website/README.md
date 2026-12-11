@@ -92,7 +92,11 @@ script's `ADDRESSES` and, for feedback@, in that constant. For each page:
 
 Read at `v2` @ `470f818c` on 2026-10-15. On 2026-11-10, at `f179c1bd` (1.0 (1812), `build-53`),
 the links row was read again and the policy brought to it, and the call sites and the model types
-were compared with `1c18b51`: no network call site and no `@Model` was added. A change to anything
+were compared with `1c18b51`: no network call site and no `@Model` was added. On 2026-12-03, for
+1.1, the tree at `b85831e4` (1.1 (1864)) was compared with `1.0-release`: one `@Model` was added,
+`CollectionTemplate` (L47, the templates **Save as Template…** saves), which the policy's list of
+your research now names, and no network call site, host or entitlement. The owner approved the
+policy's 1.1 text on 2026-12-11 (answer 511), dated December 3, 2026. A change to anything
 in the right-hand column owes the policy an edit. In particular: **the mail draft for Semantic Match Feedback** (decision 26,
 built on 2026-10-18 for build 51) needed no edit beyond its address, since the policy already named
 email as one way to share the file; **a new network request, a new `@Model`, or a new kind of
@@ -105,7 +109,7 @@ record** does.
 | No data collected, no tracking; the label reads Data Not Collected | `FRUSExplorer/Resources/PrivacyInfo.xcprivacy` (`NSPrivacyTracking` false, `NSPrivacyCollectedDataTypes` empty); plan of record decision 35. No analytics, telemetry or crash-reporting import in the app, the widgets, `FRUSCoreKit` or the kits the app compiles in (every `import` read 2026-10-15), and no MetricKit |
 | No account; the developer runs no server the app reports to | Every network call site in the app: `ManifestStore.fetchGitHubListing`, `BackgroundDownloadEngine` and `DownloadManager.performTestDownload` (volumes), `FigureImageLibrary.session`, `SemanticShardFetcher`, `SemanticModelFetcher`, `NARACatalogClient.executeSearch`, `ZoteroAPIClient`. Found by searching for `URLSession`, `.data(for:`, `.download(from:`, `Data(contentsOf:` of a remote URL and every `https://` literal |
 | The listing's privacy sentence | Decision 28, verbatim |
-| What stays on the device: library, research, trail | Volumes are files under the app's container; research is `ModelContainer.frusModelTypes` (`Models/ModelContainer+FRUS.swift`), every type listed in the policy's second bullet; the trail is `ReadingHistoryEntry`, `SearchHistoryEntry`, `ExportHistoryEntry` |
+| What stays on the device: library, research, trail | Volumes are files under the app's container; research is `ModelContainer.frusModelTypes` (`Models/ModelContainer+FRUS.swift`), every type listed in the policy's second bullet, `CollectionTemplate` among them since 1.1 (*the collection templates you save*); the trail is `ReadingHistoryEntry`, `SearchHistoryEntry`, `ExportHistoryEntry` |
 | Log Research Sessions governs the trail, is on by default, and Delete Recorded Sessions… removes it | `AppState.isResearchLoggingEnabled(in:)` (default `true`); `Settings/ResearchSessionsView.swift` (`settings.notes.logging`, `settings.sessions.logging.footer.trail.v3` / `…mac.v2`, `settings.sessions.deleteAll`, whose action deletes the whole trail) |
 | A question typed into a search by meaning does not leave the device | The encoder runs in `Vendor/llama.xcframework` on the device; `settings.model.download.detail`: "Runs on this device only; nothing you search leaves it." |
 | Summaries come from Apple Intelligence's on-device model | `Summarization/AppleIntelligenceProvider.swift` (`FoundationModels`, `SystemLanguageModel.default`); both manuals §13 ("no document text leaves your device") |
@@ -149,7 +153,18 @@ the iPad guide's line on Browse, the Mac guide's list of the Corpus Browser's do
 note on what works before a download now name Editors’ Annotations; no shortcut changed, and every
 link into the manuals resolves. Their notice names build 1861, the build the site describes, on the
 owner's assumption of that day that 1.0 (1812) becomes it unchanged; until then it named 1787, the
-build they were written for. A change to the onboarding's steps, the Research
+build they were written for. **Read against 1.1 (1864) on 2026-12-03**, at `b85831e4`, each against
+its manual's sections at that commit: of what they describe, 1.1 changed the Mac's window title,
+which since L38 is the volume and number with the heading in the toolbar's centre (the Mac guide's
+section 3, now as the Mac manual's *Title and center* has it), and the window L93 renamed *Series
+Maps* (already in the Mac guide's table since L93). The rest holds as written, checked two ways:
+each of the guides' 189 bold labels that is a string of the app's is in `b85831e4`'s source as it
+was in `1.0-release`'s, with none gone, and each menu path's parts the same; and the Mac guide's
+seventeen shortcuts are bound as in 1.0 (⇧⌘R and ⌥⌘R in `FRUSExplorerApp.swift`, the other fifteen
+also in the Mac manual's §19). The onboarding's source has not changed since 1.0. The notice names 1.1 (build
+1865), the build that ships, written with R11's bump (answer 513); they were read against 1864. The
+owner approved the Mac guide's window sentence on 2026-12-11 (answer 510). Their screenshots are 1.0's: `macos/toolbar` shows 1.0's title, and sitting T3
+retakes it with the other screens 1.1 changed. A change to the onboarding's steps, the Research
 rail's tiles, the selection verbs, the menus and their shortcuts, the Settings tree, the Citation
 sheet or popover, the search actions bar, Source Explorer's Add to Archives Visit or the status
 bar owes them an edit. `Docs/screenshots/README.md` names the twenty captures they embed.
@@ -164,7 +179,7 @@ bar owes them an edit. `Docs/screenshots/README.md` names the twenty captures th
 | About links to the platform's quick start and manual | `AboutLinks.iosQuickStart`, `iosManual`, `macQuickStart` and `macManual`, each under its platform's branch of the Resources section (`Settings/AboutView.swift`) |
 | The quick start opens from the Research tab on iPhone and iPad, and from Help on a Mac | `research.sidebar.quickStart`, the row beside the Research Guide's (`Research/ResearchView.swift`, iOS only), which opens `AboutLinks.iosQuickStart` in `InAppBrowserView`; `QuickStartHelpMenuItem` (`App/FRUSExplorerApp.swift`), first in the Help group, `menu.help.quickStart` |
 | Where the Research Guide is | iOS manual §16 (Research tab row; Settings → System → About → FRUS Research Guide); macOS manual's menu table (Help → FRUS Research Guide) |
-| Version and build in About, as *Version 1.0 (1861)* | `AboutView.appVersion` (`"\(v) (\(b))"`) and `about.version`; decision 25 |
+| Version and build in About, as *Version 1.1 (1865)*, the build that ships (*Version 1.0 (1861)* until 2026-12-03, then *Version 1.1 (1864)*, the build the pages were read against, until R11's bump) | `AboutView.appVersion` (`"\(v) (\(b))"`) and `about.version`; decision 25 |
 | The Sync Log path, Export…, and what it holds | `SettingsPaneModel` (System group: Connections, Data & Recovery, About); `DataRecoveryView` (`settings.dataRecovery.syncLog`); `SyncDiagnosticsView` |
 | Requirements | `project.yml` (`deploymentTarget: "26.0"` for every target); both manuals §2.1 |
 | Where the documents come from; offline after download; the Office publishes the series as open TEI | `VolumeManifestEntry.downloadUrl`; `Store-Listing-Draft.md` §2 |
@@ -177,19 +192,25 @@ bar owes them an edit. `Docs/screenshots/README.md` names the twenty captures th
 
 ### The home page
 
-Read at `9af47de0` on 2026-11-29, the tree its fold began from. The page describes 1.0 (1861), as the
-website row read it on 2026-11-20 (`Planning/website-drafts/README.md`). A change to anything on the
-right owes it an edit, and so does 1.1's release, where 1.1 changes what a sentence says.
+Read at `9af47de0` on 2026-11-29, the tree its fold began from. The page described 1.0 (1861), as the
+website row read it on 2026-11-20 (`Planning/website-drafts/README.md`). **Read against 1.1 (1864)
+on 2026-12-03**, at `b85831e4`, on the owner's word: two of the four boxes of *What it does* name what
+1.1 adds (the rows marked 1.1 below), every other sentence holds, and every figure recounts the
+same. **Reviewed by the owner on 2026-12-11**, box by box (answer 505): *Share what you find* says
+"Turn collections into", where the draft said "Publish collections as". The site keeps 1.0's page
+until 1.1's release. A change to anything on the right owes it an edit.
 
 | Claim | Where it is true |
 |---|---|
 | Free, for iPhone, iPad and Mac | Decisions 28 to 36 (the listing, free in every storefront); the app's page, `APP_STORE_URL` in `Planning/website-drafts/build_paste.py` |
-| All 553 volumes, and 165 years of the series | `manifest.json`'s entries, which the preview's review sheet recounts on every build (`Planning/website-drafts/build_site.py`, `figures()`); `Planning/Store-Listing-Draft.md` §2, the series published since 1861 |
+| All 553 volumes, and 165 years of the series | `manifest.json`'s entries, which the preview's review sheet recounts on every build (`Planning/website-drafts/build_site.py`, `figures()`); `Planning/Store-Listing-Draft.md` §2, the series published since 1861; 166 years from 1 January 2027, when Home's headline and lead and the promotional text change (answer 512) |
 | The disclaimer, in the hero and the first question | As the Support page's row: `Planning/Store-Listing-Draft.md` §2. The hero's shorter form is the owner's of 2026-11-06 (`Planning/website-drafts/README.md`, *What the drafts already follow*) |
 | Search what is downloaded, offline; narrow by year, volume, person or subject; or search by meaning | `SearchService` over the index on the device (`FRUSCoreKit/Search/`); the facet panel's narrowing (`FacetNarrowing`, `FRUSCoreKit/Search/FacetNarrowing.swift`); a search by meaning through the downloaded model, as the policy's row has it |
 | Highlight, note and tag as you read; save searches, gather collections, plan a trip to the archives | `SelectionVerb` (`FRUSCoreKit/DocumentView/`); `ModelContainer.frusModelTypes`, which holds the tags, saved searches, collections and Archives Visit plans (`Models/ModelContainer+FRUS.swift`) |
 | Chart a word across the years, lay out a crisis day by day, follow documents' references | Corpus Analytics (`FRUSCoreKit/Analytics/`), Chronology (`Chronology/ChronologyView.swift`) and the cross-reference graph (`CrossReference/CrossReferenceGraphView.swift`) |
-| Export analytics, word clouds and collections with your annotations | The analytics exports (`FRUSCoreKit/Analytics/Export/`), `WordCloudExport`, and a collection's web page, PDF and Word file (`FRUSCoreKit/Collections/`) |
+| 1.1: map the whole series at once | Series Maps (`seriesMaps.title` in `Semantic/Map/SemanticMapSpikeView.swift`, its headers in `Semantic/SemanticAnalyticsView.swift`, L93): three maps on every device since L100, by L95's names: *Meaning*, the semantic map, from the bundled layout, and *Timeline* and *Cross-References*, from bundled files (L76); both manuals' §15.6 |
+| Export analytics and word clouds | The analytics exports (`FRUSCoreKit/Analytics/Export/`) and `WordCloudExport` |
+| 1.1: publish collections as a web page, PDF or Word file, cited in the style you choose, with your own annotations | A collection's three formats (`FRUSCoreKit/Collections/`; iOS manual §12.10), its **Citation style** (`CitationStyle`: History at State, Chicago, Turabian; §12.7), and the templates that print your notes and highlights (§12.7's table) |
 | The editors' work, and the series as open TEI | The Office's repository, `HistoryAtState/frus`, from which every volume downloads (`VolumeManifestEntry.downloadUrl`); `Planning/Store-Listing-Draft.md` §2 |
 | Each volume's page shows its kinds of annotation before a download, and Browse lays each kind out across the eras | `VolumeAnnotationsSection` (`Browser/VolumeAnnotationsSection.swift`), over the bundled `volume-annotations-index.json`; Browse's Annotations tile (`Browser/AnnotationsAxisViews.swift`) |
 | The app labels where each value came from | `ProvenanceSource`'s labels (`FRUSCoreKit/Provenance/ProvenanceSource.swift:105-130`): *FRUS text*, *FRUS + NARA catalog*, *FRUS + OH people data*, *FRUS + OH subjects*, *FRUS + State Dept. schedule*, *FRUS + this app's word lists*, *This app's model* and *Your reading* |
@@ -227,7 +248,29 @@ figures its text states are those the review sheet recounts from the bundle on e
 | Kissinger's documents, in step 5's screen | 13,177 | the capture `ipad/people-detail`, at person rollup v15 (`Docs/screenshots/README.md`, its retake's entry) |
 
 A change to a screen the tour shows owes it a new crop, its caption and its alt text, and a change to
-a label it names owes it an edit. Two are owed already: step 16 names three templates L44 renamed,
-which the tour's second block carries since #2058 and which goes up at 1.1's release
-(`Planning/website-drafts/Squarespace-Entry.md`, its first section); and R10's corpus moves the
-source notes paired with a document to 264,736 (`Planning/New-Volume-Release-Plan.md`, step 20b).
+a label it names owes it an edit. R10's corpus moves the source notes paired with a document to
+264,736 (`Planning/New-Volume-Release-Plan.md`, step 20b).
+
+**Read against 1.1 (1864) on 2026-12-03**, at `b85831e4`, on the owner's word, and **reviewed by the
+owner on 2026-12-11** (answers 506 to 509), for 1.1's release (both large blocks go up then, `Planning/website-drafts/Squarespace-Entry.md`, its first section).
+Every figure in the table above recounts the same. The words that name 1.1's additions, each read in
+both manuals at that commit and each label found in the source as written:
+
+| Where | What 1.1 adds | Where it is true |
+|---|---|---|
+| Step 6 | A working corpus as a batch run's scope | iOS manual §13.4's **Working Corpus** (L65) |
+| Step 8 | A corpus from a graph or a range of dates; **Combine…**, **Documents in Common…** and **Subtract…**; each new corpus says how it was made; a corpus as the scope of a word cloud or a batch of summaries | §7.9, §8.6's **Save As**, §15.7's **This Range** (L42, L56); L66; L65 |
+| Part III's introduction, step 13 | Series Maps' **Meaning**, **Timeline** and **Cross-References** on every device (L95's names; the iPhone since L100), the last two from bundled files, a day's documents on their day with each decade's busiest day named, every printed link with the most-cited named; **Your Research**'s scopes, the rest in grey, the semantic map and Cross-References framing the set, a hundred documents or fewer as rings | Both manuals' §15.6 (L76, L77, L79 to L81, L93, L95, L100) |
+| Step 11 | **This Range**: search, word cloud, working corpus | §15.7 (L56) |
+| Step 12 | **Save As**: a working corpus or an Archives Visit | §8.6 (L42) |
+| Step 15 | Chicago and Turabian in the *Chicago Manual of Style*'s form for a FRUS document | §11.1; decision 161 |
+| Step 16 | Two steps, **Documents** and **Apparatus**; your own templates; a section's or a document's settings, **Same Settings for Others…**, selected passages; the archival files cited; the collection's citation style; three formats with the same parts in the same order, on Letter or A4 | §12.5, §12.7 and §12.10 (L34 to L60) |
+
+Four screens show 1.0 where 1.1 changed them, each with a production note that the paste leaves out,
+until sitting T3 retakes them on the release candidate: step 8's `browse.jpg` (the line under the
+list said a corpus comes only from a result set; L66), step 12's `graph.jpg` (the toolbar without
+**Save As**; L42), step 13's `map.jpg` (1.0's window and header; L93) and step 16's `reader.jpg`
+(1.0's collection editor). Step 13's caption keeps 1.0's route, *Semantic Analytics*, since its
+screen is 1.0's. The other crops were read against what 1.1 changed and hold: step 11's
+`chronology.jpg` starts below the toolbar that gained **This Range**, and step 19's `lookup.jpg` and
+step 9's `packet.jpg` show nothing a row changed.

@@ -1,7 +1,8 @@
 <!--
   The owner's steps for entering FRUS Explorer 1.0 (1861) into App Store Connect. Written
   2026-11-10 on the owner's word: "update App Store Connect assets that I will need when
-  submitting build 1861".
+  submitting build 1861". The section for 1.1, above 1.0's sheet, was added on 2026-12-11 (R11):
+  its build is project.yml's when it was written, and its counts the paste files'.
 
   The field table between the "generated" markers is written by build_paste.py from
   Planning/Store-Listing-Draft.md, the copy of record for every text field: edit the draft and
@@ -12,6 +13,38 @@
   pages are listed at the end. Nothing here was tried in App Store Connect itself, which only
   its owner can open. Where a page's wording is given from memory, the step says so.
 -->
+
+# Entering 1.1 into App Store Connect
+
+**Below this section is 1.0 (1861)'s sheet**, as written for its entry on 2026-11-20. What 1.1
+enters differently is here, written on 2026-12-11 (R11) from the listing as the owner approved it,
+element by element (answers 491 to 504 and 514). Paste each text field from its file in
+[paste/](paste/); the table under *The text fields* counts them.
+
+| | 1.1 (1865) | 1.0 (1861) |
+|---|---|---|
+| Version (step 4.2) | `1.1` | `1.0` |
+| Build (steps 4.3 and 5) | 1.1 (1865), on both platforms | 1.0 (1861) |
+| What's New in This Version (step 4.2) | **Required.** [paste/whats-new.txt](paste/whats-new.txt): 2,860 of 4,000 characters (answers 492 to 498) | Not available on a first version |
+| Description | [paste/description.txt](paste/description.txt): 3,872 of 4,000 characters (answers 499 and 514) | 3,423 |
+| Keywords | [paste/keywords.txt](paste/keywords.txt): 100 of 100 bytes, `transparency` in `FRUS`'s place (answers 501 and 502) | 92 |
+| App Review notes (step 4.4) | [paste/review-notes.txt](paste/review-notes.txt): 3,997 of 4,000 bytes (answer 503) | 3,990 |
+
+- **What's New** is required by the line of Apple's reference that step 4.2 quotes: the field
+  "isn't available for the first version of the app but required for all subsequent versions".
+  Enter it on the iOS and the macOS version page.
+- **Unchanged from 1.0:** the name and the subtitle (step 1.1), the categories (step 1.2) and the
+  promotional text (step 4.2; answer 500 kept it). The Help pages this sheet was written from do
+  not say which fields a new version keeps, so check each on its page before you submit, against
+  its file or step 1.2: App Information, and the iOS and the macOS version page.
+- **Screenshots:** 1.0's until sitting T3 retakes the captures 1.1 changed (the plan of record's
+  R11); until then `tools/marketing/compose.py` writes no frame for App Store Connect (#2206).
+  Step 4.1's list of the ten is 1.0's: #2206 regrouped the cards.
+- **Read as 1.0's record below:** step 4.2's *Version* and its What's New line; the builds in
+  steps 4.3 and 5; the two offers under *Four decisions, and two offers* (for 1.1 the keywords
+  take `transparency`, not `relations`, and the description takes the Editors' Annotations
+  sentence, answer 514); step 6's tag, which for 1.1 is `1.1-release` (the plan of record's R13,
+  decision 113); and step 7, whose 1.1 steps are R13's.
 
 # Entering 1.0 (1861) into App Store Connect
 
@@ -102,10 +135,10 @@ you say so:
 | Name | [paste/name.txt](paste/name.txt) | 13 | 30 characters |
 | Subtitle | [paste/subtitle.txt](paste/subtitle.txt) | 26 | 30 characters |
 | Promotional Text | [paste/promotional-text.txt](paste/promotional-text.txt) | 137 | 170 characters |
-| Keywords | [paste/keywords.txt](paste/keywords.txt) | 92 | 100 bytes |
-| Description | [paste/description.txt](paste/description.txt) | 3,423 | 4,000 characters |
-| What's New in This Version (a first version has no such field) | [paste/whats-new.txt](paste/whats-new.txt) | 169 | 4,000 characters |
-| App Review Information: Notes | [paste/review-notes.txt](paste/review-notes.txt) | 3,990 | 4,000 bytes |
+| Keywords | [paste/keywords.txt](paste/keywords.txt) | 100 | 100 bytes |
+| Description | [paste/description.txt](paste/description.txt) | 3,872 | 4,000 characters |
+| What's New in This Version | [paste/whats-new.txt](paste/whats-new.txt) | 2,860 | 4,000 characters |
+| App Review Information: Notes | [paste/review-notes.txt](paste/review-notes.txt) | 3,997 | 4,000 bytes |
 
 <!-- end of the generated field table -->
 

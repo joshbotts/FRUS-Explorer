@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/quick-start-ios · from Docs/Website/quick-start-ios.html · fingerprint bb9f168e -->
+<!-- frusexplorer.app/quick-start-ios · from Docs/Website/quick-start-ios.html · fingerprint 7f8eb29e -->
 <style>
   .frus-quick-start a { text-decoration: underline; }
   .frus-quick-start img { max-width: 100%; height: auto; }
@@ -16,7 +16,7 @@
 
 <h1>FRUS Explorer for iPad and iPhone — Quick Start</h1>
 
-<blockquote><p><strong>AI Generated.</strong> This guide was written for version 1.0 (build 1861) by an AI assistant (Claude), from the <a href="https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/iOS-User-Manual.md">user manual</a>, the app's source and the manual's current screenshots, and has not yet been reviewed by the author.</p></blockquote>
+<blockquote><p><strong>AI Generated.</strong> This guide was written for version 1.1 (build 1865) by an AI assistant (Claude), from the <a href="https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/iOS-User-Manual.md">user manual</a>, the app's source and the manual's current screenshots, and has not yet been reviewed by the author.</p></blockquote>
 
 <blockquote><p><strong>Foreign Relations of the United States Explorer</strong> — <em>Research the official record of U.S. foreign policy since 1861</em></p></blockquote>
 
