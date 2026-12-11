@@ -1,6 +1,6 @@
 # FRUS Explorer for iPad and iPhone — Quick Start
 
-> **AI Generated.** This guide was written for version 1.0 (build 1861) by an AI assistant (Claude), from the [user manual](iOS-User-Manual.md), the app's source and the manual's current screenshots, and has not yet been reviewed by the author.
+> **AI Generated.** This guide was written for version 1.1 (build 1865) by an AI assistant (Claude), from the [user manual](iOS-User-Manual.md), the app's source and the manual's current screenshots, and has not yet been reviewed by the author.
 
 > **Foreign Relations of the United States Explorer** — *Research the official record of U.S. foreign policy since 1861*
 

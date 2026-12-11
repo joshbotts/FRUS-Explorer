@@ -230,6 +230,19 @@ def build_tour():
         "of annotation, where it said fifteen (#1874); the Browse grid's Annotations tile in step 14's path, caption "
         "and alt text (#1884); and the map's footnote is 5, where two were numbered 4. "
         "<a href=\"tour-pasted.html\">The tour as it is pasted</a> is this page made static for Squarespace.",
+        "<b>Read against 1.1 (1864) on 2026-12-03</b>, on the owner's word, for 1.1's release: Part III's "
+        "introduction and steps 6, 8, 11, 12, 13, 15 and 16 name what 1.1 adds (a corpus as a batch run's "
+        "scope; corpora from a graph or a range of dates, combined and subtracted; This Range; Save As; Series "
+        "Maps' Chronology and Cross-References and the Your Research scopes; Chicago and Turabian as the "
+        "<i>Chicago Manual of Style</i> gives them; a collection's two steps, templates, selected passages, "
+        "citation style and like exports). Every figure recounts the same. Screens wait for sitting T3, on the "
+        "owner's word (\"Text now, screens at T3\"): steps 8, 12, 13 and 16 carry notes saying what 1.1 "
+        "changed in them.",
+        "<b>Reviewed by the owner on 2026-12-11</b> (answers 506 to 509): the tour is written for a "
+        "reader new to the app. Part III's introduction and step 13 name the three maps every device "
+        "draws since L100, by L95's names, <i>Meaning</i>, <i>Timeline</i> and <i>Cross-References</i>, "
+        "and step 13 opens with Series Maps; step 15 says \"both\", so the <i>Chicago Manual</i>'s "
+        "form is Chicago's and Turabian's alone. The other 1.1 passages are as drafted.",
         "Production notes under each step stay visible with the tour's own <b>Notes</b> switch.",
     ])
     t = t.replace("<main>", "<main>\n<div class=\"inner\">" + rv + "</div>", 1)

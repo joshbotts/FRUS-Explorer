@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/ · from Docs/Website/home.html, coming-soon version · fingerprint 244b26b1 -->
+<!-- frusexplorer.app/ · from Docs/Website/home.html, coming-soon version · fingerprint 129aa11a -->
 <style>
 .frus-home { --paper: #FFFFFF; --ink: #1B1B1F; --muted: #5F5F67; --rule: #D9D9DE; --tint: #F4F4F6; --red: #A61C2A; --link: #22705F; --ok: #2F6B3A; --warn: #8A5300; --bad: #A61C2A; --note-bg: #FFF7E6; --note-ink: #6B4A00; --note-line: #E8C88A; --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif; --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; color-scheme: light; }
 .frus-home { font-family: var(--serif); font-size: 17px; line-height: 1.6; font-weight: 400; font-style: normal; letter-spacing: normal; text-transform: none; text-align: left; color: var(--ink); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
@@ -69,8 +69,8 @@
   <div class="pg-four">
     <div><h3>Find what you need</h3><p>Search every volume you've downloaded, offline. Narrow the results by year, volume, person or subject. Or search by meaning: ask a question in your own words.</p></div>
     <div><h3>Manage your research</h3><p>Highlight, take notes and tag documents as you read. Save searches, gather documents into collections, and plan a trip to the archives.</p></div>
-    <div><h3>See the patterns</h3><p>Chart a word across the years, lay out a crisis day by day, and follow how documents point to each other.</p></div>
-    <div><h3>Share what you find</h3><p>Export analytics, word clouds, and document collections with your own annotations.</p></div>
+    <div><h3>See the patterns</h3><p>Chart a word across the years, lay out a crisis day by day, follow how documents point to each other, and map the whole series at once.</p></div>
+    <div><h3>Share what you find</h3><p>Export analytics and word clouds. Turn collections into a web page, PDF or Word file, cited in the style you choose, with your own annotations.</p></div>
   </div>
   <p class="pg-more"><a href="/tour">See all of it in the tour →</a></p>
 </section>

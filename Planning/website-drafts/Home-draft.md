@@ -50,11 +50,11 @@ Highlight, take notes and tag documents as you read. Save searches, gather docum
 
 ### See the patterns
 
-Chart a word across the years, lay out a crisis day by day, and follow how documents point to each other.
+Chart a word across the years, lay out a crisis day by day, follow how documents point to each other, and map the whole series at once.
 
 ### Share what you find
 
-Export analytics, word clouds, and document collections with your own annotations.
+Export analytics and word clouds. Turn collections into a web page, PDF or Word file, cited in the style you choose, with your own annotations.
 
 [See all of it in the tour →](tour.html)
 

@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/tour · from Docs/Website/tour/tour.html · fingerprint c5527a7b -->
+<!-- frusexplorer.app/tour · from Docs/Website/tour/tour.html · fingerprint b79620ca -->
 <style>
 .frus-tour { --paper: #FFFFFF; --ink: #1B1B1F; --muted: #64646C; --rule: #D9D9DE; --tint: #F4F4F6; --red: #A61C2A; --link: #2B7A6B; --note-bg: #FFF7E6; --note-ink: #6B4A00; --note-line: #E8C88A; --new: #5B4FC4; --night: #0F1217; --night-ink: #E8EAF0; --night-muted: #9AA3B2; --night-caveat: #F0A04B; --night-line: #262B35; --night-red: #E8798A; --night-link: #8FD3C4; --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif; --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
 .frus-tour { font-family: var(--serif); font-size: 18px; line-height: 1.6; font-weight: 400; font-style: normal; letter-spacing: normal; text-transform: none; text-align: left; color: var(--ink); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
@@ -446,7 +446,7 @@
           <div class="ebody">
             <p>Documents appear as the Office of the Historian published them, with working footnotes, cross-references and links to people. You can also add your own annotations: highlighting in four colors, your own notes, and tags you create.</p>
             <p>The Research rail next to the text holds <b class="ui">Cite</b>, <b class="ui">Word Cloud</b>, <b class="ui">Sources</b>, <b class="ui">Graph</b>, <b class="ui">Related</b>, <b class="ui">On the Map</b> and <b class="ui">Share</b>. Below them are the document's subjects and summary along with your notes, your tags, and the custom collections that include the document.</p>
-            <p>Summaries come from Apple Intelligence on your device. You can generate a summary as you read each document or start a batch run over a volume, a tag, a saved search, or a range of years. A large run takes hours. Any summary can then become the start of a note, which you correct and finish in your own words.</p>
+            <p>Summaries come from Apple Intelligence on your device. You can generate a summary as you read each document or start a batch run over a volume, a tag, a saved search, a working corpus, or a range of years. A large run takes hours. Any summary can then become the start of a note, which you correct and finish in your own words.</p>
             <p class="prov"><span class="pk ed">From the editors</span><span>Headings, footnotes, cross-references and links to people are the editorial annotation. Where feasible, the app turns references and links into interactive controls that take you to the applicable document or information.</span></p>
             <p class="prov"><span class="pk cp">Made by the app</span><span>Apple Intelligence writes the summary, which the app always labels as generated so it can never be confused with editorial annotation or the user's language.</span></p>
           </div>
@@ -481,7 +481,8 @@
           <p class="where">Browse ▸ Working Corpora · iPad</p>
           <h3><span class="n">8.</span>Save a set of results to come back to</h3>
           <div class="ebody">
-            <p>Save a search's results, or a group of documents you lasso (draw a loop around) on the semantic map, as a working corpus. A <i>corpus</i> is a body of texts that you study. A working corpus is a fixed set of documents, a snapshot of one set of results. Later you can search inside it, and you can name it as the underlying sources an argument rests on. Saved searches keep your search query and its filters, and show what's new since you last ran them as you download additional volumes or new volumes are published.</p>
+            <p>Save a search's results, a group of documents you lasso (draw a loop around) on the semantic map, the documents of a cross-reference graph, or a range of dates in Chronology as a working corpus. A <i>corpus</i> is a body of texts that you study. A working corpus is a fixed set of documents, a snapshot of one set of results. Later you can search inside it, and you can name it as the underlying sources an argument rests on. Saved searches keep your search query and its filters, and show what's new since you last ran them as you download additional volumes or new volumes are published.</p>
+            <p>Make new corpora from the ones you have: <b class="ui">Combine…</b> joins them, <b class="ui">Documents in Common…</b> keeps what they share, and <b class="ui">Subtract…</b> takes one away from another. Each new corpus says how it was made. A corpus can also be the scope of a word cloud or a batch of summaries.</p>
             <p class="limit">Each working corpus says how much of the result set it holds when a query exceeds device limits.</p>
           </div>
         </div>
@@ -527,7 +528,7 @@
       <div class="pt">
         <p class="sc">Part III</p>
         <h2 id="p3">Visualizing results</h2>
-        <p class="intro">Build charts from the volumes on your device and use them as gateways to the documents behind them. See the series as a map of model-measured clusters.</p>
+        <p class="intro">Build charts from the volumes on your device and use them as gateways to the documents behind them. See the whole series at once: as a map of model-measured clusters, by date, and by cross-reference citations.</p>
       </div>
     </div>
 
@@ -557,7 +558,7 @@
             <h3><span class="n">11.</span>Look at how documents fall across a timeline</h3>
           </div>
           <div class="ebody">
-            <p>Pick a date range, and <b class="ui">Chronology</b> charts every dated document in it from every volume on your device, colored by the volume that printed it. The list below the chart goes day by day.</p>
+            <p>Pick a date range, and <b class="ui">Chronology</b> charts every dated document in it from every volume on your device, colored by the volume that printed it. The list below the chart goes day by day. <b class="ui">This Range</b> searches inside the range, makes a word cloud of it, or saves it as a working corpus.</p>
             <p class="limit">The list shows up to 5,000 documents. The chart covers the whole range.</p>
             <p class="prov"><span class="pk ed">From the editors</span><span>Each document sits on the date the editors gave it, as exactly as they gave it. Documents that cover a span of dates, mostly editorial notes, are listed separately.</span></p>
           </div>
@@ -575,7 +576,7 @@
           <h3><span class="n">12.</span>Follow the editors' cross-references</h3>
           <div class="ebody">
             <p>The <b class="ui">Graph</b> tile in a document's research rail visualizes both its outgoing and incoming cross-references, up to three hops away, as a network or a timeline. A hop is one cross-reference: one hop reaches the documents linked to the selected starting point, and two hops extends the graph to the documents linked to those. Files the editors cited but didn't print show up as their own points and provide information about the archival collection that holds them.</p>
-            <p><b class="ui">Cross-Reference Analytics</b> ranks the most-cited documents in your library.</p>
+            <p><b class="ui">Save As</b> keeps every document the graph holds as a working corpus, or adds them to an Archives Visit. <b class="ui">Cross-Reference Analytics</b> ranks the most-cited documents in your library.</p>
             <p class="prov"><span class="pk ed">From the editors</span><span>Every line in the graph represents one of the editors' footnotes: a cross-reference to a printed document, or a footnote citation to a record they didn't print.</span></p>
             <p class="prov"><span class="pk cp">Made by the app</span><span>Rankings such as Landmark Documents are worked out from cross-references, and measure how the editors linked documents, not how important a document was.</span></p>
           </div>
@@ -584,7 +585,7 @@
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/graph.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Cross-Reference Graph, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/graph.jpg" width="1500" height="1092" alt="The Cross-Reference Graph on iPad, three hops out from document 16, with hundreds of citing and cited documents and archive points" loading="lazy" decoding="async"></a>
           <figcaption><span class="sn">Source</span>iPad, build 1861. A second example: cross-references around document 16 of <span class="mono">frus1952-54v02p1</span>, three hops out.</figcaption>
         </figure>
-        
+
       </article>
     </div>
   </div>
@@ -598,8 +599,11 @@
             <h3><span class="n">13.</span>See the whole series at once on a map</h3>
           </div>
           <div class="ebody">
-            <p>The semantic map places 314,616 documents<sup class="fn"><a href="#fn2" id="fr2">5</a></sup> by meaning, so documents whose language was measured by a model as alike sit close together. It labels each of these clusters by the words that set it apart. Tap a document to open it directly or see a list of its closest semantic neighbors. Lasso a group to define a working corpus.</p>
-            <p class="prov"><span class="pk cp">Made by the app</span><span>The map reflects a model's reading of the language in every document.</span></p>
+            <p><b class="ui">Series Maps</b> draws the whole series three ways, from data that comes with the app. In <b class="ui">Meaning</b>, the semantic map places 314,616 documents<sup class="fn"><a href="#fn2" id="fr2">5</a></sup> by meaning, so documents whose language was measured by a model as alike sit close together. It labels each of these clusters by the words that set it apart. Tap a document to open it directly or see a list of its closest semantic neighbors. Lasso a group to define a working corpus.</p>
+            <p><b class="ui">Timeline</b> puts every document dated to a single day on that day, with a row for each decade, and names each row's busiest day. <b class="ui">Cross-References</b> draws every link the editors printed from one document to another, and names the most-cited documents.</p>
+            <p>Under <b class="ui">Your Research</b>, choose one of your own tags, collections, working corpora or saved searches. The maps keep that set's documents in color against the rest of the series in gray. The semantic map and Cross-References zoom to them, and ring each document of a set of a hundred or fewer, so you can find it.</p>
+            <p class="prov"><span class="pk ed">From the editors</span><span>Timeline and Cross-References draw the dates the editors gave and the cross-references they printed.</span></p>
+            <p class="prov"><span class="pk cp">Made by the app</span><span>The semantic map reflects a model's reading of the language in every document.</span></p>
           </div>
         </div>
         <figure>

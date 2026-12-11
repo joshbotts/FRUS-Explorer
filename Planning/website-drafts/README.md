@@ -77,6 +77,34 @@ the second waits for 1.1's release, since L44 put 1.1's template names into its 
 (`Squarespace-Entry.md`, its first section). `build_paste.py` and `build_site.py` read the new sources,
 and this folder keeps the editing copies, the kit, the guide, the preview's shell and the old crops.
 
+**Read against 1.1 (1864) on 2026-12-03**, on the owner's word ("update the website and app store
+marketing assets for build 1864 and then do a review pass myself"), at `v2` `b85831e4`, which every
+row before 1864 had reached. Asked about the screens, the owner chose "Text now, screens at T3". What
+changed, each traced in `Docs/Website/README.md`:
+- **Home:** two boxes of *What it does*, for Series Maps and a collection's formats and citation style.
+- **The tour:** Part III's introduction and steps 6, 8, 11, 12, 13, 15 and 16, for what 1.1 adds;
+  four screens that 1.1 changed (steps 8, 12, 13 and 16) carry production notes until T3.
+- **The Mac quick start:** the window's title, which since L38 is the volume and number. Both
+  quick starts' notices name 1.1 (build 1864).
+- **Support:** its example of a version, *Version 1.1 (1864)*.
+- **Privacy:** the collection templates 1.1 saves, among your research (its one new stored type), dated
+  December 3, 2026.
+
+Every figure recounts the same from the bundle. The live site was read the same day: every block
+still holds 1.0's text, and Privacy holds 20 November's, without the 28 November paragraph on
+turning iCloud off. So Privacy can be pasted now, and the other six blocks wait for 1.1's release
+(`Squarespace-Entry.md`, its first section). The editing copies, `Home-draft.md` and `Tour-draft.md`,
+carry the same changes.
+
+**Reviewed by the owner on 2026-12-11**, element by element against `v2` (answers 505 to 513): Home's
+*Share what you find* says "Turn collections into" (505); Part III's introduction and step 13 name
+the three maps every device draws since L100, by L95's names, *Meaning*, *Timeline* and
+*Cross-References*, and step 13 opens with Series Maps (506, 507); step 15 says "both" (509); the
+rest is as drafted (508, 510, 511). The owner's rule of that day (506): the tour is always written for
+a reader new to the app, never as what changed since 1.0. The quick starts' notices and Support's
+example name the build that ships, 1.1 (1865), written with R11's bump, which landed this text (513).
+Privacy can be pasted once that lands; the rest waits for 1.1's release.
+
 ## What is here
 
 | File | What it is | What it becomes |
