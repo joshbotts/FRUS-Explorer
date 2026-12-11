@@ -8868,3 +8868,26 @@ Row *1.1's copy pass* of the plan of record from 2026-12-05 (decision 637, D5, t
 **Owed by the owner:** build 1865's archives, uploads and tag, from the archive card the row writes after the merge; the visual check the pull request lists for each platform, the Meaning strip's row at XXXL on an iPhone among it; and the captures it names, which now show old text, for T3.
 
 **Not done:** the census on the Mac, where no UI suite runs; the captures that now show old text, named in the pull request for T3.
+
+## Session 2026-12-11 — R11, the freeze: the release checklist and every UI suite on build 1865's code, with 1865 the release candidate; and 1.1's App Store listing and website text as the owner approved them
+
+Row *R11* of the plan of record from 2026-12-05, started on the owner's answer 477 ("Freeze, RC later", at 12:07:31 UTC on 2026-12-10, decision 795) from `v2` at `a07411b7`, the commit build 1865 was archived from (`build-58`), in the worktree `wonderful-albattani-6c53f7`, on `claude/r11-freeze`. While the owner and the testers tried 1865, it ran the checklist and every UI suite once on that code. The orchestrator put the owner's questions as they came up (answers 478 to 517), and R11 recorded them.
+
+**What it does.**
+- **Checks the frozen tree.** The corpus read again (nothing under `volumes/` has changed since R10c), CloudKit (nothing owed), the checklist, and the UI suites: 182 runs and their reruns on 13 simulators, every one of the 89 suites and of their 297 tests named at least once. Each of the 297 passed on at least one device, and nothing found needs a change to the app for 1.1 (819).
+- **Brings two UI tests to the app's wording** (806 and 812): `CollectionTemplateStepsTests` and `CrossReferenceRankingChartTests` still looked for sentences that the copy pass, and L51 to L53 before it, had changed. Test-only.
+- **Names the iPad mini in the UI-test index** for `UIObstructionTests`' paged tab bar and `ResearchReadingStaysInTabTests`' two-pane test, whose three tests had only skipped on the devices the index named, and passed on the mini.
+- **Lands 1.1's App Store listing** as the owner approved it, element by element (answers 491 to 504 and 514; 816, 817): What's New in This Version, the description, the keywords and the App Review notes, with the paste kit and its entry sheet brought to an update.
+- **Lands the website's 1.1 text** (answers 505 to 513; 818), merged from the owner's marketing session's drafts onto `v2`'s files.
+- **Retitles 1865's TestFlight notes** as the release candidate's, with the owner's re-index times (answer 517).
+- **Records** L123's bench and the release's re-index line (796 to 811), the store frames' regrouping and T3's seven new captures (813, 814), the release candidate's number (815), and the owner's word that no finding needs a change to the app for 1.1 (819).
+
+**What this row found.** Nothing to change in the app for 1.1. The 30 runs that did not pass at first were XCTest's, the simulators' or the tests' own, as above, but for two a reader could meet: the closed iPad window and the year range's *Done* on iPadOS 26.5. A third, All's change line, was read in the sentence 806's test expected. Each waits until after 1.1, on the owner's answers 515 and 516 (819), and each is in §3, *Found by R11*, with the rest R11 found for after 1.1.
+
+**Checks.** The record in the plan has each, with its counts and times. The landing set runs at this record's merge of `v2`, and the pull request gives its counts.
+
+**Records.** The plan: decisions 795 to 819, with the Mac's log as 809's evidence; L123's row and its record; #2206's entry; T3's list; §2's marks; §3's *Found by R11* and its line in §4; this row's record. Six earlier commits on the branch carry 795 to 812.
+
+**Owed by the owner:** 1865's TestFlight notes pasted into *What to Test*, iOS and Mac (517); the Privacy Policy on the website once this merges, and the rest of the website and the listing at 1.1's release; T3's captures, twelve of them for the store (814); R12's device pass; and R13's submission.
+
+**Not done:** T3's captures, which the plan places after the freeze; and what this row found for after 1.1, in the plan's §3 *Found by R11*, unfiled.
