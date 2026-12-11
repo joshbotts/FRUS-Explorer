@@ -1057,6 +1057,7 @@ final class CrossReferenceMatrixScrollTests: XCTestCase {
 ///   1.1 — #1473 review round 1: the floor is ``minimumBarRowWidth``, 150 pt, not 20 pt, so the
 ///          suite guards on a portrait iPad too, where `v2`'s plot is 31–39 pt
 ///   1.2 — #1797: a bar and its title open the document
+///   1.3 — R11, decision 812: the Volume Not Downloaded page names the volume as a reader cites it
 @MainActor
 final class CrossReferenceRankingChartTests: XCTestCase {
 
@@ -1080,6 +1081,13 @@ final class CrossReferenceRankingChartTests: XCTestCase {
     /// `volumeId/documentId`: `CrossReferenceRankingChart.barIdentifierPrefix`, spelled here because
     /// this suite cannot import the app (`RankingChartAxisTests` reads this spelling).
     private static let barIdentifierPrefix = "crossRefAnalytics.ranking.bar."
+
+    /// Each fixture volume's name as the reader's *Volume Not Downloaded* page writes it, by the volume's
+    /// identifier. The copy pass (1.1, `a07411b7`) gave the page's sentence the volume's citation name
+    /// (`ReaderCopy.volumeName`: "This document is in FRUS, 1864, pt. I, …") in place of its identifier,
+    /// and this suite cannot import the app, so it spells the name, taken from the app's sentence in R11's
+    /// run of this suite (decision 812).
+    private static let volumeNames = ["frus1864p1": "FRUS, 1864, pt. I"]
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -1215,19 +1223,22 @@ final class CrossReferenceRankingChartTests: XCTestCase {
     }
 
     /// The document `documentId` (`volumeId/documentId`) is open: its volume is not on the simulator,
-    /// so the reader shows the *Volume Not Downloaded* page naming that volume.
+    /// so the reader shows the *Volume Not Downloaded* page naming that volume by its citation name.
     private func assertOpened(_ documentId: String) throws {
         let volumeId = try XCTUnwrap(documentId.split(separator: "/").first.map(String.init),
                                      "No volume in the bar's id '\(documentId)'.")
+        let volumeName = try XCTUnwrap(Self.volumeNames[volumeId], """
+            No name spelled for \(volumeId) in volumeNames: add the one its Volume Not Downloaded page gives it.
+            """)
         XCTAssertTrue(app.staticTexts["Volume Not Downloaded"].waitForExistence(timeout: 20), """
             The tap opened no document: no Volume Not Downloaded page for \(documentId) (#1797).\
             \n\(app.debugDescription)
             """)
         let detail = app.staticTexts
-            .matching(NSPredicate(format: "label CONTAINS %@", "This document is in \(volumeId),"))
+            .matching(NSPredicate(format: "label CONTAINS %@", "This document is in \(volumeName),"))
             .firstMatch
         XCTAssertTrue(detail.waitForExistence(timeout: 5), """
-            The page opened is not \(documentId)'s: none names \(volumeId).\n\(app.debugDescription)
+            The page opened is not \(documentId)'s: none names \(volumeName) (\(volumeId)).\n\(app.debugDescription)
             """)
     }
 }

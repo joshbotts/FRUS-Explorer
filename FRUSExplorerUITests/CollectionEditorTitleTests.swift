@@ -3483,8 +3483,10 @@ final class CollectionTemplateStepsTests: XCTestCase {
         driver.element("collection.apparatus.all").tap()
         let line = driver.element("collection.apparatus.change")
         XCTAssertTrue(line.waitForExistence(timeout: CollectionSettingsDriver.patience), "All wrote no line")
-        XCTAssertEqual(line.label, "Added Bibliography, Chronology, Sources & Archives, Persons Index, Thematic Index "
-                       + "and Note on the Text. Word-cloud overview on.")
+        // All adds every `CollectionGeneratedBlockType` case: nine since L51, L52 and L53, where L44 knew six (decision 806).
+        XCTAssertEqual(line.label, "Added Bibliography, Chronology, Sources & Archives, Persons Index, Thematic Index, "
+                       + "Documents Cited, Not Included, Abbreviations & Terms, Archival Files Cited and Note on the Text. "
+                       + "Word-cloud overview on.")
         XCTAssertTrue(driver.element("collection.apparatus.change.undo").isHittable, "All's Undo is not in view (J17)")
         let bibliography = driver.element("collection.apparatus.block.bibliography")
         XCTAssertEqual(bibliography.label, "Bibliography", "Bibliography's tick does not speak its block's name (§9)")
