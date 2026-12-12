@@ -43,7 +43,7 @@ The first launch has three steps. **Welcome** introduces the series: tap **Get S
 
 **Subseries** and **Volume** open a list, and **Continue** stays dimmed until you pick a row. Tap **Continue** to start the downloads, or **Skip** to download nothing yet.
 
-![The Add Volumes step on iPad — "What would you like to download?" with Corpus, Subseries and Volume, the line 553+ volumes · ≈ 3.5 GB to download, about 7 GB once indexed under the control, and Back, Skip and Continue — over a word cloud of the series' vocabulary.](screenshots/ipad/onboarding-volumes.png)
+![The Add Volumes step on iPad — "What would you like to download?" with Corpus, Subseries and Volume; under the control, "553+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended, so that Search reads every volume."; and Back, Skip and Continue — over a word cloud of the series' vocabulary.](screenshots/ipad/onboarding-volumes.png)
 
 *The Add Volumes step. The word cloud behind it is drawn from the series itself, and changes to preview the era you pick.*
 

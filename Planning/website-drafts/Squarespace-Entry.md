@@ -38,10 +38,16 @@ quick starts, and Home links to all of the others.
 
 On your word of 3 December ("update the website and app store marketing assets for build 1864"),
 every page was read against 1.1 (1864) and brought to it, and every figure recounted the same. You
-chose "Text now, screens at T3", so the tour's four screens that 1.1 changed, in steps 8, 12, 13 and
-16, stay 1.0's until the sitting on the release candidate. Each has a production note saying what
-changed, which the preview shows and the paste leaves out. You reviewed every page's 1.1 text on
-11 December, element by element (answers 505 to 513), and the kit holds it as you approved it.
+chose "Text now, screens at T3". Sitting T3 re-cut six of the tour's screens from its captures of
+the release candidate, build 1865: steps 8, 10, 12, 13, 16 and 17 (`browse.jpg`, `analytics.jpg`,
+`graph.jpg`, `map.jpg`, `reader.jpg` and `table.jpg`), each at its build-1861 crop's box, and their
+captions name build 1865. **There is no image to upload.** The pasted blocks load their screens from
+`Docs/Website/tour/img/` on GitHub, so the six show when the two blocks are pasted at 1.1's release.
+Until then the site's tour keeps 1.0's, from `Planning/website-drafts/tour/img/`. The quick starts
+load theirs from `Docs/screenshots/` on GitHub, so from T3's merge until you paste them at the
+release, the live ones show 1.1's screens beside 1.0's words, as you chose (answer 533). You
+reviewed every page's 1.1 text on 11 December, element by element (answers 505 to 513), and T3's
+captions and alt text after them (answers 530 to 532), and the kit holds them as you approved them.
 
 What the site held when it was read on 3 December, and what the kit holds now:
 
@@ -49,11 +55,11 @@ What the site held when it was read on 3 December, and what the kit holds now:
 |---|---|---|---|---|
 | Privacy | its one Code Block | `f310ad0f` | `b14b21cf` | **Any time now**, before 1.1: you reviewed it on 11 December (answer 511), and on 3 December chose to paste it after that review ("After my review"). The site's page is 20 November's, without the paragraph of 28 November on turning iCloud off for the app (#2094), which holds for 1.0 too. The kit also lists the collection templates 1.1 saves among your research, which harms nothing before 1.1 |
 | Support | its one Code Block | `a6b818f5` | `3b6e41a5` | At 1.1's release: its example of a version reads *Version 1.1 (1865)* |
-| Quick start, iPad and iPhone | its one Code Block | `bb9f168e` | `7f8eb29e` | At 1.1's release: its notice names 1.1 (build 1865) |
-| Quick start, Mac | its one Code Block | `42253095` | `fdd151a7` | At 1.1's release: the window's title (L38), *Series Maps* (L93) and its notice, 1.1 (build 1865) |
+| Quick start, iPad and iPhone | its one Code Block | `bb9f168e` | `30390e2f` | At 1.1's release: its notice names 1.1 (build 1865) |
+| Quick start, Mac | its one Code Block | `42253095` | `5fb73ee8` | At 1.1's release: the window's title (L38), *Series Maps* (L93) and its notice, 1.1 (build 1865) |
 | Home | its one Code Block | `52c56bf9` | `d68f48db` | At 1.1's release |
-| Tour | the first large block, section 2 | `d39128dd` | `b79620ca` | At 1.1's release |
-| Tour | the second large block, section 4 | `e40ae6ae` | `b6f8811b` | At 1.1's release |
+| Tour | the first large block, section 2 | `d39128dd` | `df39873c` | At 1.1's release |
+| Tour | the second large block, section 4 | `e40ae6ae` | `b3025a02` | At 1.1's release |
 
 The footer (`6a78a398`) and the tour's closing (`5fa9945b`) stay as they are. The quick starts'
 notices and Support's example name 1.1 (1865), the build that ships, written with R11's bump
@@ -522,14 +528,14 @@ this table:
 |---|---|---|---|
 | [paste/privacy.txt](paste/privacy.txt) | `/privacy` | 13,015 bytes | `b14b21cf` |
 | [paste/support.txt](paste/support.txt) | `/support` | 6,761 bytes | `3b6e41a5` |
-| [paste/quick-start-ios.txt](paste/quick-start-ios.txt) | `/quick-start-ios` | 26,523 bytes | `7f8eb29e` |
-| [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,204 bytes | `fdd151a7` |
+| [paste/quick-start-ios.txt](paste/quick-start-ios.txt) | `/quick-start-ios` | 26,609 bytes | `30390e2f` |
+| [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,212 bytes | `5fb73ee8` |
 | [paste/footer.txt](paste/footer.txt) | the footer of every page | 1,253 bytes | `6a78a398` |
 | [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,338 bytes | `129aa11a` |
 | [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,179 bytes | `d68f48db` |
 | [paste/tour-coming-soon-line.txt](paste/tour-coming-soon-line.txt) | `/tour`, section 1, until release day | 1,042 bytes | `1f4f80f1` |
-| [paste/tour-block-1.txt](paste/tour-block-1.txt) | `/tour`, section 2 | 68,951 bytes | `b79620ca` |
-| [paste/tour-block-2.txt](paste/tour-block-2.txt) | `/tour`, section 4 | 37,913 bytes | `b6f8811b` |
+| [paste/tour-block-1.txt](paste/tour-block-1.txt) | `/tour`, section 2 | 68,959 bytes | `df39873c` |
+| [paste/tour-block-2.txt](paste/tour-block-2.txt) | `/tour`, section 4 | 37,913 bytes | `b3025a02` |
 | [paste/tour-closing-coming-soon.txt](paste/tour-closing-coming-soon.txt) | `/tour`, section 5, until release day | 4,164 bytes | `d772ef44` |
 | [paste/tour-closing-launch.txt](paste/tour-closing-launch.txt) | `/tour`, section 5, from release day | 4,069 bytes | `5fa9945b` |
 
