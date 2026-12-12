@@ -81,11 +81,16 @@ launched from a shell. To drive the copy with computer use, grant access to its 
   `~/Library/Preferences/bottsywattsy.FRUS-Explorer.maccheck.plist`, under the copy's own bundle
   id, so they never mix with the installed app's. They do outlive the scratch directory, though,
   and a later copy reads them back, including saved window frames.
-- **Synthetic hover misses most hover effects.** A pointer moved by computer use does not
+- **Synthetic hover misses many hover effects.** A pointer moved by computer use does not
   trigger SwiftUI `.onHover`: a hovered disc does not grow and a dock does not preview. It does
   not show a toolbar button's `.help` tooltip either; the Collections toolbar was the control. AppKit
   tooltips over content do fire, such as a heat-matrix cell's. So did one toolbar *menu*'s
-  tooltip. Leave every hover step to a person.
+  tooltip. Leave those steps to a person.
+- **`.onContinuousHover` does fire** (measured 2026-12-12, macOS 27.2.1): under full-screen control
+  one `mouse_move` onto a bar of Chronology's chart raises its card. Type in one of that window's
+  date fields first, though, and no pointer raises it, a person's included: that is the app's own
+  fault, F25 in the plan of record from 2026-12-05 (*Found by R12*). Put another app in front and
+  come back, then try the hover.
 - **Dark mode must be checked by hand.** `-AppleInterfaceStyle Dark` as a launch argument does not
   take. Switch the system appearance instead.
 - **No iCloud, by construction.** Nothing a check does in the copy syncs. Check sync on a signed,
