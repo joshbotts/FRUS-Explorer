@@ -616,7 +616,10 @@ sittings' ledger, R4). **Composed again on 2026-11-10**, after Q1's retakes: ele
 all four presets, 04 on all three, and 12 and 13 on the iPad and the Mac, and the other 23 came out
 byte for byte as R4's. Those eleven are stamped *build 1787* in the drafts too. A store run now also
 writes `upload/<preset>/`, the frames each App Store Connect slot takes, numbered in the listing's
-order, and the three sizes were read on Apple's own page (the sittings' ledger, C1).
+order, and the three sizes were read on Apple's own page (the sittings' ledger, C1). **Composed again in
+T3, 2026-12-11**, after its retakes, at #2206's names: in the drafts, the 24 frames whose captures
+changed and both contact sheets, the other 14 as #2206 left them; and the store set's 38 frames and two
+contact sheets, with its upload folders in the listing's order (the sittings' ledger, T3).
 
 ### Caption and sentence fixes S5 already owes
 
@@ -1748,6 +1751,193 @@ in both manuals from the bundled files (#1762).
     2. **The appendix's CSV opens untidily in a spreadsheet.** Its `#` lines hold unquoted commas, so Quick
        Look splits each at them across columns (*…its principal adversary* | *1945-1950?*), and the header row
        is row 18. A loader that honours `#` reads the file as meant (`QueryMethodAppendix.preambleLines`).
+- **T3 — run 2026-12-11, 18:44 to 21:23 (Eastern) on the simulators and 21:49 to 22:26 on the Mac; 1.1 (1865)'s
+  retakes, for R11's *Sitting T3*, on the release candidate.** The list was reconciled from R11's draft,
+  `shots.json`'s ten `retake` marks, the plan of record (decisions 88, 813 and 814) and the 2026-11-25 plan's *Owed to
+  T3* lines: 59 captures, 40 retaken and 19 new, 9 checks, the L70 and L74 exports by hand, L69's check and six of the
+  tour's crops. The owner chose that the session captures (answer 518, decision 820). Built from `cdcbd0d3`, `v2`
+  after R11, whose app and kit sources are `a07411b7`'s, the commit 1865 was archived from: the `AppStore`
+  configuration for the simulator under `Scripts/heavy.sh` (18:44:46 to 18:48:48), with S1's local-only banner patch,
+  never committed and reverted as the build ended. T2's scripts and remote-control UI test, copied to
+  `~/Library/Caches/FRUS-Explorer/t3/`; the heavy-job lock held from 18:51:21 to 21:33:38.
+  - **The iPad, a new iPad Pro 13-inch (M5) under iOS 27.2, `2B8661E3`**, since under 27.0 the render server aborts as
+    Related opens (*Found by T2*, 1). S1's container was copied in (the demo data, the search model, the 553 match
+    files, volumes and figures), then the kept v78 index, `l105/index-v78/frus.db`. That index was built without the
+    app's cited-page map: of its 193,162 cross-references, 57,531 carry a page resolution, where 1865's own pass, and
+    the kept `l91` index, give 86,922; Cross-Reference Analytics' counts showed it first. So its stamp was set to 77,
+    and 1865 re-indexed the 553 volumes at its next launch (19:11:59); the container was cloned to `t3/snapshot-78` at
+    19:25:43, and the seven frames taken before it were taken again after it. Landscape by S2's rotator, the demo
+    status bar, every launch with `-hasCompletedOnboarding 1 -FRUSScreenshotHideSyncBanner YES`, and the time erased
+    by S1's script.
+  - **Retaken on the iPad (18)**, each at its earlier sitting's route and framing:
+    - `browse-clusters-detail` (L98): the page begins with the cluster's label, *edc · nato · nuclear · soviet*.
+    - `browse-corpus-drill` (L101): the page begins with the corpus's name, *Berlin airlift*, which moves the rest 52
+      points down, and the bar adds *Abc* and *Select*; `frus1948v01p2` was removed for it through Settings ▸ Volumes
+      & Storage, as in T2.
+    - `semantic-map` and `browse-clusters-map` (L93): Series Maps' header, *A model's reading of the series*, with its
+      warning line.
+    - `analytics`, `crossref-analytics` and `person-analytics-network` (Copy-2a): *All indexed volumes* in the scope
+      bar.
+    - `semantic-offer` (the copy pass): the explanation's two sentences and the offer, *…a one-time 310 MB download
+      and runs entirely on this device*, in 1865's words. The search model was removed for it through Settings ▸
+      Volumes & Storage ▸ Remove Search Model, which deletes the model and its marker alone, and both were put back
+      from the clone after; *Download Search Model* was not pressed.
+    - `semantic-zero-result-matches` (the copy pass, L122): *No results here means none in what you've indexed: the
+      550 volumes on this device*, after the combination sentence. `frus1919Parisv01` and `frus1919Parisv09` were
+      removed as for S5's frame. Removed with their match files, the list ranked neither volume and said *The app
+      couldn't rank 9 possible matches in 2 volumes*, while the app fetched `frus1919Parisv01`'s file on its own, so
+      `frus1919Parisv09`'s and `frus1948v01p2`'s were put back from the clone (the fetched one is byte for byte the
+      clone's) before the frame, and no download was pressed.
+    - `semantic-search` (the copy pass): the strip, *ranked by what an AI model detects your question to mean*.
+    - `onboarding-volumes` (the copy pass): the line under the control, *553+ volumes · about 3.5 GB to download and 7
+      GB once indexed. The entire series, fully offline. Recommended, so that Search reads every volume.*
+    - `browse-root` (L26): `1950-55` above `1950` in the subseries list, the order L26 fixed, where T1's frame had
+      `1950` first.
+    - `collections-editor` (L44): each section's defaults, *Body depth* and *Follow the collection: Full document*.
+    - `chronology` (L56): **This Range** in the bar, where 1.0 had *Abc*.
+    - `cross-reference-graph` (L42): **Save As** in the bar.
+    - `browse-working-corpora` (L66): 1.1's line under the list, and **Select**.
+    - `volume-annotations` (L78): `frus1947v02`'s page with Editors' Annotations opened, its header *10 layers*,
+      *Marked editorial omissions* (20 documents) among them; the footnotes are now below the frame.
+    - `research-rail`, a check that changed: the rail's column is drawn on the grouped background, R6a's F8 (#1956,
+      after T2's frame), and the note's age reads *1 mth, 20 days*.
+  - **New on the iPad (11)**: `research` (store frame 06, Research ▸ All Research Documents in Early Cold War),
+    `chronology-save-corpus`, `graph-save-corpus`, `graph-save-visit`, `series-chronology` and
+    `series-cross-references` (the iOS manual's five placeholders), `word-cloud-working-corpus` and
+    `batch-run-working-corpus` (L65), `browse-working-corpora-select` and `working-corpus-combine-question` (L66), and
+    `chronology-opened` (L71: the window as it opens, on the corpus's latest year, waiting for **Show**). Each
+    question was cancelled after its frame.
+  - **The iPhone, S3's `7449CA80` under iOS 27.0**: its container cloned to `t3/pre-t3-iphone`, 1865 installed and
+    snapshot-78's index and volumes copied in. Retaken (3):
+    - `semantic-map` (L93, L100): the bar's *Meaning* menu and the header; the chips read *Whole cor…*,
+      *Administration* and *Your Research*, the first cut short now that the device holds sets.
+    - `chronology` (L56): **This Range** in the bar, at S3's range and counts.
+    - `document`: the store no longer held S3's highlight, nor did the clone of it, so *so strange to our form of
+      thought* was highlighted again in Yellow. The page now begins about 23 points lower than in S3's frame; the
+      page's padding has not changed since 2026-10-06, so the host's layout moved, and it was not traced.
+
+    A Dynamic Island pill drew for about a minute after the first launch; it is in no frame.
+  - **The erased iPad, S2's `A913C7F8` under iOS 27.0, for `onboarding-volumes`**: its container, 1823's, cloned to
+    `t3/pre-t3-s2`, the app uninstalled and 1865 installed, so the launch was its first. The frame is the 13th of the
+    second 24-frame burst, the nearest of 48 to T2's by the mean difference below the bar (1.311). The app was quit on
+    that step, and nothing was downloaded.
+  - **Checks kept (5)**: `search-results` (900 results, page 1 of 36, the same five rows; under 27.2 the sidebar's
+    content stands 4 points to the right and the hairline under the count line is gone), `source-explorer` and
+    `citation-paste` (one exact match, d23 in `frus1955-57v14`; no frame taken) on the iPad, and `search-results` and
+    `source-explorer` on the iPhone, where only a hairline and the navigation bar's glass pill differ.
+  - **L70 and L74 by hand** (never committed; under `t3/exports/`), from Save to Files ▸ On My iPad:
+    - L70: a collection at *Selected passages*, the archival source note off, of `frus1861` d275 (an asterisk row) and
+      `frus1932v01` d335 (an ellipsis), each abridged around its mark by Yellow highlights. In d275, *Left out of this
+      collection.* is followed by the volume's row of asterisks on a line of its own, and between the two passages,
+      where nothing else is left out, the row prints alone, with no sign. In d335 the row of periods prints under the
+      sign, and the ellipsis that opens the next paragraph, the same mark, does not print again (decision 323). The
+      same in the web page (35,518 bytes), the PDF (3 pages) and the Word file.
+    - L74: `frus1861` d5's third paragraph at the same depth with the source note on: heading, dateline, the sign, the
+      passage, the sign and the asterisk row, then *Source: [Extract.]*, where Full depth prints it, in the three
+      formats.
+  - **The tour**: `analytics.jpg`, `graph.jpg`, `map.jpg`, `reader.jpg` and `browse.jpg` re-cut from the new
+    `analytics`, `cross-reference-graph`, `semantic-map`, `collections-editor` and `browse-working-corpora`, each at
+    its build-1861 crop's box, found by matching the old crop against its capture, scaled to the old size; progressive
+    JPEG with the old files' quantization tables and sampling. And `table.jpg` from the new `macos/analytics-table`,
+    the full width from the top (0, 0, 2880, 1150), as its 1861 crop was cut. They, their captions, which name build
+    1865 and give step 13 Series Maps' route, and the Quick Starts' alt text below wait for the owner's word on the
+    website's text. Until then they are kept in `t3/website-hold/`: the six crops, and a patch of the pages, the
+    pastes and the guide.
+  - **The alt text** of the frames whose content changed: the iOS manual's `volume-annotations`,
+    `browse-corpus-drill`, `browse-clusters-detail` and `semantic-map`; the manual's five placeholders became the new
+    frames. The iOS Quick Start's `onboarding-volumes` alt text waits with the tour.
+  - **The Mac's 30**, in the check copy, the lock held again from 21:49:42 to 22:26:36: `setup.sh --ref HEAD
+    --no-fetch` at `cdcbd0d3` and `build.sh` at the end of the first hold (21:29:04 to 21:33:21, `** BUILD SUCCEEDED
+    **`, the copy's nine expected warning lines), with S4's status-chip patch recreated in the extracted source only;
+    the product cloned to `t3/mac/app` and launched with `open -n --env CFFIXED_USER_HOME=…` on `t3/mac/home`, an APFS
+    clone of S4's home (its store, the Mac's demo data) with snapshot-78's library cloned over its own: the same
+    index, volumes, shards and encoder as the iPad's. The domain's 187 keys were saved first, the sitting's 15 set
+    (its index stamp 78), and the 187 put back with `prefs-restore` after the copy quit, read back identical (it reads
+    77 again, so the copy re-indexes once at its next launch); the copy unregistered from Launch Services. macOS
+    27.2.1. Windows sized by AppleScript to the earlier frames' sizes and taken by `screencapture -o -x -l`; a menu, a
+    context menu or a popover is a child window of its window, so the capture takes it in, cut back to the window
+    where it reached past it. Frames with a text field are the caret-free frame of a ten-frame burst.
+  - **Retaken on the Mac (22)**, each at its earlier sitting's route and framing:
+    - `toolbar`, `document`, `research-strip` and `cite-popover` (L38): the window is titled with where the document
+      is, *1946 v6 · Doc 475*, and the center holds its heading; `document` is `frus1948v02` d399's, *1948 v2 · Doc
+      399*, as before, and `toolbar` is `research-strip`'s top 104 rows. The note's age reads *1 mth, 20 days*.
+    - `topic-index` (L38): Berlin crisis's sheet with **Find documents on this subject** and **All Cold War subjects**
+      above *Covering volumes*.
+    - `semantic-map` (L93): the Series Maps window at Meaning, with its header, *A model's reading of the series*, and
+      its warning line.
+    - `analytics`, `analytics-table`, `crossref-analytics`, `crossref-analytics-ranking`, `person-analytics-trends`
+      and `person-analytics-network` (Copy-2a): *All indexed volumes* in each scope bar.
+    - `search`, `search-tips` and `saved-searches` (Copy-6m): the count line, *1–20 of 900 results*.
+    - `search-zero-result-meaning` (Copy-6m, the copy pass): *Each term you searched for matches documents on its own,
+      but no document matches your whole query*, then *No results here means none in what you've indexed: the 553
+      volumes on this device*.
+    - `search-meaning` (the copy pass): the strip, *ranked by what an AI model detects your question to mean, across
+      the whole series*, over *1–20 of 100 closest matches*.
+    - `collections` (L44): 1.1's settings: each section's *Body depth* at *Follow the collection: Summary only*, the
+      *Headnote* chips, the document's *Opening, as it prints* and its *Export Overrides*.
+    - `chronology` (store frame 08): September 1 to November 30, 1962, 1,154 documents, the iPad's and the iPhone's
+      range, where 1861's frame showed October 14 to November 20 with the Soviet Union volume in its legend.
+    - `cross-reference-graph` (L42): `frus1952-54v02p1` d16 at one hop on the Timeline, with **Save As** in the bar
+      under the reference list.
+    - `browser` (L78): `frus1946v06`'s page under the *Working on* line, *Top subjects* open (*15 subjects*) and
+      *Editors' Annotations* folded on its *9 layers*.
+    - `source-explorer`, a check that changed: d41's Archival Neighbors reads *635*, where 1861's frame read 623, a
+      count over the device's index; nothing else differs.
+  - **New on the Mac (8)**: `citation-paste` (store frame 10: *FRUS 1955–57, vol. XIV, doc. 23*, one exact match, d23
+    in `frus1955-57v14`), `chronology-save-corpus`, `graph-save-corpus`, `graph-save-visit`, `series-chronology` and
+    `series-cross-references` (the Mac manual's five placeholders, at the iPad's counts), `word-cloud-scope-menu`
+    (L65: the Word Cloud on *Soviet intentions* with Scope ▸ Working Corpus listing the three corpora) and
+    `settings-working-corpora-combine` (L66: Settings ▸ Working Corpora with *Berlin airlift* and *Long telegram*
+    selected and the context menu's **Combine…**, **Documents in Common…** and **Subtract…**). Each question was
+    cancelled after its frame. Opened on *All indexed volumes*, the Word Cloud began its pass over the whole library;
+    choosing the corpus stopped it.
+  - **Check kept on the Mac (1)**: `research` (store frame 06): only the notes' ages and the sidebar's selection,
+    drawn without focus, differ.
+  - **The Mac's alt text**: the manual's `toolbar`, `topic-index`, `cross-reference-graph` and `semantic-map`, and its
+    five placeholders became the new frames. The Mac Quick Start's `toolbar` alt text and its count line, *1–20 of 900
+    results*, wait with the tour.
+  - **L69's Mac check, not done**: the colleague's collection it imports, `l69/mac/files/L69
+    Colleague.fruscollection`, is no longer on this Mac (`l69/` holds only its logs).
+  - **The store frames**: `shots.json`'s retaken captures read *build 1865*, its `retake` marks are gone, and frame 10
+    on the Mac names `macos/citation-paste`. Both composes ran in one held job: the drafts into
+    `Planning/marketing-drafts/` (22:37:45 to 22:38:50), then `SCALE=1 STAMP=0 OUT_DIR=~/Desktop/store` (to 22:41:27).
+    - **The drafts**, compared by SHA-256 with the set #2206 left: 24 frames and both contact sheets changed, and the
+      other 14 are as they were. Those that changed:
+      - 01 on the Mac;
+      - 02, 03 and 08 on all three;
+      - 04, 10 and 12 on the Mac;
+      - 05, 07, 09, 14 and 15 on the iPad and the Mac;
+      - 06 on the iPad.
+    - **The store set**, composed at #2206's names for the first time: 38 frames and two contact sheets. The upload
+      folders were filled in the listing's order, 10 frames for the iPad and the Mac and 5 at each iPhone size, and
+      the composer cleared the folders' old names. The 38 files of 2026-11-18 under the earlier names, 34 frames and
+      four contact sheets, stay at the folder's top level, unused.
+  - **Left**: no simulator is booted.
+    - `2B8661E3`, the iPad made for T3, holds 1865 and snapshot 78's library without the three volumes removed for
+      `browse-corpus-drill` and `semantic-zero-result-matches`; `t3/snapshot-78` holds all 553.
+    - `7449CA80` holds 1865 with snapshot 78's index and volumes, and the highlight made for `document`; its pre-T3
+      container is under `t3/pre-t3-iphone`.
+    - `A913C7F8` holds 1865 quit on Add Volumes; its pre-T3 container, 1823's, is under `t3/pre-t3-s2`.
+    - The Mac check copy's product and home are under `t3/mac/`, and its preferences domain reads as it did before the
+      sitting. The extracted source under `~/Library/Caches/frus-mac-check/src` still carries S4's status-chip patch,
+      inert without its launch argument; `setup.sh` replaces that folder whole at its next run.
+    - The build, the raw and erased frames, the bursts, the snapshot, the clones and the exports are under
+      `~/Library/Caches/FRUS-Explorer/t3/` (23 GB) until the owner says.
+  - **Found, not fixed or filed** (the plan of record's §3, *Found by T3*):
+    1. **With a row selected in Research's column, the column's large title stays over its rows as they scroll**
+       (iPad, iOS 27.2). With none selected, the title scrolls away. It kept By Highlight out of `research`'s frame,
+       which shows the column at rest.
+    2. **Under a scope, Series Maps' Timeline says *No document placed in this decade* over a strip of the whole
+       series' gray columns.** The sentence counts the scope's documents (`SeriesChronologyView.labels(_:)`) and does
+       not say so; in `series-chronology`, under John F. Kennedy, every decade but the 1960s says it.
+    3. **On the Mac, Cross-Reference Analytics' Most-Referenced Documents draws no count at a bar's end** (macOS
+       27.2.1, `crossref-analytics-ranking`). The chart still asks for one (`CrossReferenceAnalyticsView.swift`, the
+       bar's `.annotation(position: .trailing)`), the iPad under iOS 27.2 draws them in `ipad/crossref-analytics`, and
+       R1's Mac frame on 1861 drew them from the same lines, so the likely cause is the system's Swift Charts. The
+       manual's caption claims none, so it holds.
+    4. **Store frame 06 on the Mac shows *1 summaries*** (`research`, kept from 1861): Research's row writes the count
+       as `%lld summaries` (`research.row.summaries`), a string on the copy scan's `countCopyBaseline`, so a known
+       gap.
 
 ### Found by T2 — for the owner
 

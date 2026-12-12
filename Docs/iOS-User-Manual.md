@@ -410,7 +410,7 @@ Each of the first three makes a **new** corpus and leaves the ones you chose exa
 
 ![Working Corpora — each corpus with where it came from, when, and whether the capture was complete.](screenshots/ipad/browse-working-corpora.png)
 
-![A working corpus's documents — the amber coverage line, titled rows for indexed volumes, and gray identifier rows with a Download button for a volume this device does not have.](screenshots/ipad/browse-corpus-drill.png)
+![A working corpus's documents, its name first — the amber coverage line, titled rows for indexed volumes, and gray identifier rows with a Download button for a volume this device does not have.](screenshots/ipad/browse-corpus-drill.png)
 
 ### 6.1g Archives
 
@@ -446,7 +446,7 @@ Clusters are an **experimental, computed** view: the groups come from how docume
 
 ![The Clusters index — each cluster's sampled label, document count, and era histogram, under the three honesty rules.](screenshots/ipad/browse-clusters.png)
 
-![A cluster's documents — the era breakdown and coverage line, See on the semantic map, Save as Working Corpus, and its documents grouped by volume.](screenshots/ipad/browse-clusters-detail.png)
+![A cluster's documents, its label first — the era breakdown and coverage line, See on the semantic map, Save as Working Corpus, and its documents grouped by volume.](screenshots/ipad/browse-clusters-detail.png)
 
 ![The semantic map focused on a cluster after "See on the semantic map".](screenshots/ipad/browse-clusters-map.png)
 
@@ -498,7 +498,7 @@ Every volume's page also says what its editors annotated, under **Editors’ Ann
 
 A layer is listed when the volume carries it. For one that most documents can carry, such as tagged people, that means at least half the volume's documents; a count shows how many. **Not in this volume** lists the standard layers the volume lacks, each with the era from which the series made it standard, so you know before you download whether, for example, the People browser and Person analytics will find the people in it. Like Top subjects, the section ships with the app, so it appears for volumes you have not downloaded. Tap a layer, present or not, to open its page on the Editors’ Annotations axis (Section 6.1i), whose lists put this volume first.
 
-![The page of Foreign Relations, 1947, Volume II (Council of Foreign Ministers; Germany and Austria) — its details, then Editors’ Annotations, opened: people tagged in 539 of its 570 documents, abbreviations explained, senders and recipients, source notes, classification markings, cross-references, editorial notes and footnotes.](screenshots/ipad/volume-annotations.png)
+![The page of Foreign Relations, 1947, Volume II (Council of Foreign Ministers; Germany and Austria) — its details, then Editors’ Annotations, opened on its 10 layers: people tagged in 539 of its 570 documents, abbreviations explained, senders and recipients, source notes, classification markings, marked editorial omissions in 20 documents, cross-references and editorial notes, the rest below.](screenshots/ipad/volume-annotations.png)
 
 ### 6.3 The Project Picker
 
@@ -893,9 +893,9 @@ Each node is a document; arrows point from the citing document to the cited one;
   - **Archives Visit…** opens the picker every way into a visit uses (Section 14.8), with both of each document's contributions on, its own source note and its footnotes' citations. Before anything is written, its line says how many targets a visit of these documents lists on this device. That can be more than the graph's teal nodes, since a visit lists every lot and library collection a footnote cites, matched to a known collection or not, and the file each document's own source note names. Every central-file class the graph draws is a target too, since a visit lists each class a footnote cites, and the line says the graph's classes are among the targets.
   - Each save says what it did at the top of the graph.
 
-`[SCREENSHOT: ipad/graph-save-corpus — the cross-reference graph of frus1952-54v02p1 Doc. 16 at three hops, its Save As menu used, and the Save as Working Corpus? question with its source, its coverage line and its cited pages left out]`
+![The cross-reference graph of frus1952-54v02p1, Doc. 16, at three hops, with the Save as Working Corpus? question that Save As opened over it: the graph it comes from, 145 of 145 documents indexed on this device, and the graph's 21 cited pages that could not be resolved to documents, left out.](screenshots/ipad/graph-save-corpus.png)
 
-`[SCREENSHOT: ipad/graph-save-visit — the Add to Archives Visit picker over the same graph's documents, its line naming the graph, the targets a visit of them lists on this iPad and the graph's central-file classes among them]`
+![The Add to Archives Visit picker over the same graph's 145 documents, with their archival sources and unprinted references: its line names the graph and says a visit of these documents lists 52 targets on this device, the graph's 8 central-file classes among them; below it, the visit The Long Telegram and Its Readers and New Archives Visit.](screenshots/ipad/graph-save-visit.png)
 
 For the same network at corpus scale — most-cited documents, degree distributions, volume-to-volume heat matrices, PageRank landmarks — see **Cross-Reference Analytics** (Section 15.4).
 
@@ -1501,12 +1501,12 @@ Every Collections and Your Library card offers **View as table** and an **Export
   - **Export** gives the view on screen: its figure, or its data, the timeline a row a decade and the graph its hundred most-cited documents in scope, each with its methods statement.
   - **On iPhone,** hold the phone upright: turned sideways, the header and the controls leave the view little room, as they leave Meaning's map. The timeline's strips fit the screen's width, so a point there is about a dozen days: a tap picks a day within a month or two of the one you meant, and ‹ and › step from there. A row's densest month and busiest day stand on two lines where one does not hold them. A card opens under the view, in the controls' place, so it covers none of the timeline or the graph: close it with its × to bring the controls back. Its list is as tall as its rows, up to about four, and scrolls within the card. **Cross-Reference Graph** opens the document's graph in a sheet over the map, and **Done** brings you back to its card. An iPad window narrowed to an iPhone's width lays the two views out the same way.
 
-`[SCREENSHOT: ipad/series-chronology — Series Maps on iPad showing Timeline under Administration ▸ John F. Kennedy, the whole series in gray beneath the scope's documents, each row's densest month and busiest day named]`
+![Series Maps on iPad at Timeline under Administration ▸ John F. Kennedy: one row a decade, the whole series in gray beneath the scope's 9,428 documents in color, and above the 1960s row its densest month, October 1962 with 495 documents, and its busiest day, October 24, 1962 with 39; the decades without the scope's documents say so.](screenshots/ipad/series-chronology.png)
 
-`[SCREENSHOT: ipad/series-cross-references — Series Maps on iPad showing Cross-References for the whole series, the central web, the band of smaller groups and the rim, the most-cited documents labelled]`
+![Series Maps on iPad at Cross-References for the whole series: 146,699 links between 122,545 documents, 139,285 of them in footnotes, drawn as a central web, a band of smaller groups and a rim, with the most-cited documents labeled by their volume and the documents that cite them.](screenshots/ipad/series-cross-references.png)
 - **Two cautions, stated in Meaning's header and under the map**: the plane preserves *local* similarity only — neighboring points are meaningfully alike, but distance and direction between far-apart regions mean nothing — and the model was not measured on nineteenth-century prose, so placements in the earliest volumes are a declared unknown.
 
-![The semantic map colored by Regions — region labels, the explainer card above, and the caveat line beneath the map.](screenshots/ipad/semantic-map.png)
+![The semantic map colored by Regions — region labels, the header above it, A model's reading of the series, with its warning line, and the caveat line beneath the map.](screenshots/ipad/semantic-map.png)
 
 ### 15.7 Chronology
 
@@ -1519,7 +1519,7 @@ Chronology is the corpus by date: pick a range and read every indexed document t
 - **Acting on the range.** Tap any document to read it. **This Range**, in the toolbar, holds the range's three actions, and each takes the range the screen shows: the days you last tapped Show for, even if you have moved From or To since. **Search in this range**, which the summary line offers too, hands those two days to Search as a date filter, whatever the device's time zone; **Word Cloud for this range** builds a cloud from the range's documents (up to the same 5,000-document cap); and **Save as Working Corpus…** saves the range as a working corpus (below).
 - **Saving the range as a working corpus.** The save holds every document whose dates overlap the range: those dated inside it, those whose dates extend beyond it, and those that span more than a year. That is the set Search's date filter means by the same two days, so a word searched inside the corpus is found in as many documents as under that filter. The legend's filter narrows the list and not the save, and the list's 5,000 cap does not apply. A question first says what the save holds: the range, how much of it this device has indexed, and how many documents of each kind. **Save** then names the corpus for the range's two days and the moment you saved it, *Chronology, Oct 1 – 31, 1962 — Nov 27, 2026 at 5:22 PM*, and says so. A working corpus keeps at most 7,500 documents, and with the whole series indexed a single year can hold more: 1945 overlaps about 12,000. Over the limit the save ends on the last whole day that fits, holds every document of that shorter range, and is named for it; the question says where it ends, and a second save from the next day takes the rest, with the documents whose dates reach across that day, which both corpora then hold. Apply the corpus from Search's filters (Section 7.9).
 
-`[SCREENSHOT: ipad/chronology-save-corpus — Chronology over October 1962 with frus1961-63v11 indexed, and the Save as Working Corpus? question with the range, its coverage line and its three kinds of document]`
+![Chronology over October 1962, with Cuban Missile Crisis and Aftermath among its volumes, and the Save as Working Corpus? question: every document whose dates overlap October 1 to 31, 1962, 1,195 of 1,195 indexed on this device; 500 are dated inside the range, 25 extend beyond it, and 670 span more than a year.](screenshots/ipad/chronology-save-corpus.png)
 - **Reading the list.** **Oldest first** / **Newest first** flips the order; **Hide chart** collapses the distribution; a date section over its cap offers **Show all N documents on this date**. Documents with no machine-readable date are not shown, and the footer says so.
 
 ### 15.8 Exporting a Chart for Publication

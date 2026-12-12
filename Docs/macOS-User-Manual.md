@@ -131,7 +131,7 @@ The Mac app is built around one **main window** (the document reader) surrounded
 | **My Research ▾** | — | **Research** (⌘⌥R — every annotated document), **Collections** (⇧⌘K), **Archives Visits** (Section 14.8), and **Complete History…** (Section 16.2) |
 | **Research rail** | ⌘⇧R | Show or hide the per-document Research rail (4.2); dimmed until a document is open |
 
-![The macOS main-window toolbar — the window titled with the document's head, the centre naming its volume and number (Eastern Europe, The Soviet Union · 1946 v6 · Doc 475), and the trailing Search, Browse, Analytics, My Research and Research-panel controls.](screenshots/macos/toolbar.png)
+![The macOS main-window toolbar — the window titled with where the open document is, 1946 v6 · Doc 475, its heading in the center, The Chargé in the Soviet Union (Kennan) to the Secretary of State, and the trailing Search, Browse, Analytics, My Research and Research-panel controls.](screenshots/macos/toolbar.png)
 
 ### 4.1a The Menu Bar
 
@@ -350,7 +350,7 @@ The **Subjects** window (beside People in the Window menu) lists every subject i
 
 Each row shows the subject, its `Category · Sub-category`, and its reach in documents and volumes.
 
-![The Subjects window narrowed to the Cold War area (its chip reads "Subject area: Cold War — 6 subjects"), with Berlin crisis open: its documents and volumes in the series and on this Mac, and its covering volumes.](screenshots/macos/topic-index.png)
+![The Subjects window narrowed to the Cold War area (its chip reads "Subject area: Cold War — 6 subjects"), with Berlin crisis open: its documents and volumes in the series, the documents indexed on this device, Find documents on this subject and All Cold War subjects, and its covering volumes.](screenshots/macos/topic-index.png)
 
 **Those figures describe the whole series, not your library.** A subject can reach 4,000 documents and return 60 here, because a search only reaches the volumes you have indexed. A subject's page shows both, labeled: *Documents in the series*, *Volumes in the series*, and *Indexed on this device* — and if that last one cannot be worked out it says **Not counted** rather than showing a zero, which would claim you have nothing on a subject your library may be full of.
 
@@ -645,7 +645,7 @@ Below the ranked list, **Beyond your library** counts the documents in volumes y
 
 FRUS documents constantly reference one another — a memo responds to a cable; a meeting record cites an earlier policy paper. The app indexes these relationships and draws them as an interactive network in the **Cross-Reference Graph** window, opened from the rail's **Graph** tile.
 
-![The cross-reference graph — the focus document and its references along a date axis, teal nodes for the archival material its footnotes cite, and the reference list panel.](screenshots/macos/cross-reference-graph.png)
+![The cross-reference graph — the focus document and its references along a date axis, teal nodes for the archival material its footnotes cite, and the reference list panel with Save As in the bar beneath it.](screenshots/macos/cross-reference-graph.png)
 
 - **Reading it.** Nodes are documents, positioned left-to-right by date in the Timeline layout (see **Layouts** below); arrows point from the citing document to the cited one; larger nodes are more connected; line weight and labels convey link strength; color encodes direction — **blue** nodes cite the focus, **orange** nodes are cited by it, **gray** nodes are two or three hops out, and **teal** nodes are unprinted archival citations (below). A legend and info popover explain every channel, so meaning never depends on color alone; a reset-viewport button re-frames; animations respect Reduce Motion.
 - **The reference list.** A toggled side panel shows the same connections as a synchronized, scrollable list — the non-visual companion to the canvas. Selecting a node or edge folds its details (titles, dates, the shared footnote context) into the panel.
@@ -662,9 +662,9 @@ FRUS documents constantly reference one another — a memo responds to a cable; 
   - **Archives Visit…** opens the picker every way into a visit uses (Section 14.8), with both of each document's contributions on, its own source note and its footnotes' citations. Before anything is written, its line says how many targets a visit of these documents lists on this Mac. That can be more than the graph's teal nodes, since a visit lists every lot and library collection a footnote cites, matched to a known collection or not, and the file each document's own source note names. Every central-file class the graph draws is a target too, since a visit lists each class a footnote cites, and the line says the graph's classes are among the targets.
   - Each save says what it did at the top of the graph.
 
-`[SCREENSHOT: macos/graph-save-corpus — the Cross-Reference Graph window on frus1952-54v02p1 Doc. 16 at three hops, its Save As menu used, and the Save as Working Corpus? question with its source, its coverage line and its cited pages left out]`
+![The Cross-Reference Graph window on frus1952-54v02p1, Doc. 16, at three hops, with the Save as Working Corpus? question that Save As opened over it: the graph it comes from, 145 of 145 documents indexed on this device, and the graph's 21 cited pages that could not be resolved to documents, left out.](screenshots/macos/graph-save-corpus.png)
 
-`[SCREENSHOT: macos/graph-save-visit — the Add to Archives Visit picker over the same graph's documents, its line naming the graph, the targets a visit of them lists on this Mac and the graph's central-file classes among them]`
+![The Add to Archives Visit picker over the same graph's 145 documents, with their archival sources and unprinted references: its line names the graph and says a visit of these documents lists 52 targets on this device, the graph's 8 central-file classes among them; below it, the visit The Long Telegram and Its Readers and New Archives Visit.](screenshots/macos/graph-save-visit.png)
 
 For the same network at corpus scale, see **Cross-Reference Analytics** (Section 15.4).
 
@@ -1253,12 +1253,12 @@ Every card offers **View as table** and an **Export** menu; the CSV carries a `#
   - **Click to select.** A click on the timeline picks the nearest day that carries a document, since a day is narrower than a point there, and its card lists the day's documents, those in scope first, each with **Open** when its volume is on this Mac, which opens it under its own heading; ‹ and › step to the day before or after that carries one, and with VoiceOver a decade's row offers its busiest day. **Open in Chronology** opens Analytics' Chronology window on the widest range around the day it still shows by day: 366 days, or fewer where this Mac holds more than 5,000 documents in them, as many as Chronology lists. A click on the graph picks the nearest document, ringed, and its card lists what it cites and what cites it, from every volume, each a click away; **Cross-Reference Graph** opens the document's own graph window, which for a volume not on this Mac shows only the documents in other volumes that cite it.
   - **Export** gives the view on screen: its figure, or its data, the timeline a row a decade and the graph its hundred most-cited documents in scope, each with its methods statement.
 
-`[SCREENSHOT: macos/series-chronology — the Series Maps window showing Timeline under Administration ▸ John F. Kennedy, the whole series in gray beneath the scope's documents, each row's densest month and busiest day named]`
+![The Series Maps window at Timeline under Administration ▸ John F. Kennedy: one row a decade, the whole series in gray beneath the scope's 9,428 documents in color, and above the 1960s row its densest month, October 1962 with 495 documents, and its busiest day, October 24, 1962 with 39; the decades without the scope's documents say so.](screenshots/macos/series-chronology.png)
 
-`[SCREENSHOT: macos/series-cross-references — the Series Maps window showing Cross-References for the whole series, the central web, the band of smaller groups and the rim, the most-cited documents labelled]`
+![The Series Maps window at Cross-References for the whole series: 146,699 links between 122,545 documents, 139,285 of them in footnotes, drawn as a central web, a band of smaller groups and a rim, with the most-cited documents labeled by their volume and the documents that cite them.](screenshots/macos/series-cross-references.png)
 - **Two cautions, stated in Meaning's header and under the map**: the plane preserves *local* similarity only — neighboring points are meaningfully alike, but distance and direction between far-apart regions mean nothing — and the model was not measured on nineteenth-century prose, so placements in the earliest volumes are a declared unknown.
 
-![The semantic map colored by Regions — region labels, the explainer above, and the caveat line beneath the map.](screenshots/macos/semantic-map.png)
+![The semantic map colored by Regions — region labels, the header above it, A model's reading of the series, with its warning line, and the caveat line beneath the map.](screenshots/macos/semantic-map.png)
 
 ### 15.7 Chronology
 
@@ -1272,7 +1272,7 @@ Chronology is the corpus by date: pick a range and read every indexed document t
 - **Acting on the range.** Click any document to open it in the main window. **This Range**, in the toolbar, holds the range's three actions, and each takes the range the window shows: the days you last clicked Show for, even if you have moved From or To since. **Search in this range**, which the summary line offers too, hands those two days to the Search window as a date filter, whatever the Mac's time zone; **Word Cloud for this range** builds a cloud from the range's documents; and **Save as Working Corpus…** saves the range as a working corpus (below).
 - **Saving the range as a working corpus.** The save holds every document whose dates overlap the range: those dated inside it, those whose dates extend beyond it, and those that span more than a year. That is the set Search's date filter means by the same two days, so a word searched inside the corpus is found in as many documents as under that filter. The legend's filter narrows the list and not the save, and the list's 5,000 cap does not apply. A question first says what the save holds: the range, how much of it this Mac has indexed, and how many documents of each kind. **Save** then names the corpus for the range's two days and the moment you saved it, *Chronology, Oct 1 – 31, 1962 — Nov 27, 2026 at 5:22 PM*, and says so. A working corpus keeps at most 7,500 documents, and with the whole series indexed a single year can hold more: 1945 overlaps about 12,000. Over the limit the save ends on the last whole day that fits, holds every document of that shorter range, and is named for it; the question says where it ends, and a second save from the next day takes the rest, with the documents whose dates reach across that day, which both corpora then hold. Apply the corpus from the Search window's filters (Section 7.9).
 
-`[SCREENSHOT: macos/chronology-save-corpus — the Chronology window over October 1962 with frus1961-63v11 indexed, and the Save as Working Corpus? question with the range, its coverage line and its three kinds of document]`
+![The Chronology window over October 1962, with Cuban Missile Crisis and Aftermath among its volumes, and the Save as Working Corpus? question: every document whose dates overlap October 1 to 31, 1962, 1,195 of 1,195 indexed on this device; 500 are dated inside the range, 25 extend beyond it, and 670 span more than a year.](screenshots/macos/chronology-save-corpus.png)
 
 ### 15.8 Exporting a Chart for Publication
 
