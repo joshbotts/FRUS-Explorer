@@ -3,7 +3,9 @@
 **Status: PROPOSED, 2026-12-04; D2 and D6 taken on 2026-12-05; Appendix A adopted as the voice
 guide on 2026-12-07; D1 and D3 taken on 2026-12-07.** Written on your word ("Yes, write it up"). Base: `v2` at `cddb606e`.
 Nothing in the app changes because of this document.
-The live plan of record, `Plan-Of-Record-2026-12-05.md`, takes its rows:
+The plan of record from 2026-12-05, now `Completed/Plan-Of-Record-2026-12-05.md`, took its rows, and
+Copy-1 to Copy-6m have merged. What is left, Copy-6 beyond the main paths and Copy-7, waits past 1.1.1
+(`Plan-Of-Record-2026-12-12.md` §6). As that plan took them:
 - Copy-1 and the voice trial, Copy-2a, are early rows (its decision 501).
 - If the trial shows the rules work, Copy-2 to Copy-5 and Copy-6's main paths go into 1.1 (503).
   You said they do, as improvements, on 2026-12-06 (answer 270, decision 577).
@@ -399,7 +401,7 @@ watch, not text for you to read.
 
 ## 4. Proposed rows
 
-Since 2026-12-05 these are rows of `Plan-Of-Record-2026-12-05.md` (its §1). Copy-2a, the voice
+From 2026-12-05 these were rows of `Completed/Plan-Of-Record-2026-12-05.md` (its §1). Copy-2a, the voice
 trial, was added there on your suggestion (its decision 501). Copy-1 needs no decision and starts at
 once.
 

@@ -8937,3 +8937,33 @@ Row *R12* of the plan of record from 2026-12-05, started by the orchestrator at 
 **Owed by the owner:** R13's submission, from `~/Desktop/store/upload/`, with the listing and the website's pastes at 1.1's release; and the Privacy Policy's paste, at any time.
 
 **Not done:** the walks decisions 825 and 826 leave out, and what no tap or device reached, held by tests alone (the record's *Not reached*).
+
+## Session 2026-12-12 — P, the plan of record for 1.1.1: the 61 open issues placed in nineteen rows, a watch on the Office's corpus, a release timed for just after the Office next publishes, and the web edition's asks of the shared code
+
+The planning session the owner asked for at 22:21 UTC on 2026-12-12, once 1.1 (1865) was submitted on both platforms and its findings were filed as issues: "let's create a new plan of record to address the open issues systematically, keep watch for upstream corrections, and support development of the web edition" (decision 845). Started by the orchestrator from `v2` at `906b6915`, in the worktree `l100-series-iphone-20f3cc`, on `claude/plan-of-record-1-1-1-13d6aa`. Documents only: no app change, no build, no test and no app run.
+
+**What it does.** `Planning/Plan-Of-Record-2026-12-12.md`, new, holds:
+- **the 61 open issues,** each placed (§5): 53 in rows L124 to L142, in five waves and one row beside them (§1); two that are done; and six that wait past 1.1.1, each with its reason (§6). Search's Person filter (#2210) comes first;
+- **a brief for each row:** where to start, what it asks the owner, what it must show, and the unfiled findings its files meet;
+- **the watch** (§2): what each change the Office can make means for a reader of the app already out, and what the app then owes;
+- **1.1.1's release** (§3): built and checked ahead, then the Office's documents taken in by one of two paths, documents added to a published volume or a new volume;
+- **the web edition's part** (§4).
+
+**What the reading found,** beyond the issues:
+- **Nothing tells a reader what is new.** After a volume's update that adds documents, Settings says *Updated*, and *After an Update* counts only documents that changed. After an app update that brings a volume, a reader who held the whole series isn't told it grew. Row L133 answers both, and the question the owner asked on 2026-12-06 (answers 268 and 269).
+- **A replaced shard makes an earlier version drop its volume.** The runbook's D-c3 says such a version scores the volume "from the bundled tier alone". The code drops it from search by meaning and from Related Documents' semantic axis, so on path A the shard is pushed just before the release. L128 corrects the runbook, and offers shards asked for by commit, as the web edition does.
+- **The Office has published every three and a half months on average since August 2024,** eight volumes, at intervals of three weeks to almost seven months. In that time it has not added a chapter to a volume already partly published.
+- **A trap in #2214's fix:** the helper that raises a Mac window matches the start of its identifier, so an id that begins with another's raises the wrong window (L125).
+
+**What it corrected in its own draft, before the owner read it:** five claims that the code or the sources contradicted, the two on vectors among them, and the last sprint's pace (35 pull requests in eight days, not 38).
+
+**Checks,** all read-only:
+- The issues' 166 file-and-line citations, by script, at `906b6915`; and the first five issues' causes, in the code.
+- The runbook's D-c0 over all 553 volumes, in 37 seconds: every document of the corpus at `e971439bc` is in the vectors' raw store with the same number and text.
+- The bundled catalogue against the corpus: 553 entries for 553 files, and no size differs.
+- Every open issue in the plan's §5 once, and each row's issues the same in §1's table, in its brief and in §5, by script.
+- The plan-of-record test's two conditions, by hand, since a pull request's CI doesn't run that suite: one `Plan-Of-Record-*.md` at `Planning/`'s root without the superseded marker, and its struck line equal to `Visual-Marketing-Plan.md` §7's struck rows.
+
+**Records.**
+- `Planning/Completed/Plan-Of-Record-2026-12-05.md`, moved and marked superseded. Before the move it took R12's *Merged* line, `v2`'s CI on `906b6915` and R12's clean-up; R13's record as far as it goes, with decisions 832 to 844; and, in §3, the issue each finding became.
+- Pointers: `Completed/README.md`, with the move's entry; the 2026-11-25 plan's status line; the copy strategy; the cross-platform review's `STATUS.md`; and the 2026-11-15 review's status line.
