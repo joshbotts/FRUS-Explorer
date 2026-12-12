@@ -9,8 +9,9 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 §7 struck: 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 14, 15. (These are the Visual Marketing Plan's §7 steps that are done, unchanged since 2026-10-21. `CodingStandardsAuditTests.planOfRecordMatchesTheVisualMarketingPlan` checks the list. The line names that plan's §7; this file has no §7 of its own.)
 
 **In brief:**
-- **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133). Beyond that it takes no new feature, no re-index of a reader's library, and no change to what iCloud stores (question 1). So whatever has merged can go out at short notice when the Office publishes.
-- **53 of the 61 open issues have a row,** in five waves and one row beside them (§1). Two are done and wait to be closed. Six wait past 1.1.1, each with its reason (§5, §6).
+- **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133). It holds nothing more, unless a new issue needs a re-index or the Office's next publication slips into 2027 (decision 850). So whatever has merged can go out at short notice when the Office publishes.
+- **56 of the 61 open issues have a row** (§1). Two are done and wait to be closed. Three wait past 1.1.1, each with its reason (§5, §6).
+- **What needs a re-index comes last, as one batch** (Wave 6). Once everything else has landed, if 1.1.1 isn't out, the owner decides whether to take it.
 - **The owner's five come first:**
   - the Person filter (#2210);
   - then the Mac's second look-up (#2211), an export's time (#2212), a zoomed figure's caption (#2213), and the windows that forget their places (#2214).
@@ -19,8 +20,8 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 - **The web edition's asks of the shared code become rows here** (§4, question 3). Its own rows stay in its own repository.
 - **The calendar is arithmetic, not a promise.**
   - The last sprint merged 35 pull requests in eight days, 18 of them in the first two.
-  - At half that pace, §1's 19 rows land in about nine days from 1.1's release. The owner's wordings are what could stretch it.
-  - The candidate's checks take about three days more. So 1.1.1 could stand ready in the first half of January, if 1.1 is out by about December 20.
+  - At half that pace, the 19 rows before Wave 6 land in about nine days from 1.1's release. The owner's wordings are what could stretch it.
+  - The candidate's checks take about three days more. So 1.1.1 could stand ready in the first half of January, if 1.1 is out by about December 20, and Wave 6 would come to the owner at about the turn of the year.
 
 ---
 
@@ -59,13 +60,18 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
     - So D-1 stands (`New-Volume-Release-Plan.md` §11): from the Office's publication to the app's update, the app says nothing of it, and §3 keeps that time short.
     - The app asks GitHub for nothing it doesn't ask for today, so the Privacy Policy stands.
 
+850. **1.1.1 holds nothing more, with two exceptions, and what needs a re-index comes last** (answer 555, 23:34:19 UTC): "Nothing more unless new issues are opened that require a re-index or the Office's next publication is delayed into 2027. Current issues that require re-indexing should be batched together late in the plan. If everything that doesn't require a re-index is finished before the next release, present me with a decision at that time about whether to incorporate the additional work and the user-facing re-indexing"
+    - What needs a re-index is Wave 6: two rows, after all the others.
+    - The orchestrator puts that decision to the owner at the first of three things: every other row has merged and the Office hasn't published; January 1, 2027 comes and it hasn't; or a new issue needs a re-index.
+    - On January 1 the limit on features lifts too, so the question then names them (§6).
+
 ### Put to the owner with this plan
 
 One at a time. Each is written into the plan as recommended until the owner answers.
 
 | # | The question | Recommended | Answered |
 |---|---|---|---|
-| 1 | Beyond the notice (848), what may 1.1.1 hold? | Fixes and the Office's documents only | |
+| 1 | Beyond the notice (848), what may 1.1.1 hold? | Fixes and the Office's documents only | Nothing more, with two exceptions; what needs a re-index comes last (850) |
 | 2 | How long does a finished 1.1.1 wait for the Office? | Four weeks from the day its candidate is checked, then the owner decides | |
 | 3 | What does supporting the web edition cover here? | Its asks of the shared code as rows; a hand-over after each merge that changes shared code; a tag and its three-volume export at each release | |
 | 4 | `CLAUDE.md`'s two sentences that say otherwise | Reworded, if question 3's answer needs it, with the exact text shown | |
@@ -80,7 +86,7 @@ One at a time. Each is written into the plan as recommended until the owner answ
 They are the planning session's, and the owner can change any of them.
 - **A row is one screen or one file's worth of fixes.** Two rows then seldom meet in a file, and one check by hand covers a row. The issues' own suggestions are followed, with three changes:
   - #2256 goes with the release runbook (L128), whose tool it mends, and not with L105's other findings;
-  - #2257 waits for an index version (§6);
+  - #2257 waits for the re-index (Wave 6);
   - #2235 and #2229 are apart. The first is in files Chronology's row opens. The second is in 92 files, and goes near the end.
 - **A correction is read within a day and taken in at the release** (§2). Nothing made from it reaches a reader before then, and each taking-in re-measures the same tests. A correction the app would show wrongly is the exception.
 - **R13's debts to the repository land as a pull request of R13's own,** the first after 1.1 is released: the paste kit, the entry sheet, the listing draft and Home's new question. R13's session made those texts and is open until then, so a second session would only re-read them.
@@ -98,7 +104,7 @@ They are the planning session's, and the owner can change any of them.
 **A row's work**
 - **It shows its defect first** (decision 183): a failing test, or the defect seen in 1.1 (1865), before it changes anything. A claim that doesn't hold is reported, and the row goes on without it.
 - **A finding is offered, not taken** (decision 183). A brief's *Also meets* names unfiled findings in the row's own files. The row takes one only if it is a few lines in code the row already changes, and says so in its pull request. A finding becomes an issue on the owner's word.
-- **No index version and no new stored property on a `@Model`** without the owner's word. Either would change what 1.1.1 asks of a reader (question 1).
+- **No index version and no new stored property on a `@Model`** without the owner's word. Either would change what 1.1.1 asks of a reader (decision 850).
 - **Tests are scoped while developing.** The landing set owes the rest, in one `Scripts/heavy.sh` call: `swift build --target FRUSCoreKit` and `swift test` where the diff names package input, build-for-testing with the OS pinned, the unit target (`-only-testing:FRUSExplorerTests`), the Mac build and `Scripts/check_repo_hygiene.py`.
 - **Shared code:** `CLAUDE.md`'s four rules, and a hand-over note for the web edition as a comment on the row's own pull request after the merge.
 - **The app's text** follows `.claude/rules/copy.md`. A new sentence goes to the owner, read with real values. A row edits the manuals where it changes what they describe, and keeps the *AI Generated* notice (decision 94). It re-points the EditableContent ranges it moves. A test that pins language is a reminder, not a bar (decision 9).
@@ -152,6 +158,9 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L139 | #2229 | Counts of one | — | L124, L132, L136 |
 | L140 | #2260 | The warning color | The color | L139 |
 | L141 | #2197 | The kit says "this server" on a server (question 3) | The wording | L126, L134, L139 |
+| **Wave 6** | | **What needs a re-index, if the owner takes it (decision 850)** | | |
+| L143 | #2145, #2250 | A whole-library re-index takes less time | An iPhone and an iPad, for a run each | The owner's decision |
+| L144 | #2257 | Ten dates, and the central files footnotes cite | — | L143 |
 | **Beside the waves** | | | | |
 | L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253 | The UI tests and their runbook | — | Before R14 |
 
@@ -159,7 +168,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - `MainWindowView.swift`: L125, L133.
 - `New-Volume-Release-Plan.md`: L128, L133.
 - `MacCorpusBrowserWindow.swift`: L125, L132, L139.
-- `IndexingPipeline.swift`: L124, L130.
+- `IndexingPipeline.swift`: L124, L130, and both of Wave 6's.
 - `SearchFilterView.swift`: L124, L139.
 - `ResearchView.swift`: L136, L139.
 - `AnalyticsProvenance.swift` and `SemanticMapExport.swift`: L126, L141.
@@ -300,6 +309,36 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **The app's own text doesn't change by a byte,** and the proofs show it.
 - **Asks the owner:** each server sentence's wording.
 
+### Wave 6, if the owner takes it
+
+**When it is put to them** (decision 850): at the first of these.
+- Every other row has merged, and the Office hasn't published.
+- January 1, 2027 comes, and it hasn't.
+- A new issue needs a re-index.
+
+**What the question says:**
+- **The re-index:** at 1.1.1's first launch every reader's library would index again. For the whole series, 1.1 takes about 20 minutes on an iPhone or iPad, and several minutes on a Mac. A reader who came from 1.0 will have waited through it once already, for 1.1.
+- **The work:** the two rows below, and a whole-library run on an iPhone and an iPad.
+- **What it mends:** ten documents' dates; 1,434 citations in footnotes, whose central file the index mostly misses; and one whose file it misreads.
+- **The web edition:** its server would refuse 1.1.1's exports until its pin moves.
+- **Left out,** the batch goes to the next version as it stands.
+
+**While it is built,** both rows stay on their branches until both are ready, so that `v2` can still go out without a re-index. If the Office publishes meanwhile, the owner says whether 1.1.1 waits for them.
+
+**L143. A whole-library re-index takes less time** (#2145, #2250). Medium; shared code. It changes no stored row, so it owes no index version.
+- **#2250 first,** since its cause isn't known: the app's work counted over one re-index on the Mac, with each document donated to Spotlight and without, and with the hold on App Nap kept through the passes that follow.
+- **#2145:** two parsers in place of one where a device has the memory, about 6 GB or more. At iOS's settings on the Mac, that took 41% off the time and wrote the same rows.
+- **Shows:** time and peak memory for the whole library on an iPhone and an iPad; a full index the same as one parser's, table by table; and the times for the TestFlight notes and *What's New*.
+
+**L144. Ten dates, and the central files footnotes cite** (#2257). Medium; shared code. Index version 79, once.
+- **#2257:** ten documents of 1862, dated by their year alone, start on December 31, 1861.
+- **Two findings of L72's, never filed,** which the owner's answer takes in:
+  - 1,434 clauses in 71 volumes cite a central file with a qualifier before its serial (`396.1–GE/`), and the index holds hardly any of them;
+  - one footnote, in `frus1919Parisv08`'s `d5`, stores the Paris commission's class as the Department's.
+- **The generators use these rules too.** The date rule has copies in `AdministrationProfilesIndexGeneratorCore` (`DocumentDateExtractor`) and in the series maps' tool, and `ExternalCitationIndexGenerator` reads the footnotes' grammar. Each file they make is made again, beside a control.
+- **Shows:** a full index at 79 against the kept one at 78 (decision 846), where every change is one of these.
+- **A new issue that needs a re-index joins this row.**
+
 ### Beside the waves
 
 **L142. The UI tests and their runbook** (#2091, #2193, #2247, #2248, #2251, #2252, #2253). Medium; test code and documents.
@@ -364,7 +403,7 @@ Recommended (question 5): **a daily check on GitHub, in this repository.** A sch
 
 ### Made ready ahead
 
-**R14. The candidate, 1.1.1.** It starts when Waves 1 to 4 have merged, or when the owner says.
+**R14. The candidate, 1.1.1.** It starts when every row before Wave 6 has merged and the owner has decided about Wave 6, or when the owner says. If they take it, R14 follows L144, and the notes and *What's New* say that the first launch re-indexes and how long that takes.
 - **The version number is put to the owner then:** "probably" 1.1.1, in their words. The build takes the next free number, 1866 unless 1.1 needs one first.
 - **The bump,** by `CLAUDE.md`'s list: the build and version, the README and its mirror, both TestFlight notes (what changed since 1.1, with the fixes in one line), the debug symbols and the CloudKit schema's stamp.
 - **The checks R11 made:** the unit target on iOS 27.0 and 27.2, `swift test`, clean builds with no warning, and every UI suite on the devices its index names (182 runs on 13 simulators, in about 27 hours). R11's scripts are in `~/Library/Caches/FRUS-Explorer/r11/`, uncommitted, so that folder stays until R14 has used it.
@@ -412,6 +451,7 @@ Recommended (question 5): **a daily check on GitHub, in this repository.** A sch
 
 - **While 1.1 is in review:** nothing about 1.1 changes. R15 starts once 1.1 is out.
 - **Before the candidate is ready:** R15 goes to the head of the queue at once. Wave 1 lands beside it, so that 1.1.1 never goes out without the Person filter or the notice. Whatever else has merged goes with it, the candidate's checks run on that build, and the other rows go to the next version.
+- **While Wave 6 is being built:** the owner says whether 1.1.1 waits for it.
 
 ### A reader who holds the whole series
 
@@ -433,7 +473,7 @@ FRUS Explorer Light compiles this repository's shared kits at a pinned commit. I
 
 **What each release does for it:**
 - **1.1:** the tag exists, so its pin can move to `1.1-release`. That is its next row when the owner resumes it. The move also repairs its one known break, a name in its own `SemanticMapTools.swift`.
-- **1.1.1:** its image takes the app's data files from the pin, and the shards from the commit those files name. So one pin move brings the new map, the vectors and the catalogue. With no new index version, its server goes on accepting exports from 1.1 and 1.1.1 alike.
+- **1.1.1:** its image takes the app's data files from the pin, and the shards from the commit those files name. So one pin move brings the new map, the vectors and the catalogue. Without Wave 6, its server goes on accepting exports from 1.1 and 1.1.1 alike. With it, the server refuses 1.1.1's until that pin move, so the two go out together.
 
 **`CLAUDE.md`** says that sessions here follow four rules "and do nothing else for it". If the owner takes the recommendation, two sentences there change, with their exact text shown first (question 4). The file has 926 characters left under its budget.
 
@@ -498,9 +538,9 @@ All 61 open at 22:37 UTC on 2026-12-12. **Wrong**: the app states something that
 | #2251, #2252, #2253 | The UI tests' six fixes, the runbook's gaps, and the simulators' Metal abort | Ours | L142 |
 | #1972 | Nothing. The web edition has its own words, and says it needs none from here. | Web | Close (question 7) |
 | #2196 | Nothing. Copy-6m built it (decision 692, #2202), and its hand-over is posted. | Web | Close (question 7) |
-| #2257 | Ten year-only dates of 1862 start on December 31, 1861 | Wrong | §6: needs an index version |
-| #2145 | A whole-library re-index could be about 40% faster | New | §6: before the next index version |
-| #2250 | On the Mac, a re-index takes 1.4 times its bench's time | New | §6: before the next index version |
+| #2257 | Ten year-only dates of 1862 start on December 31, 1861 | Wrong | L144 |
+| #2145 | A whole-library re-index could be about 40% faster | New | L143 |
+| #2250 | On the Mac, a re-index takes 1.4 times its bench's time | New | L143 |
 | #1723 | Siri and App Intents | New | §6: a feature |
 | #1696 | 47 documents have no subject tags | Wrong | §6: waits for the Office's export |
 | #234 | People in the series' first decades | New | §6: deferred (decision 92) |
@@ -509,19 +549,15 @@ All 61 open at 22:37 UTC on 2026-12-12. **Wrong**: the app states something that
 
 ## 6. After 1.1.1
 
-**The next index version,** as one group, since a re-index should be spent once:
-- first, what makes it faster: #2145 (two parsers, with its whole-library runs on an iPhone and an iPad) and #2250 (measured before it is mended);
-- then what needs it: #2257's ten dates; the 1,434 footnote clauses whose central file has a qualifier before its serial, in 71 volumes; and one footnote that stores the Commission's class as the Department's (both L72's).
+**Wave 6, the re-index batch,** if the owner leaves it out of 1.1.1. It goes to the next version whole, since a re-index should be spent once.
 
 **Waiting on someone else:** #1696 (the Office's subject export).
 
-**Features, when the owner wants them:** #1723; the iCloud switch (decision 264, `iCloud-Sync-Switch-Assessment-2026-11-28.md`); what Waves 7 and 8 and the Collections design offered and did not take; Accessibility Nutrition Labels, which the owner left unpublished for 1.1 (decision 842); and A14, A15, A18b and A19.
+**Features, when the owner wants them.** If the Office hasn't published by January 1, 2027, they are named in Wave 6's question (decision 850): #1723; the iCloud switch (decision 264, `iCloud-Sync-Switch-Assessment-2026-11-28.md`); what Waves 7 and 8 and the Collections design offered and did not take; Accessibility Nutrition Labels, which the owner left unpublished for 1.1 (decision 842); and A14, A15, A18b and A19.
 
 **Studies:** the days two presidents share (decision 617, the owner's words); the accessibility sweep (the 2026-11-25 plan's §5, P2); and the rest of the copy strategy, Copy-6 beyond the main paths and Copy-7 (decision 503).
 
 **The unfiled findings,** about 80 of them, in the 2026-11-25 plan's §5 (its lines 4015 to 4372). They include the 2026-11-15 review's 35 smaller ones. This plan's briefs take those that sit in a row's files. For the rest, one reading row after 1.1.1 checks each against the code and brings the owner a list to file or drop, as was done on 2026-12-12 for 1.1's.
-
-**From January 1, 2027:** "165 years" becomes "166 years" where the app, the website and the listing say it (answer 512).
 
 ---
 
@@ -530,6 +566,8 @@ All 61 open at 22:37 UTC on 2026-12-12. **Wrong**: the app states something that
 - **Now:** this plan's questions (§0).
 - **For 1.1:** releasing each platform once Apple approves it, then the website's six pastes, with R13.
 - **As rows reach them:** the sentences and choices in §1's fourth column, one at a time, each read with real values.
+- **Once every row before Wave 6 has merged, or on January 1:** whether 1.1.1 takes Wave 6 (decision 850).
+- **On or after January 1, 2027, whichever version is out:** the promotional text on both version pages, and Home's paste. First a session changes "165 years" to "166 years" in the repository's copies: Home's headline and lead, and the listing (answer 512). The app doesn't say it.
 - **For 1.1.1:** the version number; TestFlight's archives, uploads and tags; the device pass; the map's region names; the shard push; and App Store Connect.
 - **Keep until R14 has used it:** `~/Library/Caches/FRUS-Explorer/r11/`.
 - **Whenever they like:** deleting R12's test leftovers, and the iPad's sysdiagnose in Downloads, which has been read (the owner's checklist, §5); and archiving R11's session from the sidebar.
