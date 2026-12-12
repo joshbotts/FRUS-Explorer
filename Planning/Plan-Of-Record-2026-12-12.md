@@ -9,13 +9,13 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 §7 struck: 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 14, 15. (These are the Visual Marketing Plan's §7 steps that are done, unchanged since 2026-10-21. `CodingStandardsAuditTests.planOfRecordMatchesTheVisualMarketingPlan` checks the list. The line names that plan's §7; this file has no §7 of its own.)
 
 **In brief:**
-- **1.1.1 is the fixes and the Office's documents** (question 1). It takes no new feature, no re-index of a reader's library, and no change to what iCloud stores. So whatever has merged can go out at short notice when the Office publishes.
+- **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse that says when the Office has published (decision 848, L133). Beyond that it takes no new feature, no re-index of a reader's library, and no change to what iCloud stores (question 1). So whatever has merged can go out at short notice when the Office publishes.
 - **53 of the 61 open issues have a row,** in five waves and one row beside them (§1). Two are done and wait to be closed. Six wait past 1.1.1, each with its reason (§5, §6).
 - **The owner's five come first:**
   - the Person filter (#2210);
   - then the Mac's second look-up (#2211), an export's time (#2212), a zoomed figure's caption (#2213), and the windows that forget their places (#2214).
 - **A watch reads the Office's corpus every day** (§2, question 5). It says what each change means for a reader and for the app, and tells the owner when the Office publishes.
-- **1.1.1 is built and checked before the Office publishes** (§3). The release then takes in the Office's documents, repeats the checks that read data, and goes to Apple. That should take about three to five days from the Office's publication.
+- **1.1.1 is built and checked before the Office publishes** (§3). The release then takes in the Office's documents, repeats the checks that read data, and goes to Apple. That should take about three to five days from the day the Office's file lands, and the release waits for the Office's own date.
 - **The web edition's asks of the shared code become rows here** (§4, question 3). Its own rows stay in its own repository.
 - **The calendar is arithmetic, not a promise.**
   - The last sprint merged 35 pull requests in eight days, 18 of them in the first two.
@@ -50,18 +50,23 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
     - The orchestrator filed them from 22:17:11 to 22:21:32 UTC, and read each one back. This carries out decision 830.
     - The question of a newly published volume is not filed. It stays in the plan (§3, *A reader who holds the whole series*).
 
+848. **The app tells its readers when the Office has published** (answer 556, the owner's own word, unasked, sent at 23:01:29 UTC): "Include in the plan a way for the app to inform users of a new volume's release or new documents added to previous partial release. This notification should appear beside the surface that currently invites readers to resume reading the last-opened document. The notification should be dismissible, and not reappear after the user has dismissed it. Perhaps the same notification surface could be used to flag new and upgraded features in future releases."
+    - It is row L133. It moves to Wave 1, so that 1.1.1 never goes out without it.
+    - It ends the owner's earlier choice to leave the gap between the Office's release and the app's silent (D-1, `New-Volume-Release-Plan.md` §11), which decision 148 had left standing.
+    - It takes the place of the three lines this plan's draft proposed for Settings' *Keeping Current*. Question 6 now asks when the notice appears.
+
 ### Put to the owner with this plan
 
 One at a time, in this order. Each is written into the plan as recommended, and changes if the answer does.
 
 | # | The question | Recommended |
 |---|---|---|
-| 1 | What may 1.1.1 hold? | Fixes and the Office's documents only |
+| 1 | Beyond the notice (848), what may 1.1.1 hold? | Fixes and the Office's documents only |
 | 2 | How long does a finished 1.1.1 wait for the Office? | Four weeks from the day its candidate is checked, then the owner decides |
 | 3 | What does supporting the web edition cover here? | Its asks of the shared code as rows; a hand-over after each merge that changes shared code; a tag and its three-volume export at each release |
 | 4 | `CLAUDE.md`'s two sentences that say otherwise | Reworded, if question 3's answer needs it, with the exact text shown |
 | 5 | Where does the watch run? | A daily check on GitHub, in this repository, which keeps one standing issue |
-| 6 | Does Keeping Current say what is new? | Yes, as L133 |
+| 6 | Does the notice appear when the Office publishes, or when an app update brings the documents? | When the Office publishes |
 | 7 | Close #1972 and #2196? | Yes: both are done |
 | 8 | `LICENSE`'s text | Replace it with Apache's own, keeping the copyright line |
 | 9 | Does this plan land before 1.1 is released? | Yes: it changes documents alone |
@@ -76,6 +81,7 @@ They are the planning session's, and the owner can change any of them.
 - **A correction is read within a day and taken in at the release** (§2). Nothing made from it reaches a reader before then, and each taking-in re-measures the same tests. A correction the app would show wrongly is the exception.
 - **R13's debts to the repository land as a pull request of R13's own,** the first after 1.1 is released: the paste kit, the entry sheet, the listing draft and Home's new question. R13's session made those texts and is open until then, so a second session would only re-read them.
 - **If the Office publishes early, its documents don't wait for the fixes** (§3).
+- **Nothing is announced or released before the Office's own date for it** (§2). That holds for the notice (L133) and for 1.1.1 (R17).
 
 ### Rules that still bind
 
@@ -125,12 +131,12 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L126 | #2212, #2213, #2216 | An export says when it was made and what it covers | A sentence | — |
 | L127 | — | The watch on the Office's corpus (§2) | Its issue's text | — |
 | L128 | #2256 | The Office's release, rehearsed (§3) | — | — |
+| L133 | — | Browse says when the Office has published (848) | Its words, its place, and a reader's other devices | L125, L128 |
 | **Wave 2** | | **Search, Chronology and the volumes' state** | | |
 | L129 | #2223, #2226, #2227 | Search says what it looked for, and where | A sentence | — |
 | L130 | #2218, #2224, #2225 | Collocates, Facets and the Concordance | Where a note goes | L124 |
 | L131 | #2222, #2236, #2237, #2235 | Chronology on the Mac, and counts without commas | — | — |
 | L132 | #2230, #2231 | The Corpus Browser shows a volume as it is now | — | L125 |
-| L133 | — | Keeping Current says what's new (question 6) | Three lines | L132 |
 | **Wave 3** | | **Collections and the first run** | | |
 | L134 | #2217, #2219, #2221, #2228, #2249, #2241, #2254 | What a collection prints, and a send to Zotero | Two sentences and a choice | — |
 | L135 | #2220, #2233, #2238, #2240 | The Mac's Collections window, and the first run | A sentence | — |
@@ -146,6 +152,8 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253 | The UI tests and their runbook | — | Before R14 |
 
 **Where rows meet.** By the files the issues cite, most rows change files no other row does, so a wave's rows can be developed side by side. The exceptions set the last column:
+- `MainWindowView.swift`: L125, L133.
+- `New-Volume-Release-Plan.md`: L128, L133.
 - `MacCorpusBrowserWindow.swift`: L125, L132, L139.
 - `IndexingPipeline.swift`: L124, L130.
 - `SearchFilterView.swift`: L124, L139.
@@ -175,6 +183,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 
 **L127. The watch on the Office's corpus.** Small to medium; no app code. §2 says what it must report.
 - **A classifier,** `tools/corpus-watch/`, standard-library Python: given two commits of the corpus, it lists each volume that changed and how, by §2's table.
+- **The Office's files say a good deal themselves.** Every volume's header gives its status, and all but one its date. In the three volumes published in part it gives each chapter's as well, and a chapter still to come is in the file by name, as a `chapter-pending` division. So the report can name the chapter and its date, and not only say that a file grew.
 - **Shown first on history with a known answer:** the eight volumes published since August 2024, the 47 documents restored on 2026-10-09, and the corrections of September to December 2026.
 - **Then where it runs** (question 5). The web edition's repository has watched `v2` this way since its S12a, with one standing issue that each run updates, so that workflow is the model. GitHub may start a scheduled run late, and turns the schedule off after 60 days without activity in the repository. The text it would post is shown to the owner before it is turned on.
 
@@ -185,6 +194,47 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **A dry run with a known answer.** It treats `frus1981-88v16` as though its Venezuela chapter (26 documents) had just been added, and follows the path from the watch's report to the packed files. The corpus at the end is the one the app ships, so every file should match the bundled one byte for byte. Only that volume's vectors can differ, by a few sign bits.
 - **Everything goes to scratch folders.** It commits the runbook, its records and #2256. It spends no National Archives quota and pushes nothing.
 - **Offers the owner one small change to the app:** that it ask for its shards by commit, as the web edition does, and not from `main` (`SemanticShardFetcher.defaultBaseURL`). Each version would then go on finding the shards it shipped with, as B4 arranged for each generation, and path A's release would need no order on the day (§3).
+
+**L133. Browse says when the Office has published** (decision 848; question 6; no issue). Medium to large; shared code, and both platforms.
+- **What a reader sees:** one row beside *Continue reading*, at the top of Browse on iPhone and iPad, and in the Mac's main window when no document is open (`ResumeReadingRow`, drawn by `CorpusView` and `DocumentPlaceholderView`). It shows whether or not there is anything to continue.
+  - It names the volume the Office has published, or the chapter it has added to one.
+  - A close button dismisses it, or a swipe on iPhone and iPad, and it never comes back.
+  - It is a row in the app, not a system notification, so it asks for no permission.
+- **What it offers:**
+
+| What the Office did | What the row offers |
+|---|---|
+| Added documents to a volume on this device | *Update*, which brings them in at once |
+| Added documents to a volume not on this device | The volume's page, to download it |
+| Published a volume this version has | The volume's page, to download it |
+| Published a volume this version doesn't have | Its page on history.state.gov, and word that an app update will bring it |
+
+- **How the app knows,** from the code and the corpus at `e971439bc`:
+  - **A new volume.** The app reads the Office's list of files at every launch while it is online, and already finds a file it doesn't know (`ManifestDiffResult.newlyAvailable`). No screen shows it.
+  - **Documents added.** Three volumes are published in part, with 14 chapters still to come: 7 in `frus1981-88v16`, 6 in `frus1977-80v27` and 1 in `frus1969-76ve10`. Each has its title in the file already. The same list shows when one of those files changes, and the file's header then gives each chapter's date. Of the chapters already out in the three, one was added later, and it shows the form: Bolivia, in `frus1969-76ve10`, is dated seven months after its volume.
+  - **The title and the date** are in the header too. It is the first 16 KB or less of 533 of the 553 files (`frus1969-76ve10`'s is 340 KB), and GitHub sends the start of a file when asked (tried on `frus1981-88v16`).
+  - **The date matters,** because files reach the corpus before it (§2). A date still ahead holds the row back, so the app never announces a volume before the Office does. A file with no date shows at once.
+  - **One gap.** The header of `frus1977-80v27` doesn't list its United Kingdom chapter. If the Office publishes it without adding it there, the row stays silent, and Check for Corrections still finds the update.
+- **One publication, one notice.** One shows at a time: the newest, and the Office's before the app's own. It goes by itself once the reader has the documents. Once dismissed, it stays gone after an app update too.
+- **A small bundled file,** new, with three uses:
+  - It lists the chapters already out in the three volumes, which the catalogue doesn't.
+  - It says what a version brings, and R15 writes that. A reader who comes from 1.1 needs it, because by then the Office's list matches the app. 1.1 records no version, so a device that has already finished the first run counts as an update. A new reader isn't told what their first version brought.
+  - Later versions can name new and improved features there, as the owner suggests.
+- **Corrections stay in Keeping Current.** The Office has corrected published volumes 46 times since June 2024, which is too often to announce.
+- **What it owes:**
+  - the runbook's D-1, and a step there that writes the bundled file;
+  - a sentence in both copies of the Privacy Policy, since the app would read the start of a file the reader didn't ask for;
+  - the manuals' passages on *Continue reading*: the iPhone and iPad manual's lines 227 and 315, the Mac's 221, and the iPhone and iPad Quick Start's 80;
+  - a switch that keeps the row out of UI tests and captures, as the tips have. The Office's list would otherwise decide what Browse's first rows are.
+- **Asks the owner:**
+  - its words;
+  - above or below *Continue reading*, from pictures;
+  - whether dismissing it on one device dismisses it on the others. iCloud's key-value storage could carry that with no schema change: the app is entitled to it, and uses it for nothing today;
+  - whether 1.1.1 also names the Person filter, which will find the documents it missed (L124).
+- **Not proposed:** downloading a volume this version doesn't have. The app could take it in as a side-load, but with no place on the maps, no match by meaning and no subjects, a few days before the update brings all of it.
+- **Also meets:**
+  - On the Mac, *Continue reading* can't be dismissed. Its *Dismiss* is a swipe, and the Mac draws the row where nothing swipes (read in the code).
+  - After an update that adds documents, Settings says only *Updated*, and *After an Update* leaves them out: the index gives a new document no change date (`auxUpsertDocumentRevisions`), and the list counts only documents that have one (`VolumeUpdateReview.summaries`).
 
 ### Wave 2
 
@@ -206,14 +256,6 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 
 **L132. The Corpus Browser shows a volume as it is now** (#2230, #2231). Medium.
 - It comes this early because updating a volume is what the Office's release makes a reader do. On the Mac the window then goes on showing the old state.
-
-**L133. Keeping Current says what's new** (question 6; no issue). Small to medium. Each line fills a gap read in the code at `906b6915`:
-1. **After an app update that brings a volume:** the volume named, with *Download*. Today a reader who held the whole series isn't told that it grew.
-2. **After a volume's update that adds documents:** how many. Today the row says only *Updated*. The index records a new document with no change date (`auxUpsertDocumentRevisions`), and *After an Update* counts only documents that have one (`VolumeUpdateReview.summaries`). The count can be taken as the update runs, so it needs no new index version.
-3. **When the Office has published a volume this version doesn't offer:** its name, and that an app update will bring it. The app already reads this (`ManifestDiffResult.newlyAvailable`), and no screen shows it.
-
-- **Asks the owner:** the three lines' words. The third ends D-1's silence (`New-Volume-Release-Plan.md` §11) for a reader who looks.
-- It stores nothing in iCloud. The last catalogue seen is a setting on the device.
 
 ### Wave 3
 
@@ -274,7 +316,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 ## 2. The watch on the Office's corpus
 
 **What is watched,** read-only:
-- **HistoryAtState/frus, `master`,** for changes under `volumes/`. It took 60 of them from June 2024 to today: eight were new volumes, one restored 47 documents, and the rest were corrections and planned volumes' placeholders.
+- **HistoryAtState/frus, `master`,** for changes under `volumes/`. It took 60 of them from June 2024 to today. They brought eight new volumes and restored 47 documents. The rest were corrections, and planned volumes' placeholders.
 - **The Office's open pull requests that touch `volumes/`,** since each is a change on its way. `HistoryAtState/frus#479` is one today. It dates 16 divisions, and its whole effect is known: 15 file sizes in `manifest.json` (R10d, decisions 703 to 705).
 - **Two other clocks,** which often run behind a volume: the Office's subject export, which #1696 waits for, and the people registry.
 
@@ -291,6 +333,13 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | A planned volume's placeholder, or nothing under `volumes/` | Nothing | Nothing | — |
 
 Both manuals already tell a reader what an updated volume lacks until the app's next version (the iPhone and iPad manual's line 307, the Mac's 290).
+
+**From 1.1.1 on, the app says so itself** (L133): a new volume, or documents added to one, is named beside *Continue reading*.
+
+**A file can land before the Office's date for it, and can be taken out again.**
+- The header's date was nine days after the file for `frus1981-88v16`, two for `frus1989-92v31` and one for `frus1977-80v27`.
+- `frus1981-88v38` came on 2024-08-14, was taken out two days later, and came back on 2024-08-30, four days before its date.
+- So the watch reports both days. R15 starts when the file lands, and the days between are a head start. 1.1.1 is released no earlier than the Office's date.
 
 **When an index version is owed:** only when the app's parse has to write something different for a file it already reads. A new or corrected volume is indexed as it is taken in, so neither owes one. A fix that does owe one is put to the owner first, because it makes every reader's library index again, and the web edition's server refuses exports at the new version until its pin moves.
 
@@ -342,6 +391,7 @@ Recommended (question 5): **a daily check on GitHub, in this repository.** A sch
 | **Series maps** | Drawn again, after the map | The same |
 | **Counts in text** | The documents' count, wherever the manuals, the guide and the website state it | Those, and "553 volumes" in the listing and on the website |
 | **Subjects and people** | Taken if the Office's exports have them, and left to a later version if not (D-4, #1696) | The same |
+| **The notice** (L133) | 1.1.1 names the chapter for a reader who comes from 1.1 | It names the volume |
 
 - **Tests' figures are measured again, never loosened** (the runbook's §8).
 - **No index version is owed,** by either path.
@@ -350,27 +400,28 @@ Recommended (question 5): **a daily check on GitHub, in this repository.** A sch
 **R16. The final build.** The next free number, and about a day.
 - **It shows that only data changed since the candidate:** the difference between the two commits lists bundled data, records, documents, tests' figures and the build number, and nothing else.
 - **Then it repeats only what reads data:** the unit target, `swift test`, the Mac build, and the UI suites that count the library.
-- **On one iPhone and the Mac:** the volume updated or downloaded, and a new document read, found by word, cited and seen on the map. On path B it's found by meaning too; on path A that waits for the push.
+- **On one iPhone and the Mac:** the volume updated or downloaded, and a new document read, found by word, cited and seen on the map. On path B it's found by meaning too; on path A that waits for the push. One of the two starts from 1.1, so that the notice is seen, used and dismissed.
 
 **R17. The submission.** The owner's, as R13 was.
 - *What's New*, and on path B the counts in the listing. The other texts stand unless a row changed what they say.
 - The release settings are asked again. For 1.1 they were a manual release, to everyone at once, with the rating kept (decisions 837, 838 and 840).
+- **No earlier than the Office's own date** for what 1.1.1 brings (§2). 1.1 was set to be released by hand on both platforms. 1.1.1 should be too, so that a build Apple approves early can wait.
 - **On path A, release day has an order:** the shard is pushed; the app is opened afresh on one device, which fetches the new shard (the runbook's D-c4), and a new document is found by meaning; then the owner releases.
-- The tag `1.1.1-release`, then the website's figures (`Planning/website-drafts/build_site.py` recounts them), the shards repository's own record, and the web edition's pin (§4).
+- The tag `1.1.1-release`, then the website's figures (`Planning/website-drafts/build_site.py` recounts them) and its Privacy Policy (L133's sentence), the shards repository's own record, and the web edition's pin (§4).
 
-**How long:** about two and a half days for R15 and R16, and Apple's review after that. So a reader has 1.1.1 about three to five days after the Office publishes.
+**How long:** about two and a half days for R15 and R16, and Apple's review after that. So a reader has 1.1.1 about three to five days after the Office's file lands, which can be before the Office's own date (§2).
 
 ### If the Office publishes early
 
 - **While 1.1 is in review:** nothing about 1.1 changes. R15 starts once 1.1 is out.
-- **Before the candidate is ready:** R15 goes to the head of the queue at once. Wave 1 lands beside it, so that 1.1.1 never goes out without the Person filter. Whatever else has merged goes with it, the candidate's checks run on that build, and the other rows go to the next version.
+- **Before the candidate is ready:** R15 goes to the head of the queue at once. Wave 1 lands beside it, so that 1.1.1 never goes out without the Person filter or the notice. Whatever else has merged goes with it, the candidate's checks run on that build, and the other rows go to the next version.
 
 ### A reader who holds the whole series
 
 The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the plan by answer 553: "A future row should answer how the app would handle a situation where a user has downloaded all the volumes available and then another volume is released that the app has not been updated to include."
 - **Before the app is updated,** nothing tells them. Their exports already stop short of claiming the whole series, once the app has read the Office's list (decision 564).
 - **After it is updated,** they hold 553 volumes of 554, and nothing tells them that either.
-- **L133 is the recommended answer** to both (question 6).
+- **L133's notice answers both,** on the owner's word (decision 848).
 
 ---
 
@@ -511,4 +562,5 @@ All 61 open at 22:37 UTC on 2026-12-12. **Wrong**: the app states something that
 - **No build, test or app was run.** This plan changes documents alone.
 - **The Office's pace and the corpus's state** were read from its history at `e971439bc`, and its 553 volumes' texts compared with the vectors' raw store. No document differs.
 - **The bundled catalogue** matches the corpus: 553 entries for 553 files over 20,000 bytes, and no size differs.
+- **The notice (L133)** was read in the app's code at `906b6915` and in the Office's files at `e971439bc`. Nothing of it has been built or tried.
 - **One live plan:** `CodingStandardsAuditTests.planOfRecordMatchesTheVisualMarketingPlan` reads the plans at `Planning/`'s root, and fails unless exactly one lacks the superseded marker. This file must never hold that marker's text. A pull request's CI doesn't run that test, so the two conditions were read by hand.

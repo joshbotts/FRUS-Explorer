@@ -8938,7 +8938,7 @@ Row *R12* of the plan of record from 2026-12-05, started by the orchestrator at 
 
 **Not done:** the walks decisions 825 and 826 leave out, and what no tap or device reached, held by tests alone (the record's *Not reached*).
 
-## Session 2026-12-12 — P, the plan of record for 1.1.1: the 61 open issues placed in nineteen rows, a watch on the Office's corpus, a release timed for just after the Office next publishes, and the web edition's asks of the shared code
+## Session 2026-12-12 — P, the plan of record for 1.1.1: the 61 open issues placed in nineteen rows, a watch on the Office's corpus, a notice in the app when the Office publishes, a release timed for just after it does, and the web edition's asks of the shared code
 
 The planning session the owner asked for at 22:21 UTC on 2026-12-12, once 1.1 (1865) was submitted on both platforms and its findings were filed as issues: "let's create a new plan of record to address the open issues systematically, keep watch for upstream corrections, and support development of the web edition" (decision 845). Started by the orchestrator from `v2` at `906b6915`, in the worktree `l100-series-iphone-20f3cc`, on `claude/plan-of-record-1-1-1-13d6aa`. Documents only: no app change, no build, no test and no app run.
 
@@ -8946,11 +8946,14 @@ The planning session the owner asked for at 22:21 UTC on 2026-12-12, once 1.1 (1
 - **the 61 open issues,** each placed (§5): 53 in rows L124 to L142, in five waves and one row beside them (§1); two that are done; and six that wait past 1.1.1, each with its reason (§6). Search's Person filter (#2210) comes first;
 - **a brief for each row:** where to start, what it asks the owner, what it must show, and the unfiled findings its files meet;
 - **the watch** (§2): what each change the Office can make means for a reader of the app already out, and what the app then owes;
+- **a notice in Browse** (decision 848, row L133), which the owner asked for while the draft was with them: beside *Continue reading*, the app says when the Office has published a volume or added documents to one, and a reader who dismisses it doesn't see it again;
 - **1.1.1's release** (§3): built and checked ahead, then the Office's documents taken in by one of two paths, documents added to a published volume or a new volume;
 - **the web edition's part** (§4).
 
 **What the reading found,** beyond the issues:
-- **Nothing tells a reader what is new.** After a volume's update that adds documents, Settings says *Updated*, and *After an Update* counts only documents that changed. After an app update that brings a volume, a reader who held the whole series isn't told it grew. Row L133 answers both, and the question the owner asked on 2026-12-06 (answers 268 and 269).
+- **Nothing tells a reader what is new.** After a volume's update that adds documents, Settings says *Updated*, and *After an Update* counts only documents that changed. After an app update that brings a volume, a reader who held the whole series isn't told it grew. The draft's row L133 put three lines in Settings. The owner's notice took its place, and answers the question they asked on 2026-12-06 too (answers 268 and 269).
+- **The Office's files say what the notice needs.** A volume's header gives its title and its date, and each chapter's date in the three volumes published in part. The app already reads the Office's list at launch, and finds a volume it doesn't know, which no screen shows.
+- **A volume's file can reach the corpus before the Office's date for it,** by nine days for the last one, and `frus1981-88v38`'s was taken out again for two weeks. So neither the notice nor 1.1.1 comes before that date.
 - **A replaced shard makes an earlier version drop its volume.** The runbook's D-c3 says such a version scores the volume "from the bundled tier alone". The code drops it from search by meaning and from Related Documents' semantic axis, so on path A the shard is pushed just before the release. L128 corrects the runbook, and offers shards asked for by commit, as the web edition does.
 - **The Office has published every three and a half months on average since August 2024,** eight volumes, at intervals of three weeks to almost seven months. In that time it has not added a chapter to a volume already partly published.
 - **A trap in #2214's fix:** the helper that raises a Mac window matches the start of its identifier, so an id that begins with another's raises the wrong window (L125).
