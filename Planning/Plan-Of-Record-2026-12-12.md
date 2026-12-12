@@ -15,7 +15,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 - **The owner's five come first:**
   - the Person filter (#2210);
   - then the Mac's second look-up (#2211), an export's time (#2212), a zoomed figure's caption (#2213), and the windows that forget their places (#2214).
-- **A watch reads the Office's corpus every day** (§2, question 5). It says what each change means for a reader and for the app, and tells the owner when the Office publishes.
+- **A watch reads the Office's corpus every day,** on GitHub (§2, decision 853). It says what each change means for a reader and for the app, and tells the owner when the Office publishes.
 - **1.1.1 is built and checked before the Office publishes** (§3). The release then takes in the Office's documents, repeats the checks that read data, and goes to Apple. That should take about three to five days from the day the Office's file lands, and the release waits for the Office's own date. If 1.1.1 is done first, the owner decides then whether it waits (decision 851).
 - **Nothing changes for the web edition** (§4, decision 852). Its own sessions write what it needs, as pull requests for the owner to merge.
 - **The calendar is arithmetic, not a promise.**
@@ -73,6 +73,10 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
     - Sessions here keep `CLAUDE.md`'s four rules. They also go on posting a note on each merged pull request that changes shared code, as they have since November.
     - `CLAUDE.md` stays as it is, so question 4 falls away.
 
+853. **The watch runs on GitHub, daily** (answer 560, 23:52:02 UTC): "On GitHub", as recommended, over reading the corpus only in sessions, or a daily task on this Mac.
+    - It keeps one public issue in this repository. It comments there only when the Office publishes, or when the app owes a fix at once.
+    - The owner reads the issue's text before it is turned on (L127).
+
 ### Put to the owner with this plan
 
 One at a time. Each is written into the plan as recommended until the owner answers.
@@ -83,7 +87,7 @@ One at a time. Each is written into the plan as recommended until the owner answ
 | 2 | How long does a finished 1.1.1 wait for the Office? | Four weeks from the day its candidate is checked, then the owner decides | The owner decides when 1.1.1 is done (851) |
 | 3 | What does supporting the web edition cover here? | Its asks of the shared code as rows; a hand-over after each merge that changes shared code; a tag and its three-volume export at each release | Only what happens today (852) |
 | 4 | `CLAUDE.md`'s two sentences that say otherwise | Reworded, if question 3's answer needs it, with the exact text shown | Not needed (852) |
-| 5 | Where does the watch run? | A daily check on GitHub, in this repository, which keeps one standing issue | |
+| 5 | Where does the watch run? | A daily check on GitHub, in this repository, which keeps one standing issue | On GitHub (853) |
 | 6 | Does the notice appear when the Office publishes, or with the app's updates? | When the Office publishes | With the app's updates (849) |
 | 7 | Close #1972 and #2196? | Yes: both are done | |
 | 8 | `LICENSE`'s text | Replace it with Apache's own, keeping the copyright line | |
@@ -123,7 +127,7 @@ They are the planning session's, and the owner can change any of them.
 - Never sign the shared iPhone 17 simulator (iOS 27.0, UDID `80CF0F18-4AA2-4F46-93D0-6821B64E2C47`) into iCloud. Never launch the app on a cloned simulator before installing it there.
 - A keyed or metered harvest (the National Archives', for one) needs the owner's confirmation first. So does a download, with its file, source and size.
 - Delete only regenerable build products. Never delete source, uncommitted work, shared caches, the owner's caches or the two kept indexes: decision 846's, and `~/Library/Caches/FRUS-Explorer/l91/runs/full-l91-ios/frus.db` (v77).
-- Anything posted outside this Mac needs the owner's word and the exact text: issues, comments, closes, labels, tags. The web edition's note on a merged pull request is the exception, as today (decision 852). **Nothing links one of the Office's pull requests outside a code span** (decision 706), and nothing is posted to HistoryAtState/frus without the owner's word.
+- Anything posted outside this Mac needs the owner's word and the exact text: issues, comments, closes, labels, tags. There are two exceptions: the web edition's note on a merged pull request, as today (decision 852), and the watch's issue, once the owner has approved its text (decision 853). **Nothing links one of the Office's pull requests outside a code span** (decision 706), and nothing is posted to HistoryAtState/frus without the owner's word.
 - Archives, uploads, tags and shard pushes are the owner's. Never deploy or reset the CloudKit schema. Never run CI by hand.
 - Don't touch the owner's main checkout without their word.
 - The website never mentions the web edition (decision 844).
@@ -204,7 +208,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **A classifier,** `tools/corpus-watch/`, standard-library Python: given two commits of the corpus, it lists each volume that changed and how, by §2's table.
 - **The Office's files say a good deal themselves.** Every volume's header gives its status, and all but one its date. In the three volumes published in part it gives each chapter's as well, and a chapter still to come is in the file by name, as a `chapter-pending` division. So the report can name the chapter and its date, and not only say that a file grew.
 - **Shown first on history with a known answer:** the eight volumes published since August 2024, the 47 documents restored on 2026-10-09, and the corrections of September to December 2026.
-- **Then where it runs** (question 5). The web edition's repository has watched `v2` this way since its S12a, with one standing issue that each run updates, so that workflow is the model. The text it would post is shown to the owner before it is turned on, and its first run is made by hand, to see that the notice reaches them.
+- **Then it is set up on GitHub** (decision 853). The web edition's repository has watched `v2` this way since its S12a, with one standing issue that each run updates, so that workflow is the model. The text it would post is shown to the owner before it is turned on, and its first run is made by hand, to see that the notice reaches them.
     - GitHub starts a scheduled run late: half of that watch's 50 runs since 23 October began more than nine hours after the time set for them. But no two were more than 31 and a half hours apart, which is soon enough here.
     - It turns a schedule off after 60 days without activity in the repository.
 
@@ -388,7 +392,7 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 
 ### How it runs
 
-Recommended (question 5): **a daily check on GitHub, in this repository.** A scheduled workflow runs L127's classifier over the corpus's `master` and the commit the bundle names, and keeps one standing issue up to date.
+**A daily check on GitHub, in this repository** (decision 853). A scheduled workflow runs L127's classifier over the corpus's `master` and the commit the bundle names, and keeps one standing issue up to date.
 - The issue is assigned to the owner, so its comments reach them. It gets one only when the Office publishes, or when the app owes a fix at once.
 - It runs whether or not a session is open or the Mac is awake. The orchestrator's own reading at each re-arm stops when no orchestrator is running, and 1.1.1 may wait for weeks.
 - It names the Office's pull requests and commits in code spans alone (decision 706), and posts nothing outside this repository.

@@ -8945,7 +8945,7 @@ The planning session the owner asked for at 22:21 UTC on 2026-12-12, once 1.1 (1
 **What it does.** `Planning/Plan-Of-Record-2026-12-12.md`, new, holds:
 - **the 61 open issues,** each placed (§5): 52 in eighteen rows, L124 to L142 without L141, in five waves and one row beside them (§1); three in a last wave, L143 and L144, which needs a re-index and comes to the owner once the rest has landed (decision 850); two that are done; three that wait past 1.1.1, each with its reason (§6); and one that is the web edition's (§4). Search's Person filter (#2210) comes first;
 - **a brief for each row:** where to start, what it asks the owner, what it must show, and the unfiled findings its files meet;
-- **the watch** (§2): what each change the Office can make means for a reader of the app already out, and what the app then owes;
+- **the watch** (§2): what each change the Office can make means for a reader of the app already out, and what the app then owes. It is to run on GitHub, daily (decision 853);
 - **a notice in Browse** (decisions 848 and 849, row L133), which the owner asked for while the draft was with them: beside *Continue reading*, each version says what it brings, a new volume or the chapter added to one first, and a reader who dismisses it doesn't see it again;
 - **1.1.1's release** (§3): built and checked ahead, then the Office's documents taken in by one of two paths, documents added to a published volume or a new volume;
 - **the web edition's part** (§4): only what happens today, by the owner's choice (decision 852).
