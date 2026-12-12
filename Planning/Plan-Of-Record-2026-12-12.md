@@ -10,7 +10,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 
 **In brief:**
 - **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133). It holds nothing more, unless a new issue needs a re-index or the Office's next publication slips into 2027 (decision 850). So whatever has merged can go out at short notice when the Office publishes.
-- **55 of the 61 open issues have a row** (§1). Two are done and wait to be closed. Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6).
+- **55 of the 61 open issues have a row** (§1). Two were done, and are closed (decision 854). Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6).
 - **What needs a re-index comes last, as one batch** (Wave 6). Once everything else has landed, if 1.1.1 isn't out, the owner decides whether to take it.
 - **The owner's five come first:**
   - the Person filter (#2210);
@@ -77,6 +77,8 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
     - It keeps one public issue in this repository. It comments there only when the Office publishes, or when the app owes a fix at once.
     - The owner reads the issue's text before it is turned on (L127).
 
+854. **#1972 and #2196 are closed** (answer 561, 23:54:40 UTC): "Close both", as recommended, #1972 as not planned and #2196 as completed, at 23:54 UTC. Each has a comment whose text the owner read first.
+
 ### Put to the owner with this plan
 
 One at a time. Each is written into the plan as recommended until the owner answers.
@@ -89,7 +91,7 @@ One at a time. Each is written into the plan as recommended until the owner answ
 | 4 | `CLAUDE.md`'s two sentences that say otherwise | Reworded, if question 3's answer needs it, with the exact text shown | Not needed (852) |
 | 5 | Where does the watch run? | A daily check on GitHub, in this repository, which keeps one standing issue | On GitHub (853) |
 | 6 | Does the notice appear when the Office publishes, or with the app's updates? | When the Office publishes | With the app's updates (849) |
-| 7 | Close #1972 and #2196? | Yes: both are done | |
+| 7 | Close #1972 and #2196? | Yes: both are done | Both closed (854) |
 | 8 | `LICENSE`'s text | Replace it with Apache's own, keeping the copyright line | |
 | 9 | Does this plan land before 1.1 is released? | Yes: it changes documents alone | |
 
@@ -485,7 +487,7 @@ FRUS Explorer Light compiles this repository's shared kits at a pinned commit. I
 
 ## 5. Where every open issue goes
 
-All 61 open at 22:37 UTC on 2026-12-12. **Wrong**: the app states something that isn't so. **Broken**: something doesn't work, or can't be reached. **Looks**: it reads or looks wrong, and nothing is lost. **Ours**: no reader meets it. **New**: a feature, or speed.
+All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854), so 59 are open. **Wrong**: the app states something that isn't so. **Broken**: something doesn't work, or can't be reached. **Looks**: it reads or looks wrong, and nothing is lost. **Ours**: no reader meets it. **New**: a feature, or speed.
 
 | Issue | What a reader meets | Kind | Goes to |
 |---|---|---|---|
@@ -540,8 +542,8 @@ All 61 open at 22:37 UTC on 2026-12-12. **Wrong**: the app states something that
 | #2193 | A test changes the time zone under others | Ours | L142 |
 | #2251, #2252, #2253 | The UI tests' six fixes, the runbook's gaps, and the simulators' Metal abort | Ours | L142 |
 | #2197 | Nothing in the app. The web edition prints "this device" for a server. | Web | The web edition's own sessions (§4) |
-| #1972 | Nothing. The web edition has its own words, and says it needs none from here. | Web | Close (question 7) |
-| #2196 | Nothing. Copy-6m built it (decision 692, #2202), and its hand-over is posted. | Web | Close (question 7) |
+| #1972 | Nothing. The web edition has its own words, and says it needs none from here. | Web | Closed (854) |
+| #2196 | Nothing. Copy-6m built it (decision 692, #2202), and its hand-over is posted. | Web | Closed (854) |
 | #2257 | Ten year-only dates of 1862 start on December 31, 1861 | Wrong | L144 |
 | #2145 | A whole-library re-index could be about 40% faster | New | L143 |
 | #2250 | On the Mac, a re-index takes 1.4 times its bench's time | New | L143 |
