@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/tour · from Docs/Website/tour/tour.html · fingerprint b79620ca -->
+<!-- frusexplorer.app/tour · from Docs/Website/tour/tour.html · fingerprint df39873c -->
 <style>
 .frus-tour { --paper: #FFFFFF; --ink: #1B1B1F; --muted: #64646C; --rule: #D9D9DE; --tint: #F4F4F6; --red: #A61C2A; --link: #2B7A6B; --note-bg: #FFF7E6; --note-ink: #6B4A00; --note-line: #E8C88A; --new: #5B4FC4; --night: #0F1217; --night-ink: #E8EAF0; --night-muted: #9AA3B2; --night-caveat: #F0A04B; --night-line: #262B35; --night-red: #E8798A; --night-link: #8FD3C4; --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif; --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
 .frus-tour { font-family: var(--serif); font-size: 18px; line-height: 1.6; font-weight: 400; font-style: normal; letter-spacing: normal; text-transform: none; text-align: left; color: var(--ink); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
@@ -488,7 +488,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/browse.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Working Corpora screen, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/browse.jpg" width="1500" height="981" alt="Working Corpora on iPad in the project Early Cold War: three saved searches, Soviet intentions, Long telegram and Berlin airlift, one marked Saved 1,000 of 11,122 matches" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1861. Working corpora in the project Early Cold War: three searches, one saved as the highest-scoring 1,000 of 11,122 matches.</figcaption>
+          <figcaption><span class="sn">Source</span>iPad, build 1865. Working corpora in the project Early Cold War: three searches, one saved as the highest-scoring 1,000 of 11,122 matches.</figcaption>
         </figure>
       </article>
 
@@ -547,7 +547,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/analytics.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Corpus Analytics chart, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/analytics.jpg" width="1600" height="616" alt="Corpus Analytics on iPad: sovereignty, legitimacy, rights and empire by year from 1861 to 1992, as a percentage of documents" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1861. Sovereignty, legitimacy, rights and empire by year, as a share of documents, 1861–1992.</figcaption>
+          <figcaption><span class="sn">Source</span>iPad, build 1865. Sovereignty, legitimacy, rights and empire by year, as a share of documents, 1861–1992.</figcaption>
         </figure>
       </article>
 
@@ -583,7 +583,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/graph.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Cross-Reference Graph, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/graph.jpg" width="1500" height="1092" alt="The Cross-Reference Graph on iPad, three hops out from document 16, with hundreds of citing and cited documents and archive points" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1861. A second example: cross-references around document 16 of <span class="mono">frus1952-54v02p1</span>, three hops out.</figcaption>
+          <figcaption><span class="sn">Source</span>iPad, build 1865. A second example: cross-references around document 16 of <span class="mono">frus1952-54v02p1</span>, three hops out.</figcaption>
         </figure>
 
       </article>
@@ -608,7 +608,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/map.jpg" target="_blank" rel="noopener" aria-label="Enlarge the semantic map, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/map.jpg" width="1700" height="908" alt="The semantic map of the whole series on a dark background, colored areas labeled by their most telling words, with the app's experimental notice above and its layout warning below" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1861. Browse ▸ Analysis Tools ▸ Semantic Analytics, Whole corpus, Regions lens.</figcaption>
+          <figcaption><span class="sn">Source</span>iPad, build 1865. Browse ▸ Analysis Tools ▸ Series Maps, Meaning, Whole corpus, colored by Regions.</figcaption>
         </figure>
         <div class="caveat">
           <p><em>Experimental.</em> The map keeps similar documents close together. Distances between areas that are far apart don't mean anything.</p>

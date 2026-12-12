@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/quick-start-mac · from Docs/Website/quick-start-mac.html · fingerprint fdd151a7 -->
+<!-- frusexplorer.app/quick-start-mac · from Docs/Website/quick-start-mac.html · fingerprint 5fb73ee8 -->
 <style>
   .frus-quick-start a { text-decoration: underline; }
   .frus-quick-start img { max-width: 100%; height: auto; }
@@ -80,7 +80,7 @@
 
 <p>The main window is where you read. It is titled with where the open document is, its volume and its number (<em>1946 v6 · Doc 475</em>), the center of its toolbar holds the document's heading, and five controls sit at the right:</p>
 
-<p class="shots"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/screenshots/macos/toolbar.png" alt="The main window&#x27;s toolbar: the back button, the window&#x27;s title (the document&#x27;s head), the centre naming the volume and number, Eastern Europe, The Soviet Union · 1946 v6 · Doc 475, and at the right Search, Browse, the Analytics and My Research menus, and the Research rail button." width="2880" height="104" loading="lazy"></p>
+<p class="shots"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/screenshots/macos/toolbar.png" alt="The main window&#x27;s toolbar: the back button, the window&#x27;s title, 1946 v6 · Doc 475, the document&#x27;s heading in the center, The Chargé in the Soviet Union (Kennan) to the Secretary of State, and at the right Search, Browse, the Analytics and My Research menus, and the Research rail button." width="2880" height="104" loading="lazy"></p>
 
 <table>
   <thead>
@@ -184,7 +184,7 @@
 
 <p>The <strong>Tips</strong> button beside the field has the full list, <code>NEAR</code> included.</p>
 
-<p class="shots"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/screenshots/macos/search.png" alt="The Search window: a keyword search for Berlin blockade, with the List, Timeline, Concordance and Collocates switch in the title bar, the MATCH strip, 1–20 of 900 loaded, the ranked results with highlighted snippets and classification markings such as Top Secret, and the Facets panel open on its Subjects section." width="2880" height="1800" loading="lazy"></p>
+<p class="shots"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/screenshots/macos/search.png" alt="The Search window: a keyword search for Berlin blockade, with the List, Timeline, Concordance and Collocates switch in the title bar, the MATCH strip, 1–20 of 900 results, the ranked results with highlighted snippets and classification markings such as Top Secret, and the Facets panel open on its Subjects section." width="2880" height="1800" loading="lazy"></p>
 
 <p><em>The Search window, with the Facets panel open.</em></p>
 

@@ -266,11 +266,14 @@ both manuals at that commit and each label found in the source as written:
 | Step 15 | Chicago and Turabian in the *Chicago Manual of Style*'s form for a FRUS document | §11.1; decision 161 |
 | Step 16 | Two steps, **Documents** and **Apparatus**; your own templates; a section's or a document's settings, **Same Settings for Others…**, selected passages; the archival files cited; the collection's citation style; three formats with the same parts in the same order, on Letter or A4 | §12.5, §12.7 and §12.10 (L34 to L60) |
 
-Four screens show 1.0 where 1.1 changed them, each with a production note that the paste leaves out,
-until sitting T3 retakes them on the release candidate: step 8's `browse.jpg` (the line under the
-list said a corpus comes only from a result set; L66), step 12's `graph.jpg` (the toolbar without
-**Save As**; L42), step 13's `map.jpg` (1.0's window and header; L93) and step 16's `reader.jpg`
-(1.0's collection editor). Step 13's caption keeps 1.0's route, *Semantic Analytics*, since its
-screen is 1.0's. The other crops were read against what 1.1 changed and hold: step 11's
-`chronology.jpg` starts below the toolbar that gained **This Range**, and step 19's `lookup.jpg` and
-step 9's `packet.jpg` show nothing a row changed.
+Sitting T3 re-cut six screens from its captures of 1.1's release candidate, build 1865, each at the
+box its build-1861 crop was cut from (`Docs/screenshots/README.md`, T3's entry): step 8's
+`browse.jpg` (the line under the list, L66), step 10's `analytics.jpg` (*All indexed volumes*,
+Copy-2a), step 12's `graph.jpg` (**Save As**, L42), step 13's `map.jpg` (Series Maps' window and
+header, L93), step 16's `reader.jpg` (1.1's collection editor) and step 17's `table.jpg`. Their
+captions name build 1865, and step 13's gives Series Maps' route, as the owner approved them
+(answers 530 and 531). Only `Docs/Website/tour/img/` changed: the live tour loads its screens from
+`Planning/website-drafts/tour/img/`, which keeps 1.0's until the tour is pasted again at 1.1's
+release. The other crops were read against what 1.1 changed and hold: step 11's `chronology.jpg`
+starts below the toolbar that gained **This Range**, and step 19's `lookup.jpg` and step 9's
+`packet.jpg` show nothing a row changed.

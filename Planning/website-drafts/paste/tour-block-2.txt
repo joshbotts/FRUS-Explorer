@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/tour · from Docs/Website/tour/tour.html · fingerprint b6f8811b -->
+<!-- frusexplorer.app/tour · from Docs/Website/tour/tour.html · fingerprint b3025a02 -->
 <style>
 .frus-tour { --paper: #FFFFFF; --ink: #1B1B1F; --muted: #64646C; --rule: #D9D9DE; --tint: #F4F4F6; --red: #A61C2A; --link: #2B7A6B; --note-bg: #FFF7E6; --note-ink: #6B4A00; --note-line: #E8C88A; --new: #5B4FC4; --night: #0F1217; --night-ink: #E8EAF0; --night-muted: #9AA3B2; --night-caveat: #F0A04B; --night-line: #262B35; --night-red: #E8798A; --night-link: #8FD3C4; --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif; --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
 .frus-tour { font-family: var(--serif); font-size: 18px; line-height: 1.6; font-weight: 400; font-style: normal; letter-spacing: normal; text-transform: none; text-align: left; color: var(--ink); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
@@ -252,7 +252,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/reader.jpg" target="_blank" rel="noopener" aria-label="Enlarge the collection editor, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/reader.jpg" width="1500" height="1070" alt="The collection editor on iPad for The Long Telegram and Its Readers, with the sections Moscow, February 1946 and Washington Responds, and a live preview of the HTML export" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1861. <i>The Long Telegram and Its Readers</i>, divided by date, with a live preview of its HTML export.</figcaption>
+          <figcaption><span class="sn">Source</span>iPad, build 1865. <i>The Long Telegram and Its Readers</i>, divided by date, with a live preview of its HTML export.</figcaption>
         </figure>
       </article>
 
@@ -268,7 +268,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/table.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Corpus Analytics table, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/table.jpg" width="1500" height="599" alt="Corpus Analytics on Mac as a table: Berlin by year from 1944, 9,114 documents spread across 267 of 553 volumes" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>Mac, build 1861. <span class="mono">Berlin</span> by year, 1944–1975, as a table: 9,114 documents across 267 of 553 volumes.</figcaption>
+          <figcaption><span class="sn">Source</span>Mac, build 1865. <span class="mono">Berlin</span> by year, 1944–1975, as a table: 9,114 documents across 267 of 553 volumes.</figcaption>
         </figure>
       </article>
     </div>

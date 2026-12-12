@@ -1839,13 +1839,15 @@ in both manuals from the bundled files (#1762).
     `analytics`, `cross-reference-graph`, `semantic-map`, `collections-editor` and `browse-working-corpora`, each at
     its build-1861 crop's box, found by matching the old crop against its capture, scaled to the old size; progressive
     JPEG with the old files' quantization tables and sampling. And `table.jpg` from the new `macos/analytics-table`,
-    the full width from the top (0, 0, 2880, 1150), as its 1861 crop was cut. They, their captions, which name build
-    1865 and give step 13 Series Maps' route, and the Quick Starts' alt text below wait for the owner's word on the
-    website's text. Until then they are kept in `t3/website-hold/`: the six crops, and a patch of the pages, the
-    pastes and the guide.
+    the full width from the top (0, 0, 2880, 1150), as its 1861 crop was cut. Only `Docs/Website/tour/img/` changed:
+    the live tour loads `Planning/website-drafts/tour/img/` until 1.1's paste. The captions name build 1865 and step
+    13's gives Series Maps' route, as the owner approved them (answers 530 and 531), and the pastes were built again.
+    The live Quick Starts load their screens from `v2`, so from this sitting's merge until 1.1's paste they show its
+    13 retaken ones beside 1.0's words, as the owner chose (answer 533).
   - **The alt text** of the frames whose content changed: the iOS manual's `volume-annotations`,
     `browse-corpus-drill`, `browse-clusters-detail` and `semantic-map`; the manual's five placeholders became the new
-    frames. The iOS Quick Start's `onboarding-volumes` alt text waits with the tour.
+    frames. The iOS Quick Start's `onboarding-volumes` alt text says the same, as the owner approved it (answer 532),
+    and its web copy and paste file were built again.
   - **The Mac's 30**, in the check copy, the lock held again from 21:49:42 to 22:26:36: `setup.sh --ref HEAD
     --no-fetch` at `cdcbd0d3` and `build.sh` at the end of the first hold (21:29:04 to 21:33:21, `** BUILD SUCCEEDED
     **`, the copy's nine expected warning lines), with S4's status-chip patch recreated in the extracted source only;
@@ -1894,8 +1896,9 @@ in both manuals from the bundled files (#1762).
   - **Check kept on the Mac (1)**: `research` (store frame 06): only the notes' ages and the sidebar's selection,
     drawn without focus, differ.
   - **The Mac's alt text**: the manual's `toolbar`, `topic-index`, `cross-reference-graph` and `semantic-map`, and its
-    five placeholders became the new frames. The Mac Quick Start's `toolbar` alt text and its count line, *1–20 of 900
-    results*, wait with the tour.
+    five placeholders became the new frames. The Mac Quick Start's `toolbar` alt text says the same and its count line
+    reads *1–20 of 900 results*, as the owner approved them (answer 532); its web copy and paste file were built
+    again.
   - **L69's Mac check, not walked**: the colleague's collection it imports, `l69/mac/files/L69
     Colleague.fruscollection`, is no longer on this Mac (`l69/` holds only its logs).
   - **The store frames**: `shots.json`'s retaken captures read *build 1865*, its `retake` marks are gone, and frame 10

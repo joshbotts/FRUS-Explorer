@@ -55,7 +55,7 @@ While you wait, the **Learn** button beside the progress opens the **FRUS Resear
 
 The main window is where you read. It is titled with where the open document is, its volume and its number (*1946 v6 · Doc 475*), the center of its toolbar holds the document's heading, and five controls sit at the right:
 
-![The main window's toolbar: the back button, the window's title (the document's head), the centre naming the volume and number, Eastern Europe, The Soviet Union · 1946 v6 · Doc 475, and at the right Search, Browse, the Analytics and My Research menus, and the Research rail button.](screenshots/macos/toolbar.png)
+![The main window's toolbar: the back button, the window's title, 1946 v6 · Doc 475, the document's heading in the center, The Chargé in the Soviet Union (Kennan) to the Secretary of State, and at the right Search, Browse, the Analytics and My Research menus, and the Research rail button.](screenshots/macos/toolbar.png)
 
 | Control | Shortcut | Opens |
 |---------|----------|-------|
@@ -140,7 +140,7 @@ Press ⌥⌘F, or click **Search** in the toolbar. The **Search** window opens w
 
 The **Tips** button beside the field has the full list, `NEAR` included.
 
-![The Search window: a keyword search for Berlin blockade, with the List, Timeline, Concordance and Collocates switch in the title bar, the MATCH strip, 1–20 of 900 loaded, the ranked results with highlighted snippets and classification markings such as Top Secret, and the Facets panel open on its Subjects section.](screenshots/macos/search.png)
+![The Search window: a keyword search for Berlin blockade, with the List, Timeline, Concordance and Collocates switch in the title bar, the MATCH strip, 1–20 of 900 results, the ranked results with highlighted snippets and classification markings such as Top Secret, and the Facets panel open on its Subjects section.](screenshots/macos/search.png)
 
 *The Search window, with the Facets panel open.*
 
