@@ -617,8 +617,8 @@ all four presets, 04 on all three, and 12 and 13 on the iPad and the Mac, and th
 byte for byte as R4's. Those eleven are stamped *build 1787* in the drafts too. A store run now also
 writes `upload/<preset>/`, the frames each App Store Connect slot takes, numbered in the listing's
 order, and the three sizes were read on Apple's own page (the sittings' ledger, C1). **Composed again in
-T3, 2026-12-11**, after its retakes, at #2206's names: in the drafts, the 24 frames whose captures
-changed and both contact sheets, the other 14 as #2206 left them; and the store set's 38 frames and two
+T3, 2026-12-11**, after its retakes, at #2206's names: in the drafts, the 25 frames whose captures
+changed and both contact sheets, the other 13 as #2206 left them; and the store set's 38 frames and two
 contact sheets, with its upload folders in the listing's order (the sittings' ledger, T3).
 
 ### Caption and sentence fixes S5 already owes
@@ -1751,15 +1751,15 @@ in both manuals from the bundled files (#1762).
     2. **The appendix's CSV opens untidily in a spreadsheet.** Its `#` lines hold unquoted commas, so Quick
        Look splits each at them across columns (*…its principal adversary* | *1945-1950?*), and the header row
        is row 18. A loader that honours `#` reads the file as meant (`QueryMethodAppendix.preambleLines`).
-- **T3 — run 2026-12-11, 18:44 to 21:23 (Eastern) on the simulators and 21:49 to 22:26 on the Mac; 1.1 (1865)'s
-  retakes, for R11's *Sitting T3*, on the release candidate.** The list was reconciled from R11's draft,
-  `shots.json`'s ten `retake` marks, the plan of record (decisions 88, 813 and 814) and the 2026-11-25 plan's *Owed to
-  T3* lines: 59 captures, 40 retaken and 19 new, 9 checks, the L70 and L74 exports by hand, L69's check and six of the
-  tour's crops. The owner chose that the session captures (answer 518, decision 820). Built from `cdcbd0d3`, `v2`
-  after R11, whose app and kit sources are `a07411b7`'s, the commit 1865 was archived from: the `AppStore`
-  configuration for the simulator under `Scripts/heavy.sh` (18:44:46 to 18:48:48), with S1's local-only banner patch,
-  never committed and reverted as the build ended. T2's scripts and remote-control UI test, copied to
-  `~/Library/Caches/FRUS-Explorer/t3/`; the heavy-job lock held from 18:51:21 to 21:33:38.
+- **T3 — run 2026-12-11, 18:44 to 21:23 (Eastern) on the simulators, 21:49 to 22:26 on the Mac, and 23:06 to 23:14 for
+  store frame 06's retake; 1.1 (1865)'s retakes, for R11's *Sitting T3*, on the release candidate.** The list was
+  reconciled from R11's draft, `shots.json`'s ten `retake` marks, the plan of record (decisions 88, 813 and 814) and
+  the 2026-11-25 plan's *Owed to T3* lines: 59 captures, 40 retaken and 19 new, 9 checks, the L70 and L74 exports by
+  hand, L69's check and six of the tour's crops. The owner chose that the session captures (answer 518, decision 820).
+  Built from `cdcbd0d3`, `v2` after R11, whose app and kit sources are `a07411b7`'s, the commit 1865 was archived
+  from: the `AppStore` configuration for the simulator under `Scripts/heavy.sh` (18:44:46 to 18:48:48), with S1's
+  local-only banner patch, never committed and reverted as the build ended. T2's scripts and remote-control UI test,
+  copied to `~/Library/Caches/FRUS-Explorer/t3/`; the heavy-job lock held from 18:51:21 to 21:33:38.
   - **The iPad, a new iPad Pro 13-inch (M5) under iOS 27.2, `2B8661E3`**, since under 27.0 the render server aborts as
     Related opens (*Found by T2*, 1). S1's container was copied in (the demo data, the search model, the 553 match
     files, volumes and figures), then the kept v78 index, `l105/index-v78/frus.db`. That index was built without the
@@ -1859,7 +1859,7 @@ in both manuals from the bundled files (#1762).
     27.2.1. Windows sized by AppleScript to the earlier frames' sizes and taken by `screencapture -o -x -l`; a menu, a
     context menu or a popover is a child window of its window, so the capture takes it in, cut back to the window
     where it reached past it. Frames with a text field are the caret-free frame of a ten-frame burst.
-  - **Retaken on the Mac (22)**, each at its earlier sitting's route and framing:
+  - **Retaken on the Mac (23)**, each at its earlier sitting's route and framing:
     - `toolbar`, `document`, `research-strip` and `cite-popover` (L38): the window is titled with where the document
       is, *1946 v6 · Doc 475*, and the center holds its heading; `document` is `frus1948v02` d399's, *1948 v2 · Doc
       399*, as before, and `toolbar` is `research-strip`'s top 104 rows. The note's age reads *1 mth, 20 days*.
@@ -1885,6 +1885,17 @@ in both manuals from the bundled files (#1762).
       *Editors' Annotations* folded on its *9 layers*.
     - `source-explorer`, a check that changed: d41's Archival Neighbors reads *635*, where 1861's frame read 623, a
       count over the device's index; nothing else differs.
+    - `research` (store frame 06), a check first kept: only the notes' ages and the sidebar's selection, drawn without
+      focus, differed. It was retaken on the owner's answer 534 (decision 824), in a second stretch from 23:06, the
+      domain exported afresh (the same 187 keys) and the copy launched without S4's argument for a healthy sync chip,
+      which the Research window does not draw. Apple Intelligence was available to the copy, which made a second
+      summary of each Kennan telegram, d474 and d476, with the store's *Diplomatic Exchange* prompt. So both rows read
+      *2 summaries*, where the committed frame read *1 summaries*; summaries don't move Research's rows, which sort by
+      a note's or a highlight's date. The window is key, as in the committed frame, and the notes' ages read *1 mth,
+      20 days*; nothing else differs (0.157% of the pixels). The domain was put back as the copy quit, read back
+      identical. The store frame crops the window above the rows of Documents 474 and 476, as the draft composed after
+      the retake showed, so the count was never in it; the Mac manual (§9.2) and the Mac Quick Start (§10) show the
+      capture whole, as does the website's Mac Quick Start, which loads it from `v2`.
   - **New on the Mac (8)**: `citation-paste` (store frame 10: *FRUS 1955–57, vol. XIV, doc. 23*, one exact match, d23
     in `frus1955-57v14`), `chronology-save-corpus`, `graph-save-corpus`, `graph-save-visit`, `series-chronology` and
     `series-cross-references` (the Mac manual's five placeholders, at the iPad's counts), `word-cloud-scope-menu`
@@ -1893,8 +1904,6 @@ in both manuals from the bundled files (#1762).
     selected and the context menu's **Combine…**, **Documents in Common…** and **Subtract…**). Each question was
     cancelled after its frame. Opened on *All indexed volumes*, the Word Cloud began its pass over the whole library;
     choosing the corpus stopped it.
-  - **Check kept on the Mac (1)**: `research` (store frame 06): only the notes' ages and the sidebar's selection,
-    drawn without focus, differ.
   - **The Mac's alt text**: the manual's `toolbar`, `topic-index`, `cross-reference-graph` and `semantic-map`, and its
     five placeholders became the new frames. The Mac Quick Start's `toolbar` alt text says the same and its count line
     reads *1–20 of 900 results*, as the owner approved them (answer 532); its web copy and paste file were built
@@ -1903,14 +1912,14 @@ in both manuals from the bundled files (#1762).
     Colleague.fruscollection`, is no longer on this Mac (`l69/` holds only its logs).
   - **The store frames**: `shots.json`'s retaken captures read *build 1865*, its `retake` marks are gone, and frame 10
     on the Mac names `macos/citation-paste`. Both composes ran in one held job: the drafts into
-    `Planning/marketing-drafts/` (22:37:45 to 22:38:50), then `SCALE=1 STAMP=0 OUT_DIR=~/Desktop/store` (to 22:41:27).
-    - **The drafts**, compared by SHA-256 with the set #2206 left: 24 frames and both contact sheets changed, and the
-      other 14 are as they were. Those that changed:
+    `Planning/marketing-drafts/` (22:37:45 to 22:38:50), then `SCALE=1 STAMP=0 OUT_DIR=~/Desktop/store` (to 22:41:27);
+    and both again after frame 06's retake (23:10:11 to 23:13:57).
+    - **The drafts**, compared by SHA-256 with the set #2206 left: 25 frames and both contact sheets changed, and the
+      other 13 are as they were. Those that changed:
       - 01 on the Mac;
       - 02, 03 and 08 on all three;
       - 04, 10 and 12 on the Mac;
-      - 05, 07, 09, 14 and 15 on the iPad and the Mac;
-      - 06 on the iPad.
+      - 05, 06, 07, 09, 14 and 15 on the iPad and the Mac.
     - **The store set**, composed at #2206's names for the first time: 38 frames and two contact sheets. The upload
       folders were filled in the listing's order, 10 frames for the iPad and the Mac and 5 at each iPhone size, and
       the composer cleared the folders' old names. The 38 files of 2026-11-18 under the earlier names, 34 frames and
@@ -1921,9 +1930,10 @@ in both manuals from the bundled files (#1762).
     - `7449CA80` holds 1865 with snapshot 78's index and volumes, and the highlight made for `document`; its pre-T3
       container is under `t3/pre-t3-iphone`.
     - `A913C7F8` holds 1865 quit on Add Volumes; its pre-T3 container, 1823's, is under `t3/pre-t3-s2`.
-    - The Mac check copy's product and home are under `t3/mac/`, and its preferences domain reads as it did before the
-      sitting. The shared scratch, `~/Library/Caches/frus-mac-check/`, keeps S4's status-chip patch in its `src/` and
-      in the product in its `dd/`, inert without its launch argument; the next `setup.sh` and `build.sh` replace both.
+    - The Mac check copy's product and home are under `t3/mac/`, with the two summaries made for frame 06 in the
+      home's store. Its preferences domain reads as it did before the sitting, put back after each stretch. The shared
+      scratch, `~/Library/Caches/frus-mac-check/`, keeps S4's status-chip patch in its `src/` and in the product in
+      its `dd/`, inert without its launch argument; the next `setup.sh` and `build.sh` replace both.
     - The build, the raw and erased frames, the bursts, the snapshot, the clones and the exports are under
       `~/Library/Caches/FRUS-Explorer/t3/` (23 GB) until the owner says.
   - **Found, not fixed or filed** (the plan of record's §3, *Found by T3*):
@@ -1939,9 +1949,12 @@ in both manuals from the bundled files (#1762).
        R1's Mac frame on 1861 drew them from the same lines, so the likely cause is the system's Swift Charts. The
        manual's caption claims none, so it holds. After 1.1, on the owner's answer 529: the fix starts from finding
        the cause.
-    4. **Store frame 06 on the Mac shows *1 summaries*** (`research`, kept from 1861): Research's row writes the count
-       as `%lld summaries` (`research.row.summaries`), a string on the copy scan's `countCopyBaseline`, so a known
-       gap.
+    4. **`research`, store frame 06's capture on the Mac, showed *1 summaries*** (kept from 1861): Research's row
+       writes the count as `%lld summaries` (`research.row.summaries`), a string on the copy scan's
+       `countCopyBaseline`, so a known gap. The Mac manual (§9.2) and the Mac Quick Start (§10), the website's
+       included, show the capture whole; the store frame crops it above those rows, which T3 saw only in the draft
+       composed after the retake. It was retaken with two summaries on each row (answer 534, decision 824), so none
+       shows the string, which 1.1 keeps.
 
 ### Found by T2 — for the owner
 
