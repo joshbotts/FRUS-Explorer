@@ -8914,3 +8914,26 @@ Sitting *T3* of the plan of record from 2026-12-05 (R11's *Sitting T3*; decision
 **Owed by the owner:** R12's device pass, and R13's submission, whose upload frames this sitting composed (`~/Desktop/store/upload/`). The tour's two blocks and the Quick Starts, pasted at 1.1's release as the paste guide's 1.1 section says. Until then the live Quick Starts show 14 of this sitting's screens beside 1.0's words, from its merge on, as the owner chose (answer 533, decision 823), the Mac's `research` among them since its retake (824).
 
 **Not done:** L69's Mac check was not walked, since the colleague's collection it imports is no longer on this Mac.
+
+## Session 2026-12-12 — R12, the device pass of the release candidate: 1.1 (1865) walked on the owner's iPhone, iPad and Mac, with nothing to change in 1.1 and thirty-two findings for after it
+
+Row *R12* of the plan of record from 2026-12-05, started by the orchestrator at 23:32 UTC on 2026-12-11 from `v2` at `cdcbd0d3`, and moved to `985f9fef` (T3's #2208, the same app code) before anything was committed, in the worktree `l100-series-iphone-20f3cc`, on `claude/r12-device-pass`. The owner walked the iPhone and the iPad, a check at a time; R12 walked the Mac in a check copy of 1865 by computer use, on the owner's word (decision 828). No app change, no index version and no stored property.
+
+**What it does.**
+- **Gathers every walk by hand that was owed** into one guide, `R12-device-pass-guide.md` in the orchestrator's notes: Wave 10's rows, this plan's rows and copy rows, R10c's correction, and what R9b and R9c left.
+- **Walks them** on 1865, and logs each result with the owner's words and the time.
+- **Reads the exports by script:** eleven files from the owner's iPhone, six figures from the iPad, seven the owner saved from the check copy and the copy's own, with the web pages printed from Chrome's engine and Safari's, and the Word files in Pages.
+- **Traces each finding to its cause** in the code, and to whether `1.0-release` has it, before the owner decides on it.
+- **Records** decisions 825 to 831, the findings as *Found by R12* and *Found by the owner* (§3), and what T3 left for the next row to land (#2208's *Merged* line, `v2`'s CI at `985f9fef`, T3's clean-up).
+
+**What this pass found.** Nothing for 1.1: 1865 stays the release candidate (829). Thirty-two findings wait until after it, twenty-eight of them in 1.0's code as well, and the owner's own two beside them. Five lead the next update. Search's Person filter looks for one volume's code for a person, so it misses most of their documents and can bring in someone else's (F14). On the Mac, a second *Look Up in NARA*, or a second volume's graph, brings forward the first one's window (F22). Some charts' exports give the time their page was drawn, not the time they were made (F27). A map figure exported while zoomed in is captioned as the whole series (F32). And the Mac's main window forgets its place at every launch, while an iPad's tool windows come back as Browse after a restart (seen in a simulator, where every relaunch does it), because the app gives most of its windows no name (F33). The rest are wording, layout and the Mac's windows. All are to be filed as issues after R13 (830).
+
+**Four things it learned about the tools.** Computer use will not press **Save** in the check copy's save panels: its guard reads each panel's folder and name first, and cannot. So a session that walks the Mac gathers its exports into one list for the owner, and reads what the app writes before it asks (a collection's files, the packet and the research export are in the temporary folder by then). And a re-index of a full library keeps `volume_structures` at or near 553 throughout, so a script that waits for one waits for the app's own stamp, `frusExplorer.dateIndexVersion`, instead. A pointer moved by computer use does raise the card over a chart's bar. L33 had found in November that nothing could, in 1.0, after typing a year into Chronology's field: that was the app's own fault, F25, so `tools/mac-check-copy/README.md` is corrected. And a cloned simulator runs the app from its source's folder until the app is installed on the clone, as A6 found in October: R12 launched first, and twelve files of T3's simulated iPad changed, since put back (the plan's record).
+
+**Checks.** The plan's record has each walk. The landing set runs at this record's merge of `v2`, and the pull request gives its counts.
+
+**Records.** The check copy's README, one bullet. The plan: decisions 825 to 831; this row's record, and its line in §1's table; #2208's *Merged* line, `v2`'s CI and T3's clean-up, under R11's *Sitting T3*; §2's two marks; §3's line on what is to be filed, *Found by R12* and *Found by the owner*; and §4's line.
+
+**Owed by the owner:** R13's submission, from `~/Desktop/store/upload/`, with the listing and the website's pastes at 1.1's release; and the Privacy Policy's paste, at any time.
+
+**Not done:** the walks decisions 825 and 826 leave out, and what no tap or device reached, held by tests alone (the record's *Not reached*).
