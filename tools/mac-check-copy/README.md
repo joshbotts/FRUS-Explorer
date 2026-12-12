@@ -86,11 +86,12 @@ launched from a shell. To drive the copy with computer use, grant access to its 
   not show a toolbar button's `.help` tooltip either; the Collections toolbar was the control. AppKit
   tooltips over content do fire, such as a heat-matrix cell's. So did one toolbar *menu*'s
   tooltip. Leave those steps to a person.
-- **`.onContinuousHover` does fire** (measured 2026-12-12, macOS 27.2.1): under full-screen control
-  one `mouse_move` onto a bar of Chronology's chart raises its card. Type in one of that window's
-  date fields first, though, and no pointer raises it, a person's included: that is the app's own
-  fault, F25 in the plan of record from 2026-12-05 (*Found by R12*). Put another app in front and
-  come back, then try the hover.
+- **`.onContinuousHover` can be driven** (R12, 2026-12-12, macOS 27.2.1), which L33 had recorded as
+  impossible: under full-screen control one `mouse_move` onto a bar of Chronology's chart raises its
+  card. What L33 met on 2026-11-27 was the app's own fault, F25 in the plan of record from
+  2026-12-05 (*Found by R12*): after a key press in one of that window's date fields no pointer
+  raises the card, a person's included. So before a hover step, put another app in front and come
+  back. `.onHover` was last measured on 2026-09-25, as above, and has not been measured again.
 - **Dark mode must be checked by hand.** `-AppleInterfaceStyle Dark` as a launch argument does not
   take. Switch the system appearance instead.
 - **No iCloud, by construction.** Nothing a check does in the copy syncs. Check sync on a signed,
