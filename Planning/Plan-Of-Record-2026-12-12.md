@@ -2,7 +2,7 @@
 
 **Base:** `v2` @ `906b6915` (2026-12-12, #2209's merge: R12). The tree reads version 1.1, build 1865, which the owner submitted on both platforms on 2026-12-12 and tagged `1.1-release` at `a07411b7`. Readers have 1.0 (1861) until Apple approves 1.1 and the owner releases it. Index **v78**, 553 volumes, 314,616 documents. `v2`'s CI passed at `906b6915`: A, B and C, run 49019579264. No pull request is open, and 61 issues are (§5 places each). The Office of the Historian's corpus stands at `e971439bc` (2026-12-04). Its last new volume came on 2026-09-09.
 
-**Status: LIVE — the plan of record from 2026-12-12.** The owner asked for it that day, once the findings kept for after 1.1 were filed (decision 845). It covers the next version, probably 1.1.1: the open issues, a watch on the Office's corpus, what the web edition needs from here, and a release timed for just after the Office next publishes.
+**Status: LIVE — the plan of record from 2026-12-12.** The owner asked for it that day, once the findings kept for after 1.1 were filed (decision 845). It covers the next version, probably 1.1.1: the open issues, a watch on the Office's corpus, the web edition's place in it, and a release timed for just after the Office next publishes.
 
 The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked superseded in its head. It is the record of decisions 499 to 844, of 1.1's rows from R10c to R13, and of build 1865. R13, the submission, is its last row and is still open (§9).
 
@@ -10,17 +10,17 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 
 **In brief:**
 - **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133). It holds nothing more, unless a new issue needs a re-index or the Office's next publication slips into 2027 (decision 850). So whatever has merged can go out at short notice when the Office publishes.
-- **56 of the 61 open issues have a row** (§1). Two are done and wait to be closed. Three wait past 1.1.1, each with its reason (§5, §6).
+- **55 of the 61 open issues have a row** (§1). Two are done and wait to be closed. Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6).
 - **What needs a re-index comes last, as one batch** (Wave 6). Once everything else has landed, if 1.1.1 isn't out, the owner decides whether to take it.
 - **The owner's five come first:**
   - the Person filter (#2210);
   - then the Mac's second look-up (#2211), an export's time (#2212), a zoomed figure's caption (#2213), and the windows that forget their places (#2214).
 - **A watch reads the Office's corpus every day** (§2, question 5). It says what each change means for a reader and for the app, and tells the owner when the Office publishes.
 - **1.1.1 is built and checked before the Office publishes** (§3). The release then takes in the Office's documents, repeats the checks that read data, and goes to Apple. That should take about three to five days from the day the Office's file lands, and the release waits for the Office's own date. If 1.1.1 is done first, the owner decides then whether it waits (decision 851).
-- **The web edition's asks of the shared code become rows here** (§4, question 3). Its own rows stay in its own repository.
+- **Nothing changes for the web edition** (§4, decision 852). Its own sessions write what it needs, as pull requests for the owner to merge.
 - **The calendar is arithmetic, not a promise.**
   - The last sprint merged 35 pull requests in eight days, 18 of them in the first two.
-  - At half that pace, the 19 rows before Wave 6 land in about nine days from 1.1's release. The owner's wordings are what could stretch it.
+  - At half that pace, the 18 rows before Wave 6 land in about eight days from 1.1's release. The owner's wordings are what could stretch it.
   - The candidate's checks take about three days more. So 1.1.1 could stand ready in the first half of January, if 1.1 is out by about December 20, and Wave 6 would come to the owner at about the turn of the year.
 
 ---
@@ -68,6 +68,11 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
 851. **Whether a finished 1.1.1 waits for the Office is decided when it is done** (answer 558, 23:40:49 UTC): "I will decide when 1.1.1 is done, including re-index rows, if it should wait or not." The recommendation was four weeks from the day its candidate is checked.
     - Wave 6's question still comes first (decision 850). If the owner takes it, 1.1.1 is done once those rows are in and checked.
 
+852. **For the web edition, only what happens today** (answer 559, 23:46:20 UTC): "Only what happens today". The recommendation was to make its requests for the shared code rows here.
+    - Its sessions write what it needs, as pull requests for the owner to merge. So row L141 leaves this plan, and its issue, #2197, stays open for them.
+    - Sessions here keep `CLAUDE.md`'s four rules. They also go on posting a note on each merged pull request that changes shared code, as they have since November.
+    - `CLAUDE.md` stays as it is, so question 4 falls away.
+
 ### Put to the owner with this plan
 
 One at a time. Each is written into the plan as recommended until the owner answers.
@@ -76,8 +81,8 @@ One at a time. Each is written into the plan as recommended until the owner answ
 |---|---|---|---|
 | 1 | Beyond the notice (848), what may 1.1.1 hold? | Fixes and the Office's documents only | Nothing more, with two exceptions; what needs a re-index comes last (850) |
 | 2 | How long does a finished 1.1.1 wait for the Office? | Four weeks from the day its candidate is checked, then the owner decides | The owner decides when 1.1.1 is done (851) |
-| 3 | What does supporting the web edition cover here? | Its asks of the shared code as rows; a hand-over after each merge that changes shared code; a tag and its three-volume export at each release | |
-| 4 | `CLAUDE.md`'s two sentences that say otherwise | Reworded, if question 3's answer needs it, with the exact text shown | |
+| 3 | What does supporting the web edition cover here? | Its asks of the shared code as rows; a hand-over after each merge that changes shared code; a tag and its three-volume export at each release | Only what happens today (852) |
+| 4 | `CLAUDE.md`'s two sentences that say otherwise | Reworded, if question 3's answer needs it, with the exact text shown | Not needed (852) |
 | 5 | Where does the watch run? | A daily check on GitHub, in this repository, which keeps one standing issue | |
 | 6 | Does the notice appear when the Office publishes, or with the app's updates? | When the Office publishes | With the app's updates (849) |
 | 7 | Close #1972 and #2196? | Yes: both are done | |
@@ -109,7 +114,7 @@ They are the planning session's, and the owner can change any of them.
 - **A finding is offered, not taken** (decision 183). A brief's *Also meets* names unfiled findings in the row's own files. The row takes one only if it is a few lines in code the row already changes, and says so in its pull request. A finding becomes an issue on the owner's word.
 - **No index version and no new stored property on a `@Model`** without the owner's word. Either would change what 1.1.1 asks of a reader (decision 850).
 - **Tests are scoped while developing.** The landing set owes the rest, in one `Scripts/heavy.sh` call: `swift build --target FRUSCoreKit` and `swift test` where the diff names package input, build-for-testing with the OS pinned, the unit target (`-only-testing:FRUSExplorerTests`), the Mac build and `Scripts/check_repo_hygiene.py`.
-- **Shared code:** `CLAUDE.md`'s four rules, and a hand-over note for the web edition as a comment on the row's own pull request after the merge.
+- **Shared code:** `CLAUDE.md`'s four rules, and after the merge a note for the web edition on the row's own pull request.
 - **The app's text** follows `.claude/rules/copy.md`. A new sentence goes to the owner, read with real values. A row edits the manuals where it changes what they describe, and keeps the *AI Generated* notice (decision 94). It re-points the EditableContent ranges it moves. A test that pins language is a reminder, not a bar (decision 9).
 
 **House rules,** which the orchestrator passes to each row
@@ -118,7 +123,7 @@ They are the planning session's, and the owner can change any of them.
 - Never sign the shared iPhone 17 simulator (iOS 27.0, UDID `80CF0F18-4AA2-4F46-93D0-6821B64E2C47`) into iCloud. Never launch the app on a cloned simulator before installing it there.
 - A keyed or metered harvest (the National Archives', for one) needs the owner's confirmation first. So does a download, with its file, source and size.
 - Delete only regenerable build products. Never delete source, uncommitted work, shared caches, the owner's caches or the two kept indexes: decision 846's, and `~/Library/Caches/FRUS-Explorer/l91/runs/full-l91-ios/frus.db` (v77).
-- Anything posted outside this Mac needs the owner's word and the exact text: issues, comments, closes, labels, tags. The hand-over note is the exception, if the new mandate keeps it. **Nothing links one of the Office's pull requests outside a code span** (decision 706), and nothing is posted to HistoryAtState/frus without the owner's word.
+- Anything posted outside this Mac needs the owner's word and the exact text: issues, comments, closes, labels, tags. The web edition's note on a merged pull request is the exception, as today (decision 852). **Nothing links one of the Office's pull requests outside a code span** (decision 706), and nothing is posted to HistoryAtState/frus without the owner's word.
 - Archives, uploads, tags and shard pushes are the owner's. Never deploy or reset the CloudKit schema. Never run CI by hand.
 - Don't touch the owner's main checkout without their word.
 - The website never mentions the web edition (decision 844).
@@ -160,7 +165,6 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | **Wave 5** | | **Sweeps, last because they open many files** | | |
 | L139 | #2229 | Counts of one | — | L124, L132, L136 |
 | L140 | #2260 | The warning color | The color | L139 |
-| L141 | #2197 | The kit says "this server" on a server (question 3) | The wording | L126, L134, L139 |
 | **Wave 6** | | **What needs a re-index, if the owner takes it (decision 850)** | | |
 | L143 | #2145, #2250 | A whole-library re-index takes less time | An iPhone and an iPad, for a run each | The owner's decision |
 | L144 | #2257 | Ten dates, and the central files footnotes cite | — | L143 |
@@ -174,8 +178,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - `IndexingPipeline.swift`: L124, L130, and both of Wave 6's.
 - `SearchFilterView.swift`: L124, L139.
 - `ResearchView.swift`: L136, L139.
-- `AnalyticsProvenance.swift` and `SemanticMapExport.swift`: L126, L141.
-- `QueryMethodAppendix.swift`: L126, L139, L141.
+- `QueryMethodAppendix.swift`: L126, L139.
 
 ### Wave 1
 
@@ -201,7 +204,9 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **A classifier,** `tools/corpus-watch/`, standard-library Python: given two commits of the corpus, it lists each volume that changed and how, by §2's table.
 - **The Office's files say a good deal themselves.** Every volume's header gives its status, and all but one its date. In the three volumes published in part it gives each chapter's as well, and a chapter still to come is in the file by name, as a `chapter-pending` division. So the report can name the chapter and its date, and not only say that a file grew.
 - **Shown first on history with a known answer:** the eight volumes published since August 2024, the 47 documents restored on 2026-10-09, and the corrections of September to December 2026.
-- **Then where it runs** (question 5). The web edition's repository has watched `v2` this way since its S12a, with one standing issue that each run updates, so that workflow is the model. GitHub may start a scheduled run late, and turns the schedule off after 60 days without activity in the repository. The text it would post is shown to the owner before it is turned on.
+- **Then where it runs** (question 5). The web edition's repository has watched `v2` this way since its S12a, with one standing issue that each run updates, so that workflow is the model. The text it would post is shown to the owner before it is turned on, and its first run is made by hand, to see that the notice reaches them.
+    - GitHub starts a scheduled run late: half of that watch's 50 runs since 23 October began more than nine hours after the time set for them. But no two were more than 31 and a half hours apart, which is soon enough here.
+    - It turns a schedule off after 60 days without activity in the repository.
 
 **L128. The Office's release, rehearsed** (#2256). Medium; documents, one Python tool, and about two hours of the lock.
 - **The runbook brought to today.** `New-Volume-Release-Plan.md` was last rehearsed on 2026-11-26, at index version 76 (L28). Since then the index is at 78, and the series maps joined the chain (its step 12a). Its §3 also gives the person roll-up's version as 10, where it is 15. Its D-c0 says five volumes' vectors lag the corpus, and none has since the store was made again on 2026-10-15. Its D-c3 says an earlier version scores a volume whose shard it refuses "from the bundled tier alone", but the code drops that volume from search by meaning and from Related Documents' semantic axis (*dropped, not scored*, in `SemanticQuerySearcher` and `SemanticSimilarityGenerator`). Several line numbers have moved.
@@ -307,11 +312,6 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Asks the owner:** the color, seen beside today's orange on an iPhone and on the Mac, in both appearances.
 - **Also meets:** caveats in the system's palest gray, at about 1.8:1 (the review's IPS-2 and IPA-8).
 
-**L141. The kit says "this server" on a server** (#2197; question 3). Small to medium; shared code.
-- It comes after L126, L134 and L139, which change some of the same sentences.
-- **The app's own text doesn't change by a byte,** and the proofs show it.
-- **Asks the owner:** each server sentence's wording.
-
 ### Wave 6, if the owner takes it
 
 **When it is put to them** (decision 850): at the first of these.
@@ -323,7 +323,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **The re-index:** at 1.1.1's first launch every reader's library would index again. For the whole series, 1.1 takes about 20 minutes on an iPhone or iPad, and several minutes on a Mac. A reader who came from 1.0 will have waited through it once already, for 1.1.
 - **The work:** the two rows below, and a whole-library run on an iPhone and an iPad.
 - **What it mends:** ten documents' dates; 1,434 citations in footnotes, whose central file the index mostly misses; and one whose file it misreads.
-- **The web edition:** its server would refuse 1.1.1's exports until its pin moves.
+- **The web edition:** its server would refuse 1.1.1's exports until its own sessions move its pin.
 - **Left out,** the batch goes to the next version as it stands.
 
 **While it is built,** both rows stay on their branches until both are ready, so that `v2` can still go out without a re-index. If the Office publishes meanwhile, the owner says whether 1.1.1 waits for them.
@@ -446,7 +446,7 @@ Recommended (question 5): **a daily check on GitHub, in this repository.** A sch
 - The release settings are asked again. For 1.1 they were a manual release, to everyone at once, with the rating kept (decisions 837, 838 and 840).
 - **No earlier than the Office's own date** for what 1.1.1 brings (§2). 1.1 was set to be released by hand on both platforms. 1.1.1 should be too, so that a build Apple approves early can wait.
 - **On path A, release day has an order:** the shard is pushed; the app is opened afresh on one device, which fetches the new shard (the runbook's D-c4), and a new document is found by meaning; then the owner releases.
-- The tag `1.1.1-release`, then the website's figures (`Planning/website-drafts/build_site.py` recounts them), the shards repository's own record, and the web edition's pin (§4).
+- The tag `1.1.1-release`, then the website's figures (`Planning/website-drafts/build_site.py` recounts them) and the shards repository's own record.
 
 **How long:** about two and a half days for R15 and R16, and Apple's review after that. So a reader has 1.1.1 about three to five days after the Office's file lands, which can be before the Office's own date (§2).
 
@@ -468,17 +468,14 @@ The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the pl
 
 FRUS Explorer Light compiles this repository's shared kits at a pinned commit. Its own plan is in its own repository, and its phase 5 has been paused since 9 December by the owner's choice, with twelve rows not started.
 
-**Recommended for this plan** (question 3):
-- **Its asks of the shared code are rows here.** #2197 is the only one open (L141). A later one is filed as an issue, as it has been since 8 December, and placed here on the owner's word.
-- **A hand-over note after every merge that changes shared code,** with the new public declarations and the sentences that changed.
-- **At each release, the tag and the three-volume export** that its reference files are made from. A session here can make the export, so it needn't be the owner's errand.
-- **Its own rows stay in its repository,** with its own sessions: the pin, its server and its screens.
+**From here, only what happens today** (decision 852):
+- **Sessions here keep `CLAUDE.md`'s four rules,** and post a note on each merged pull request that changes shared code, with its new public declarations and the sentences that changed.
+- **Its own sessions write what it needs,** as pull requests for the owner to merge. One request waits for them: #2197, for the sentences that say "this device" where the web edition means a server.
+- **Its own rows stay in its repository:** the pin, its server and its screens.
 
-**What each release does for it:**
-- **1.1:** the tag exists, so its pin can move to `1.1-release`. That is its next row when the owner resumes it. The move also repairs its one known break, a name in its own `SemanticMapTools.swift`.
-- **1.1.1:** its image takes the app's data files from the pin, and the shards from the commit those files name. So one pin move brings the new map, the vectors and the catalogue. Without Wave 6, its server goes on accepting exports from 1.1 and 1.1.1 alike. With it, the server refuses 1.1.1's until that pin move, so the two go out together.
-
-**`CLAUDE.md`** says that sessions here follow four rules "and do nothing else for it". If the owner takes the recommendation, two sentences there change, with their exact text shown first (question 4). The file has 926 characters left under its budget.
+**What the releases mean for it,** when its sessions resume:
+- **1.1:** the tag exists, so its pin can move to `1.1-release`. The move also repairs its one known break, a name in its own `SemanticMapTools.swift`.
+- **1.1.1:** its image takes the app's data files from the pin, and the shards from the commit those files name. So one pin move brings the new map, the vectors and the catalogue. Without Wave 6, its server goes on accepting exports from 1.1 and 1.1.1 alike. With it, the server refuses 1.1.1's until that pin move.
 
 ---
 
@@ -533,12 +530,12 @@ All 61 open at 22:37 UTC on 2026-12-12. **Wrong**: the app states something that
 | #2258 | Source Explorer finds no roll for a despatch from Buenos Aires before 1907 | Wrong | L138 |
 | #2229 | Counts of one read as plurals | Looks | L139 |
 | #2260 | The orange warning text is hard to read in light mode | Looks | L140 |
-| #2197 | Nothing in the app. The web edition prints "this device" for a server. | Web | L141 |
 | #2247 | A window closed with *Done* was listed after a relaunch, once | Broken | L142 |
 | #2248 | On iPadOS 26.5, *Done* can take two taps | Broken | L142 |
 | #2091 | Tests that share a reference can fail one another | Ours | L142 |
 | #2193 | A test changes the time zone under others | Ours | L142 |
 | #2251, #2252, #2253 | The UI tests' six fixes, the runbook's gaps, and the simulators' Metal abort | Ours | L142 |
+| #2197 | Nothing in the app. The web edition prints "this device" for a server. | Web | The web edition's own sessions (§4) |
 | #1972 | Nothing. The web edition has its own words, and says it needs none from here. | Web | Close (question 7) |
 | #2196 | Nothing. Copy-6m built it (decision 692, #2202), and its hand-over is posted. | Web | Close (question 7) |
 | #2257 | Ten year-only dates of 1862 start on December 31, 1861 | Wrong | L144 |

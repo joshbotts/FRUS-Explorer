@@ -8938,17 +8938,17 @@ Row *R12* of the plan of record from 2026-12-05, started by the orchestrator at 
 
 **Not done:** the walks decisions 825 and 826 leave out, and what no tap or device reached, held by tests alone (the record's *Not reached*).
 
-## Session 2026-12-12 — P, the plan of record for 1.1.1: the 61 open issues placed, 56 of them in twenty-one rows, a watch on the Office's corpus, a notice in the app of what each new version brings, a release timed for just after the Office next publishes, and the web edition's asks of the shared code
+## Session 2026-12-12 — P, the plan of record for 1.1.1: the 61 open issues placed, 55 of them in twenty rows, a watch on the Office's corpus, a notice in the app of what each new version brings, and a release timed for just after the Office next publishes
 
 The planning session the owner asked for at 22:21 UTC on 2026-12-12, once 1.1 (1865) was submitted on both platforms and its findings were filed as issues: "let's create a new plan of record to address the open issues systematically, keep watch for upstream corrections, and support development of the web edition" (decision 845). Started by the orchestrator from `v2` at `906b6915`, in the worktree `l100-series-iphone-20f3cc`, on `claude/plan-of-record-1-1-1-13d6aa`. Documents only: no app change, no build, no test and no app run.
 
 **What it does.** `Planning/Plan-Of-Record-2026-12-12.md`, new, holds:
-- **the 61 open issues,** each placed (§5): 53 in rows L124 to L142, in five waves and one row beside them (§1); three in a last wave, L143 and L144, which needs a re-index and comes to the owner once the rest has landed (decision 850); two that are done; and three that wait past 1.1.1, each with its reason (§6). Search's Person filter (#2210) comes first;
+- **the 61 open issues,** each placed (§5): 52 in eighteen rows, L124 to L142 without L141, in five waves and one row beside them (§1); three in a last wave, L143 and L144, which needs a re-index and comes to the owner once the rest has landed (decision 850); two that are done; three that wait past 1.1.1, each with its reason (§6); and one that is the web edition's (§4). Search's Person filter (#2210) comes first;
 - **a brief for each row:** where to start, what it asks the owner, what it must show, and the unfiled findings its files meet;
 - **the watch** (§2): what each change the Office can make means for a reader of the app already out, and what the app then owes;
 - **a notice in Browse** (decisions 848 and 849, row L133), which the owner asked for while the draft was with them: beside *Continue reading*, each version says what it brings, a new volume or the chapter added to one first, and a reader who dismisses it doesn't see it again;
 - **1.1.1's release** (§3): built and checked ahead, then the Office's documents taken in by one of two paths, documents added to a published volume or a new volume;
-- **the web edition's part** (§4).
+- **the web edition's part** (§4): only what happens today, by the owner's choice (decision 852).
 
 **What the reading found,** beyond the issues:
 - **Nothing tells a reader what is new.** After a volume's update that adds documents, Settings says *Updated*, and *After an Update* counts only documents that changed. After an app update that brings a volume, a reader who held the whole series isn't told it grew. The draft's row L133 put three lines in Settings. The owner's notice took its place. It comes with the app's updates, by their choice, and answers the second half of the question they asked on 2026-12-06 (answers 268 and 269).
