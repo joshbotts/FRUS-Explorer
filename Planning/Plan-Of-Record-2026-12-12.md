@@ -16,7 +16,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
   - the Person filter (#2210);
   - then the Mac's second look-up (#2211), an export's time (#2212), a zoomed figure's caption (#2213), and the windows that forget their places (#2214).
 - **A watch reads the Office's corpus every day** (§2, question 5). It says what each change means for a reader and for the app, and tells the owner when the Office publishes.
-- **1.1.1 is built and checked before the Office publishes** (§3). The release then takes in the Office's documents, repeats the checks that read data, and goes to Apple. That should take about three to five days from the day the Office's file lands, and the release waits for the Office's own date.
+- **1.1.1 is built and checked before the Office publishes** (§3). The release then takes in the Office's documents, repeats the checks that read data, and goes to Apple. That should take about three to five days from the day the Office's file lands, and the release waits for the Office's own date. If 1.1.1 is done first, the owner decides then whether it waits (decision 851).
 - **The web edition's asks of the shared code become rows here** (§4, question 3). Its own rows stay in its own repository.
 - **The calendar is arithmetic, not a promise.**
   - The last sprint merged 35 pull requests in eight days, 18 of them in the first two.
@@ -65,6 +65,9 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
     - The orchestrator puts that decision to the owner at the first of three things: every other row has merged and the Office hasn't published; January 1, 2027 comes and it hasn't; or a new issue needs a re-index.
     - On January 1 the limit on features lifts too, so the question then names them (§6).
 
+851. **Whether a finished 1.1.1 waits for the Office is decided when it is done** (answer 558, 23:40:49 UTC): "I will decide when 1.1.1 is done, including re-index rows, if it should wait or not." The recommendation was four weeks from the day its candidate is checked.
+    - Wave 6's question still comes first (decision 850). If the owner takes it, 1.1.1 is done once those rows are in and checked.
+
 ### Put to the owner with this plan
 
 One at a time. Each is written into the plan as recommended until the owner answers.
@@ -72,7 +75,7 @@ One at a time. Each is written into the plan as recommended until the owner answ
 | # | The question | Recommended | Answered |
 |---|---|---|---|
 | 1 | Beyond the notice (848), what may 1.1.1 hold? | Fixes and the Office's documents only | Nothing more, with two exceptions; what needs a re-index comes last (850) |
-| 2 | How long does a finished 1.1.1 wait for the Office? | Four weeks from the day its candidate is checked, then the owner decides | |
+| 2 | How long does a finished 1.1.1 wait for the Office? | Four weeks from the day its candidate is checked, then the owner decides | The owner decides when 1.1.1 is done (851) |
 | 3 | What does supporting the web edition cover here? | Its asks of the shared code as rows; a hand-over after each merge that changes shared code; a tag and its three-volume export at each release | |
 | 4 | `CLAUDE.md`'s two sentences that say otherwise | Reworded, if question 3's answer needs it, with the exact text shown | |
 | 5 | Where does the watch run? | A daily check on GitHub, in this repository, which keeps one standing issue | |
@@ -410,7 +413,7 @@ Recommended (question 5): **a daily check on GitHub, in this repository.** A sch
 - **The owner's device pass,** from a guide in R12's form: each row's walk, and a restart of the iPad and the Mac with tool windows open. It can take what 1.1 left unwalked, if the owner wants it: the VoiceOver walks (answer 520), and Word's half of L107's and L112's exports (answer 521).
 - **Screens** are retaken only where a row changed one that the store or the website shows. The website's Quick Starts load them from `v2`, so a retaken one shows there from its merge.
 - **Then `v2` is frozen,** as it was for 1.1. It takes what the checks send back, the Office's documents, and records. The next version's rows are developed on their branches.
-- **How long it waits** is question 2. Recommended: four weeks from the day the candidate is checked. Then the owner chooses between sending the fixes as 1.1.1, with the Office's documents as 1.1.2, and waiting on.
+- **Whether it then waits for the Office** is the owner's decision (851). The orchestrator asks once the candidate is checked, and says what readers go without meanwhile, the Person filter above all, and what the Office's files and its pace suggest of its next publication. If 1.1.1 goes first, the Office's documents are the next version's.
 
 ### When the Office publishes
 
@@ -568,6 +571,7 @@ All 61 open at 22:37 UTC on 2026-12-12. **Wrong**: the app states something that
 - **As rows reach them:** the sentences and choices in §1's fourth column, one at a time, each read with real values.
 - **Once every row before Wave 6 has merged, or on January 1:** whether 1.1.1 takes Wave 6 (decision 850).
 - **On or after January 1, 2027, whichever version is out:** the promotional text on both version pages, and Home's paste. First a session changes "165 years" to "166 years" in the repository's copies: Home's headline and lead, and the listing (answer 512). The app doesn't say it.
+- **Once 1.1.1 is done and checked, if the Office hasn't published:** whether it waits (decision 851).
 - **For 1.1.1:** the version number; TestFlight's archives, uploads and tags; the device pass; the map's region names; the shard push; and App Store Connect.
 - **Keep until R14 has used it:** `~/Library/Caches/FRUS-Explorer/r11/`.
 - **Whenever they like:** deleting R12's test leftovers, and the iPad's sysdiagnose in Downloads, which has been read (the owner's checklist, §5); and archiving R11's session from the sidebar.
