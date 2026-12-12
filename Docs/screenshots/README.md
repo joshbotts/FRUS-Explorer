@@ -1896,7 +1896,7 @@ in both manuals from the bundled files (#1762).
   - **The Mac's alt text**: the manual's `toolbar`, `topic-index`, `cross-reference-graph` and `semantic-map`, and its
     five placeholders became the new frames. The Mac Quick Start's `toolbar` alt text and its count line, *1–20 of 900
     results*, wait with the tour.
-  - **L69's Mac check, not done**: the colleague's collection it imports, `l69/mac/files/L69
+  - **L69's Mac check, not walked**: the colleague's collection it imports, `l69/mac/files/L69
     Colleague.fruscollection`, is no longer on this Mac (`l69/` holds only its logs).
   - **The store frames**: `shots.json`'s retaken captures read *build 1865*, its `retake` marks are gone, and frame 10
     on the Mac names `macos/citation-paste`. Both composes ran in one held job: the drafts into
@@ -1919,8 +1919,8 @@ in both manuals from the bundled files (#1762).
       container is under `t3/pre-t3-iphone`.
     - `A913C7F8` holds 1865 quit on Add Volumes; its pre-T3 container, 1823's, is under `t3/pre-t3-s2`.
     - The Mac check copy's product and home are under `t3/mac/`, and its preferences domain reads as it did before the
-      sitting. The extracted source under `~/Library/Caches/frus-mac-check/src` still carries S4's status-chip patch,
-      inert without its launch argument; `setup.sh` replaces that folder whole at its next run.
+      sitting. The shared scratch, `~/Library/Caches/frus-mac-check/`, keeps S4's status-chip patch in its `src/` and
+      in the product in its `dd/`, inert without its launch argument; the next `setup.sh` and `build.sh` replace both.
     - The build, the raw and erased frames, the bursts, the snapshot, the clones and the exports are under
       `~/Library/Caches/FRUS-Explorer/t3/` (23 GB) until the owner says.
   - **Found, not fixed or filed** (the plan of record's §3, *Found by T3*):
@@ -1934,7 +1934,8 @@ in both manuals from the bundled files (#1762).
        27.2.1, `crossref-analytics-ranking`). The chart still asks for one (`CrossReferenceAnalyticsView.swift`, the
        bar's `.annotation(position: .trailing)`), the iPad under iOS 27.2 draws them in `ipad/crossref-analytics`, and
        R1's Mac frame on 1861 drew them from the same lines, so the likely cause is the system's Swift Charts. The
-       manual's caption claims none, so it holds.
+       manual's caption claims none, so it holds. After 1.1, on the owner's answer 529: the fix starts from finding
+       the cause.
     4. **Store frame 06 on the Mac shows *1 summaries*** (`research`, kept from 1861): Research's row writes the count
        as `%lld summaries` (`research.row.summaries`), a string on the copy scan's `countCopyBaseline`, so a known
        gap.
