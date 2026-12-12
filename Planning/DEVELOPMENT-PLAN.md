@@ -8911,6 +8911,6 @@ Sitting *T3* of the plan of record from 2026-12-05 (R11's *Sitting T3*; decision
 
 **Records.** The ledger's T3 entry in `Docs/screenshots/README.md`, and the store frames' paragraph there; `shots.json`; `Docs/Website/README.md` and the paste guide's 1.1 section; the plan: decisions 820 to 824, this sitting's record under R11's *Sitting T3*, §2's marks, §3's *Found by T3*, and what R11 left for the next row to land (#2207's *Merged* line, `v2`'s CI at `cdcbd0d3`, R11's cleanup).
 
-**Owed by the owner:** R12's device pass, and R13's submission, whose upload frames this sitting composed (`~/Desktop/store/upload/`). The tour's two blocks and the Quick Starts, pasted at 1.1's release as the paste guide's 1.1 section says. Until then the live Quick Starts show 13 of this sitting's screens beside 1.0's words, from its merge on, as the owner chose (answer 533, decision 823).
+**Owed by the owner:** R12's device pass, and R13's submission, whose upload frames this sitting composed (`~/Desktop/store/upload/`). The tour's two blocks and the Quick Starts, pasted at 1.1's release as the paste guide's 1.1 section says. Until then the live Quick Starts show 14 of this sitting's screens beside 1.0's words, from its merge on, as the owner chose (answer 533, decision 823), the Mac's `research` among them since its retake (824).
 
 **Not done:** L69's Mac check was not walked, since the colleague's collection it imports is no longer on this Mac.
