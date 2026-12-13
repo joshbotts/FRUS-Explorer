@@ -205,10 +205,8 @@ struct ArchivalAnalyticsView: View {
     /// umbrella state are captured with it so the list cannot end up describing a different era
     /// from the one it was opened for.
     @State private var allUnits: ArchivalAllUnitsPresentation?
-    /// The file waiting to be shared (iOS) after an export.
-    @State private var exportShareItem: AnalyticsExportFile?
-    /// An export failure, surfaced rather than swallowed.
-    @State private var exportError: String?
+    /// Writes this view's exports, and holds the file waiting to be shared or the failure to report.
+    @State private var exportBox = SeriesExportBox()
     #if os(iOS)
     /// The iPhone fallback target for Archival Neighbors, where there are no extra windows.
     @State private var neighborsTarget: ArchivalLibraryNeighborsTarget?
@@ -345,14 +343,7 @@ struct ArchivalAnalyticsView: View {
         }
         // D3 (#787): anchored on the outermost view, not on a `Group` child — see the
         // Group-modifier gotcha, which applies the presentation once per child.
-        .sheet(item: $exportShareItem) { AnalyticsExportShareSheet(item: $0) }
-        .alert(String(localized: "analytics.export.error.title", defaultValue: "Export Failed"),
-               isPresented: Binding(get: { exportError != nil },
-                                    set: { if !$0 { exportError = nil } })) {
-            Button(String(localized: "common.ok", defaultValue: "OK")) { exportError = nil }
-        } message: {
-            Text(exportError ?? "")
-        }
+        .seriesExportPresentation(exportBox)
         #if os(iOS)
         .sheet(item: $neighborsTarget) { target in
             if let appState {
@@ -469,7 +460,7 @@ struct ArchivalAnalyticsView: View {
                 onOpenCollection: { collectionDetail = $0 },
                 initialFocusId: initialFocusId,
                 onOpenClassNeighbors: { openClassNeighbors($0) },
-                onExport: { deliver($0) })
+                onExport: { exportBox.deliver($0.table, $0.provenance) })
             // #838(3): the one bottom line naming where the method lives, per mode.
             methodPointer
             }
@@ -492,7 +483,7 @@ struct ArchivalAnalyticsView: View {
                               authority: authority,
                               onOpenCollection: { collectionDetail = $0 },
                               onOpenNeighbors: { openNeighbors(for: $0) },
-                              onExport: { deliver($0) })
+                              onExport: { exportBox.deliver($0.table, $0.provenance) })
             // #838(3): as above — the mode ends by pointing at the ⓘ.
             methodPointer
             }
@@ -1116,8 +1107,8 @@ struct ArchivalAnalyticsView: View {
             onInspect: { inspectorData = $0 },
             controls: {
                 exportControl(table: table, provenance: provenance) { format in
-                    deliverFigure(format, provenance: provenance,
-                                  chartHeight: CGFloat(ranking.rows.count) * 26 + 60) {
+                    exportBox.deliverFigure(format, provenance: provenance,
+                                            chartHeight: CGFloat(ranking.rows.count) * 26 + 60) {
                         rankingChart(ranking)
                     }
                 }
@@ -1267,6 +1258,9 @@ struct ArchivalAnalyticsView: View {
     /// Per-card rather than one control for the view, because this surface shows several charts
     /// at once and a single control would be ambiguous about which it acts on — the same reason
     /// Person and Cross-Reference Analytics put theirs per section.
+    ///
+    /// A figure is offered only on the Swift Charts cards. The two `Canvas` modes, Network and Flows, hand up their data
+    /// and not a figure.
     @ViewBuilder
     private func exportControl(table: ChartInspectorData?, provenance: AnalyticsProvenance,
                                onFigure: ((AnalyticsFigureFormat) -> Void)? = nil) -> some View {
@@ -1274,7 +1268,7 @@ struct ArchivalAnalyticsView: View {
             Spacer()
             AnalyticsSectionExportControl(
                 isEnabled: !(table?.rows.isEmpty ?? true),
-                exportCSV: { if let table { deliver(table, provenance) } },
+                exportCSV: { if let table { exportBox.deliver(table, provenance) } },
                 exportFigure: onFigure)
         }
     }
@@ -1684,54 +1678,6 @@ struct ArchivalAnalyticsView: View {
         guard total > 0 else { return "0%" }
         return (Double(value) / Double(total))
             .formatted(.percent.precision(.fractionLength(0...1)))
-    }
-
-    // MARK: - Export (D3, #787)
-
-    /// Writes one table with its methods statement above it, and shares or saves the result.
-    ///
-    /// The preamble is the whole point: an archival table that leaves the app without one carries
-    /// no scope, no weight, no era band, and none of the two caveats that make its numbers
-    /// readable — and those numbers are the ones on this surface most easily misread.
-    private func deliver(_ table: ChartInspectorData, _ provenance: AnalyticsProvenance) {
-        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle) + ".csv"
-        switch AnalyticsExportDelivery.deliver(text: table.provenancedCSV(provenance),
-                                               filename: filename) {
-        case .share(let item): exportShareItem = item
-        case .saved, .cancelled: break
-        case .failed(let reason): exportError = reason
-        }
-    }
-
-    /// Renders one Swift Charts card as a publication figure.
-    ///
-    /// Offered only on the Swift Charts cards. The two `Canvas` modes export their data and not a
-    /// figure: nothing in this app has ever rendered a `Canvas` through `AnalyticsFigureExporter`,
-    /// and shipping an unproven render path would be worse than a CSV that works.
-    private func deliverFigure<Content: View>(_ format: AnalyticsFigureFormat,
-                                              provenance: AnalyticsProvenance,
-                                              chartHeight: CGFloat,
-                                              @ViewBuilder chart: @escaping () -> Content) {
-        let canvas = AnalyticsFigureCanvas(provenance: provenance, chartHeight: chartHeight,
-                                            content: chart)
-        guard let data = AnalyticsFigureExporter.render(canvas, format: format) else {
-            exportError = String(localized: "analytics.export.error.render",
-                                 defaultValue: "The figure could not be rendered.")
-            return
-        }
-        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle)
-            + "." + format.pathExtension
-        switch AnalyticsExportDelivery.deliver(data: data, filename: filename,
-                                               contentType: format.contentType) {
-        case .share(let item): exportShareItem = item
-        case .saved, .cancelled: break
-        case .failed(let reason): exportError = reason
-        }
-    }
-
-    /// The export a `Canvas` mode hands up, already carrying its own provenance.
-    private func deliver(_ request: ArchivalExportRequest) {
-        deliver(request.table, request.provenance)
     }
 
     // MARK: - Data

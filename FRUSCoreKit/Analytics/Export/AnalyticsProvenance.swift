@@ -181,7 +181,9 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// one line (``ProvenanceStatement/plateSourceLine(for:)``). So every fact it states is one the CSV states at
     /// length, and the CSV states nothing twice to carry the short form as well.
     public var plate: Plate? = nil
-    /// When the export was produced.
+    /// When the file was made, as the plate and the method print it. It begins as the time the statement was made, so a
+    /// host that makes a statement before its export, as a card does when its chart is drawn, sets this when it writes
+    /// the file (#2212).
     public var exportDate: Date = Date()
 
     /// Creates a methods statement, as the memberwise initialiser did: every parameter in the order the
