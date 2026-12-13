@@ -80,6 +80,8 @@ import SemanticVectorsKit
 ///   1.10 — 2026-12-13: row L126 (#2213, the owner's answer 567) — a figure of part of the map says so, on its plate
 ///         and in its method, with the documents in view (``FigureFrame/inView``); and a figure of the whole map says
 ///         that the entire map is in frame, which it never did
+///   1.11 — 2026-12-13: row L126 — under a scope, the statement no longer says that every count in the export is taken
+///         inside the scope: the regions table says what it counts, and a figure gives the scope's count alone
 public enum SemanticMapExport {
 
     // MARK: - The figure's frame
@@ -218,6 +220,8 @@ public enum SemanticMapExport {
                                              scopedDocumentCount: scopedDocumentCount,
                                              indexedVolumeCount: indexedVolumeCount,
                                              scopeDescription: scopeDescription,
+                                             // A frame is a figure's; the regions table has none.
+                                             isTable: frame == nil,
                                              locale: locale),
             extraCaveats: (slice.map { [sliceCaveat(from: $0.from, to: $0.to)] } ?? [])
                 + caveats(index: index, lens: lens, isSlice: slice != nil, locale: locale)
@@ -432,10 +436,17 @@ public enum SemanticMapExport {
     /// The corpus sentence, which has to say two different numbers that are easy to conflate: what
     /// the map draws (the whole series, from the bundle) and what this device could open (the
     /// volumes actually indexed here).
+    ///
+    /// **Under a scope it claims no more than is true** (row L126). Until L126 it said that every count in the export was
+    /// taken inside the scope, over a line that counts the whole map's regions and, on a figure, one that gives the
+    /// documents in view out of the map's. The regions table's own counts are the scope's
+    /// (``SemanticMapLabelLayout/listedClusters(_:scope:)``), so a table says that of itself; a figure gives the scope's
+    /// count, or the scope's own sentence, and nothing more.
     private static func corpusStatement(index: SemanticMapArtifacts.MapIndex,
                                         scopedDocumentCount: Int?,
                                         indexedVolumeCount: Int?,
                                         scopeDescription: String?,
+                                        isTable: Bool,
                                         locale: Locale) -> String {
         // Row Copy-3: the day the map counted its documents (decision 566), and the count grouped, where the sentence
         // said "a bundled artifact covering all 314616 documents in the published series".
@@ -456,15 +467,27 @@ public enum SemanticMapExport {
         // A scope of the reader's own documents says what the screen said of it (L77): the set's documents and not
         // whole volumes, those with no point, and a search's reach; and so does a president's term (L97). Each of those
         // sentences counts the scope's documents, so the statement before it no longer does (row Copy-3).
-        if let scopeDescription { return base + " " + scopedDescribedSentence + " " + scopeDescription }
+        if let scopeDescription {
+            let sentences = isTable
+                ? [base, String(localized: "semanticMap.export.caveat.scoped.table.described",
+                                defaultValue: "This table counts only documents inside the current scope."), scopeDescription]
+                : [base, scopeDescription]
+            return sentences.joined(separator: " ")
+        }
+        let count = scopedDocumentCount.formatted(.number.locale(locale))
+        guard isTable else {
+            return base + " " + String(format: String(
+                localized: "semanticMap.export.caveat.scoped.figure %@",
+                defaultValue: "The current scope covers %@ of those documents."), count)
+        }
         return base + " " + String(format: String(
-            localized: "semanticMap.export.caveat.scoped.v2 %@",
-            defaultValue: "The current scope covers %@ of those documents; every count in this export is taken inside that scope."),
-            scopedDocumentCount.formatted(.number.locale(locale)))
+            localized: "semanticMap.export.caveat.scoped.table %@",
+            defaultValue: "The current scope covers %@ of those documents, and this table counts only documents inside it."),
+            count)
     }
 
-    /// What the corpus statement says of a scope whose own sentence follows it and counts its documents (row Copy-3), so
-    /// that the count is said once; the series' chronology says it too.
+    /// What the series' chronology says of a scope whose own sentence follows it and counts its documents (row Copy-3), so
+    /// that the count is said once. The map's statement said it too until row L126, when it was not true of the map.
     static var scopedDescribedSentence: String {
         String(localized: "semanticMap.export.caveat.scoped.described",
                defaultValue: "Every count in this export is taken inside the current scope.")

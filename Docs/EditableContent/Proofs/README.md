@@ -27,7 +27,7 @@ graph's figure names, and the reader's choices on screen.
 
 | File | What it holds |
 |---|---|
-| [semantic-map.md](semantic-map.md) | The semantic map's figure and regions CSV: the whole series, a working corpus of three volumes, a president's term, and figures of part of the map (row L126) |
+| [semantic-map.md](semantic-map.md) | The semantic map's figure and regions CSV: the whole series, a working corpus of three volumes, a president's term, figures of part of the map, and a scope of volumes (row L126) |
 | [series-chronology.md](series-chronology.md) | The series' chronology, figure and table, in the same three situations |
 | [series-cross-references.md](series-cross-references.md) | The series' cross-reference graph, figure and most-cited table, in the same three situations, with figures of part of the graph and a scope of volumes (row L126) |
 | [about-the-series.md](about-the-series.md) | About the Series' four dashboards: the whole series, a subseries and its years, a subject |

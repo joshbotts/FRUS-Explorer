@@ -1041,7 +1041,7 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the semantic map",
             intro: [
-                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens, a slice's figure in a fifth, and figures of part of the map in a sixth.",
+                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens, a slice's figure in a fifth, figures of part of the map in a sixth, and a scope of volumes in a seventh.",
                 shared.filesRead,
                 "Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus and the collection, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera; and the device has indexed the working corpus's three volumes.",
             ],
@@ -1136,6 +1136,13 @@ struct ExportProofTests {
         }
         document.export("The figure of the slice")
         document.plate(slice(through: SemanticMapCamera(centre: .zero, halfExtent: whole.halfExtent / 4)))
+        // Row L126: a scope of volumes has no sentence of its own, so each export counts it.
+        document.situation("7. \(shared.volumes.title)", [shared.volumes.description])
+        let (figure, table, _) = exports(shared.volumes, through: whole)
+        document.export("The figure and the regions CSV")
+        let volumesPlate = document.plate(figure)
+        document.csv(table, plate: volumesPlate)
+        document.figureMethod(figure, beyond: table)
         ExportProof.check(document.text, file: "semantic-map.md")
     }
 

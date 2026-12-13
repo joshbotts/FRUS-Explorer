@@ -844,26 +844,39 @@ struct SemanticMapReaderSetTests {
     /// Re-taken at row Copy-3 (decision 9): a set's sentence counts the scope's documents, "the tag’s 3 documents", so
     /// the statement before it no longer says "The current scope covers 3 of those documents" as well (rule 18). A
     /// scope of volumes has no sentence of its own, and its statement keeps the count.
-    @Test("Both exports carry a set's sentence, which counts the scope, after a statement that does not; a scope of volumes adds none")
+    ///
+    /// Re-taken at row L126: the statement said that every count in the export was taken inside the scope, above a line
+    /// that counts the whole map's regions. The table says what it counts, and a figure, of the map or a slice, gives
+    /// the scope's count or its sentence and claims nothing of its counts.
+    @Test("Both exports carry a set's sentence, which counts the scope; the table says what it counts, and a figure claims nothing")
     func exportsCarryTheSentence() throws {
         let loaded = try SemanticMapFixture.load()
         let sentence = "In scope: the tag’s 3 documents on the map, in 2 volumes."
-        let table = SemanticMapExport.provenance(index: loaded.mapIndex, scopeLabel: "Berlin crisis",
-                                                 scopedDocumentCount: 3, lens: .cluster, indexedVolumeCount: 4,
-                                                 scopeDescription: sentence)
+        let frame = SemanticMapExport.FigureFrame(
+            camera: SemanticMapCamera(centre: .zero, halfExtent: Float(loaded.mapIndex.gridExtent)),
+            size: CGSize(width: 1_144, height: 900), positions: [], scopeFlags: nil)
+        let statement = { (description: String?, count: Int?, frame: SemanticMapExport.FigureFrame?,
+                           slice: (from: String, to: String)?) in
+            SemanticMapExport.provenance(
+                index: loaded.mapIndex, scopeLabel: "Berlin crisis", scopedDocumentCount: count, lens: .cluster,
+                indexedVolumeCount: 4, slice: slice, frame: frame, scopeDescription: description,
+                locale: Locale(identifier: "en_US"))
+        }
         // The map supplies its own corpus statement, which the caveat prints in place of the device-limited default.
-        let statement = try #require(table.corpusStatement)
-        #expect(statement.hasSuffix("Every count in this export is taken inside the current scope. " + sentence))
-        #expect(!statement.contains("covers 3 of those documents"))
+        let whole = try #require(statement(nil, nil, nil, nil).corpusStatement)
+        #expect(whole.hasSuffix("Only the 4 volumes indexed on this device can be opened from it."))
+        let table = statement(sentence, 3, nil, nil)
+        #expect(table.corpusStatement
+                == whole + " This table counts only documents inside the current scope. " + sentence)
         #expect(table.scopeLabel == "Berlin crisis")
-        let figure = SemanticMapExport.provenance(index: loaded.mapIndex, scopeLabel: "Berlin crisis",
-                                                  scopedDocumentCount: 3, lens: .cluster, indexedVolumeCount: 4,
-                                                  figureTitle: "Semantic map", scopeDescription: sentence)
-        #expect(figure.corpusStatement?.hasSuffix(sentence) == true)
-        let volumes = SemanticMapExport.provenance(index: loaded.mapIndex, scopeLabel: "Nixon",
-                                                   scopedDocumentCount: 3, lens: .cluster, indexedVolumeCount: 4)
-        #expect(volumes.corpusStatement?.hasSuffix(
-            "The current scope covers 3 of those documents; every count in this export is taken inside that scope.") == true)
+        #expect(statement(nil, 3, nil, nil).corpusStatement
+                == whole + " The current scope covers 3 of those documents, and this table counts only documents inside it.")
+        for slice in [nil, (from: "FRUS, 1946, vol. VI", to: "FRUS, 1961–1963, vol. XIV")] {
+            #expect(statement(nil, nil, frame, slice).corpusStatement == whole)
+            #expect(statement(sentence, 3, frame, slice).corpusStatement == whole + " " + sentence)
+            #expect(statement(nil, 3, frame, slice).corpusStatement
+                    == whole + " The current scope covers 3 of those documents.")
+        }
     }
 
     // MARK: The short plate (row Copy-3)
