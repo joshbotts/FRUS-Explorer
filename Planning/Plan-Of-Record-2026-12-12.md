@@ -142,7 +142,7 @@ They are the planning session's, and the owner can change any of them.
 
 ### L127's, 2026-12-13
 
-*D-L127-1 to D-L127-7 are L127's own choices, where decision 853 and §2 left them to the row. They are provisional until the owner keeps them. D-L127-8 is the owner's answer.*
+*D-L127-1 to D-L127-7 are L127's own choices, where decision 853 and §2 left them to the row. They are provisional until the owner keeps them. D-L127-8 and D-L127-9 are the owner's answers.*
 
 D-L127-1. **The app's copy of the corpus is the commit `volume-annotations-index.json` names** (`corpusCommit`; the row's own choice).
     - **What it changes:** decision 705 left that file at its stamp, because nothing read the field. The watch reads it now. So a change that takes in any newer file of the Office's makes that file again, even when its counts stand. Otherwise the watch goes on listing what the app already has.
@@ -175,8 +175,12 @@ D-L127-7. **The Office's subject export isn't watched** (§2 asked for it). The 
 
 D-L127-8. **The watch is turned on, with its text as it stands** (answer 573, 03:05:19 UTC on 2026-12-13): "Yes, turn it on", as recommended, over changes to the text, or landing it without the daily schedule.
     - **They read** the issue as it would stand that evening and on an evening with news, and a comment from a real day for each of the five kinds. No sentence of those has changed since.
-    - **The rest of its sentences wait for their word:** the comment for documents taken out again, written after their answer, and the lines for cases that no day in their examples brought up, which that text didn't mention. A second text has them all (the row's record in §1).
+    - **That text left out some of the tool's sentences,** and didn't say so. They went to the owner in a second one (D-L127-9).
     - **Its first run is made by hand** once it has landed, and the owner checks that GitHub's email came.
+
+D-L127-9. **The watch may use the rest of its sentences** (answer 576, 04:11:22 UTC on 2026-12-13): "Yes, as they stand", as recommended, over changes to them.
+    - **They read** every sentence the first text left out: the comment for documents taken out again, which was written after their first answer; the lines for cases that no day in its examples brought up; and the issue's other lines and titles.
+    - **From here on,** a new sentence of the watch's, or a change to one, goes to them before it can be posted.
 
 ---
 
@@ -269,7 +273,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
         - **A comment was wrong.** A volume the app has, taken out and put back with a correction, was called one the app doesn't have, and started a release.
         - **Every case is checked now:** each three versions of a volume, the one the app has, the one last read and today's, out of eleven states. That makes 1,140 evenings, and what each should say is worked out by the check itself. The code before came out wrong on 386 of them. The Office's history since July 2024 holds none of those.
         - **Every sentence the owner read is the same,** byte for byte, when the tool writes it again from the Office's files.
-        - **What they haven't read** is in a second text, `L127-owner-text-2.md`, in the orchestrator's folder: the comment for documents taken out again, and the lines for cases that no day in their examples brought up. It goes to them before this lands. The new comment says, for a reader of the app: "nothing changes, unless their copy of the volume has these documents. *Check for Corrections* then offers them the new file. After an update the app keeps what they wrote on a document that went, and *After an Update* counts those documents." For the app: "any release that was waiting only for these documents stops until they are back."
+        - **What they hadn't read** went to them in a second text: the comment for documents taken out again, and the lines for cases that no day in their examples brought up. They said yes to it as it stands (D-L127-9). The new comment says, for a reader of the app: "nothing changes, unless their copy of the volume has these documents. *Check for Corrections* then offers them the new file. After an update the app keeps what they wrote on a document that went, and *After an Update* counts those documents." For the app: "any release that was waiting only for these documents stops until they are back."
     - **Checks:**
         - `tools/corpus-watch/selftest.py`: 4,047 checks, with no corpus and no network; with the Office's history, 6,390, in two or three minutes beside other rows' builds. It is now the seventh check of `Scripts/check_repo_hygiene.py`, so CI's job A runs it.
         - Each of 153 rules of the tool broken in a copy, one at a time: the selftest noticed every one.

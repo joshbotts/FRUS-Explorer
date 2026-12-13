@@ -8985,7 +8985,7 @@ Row L127 of the plan of record from 2026-12-12 (Wave 1; decision 853), one sessi
 **What it does.**
 - **`tools/corpus-watch/`,** Python's standard library and git: `classify BASE HEAD` says what the Office changed between two commits of its corpus, in each volume, with what that means for a reader of the app and what the app owes (§2's table). It names the chapter, the new documents' numbers and dates, and what is still to come, and gives both the day a file landed and the Office's own date.
 - **`.github/workflows/corpus-watch.yml`,** daily: reads the corpus against the commit the app's bundled files name, and keeps one issue, assigned to the owner. A correction goes into its description. A comment comes only with a new volume, documents added or renumbered, something taken out again, or a file the app may misread.
-- **The choices** are D-L127-1 to D-L127-7 in the plan's §0, and the owner's answer is D-L127-8.
+- **The choices** are D-L127-1 to D-L127-7 in the plan's §0, and the owner's two answers are D-L127-8 and D-L127-9.
 
 **What reading the Office's history with it showed.**
 - **It would write to the owner about once in two months:** taken through July 2024 to December 4, 2026 an evening at a time, it comments on 13 of the 40 days when a volume changed.
@@ -9003,7 +9003,7 @@ Row L127 of the plan of record from 2026-12-12 (Wave 1; decision 853), one sessi
 - **No comment came when documents the Office had added were taken out whole.** The file is then as the app has it, so the watch saw nothing to tell, and the release its first comment started would have gone on. Undoing a commit leaves a file like that.
 - **A volume the app has, taken out and put back with a correction, was called one the app doesn't have.** That comment starts a release.
 - **The old checks had one case of each sort, the easy one.** Now the selftest goes through every three versions of a volume (the one the app has, the one last read, and today's) out of eleven states: 1,140 evenings, with what each should say worked out by the check itself. The code before was wrong on 386. None of those has happened since July 2024.
-- **The sentences the owner read are the same, byte for byte.** They haven't read the comment for documents taken out again, which is new, or the lines for cases that no day in their examples brought up. Their text didn't say that there were any. A second text has them all, for their word before this lands.
+- **The sentences the owner had read are the same, byte for byte.** Their text had left out the lines for cases that no day in its examples brought up, and didn't say so. A second one had those, with the new comment for documents taken out again, and they said "Yes, as they stand" (answer 576).
 
 **Checks.** The selftest, 4,047 checks, and with the Office's own history 6,390; `Scripts/check_repo_hygiene.py`, seven of seven, the selftest being the seventh; the workflow's commands from its own file, the posting ones against a stand-in for GitHub that failed on request at three points; and, since a pull request's CI doesn't run that suite, a script that repeats the conditions `CodingStandardsAuditTests` puts on the guide, the rules files and the plan of record. A run on GitHub hasn't been seen: the pull request starts one that posts nothing.
 
