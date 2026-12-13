@@ -234,10 +234,14 @@ class Volume:
 
     def _read_header(self, header):
         self.header = fingerprint(squeeze(ET.tostring(header, "unicode")))
+        titles = {}
         for title in header.iter(TEI + "title"):
-            if title.get("type") == "complete":
-                self.title = one_line("".join(title.itertext()))
-                break
+            titles.setdefault(title.get("type"), one_line("".join(title.itertext())))
+        self.title = titles.get("complete", "")
+        # A new file's complete title can stop at the years, as that of `frus1981-88v38` first did.
+        own = [titles[kind] for kind in ("volume-number", "volume") if titles.get(kind)]
+        if not any(part in self.title for part in own):
+            self.title = ", ".join(part for part in [self.title, *own] if part)
         for date in header.iter(TEI + "date"):
             if date.get("type") == "publication-date":
                 self.year = one_line("".join(date.itertext()))

@@ -166,6 +166,16 @@ def test_reading():
           ("A Volume Made for a Test", "published", "2026-09-18", "2026"), "the header")
     equal(read.documents["d13"].path, ("ch2",), "a document knows its chapter")
 
+    # A new file's complete title can stop at the years, as that of frus1981-88v38 first did.
+    own = '<title type="volume-number">Volume XXXVIII</title>\n<title type="volume">International\n  Debt</title></titleStmt>'.encode()
+    for complete, wanted in (("Foreign Relations, 1981–1988", "Foreign Relations, 1981–1988, Volume XXXVIII, International Debt"),
+                             ("Foreign Relations, Volume XXXVIII", "Foreign Relations, Volume XXXVIII"),
+                             ("Foreign Relations, International Debt", "Foreign Relations, International Debt"),
+                             ("", "Volume XXXVIII, International Debt")):
+        made = volume(chapter("ch1", "Ecuador", plain_documents(1, 2)), title=complete).replace(b"</titleStmt>", own).replace(
+            b"</fileDesc>", b'<sourceDesc><bibl><title type="volume">The Book It Was Set From</title></bibl></sourceDesc></fileDesc>')
+        equal(tei.Volume("frus1981-88v99", made).title, wanted, "a volume whose complete title is {!r}".format(complete))
+
     # The number a heading opens with, in the corpus's own forms, and a heading that opens with none.
     for heading, rest in (("123. Telegram", "Telegram"), ("No. 946The Ambassador", "The Ambassador"), ("[12] Note", "Note"),
                           ("342a. Mr. Adams", "Mr. Adams"), ("No. 7.", ""), ("Count Meysenbug", "Count Meysenbug")):
@@ -222,7 +232,9 @@ def test_corrections():
     found = change(BASE, edited('<div type="chapter" xml:id="ch1"', '<div type="chapter" xml:id="ch1" frus:doc-dateTime-min="1981-01-01T00:00:00-05:00"'))
     equal((found["divisions"], found["outside"], wording.summary(found)), (["ch1"], None, "new dates on 1 division"), "a division's dates")
     found = change(BASE, edited('when="2026-09-18"', 'when="2026-09-25"'))
-    equal((found["header"], found["entries"][0][0], wording.summary(found)), (True, "frus1981-88v99", "the header alone"), "the header")
+    equal((found["header"], found["entries"][0][0], wording.summary(found)), (True, "frus1981-88v99", "a changed header alone"), "the header")
+    found = change(BASE, edited('when="2026-09-18"', 'when="2026-09-25"').replace(b"Preface.", b"A preface."))
+    equal(wording.summary(found), "new text outside the documents, a changed header", "and something else with it")
     # An older header has a note of the work done on the file, which is no division's entry.
     noted = edited("</revisionDesc>", '<change when="2014-05-02">Encoded.</change></revisionDesc>')
     equal((change(BASE, noted)["entries"], change(BASE, noted)["header"]), ([], True), "a note in the header")
@@ -408,6 +420,7 @@ def test_misreadings():
     strange = BASE.replace(b'subtype="preface"', b'subtype="acknowledgements"')
     found = change(BASE, strange)
     equal((found["kinds"], why(found)), ([MISREAD], {"kind": ["section/acknowledgements"]}), "a kind of division no volume had")
+    equal(wording.summary(found), "new markup outside the documents, and **the app may misread it**", "in a few words")
     equal(change(strange, strange + b"\n")["kinds"], [CORRECTED], "one the old file had is old news")
     met = {**KNOWN, "divisions": [*KNOWN["divisions"], "section/acknowledgements"]}
     equal(change(BASE, strange, met)["kinds"], [CORRECTED], "and one another volume had is no news")
@@ -426,7 +439,8 @@ def test_misreadings():
 
     broken = BASE.replace(b"</body>", b"", 1)
     found = change(BASE, broken)
-    equal((found["kinds"], list(why(found))), ([MISREAD], ["unreadable"]), "a file that isn't well formed")
+    equal((found["kinds"], list(why(found)), wording.summary(found)), ([MISREAD], ["unreadable"], "**the app may misread it**"),
+          "a file that isn't well formed")
     found = change(broken, BASE)
     equal((found["kinds"], found["uncompared"]), ([CORRECTED], True), "and one that is mended has nothing to be compared with")
     for encoding in (b"nonesuch", b"utf-7"):
@@ -596,10 +610,12 @@ def test_description():
 
     # Volumes with the same change share a line, and a count in it is each one's own.
     equal(wording.together([("a", "new text in 1 document", "."), ("b", "2 documents added", "."), ("c", "new text in 1 document", "."),
-                            ("d", "2 documents added", "."), ("e", "the header alone", "."), ("f", "the header alone", "."),
-                            ("g", "the header alone", ". Landed."), ("h", "new text in 3 documents", ".")]),
+                            ("d", "2 documents added", "."), ("e", "a changed header alone", "."), ("f", "a changed header alone", "."),
+                            ("g", "a changed header alone", ". Landed."), ("h", "new text in 3 documents", "."),
+                            ("i", "the app may misread it", "."), ("j", "the app may misread it", ".")]),
           [(["a", "c"], "new text in 1 document each."), (["b"], "2 documents added."), (["d"], "2 documents added."),
-           (["e", "f"], "the header alone."), (["g"], "the header alone. Landed."), (["h"], "new text in 3 documents.")], "the same change")
+           (["e", "f"], "a changed header alone."), (["g"], "a changed header alone. Landed."), (["h"], "new text in 3 documents."),
+           (["i"], "the app may misread it."), (["j"], "the app may misread it.")], "the same change")
 
     # The whole corpus changed at once, as on 2025-08-19, and the description still fits.
     corrected = sample(CORRECTED)
@@ -1027,7 +1043,8 @@ def test_repository():
 
 #: (commit, volume): what that commit did to it. The figures were read in the corpus, on 2026-12-13.
 HISTORY = {
-    ("cc4216e62", "frus1981-88v38"): {"kinds": [NEW], "documents": [0, 400]},
+    ("cc4216e62", "frus1981-88v38"): {"kinds": [NEW], "documents": [0, 400], "title": "Foreign Relations of the United States, "
+                                      "1981–1988, Volume XXXVIII, International Economic Development; International Debt; Foreign Assistance"},
     ("f571a698a", "frus1981-88v38"): {"kinds": [WITHDRAWN], "documents": [400, 0]},
     ("8f421dfb8", "frus1981-88v38"): {"kinds": [NEW], "documents": [0, 400]},
     ("cb2122ec5", "frus1981-88v24"): {"kinds": [NEW], "documents": [0, 459]},

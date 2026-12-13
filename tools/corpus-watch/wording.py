@@ -383,9 +383,9 @@ def summary(volume):
     if volume.get("divisions"):
         parts.append("new dates on {}".format(count(len(volume["divisions"]), "division")))
     if volume.get("header"):
-        parts.append("the header" if parts else "the header alone")
+        parts.append("a changed header" if parts else "a changed header alone")
     if MISREAD in kinds:
-        parts.append("**the app may misread it**")
+        parts.append("and **the app may misread it**" if parts else "**the app may misread it**")
     return ", ".join(parts) or "comments or spacing alone"
 
 
@@ -466,12 +466,13 @@ def together(changes):
     """Volumes with the same change, as [(ids, what changed)], from each one's id, change and dates.
 
     A count that ends the words is each volume's own: `new text in 1 document each`. With a count
-    anywhere else, as in `47 documents added`, a volume stays on a line of its own.
+    anywhere else, as in `47 documents added`, a volume stays on a line of its own. So does one the
+    app may misread.
     """
     groups = {}
     for name, told, when in changes:
         counted = re.search(r"\d \w+$", told)
-        alone = re.search(r"\d", told) and not counted
+        alone = "misread" in told or (re.search(r"\d", told) and not counted)
         groups.setdefault((told, " each" if counted else "", when, name if alone else None), []).append(name)
     return [(names, told + (each if len(names) > 1 else "") + when) for (told, each, when, _), names in groups.items()]
 
