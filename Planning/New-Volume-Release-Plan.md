@@ -222,6 +222,24 @@ from the record-group harvest, and nothing in the app reads it) and `subject-num
 (#1251; parsed from the Department's 1963 and 1965 handbooks, with its reach floors measured
 against `collection-usage-index.json`). See §6.
 
+**Three files most releases leave alone** (settled 2026-12-13 by reading, for L128). The rehearsal in
+§10c doesn't run their tools. No reader meets a fault in any of the three today.
+
+- **`lot-claimants-index.json`** (August 19) names every series that claims a lot, where the National
+  Archives split the lot between several. Its tool reads the record-group harvest, for the lots that
+  `central-files-index.json` holds. **A release owes it a run only when it adds a lot there.** That is
+  §6's chain, which ends with this tool. **In step with the app:** a run on October 11 gave the file as
+  shipped. Its rule, its lots and the harvest haven't changed since.
+- **`series-facts-index.json`** (September 10) holds what the National Archives says about each series
+  the app can name. Its tool reads the same harvest, for the series that `central-files-index.json` and
+  `volume-sources-index.json` name. **A release owes it a run only when one of those two names a new
+  series**, which takes §6's chain again. **In step:** October 11's run gave it as shipped, and the two
+  files name the same series today.
+- **`person-authority-index.json`** (November 1) follows the Office's registry of people. **A release
+  owes it nothing by itself.** It is made again when the registry next comes with the volume's people
+  in it (step 15); until then the app has them from the volume's own list. **In step:** its tool uses no
+  rule of the app's, and that tool last changed in the commit that made the file.
+
 **Two cross-tier dependencies a regeneration must respect.** `external-citation-index.json`
 (Tier 1) pins a digest of `decimal-class-labels.json`'s class and country keys, so a change to
 those keys forces it to be regenerated in the same commit; and `SubjectNumericLabelGenerator`
