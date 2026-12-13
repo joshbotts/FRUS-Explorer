@@ -2,7 +2,7 @@
 
 **Base:** `v2` @ `d8fe7403` (2026-12-05, #2170's merge: L100, the last row of the plan before this one). The tree reads version 1.1, build 1864, the third early build: uploaded for both platforms on 2026-12-04 and tagged `build-57` at `d9037ea8`. 1.0 (1861) has been in every storefront since 2026-11-22. Index **v77**, 553 volumes. `v2`'s CI passed at `d8fe7403`: A, B and C, run 47546608935, 1 h 0 m. No pull request is open. 30 issues are open (§3 places each). The Office of the Historian has published no new volume. The corpus's one change since its release 1.1.5 (`216cdb764`, 2026-11-02) is a correction: `HistoryAtState/frus#477`, merged 2026-12-04 as `e971439bc`, which rewrote `volumes/frus1917-72PubDip.xml` (+357 −378).
 
-**Status: LIVE — the plan of record from 2026-12-05.** It holds only what is left of 1.1. The owner asked for it: "in light of the existing plan of record's sprawl, the new planning session should consider writing a new plan of record with my decisions and prioritizations for the rest of the 1.1 work" (decision 500). The owner chose a new plan over a revision of the old one (also decision 500). The owner answered this plan's questions one at a time on 2026-12-05 (decisions 502 to 512).
+**Status: SUPERSEDED 2026-12-12 by `../Plan-Of-Record-2026-12-12.md`.** Kept as the record of the rest of 1.1, from its third early build to its submission: decisions 499 to 844; rows L104 to L123, but for L111, which left 1.1 unbuilt; R10c and R10d, the Office's two corrections; the copy strategy's rows, Copy-1 to Copy-6m and 1.1's copy pass; index version 78; R11, T3 and R12; and one upload, 1.1 (1865), which the owner submitted on 2026-12-12 for iOS and macOS and tagged `1.1-release`. Do not read its queue, its counts or its open lists as current. Its last row, R13, was still open when this was written: its record is here as far as it went, and the live plan's §9 has the rest. The findings its §3 kept for after 1.1 are issues #2210 to #2261, and the live plan's §5 places each. **While live: the plan of record from 2026-12-05.** It holds only what is left of 1.1. The owner asked for it: "in light of the existing plan of record's sprawl, the new planning session should consider writing a new plan of record with my decisions and prioritizations for the rest of the 1.1 work" (decision 500). The owner chose a new plan over a revision of the old one (also decision 500). The owner answered this plan's questions one at a time on 2026-12-05 (decisions 502 to 512).
 
 The plan before it is `Completed/Plan-Of-Record-2026-11-25.md`, marked superseded in its head. It is the record of decisions 145 to 498, of rows L26 to L103, and of the three early builds of 1.1, 1862 to 1864. This plan cites it for that history and for its §5 backlog, and does not copy them. Its R10, the Office's next volume, is not part of 1.1 any more (decisions 499 and 507).
 
@@ -1585,6 +1585,36 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 831. **The owner's own two findings wait until after 1.1 as well** (answers 541 and 543, unasked, 2026-12-12). *My Volume Scopes* reading *5 selected* with none applied came at 14:57:19 UTC ("After 1.1 is fine", 15:01:11), and the blank band at the foot of the iPad's reader at 15:06:08 ("After 1.1.", 15:13:44), each time the first clock read after it. They are in §3, *Found by the owner*, and are filed with the rest (830).
 
+### R13's, 2026-12-12
+
+Recorded by the plan of record from 2026-12-12, from R13's own record. A time is the message's own where the orchestrator read it in R13's transcript (837, 838 and 840 to 842), and R13's next clock read in the others. 832 to 836 and 839 replace texts the owner had approved on 11 December (816). The texts as submitted reach this repository with R13's own pull request.
+
+832. **1.1 keeps the subtitle the App Store already shows, "Research US diplomatic history"** (the owner's "Keep mine", 21:10:34 UTC, the recommendation). The kit's "The U.S. diplomatic record" was never live, so the owner's answers on it had stood on a wrong premise. R13 found this on the public page, with a second category of Books, where the kit says Education.
+
+833. **The keywords** are `transparency,diplomacy,records,archives,primary source,NARA,research,foreign policy,declassified,TEI`, 100 of 100 bytes (the owner's "how about records and research", 21:12:10 UTC, over R13's `records` and `Cold War`). `records` takes the place of `history`, which the live subtitle already holds. It replaces the list of answers 501 and 502.
+
+834. **The App Review notes are no longer one text for both platforms** (the owner's, 21:19:45 UTC: "the app review notes include keyboard shortcuts and mac sandbox entitlement info that are not needed for the ios version"). iOS's are the approved notes without the Mac's parts, 3,488 of 4,000 bytes.
+
+835. **The description is the owner's edit of the approved text** (21:26:26 UTC; it replaces answers 499 and 514's): seven changes, 3,977 of 4,000 characters.
+
+836. **Two fixes to that description** (the owner's "Fixed and saved", 21:27:49 UTC): a highlight is made by selecting text, not with the research rail's tools; and *parentheses*, the manuals' word. At 3,981 characters it is the text for both platforms.
+
+837. **iOS 1.1 is not phased** (the owner's "Everyone at once", 21:37:28 UTC, the recommendation). It is a manual release (decision 113), which every device that updates automatically can then take.
+
+838. **The overview rating is kept** (the owner's "Submitted", 21:40:14 UTC, on the recommendation to leave *Reset Overview Rating* unselected).
+
+839. **The Mac's App Review notes are a text of their own** (the owner's "Done", 21:46:26 UTC): the approved notes without the iPhone's and iPad's parts, 3,597 of 4,000 bytes.
+
+840. **macOS 1.1 takes iOS's release settings** (the owner's "Submitted", 21:48:28 UTC): a manual release, not phased, the rating kept.
+
+841. **The tag `1.1-release` is on `a07411b7`, made before Apple's approval, as 1.0's was** (the owner's "Tag it", 21:49:51 UTC, the recommendation, over waiting for the approval and over `906b6915`). If Apple needs a new build, the tag has to move, and that is the owner's to say.
+
+842. **The two accessibility labels entered on 2026-11-20 stay unpublished** (the owner's "Leave them", 21:51:50 UTC, over the recommendation, to publish them). Publishing them later needs no new version.
+
+843. **Home's *Questions* gain one when 1.1 is released: *Is there an Android or Windows version?*** (the owner's, read at 22:12:25 UTC, over the recommendation, to add it at once). It follows *What do I need?*, and calls the owner "the developer", as the rest of the site does.
+
+844. **The website does not mention the web edition** (the owner's, in the same message). No page about it is planned.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -3125,11 +3155,24 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **The check copy:** in `~/Library/Caches/frus-mac-check-r12`, under the bundle ID every check copy shares. Its settings, which they share too, were exported before the walk and put back at 16:32:38 UTC, 187 keys with none differing and both index stamps at 77 again. It was taken out of LaunchServices, and the files it left in the Mac's temporary folder were deleted. `~/Library/Caches/frus-mac-check` was not touched.
     - **T3's simulated iPad was touched, by mistake.** For L102's check R12 chose to clone it, and launched 1865 on the clone before installing the app there, and such a clone runs the app from its source's own folder, as A6 had found in October. Twelve files of T3's app folder changed: the two databases' write-ahead files, the sync diagnostics, one saved window's two, the preferences (rewritten with every value the same) and four of the system's own. One more failed iCloud setup was recorded there. The index and the research store themselves kept their size and date. On the orchestrator's word the twelve were put back at 18:40:17 from the clone's own untouched copy, and all 1,789 files of the folder then matched that copy byte for byte. The 59 system files the boot had changed were left as they were, and the clone was deleted. The check itself was made on a new simulator, created at 18:16:18, with the app installed first.
     - **The landing set,** at this record's merge of `v2`, in one `Scripts/heavy.sh` call: build-for-testing on the iPhone 17 under 27.0, the unit target there, and hygiene. The pull request gives its counts. It changes documents only, so no Mac build, kit build or `swift test` is owed.
+    - **Merged** as #2209, `906b6915`, a squash onto `985f9fef` (#2208, T3's screens retaken on 1865) at 20:00:34 UTC on 2026-12-12, from its head `5daf814e`, whose tree, `abfc8445`, it keeps; it closed no issue. A and B passed on the pull request (B in 51 minutes), and C is skipped on pull requests; the landing set ran at the head itself, `5daf814e` (tree `abfc8445`), so nothing changed after it. It carries no build: 1865 (`build-58`) is the release candidate (815). Merged with the skill's `bin/merge-on-green.sh`. Recorded by the plan of record from 2026-12-12, at its head.
+    - **`v2`'s CI passed at `906b6915`:** run 49019579264, on the merge's push at 20:00:37 UTC, finished at 21:14:36 UTC on 2026-12-12 with no rerun, A in 18 s, B in 49 min 1 s and C in 1 h 13 min 53 s. C passed all 9,392 tests in 1,186 suites, which is the landing set's 9,393 less the one `ci.yml` skips.
+    - **Left by R12:** its build products, deleted from 20:03:01 to 20:03:03 UTC on 2026-12-12, each by its literal path: its DerivedData (`FRUSExplorer-ehitcwofxvyszqdgtngowkxfzbcs`, 1.9 GB), its check copy's `dd` (1.6 GB) and its simulator driver's build folder (158 MB). Its three simulators are deleted too, and its scratch copies of T3's index were gone by 20:08:54. The orchestrator checked at 20:04, with 120 GB free, and archived the session at 20:09, its worktree clean at `5daf814e`. `~/Library/Caches/frus-mac-check-r12/` stays but for `dd`, with the full index the app built there (the owner's answer 552; the live plan's decision 846).
 
 - **R13: the submission.** The owner submits, a manual release as for 1.0, and tags the commit `1.1-release` (decision 113). The screenshots it uploads are #2206's frames, ten for the iPad and the Mac and five for the iPhone (813), once T3 has taken them (814); the entry sheet's §4.1 still lists 1.0's ten. On approval:
   - the website's figures and pastes: the tour's second block and the Mac Quick Start (decision 308; L96);
   - the shard push if it waited;
   - the web edition's pin.
+  - **Record, as far as it goes (2026-12-12, R13's session, which changed nothing in the repository).** Its log and its checks are `R13-record.md` and `R13-checks.md`, in the orchestrator's notes. What follows Apple's review is in the live plan's §9.
+    - **The checks,** read-only, 20:19 to 20:29 UTC. One failed: the live Privacy Policy was still 20 November's.
+    - **The Privacy Policy** (answer 511), pasted by the owner and read live at 21:02:45 UTC.
+    - **Submitted by the owner,** each platform with build 1865: iOS at 21:40:14 UTC and macOS at 21:48:28. Both are manual releases, to everyone at once, with the rating kept (837, 838, 840).
+    - **The texts:** the subtitle, the keywords, the description and the App Review notes changed on the way, on the owner's word (832 to 836, 839). *What's New* went in as approved, and the promotional text carried over from 1.0.
+    - **The screenshots:** 5 for the iPhone, 10 for the iPad and 10 for the Mac, with 1.0's taken out.
+    - **The tag:** `1.1-release`, pushed at 21:50:04 UTC, an annotated tag (`2e5583e19b6fa77dfe9575b7c0a654dda5dbeee4`) on `a07411b7`, which `build-58` names too (841).
+    - **The shard push:** nothing waits. `semantic-shards-manifest.json` is the same file, blob `53c0bf896e22`, at `1.0-release` and at `a07411b7`.
+    - **Found, and not the app's:** `LICENSE` is headed Apache License, Version 2.0, but its text is not Apache's own: 1,200 words against 1,581, the same since Session 01. It is put to the owner with the live plan.
+    - **Waiting:** Apple's review on both platforms, the owner's release of each, the website's six other pastes, and the web edition's pin.
 
 ---
 
@@ -3191,7 +3234,13 @@ The order is decision 506's. Rows are developed side by side where their files d
 
 **The 2026-11-25 plan's §5 backlog stays there,** in `Completed/Plan-Of-Record-2026-11-25.md` §5. It holds the unfiled findings by row, P2, *Parked*, *Deferred* and *Closed*. Its five findings this plan takes are named in the rows above: L102's, L84's, L55's and L103's two. The rest wait for a triage after 1.1. A finding a row here makes goes in this plan's §3, under a heading *Found by LNN*, until the owner's word.
 
-**Every finding below kept for after 1.1, and not already filed or taken into a row, is to be filed as an issue after R13** (answers 538 to 540, decision 830).
+**Every finding below kept for after 1.1 is an issue, filed from 22:17:11 to 22:21:32 UTC on 2026-12-12** (answers 538 to 540, decision 830; the owner's answers 553, "Take all four", on how, and 554, "File all 52", after seeing the list and every text; the live plan's decision 847). Where a heading below says none is filed, that was so when it was written.
+- **R12's:** F1, #2215; F3 to F13, #2216 to #2226; F14, #2210; F15 to F21, #2227 to #2233; F22, #2211; F23 to F26, #2234 to #2237; F27, #2212; F28 to F31, #2238 to #2241; F32, #2213; and F33, #2214. F2 was withdrawn.
+- **The owner's two:** #2242 (answer 541) and #2243 (543).
+- **T3's:** #2244 to #2246, and *1 summaries* in #2229 with F17.
+- **R11's:** #2247 to #2253.
+- **The rows' own:** L108's #2254; L105's #2255 to #2258; L116's #2259; L113's #2260; and L119's #2261.
+- **Not filed, and in the live plan instead:** what the app should do for a reader who holds the whole series when a volume is added (answers 268 and 269).
 
 ### Found by L107, taken into L112
 

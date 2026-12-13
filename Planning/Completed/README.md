@@ -306,6 +306,23 @@ the live plan of record — the one `../Plan-Of-Record-*.md` not marked SUPERSED
     left as written: `../DEVELOPMENT-PLAN.md`'s entries, the reviewers' reports under
     `../collections-design-review-3/`, and `../Collections-Customization-Design-2026-11-25.md`'s
     dated note of 2026-11-26.
+- **The 2026-12-12 move (1 document)** — moved with the plan of record that replaced the
+  2026-12-05 one, once the owner had submitted 1.1 (1865), had its findings filed as issues #2210
+  to #2261, and asked for a new plan for the next version (the live plan's decision 845).
+  **Residue is carried by the live plan**: its §5 places every open issue, and its §6 what waits
+  past 1.1.1.
+  - **The superseded plan of record**: `Plan-Of-Record-2026-12-05.md` (superseded 2026-12-12, seven
+    days old). It is the record of decisions 499 to 844; rows L104 to L123 (L111 left 1.1 unbuilt),
+    R10c and R10d; the copy strategy's rows, Copy-1 to Copy-6m and 1.1's copy pass; R11, T3 and R12;
+    index version 78; and one upload, 1.1 (1865). R13, the submission, was still open at the move,
+    and the live plan's §9 carries the rest of it.
+  - **Its head is one paragraph.** R12's close, R13's decisions and record, and the issue each
+    finding became were written before the move, so the lines after decision 831 have moved down.
+  - **Pointers to this file.** The live plan's head, §0 and §9; `../App-Copy-Strategy-2026-12-04.md`;
+    `../Cross-Platform-UI-Adversarial-Review/STATUS.md`; and, in this directory, the status line of
+    `Plan-Of-Record-2026-11-25.md`. `../UI-UX-Adversarial-Review-2026-11-15.md`'s status line names
+    the live plan of 2026-12-12 in its place. Dated records were left as written:
+    `../DEVELOPMENT-PLAN.md`'s entries.
 - **The 2026-11-26 move (the session log's October, and the plan's header)** — moved on the owner's
   word, in the change that took `CLAUDE.md`'s area-specific sections into `.claude/rules/` and its
   `FRUSCoreKit` entry into `../FRUSCoreKit-Runbook.md`, so that a session carries less with every
@@ -339,9 +356,9 @@ the live plan of record — the one `../Plan-Of-Record-*.md` not marked SUPERSED
 
 **Deliberately NOT here** (live at `Planning/` root — verified 2026-11-25, by listing the
 directory):
-- **the plan of record** — the one `Plan-Of-Record-*.md` there (`Plan-Of-Record-2026-12-05`; every
-  superseded one is in this directory, `Plan-Of-Record-2026-11-25` since 2026-12-05), the review
-  the plan before it was written from (`UI-UX-Adversarial-Review-2026-11-15`, until its backlog is
+- **the plan of record** — the one `Plan-Of-Record-*.md` there (`Plan-Of-Record-2026-12-12`; every
+  superseded one is in this directory, `Plan-Of-Record-2026-12-05` since 2026-12-12), the review
+  the 2026-11-15 plan was written from (`UI-UX-Adversarial-Review-2026-11-15`, until its backlog is
   filed or declined), the log (`DEVELOPMENT-PLAN`, its entries from 2026-11-01 since the move of
   2026-11-26; the earlier ones are `DEVELOPMENT-PLAN-2026-10` and `DEVELOPMENT-PLAN-to-2026-09`
   here, with the plan header it opened with, `DEVELOPMENT-PLAN-Plan-Header-2026-06`) and the spec;
