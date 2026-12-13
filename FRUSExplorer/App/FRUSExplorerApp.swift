@@ -1376,7 +1376,7 @@ struct FRUSExplorerApp: App {
         //
         // **Value-based, so two documents' graphs can be open at once.** That is M-2's actual
         // defect: the cross-wiring it describes was largely closed already (Source Explorer
-        // snapshots its note; every writer of `currentGraphEntry` is a deliberate user open), and
+        // snapshots its note; every graph was then opened by a deliberate user open), and
         // what remained was scene COUNT — comparing document A's citations against B's was
         // impossible because the second open retargeted the first window. #749 / M-13 made that
         // retarget *visible* rather than preventing it, which was the best available fix while a
@@ -1386,8 +1386,8 @@ struct FRUSExplorerApp: App {
         // is the macOS half of that port.
         //
         // **One window belongs to no document** (`GraphWindowRequest.noDocument`): the volume
-        // hand-off's and the cold Window-menu door's. Its view falls back to the shared slot and then
-        // to its volume/document picker. It is opened by its value, like every other window here, so
+        // hand-off's and the cold Window-menu door's. It shows its volume/document picker, and then
+        // the document picked there. It is opened by its value, like every other window here, so
         // asking for it again brings it forward (#2211, L125); by the group's id, as it was opened
         // until then, each ask made another window with no value, behind the first.
         //
@@ -2591,7 +2591,7 @@ struct FRUSExplorerApp: App {
     /// iOS; on macOS opens the Collections window, raises it in front of the main window the
     /// OS just activated, and hands the id off via `appState.pendingCollectionSelection` so
     /// `MacCollectionManagerView` selects it. The hand-off is set *before* `openWindow` so a
-    /// freshly created window's `.task` consumer sees it (mirroring the `currentGraphEntry` /
+    /// freshly created window's `.task` consumer sees it (mirroring the `pendingVolumeGraph` /
     /// `currentSourceNote` ordering).
     ///
     /// **The Mac raises it twice.** macOS brings the main window the file was given to in front once

@@ -2248,7 +2248,6 @@ private struct CorpusSectionDocumentView: View {
         .buttonStyle(.plain)
         .contextMenu {
             Button {
-                appState.currentGraphEntry = doc
                 appState.bindTool(.graph, to: appState.provenance(of: .corpusBrowser))
                 // M-2: per-document window.
                 openWindow(value: GraphWindowRequest(entry: doc))

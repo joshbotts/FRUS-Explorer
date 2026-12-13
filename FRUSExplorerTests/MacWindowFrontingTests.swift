@@ -35,8 +35,9 @@ import Foundation
 /// - the Word Cloud toolbar item seeds `.corpus` scope and the window's `onChange` consumes it, so a
 ///   buried cloud configured on a volume or collection was silently reset — the researcher's scope
 ///   gone, the window never surfacing to say so;
-/// - `CrossReferenceGraphWindowView` binds `currentGraphEntry` live, so a buried graph switched to a
-///   different document and only revealed it whenever the user next brought that window forward.
+/// - `CrossReferenceGraphWindowView` bound `AppState.currentGraphEntry` live, so a buried graph switched to a
+///   different document and only revealed it whenever the user next brought that window forward. The window that
+///   belongs to no document went on doing it until L125, which removed the slot.
 ///
 /// ## Why the fix is a single call rather than a lint rule
 /// `OpenWindowAction.fronting(id:)` does both. There is no longer a second step to omit — the defect
@@ -200,18 +201,20 @@ struct MacWindowFrontingTests {
         }
     }
 
-    @Test("Document graph openings are keyed by document, so nothing retargets")
+    @Test("Document graph openings are keyed by document, and no graph window follows a shared slot")
     func graphContextMenusOpenByValue() throws {
         // **M-13's concern is dissolved, not relaxed, and the difference matters.** That finding
-        // was: these menus retarget `currentGraphEntry`, which the window bound LIVE, so a buried
-        // graph silently became a different document's graph. #749's remedy was to make the
+        // was: these menus retarget `AppState.currentGraphEntry`, which the window bound LIVE, so a
+        // buried graph silently became a different document's graph. #749's remedy was to make the
         // retarget VISIBLE (open-and-raise) — the best available fix while one window read one
         // global.
         //
-        // M-2 removed the global from the path: a document opening is now `openWindow(value:)`
-        // with a `GraphWindowRequest`, so a second document opens a SECOND WINDOW and there is no
-        // retarget left to make visible. Asserting `fronting(id:)` here would now be asserting the
-        // absence of the fix.
+        // M-2 took the global off a document's path: a document opening is `openWindow(value:)`
+        // with a `GraphWindowRequest`, so a second document opens a SECOND WINDOW. Asserting
+        // `fronting(id:)` here would now be asserting the absence of the fix. This test then said
+        // that nothing retargets, and one window still did: the one that belongs to no document went
+        // on falling back to the global, which every Graph button wrote, so a volume's graph left
+        // open turned into a document's (L125). The last check holds that window to its own state.
         for relative in ["App/MacCorpusBrowserWindow.swift", "Research/ResearchView.swift"] {
             let source = try Self.source(relative)
             #expect(source.contains("openWindow(value: GraphWindowRequest(entry:"),
@@ -224,6 +227,15 @@ struct MacWindowFrontingTests {
         let browser = try Self.source("App/MacCorpusBrowserWindow.swift")
         #expect(browser.contains("openWindow(value: GraphWindowRequest.noDocument)"),
                 "the VOLUME graph hand-off must open the window that belongs to no document, by its value")
+
+        // What a graph window reads from the app: its services, and the volume handed to it. One that
+        // showed whatever another window's button last wrote would need one more name here.
+        let window = try Self.source("CrossReference/CrossReferenceGraphWindowView.swift")
+        let code = String(decoding: CodingStandardsAuditTests.LexedSource(window).masked, as: UTF8.self)
+        let read = Set(code.matches(of: /\bappState\.(\w+)/).map { String($0.output.1) })
+        #expect(read == ["manifestStore", "downloadManager", "crossReferenceStore", "indexingPipeline",
+                         "readOnlyStoresGeneration", "pendingVolumeGraph"],
+                "a graph window must draw its own request, or the document picked in it, and no shared slot")
     }
 
     @Test("Source Explorer openings are keyed by document, and the NARA route opens the shared window")
@@ -756,8 +768,11 @@ struct MacSharedWindowTests {
         let graph = try Self.code(Self.source("CrossReference/CrossReferenceGraphWindowView.swift"))
         #expect(graph.contains(rule))
         #expect(graph.contains("guard takesHandOffs, let volumeId = appState.pendingVolumeGraph else { return }"))
-        #expect(graph.contains("if let entry = request?.document ?? appState.currentGraphEntry"),
+        #expect(graph.contains("if let entry = request?.document ?? pickedDocument,"),
                 "the shared window's value names no document, so `.entry` would draw a graph of nothing")
+        #expect(graph.contains(
+            "appState.pendingVolumeGraph = nil pickedDocument = nil stage = volumeGraphStage(volumeId)"),
+                "a volume handed over must replace the document picked in the window, or its graph never shows")
     }
 
     // MARK: #2234

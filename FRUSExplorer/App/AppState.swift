@@ -203,6 +203,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          Collections… chosen while the Collections window was closed or behind
 ///   4.32 — L116 (#2106): `accountStatusDescription(_:)`'s line for `.noAccount` names both causes
 ///          CloudKit gives it for, no iCloud account and iCloud turned off for FRUS Explorer (a new key)
+///   4.33 — L125: `currentGraphEntry` is gone. Every Graph button wrote it and the Mac's volume graph window
+///          followed it, so a volume's graph left open turned into a document's
 
 // MARK: - CloudKitSyncState
 
@@ -2249,24 +2251,15 @@ final class AppState {
     /// visit to the volume by another way names no page.
     var followedPageLink: FollowedPageLink? = nil
 
-    /// The document currently targeted by the Cross-Reference Graph window that belongs to none.
-    ///
-    /// Set by the Research rail's Graph tile (`ResearchRailView.openGraph`) immediately before it
-    /// opens the document's own graph window by value (the titlebar Graph button retired in C2a).
-    /// `GraphWindowRequest.noDocument`'s window observes this property to load an ego graph. On
-    /// macOS the "View Document" button in the graph info panel sets `pendingBrowseDocument`
-    /// (routed to the active document window) rather than navigating inline.
-    var currentGraphEntry: DocumentBrowserEntry? = nil
-
     /// Cross-window hand-off into the Cross-Reference Graph window's **volume
     /// connections** mode (UI audit B6): the id of the volume whose corpus-wide
     /// connection graph should be shown.
     ///
-    /// `currentGraphEntry` is document-scoped (targeted ego-graph mode); this is its
-    /// volume-grain sibling. Set by the Corpus Browser's per-volume graph buttons
+    /// A document's graph opens by its value (`GraphWindowRequest`) and needs no hand-off; this is
+    /// the volume's. Set by the Corpus Browser's per-volume graph buttons
     /// immediately before they open `GraphWindowRequest.noDocument`'s window (#2211), and that
     /// window alone consumes it (`.task` when freshly created, `.onChange` when already
-    /// open), clears `currentGraphEntry`, jumps
+    /// open), drops the document picked there, if any, jumps
     /// its picker straight to the volume-connections stage, and clears this —
     /// mirroring the `pendingSearch` / `pendingNARALookup` pattern. macOS-only in
     /// practice; iOS shows `VolumeConnectionGraphView` inline in the Browse tab.
