@@ -1717,7 +1717,7 @@ struct ExportProofTests {
             indexedVolumes: cloud.indexedVolumes, locale: ExportProof.locale)
     }
 
-    /// The caption under an exported image's title, as `WordCloudView.cloudFigureCaption(drawnTerms:)` calls the kit's
+    /// The caption under an exported image's title, as `WordCloudView.cloudFigureCaption(statement:drawnTerms:)` calls the kit's
     /// builder, for the fixed host.
     private static func cloudCaption(_ cloud: CloudState, drawn: Int) -> String {
         WordCloudAnalyticsExport.figureCaption(

@@ -608,7 +608,7 @@ struct CrossReferenceAnalyticsView: View {
     ///   - table: The chart's data table.
     ///   - provenance: The methods statement to stamp above it.
     private func deliver(_ table: ChartInspectorData, _ provenance: AnalyticsProvenance) {
-        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle) + ".csv"
+        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle, date: provenance.exportDate) + ".csv"
         switch AnalyticsExportDelivery.deliver(text: table.provenancedCSV(provenance), filename: filename) {
         case .share(let item): exportShareItem = item
         case .saved, .cancelled: break
@@ -652,7 +652,7 @@ struct CrossReferenceAnalyticsView: View {
                                  defaultValue: "The figure could not be rendered.")
             return
         }
-        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle)
+        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle, date: provenance.exportDate)
             + "." + format.pathExtension
         switch AnalyticsExportDelivery.deliver(data: data, filename: filename, contentType: format.contentType) {
         case .share(let item): exportShareItem = item

@@ -562,7 +562,7 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
                               text: "title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage, tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate, hiddenByHand: hiddenWords.union(sessionHiddenWords).count, globalStops: WordCloudSettings.globalStopwords.count, lensStops: WordCloudSettings.lensStopwords(lens).count, ranking: ranking, indexedVolumes: appState.indexedVolumes)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                              text: "statement: cloudProvenance, result: result, lens: lens, coverage: coverage, drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
+                              text: "statement: statement, result: result, lens: lens, coverage: coverage, drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
                               text: "private static let termLimit = WordCloudLoader.standardTermLimit"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudLoader.swift",
@@ -580,9 +580,9 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift",
                               text: "return Resolved(scope: scope, title: CorporaAxis.displayName(record),"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                              text: "report(AnalyticsExportDelivery.deliver(text: table.provenancedCSV(cloudProvenance),"),
+                              text: "report(AnalyticsExportDelivery.deliver(text: table.provenancedCSV(statement),"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                              text: "provenanceLine: { cloudFigureCaption(drawnTerms: $0) },")
+                              text: "provenanceLine: { cloudFigureCaption(statement: statement, drawnTerms: $0) },")
     ]
 }
 

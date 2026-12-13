@@ -793,7 +793,8 @@ struct AnalyticsExportDeliveryTests {
 
     @Test("Stem is sanitized, hyphenated, and date-stamped")
     func stemShape() {
-        let stem = AnalyticsExportDelivery.filenameStem(title: "\"sovereignty\", \"war\" — By Year", date: date)
+        let stem = AnalyticsExportDelivery.filenameStem(title: "\"sovereignty\", \"war\" — By Year", date: date,
+                                                        timeZone: .gmt)
         #expect(!stem.contains("\""))
         #expect(!stem.contains(","))
         #expect(!stem.contains(" "))
@@ -836,6 +837,18 @@ struct AnalyticsExportDeliveryTests {
         #expect(stem == "FRUS-Analytics-Berlin-Crisis-" + stamp)
     }
 
+    /// The same with the zones named, so it holds on a machine whose own clock is UTC: 9:49 PM on December 12 in
+    /// Washington, which is the 13th in UTC, and 8:00 AM on the 13th in Tokyo, which is still the 12th there.
+    @Test("A file's day is the day in the zone it is read in",
+          arguments: [("America/New_York", 1_797_130_140.0, "2026-12-12"),
+                      ("Asia/Tokyo", 1_797_116_400.0, "2026-12-13")])
+    func stemReadsTheDayInItsZone(zone: String, moment: TimeInterval, day: String) throws {
+        let stem = AnalyticsExportDelivery.filenameStem(
+            title: "Berlin Crisis", date: Date(timeIntervalSince1970: moment),
+            timeZone: try #require(TimeZone(identifier: zone)))
+        #expect(stem == "FRUS-Analytics-Berlin-Crisis-" + day)
+    }
+
     /// The longest volume title in the manifest (`frus1865p4`) gave a word cloud's PNG a 515-byte file name, past the
     /// 255 a file name may take, so the iOS share sheet's write in the temporary directory failed (the 2026-09-28
     /// audit). Cut on a character, the stem keeps its family prefix and its date, and the file is written.
@@ -847,7 +860,8 @@ struct AnalyticsExportDeliveryTests {
         for title in [String(repeating: "Diplomatic Correspondence ", count: 20),
                       String(repeating: "外交", count: 120), String(repeating: "e\u{301}", count: 150),
                       String(repeating: "\u{01D6}", count: 120)] {
-            let stem = AnalyticsExportDelivery.filenameStem(title: title, prefix: "FRUS-WordCloud", date: date)
+            let stem = AnalyticsExportDelivery.filenameStem(title: title, prefix: "FRUS-WordCloud", date: date,
+                                                            timeZone: .gmt)
             #expect(stem.hasPrefix("FRUS-WordCloud-"), "the family prefix was cut: \(stem.prefix(20))")
             #expect(stem.hasSuffix(stamp), "the date was cut: \(stem.suffix(20))")
             let middle = String(stem.dropFirst("FRUS-WordCloud-".count).dropLast(stamp.count))
