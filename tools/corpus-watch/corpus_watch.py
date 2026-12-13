@@ -157,10 +157,12 @@ def post(options):
     title, description, comment = issue.compose(report)
     told = "# {}\n\n{}\n\n{}\n".format(title, description, "## The comment\n\n" + comment if comment else "No comment.")
     print(told)
-    if os.environ.get("GITHUB_STEP_SUMMARY"):
-        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-            summary.write(told)
     if options.dry_run:
+        # The page GitHub shows for a run. The workflow makes a dry run before it posts, so the page
+        # has the texts once.
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as page:
+                page.write(told)
         print("This was a dry run, so nothing was posted.")
         return
     issue.post(issue.GitHub(options.repository), report, options.repository.split("/")[0])

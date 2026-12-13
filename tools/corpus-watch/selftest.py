@@ -891,7 +891,7 @@ def test_evenings(office, scratch):
     (scratch / "known.json").write_text(json.dumps(KNOWN), encoding="utf-8")
     report, known, clone = str(scratch / "report.json"), str(scratch / "known.json"), str(office.clone)
     pull = {"number": 479, "opened": "2026-10-13", "updated": "2026-10-13", "draft": False}
-    real = issue.GitHub, issue.open_pulls
+    real, page = (issue.GitHub, issue.open_pulls), scratch / "page.md"
 
     def evening(github, head, at, base=office.start, dry=False, pulls=False):
         """What one run writes. The answer is the comments it added, each by its first line."""
@@ -912,6 +912,7 @@ def test_evenings(office, scratch):
                        "The Office has added 2 documents to a published volume.")
     try:
         issue.open_pulls = lambda: [pull]
+        os.environ["GITHUB_STEP_SUMMARY"] = str(page)
         github = StandIn()
         for head, at, wanted in (
                 (office.start, "2026-08-01", []), (office.other, "2026-08-02", []), (office.landed, "2026-08-14", [new]),
@@ -926,10 +927,12 @@ def test_evenings(office, scratch):
         check("- `479`, opened October 13, 2026. `frus1981-88v99`: new text in 1 document; 1 placeholder." in body, "and the pull request")
         check("people registry" in body, "and the other clock")
 
-        # A dry run writes nothing, and reads as a real one would.
+        # A dry run writes nothing to GitHub but the run's own page, and reads as a real one would.
+        check(not page.exists(), "a run that posts leaves its page to the dry run before it")
         calls = len([method for method, _ in github.calls if method != "GET"])
         equal((evening(github, office.last, "2026-10-14", dry=True), issue.find(github)["seen"]), ([], office.last), "a dry run")
         equal(len([method for method, _ in github.calls if method != "GET"]), calls, "asks GitHub to write nothing")
+        equal(re.findall("^# .*", page.read_text(encoding="utf-8"), flags=re.MULTILINE), ["# " + github.issues[0]["title"]], "and puts its texts on the page")
 
         # A release takes everything in, so the app's copy is the Office's own.
         equal(evening(github, office.last, "2026-10-15", base=office.last), [], "a release isn't news")
@@ -949,6 +952,7 @@ def test_evenings(office, scratch):
         equal(evening(github, office.merged, "2026-10-09"), [new], "a commit that is gone loses no news")
     finally:
         issue.GitHub, issue.open_pulls = real
+        del os.environ["GITHUB_STEP_SUMMARY"]
 
 
 def test_github(scratch):
