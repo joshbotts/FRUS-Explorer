@@ -97,6 +97,9 @@ It is in App Store review. This page will link to the App Store as soon as the a
 **What do I need?**
 An iPhone or iPad with iOS or iPadOS 26 or later, or a Mac with macOS 26 or later. Document summaries also need Apple Intelligence.
 
+**Is there an Android or Windows version?**
+No. FRUS Explorer is a personal-capacity project, built in the developer's spare time with the devices on hand. The [source code](https://github.com/joshbotts/FRUS-Explorer) is freely available under a permissive license, and most of the app's functionality could be ported to other platforms.
+
 **Does it need the internet?**
 Only to download volumes and a few optional extras. After that, reading and searching work offline. If you add NARA Catalog and/or Zotero API keys, those connections also require internet connectivity.
 

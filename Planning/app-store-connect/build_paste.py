@@ -23,7 +23,8 @@ field is the first fenced block under its heading there. This script reads those
     paste/keywords.txt           Keywords                    100 bytes
     paste/description.txt        Description               4,000 characters
     paste/whats-new.txt          What's New in This Version 4,000 characters (not on a first version)
-    paste/review-notes.txt       App Review notes          4,000 bytes
+    paste/review-notes-ios.txt   App Review notes, iOS     4,000 bytes
+    paste/review-notes-mac.txt   App Review notes, macOS   4,000 bytes
     App-Store-Connect-Entry.md   its field table, between the "generated" markers
 
 The limits and their units are Apple's, read on 2026-11-10 in App Store Connect Help's references
@@ -73,8 +74,10 @@ FIELDS = [
     ("description", "## 2. Description", "Description", 4000, "characters", "description.txt", False),
     ("whats-new", "## 3. What's New", "What's New in This Version",
      4000, "characters", "whats-new.txt", False),
-    ("review-notes", "## 7. App Review notes", "App Review Information: Notes", 4000, "bytes",
-     "review-notes.txt", False),
+    ("review-notes-ios", "### The notes for iOS", "App Review Information: Notes (iOS)",
+     4000, "bytes", "review-notes-ios.txt", False),
+    ("review-notes-mac", "### The notes for macOS", "App Review Information: Notes (macOS)",
+     4000, "bytes", "review-notes-mac.txt", False),
 ]
 
 # Refused by App Store Connect in 1.0 (1776)'s Mac TestFlight notes (#1783, the plan of record's R2).

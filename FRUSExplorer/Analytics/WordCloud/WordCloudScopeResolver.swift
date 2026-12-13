@@ -31,6 +31,8 @@ import SwiftData
 ///          and bar spell it under the same key
 ///   1.4 — 2026-11-29: L65 — `.workingCorpus`: the record by its id, its name through `CorporaAxis.displayName`, its
 ///          documents those this device has indexed (`indexedVolumeIds`), and what it amounts to here (`coverage`)
+///   1.5 — 2026-12-12: #2210 (L124) — a saved search by person finds its person in the index as it stands
+///          (`personMentionStore`), as Search does when it is opened
 @MainActor
 struct WordCloudScopeResolver {
 
@@ -62,6 +64,9 @@ struct WordCloudScopeResolver {
     /// are read (L65). A corpus may name documents in volumes this device has not indexed, and the count reads the
     /// index; empty for a caller that resolves no working corpus.
     var indexedVolumeIds: Set<String> = []
+    /// The index's people, among whom a saved search by person finds its person (#2210); `nil` for a caller that
+    /// resolves no saved search.
+    var personMentionStore: PersonMentionStore? = nil
 
     /// Resolves `scope` to its title and document keys.
     /// - Parameter scope: The scope to resolve.
@@ -130,7 +135,7 @@ struct WordCloudScopeResolver {
             var keys: [WordCloudDocumentKey] = []
             if let saved, let searchService {
                 let results = try await searchService.search(
-                    parameters: saved.searchParameters,
+                    parameters: saved.searchParameters.findingPerson(using: personMentionStore),
                     limit: SearchViewModel.searchHardLimit
                 )
                 keys = results.map { WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
@@ -303,6 +308,8 @@ struct WorkingCorpusCloudChoice: Equatable {
 ///
 /// Version history:
 ///   1.0 — 2026-11-30: L77 — initial implementation
+///   1.1 — 2026-12-12: #2210 (L124) — a saved search by person finds its person in the index as it stands
+///          (`personMentionStore`), as Search does when it is opened
 @MainActor
 struct SemanticMapScopeReader {
 
@@ -312,6 +319,9 @@ struct SemanticMapScopeReader {
     let searchService: SearchService?
     /// How many volumes this device has indexed (`AppState.indexedVolumeIds`), which is all a search reaches.
     let indexedVolumeCount: Int
+    /// The index's people, among whom a saved search by person finds its person (#2210); `nil` where there are none to
+    /// read.
+    var personMentionStore: PersonMentionStore? = nil
 
     /// Reads a set from its record alone: a tag, a working corpus, a collection not linked to a saved search, or any
     /// set whose record has gone.
@@ -373,7 +383,8 @@ struct SemanticMapScopeReader {
         }
         let limit = SearchViewModel.searchHardLimit
         do {
-            let results = try await searchService.search(parameters: saved.searchParameters, limit: limit)
+            let results = try await searchService.search(
+                parameters: saved.searchParameters.findingPerson(using: personMentionStore), limit: limit)
             return SemanticMapScopeReading(
                 kind: kind, documentKeys: results.map { "\($0.volumeId)/\($0.documentId)" },
                 source: .search(searchedVolumes: indexedVolumeCount,

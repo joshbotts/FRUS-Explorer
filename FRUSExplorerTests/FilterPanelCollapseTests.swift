@@ -13,6 +13,8 @@
 // limitations under the License.
 
 import Foundation
+import SwiftData
+import SwiftUI
 import Testing
 @testable import FRUSExplorer
 
@@ -33,6 +35,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — filter-panel collapse: initial implementation
+///   1.1 — 2026-12-13: L124 — ``FilterPersonFieldTests``, which types into the panel itself
 @Suite("Filter panel collapse and ordering")
 struct FilterPanelCollapseTests {
 
@@ -205,3 +208,92 @@ struct FilterPanelCollapseTests {
                 """)
     }
 }
+
+#if os(iOS)
+// MARK: - FilterPersonFieldTests
+
+/// Where Filters has its Person field once a typed name has been looked up: at the top of the form. On an iPhone the form
+/// otherwise brings the field only as far up as the keyboard, which then covers the people it found.
+///
+/// The suite types into the real view, in a window of the test host's scene, over an index of four small volumes
+/// (``PersonIndexFixture``).
+///
+/// Version history:
+///   1.0 — 2026-12-13: L124
+@Suite("Filters ▸ Person, above the people it finds") @MainActor
+struct FilterPersonFieldTests {
+
+    @Test("A name's first people bring the field to the top of Filters, and the letters after them move nothing")
+    func fieldStandsAboveItsPeople() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let appState = AppState()
+        appState.personMentionStore = try fixture.people()
+        let container = try ModelContainer(
+            for: Schema(ModelContainer.frusModelTypes),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "The test host has no window scene to host Filters in")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 520)
+        window.rootViewController = UIHostingController(
+            rootView: SearchFilterView(vm: SearchViewModel(searchService: fixture.service))
+                .environment(appState).modelContainer(container))
+        window.isHidden = false
+        window.layoutIfNeeded()
+        defer {
+            window.endEditing(true)
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        func personField() -> UITextField? {
+            Self.all(UITextField.self, in: window).first { $0.placeholder == "Search by person name…" }
+        }
+        #expect(await Self.settle { personField() != nil })
+        let field = try #require(personField())
+        let form = try #require(Self.all(UICollectionView.self, in: window).first { field.isDescendant(of: $0) })
+        /// How far the field is below the top of what the form shows.
+        func depth() -> CGFloat {
+            field.convert(field.bounds, to: form).minY - form.contentOffset.y - form.adjustedContentInset.top
+        }
+        /// The form's rows, a person a row among them.
+        func rows() -> Int { (0..<form.numberOfSections).reduce(0) { $0 + form.numberOfItems(inSection: $1) } }
+        let (restingDepth, restingRows) = (depth(), rows())
+        #expect(restingDepth > 60, "precondition: the field is \(restingDepth) pt down, so there is nowhere to bring it from")
+
+        window.makeKey()
+        #expect(field.becomeFirstResponder())
+        field.insertText("k")
+        #expect(await Self.settle { rows() == restingRows + 2 }, "Adenauer, Konrad and Ayub Khan: \(rows() - restingRows)")
+        #expect(await Self.settle { depth() < 30 }, "the field is \(depth()) pt down, over people the keyboard covers")
+        // Where VoiceOver is when it types: in a field that is still there, and still has the keyboard.
+        #expect(personField() === field)
+        #expect(field.isFirstResponder)
+
+        // The reader brings the form down again, and types on.
+        form.setContentOffset(CGPoint(x: 0, y: form.contentOffset.y - 80), animated: false)
+        let chosenDepth = depth()
+        field.insertText("o")
+        #expect(await Self.settle { rows() == restingRows + 1 }, "Adenauer, Konrad: \(rows() - restingRows)")
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(abs(depth() - chosenDepth) < 1, "the form moved from \(chosenDepth) to \(depth()) pt as the reader typed")
+    }
+
+    /// Every view of one kind in `view`'s tree, `view` included, outermost first.
+    private static func all<Kind: UIView>(_ kind: Kind.Type, in view: UIView) -> [Kind] {
+        [view as? Kind].compactMap(\.self) + view.subviews.flatMap { all(kind, in: $0) }
+    }
+
+    /// Lets the main queue run until `condition` holds or 20 s pass, and returns whether it held.
+    private static func settle(until condition: () -> Bool) async -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(20))
+        while ContinuousClock.now < deadline {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+}
+#endif

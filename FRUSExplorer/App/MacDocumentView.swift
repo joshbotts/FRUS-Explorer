@@ -294,8 +294,9 @@ struct MacDocumentView: View {
                         appState.openSearch(SearchParameters(personRollupId: rollupId,
                                                                   personLabel: person.name), from: nil)
                     } else {
-                        appState.openSearch(SearchParameters(personRef: person.ref,
-                                                                  personLabel: person.name), from: nil)
+                        appState.openSearch(SearchParameters(
+                            personRef: person.ref, personLabel: person.name,
+                            personAnchor: PersonRollupAnchor(volumeId: entry.volumeId, ref: person.ref)), from: nil)
                     }
                     appState.bindTool(.search, to: documentHostID)
                     openWindow.fronting(id: "frus.search")

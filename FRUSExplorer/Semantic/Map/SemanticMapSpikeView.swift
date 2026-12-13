@@ -3530,7 +3530,8 @@ struct SemanticMapSpikeView: View {
     /// Reads the reader's sets for the map, from this view's context and the app's search.
     private var scopeReader: SemanticMapScopeReader {
         SemanticMapScopeReader(modelContext: modelContext, searchService: appState.searchService,
-                               indexedVolumeCount: appState.indexedVolumeIds.count)
+                               indexedVolumeCount: appState.indexedVolumeIds.count,
+                               personMentionStore: appState.personMentionStore)
     }
 
     /// Scopes the map to one of the reader's own sets (L77, #2120), under the name the menu gives it.

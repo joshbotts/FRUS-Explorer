@@ -49,7 +49,8 @@ release, the live ones show 1.1's screens beside 1.0's words, as you chose (answ
 reviewed every page's 1.1 text on 11 December, element by element (answers 505 to 513), and T3's
 captions and alt text after them (answers 530 to 532), and the kit holds them as you approved them.
 
-What the site held when it was read on 3 December, and what the kit holds now:
+**1.1 was released on 13 December, so the six below Privacy can be pasted now.** Privacy went up on 12
+December. What the site held when it was read on 3 December, and what the kit holds now:
 
 | Page | Block | On the site | In the kit | When to paste |
 |---|---|---|---|---|
@@ -57,7 +58,7 @@ What the site held when it was read on 3 December, and what the kit holds now:
 | Support | its one Code Block | `a6b818f5` | `3b6e41a5` | At 1.1's release: its example of a version reads *Version 1.1 (1865)* |
 | Quick start, iPad and iPhone | its one Code Block | `bb9f168e` | `30390e2f` | At 1.1's release: its notice names 1.1 (build 1865) |
 | Quick start, Mac | its one Code Block | `42253095` | `5fb73ee8` | At 1.1's release: the window's title (L38), *Series Maps* (L93) and its notice, 1.1 (build 1865) |
-| Home | its one Code Block | `52c56bf9` | `d68f48db` | At 1.1's release |
+| Home | its one Code Block | `52c56bf9` | `25a52140` | At 1.1's release, with the question you added on 12 December, *Is there an Android or Windows version?* (decision 843) |
 | Tour | the first large block, section 2 | `d39128dd` | `df39873c` | At 1.1's release |
 | Tour | the second large block, section 4 | `e40ae6ae` | `b3025a02` | At 1.1's release |
 
@@ -430,7 +431,7 @@ What to expect:
 - **The coming-soon version** opens with the *In review* line in a tinted box, then *Free ·
   iPhone, iPad and Mac* over the headline, *Research 165 years of U.S. diplomatic history.*
 - Four columns under *What it does*, which become two and then one as the page narrows.
-- Nine questions under *Questions*, each with its answer showing.
+- Ten questions under *Questions*, nine in the launch version, each with its answer showing.
 - Its links go to `/tour`, the two quick starts, `/privacy` and `/support`, so they work as those
   pages go up.
 - Type and colour are the draft's own, as in the preview: Source Serif 4 where your site loads it,
@@ -531,8 +532,8 @@ this table:
 | [paste/quick-start-ios.txt](paste/quick-start-ios.txt) | `/quick-start-ios` | 26,609 bytes | `30390e2f` |
 | [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,212 bytes | `5fb73ee8` |
 | [paste/footer.txt](paste/footer.txt) | the footer of every page | 1,253 bytes | `6a78a398` |
-| [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,338 bytes | `129aa11a` |
-| [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,179 bytes | `d68f48db` |
+| [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,709 bytes | `a2aec05a` |
+| [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,550 bytes | `25a52140` |
 | [paste/tour-coming-soon-line.txt](paste/tour-coming-soon-line.txt) | `/tour`, section 1, until release day | 1,042 bytes | `1f4f80f1` |
 | [paste/tour-block-1.txt](paste/tour-block-1.txt) | `/tour`, section 2 | 68,959 bytes | `df39873c` |
 | [paste/tour-block-2.txt](paste/tour-block-2.txt) | `/tour`, section 4 | 37,913 bytes | `b3025a02` |
@@ -650,13 +651,14 @@ The first line is **Heading 2**, the rest **Paragraph 2**.
 | When can I get it? | It is in App Store review. This page will link to the App Store as soon as the app is there. |
 | What does it cost? | It will be free. |
 | What do I need? | An iPhone or iPad with iOS or iPadOS 26 or later, or a Mac with macOS 26 or later. Document summaries also need Apple Intelligence. |
+| Is there an Android or Windows version? | No. FRUS Explorer is a personal-capacity project, built in the developer's spare time with the devices on hand. The source code is freely available under a permissive license, and most of the app's functionality could be ported to other platforms. |
 | Does it need the internet? | Only to download volumes and a few optional extras. After that, reading and searching work offline. If you add NARA Catalog and/or Zotero API keys, those connections also require internet connectivity. |
 | How much space does it take? | The whole series is about 3.3 GB. The search index the app builds takes about as much again, about 7 GB on the device in all. You can download only the volumes you need, and remove them later. |
 | Does it use AI? | Two optional features use a model on your device. Apple Intelligence writes document summaries, and each one is labeled as generated. Search by meaning relies on a downloaded embedding model to encode your queries. Nothing you type leaves your device for either of these features. |
 | Where do I start? | The quick start for iPad and iPhone or for the Mac takes you through a first session, from the first download to a cited document. |
 | Which languages does it support? | English only, just like the FRUS series itself. |
 
-*After pasting* — link: “iPad and iPhone” → `/quick-start-ios`; link: “the Mac” → `/quick-start-mac`.
+*After pasting* — link: “source code” → `https://github.com/joshbotts/FRUS-Explorer`; link: “iPad and iPhone” → `/quick-start-ios`; link: “the Mac” → `/quick-start-mac`.
 
 - **Add Block ▸ Accordion**, then the block's pencil: each item takes a **Title** (the question) and a **Description** (the answer).
 
