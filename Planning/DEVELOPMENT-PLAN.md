@@ -8994,7 +8994,7 @@ Row L127 of the plan of record from 2026-12-12 (Wave 1; decision 853), one sessi
 - **`corpusCommit` in `volume-annotations-index.json` has a reader now.** Decision 705 left it at its stamp on the ground that it had none.
 
 **What its own checks found in it,** before the text went to the owner:
-- **Broken on purpose, one rule at a time,** 22 of the first 109 rules went unnoticed. Each has its check now, and the last run noticed all 149.
+- **Broken on purpose, one rule at a time,** 22 of the first 109 rules went unnoticed. Each has its check now, and the last run noticed all 153.
 - **The gate that keeps the Office's pull requests in code spans could be passed three ways,** none of which the tool's own texts could take: a backtick with a backslash before it, two backslashes before a tag, and an entity for the number sign, which GitHub reads as the sign itself.
 - **The issue's title said the app's copy was up to date on an evening when a volume had been taken out.** The title is the email's subject, so it names that day's news too.
 - **On GitHub the selftest would have put its made-up evenings on the run's public page.** Found by running the workflow's own steps on this Mac, with the file GitHub gives each step for its page.
@@ -9003,8 +9003,8 @@ Row L127 of the plan of record from 2026-12-12 (Wave 1; decision 853), one sessi
 - **No comment came when documents the Office had added were taken out whole.** The file is then as the app has it, so the watch saw nothing to tell, and the release its first comment started would have gone on. Undoing a commit leaves a file like that.
 - **A volume the app has, taken out and put back with a correction, was called one the app doesn't have.** That comment starts a release.
 - **The old checks had one case of each sort, the easy one.** Now the selftest goes through every three versions of a volume (the one the app has, the one last read, and today's) out of eleven states: 1,140 evenings, with what each should say worked out by the check itself. The code before was wrong on 386. None of those has happened since July 2024.
-- **The sentences the owner read are the same, byte for byte.** The comment for documents taken out again is new, and they haven't read it.
+- **The sentences the owner read are the same, byte for byte.** They haven't read the comment for documents taken out again, which is new, or the lines for cases that no day in their examples brought up. Their text didn't say that there were any. A second text has them all, for their word before this lands.
 
-**Checks.** The selftest, 4,037 checks, and with the Office's own history 6,380; `Scripts/check_repo_hygiene.py`, seven of seven, the selftest being the seventh; the workflow's commands from its own file, the posting ones against a stand-in for GitHub that failed on request at three points; and, since a pull request's CI doesn't run that suite, a script that repeats the conditions `CodingStandardsAuditTests` puts on the guide, the rules files and the plan of record. A run on GitHub hasn't been seen: the pull request starts one that posts nothing.
+**Checks.** The selftest, 4,047 checks, and with the Office's own history 6,390; `Scripts/check_repo_hygiene.py`, seven of seven, the selftest being the seventh; the workflow's commands from its own file, the posting ones against a stand-in for GitHub that failed on request at three points; and, since a pull request's CI doesn't run that suite, a script that repeats the conditions `CodingStandardsAuditTests` puts on the guide, the rules files and the plan of record. A run on GitHub hasn't been seen: the pull request starts one that posts nothing.
 
 **Records.** The plan's §0 and §1; an index row and a rule in `.claude/rules/generators.md`; an entry in `Planning/Generators-Runbook.md`; a sentence in `CLAUDE.md`'s paragraph on CI. The release runbook's step for the watch is in L128's change.
