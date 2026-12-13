@@ -295,12 +295,13 @@ struct ExportRecordTests {
         return try JSONDecoder().decode(VolumeSourcesIndex.self, from: Data(json.utf8))
     }
 
-    private func makeRecord(note: String, year: Int?) throws -> SourceExplorerExportRecord {
+    private func makeRecord(note: String, year: Int?,
+                            volumeId: String = "frusTEST") throws -> SourceExplorerExportRecord {
         let (centralFiles, url) = try fixtureCentralFiles()
         defer { try? FileManager.default.removeItem(at: url) }
         let lotResolver = try BundledLotResolver(indexURL: url)
         return SourceExplorerExportRunner.exportRecord(
-            volumeId: "frusTEST", documentId: "d1", rawNote: note, documentYear: year,
+            volumeId: volumeId, documentId: "d1", rawNote: note, documentYear: year,
             parser: SourceNoteParser(), lotResolver: lotResolver, centralFiles: centralFiles,
             volumeSources: try fixtureVolumeSources(),
             authority: AuthorityLookup(collections: []))
@@ -434,6 +435,21 @@ struct ExportRecordTests {
             year: 1973)
         #expect(film.strategy == "centralForeignPolicyFile")
         #expect(film.resolution.liveLookupRoute == "staticCFPFGuidance")
+    }
+
+    /// The app's index reads a note's class by its volume's year (index version 77), and the record reads it the same
+    /// way since 2026-12-13 (L128): a labelled three-digit number is a class from the volumes of 1912 and a case
+    /// number before them, and a number of 1864 is no class at all.
+    @Test("a note's class is read by its volume's year, as the index stores it")
+    func decimalClassNeedsTheVolumesYear() throws {
+        // frus1915Supp/d1277
+        let passports = try makeRecord(note: "File No. 138/55", year: 1915, volumeId: "frus1915Supp")
+        #expect(passports.derived.decimalClass == "138")
+        let caseNumber = try makeRecord(note: "File No. 138/55", year: 1909, volumeId: "frus1909")
+        #expect(caseNumber.derived.decimalClass == nil)
+        // frus1864p1/d201
+        let civilWar = try makeRecord(note: "57013/1.", year: 1864, volumeId: "frus1864p1")
+        #expect(civilWar.derived.decimalClass == nil)
     }
 
     @Test("PINNED: the synthetic prefixed central-files shape classifies as namedFileSeries")

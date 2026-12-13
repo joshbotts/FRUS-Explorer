@@ -59,6 +59,7 @@ struct DocumentIdInventoryTests {
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #764
+///   1.1 — 2026-12-13 (L128): a labelled three-digit class, which is read by the volume's year
 @Suite("Provenance flow index — generator")
 struct ProvenanceFlowIndexGeneratorTests {
 
@@ -171,6 +172,26 @@ struct ProvenanceFlowIndexGeneratorTests {
                 "no fixture edge has a class at both ends")
         #expect(index.classFlows.isEmpty)
         #expect(index.classKeys.isEmpty)
+    }
+
+    /// The class axis reads a document's class with its volume's year, as the index does (L128): `File No. 138/55` is
+    /// class 138 in `frus1915Supp`, and a case number in `frus1909`.
+    @Test("A labelled three-digit class joins a flow in the years that print one")
+    func labelledThreeDigitClassNeedsTheVolumesYear() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("flow-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let lot = "Source: Department of State, Conference Files: Lot 64 D 199, CF 1."
+        let index = try build([
+            try volume("frus1909", documents: [("File No. 138/55", ["d2"]), ("File No. 138/87", [])], in: root),
+            try volume("frus1915Supp", documents: [
+                ("File No. 138/55", ["d2"]), ("File No. 138/87", []),
+                // A flow between collections, without which the build refuses the corpus.
+                (lot, ["d3"]),
+            ], in: root),
+        ])
+        #expect(index.classKeys == ["138"], "Got \(index.classKeys)")
+        #expect(index.coverage.classes.joinedReferences == 1, "one reference, of 1915")
     }
 
     // MARK: - What the matrix measures

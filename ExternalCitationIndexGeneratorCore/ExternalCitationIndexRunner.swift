@@ -273,6 +273,7 @@ public enum ExternalCitationIndexRunner {
             // The citing document's own CLASS, for the #834 axis. The identical call
             // `ProvenanceFlowIndexRunner` makes, so "own class" means here what it means there.
             var sourceClass: [String: String] = [:]
+            let volumeYear = SourceNoteParser.volumeYear(ofVolumeId: volumeId)
             // Decision 191: each document's parsed source note, which seeds an `Ibid.` that names
             // a file of its own first in the document — as `IndexingPipeline` seeds it.
             var sourceNoteOf: [String: (parsed: ParsedSourceNote, note: String)] = [:]
@@ -287,8 +288,9 @@ public enum ExternalCitationIndexRunner {
                 // own source note) which also admits bare dotless numbers, so filtering only the
                 // target end left 16 unjoinable keys in `classSourceKeys` — caught by the artifact
                 // test, not by inspection. A pair is only as joinable as its worse end.
-                if let cls = ExportClassification.derivedKeys(for: parsed, note: note.note)
-                    .decimalClass, SourceNoteParser.decimalClassKey(cls) != nil {
+                if let cls = ExportClassification
+                    .derivedKeys(for: parsed, note: note.note, volumeYear: volumeYear).decimalClass,
+                   SourceNoteParser.decimalClassKey(cls) != nil {
                     sourceClass[note.documentId] = cls
                 }
             }

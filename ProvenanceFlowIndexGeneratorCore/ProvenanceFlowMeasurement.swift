@@ -105,6 +105,7 @@ public enum ProvenanceFlowMeasurement {
             let data = try Data(contentsOf: file)
             let volumeId = VolumeCorpusEnumerator.volumeId(for: file)
             documentIds[volumeId] = DocumentIdInventory.documentIds(in: data)
+            let volumeYear = SourceNoteParser.volumeYear(ofVolumeId: volumeId)
             for note in DocumentNoteExtractor.extract(fromXML: data) where !note.documentId.isEmpty {
                 let key = "\(volumeId)/\(note.documentId)"
                 let parsed = parser.parse(note.note)
@@ -112,7 +113,7 @@ public enum ProvenanceFlowMeasurement {
                     collectionOf[key] = record.id
                 }
                 if let cls = ExportClassification
-                    .derivedKeys(for: parsed, note: note.note).decimalClass {
+                    .derivedKeys(for: parsed, note: note.note, volumeYear: volumeYear).decimalClass {
                     classOf[key] = cls
                 }
             }

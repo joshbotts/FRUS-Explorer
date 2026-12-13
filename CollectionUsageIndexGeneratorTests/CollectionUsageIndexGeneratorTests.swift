@@ -22,6 +22,7 @@ import SourceExplorerExportGeneratorCore
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #763
+///   1.1 — 2026-12-13 (L128): a labelled three-digit class, which is read by the volume's year
 @Suite("Collection usage index — generator")
 struct CollectionUsageIndexGeneratorTests {
 
@@ -145,6 +146,30 @@ struct CollectionUsageIndexGeneratorTests {
             """)
         #expect(index.coverage.notesInACollection == 4)
         #expect(index.coverage.notesWithAClassKey == 1)
+    }
+
+    /// A three-digit class printed after a label (`File No. 138/55`) is a class in the volumes of 1912 to 1918 and a
+    /// case number in those of 1907 to 1911, so the reading needs the volume's year. The scan read every note without
+    /// it until 2026-12-13, and left 42 documents of eight classes out of the bundled file (L128).
+    @Test("A labelled three-digit class is counted in the years that print one, as the index stores it")
+    func labelledThreeDigitClassNeedsTheVolumesYear() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("usage-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let index = try build([
+            // The Numerical File's years: a case and its item, and no class.
+            try volume("frus1909", notes: ["File No. 138/55"], in: root),
+            // The decimal file's: the two documents `frus1915Supp` prints this way, and one that keeps the build from
+            // refusing a corpus that joins to nothing.
+            try volume("frus1915Supp", notes: [
+                "File No. 138/55", "File No. 138/87",
+                "Source: Department of State, Conference Files: Lot 64 D 199, CF 100.",
+            ], in: root),
+        ])
+        #expect(index.classKeys == ["138"], "Got \(index.classKeys)")
+        let passports = try #require(row(index.classes, forKey: "138", in: index.classKeys))
+        #expect(volumeIds(passports, in: index) == ["frus1915Supp"])
+        #expect(total(passports) == 2)
     }
 
     /// #1543, through the real scan at the document grain: both wordings of a Subject-Numeric

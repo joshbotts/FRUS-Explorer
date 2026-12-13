@@ -37,6 +37,7 @@ import SourceProvenanceIndexGeneratorCore
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #763
+///   1.1 — 2026-12-13 (L128): a note's class is read by its volume's year, as the index reads it
 public enum CollectionUsageIndexRunner {
 
     /// The artifact schema version.
@@ -119,6 +120,7 @@ public enum CollectionUsageIndexRunner {
             let data = try Data(contentsOf: file)
             let volumeId = VolumeCorpusEnumerator.volumeId(for: file)
             volumeIds.append(volumeId)
+            let volumeYear = SourceNoteParser.volumeYear(ofVolumeId: volumeId)
 
             let notes = DocumentNoteExtractor.extract(fromXML: data)
             notesPerVolume[volumeId] = notes.count
@@ -133,7 +135,7 @@ public enum CollectionUsageIndexRunner {
                     notesInACollection += 1
                 }
                 if let classKey = ExportClassification
-                    .derivedKeys(for: parsed, note: note.note).decimalClass {
+                    .derivedKeys(for: parsed, note: note.note, volumeYear: volumeYear).decimalClass {
                     byClass[classKey, default: [:]][volumeId, default: 0] += 1
                     notesWithAClassKey += 1
                 }

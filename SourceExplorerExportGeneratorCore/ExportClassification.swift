@@ -100,10 +100,22 @@ public enum ExportClassification {
 
     /// The derived keys the app computes from a parse + note (neighbor key, lot norm, gated
     /// decimal class, classification marking).
-    public static func derivedKeys(for parsed: ParsedSourceNote, note: String) -> DerivedKeys {
+    ///
+    /// - Parameters:
+    ///   - parsed: The note's parse.
+    ///   - note: The note.
+    ///   - volumeYear: The year of the volume the note is printed in
+    ///     (`SourceNoteParser.volumeYear(ofVolumeId:)`), or `nil` for a volume whose id gives none.
+    ///     The class is read by it, as the app's index reads it since version 77: `File No. 138/55`
+    ///     is class 138 in a volume of 1915, and a case number in one of 1909. It has no default:
+    ///     this function took no year until 2026-12-13 (L128), so the tools that call it left 42
+    ///     documents out of their class, and nothing failed.
+    public static func derivedKeys(for parsed: ParsedSourceNote, note: String,
+                                   volumeYear: Int?) -> DerivedKeys {
         // The decimal class is caller-gated exactly as the app gates it: only for
         // central-files-shaped parses (CollectionKeying.centralFilesClass encodes the gate).
-        let decimalClass = CollectionKeying.centralFilesClass(parsed: parsed, note: note)
+        let decimalClass = CollectionKeying.centralFilesClass(parsed: parsed, note: note,
+                                                              volumeYear: volumeYear)
         return DerivedKeys(
             supportsArchivalNeighbors: parsed.supportsArchivalNeighbors,
             archivalNeighborKey: parsed.archivalNeighborKey,
