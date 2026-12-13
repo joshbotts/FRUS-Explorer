@@ -2249,11 +2249,11 @@ final class AppState {
     /// visit to the volume by another way names no page.
     var followedPageLink: FollowedPageLink? = nil
 
-    /// The document currently targeted by the Cross-Reference Graph window.
+    /// The document currently targeted by the Cross-Reference Graph window that belongs to none.
     ///
-    /// Set by the Research rail's Graph tile (`ResearchRailView.openGraph`) immediately before
-    /// `openWindow(id: "frus.crossReferenceGraph")` (the titlebar Graph button retired in C2a).
-    /// `CrossReferenceGraphWindowView` observes this property to load the correct ego graph. On
+    /// Set by the Research rail's Graph tile (`ResearchRailView.openGraph`) immediately before it
+    /// opens the document's own graph window by value (the titlebar Graph button retired in C2a).
+    /// `GraphWindowRequest.noDocument`'s window observes this property to load an ego graph. On
     /// macOS the "View Document" button in the graph info panel sets `pendingBrowseDocument`
     /// (routed to the active document window) rather than navigating inline.
     var currentGraphEntry: DocumentBrowserEntry? = nil
@@ -2264,18 +2264,18 @@ final class AppState {
     ///
     /// `currentGraphEntry` is document-scoped (targeted ego-graph mode); this is its
     /// volume-grain sibling. Set by the Corpus Browser's per-volume graph buttons
-    /// immediately before `openWindow(id: "frus.crossReferenceGraph")`.
-    /// `CrossReferenceGraphWindowView` consumes it (`.task` for a freshly created
-    /// window, `.onChange` for one already open), clears `currentGraphEntry`, jumps
+    /// immediately before they open `GraphWindowRequest.noDocument`'s window (#2211), and that
+    /// window alone consumes it (`.task` when freshly created, `.onChange` when already
+    /// open), clears `currentGraphEntry`, jumps
     /// its picker straight to the volume-connections stage, and clears this —
     /// mirroring the `pendingSearch` / `pendingNARALookup` pattern. macOS-only in
     /// practice; iOS shows `VolumeConnectionGraphView` inline in the Browse tab.
     var pendingVolumeGraph: String? = nil
 
-    /// The raw source note of the document currently targeted by the Source Explorer window.
+    /// The raw source note of the document the Source Explorer window that belongs to none shows.
     ///
-    /// Set by `MainWindowView` immediately before `openWindow(id: "frus.sourceExplorer")`
-    /// is called. `SourceExplorerWindowView` passes this to `MacSourceExplorerView`.
+    /// Written as each document loads (`MacDocumentView`), and again by a look-up immediately before
+    /// it opens that window. `SourceExplorerWindowView` passes it to `MacSourceExplorerView`.
     var currentSourceNote: String? = nil
     /// Year of the FRUS document whose source note is currently displayed in Source Explorer.
     /// Used to route decimal-file citations to the correct NARA period finding-aid page.
@@ -2302,9 +2302,9 @@ final class AppState {
     /// catalog query.
     ///
     /// The **sole** producer is `MacDocumentView.lookUpSelectionInNARA` (the floating
-    /// selection bar's "Look Up in NARA" action), which sets this immediately before
-    /// `openWindow(id: "frus.sourceExplorer")`. `SourceExplorerWindowView` consumes it
-    /// (`.task` for a freshly created window, `.onChange(of: pendingNARALookup)` for one
+    /// selection bar's "Look Up in NARA" action), which sets this immediately before it opens
+    /// `SourceExplorerRequest.noDocument`'s window (#2211). That window alone consumes it
+    /// (`.task` when freshly created, `.onChange(of: pendingNARALookup)` when
     /// already open), switches to the NARA Lookup segment with a fresh view identity so
     /// the query field shows the new text, and clears it — mirroring the `pendingSearch` /
     /// `pendingCollectionSelection` pattern. macOS-only in practice; iOS presents

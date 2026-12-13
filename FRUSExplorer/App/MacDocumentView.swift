@@ -720,7 +720,7 @@ struct MacDocumentView: View {
         // A tool-window launch from a document host — stamp provenance (last-spawner-wins)
         // so the Source Explorer's related-document taps route back to THIS window.
         appState.bindTool(.sourceExplorer, to: documentHostID)
-        openWindow.fronting(id: "frus.sourceExplorer")
+        openWindow(value: SourceExplorerRequest.noDocument)   // one window, raised for a second look-up (#2211)
     }
 
     // MARK: - Document Year Extraction

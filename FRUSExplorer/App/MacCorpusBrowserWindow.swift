@@ -1040,10 +1040,10 @@ struct SubseriesVolumeListView: View {
                 // this browser's provenance (transitive bind).
                 appState.pendingVolumeGraph = vol.volumeId
                 appState.bindTool(.graph, to: appState.provenance(of: .corpusBrowser))
-                // Deliberately still id-based: a VOLUME graph has no document to key a request on,
-                // and the window consumes `pendingVolumeGraph` itself. Fronting is what that
-                // hand-off needs (#749), and the group keeps its id precisely for this.
-                openWindow.fronting(id: "frus.crossReferenceGraph")
+                // A VOLUME graph has no document to key a window on, so it opens the one window that
+                // belongs to none, by that window's value: a second volume's graph brings it forward
+                // (#2211). By the group's id alone it was one more window, behind the first.
+                openWindow(value: GraphWindowRequest.noDocument)
             } label: {
                 Image(systemName: "point.3.connected.trianglepath.dotted")
                     .font(.system(size: 11))

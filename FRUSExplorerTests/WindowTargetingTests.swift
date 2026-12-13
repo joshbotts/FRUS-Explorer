@@ -129,7 +129,7 @@ struct WindowTargetingTests {
     @Test("iOS declares a word-cloud scene for the multi-window branch to open")
     func iOSHasAWordCloudScene() throws {
         let app = try Self.source("App/FRUSExplorerApp.swift")
-        let scene = try #require(app.range(of: "WindowGroup(for: WordCloudScope.self)"),
+        let scene = try #require(app.range(of: "WindowGroup(id: \"frus.wordcloud\", for: WordCloudScope.self)"),
                                  "no iOS word-cloud scene — openAuxWindow would open nothing")
         // It must sit on the iOS side: `frus.wordcloud` is a macOS singleton and serves macOS only.
         let preceding = String(app[..<scene.lowerBound])
@@ -177,8 +177,8 @@ struct WindowTargetingTests {
         #expect(app.contains("id: \"frus.newProject\", for: NewProjectWindowID.self"))
     }
 
-    /// The explicit `id:` on those two groups is load-bearing, and is why they are not the Research
-    /// Guide's bare `WindowGroup(for:)`. `bringMacWindowToFront(id:)` matches on the window
+    /// The explicit `id:` on those two groups is load-bearing twice over: every group has one, so that
+    /// its saved windows come back (#2214), and `bringMacWindowToFront(id:)` matches on the window
     /// identifier, so without an id the #749 fronting guarantee is silently forfeited and choosing
     /// the menu item again while the window sits buried does nothing — the defect #749 found at
     /// 11 of 56 call sites.
@@ -1091,11 +1091,13 @@ struct WindowTargetingTests {
     @Test("The four document-anchored windows still borrow their launcher's scene")
     func documentAnchoredScenesStillBorrow() throws {
         let app = try Self.source("App/FRUSExplorerApp.swift")
-        for value in ["DocumentWindowID", "SourceExplorerRequest", "GraphWindowRequest", "WordCloudScope"] {
-            // With the opening brace: the file's version history names
-            // `WindowGroup(for: DocumentWindowID.self)` in prose first, and a block read from there
-            // is the wrong block (measured: this test failed on `v2` until the anchor said so).
-            let anchor = try #require(app.range(of: "WindowGroup(for: \(value).self) {"),
+        for (id, value) in [("frus.document", "DocumentWindowID"), ("frus.sourceExplorer", "SourceExplorerRequest"),
+                            ("frus.crossReferenceGraph", "GraphWindowRequest"), ("frus.wordcloud", "WordCloudScope")] {
+            // With the id, which every group has since L125 (#2214), and the opening brace: the file's
+            // version history names `WindowGroup(for: DocumentWindowID.self)` in prose first, and a
+            // block read from there is the wrong block (measured: this test failed on `v2` until the
+            // anchor said so). The iOS groups come first in the file, the Mac's of the same id after.
+            let anchor = try #require(app.range(of: "WindowGroup(id: \"\(id)\", for: \(value).self) {"),
                                       "the iOS \(value) scene not found")
             let body = try #require(Self.balancedBlock(in: app, from: anchor.lowerBound))
             #expect(body.contains(".auxWindowOrigin(appState)"), "\(value)'s window lost its origin")

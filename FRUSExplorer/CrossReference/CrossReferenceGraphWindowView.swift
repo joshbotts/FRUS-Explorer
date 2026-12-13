@@ -14,6 +14,11 @@ import SwiftUI
 
 /// Root content for the "Cross-Reference Graph" macOS window scene (`frus.crossReferenceGraph`).
 ///
+/// ## Whose window it is (M-2, #2211)
+/// A document's graph opens in a window of its own (`GraphWindowRequest(entry:)`). One window belongs to
+/// no document, the one Window ▸ Cross-Reference Graph and the Corpus Browser's graph button open
+/// (`GraphWindowRequest.noDocument`), and the two modes below and the volume hand-off are its own.
+///
 /// ## Two operating modes
 ///
 /// **Targeted mode** — When `AppState.currentGraphEntry` is set (the user tapped a graph
@@ -41,11 +46,13 @@ import SwiftUI
 ///
 /// ## Volume hand-off (UI audit B6)
 /// `AppState.pendingVolumeGraph` — the volume-grain sibling of `currentGraphEntry`,
-/// set by the Corpus Browser's per-volume graph buttons before `openWindow(id:)` —
+/// set by the Corpus Browser's per-volume graph buttons before they open this window —
 /// is consumed here (`.task` for a freshly created window, `.onChange` for one
 /// already open): targeted mode is cleared and the picker jumps straight to its
 /// volume-connections stage. The picker's Back button then works as usual, so the
-/// hand-off lands in the same navigation model the standalone window uses.
+/// hand-off lands in the same navigation model the standalone window uses. Only the window that
+/// belongs to no document consumes it, since L125 (#2211): until then every open graph window did, a
+/// document's own among them, and each press opened one more window behind the first.
 ///
 /// ## The Volume Connections stage's title (#1500)
 /// The graph navigates by itself: Explore connections in its panel and its Back move the view
@@ -75,15 +82,17 @@ import SwiftUI
 ///          a fresh view model (`volumeGraphStage(_:)`)
 ///   1.5 — #1690's first line: the document picker lists the volume in its reading order, a section's own text
 ///          before the documents it holds (`indexedDocumentsInReadingOrder(forVolume:)`), where it followed them
+///   1.6 — L125 (#2211): the window that belongs to no document is one window, brought forward for a second
+///          volume's graph, and the only one that takes the Corpus Browser's hand-off
 struct CrossReferenceGraphWindowView: View {
 
-    /// The document this window was opened for, when it was opened with one (UI review M-2).
+    /// Which window this is: a document's own, or the one that belongs to none (UI review M-2, #2211).
     ///
-    /// **Additive by design.** `nil` reproduces the previous behaviour exactly — read
-    /// `appState.currentGraphEntry`, and fall back to the picker when that is nil too — so the
-    /// cold Window-menu path and its picker are preserved by construction rather than by care.
-    /// A non-nil request makes this window's subject *its own*, which is the whole of M-2: two
+    /// A document's request makes this window's subject *its own*, which is the whole of M-2: two
     /// documents' graphs can be open at once because neither is reading a process-global slot.
+    /// `GraphWindowRequest.noDocument` reads `appState.currentGraphEntry`, and falls back to the
+    /// picker when that is nil. So does `nil`, which is a window macOS is bringing back, before it
+    /// has its value; it takes no hand-off (see `takesHandOffs`).
     ///
     /// The type already existed and already ships value-based on iPad (#317), so this is the
     /// macOS half of a port rather than a new shape.
@@ -110,6 +119,10 @@ struct CrossReferenceGraphWindowView: View {
     @State private var indexedVolumeIds: Set<String> = []
 
     // MARK: - Stage helpers
+
+    /// Whether a volume the Corpus Browser hands over is for this window: the one that belongs to no
+    /// document takes it, and no other does (#2211).
+    private var takesHandOffs: Bool { request == .noDocument }
 
     private var isAtVolumePicker: Bool {
         if case .selectVolume = stage { return true }
@@ -147,7 +160,7 @@ struct CrossReferenceGraphWindowView: View {
             // retarget *visible* (open-and-raise) because it could not be prevented while every
             // graph read one global; with a request there is nothing to retarget — a second
             // document opens a second window.
-            if let entry = request?.entry ?? appState.currentGraphEntry,
+            if let entry = request?.document ?? appState.currentGraphEntry,
                let store = appState.crossReferenceStore {
                 CrossReferenceGraphView(
                     entry: entry,
@@ -169,8 +182,9 @@ struct CrossReferenceGraphWindowView: View {
         // misses a value that was already set), `.onChange` covers one already
         // open — mirroring MacSearchWindowView's pendingSearch pattern. Both call
         // the idempotent consumer, so the Group's per-branch `.task` replication
-        // (the documented Group gotcha) is harmless.
-        .task { consumePendingVolumeGraph() }
+        // (the documented Group gotcha) is harmless. Keyed on the request, which a window
+        // macOS brings back gets a moment after it is built (L125).
+        .task(id: request) { consumePendingVolumeGraph() }
         .onChange(of: appState.pendingVolumeGraph) { _, volumeId in
             guard volumeId != nil else { return }
             consumePendingVolumeGraph()
@@ -179,9 +193,9 @@ struct CrossReferenceGraphWindowView: View {
 
     /// Applies (and clears) `AppState.pendingVolumeGraph`: leaves targeted mode (the
     /// document-scoped `currentGraphEntry`) and jumps the picker straight to the
-    /// volume-connections stage for the handed-off volume.
+    /// volume-connections stage for the handed-off volume. Does nothing in a document's own window.
     private func consumePendingVolumeGraph() {
-        guard let volumeId = appState.pendingVolumeGraph else { return }
+        guard takesHandOffs, let volumeId = appState.pendingVolumeGraph else { return }
         appState.pendingVolumeGraph = nil
         appState.currentGraphEntry = nil
         stage = volumeGraphStage(volumeId)
