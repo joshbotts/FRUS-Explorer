@@ -42,6 +42,8 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 #### The CSV's preamble
 
+In a CSV's file, each line that begins with # is the #, then the line's text in a cell of its own, in quotation marks. The text alone is written here, after its #.
+
 ```text
 # FRUS Explorer — analytics export
 #

@@ -26,6 +26,8 @@ The Word Cloud of every volume the device has indexed, which here is every volum
 
 #### The CSV's preamble
 
+In a CSV's file, each line that begins with # is the #, then the line's text in a cell of its own, in quotation marks. The text alone is written here, after its #.
+
 ```text
 # FRUS Explorer — analytics export
 #

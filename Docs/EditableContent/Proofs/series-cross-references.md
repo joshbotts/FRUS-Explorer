@@ -2,11 +2,11 @@
 
 <!-- Written by ExportProofTests (FRUSExplorerTests/FRUSCoreKit/ExportProofTests.swift). Do not edit it by hand: change the app's text, then run `swift test --filter ExportProofTests`, which rewrites it. -->
 
-What a reader gets from the cross-reference graph beside the semantic map: the figure and the table of the most-cited documents in scope, in the map's four situations, with the map colored by region.
+What a reader gets from the cross-reference graph beside the semantic map: the figure and the table of the most-cited documents in scope, in the map's four situations, with the map colored by region, and figures of part of the graph in a fifth.
 
 Read from the bundled files: semantic-map-index.json (generated 2026-10-15), the series maps' index (generated 2026-12-01, corpus 216cdb76), the semantic vectors' index, and administration-profiles-index.json.
 
-Taken as given: the ranks of the documents the figure names, which the app picks by measuring its labels' font. Here they are ranks 1 to 10, for the working corpus ranks 1, 2 and 5, to show the sentence a figure writes when it skips a rank, and for the collection ranks 1 to 3. The device has indexed the working corpus's three volumes.
+Taken as given: the ranks of the documents the figure names, which the app picks by measuring its labels' font. Here they are ranks 1 to 10, for the working corpus ranks 1, 2 and 5, to show the sentence a figure writes when it skips a rank, and for the collection ranks 1 to 3. The figure is 1,144 by 900 points and shows the whole graph, as it opens, except for the working corpus and the collection, which the graph frames as the map does. The device has indexed the working corpus's three volumes.
 
 Every export here was taken under one fixed host: FRUS Explorer 1.1, in English (United States), on 5 December 2026 at 12:00 UTC. A date's no-break spaces are written as spaces. Under each paragraph are its number (¶), what it is on the plate, and the keys of the strings it was built from, in order; a string of one short word, such as a count's noun, is named only where it stands alone.
 
@@ -45,6 +45,8 @@ No scope: the map as it opens, colored by region.
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
+
+In a CSV's file, each line that begins with # is the #, then the line's text in a cell of its own, in quotation marks. The text alone is written here, after its #.
 
 ```text
 # FRUS Explorer — analytics export
@@ -89,6 +91,22 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |
 
+#### Only in the figure's method
+
+The metadata's method also holds these lines, which no table's does.
+
+> Frame: the figure shows the whole graph.
+
+A line of the figure's method · `seriesMaps.graph.export.frame.whole`
+
+> Labels name the 10 documents in the scope most cited from anywhere in the series using their short form volume and id.
+
+A line of the figure's method · `seriesMaps.graph.export.labels %@`
+
+> A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
+
+A line of the figure's method · `seriesMaps.graph.export.labels.placed`
+
 ## 2. A working corpus of three volumes
 
 The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–1963”, which holds every document of frus1961-63v05, frus1961-63v14, frus1961-63v15. The device has indexed those three volumes.
@@ -105,9 +123,9 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 ¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, and draws lines to show the cross-references between them that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
+> The figure shows part of the graph, with 237,839 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. It draws lines to show the cross-references that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
 
-¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `seriesMaps.graph.plate.covers %@ %@` · `seriesMaps.graph.plate.links`
+¶3 · caveat · `seriesMaps.graph.plate.covers.part %@ %@ %@` · `seriesMaps.graph.plate.lines` · `seriesMaps.graph.plate.links`
 
 > Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.
 
@@ -171,6 +189,22 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 17 | `provenance.method.frusText` |
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |
+
+#### Only in the figure's method
+
+The metadata's method also holds these lines, which no table's does.
+
+> Frame: the figure shows part of the graph, with 237,839 of its 314,616 documents. Its center is at -8,588 across and 1,351 up on the graph’s own grid, which runs from -30,000 to 30,000 each way, and it takes in 67,639 × 53,212 of the grid’s units. Those numbers only record which part is shown.
+
+A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
+
+> Labels name 3 of the scope’s documents: those ranked 1, 2, and 5 among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id.
+
+A line of the figure's method · `count.documents.many` · `seriesMaps.graph.export.labels.ranks %@ %@` · `semanticMap.region.count %@`
+
+> A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
+
+A line of the figure's method · `seriesMaps.graph.export.labels.placed`
 
 ## 3. A president's term
 
@@ -255,6 +289,22 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |
 
+#### Only in the figure's method
+
+The metadata's method also holds these lines, which no table's does.
+
+> Frame: the figure shows the whole graph.
+
+A line of the figure's method · `seriesMaps.graph.export.frame.whole`
+
+> Labels name the 10 documents in the scope most cited from anywhere in the series using their short form volume and id.
+
+A line of the figure's method · `seriesMaps.graph.export.labels %@`
+
+> A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
+
+A line of the figure's method · `seriesMaps.graph.export.labels.placed`
+
 ## 4. A small collection
 
 The map scoped to a collection named “Reading list”, which holds the first 24 documents of frus1961-63v05: few enough to be drawn as markers.
@@ -271,9 +321,9 @@ The map scoped to a collection named “Reading list”, which holds the first 2
 
 ¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, and draws lines to show the cross-references between them that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
+> The figure shows part of the graph, with 90,282 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. It draws lines to show the cross-references that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
 
-¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `seriesMaps.graph.plate.covers %@ %@` · `seriesMaps.graph.plate.links`
+¶3 · caveat · `seriesMaps.graph.plate.covers.part %@ %@ %@` · `seriesMaps.graph.plate.lines` · `seriesMaps.graph.plate.links`
 
 > Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.
 
@@ -337,3 +387,165 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 17 | `provenance.method.frusText` |
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |
+
+#### Only in the figure's method
+
+The metadata's method also holds these lines, which no table's does.
+
+> Frame: the figure shows part of the graph, with 90,282 of its 314,616 documents. Its center is at -17,051 across and 6,630 up on the graph’s own grid, which runs from -30,000 to 30,000 each way, and it takes in 40,745 × 32,055 of the grid’s units. Those numbers only record which part is shown.
+
+A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
+
+> Labels name the 3 documents in the scope most cited from anywhere in the series using their short form volume and id.
+
+A line of the figure's method · `seriesMaps.graph.export.labels %@`
+
+> A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
+
+A line of the figure's method · `seriesMaps.graph.export.labels.placed`
+
+> The scope’s 24 documents on the map are each drawn as a ringed marker, larger than other documents’ points, so that each can be seen; a marker’s size says nothing about its document.
+
+A line of the figure's method · `semanticMap.export.caveat.markers.many %@`
+
+## 5. Part of the graph
+
+The graph zoomed in, so that most documents fall outside the figure: with no scope, near the most cited documents of 1945, where ranks 2, 3 and 7 are named; with the working corpus, near its middle, where ranks 1 and 2 are named; and with the collection, where none of its documents is. The table is the same at any zoom.
+
+### The figure, with no scope
+
+#### The figure's plate
+
+> The series’ cross-references
+
+¶1 · title · `seriesMaps.graph.export.title`
+
+> Whole corpus · Colored by semantic-map region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 · facts · `analytics.export.scope.wholeCorpus` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
+
+> The figure shows part of the graph, with 701 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. It draws lines to show the cross-references that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
+
+¶3 · caveat · `seriesMaps.graph.plate.covers.part %@ %@ %@` · `seriesMaps.graph.plate.lines` · `seriesMaps.graph.plate.links`
+
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Text labels identify the most cited documents that fit, ranked 2, 3, and 7 by citations across the series.
+
+¶4 · caveat · `seriesMaps.graph.plate.position` · `seriesMaps.graph.plate.labels.whole.ranks %@`
+
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+
+¶5 · credit · `provenance.plate.source`
+
+> The full method is in the CSV export and the exported image’s metadata.
+
+¶6 · data pointer · `analytics.export.figure.seeMethod`
+
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
+
+#### Only in the figure's method
+
+The metadata's method also holds these lines, which no table's does.
+
+> Frame: the figure shows part of the graph, with 701 of its 314,616 documents. Its center is at 5,555 across and -1,000 up on the graph’s own grid, which runs from -30,000 to 30,000 each way, and it takes in 2,288 × 1,800 of the grid’s units. Those numbers only record which part is shown.
+
+A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
+
+> Labels name 3 of the scope’s documents: those ranked 2, 3, and 7 among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id.
+
+A line of the figure's method · `count.documents.many` · `seriesMaps.graph.export.labels.ranks %@ %@` · `semanticMap.region.count %@`
+
+> A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
+
+A line of the figure's method · `seriesMaps.graph.export.labels.placed`
+
+### The figure, with the working corpus
+
+#### The figure's plate
+
+> The series’ cross-references
+
+¶1 · title · `seriesMaps.graph.export.title`
+
+> Berlin and the Soviet Union, 1961–1963 · Colored by semantic-map region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
+
+> The figure shows part of the graph, with 13,120 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. It draws lines to show the cross-references that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
+
+¶3 · caveat · `seriesMaps.graph.plate.covers.part %@ %@ %@` · `seriesMaps.graph.plate.lines` · `seriesMaps.graph.plate.links`
+
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.
+
+¶4 · caveat · `seriesMaps.graph.plate.position`
+
+> This figure only colors and labels the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963,” and shows 342 of them. Text labels identify the 2 most cited of these documents. Their citations are counted from the whole series, not only from these documents.
+
+¶5 · caveat · `seriesMaps.graph.plate.scope %@` · `semanticMap.plate.scope.workingCorpus %@` · `seriesMaps.graph.plate.labels %@`
+
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+
+¶6 · credit · `provenance.plate.source`
+
+> The full method is in the CSV export and the exported image’s metadata.
+
+¶7 · data pointer · `analytics.export.figure.seeMethod`
+
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
+
+#### Only in the figure's method
+
+The metadata's method also holds these lines, which no table's does.
+
+> Frame: the figure shows part of the graph, with 13,120 of its 314,616 documents. Its center is at -8,588 across and 1,351 up on the graph’s own grid, which runs from -30,000 to 30,000 each way, and it takes in 15,253 × 12,000 of the grid’s units. Those numbers only record which part is shown.
+
+A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
+
+> Labels name the 2 documents in the scope most cited from anywhere in the series using their short form volume and id.
+
+A line of the figure's method · `seriesMaps.graph.export.labels %@`
+
+> A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
+
+A line of the figure's method · `seriesMaps.graph.export.labels.placed`
+
+### The figure, with the collection
+
+#### The figure's plate
+
+> The series’ cross-references
+
+¶1 · title · `seriesMaps.graph.export.title`
+
+> Reading list · Colored by semantic-map region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
+
+> The figure shows part of the graph, with 910 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. It draws lines to show the cross-references that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
+
+¶3 · caveat · `seriesMaps.graph.plate.covers.part %@ %@ %@` · `seriesMaps.graph.plate.lines` · `seriesMaps.graph.plate.links`
+
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.
+
+¶4 · caveat · `seriesMaps.graph.plate.position`
+
+> This figure does not show the 24 documents in the collection “Reading list,” so it colors and labels none.
+
+¶5 · caveat · `semanticMap.plate.scope.collection %@`
+
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+
+¶6 · credit · `provenance.plate.source`
+
+> The full method is in the CSV export and the exported image’s metadata.
+
+¶7 · data pointer · `analytics.export.figure.seeMethod`
+
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
+
+#### Only in the figure's method
+
+The metadata's method also holds this line, which no table's does.
+
+> Frame: the figure shows part of the graph, with 910 of its 314,616 documents. Its center is at -17,000 across and 6,600 up on the graph’s own grid, which runs from -30,000 to 30,000 each way, and it takes in 7,626 × 6,000 of the grid’s units. Those numbers only record which part is shown.
+
+A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
