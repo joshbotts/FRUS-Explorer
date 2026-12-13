@@ -3875,7 +3875,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 597
+    static let coverageBaselineCeiling = 596
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4299,7 +4299,6 @@ extension CodingStandardsAuditTests {
         #"semanticAnalytics.about.collapsed"#,
         #"semanticMap.a11y.region.hint"#,
         #"semanticMap.axis.clear"#,
-        #"semanticMap.export.caveat.frame.whole"#,
         #"semanticMap.malformed"#,
         #"semanticMap.mismatch"#,
         #"semanticMap.noArtifact"#,

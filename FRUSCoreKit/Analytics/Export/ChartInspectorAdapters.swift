@@ -41,7 +41,8 @@ import Foundation
 ///          `administrationGraphLabels(_:)`, which tells Grover Cleveland's two terms apart
 ///   1.6 — 2026-11-12 (FRUS Explorer Light, S24b): moved into FRUSCoreKit, public
 ///   1.7 — 2026-12-13 (row L126, #2216): the four tables with a share or a volumes-per-year figure write it in one
-///          fixed form in the CSV, and take the `locale:` the screen's is written for
+///          fixed form in the CSV, and take the `locale:` the screen's is written for; and a year or a count is
+///          written in 0 to 9 in every region, on screen as in the CSV (`plain(_:)`)
 public enum ChartInspectorAdapters {
 
     // MARK: Audio Graph

@@ -547,17 +547,15 @@ public enum SeriesMapsExport {
     private static func frameSentence(_ frame: SemanticMapExport.FigureFrame, index: SeriesMapArtifacts.Index,
                                       locale: Locale) -> String {
         func number(_ value: Int) -> String { value.formatted(.number.locale(locale)) }
-        let width = number(Int(frame.size.width)), height = number(Int(frame.size.height))
         guard !frame.inView.isWhole else {
-            return String(format: String(
-                localized: "seriesMaps.graph.export.frame.whole %@ %@",
-                defaultValue: "Frame: the figure shows the whole graph, at %1$@ × %2$@ points."), width, height)
+            return String(localized: "seriesMaps.graph.export.frame.whole",
+                          defaultValue: "Frame: the figure shows the whole graph.")
         }
         let visible = frame.camera.scale(aspect: SemanticMapExport.FigureFrame.aspect(of: frame.size))
         let shows = String(format: String(
-            localized: "seriesMaps.graph.export.frame.part %@ %@ %@ %@",
-            defaultValue: "Frame: the figure shows part of the graph, with %1$@ of its %2$@, at %3$@ × %4$@ points."),
-            frame.documentsShown(locale: locale), CountCopy.documents(index.rowCount, locale: locale), width, height)
+            localized: "seriesMaps.graph.export.frame.part %@ %@",
+            defaultValue: "Frame: the figure shows part of the graph, with %1$@ of its %2$@."),
+            frame.documentsShown(locale: locale), CountCopy.documents(index.rowCount, locale: locale))
         // Two sentences after the first, joined into one line of the method.
         let place = String(format: String(
             localized: "seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@",

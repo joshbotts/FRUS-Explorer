@@ -163,7 +163,7 @@ public struct ChartInspectorData: Identifiable, Sendable, Hashable {
     }
 
     /// A CSV serialisation of the table (header row + data rows), RFC-4180-style:
-    /// a cell containing a comma, a double quote, or a newline is wrapped in
+    /// a cell containing a comma, a double quote, a newline or a `#` is wrapped in
     /// double quotes with any embedded quotes doubled. Rows are joined with `\n`.
     /// Its numbers are written in ``csvLocale``, whatever region the table on screen is written for.
     public var csv: String {
@@ -175,16 +175,20 @@ public struct ChartInspectorData: Identifiable, Sendable, Hashable {
         return lines.joined(separator: "\n")
     }
 
-    /// Escapes one CSV field, quoting it when it contains a comma, quote, or
-    /// line break and doubling any embedded quotes.
+    /// The marks that have a CSV field quoted.
+    private static let marksToQuote: Set<Unicode.Scalar> = [",", "\"", "\n", "\r", "#"]
+
+    /// Escapes one CSV field, quoting it when it contains a comma, quote, line
+    /// break or `#` and doubling any embedded quotes.
+    ///
+    /// A `#` is quoted for the reader who tells R or pandas that it starts a comment, which is how they leave out the
+    /// method lines: outside quotation marks, one in a cell would cut its row short there (#2216).
     ///
     /// - Parameter field: The raw cell text.
     /// - Returns: The CSV-safe field.
     public static func escapeCSV(_ field: String) -> String {
         // Scalars, not characters: a carriage return and a line feed together are one character, equal to neither.
-        guard field.unicodeScalars.contains(where: { $0 == "," || $0 == "\"" || $0 == "\n" || $0 == "\r" }) else {
-            return field
-        }
+        guard field.unicodeScalars.contains(where: marksToQuote.contains) else { return field }
         return quoteCSV(field)
     }
 

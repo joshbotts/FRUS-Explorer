@@ -687,6 +687,8 @@ struct ExportedCSVTests {
         }
         #expect(ChartInspectorData.escapeCSV("plain") == "plain")
         #expect(ChartInspectorData.csvMethodLines(["", "a \"b\", c"]) == ["#", "#,\"a \"\"b\"\", c\""])
+        // A script told that # starts a comment stops reading a row at one that stands outside quotation marks.
+        #expect(ChartInspectorData.escapeCSV("Box #4") == "\"Box #4\"")
     }
 }
 
