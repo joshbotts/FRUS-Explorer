@@ -9048,7 +9048,7 @@ Row L124 of the plan of record of 2026-12-12 (#2210, #2242), started by the orch
 
 ## Session 2026-12-13 — L125, the Mac's windows: they come back where they were left, as themselves and filled, on the iPad too; the window asked for comes forward; Source Explorer's are named; and a collection file opens no empty window
 
-Row L125 of the plan of record from 2026-12-12 (Wave 1; #2214, #2211, #2234 and #2232), one session from `v2` at `914354a5` (#2262), in the worktree `l106-cloud-chronology-5b9899`, on `claude/l125-mac-windows`. Its choices are decisions 869 to 875 in the plan's §0, provisional.
+Row L125 of the plan of record from 2026-12-12 (Wave 1; #2214, #2211, #2234 and #2232), one session from `v2` at `914354a5` (#2262), in the worktree `l106-cloud-chronology-5b9899`, on `claude/l125-mac-windows`. Its choices are decisions 869 to 875 in the plan's §0, and the owner keeps them all (answers 579 and 582).
 
 **What it does.**
 - **Every window group has an id** (#2214). A group without one was named by the type of what it draws, and a private type's name holds an address in memory, so a saved window lost its group at the next launch, or at the next restart.
@@ -9078,8 +9078,8 @@ Row L125 of the plan of record from 2026-12-12 (Wave 1; #2214, #2211, #2234 and 
 - **Suites:** 1,943 tests in 183 suites on an iPhone 17 simulator under iOS 27.0 (Xcode 27), every suite that reads a file this row changed or a window, passed with 6 known issues. Each new test was also run over the code it guards as it was: 10 of 85 tests in the five window suites fail over `914354a5`'s sources, 2 over the sources before decision 873, and `WindowBootTests` over those before decision 874 (8 issues in 2 of the 5 tests it had then). `WindowTargetingTests` passed again with the link's line (55 tests), and so did every suite that reaches the map's and the vectors' loaders at the last commit (819 tests in 75 suites, 16 of them skipped). `swift test` wasn't owed, since no shared code changed.
 - **The landing set,** with L124's tested head merged in (`2e5c3c77`): the whole unit target, 9,447 tests in 1,191 suites and none failed, the Mac build, and hygiene.
 
-**What it found and left:** the graph windows' one title; the second, wordless *Couldn’t Open Collection*; File ▸ New's names; what Chronology and Related Documents don't keep; by reading, the network's pause and Handoff taken by the main window alone, and the semantic map's own loader, which answers at once whoever asks while it reads; and `AppState.sourceNoteFocusID`, which nothing writes. The plan's record has each.
+**What it found and left:** the graph windows' one title, and File ▸ New's names (#2267); the second, wordless *Couldn’t Open Collection* (#2268); what Chronology and Related Documents don't keep; by reading, the network's pause and Handoff taken by the main window alone, and the semantic map's own loader, which answers at once whoever asks while it reads; and `AppState.sourceNoteFocusID`, which nothing writes. The plan's record has each.
 
 **Records.** The plan's §0 and §1; this entry; the UI suites' index row and runbook entry for `AuxWindowCloseTests`; EditableContent's ranges and its log.
 
-**Owed by the owner:** keeping or changing decisions 869 to 875; the stale captures; and the iPad's restart, in R14's device pass.
+**Owed by the owner:** the stale captures, and the iPad's restart, in R14's device pass.

@@ -204,7 +204,7 @@ They are the planning session's, and the owner can change any of them.
 
 ### L125's, 2026-12-13
 
-*L125's own choices, where the issues and the brief left them to the row. Provisional until the owner keeps them.*
+*L125's own choices, where the issues and the brief left them to the row. The owner keeps them all, by two answers of 2026-12-13: 873 to 875 by 579 ("Keep all six", at 22:36:14 UTC), and the rest by 582 ("Keep them all", at 22:39:42), with what 869 changes once, the first time the update opens.*
 
 869. **Every window group has an id of its own, and no id begins another** (#2214; the row's own choice of names).
     - **The names:** `frus.main` for the main window, `frus.document` for a document's own, and `frus.` with what it shows for the rest. The Research Guide's is `frus.guide`, since `frus.researchGuide` would begin with the Research window's `frus.research`. The four groups that had an id keep it, so their windows aren't lost at the update.
@@ -224,24 +224,24 @@ They are the planning session's, and the owner can change any of them.
     - **Collections is raised twice.** macOS puts the main window back in front just after the app has the file, so the app raises Collections again once that has passed.
     - **With no main window open,** macOS still makes one, since something has to take the file.
 
-873. **A volume's graph stays that volume's** (the fault this row found; the orchestrator's answer of 02:28 UTC on 2026-12-13, for the owner to keep or drop).
+873. **A volume's graph stays that volume's** (the fault this row found; the orchestrator's answer of 02:28 UTC on 2026-12-13, then the owner's 579).
     - **What it changes:** a graph window draws its own document, or the document or volume picked in it. Until now an open window with neither took whichever document last opened a graph, anywhere in the app.
     - **What a reader also sees:** Window ▸ **Cross-Reference Graph** opens on its list of volumes, as the Mac manual says, where it opened on the last document graphed.
-    - It is a commit of its own (`71aa918c`), and can be dropped whole.
+    - It is a commit of its own, `71aa918c`.
 
-874. **A window that comes back before the app has started fills once it has** (the second fault this row found; the orchestrator's answers of 07:01 and 07:23 UTC on 2026-12-13, for the owner to keep or drop).
+874. **A window that comes back before the app has started fills once it has** (the second fault this row found; the orchestrator's answers of 07:01 and 07:23 UTC on 2026-12-13, then the owner's 579).
     - **Why it belongs here:** a window left open is drawn at the next launch before the app has opened its index. 1.1 has the fault too, but #2214 brings more windows back, and on an iPad it brings them back with no main window beside them, where the fault is at its worst.
     - **The launch's work belongs to no window.** The observer that dates each change, the word cloud's reference, the meaning vectors and Search by Meaning were started by a main window alone. Any window starts them now, once, the observer first (`finishLaunch()`).
     - **A window that looks for its data once waits for the index,** behind the page the app already has for it, *Preparing your index…*: Cross-Reference Graph on the Mac, and Chronology, Corpus Analytics and Word Cloud on both. Chosen over teaching each view to look again: one line on each window, and a view made after the index is open finds what it looks for.
     - **A ranking waits for the meaning vectors:** Related Documents', and Project Home's suggestions, which are saved, so that a poor ranking stayed until the next refresh.
     - **Whoever asks for the meaning vectors while they load waits for them,** as for the word cloud's reference (#1608) and the series maps (the orchestrator's answer of 10:50 UTC). The launch and a **Series Maps** window that comes back ask at about the same time, and the second was told there was nothing.
-    - It is two commits, `7d4867b0` and, for that last wait, `5be5fe5b`. Both can be dropped, or the second alone.
+    - It is two commits, `7d4867b0` and, for that last wait, `5be5fe5b`.
 
-875. **On an iPad, what comes from outside the app opens in a main window** (the third fault this row found; the orchestrator's answer of 09:17 UTC on 2026-12-13, for the owner to keep or drop).
+875. **On an iPad, what comes from outside the app opens in a main window** (the third fault this row found; the orchestrator's answer of 09:17 UTC on 2026-12-13, then the owner's 579).
     - **Why it belongs here:** iPadOS hands a link to the app's window in front, and only a main window listens for one. So a link tapped in another app did nothing while a document's own window was in front, in 1.0 and 1.1 too. #2214 brings such a window back in front after a restart, where 1.1 made it a main one.
     - **The iPad's twelve document and tool windows take nothing from outside the app,** by one line in the modifier they all carry (`AuxWindowOriginModifier`), and iPadOS brings a main window forward, or makes one. Chosen over a listener in each: a link would then open a document over the work in that window, and a collection file has no place there.
     - **The same line covers** a collection file opened from Files, a Spotlight result and Handoff. A link was tried; those were read, not tried.
-    - It is a commit of its own (`02bc03e9`, with `f4ce9351` for its test's entry in the runbook and `9889c2e4` for a sentence of the iPad manual), and can be dropped whole.
+    - It is a commit of its own, `02bc03e9`, with `f4ce9351` for its test's entry in the runbook and `9889c2e4` for a sentence of the iPad manual.
 
 ---
 
@@ -429,10 +429,10 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
         - **The landing set,** at `2e5c3c77`, this branch with L124's tested head (`8837e0de`) merged in, from 22:35 to 22:55 UTC on 2026-12-13: build-for-testing; the whole unit target on the iPhone 17 under iOS 27.0, 9,447 tests in 1,191 suites, none failed, with 6 known issues and 17 skipped, the same 17 as in L124's set; the Mac build; and hygiene's 6 checks. The builds warn of nothing but the two things `CLAUDE.md` names.
     - **Captures made stale,** the owner's to retake: the Mac's Source Explorer, whose title bar reads *FRUS Explorer* (`Docs/screenshots/macos/source-explorer.png`). The Mac manual, the Mac Quick Start, the website's Quick Start page (which loads it from `v2`) and the store's frame `source-explorer` use it, and the draft `Planning/marketing-drafts/04-editors-source-explorer-mac@0.5x.png` is made from it.
     - **For R14's device pass:** on an iPad, open Chronology from Analysis Tools on a range of days and leave its window open; restart the iPad; open the app. Chronology's window is still one of the app's, in front or in the app switcher, on the same days and with its documents listed. Then, with a document's own window in front, go to the Home Screen, find another document in Spotlight and tap it: it opens in a main window. Do the same with a `frusexplorer://` link in Notes, and with a collection file in Files. On the Mac, move the main window, quit and reopen: it is where it was left.
-    - **Found and left** (offered, decision 183):
-        - every document's graph window is titled *Cross-References*, with no document named, so two open at once read alike in the Window menu;
-        - a collection file that can't be read shows *Couldn’t Open Collection* twice, once on the main window with no reason given;
-        - File ▸ New lists the app's window groups by their titles, *New New Project Window* and *New About FRUS Explorer Window* among them;
+    - **Found and left** (offered, decision 183; the owner had two issues filed from these, answer 583):
+        - every document's graph window is titled *Cross-References*, with no document named, so two open at once read alike in the Window menu (#2267);
+        - a collection file that can't be read shows *Couldn’t Open Collection* twice, once on the main window with no reason given (#2268);
+        - File ▸ New lists the app's window groups by their titles, *New New Project Window* and *New About FRUS Explorer Window* among them (#2267);
         - days picked in a Chronology window opened from a menu, and a scope or weights changed in Related Documents, aren't kept over a relaunch; the manuals say so now;
         - by reading only: downloads pause and resume with the network through the main window alone, which an iPad that comes back on another window hasn't drawn; and on the Mac a document handed over from another device, or opened from Spotlight, is taken by the main window alone;
         - by reading only: the semantic map's own loader (`BundledSemanticMap.prepare()`) still answers at once whoever asks while the map's two files are being read, about a millisecond in the simulator. Browse's Semantic Clusters asks again until the map is there. **Series Maps** asks once, so it would stay on *Loading the map…* if another view had begun that read in the millisecond before;
