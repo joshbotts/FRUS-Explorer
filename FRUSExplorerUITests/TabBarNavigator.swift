@@ -129,6 +129,8 @@ enum TabDestination: String, CaseIterable {
 ///   1.2 — #1431: `settledContentAreaWidth(timeout:logTag:)`, the width the 820 pt two-pane gates
 ///          measure, moved here from `ResearchSidebarSelectionTests` so Browse's suite reads the same
 ///   1.3 — 2026-10-11: a selection that fails over the onboarding wizard says so, and why
+///   1.4 — L125: a failed selection names the window a stopped run leaves open. Since #2214 an iPad
+///         opens the app on it, where a simulator had opened a main window in its place
 @MainActor
 final class TabBarNavigator {
 
@@ -249,7 +251,10 @@ final class TabBarNavigator {
         } else {
             XCTFail("Could not reach the '\(destination.label)' tab. Tried the current page, every page "
                     + "of the floating tab bar in both directions, and the expanded sidebar (element "
-                    + "tree printed to the test log).", file: file, line: line)
+                    + "tree printed to the test log). If the tree is a document's or a tool's window, with "
+                    + "no tab bar, an earlier run was stopped with that window open, and an iPad opens the "
+                    + "app on the window left in front: uninstall the app from this simulator and run again.",
+                    file: file, line: line)
         }
         return Outcome(tapped: false, reveal: .none, tappedAnUnhittableControl: false)
     }
