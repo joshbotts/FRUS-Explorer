@@ -451,7 +451,8 @@ public enum ArchivalNetworkBuilder {
 
     /// One exported row of the drawn neighbourhood: unit, kind, custodian, shared volumes, jointly
     /// supplied documents, share of the strongest link. The document cell is **empty** when the count
-    /// is unknown (#1467) — a spreadsheet reads a `0` as a measurement.
+    /// is unknown (#1467) — a spreadsheet reads a `0` as a measurement. The share is written in the CSV's own form
+    /// (``ChartInspectorData/csvLocale``, #2216): only a file holds these rows, no table on screen.
     public static func exportCells(for node: ArchivalNetworkNode) -> [String] {
         [node.label,
          node.kind == .collection
@@ -461,7 +462,8 @@ public enum ArchivalNetworkBuilder {
          node.category.displayName,
          "\(node.sharedVolumeCount)",
          node.sharedDocumentCount.map { "\($0)" } ?? "",
-         node.relativeStrength.formatted(.percent.precision(.fractionLength(0)))]
+         node.relativeStrength.formatted(
+            .percent.precision(.fractionLength(0)).locale(ChartInspectorData.csvLocale))]
     }
 
     /// One edge's raw strength under the active measure.

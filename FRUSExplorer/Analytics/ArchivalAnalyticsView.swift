@@ -72,6 +72,9 @@ import Charts
 ///   1.15 — 2026-12-06 (row L118, the owner's answer 263): the library's exports set the device's volumes against
 ///         the series as FRUS Explorer last checked it online (`AppState.indexedVolumes`), so they claim the whole
 ///         series only with the day of the check
+///   1.16 — 2026-12-13 (row L126, #2212 and #2216): its exports go through `SeriesExportBox`, which gives each the time
+///         it is made, in place of this view's own copy of the box's two functions; and the composition's CSV writes
+///         its shares in one fixed form
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -1516,10 +1519,13 @@ struct ArchivalAnalyticsView: View {
                 String(localized: "archival.table.documents", defaultValue: "Documents"),
                 String(localized: "archival.table.share", defaultValue: "Share"),
             ],
-            rowCells: profile.composition.map {
+            locale: .autoupdatingCurrent
+        ) { locale in
+            profile.composition.map {
                 [$0.category.displayName, "\($0.documentCount)",
-                 Self.percentString($0.documentCount, of: profile.noteCount)]
-            })
+                 Self.percentString($0.documentCount, of: profile.noteCount, locale: locale)]
+            }
+        }
     }
 
     /// The era-band card's table, shared by the inspector and the export.
@@ -1674,10 +1680,12 @@ struct ArchivalAnalyticsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private static func percentString(_ value: Int, of total: Int) -> String {
+    /// A count's share of a total, to one decimal at most, written for the reader's region or the `locale` given.
+    private static func percentString(_ value: Int, of total: Int,
+                                      locale: Locale = .autoupdatingCurrent) -> String {
         guard total > 0 else { return "0%" }
         return (Double(value) / Double(total))
-            .formatted(.percent.precision(.fractionLength(0...1)))
+            .formatted(.percent.precision(.fractionLength(0...1)).locale(locale))
     }
 
     // MARK: - Data

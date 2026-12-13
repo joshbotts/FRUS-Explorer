@@ -22,12 +22,16 @@ import Foundation
 ///   1.0 — Analytics SA (chart table inspector): initial implementation
 ///   1.1 — 2026-11-11 (FRUS Explorer Light, S24a): out of `ChartDataInspector.swift`, a SwiftUI file,
 ///          into FRUSCoreKit, public
+///   1.2 — 2026-12-13 (row L126, #2216): `csvCells`, the same cells as the CSV writes them
 public struct ChartInspectorRow: Identifiable, Sendable, Hashable {
     /// The row's stable position (also its `Identifiable` id), 0-based in the
     /// order the adapter produced.
     public let id: Int
-    /// The formatted cell strings, one per column in `columns` order.
+    /// The formatted cell strings, one per column in `columns` order, as the table on screen shows them.
     public let cells: [String]
+    /// The same cells as the CSV writes them. They differ from ``cells`` only where a cell is a number with a decimal,
+    /// a percent or a thousands separator, which the screen writes for the reader's region and the file does not.
+    public let csvCells: [String]
 }
 
 // MARK: - ChartAudioGraph
@@ -94,7 +98,14 @@ public struct ChartAudioGraph: Sendable, Hashable {
 ///          adapter states them; `nil` for every table that does not
 ///   1.2 — 2026-11-11 (FRUS Explorer Light, S24a): out of `ChartDataInspector.swift`, a SwiftUI file,
 ///          into FRUSCoreKit, public
+///   1.3 — 2026-12-13 (row L126, #2216): the CSV writes every number in one fixed form (``csvLocale``), where a
+///          Keyness of 1,000 or more carried a comma and a share its region's decimal; and `csvMethodLines(_:)` and
+///          `quoteCSV(_:)` write the method lines and the quoted fields of this file and the method appendix's
 public struct ChartInspectorData: Identifiable, Sendable, Hashable {
+    /// The locale every number in a CSV is written in: a point for the decimal and nothing between the thousands, in
+    /// every region, so that a file reads the same wherever it is opened (#2216).
+    public static let csvLocale = Locale(identifier: "en_US_POSIX")
+
     /// A stable per-chart key (e.g. `"sa1.lag"`), also the `Identifiable` id used
     /// to drive the presenting `.sheet(item:)`.
     public let id: String
@@ -123,32 +134,83 @@ public struct ChartInspectorData: Identifiable, Sendable, Hashable {
         self.id = id
         self.title = title
         self.columns = columns
-        self.rows = rowCells.enumerated().map { ChartInspectorRow(id: $0.offset, cells: $0.element) }
+        self.rows = rowCells.enumerated().map {
+            ChartInspectorRow(id: $0.offset, cells: $0.element, csvCells: $0.element)
+        }
+        self.audioGraph = audioGraph
+    }
+
+    /// Builds a table that holds a number with a decimal, a percent or a thousands separator, which the screen writes
+    /// for the reader's region and the CSV does not (#2216). The rows are made twice from the same values: for `locale`,
+    /// and for ``csvLocale``.
+    ///
+    /// - Parameters:
+    ///   - id: The stable per-chart key.
+    ///   - title: The localised chart title.
+    ///   - columns: The localised column headers.
+    ///   - locale: The locale the table on screen is written for.
+    ///   - audioGraph: The numbers the chart plots, or `nil`, the default.
+    ///   - rowCells: Each row's cells, written for the locale it is handed.
+    public init(id: String, title: String, columns: [String], locale: Locale,
+                audioGraph: ChartAudioGraph? = nil, rowCells: (Locale) -> [[String]]) {
+        self.id = id
+        self.title = title
+        self.columns = columns
+        self.rows = zip(rowCells(locale), rowCells(Self.csvLocale)).enumerated().map {
+            ChartInspectorRow(id: $0.offset, cells: $0.element.0, csvCells: $0.element.1)
+        }
         self.audioGraph = audioGraph
     }
 
     /// A CSV serialisation of the table (header row + data rows), RFC-4180-style:
     /// a cell containing a comma, a double quote, or a newline is wrapped in
     /// double quotes with any embedded quotes doubled. Rows are joined with `\n`.
+    /// Its numbers are written in ``csvLocale``, whatever region the table on screen is written for.
     public var csv: String {
         var lines: [String] = []
         lines.append(columns.map(Self.escapeCSV).joined(separator: ","))
         for row in rows {
-            lines.append(row.cells.map(Self.escapeCSV).joined(separator: ","))
+            lines.append(row.csvCells.map(Self.escapeCSV).joined(separator: ","))
         }
         return lines.joined(separator: "\n")
     }
 
     /// Escapes one CSV field, quoting it when it contains a comma, quote, or
-    /// newline and doubling any embedded quotes.
+    /// line break and doubling any embedded quotes.
     ///
     /// - Parameter field: The raw cell text.
     /// - Returns: The CSV-safe field.
     public static func escapeCSV(_ field: String) -> String {
-        guard field.contains(",") || field.contains("\"") || field.contains("\n") else {
+        // Scalars, not characters: a carriage return and a line feed together are one character, equal to neither.
+        guard field.unicodeScalars.contains(where: { $0 == "," || $0 == "\"" || $0 == "\n" || $0 == "\r" }) else {
             return field
         }
-        let escaped = field.replacingOccurrences(of: "\"", with: "\"\"")
-        return "\"\(escaped)\""
+        return quoteCSV(field)
+    }
+
+    /// Quotes one CSV field, doubling any quotation mark in it.
+    ///
+    /// - Parameter field: The raw text.
+    /// - Returns: The quoted field.
+    public static func quoteCSV(_ field: String) -> String {
+        "\"\(field.replacingOccurrences(of: "\"", with: "\"\""))\""
+    }
+
+    /// Method lines as a CSV holds them above its header row: `#` in the first cell and the line whole in the second,
+    /// quoted, so that a spreadsheet shows each in one cell and a script told to skip `#` lines gets the table alone
+    /// (#2216). An empty line is the mark by itself.
+    ///
+    /// The lines were written as bare `#` comments, so a spreadsheet split each at its commas. The mark stays outside
+    /// the quotation marks because R, pandas and DuckDB skip a line only where its first character is the mark. A line
+    /// break inside a line, which a research question may hold, is written as a space for the same reason: what
+    /// followed it would begin a line with no mark.
+    ///
+    /// - Parameter lines: The lines, without their marks.
+    /// - Returns: The file's lines, in order.
+    public static func csvMethodLines(_ lines: [String]) -> [String] {
+        lines.map { line in
+            let line = line.split(whereSeparator: \.isNewline).joined(separator: " ")
+            return line.isEmpty ? "#" : "#," + quoteCSV(line)
+        }
     }
 }

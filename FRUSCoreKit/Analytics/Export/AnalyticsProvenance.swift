@@ -19,8 +19,8 @@ import Foundation
 /// Two renderings are produced from one value:
 ///  - `captionLines` — two short lines baked onto the figure, so an image that travels without its
 ///    data file is still self-identifying;
-///  - `csvPreambleLines` — the complete block, emitted as `#`-prefixed comment lines above the CSV
-///    header (owner decision: preamble, not a sidecar, so the numbers and their method cannot be
+///  - `csvPreambleLines` — the complete block, above the CSV header, each line in one cell after a `#`
+///    (owner decision: preamble, not a sidecar, so the numbers and their method cannot be
 ///    separated in the wild).
 ///
 /// ## Honest caveats
@@ -89,6 +89,8 @@ import Foundation
 ///   2.1 — 2026-12-08 (row Copy-5): ``plateVolumes(_:locale:timeZone:)``, the volumes a short plate counts from the
 ///          device's index, in the corpus line's three cases; and ``Plate/yearsInScope``, for a plate whose scope names
 ///          its years, so its facts line names them once
+///   2.2 — 2026-12-13 (row L126, #2212 and #2216): the CSV holds each method line in one cell after its `#`, and
+///          `exportDate` is the time the file is made, which a host that made the statement earlier sets
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `"sovereignty", "independence" — by Year`.
@@ -762,10 +764,10 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         return lines
     }
 
-    /// The complete method block as `#`-prefixed CSV comment lines (header included), ready to be
-    /// prepended to a table's CSV.
+    /// The complete method block as a CSV's lines (header included), ready to be prepended to a
+    /// table's CSV: each in one cell after a `#` (``ChartInspectorData/csvMethodLines(_:)``).
     public func csvPreambleLines(for host: Host) -> [String] {
-        methodLines(for: host).map { $0.isEmpty ? "#" : "# \($0)" }
+        ChartInspectorData.csvMethodLines(methodLines(for: host))
     }
 
     /// The complete method block as plain text, the CSV preamble's lines without their `#`, for an exported image
@@ -843,11 +845,11 @@ public struct AnalyticsPlateLine: Sendable, Equatable {
 
 extension ChartInspectorData {
 
-    /// The table's CSV preceded by `provenance` as `#` comment lines (D3).
+    /// The table's CSV preceded by `provenance`, each line of it in one cell after a `#` (D3).
     ///
-    /// The data itself is unchanged — `csv` still produces the bare RFC-4180 table — so a reader
-    /// who wants only the numbers can skip the `#` lines (most parsers accept `comment='#'`), while
-    /// a file that travels alone still carries its own method statement.
+    /// The data itself is unchanged — `csv` still produces the bare RFC-4180 table — so a script
+    /// that wants only the numbers can skip the lines that begin with `#` (`comment.char = "#"` in R,
+    /// `comment="#"` in pandas), while a file that travels alone still carries its own method statement.
     ///
     /// - Parameters:
     ///   - provenance: The methods statement to stamp above the header row.
