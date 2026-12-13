@@ -72,6 +72,8 @@ import SwiftData
 ///          holds, which a change of zone no longer moves
 ///   1.9 — 2026-12-12: L124 — *Person* offers people rather than one volume's entry for a name (#2210), and *My Volume
 ///          Scopes* says how many scopes it holds, where it called them selected (#2242)
+///   1.10 — 2026-12-13: L124 — on iPhone and iPad, *Person*'s field comes to the top of the form over the people it finds,
+///          which the keyboard covered
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -248,6 +250,7 @@ struct SearchFilterView: View {
                 resultPreviewSection
                 if vm.hasActiveFilters              { clearSection }
             }
+            .modifier(PersonFieldAboveItsPeople(isListing: foundPeople != nil))
             .sheet(isPresented: $showSubjectFacet) {
                 SubjectCategoryFacetPicker { ids, label in applySubjectFacet(ids, label: label) }
             }
@@ -511,6 +514,9 @@ struct SearchFilterView: View {
             .focused($personFieldIsFocused)
             // A name left in the field is looked up again when the index gathers its people afresh.
             .task(id: [personSearchText, String(appState.personRollupGeneration)]) { await findPeople() }
+            #if os(iOS)
+            .id(PersonFieldAboveItsPeople.fieldID)
+            #endif
 
             if let foundPeople {
                 ForEach(foundPeople.people) { match in
@@ -1597,6 +1603,31 @@ private struct SubjectCategoryFacetPicker: View {
                 .foregroundStyle(.secondary)
         }
         .contentShape(Rectangle())
+    }
+}
+
+// MARK: - PersonFieldAboveItsPeople
+
+/// Brings the Person field to the top of the form when it has people to list. On an iPhone the keyboard otherwise leaves the
+/// field the last row in view, and covers everyone it found.
+private struct PersonFieldAboveItsPeople: ViewModifier {
+    /// The field's row, by which the form finds it.
+    static let fieldID = "search.person.field"
+    /// Whether a typed name has been looked up. It turns true once for a name typed, whose later letters only change the
+    /// list, so a reader who has moved down the list stays there.
+    let isListing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            content.onChange(of: isListing) { _, isListing in
+                guard isListing else { return }
+                // A turn later, so that the people are in the form to make room for.
+                Task { @MainActor in
+                    withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(Self.fieldID, anchor: .top) }
+                }
+            }
+        }
     }
 }
 
