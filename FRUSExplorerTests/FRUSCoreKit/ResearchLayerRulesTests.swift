@@ -76,18 +76,18 @@ struct SavedSearchFreshnessKitTests {
     /// 1.1.1 the person is found first, and the same search can find hundreds of documents more, none of them new.
     @Test("A count of a person's documents is not compared with one taken by what the search was saved with, nor that with it")
     func countedTwoWays() {
-        let before = SavedSearchFreshness.run(at: ran, matchCount: 153, indexedVolumeCount: 5)
+        let before = SavedSearchFreshness.run(at: ran, matchCount: 154, indexedVolumeCount: 5)
         #expect(before.countedByPerson == nil)
-        let adopted = SavedSearchFreshness(lastRunAt: ran, matchCountAtLastRun: 870, indexedVolumeCountAtLastRun: 5,
+        let adopted = SavedSearchFreshness(lastRunAt: ran, matchCountAtLastRun: 873, indexedVolumeCountAtLastRun: 5,
                                            countedByPerson: true)
-        #expect(before.evaluation(currentCount: 870, byPerson: true) == .backfill(adopted),
-                "none of the 717 is new, and the next look compares with 870")
-        #expect(adopted.evaluation(currentCount: 875, byPerson: true) == .newResults(5))
+        #expect(before.evaluation(currentCount: 873, byPerson: true) == .backfill(adopted),
+                "none of the 719 is new, and the next look compares with 873")
+        #expect(adopted.evaluation(currentCount: 878, byPerson: true) == .newResults(5))
 
         // A device on 1.1 takes its mark by the id again, and so does a volume that gives the id to a second person.
         #expect(adopted.evaluation(currentCount: 900) == .backfill(
             SavedSearchFreshness(lastRunAt: ran, matchCountAtLastRun: 900, indexedVolumeCountAtLastRun: 5)))
-        #expect(SavedSearchFreshness.run(at: ran, matchCount: 870, indexedVolumeCount: 5, byPerson: true) == adopted)
+        #expect(SavedSearchFreshness.run(at: ran, matchCount: 873, indexedVolumeCount: 5, byPerson: true) == adopted)
     }
 
     @Test("The stored blob: a plain encoder's keys, the date in seconds since 2001, read back whole")

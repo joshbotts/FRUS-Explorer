@@ -157,7 +157,7 @@ struct QueryMethodAppendixFixtureTests {
         | --- | --- | ---: | ---: | --- |
         | 10/20/2026, 9:15\#u{202F}AM | Berlin airlift | 212 | 553 | searched document text, summaries, notes, and front matter; dated June 1, 1948, to May 31, 1949 |
         | 10/21/2026, 4:40\#u{202F}PM | wheat \| embargo | at least 7,500 | 553 | in the working corpus “Grain diplomacy”; searched document text; any term matches; 1,200 documents |
-        | 10/22/2026, 11:05\#u{202F}AM | "offset agreement" | 0 | 553 | searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered to one person, as one volume spells the name; phrase search; your tags limited to one project |
+        | 10/22/2026, 11:05\#u{202F}AM | "offset agreement" | 0 | 553 | searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered by one volume’s code for a person, which can miss that person in other volumes and include other people; phrase search; your tags limited to one project |
         | 10/23/2026, 8:00\#u{202F}AM | how did the embassy respond to the embargo | 100 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear; inside the results of a keyword search for “wheat shipments” (212 documents) |
         | 10/23/2026, 8:30\#u{202F}AM | a question nobody asked | 0 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear |
         | 10/24/2026, 1:20\#u{202F}PM | Bevin | 37 | 12 | searched document text and front matter; words matched by their beginnings; with excluded terms |
@@ -243,7 +243,7 @@ struct QueryMethodAppendixFixtureTests {
         "",
         "10/20/2026, 9:15\u{202F}AM · “Berlin airlift” · 212 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; dated June 1, 1948, to May 31, 1949",
         "10/21/2026, 4:40\u{202F}PM · “wheat | embargo” · at least 7,500 results · 553 volumes indexed · in the working corpus “Grain diplomacy”; searched document text; any term matches; 1,200 documents",
-        "10/22/2026, 11:05\u{202F}AM · “\"offset agreement\"” · 0 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered to one person, as one volume spells the name; phrase search; your tags limited to one project",
+        "10/22/2026, 11:05\u{202F}AM · “\"offset agreement\"” · 0 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered by one volume’s code for a person, which can miss that person in other volumes and include other people; phrase search; your tags limited to one project",
         "10/23/2026, 8:00\u{202F}AM · “how did the embassy respond to the embargo” · 100 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear; inside the results of a keyword search for “wheat shipments” (212 documents)",
         "10/23/2026, 8:30\u{202F}AM · “a question nobody asked” · 0 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear",
         "10/24/2026, 1:20\u{202F}PM · “Bevin” · 37 results · 12 volumes indexed · searched document text and front matter; words matched by their beginnings; with excluded terms",

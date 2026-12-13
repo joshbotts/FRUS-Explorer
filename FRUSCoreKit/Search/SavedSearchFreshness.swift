@@ -152,7 +152,7 @@ extension SavedSearchFreshness {
     ///   evaluation BACKFILLS the baseline with the current count and shows no badge this cycle.
     ///   The next evaluation has a baseline to compare against.
     /// - **Counted the other way** (``countedByPerson``): backfilled in the same way. A search for Adenauer saved by one
-    ///   volume's id found 153 documents in 1.1 and finds 870 by the person, and none of the other 717 is new.
+    ///   volume's id found 154 documents in 1.1 and finds 873 by the person, and none of the other 719 is new.
     /// - **A negative delta** (results went away — a volume was removed, the index rebuilt
     ///   smaller): results the user has already seen disappearing is not news the NEW capsule
     ///   should claim. No badge; the baseline stays until the search is actually re-run.
