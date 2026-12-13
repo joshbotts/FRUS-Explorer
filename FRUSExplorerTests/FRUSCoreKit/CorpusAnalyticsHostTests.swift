@@ -103,8 +103,8 @@ struct CorpusAnalyticsHostTests {
         #expect(caption.count == 2)
         #expect(caption[1].hasSuffix("FRUS Explorer 1.0 · \(date)"), "\(caption[1])")
         let preamble = p.csvPreambleLines(for: Self.host)
-        #expect(preamble.contains("# Exported: FRUS Explorer 1.0, \(date)"), "\(preamble)")
-        #expect(preamble.contains("# \(p.corpusCaveat(for: Self.host))"))
+        #expect(preamble.contains("#,\"Exported: FRUS Explorer 1.0, \(date)\""), "\(preamble)")
+        #expect(preamble.contains("#,\"\(p.corpusCaveat(for: Self.host))\""))
         #expect(p.allCaveats(for: Self.host).contains(p.corpusCaveat(for: Self.host)))
         let plate = p.plateLines(for: Self.host)
         #expect(plate.first == AnalyticsPlateLine(role: .title, text: caption[0]))
@@ -117,7 +117,7 @@ struct CorpusAnalyticsHostTests {
         let table = ChartInspectorData(id: "t", title: "T", columns: ["Year", "Count"],
                                        rowCells: [["1969", "2"], ["1977", "1"]])
         let text = table.provenancedCSV(Self.provenance(), for: Self.host)
-        #expect(text.hasPrefix("# FRUS Explorer — analytics export\n#\n"))
+        #expect(text.hasPrefix("#,\"FRUS Explorer — analytics export\"\n#\n"))
         #expect(text.hasSuffix("\n" + table.csv + "\n"))
         #expect(text == (Self.provenance().csvPreambleLines(for: Self.host) + [table.csv]).joined(separator: "\n") + "\n")
     }
@@ -205,7 +205,7 @@ struct CorpusAnalyticsHostTests {
                                                 ["treaty", "1977", "1", "1", "100", "100"]])
             #expect(table.audioGraph?.series.first?.points.map(\.y) == [66.7, 100])
             let stamped = table.provenancedCSV(Self.provenance(indexedVolumeCount: 2), for: Self.host)
-            #expect(stamped.contains("# Corpus: counts cover only the 2 volumes indexed on this device"))
+            #expect(stamped.contains("#,\"Corpus: counts cover only the 2 volumes indexed on this device"))
 
             // The link counts what Search lists for the parameters it opens.
             let parameters = AnalyticsSearchHandoff.parameters(term: "treaty", axis: .byYear, startYear: 1861,

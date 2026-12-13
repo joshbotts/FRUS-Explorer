@@ -82,7 +82,7 @@ enum SemanticMapFixture {
         return Loaded(index: tiers.index, corpus: tiers.corpus, mapIndex: bundled.index, map: bundled.vectors)
     }
 
-    /// A slice between the series' first and last volumes, laid out with the years a host gives.
+    /// A slice between two volumes, by default the series' first and last, laid out with the years a host gives.
     ///
     /// The axis `SemanticMapHostTests.sliceLaysTheCorpusOut` draws, for the tests that need a slice
     /// to stand on: two volumes far apart in the series, so every row has a place along the axis
@@ -90,12 +90,15 @@ enum SemanticMapFixture {
     ///
     /// - Parameters:
     ///   - loaded: The bundled map and vectors.
+    ///   - low: The volume at the axis's low end, or `nil` for the series' first.
+    ///   - high: The volume at its high end, or `nil` for the series' last.
     ///   - yearForVolume: A volume's coverage year, as ``SemanticMapVolumes/coverageYear(of:)`` gives
     ///     it, or none.
     /// - Returns: The layout.
-    static func slice(_ loaded: Loaded, yearForVolume: (String) -> Int?) throws -> SemanticMapSlice.Layout {
-        let low = try #require(loaded.index.volumes.first?.volumeID)
-        let high = try #require(loaded.index.volumes.last?.volumeID)
+    static func slice(_ loaded: Loaded, from low: String? = nil, to high: String? = nil,
+                      yearForVolume: (String) -> Int?) throws -> SemanticMapSlice.Layout {
+        let low = try #require(low ?? loaded.index.volumes.first?.volumeID)
+        let high = try #require(high ?? loaded.index.volumes.last?.volumeID)
         let lowCentroid = try #require(
             SemanticAxis.centroid(forVolume: low, index: loaded.index, corpus: loaded.corpus))
         let highCentroid = try #require(

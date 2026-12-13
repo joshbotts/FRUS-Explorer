@@ -135,10 +135,13 @@ struct AnalyticsProvenanceTests {
         #expect(lines[1].contains("FRUS Explorer"))
     }
 
-    /// Every preamble line is a `#` comment so a parser told `comment='#'` sees only the table.
-    @Test("Preamble lines are all CSV comments")
-    func preambleIsComments() {
-        #expect(sample().csvPreambleLines.allSatisfy { $0 == "#" || $0.hasPrefix("# ") })
+    /// Every preamble line is a `#` comment so a parser told `comment='#'` sees only the table; and since L126 (#2216)
+    /// the line after its mark is one quoted cell, for a spreadsheet, which knows no comments.
+    @Test("Preamble lines are all CSV comments, each in one cell after its mark")
+    func preambleIsComments() throws {
+        let lines = sample().csvPreambleLines
+        #expect(lines.allSatisfy { $0 == "#" || ($0.hasPrefix("#,\"") && $0.hasSuffix("\"")) })
+        #expect(try StrictCSV.records(lines.joined(separator: "\n")).allSatisfy { $0 == ["#"] || $0.count == 2 })
     }
 
     // MARK: - The published plate (visual-marketing GATE C)
@@ -161,14 +164,15 @@ struct AnalyticsProvenanceTests {
 
     /// A plate published alone carries its caveats, because nothing else will carry them for it.
     @Test("An exported plate prints every caveat its CSV prints")
-    func platePrintsItsCaveats() {
+    func platePrintsItsCaveats() throws {
         let p = sample(valueMode: "Raw count")
         let onPlate = p.plateLines.filter { $0.role == .caveat }.map(\.text)
         #expect(!onPlate.isEmpty)
         #expect(onPlate == p.allCaveats)
         // And the CSV says exactly the same things, so the two cannot drift.
+        let method = try StrictCSV.records(p.csvPreambleLines.joined(separator: "\n"))
         for caveat in onPlate {
-            #expect(p.csvPreambleLines.contains("# \(caveat)"), "CSV is missing: \(caveat)")
+            #expect(method.contains(["#", caveat]), "CSV is missing: \(caveat)")
         }
     }
 
@@ -396,7 +400,7 @@ struct AnalyticsProvenanceTests {
         let table = ChartInspectorData(id: "t", title: "T", columns: ["a", "b"], rowCells: [["1", "2"]])
         let text = table.provenancedCSV(sample())
         #expect(text.contains("\na,b\n1,2\n"))
-        #expect(text.hasPrefix("# "))
+        #expect(text.hasPrefix("#,\""))
     }
 }
 
@@ -593,6 +597,97 @@ struct ExportedCSVTests {
         ])
         #expect(try StrictCSV.records(table.csv).last == ["1", "berlin", "17564.073", "6.432", "1893", "602790"])
     }
+
+    /// Every chart's table whose numbers the screen writes for the reader's region, over a region that groups with a
+    /// comma, one that groups with a period and sets decimals with a comma, one that groups with a space, and one that
+    /// writes digits of its own: the cells on the screen follow the region, and the file is one file.
+    @Test("A chart's file is the same whatever the reader's region, while its table on the screen follows the region")
+    func fileIsTheSameInEveryRegion() throws {
+        let english = Locale(identifier: "en_US")
+        for (name, table) in Self.regionalTables {
+            let here = table(english)
+            let records = try StrictCSV.records(here.csv)
+            #expect(records.count == here.rows.count + 1 && records.allSatisfy { $0.count == here.columns.count },
+                    "\(name): \(here.csv)")
+            for identifier in ["de_DE", "fr_FR", "ar_EG"] {
+                let there = table(Locale(identifier: identifier))
+                #expect(there.csv == here.csv, "\(name) in \(identifier):\n\(there.csv)\nin en_US:\n\(here.csv)")
+                #expect(there.rows.map(\.cells) != here.rows.map(\.cells), "\(name)'s screen no longer follows \(identifier)")
+            }
+            // A number in the file is digits, a point and a sign, and a share keeps its percent sign: no grouping.
+            let numbers = records.dropFirst().joined().filter { $0.contains { $0.isNumber } && !$0.contains { $0.isLetter } }
+            #expect(numbers.allSatisfy { $0.wholeMatch(of: #/-?[0-9]+(\.[0-9]+)?%?/#) != nil }, "\(name): \(numbers)")
+            #expect(!numbers.isEmpty, "\(name) holds no number to read")
+        }
+    }
+
+    /// The tables whose cells are written for a region, each over values that a region groups or sets with a comma.
+    private static let regionalTables: [(name: String, table: @Sendable (Locale) -> ChartInspectorData)] = [
+        ("Corpus Analytics", { locale in
+            AnalyticsChartTables.corpusSeriesTable(
+                id: "t", title: "T", periodColumn: "Year",
+                seriesByTerm: [(term: "war", points: [CorpusSeriesPoint(periodLabel: "1969", denominatorKey: 1969, count: 1_234)])],
+                totals: [1969: 9_000], isNormalized: true, locale: locale)
+        }),
+        ("Person Analytics' trajectory", { locale in
+            AnalyticsChartTables.personTrajectoryTable(
+                title: "T", periodColumn: "Year",
+                series: [(rollupId: 7, name: "Kissinger",
+                          points: [(period: 1973, mentions: 4_200, mentioningDocs: 2_500, datedTotal: 7_000, plotted: 0.357142)])],
+                isNormalized: true, locale: locale)
+        }),
+        ("Cross-Reference Analytics' landmarks", { locale in
+            AnalyticsChartTables.crossRefLandmarkTable(
+                title: "T", rows: [(volumeId: "frus1969-76v01", documentId: "d1", label: "Document 1", score: 0.0123456)],
+                locale: locale)
+        }),
+        ("the word cloud", { locale in
+            AnalyticsChartTables.wordCloudTable(title: "T", terms: [(term: "war", count: 1_234)], totalTokens: 9_000,
+                                                locale: locale)
+        }),
+        ("the word cloud's Keyness", { locale in
+            AnalyticsChartTables.wordCloudKeynessTable(title: "T", scores: [
+                (term: "berlin", logLikelihood: 17_564.073, logRatio: -6.4321, scopeCount: 1_893, referenceCount: 602_790),
+            ], locale: locale)
+        }),
+        ("About the Series' regions", { locale in
+            ChartInspectorAdapters.regionTrendTable(
+                [SeriesGeographyData.RegionDecadeShare(decade: 1960, region: GeographicRegion.allCases[0], share: 0.4234)],
+                locale: locale)
+        }),
+        ("About the Series' administrations", { locale in
+            ChartInspectorAdapters.administrationVolumesPerYearTable(
+                [AdministrationProfilesData.Profile(
+                    id: "kennedy", number: 35, president: "Kennedy", party: .democratic, start: "1961-01-20",
+                    end: "1963-11-22", pointDocCount: 9_570, rangeDocCount: 804, documentCount: 10_374, volumeCount: 33,
+                    termYears: 2.84, volumesPerAdministrationYear: 11.62, coverageEarliest: 1961, coverageLatest: 1963)],
+                locale: locale)
+        }),
+        ("About the Series' provenance by decade", { locale in
+            ChartInspectorAdapters.provenanceMixTable(
+                [SourceProvenanceData.CategoryDecadeShare(decade: 1960, category: SourceProvenanceCategory.ordered[0], share: 0.4234)],
+                locale: locale)
+        }),
+        ("About the Series' provenance overall", { locale in
+            ChartInspectorAdapters.compositionTable(
+                [SourceProvenanceData.CategoryComposition(category: SourceProvenanceCategory.ordered[0], noteCount: 12_345, share: 0.4234)],
+                locale: locale)
+        }),
+    ]
+
+    /// A cell that holds a line break is quoted, whichever break it is: Swift reads a carriage return and a line feed as
+    /// one character that is neither, so a cell from a Windows file went out bare and ended its row early.
+    @Test("A cell with a line break in it is quoted, a Windows one included")
+    func everyLineBreakIsQuoted() throws {
+        for lineBreak in ["\n", "\r", "\r\n"] {
+            let cell = "first\(lineBreak)second"
+            #expect(ChartInspectorData.escapeCSV(cell) == "\"\(cell)\"", "\(cell.debugDescription)")
+            // In the method, where a script reads line by line, it is a space.
+            #expect(ChartInspectorData.csvMethodLines([cell]) == ["#,\"first second\""])
+        }
+        #expect(ChartInspectorData.escapeCSV("plain") == "plain")
+        #expect(ChartInspectorData.csvMethodLines(["", "a \"b\", c"]) == ["#", "#,\"a \"\"b\"\", c\""])
+    }
 }
 
 #if !SWIFT_PACKAGE // the two suites below test the app's `AnalyticsExportDelivery` and `SeriesExportBox`
@@ -653,6 +748,36 @@ struct ExportTimeTests {
         #expect(times.contains { method.contains($0) }, "\(method.prefix(600))")
         #expect(!plate.contains("2001"), "the plate gives the day the chart was drawn")
         #expect(times.contains { plate.contains($0.replacingOccurrences(of: "\u{202F}", with: " ")) }, "\(plate)")
+    }
+
+    /// The file's name and the statement inside it give one day.
+    @Test("An exported file is named by the day it was made")
+    func fileIsNamedByTheDayItWasMade() throws {
+        let box = SeriesExportBox()
+        let before = Date()
+        box.deliver(Self.table, Self.statement)
+        let name = try #require(box.shareItem).url.lastPathComponent
+        let stems = [before, Date()].map { AnalyticsExportDelivery.filenameStem(title: Self.statement.figureTitle, date: $0) }
+        #expect(stems.contains { name.hasPrefix($0) }, "\(name)")
+    }
+
+    /// The two tests above hold the box to the time; this one holds the fifteen charts to the box. The four dashboards
+    /// of About the Series and Archival Analytics make each chart's statement as the chart is drawn, so a file one of
+    /// them made itself would give that time. A view that makes its statement as the reader exports may make its own
+    /// file, as Corpus Analytics and the maps do.
+    @Test("The charts whose statement is made as they are drawn hand every export to the box")
+    func drawnStatementsGoThroughTheBox() throws {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("FRUSExplorer")
+        for file in ["SeriesAnalytics/SeriesProductionDashboard.swift", "SeriesAnalytics/SeriesGeographyDashboard.swift",
+                     "SeriesAnalytics/SourceProvenanceDashboard.swift",
+                     "SeriesAnalytics/AdministrationProfilesDashboard.swift", "Analytics/ArchivalAnalyticsView.swift"] {
+            let source = try String(contentsOf: app.appendingPathComponent(file), encoding: .utf8)
+            #expect(source.contains("SeriesExportBox()"), "\(file) no longer holds the box")
+            for maker in ["AnalyticsExportDelivery.deliver(", "AnalyticsFigureExporter.render(", ".provenancedCSV("] {
+                #expect(!source.contains(maker), "\(file) makes a file itself (\(maker)…), dated when its chart was drawn")
+            }
+        }
     }
 }
 

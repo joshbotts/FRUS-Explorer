@@ -1978,7 +1978,7 @@ struct SemanticMapExportTests {
         let frame = SemanticMapExport.FigureFrame(
             camera: SemanticMapCamera(centre: SIMD2<Float>(120, -240), halfExtent: 4_000),
             size: CGSize(width: 1144, height: 900),
-            labelledRegionCount: 12)
+            labelledRegionCount: 12, positions: [.zero, SIMD2(30_000, 0)], scopeFlags: nil)
         let figure = SemanticMapExport.provenance(
             index: index(), scopeLabel: nil, scopedDocumentCount: nil,
             lens: .cluster, indexedVolumeCount: 1, figureTitle: "Semantic map", frame: frame)
@@ -2007,7 +2007,7 @@ struct SemanticMapExportTests {
                 frame: SemanticMapExport.FigureFrame(
                     camera: SemanticMapCamera(centre: .zero, halfExtent: 4_000),
                     size: CGSize(width: 1144, height: 900),
-                    labelledRegionCount: labelled)
+                    labelledRegionCount: labelled, positions: [.zero], scopeFlags: nil)
             ).extraCaveats.joined(separator: " ")
         }
         // 3 regions in the fixture index.
@@ -2018,16 +2018,18 @@ struct SemanticMapExportTests {
     }
 
     /// Fully zoomed out, the honest sentence is that nothing is cropped — not a span in units
-    /// wider than the plane itself.
+    /// wider than the plane itself. At 30,000 units of half-extent, the grid's own and the frame the app gives the whole
+    /// map (`frameAll`): until L126 (#2213) this asked at 32,768, which the app never frames, and passed while every
+    /// figure the app made of the whole map gave a span.
     @Test("A whole-map frame says so rather than printing a span past the grid")
     func wholeMapFrameSaysSo() {
         let text = SemanticMapExport.provenance(
             index: index(), scopeLabel: nil, scopedDocumentCount: nil,
             lens: .cluster, indexedVolumeCount: 1, figureTitle: "Semantic map",
             frame: SemanticMapExport.FigureFrame(
-                camera: SemanticMapCamera(centre: .zero, halfExtent: 32_768),
+                camera: SemanticMapCamera(centre: .zero, halfExtent: Float(index().gridExtent)),
                 size: CGSize(width: 1144, height: 900),
-                labelledRegionCount: 1)
+                labelledRegionCount: 1, positions: [.zero, SIMD2(-30_000, 21_722)], scopeFlags: nil)
         ).extraCaveats.joined(separator: " ")
         #expect(text.contains("the entire map is in frame"))
         #expect(!text.contains("grid units in view"))

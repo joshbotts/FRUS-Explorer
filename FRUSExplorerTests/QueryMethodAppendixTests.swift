@@ -187,7 +187,7 @@ struct QueryMethodAppendixTests {
         #expect(built.markdown.contains("Suez"))
         #expect(built.markdown.contains("Who knew what, and when?"))
         // The CSV carries it too — the two files travel separately and each must stand alone.
-        #expect(built.csv.contains("# Project: Suez"))
+        #expect(built.csv.contains("#,\"Project: Suez\"\n"))
     }
 
     @Test("A working corpus is named in the scope cell")

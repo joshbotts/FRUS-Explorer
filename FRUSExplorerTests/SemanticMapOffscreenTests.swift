@@ -355,8 +355,9 @@ struct SemanticMapOffscreenTests {
             index: index, scopeLabel: "Berlin and the Soviet Union, 1961–1963", scopedDocumentCount: 963,
             lens: .cluster, indexedVolumeCount: 3, figureTitle: "Semantic map")
         let metadata = AnalyticsFigureMetadata(provenance: provenance)
-        #expect(metadata.method == provenance.csvPreambleLines.map { $0 == "#" ? "" : String($0.dropFirst(2)) }
-            .joined(separator: "\n"))
+        // The CSV's method as a spreadsheet reads it: the mark in one cell, the line in the next (L126, #2216).
+        let preamble = try StrictCSV.records(provenance.csvPreambleLines.joined(separator: "\n"))
+        #expect(metadata.method == preamble.map { $0.count > 1 ? $0[1] : "" }.joined(separator: "\n"))
         #expect(metadata.method.contains("’") && metadata.method.contains("—"))
         let canvas = AnalyticsFigureCanvas(provenance: provenance, chartHeight: 60) {
             Rectangle().fill(Color.gray)

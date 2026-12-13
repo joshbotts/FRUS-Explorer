@@ -1072,13 +1072,15 @@ struct ArchivalExportWiringTests {
     @Test("The share sheet and the error alert are anchored outside the mode switch")
     func deliverySurfacesAreAnchoredOnce() throws {
         // The Group-modifier gotcha: a `.sheet` on a Group applies once per child, so anchoring
-        // the share sheet inside the mode switch would mount four of them.
+        // the share sheet inside the mode switch would mount four of them. Since L126 the sheet and the
+        // alert are the ones About the Series' dashboards share (`seriesExportPresentation(_:)`).
         let source = try Self.source("Analytics/ArchivalAnalyticsView.swift")
-        let sheet = try #require(source.range(of: ".sheet(item: $exportShareItem)"))
+        let sheet = try #require(source.range(of: ".seriesExportPresentation(exportBox)"))
         let switchRange = try #require(source.range(of: "switch mode {"))
         #expect(sheet.lowerBound > switchRange.upperBound,
                 "the share sheet must be anchored on the outermost view")
-        #expect(source.contains("analytics.export.error.title"),
+        let presentation = try Self.source("SeriesAnalytics/SeriesChartExport.swift")
+        #expect(presentation.contains("analytics.export.error.title"),
                 "an export failure must be surfaced, not swallowed")
     }
 }

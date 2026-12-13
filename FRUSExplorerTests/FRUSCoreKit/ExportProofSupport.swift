@@ -457,6 +457,8 @@ struct ExportProofDocument {
 
     /// The lines written so far.
     private(set) var lines: [String] = []
+    /// Whether the proof has printed a CSV, over the first of which it says how a file holds a method line.
+    private var hasCSV = false
     /// The matcher that names each paragraph's keys.
     private let matcher: ExportProofKeyMatcher
 
@@ -548,8 +550,9 @@ struct ExportProofDocument {
         }
     }
 
-    /// Writes a CSV's preamble: its lines verbatim, its method lines named by the plate's paragraphs where the plate
-    /// prints them, and a table of the keys of the lines the plate does not print.
+    /// Writes a CSV's preamble: the text of its lines, its method lines named by the plate's paragraphs where the plate
+    /// prints them, and a table of the keys of the lines the plate does not print. A line is printed after its `#`; in
+    /// the file it is a cell of its own after one (row L126), which the proof says over its first CSV.
     /// - Parameters:
     ///   - provenance: The CSV's statement.
     ///   - plate: The plate's paragraphs, when the export has a figure.
@@ -558,8 +561,13 @@ struct ExportProofDocument {
     mutating func csv(_ provenance: AnalyticsProvenance, plate: [String]? = nil,
                       heading: String = "The CSV's preamble") {
         lines += ["#### \(heading)", ""]
+        if !hasCSV {
+            lines += ["In a CSV's file, each line that begins with # is the #, then the line's text in a cell of its own, "
+                      + "in quotation marks. The text alone is written here, after its #.", ""]
+            hasCSV = true
+        }
         let stamped = ExportProof.stamped(provenance)
-        let preamble = stamped.csvPreambleLines(for: ExportProof.host).map(ExportProof.normalized)
+        let preamble = Self.markedLines(of: stamped)
         let caveats = stamped.allCaveats(for: ExportProof.host).map(ExportProof.normalized)
         let header = Array(preamble.dropLast(caveats.count + 2))
         let closing = Array(preamble.suffix(2))
@@ -599,6 +607,30 @@ struct ExportProofDocument {
         lines.append("")
     }
 
+    /// Writes the lines of a figure's method that its table's does not hold: the part of a map the figure shows, and
+    /// what its markers are (row L126). The figure's image holds them in its metadata.
+    /// - Parameters:
+    ///   - figure: The figure's statement.
+    ///   - table: The table's statement.
+    mutating func figureMethod(_ figure: AnalyticsProvenance, beyond table: AnalyticsProvenance) {
+        let tables = ExportProof.stamped(table).allCaveats(for: ExportProof.host)
+        let own = ExportProof.stamped(figure).allCaveats(for: ExportProof.host).filter { !tables.contains($0) }
+            .map(ExportProof.normalized)
+        guard !own.isEmpty else { return }
+        lines += ["#### Only in the figure's method", "",
+                  "The metadata's method also holds \(own.count == 1 ? "this line" : "these lines"), which no table's does.", ""]
+        for text in own {
+            let segments = text.range(of: ": ").map { [String(text[..<$0.lowerBound]), String(text[$0.upperBound...])] } ?? [text]
+            lines += ["> " + text, "", "A line of the figure's method\(keyList(text, segments: segments))", ""]
+        }
+    }
+
+    /// A statement's method as the proofs print it: each line's text after its `#`, and an empty line as the `#` alone.
+    private static func markedLines(of provenance: AnalyticsProvenance) -> [String] {
+        provenance.methodText(for: ExportProof.host).components(separatedBy: "\n")
+            .map { $0.isEmpty ? "#" : "# " + ExportProof.normalized($0) }
+    }
+
     /// Writes how a further chart of the same export differs from the one written in full before it: the paragraphs
     /// of its plate and the lines of its CSV that are not the same.
     /// - Parameters:
@@ -617,8 +649,8 @@ struct ExportProofDocument {
         let host = ExportProof.host
         let plate = ExportProof.stamped(provenance).plateLines(for: host).map { ExportProof.normalized($0.text) }
         let basePlate = ExportProof.stamped(base).plateLines(for: host).map { ExportProof.normalized($0.text) }
-        let preamble = ExportProof.stamped(provenance).csvPreambleLines(for: host).map(ExportProof.normalized)
-        let basePreamble = ExportProof.stamped(base).csvPreambleLines(for: host).map(ExportProof.normalized)
+        let preamble = Self.markedLines(of: ExportProof.stamped(provenance))
+        let basePreamble = Self.markedLines(of: ExportProof.stamped(base))
         var differences: [String] = []
         if hasFigure {
             for (index, text) in plate.enumerated() where !basePlate.contains(text) {

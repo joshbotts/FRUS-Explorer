@@ -759,9 +759,9 @@ struct SemanticMapReaderSetTests {
                 index: index, scopeLabel: count == nil ? nil : "Berlin", scopedDocumentCount: count, lens: lens,
                 indexedVolumeCount: 4, figureTitle: "Semantic map",
                 slice: (from: "frus1961-63v05", to: "frus1961-63v14"),
-                frame: SemanticMapExport.FigureFrame(camera: SemanticMapCamera(centre: SIMD2<Float>(0, 0),
-                                                                               halfExtent: 32_768),
-                                                     size: CGSize(width: 1_144, height: 900), labelledRegionCount: 0),
+                frame: SemanticMapExport.FigureFrame(camera: SemanticMapCamera(centre: .zero, halfExtent: 30_000),
+                                                     size: CGSize(width: 1_144, height: 900),
+                                                     positions: [.zero], scopeFlags: nil),
                 plateScope: count == nil ? nil : corpus, locale: english)
         }
         let sliced = try #require(slice(.cluster).plate)
@@ -785,23 +785,121 @@ struct SemanticMapReaderSetTests {
         #expect(method.contains { $0.hasPrefix("The semantic map is experimental.") })
     }
 
+    /// Five documents of a layout, for the figures below: three within 1,000 units of the middle, and two far from it.
+    private static let places: [SIMD2<Int16>] = [SIMD2(0, 0), SIMD2(1_000, 500), SIMD2(-1_000, -500),
+                                                 SIMD2(20_000, 0), SIMD2(-20_000, 10_000)]
+
+    /// A figure's frame over ``places`` on the app's plate: at 2,000 units of half-extent around the middle it shows
+    /// three of the five, at 30,000 all of them.
+    ///
+    /// - Parameters:
+    ///   - centre: Where the camera looks.
+    ///   - halfExtent: The camera's half-extent.
+    ///   - regions: How many regions the figure names.
+    ///   - inScope: The rows in scope, or `nil` for no scope.
+    /// - Returns: The frame.
+    private static func frame(at centre: SIMD2<Float> = .zero, halfExtent: Float, regions: Int = 3,
+                              inScope: Set<Int>? = nil) -> SemanticMapExport.FigureFrame {
+        SemanticMapExport.FigureFrame(
+            camera: SemanticMapCamera(centre: centre, halfExtent: halfExtent), size: CGSize(width: 1_144, height: 900),
+            labelledRegionCount: regions, positions: places,
+            scopeFlags: inScope.map { rows in places.indices.map { rows.contains($0) ? 0 : 1 } })
+    }
+
     /// A figure follows the zoom (decision 381), and its caption opened "The figure covers all 314,616 documents"
-    /// whatever the zoom (#2213).
-    @Test("A zoomed figure of the map does not say that it covers the whole series")
+    /// whatever the zoom (#2213). The words are the owner's (answer 567).
+    @Test("A zoomed figure of the map says that it shows a part, and how many of the documents")
     func zoomedMapFigureSaysItIsAPart() throws {
-        let loaded = try SemanticMapFixture.load()
-        func statement(_ camera: SemanticMapCamera) -> AnalyticsProvenance {
+        let english = Locale(identifier: "en_US")
+        let index = try SemanticMapFixture.load().mapIndex
+        let day = try #require(AnalyticsProvenance.dayText(ofStamp: index.generated, locale: english))
+        let documents = "\(index.documentCount.formatted(.number.locale(english))) documents"
+        func statement(_ frame: SemanticMapExport.FigureFrame?, slice: Bool = false) -> AnalyticsProvenance {
             SemanticMapExport.provenance(
-                index: loaded.mapIndex, scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster, indexedVolumeCount: 4,
-                figureTitle: "Semantic map",
-                frame: SemanticMapExport.FigureFrame(camera: camera, size: CGSize(width: 1_144, height: 900),
-                                                     labelledRegionCount: 3),
-                locale: Locale(identifier: "en_US"))
+                index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster, indexedVolumeCount: 4,
+                figureTitle: "Semantic map", slice: slice ? (from: "frus1961-63v05", to: "frus1961-63v14") : nil,
+                frame: frame, locale: english)
         }
-        let whole = statement(SemanticMapCamera(centre: .zero, halfExtent: Float(loaded.map.gridExtent)))
-        #expect(whole.extraCaveats.contains { $0.contains("the entire map is in frame") },
-                "\(whole.extraCaveats.first { $0.hasPrefix("Frame:") } ?? "no frame line")")
-        let zoomed = statement(SemanticMapCamera(centre: SIMD2<Float>(-16_132, -5_132), halfExtent: 3_600))
-        #expect(zoomed.plate?.paragraphs.first?.hasPrefix("The figure covers all") == false)
+        func opening(_ frame: SemanticMapExport.FigureFrame?, slice: Bool = false) throws -> String {
+            try #require(statement(frame, slice: slice).plate?.paragraphs.first)
+        }
+        let whole = "The figure covers all \(documents) FRUS Explorer counted in the series on \(day). "
+        let part = { (count: String, what: String) in
+            "The figure shows part of the \(what), with \(count) of the \(documents) FRUS Explorer counted in the series "
+                + "on \(day). "
+        }
+        let position = "The map has no axis, scale, or origin. Documents near each other are alike in meaning, but "
+            + "distance between far-apart regions means nothing."
+        #expect(try opening(Self.frame(halfExtent: 30_000)) == whole + position)
+        #expect(try opening(Self.frame(halfExtent: 2_000)) == part("3", "map") + position)
+        // Moved off every document.
+        #expect(try opening(Self.frame(at: SIMD2(-29_000, -21_000), halfExtent: 900)) == part("none", "map") + position)
+        // A table, or a host that gives no frame.
+        #expect(try opening(nil) == whole + position)
+        // A slice is a layout of its own.
+        let across = "Left to right is how far each document leans in meaning from frus1961-63v05 toward frus1961-63v14."
+        #expect(try opening(Self.frame(halfExtent: 30_000), slice: true).hasPrefix(whole + across))
+        #expect(try opening(Self.frame(halfExtent: 2_000), slice: true).hasPrefix(part("3", "layout") + across))
+
+        // The method, which an image's metadata holds in place of the plate. 2,000 units of half-extent are 5,084 by
+        // 4,000 on a plate of 1,144 by 900.
+        func frameLine(_ frame: SemanticMapExport.FigureFrame) -> String? {
+            statement(frame).extraCaveats.first { $0.hasPrefix("Frame:") }
+        }
+        #expect(frameLine(Self.frame(halfExtent: 2_000))?.hasPrefix(
+            "Frame: rendered at 1144 × 900 points, centered on grid (0, 0) — 5,084 × 4,000 grid units in view, with 3 of "
+                + "the map’s \(documents). Those coordinates are the artifact’s own grid") == true)
+        // At 30,000, the app's own frame for the whole map, which the sentence missed while it asked for 32,768.
+        #expect(frameLine(Self.frame(halfExtent: 30_000))?.hasPrefix(
+            "Frame: rendered at 1144 × 900 points, centered on grid (0, 0) — the entire map is in frame. Those") == true)
+    }
+
+    /// Under a scope, a zoomed figure can leave some or all of the scope outside (#2213): its plate says how many of the
+    /// scope's documents it shows, or that it shows none, and it says which regions it names only where it names one.
+    @Test("A zoomed figure of the map says how much of its scope it shows")
+    func zoomedMapFigureCountsItsScope() throws {
+        let index = try SemanticMapFixture.load().mapIndex
+        func scope(_ count: Int, _ frame: SemanticMapExport.FigureFrame,
+                   _ plateScope: SemanticMapPlateScope = .set(.workingCorpus, name: "Berlin"),
+                   slice: Bool = false) throws -> [String] {
+            try #require(SemanticMapExport.provenance(
+                index: index, scopeLabel: "Berlin", scopedDocumentCount: count, lens: .cluster, indexedVolumeCount: 4,
+                figureTitle: "Semantic map", slice: slice ? (from: "frus1961-63v05", to: "frus1961-63v14") : nil,
+                frame: frame, plateScope: plateScope, locale: Locale(identifier: "en_US")).plate).scope
+        }
+        // Rows 0 to 2 are in view at 2,000 units, rows 3 and 4 are not.
+        #expect(try scope(2, Self.frame(halfExtent: 2_000, inScope: [0, 1]))
+            == ["This figure only colors the 2 documents in the working corpus “Berlin.”"])
+        #expect(try scope(2, Self.frame(halfExtent: 2_000, inScope: [0, 3]))
+            == ["This figure only colors the 2 documents in the working corpus “Berlin,” and shows 1 of them."])
+        #expect(try scope(2, Self.frame(halfExtent: 2_000, inScope: [3, 4]))
+            == ["This figure does not show the 2 documents in the working corpus “Berlin,” so it colors none."])
+        // A name that ends in a question mark takes no comma after it, and a term's own commas stand.
+        #expect(try scope(2, Self.frame(halfExtent: 2_000, inScope: [0, 3]), .set(.tag, name: "Who Lost China?"))
+            == ["This figure only colors the 2 documents tagged “Who Lost China?” and shows 1 of them."])
+        let kennedy = SemanticMapTerm(administrationID: "kennedy", president: "John F. Kennedy",
+                                      firstDay: SeriesMapArtifacts.day(year: 1961, month: 1, day: 20),
+                                      endDay: SeriesMapArtifacts.day(year: 1963, month: 11, day: 22))
+        #expect(try scope(2, Self.frame(halfExtent: 2_000, inScope: [0, 3]),
+                          .term(kennedy, successor: "Lyndon B. Johnson"))
+            == ["This figure only colors the 2 documents dated in the Kennedy administration, from January 20, 1961, to "
+                + "November 21, 1963, the day before Johnson took office, and shows 1 of them."])
+        // A scope large enough to name regions: the second sentence only where the figure names one.
+        let colors = "This figure only colors the 963 documents in the working corpus “Berlin,” and shows 1 of them."
+        #expect(try scope(963, Self.frame(halfExtent: 2_000, regions: 2, inScope: [0, 3]))
+            == [colors, "It names only their regions."])
+        #expect(try scope(963, Self.frame(halfExtent: 2_000, regions: 0, inScope: [0, 3])) == [colors])
+        #expect(try scope(963, Self.frame(halfExtent: 2_000, regions: 0, inScope: [0, 3]), slice: true) == [colors])
+        // None of the scope's documents on the map at all reads the same at any zoom.
+        #expect(try scope(0, Self.frame(halfExtent: 2_000, inScope: []))
+            == ["None of the documents is in the working corpus “Berlin,” so this figure colors none."])
+    }
+
+    /// A figure zoomed in to a part that holds none of a small scope's documents draws no marker, so it explains none.
+    @Test("A figure that shows none of its scope explains no marker")
+    func zoomedFigureExplainsOnlyTheMarkersItDraws() {
+        #expect(SemanticMapMarkers.explainedCount(2, in: Self.frame(halfExtent: 2_000, inScope: [0, 3])) == 2)
+        #expect(SemanticMapMarkers.explainedCount(2, in: Self.frame(halfExtent: 2_000, inScope: [3, 4])) == 0)
+        #expect(SemanticMapMarkers.explainedCount(0, in: Self.frame(halfExtent: 2_000)) == 0)
     }
 }

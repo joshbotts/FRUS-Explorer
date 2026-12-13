@@ -490,6 +490,78 @@ struct SeriesMapsRulesTests {
             == "A text label identifies the most cited document that fits, ranked 4 by citations across the series.")
     }
 
+    /// A figure of the graph follows the zoom (decision 381), and its statement took no frame, so its caption opened "The
+    /// figure covers all 314,616 documents" over 444 of them and its method never said that it was a part (#2213). The
+    /// caption's words are the owner's (answer 567).
+    @Test("A zoomed figure of the cross-references says that it shows a part, and how many of the documents")
+    func zoomedGraphFigureSaysItIsAPart() throws {
+        let english = Locale(identifier: "en_US")
+        let (_, maps) = try Self.bundledMaps()
+        let index = maps.index
+        let day = try #require(AnalyticsProvenance.dayText(ofStamp: SeriesMapsExport.countedOn(index), locale: english))
+        let documents = "\(index.rowCount.formatted(.number.locale(english))) documents"
+        // Three documents within 1,000 units of the middle, and two far from it.
+        let places: [SIMD2<Int16>] = [SIMD2(0, 0), SIMD2(1_000, 500), SIMD2(-1_000, -500), SIMD2(20_000, 0),
+                                      SIMD2(-20_000, 10_000)]
+        func statement(at centre: SIMD2<Float> = .zero, halfExtent: Float?, scope: (count: Int, rows: Set<Int>)? = nil,
+                       ranks: [Int] = [2, 3, 7]) -> AnalyticsProvenance {
+            SeriesMapsExport.graphProvenance(
+                index: index, mask: nil, linkedDocuments: index.links.linkedDocuments, links: maps.links,
+                scopeLabel: scope == nil ? nil : "Berlin", scopedDocumentCount: scope?.count, lens: "Regions",
+                figureTitle: "The series’ cross-references", labelledRanks: ranks, coloringLens: .cluster,
+                plateScope: scope == nil ? nil : .set(.workingCorpus, name: "Berlin"),
+                frame: halfExtent.map { extent in
+                    SemanticMapExport.FigureFrame(
+                        camera: SemanticMapCamera(centre: centre, halfExtent: extent),
+                        size: CGSize(width: 1_144, height: 900), positions: places,
+                        scopeFlags: scope.map { scope in places.indices.map { scope.rows.contains($0) ? 0 : 1 } })
+                },
+                locale: english)
+        }
+        let lines = "Blue-gray lines show footnote references, while amber show in-text references (for example, those "
+            + "in editorial notes)."
+        let whole = "The figure covers all \(documents) FRUS Explorer counted in the series on \(day), and draws lines to "
+            + "show the cross-references between them that are established in editorial annotation. " + lines
+        func part(_ count: String) -> String {
+            "The figure shows part of the graph, with \(count) of the \(documents) FRUS Explorer counted in the series on "
+                + "\(day). It draws lines to show the cross-references that are established in editorial annotation. " + lines
+        }
+        #expect(statement(halfExtent: 30_000).plate?.paragraphs.first == whole)
+        #expect(statement(halfExtent: nil).plate?.paragraphs.first == whole)
+        let zoomed = try #require(statement(halfExtent: 2_000).plate)
+        #expect(zoomed.paragraphs == [
+            part("3"),
+            "Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, "
+                + "so that linked documents pull each other together. Text labels identify the most cited documents that "
+                + "fit, ranked 2, 3, and 7 by citations across the series.",
+        ])
+        #expect(statement(at: SIMD2(-29_000, -21_000), halfExtent: 900, ranks: []).plate?.paragraphs.first == part("none"))
+
+        // The scope's sentence: all of it in view, some of it, none of it.
+        func scope(_ rows: Set<Int>, ranks: [Int] = []) -> [String]? {
+            statement(halfExtent: 2_000, scope: (2, rows), ranks: ranks).plate?.scope
+        }
+        #expect(scope([0, 1]) == ["This figure only colors and labels the 2 documents in the working corpus “Berlin.”"])
+        #expect(scope([0, 3], ranks: [2]) == [
+            "This figure only colors and labels the 2 documents in the working corpus “Berlin,” and shows 1 of them.",
+            "A text label identifies the most cited of these documents whose label fits: the one ranked 2. Its citations are counted from the whole series, not only from these documents.",
+        ])
+        #expect(scope([3, 4])
+            == ["This figure does not show the 2 documents in the working corpus “Berlin,” so it colors and labels none."])
+
+        // The method, which an image's metadata holds in place of the plate; a table draws no part of the graph.
+        func frameLine(_ statement: AnalyticsProvenance) -> String? {
+            statement.extraCaveats.first { $0.hasPrefix("Frame:") }
+        }
+        #expect(frameLine(statement(halfExtent: 30_000))
+            == "Frame: the figure shows the whole graph, at 1,144 × 900 points.")
+        #expect(frameLine(statement(at: SIMD2(-500, 250), halfExtent: 2_000))
+            == "Frame: the figure shows part of the graph, with 3 of its \(documents), at 1,144 × 900 points. Its center is "
+            + "at -500 across and 250 up on the graph’s own grid, which runs from -30,000 to 30,000 each way, and it takes "
+            + "in 5,084 × 4,000 of the grid’s units. Those numbers only record which part is shown.")
+        #expect(frameLine(statement(halfExtent: nil)) == nil)
+    }
+
     /// The chronology's plate, the owner's one paragraph: what the figure draws of the documents counted, those dated
     /// to a single day from 1860, then how a row and a column read, what the colors show under the lens, and what each
     /// row marks. Over a scope the chronology draws the scope alone, so the scope's sentence opens the paragraph in the

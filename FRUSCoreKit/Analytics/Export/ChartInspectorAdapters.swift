@@ -93,15 +93,14 @@ public enum ChartInspectorAdapters {
 
     // MARK: Formatting
 
-    /// A plain integer with no grouping separators (years/decades: `1950`).
-    private static let plainInt = IntegerFormatStyle<Int>.number.grouping(.never)
-
-    /// Formats an integer year/decade/count without comma grouping.
+    /// Writes an integer year, decade or count with no grouping, as the other charts' tables write theirs. The digits
+    /// are 0 to 9 in every region: a formatter writes a region's own, and a CSV with those is text to a spreadsheet
+    /// and to a script (row L126, #2216).
     ///
-    /// - Parameter value: The integer to format.
-    /// - Returns: The grouping-free string (e.g. `"1950"`).
+    /// - Parameter value: The integer to write.
+    /// - Returns: Its digits (e.g. `"1950"`).
     public static func plain(_ value: Int) -> String {
-        value.formatted(plainInt)
+        String(value)
     }
 
     /// Formats a `0.0...1.0` share as a one-decimal percent (e.g. `0.423` →
