@@ -274,6 +274,30 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Everything goes to scratch folders.** It commits the runbook, its records and #2256. It spends no National Archives quota and pushes nothing.
 - **Offers the owner one small change to the app:** that it ask for its shards by commit, as the web edition does, and not from `main` (`SemanticShardFetcher.defaultBaseURL`). Each version would then go on finding the shards it shipped with, as B4 arranged for each generation, and path A's release would need no order on the day (§3).
 
+**L128's record, 2026-12-13.** Built on `claude/l128-office-release` from `914354a5`.
+
+- **#2256.** One document moves: `frus1981-88v13` d322 is dated to June 4, 1982, and no longer to a span. 303,031 documents are placed on their day, and 11,165 counted as a span.
+    - **A control first:** the unmended tool over `216cdb764`, the corpus the files came from, wrote 15 of 15 files byte for byte. The mend then moved that one row, and three places in the graph by one step of its grid.
+    - **Read against the app's own index:** a full index at version 78 and the tool give the same two days for all 314,616 documents.
+    - **The bundled files** were made from `e971439bc`, the Office's newest commit that day. `series-links.bin` came out the same file.
+- **The runbook,** each claim read against the code. Stale were the versions of the index and of the person roll-up, D-c0, D-c3, the watch's command, the relayout's cost, steps 10 and 12a, and about twenty line numbers, which are now names. §10b is the path for documents added to a published volume, and §10d prints the four scripts it uses.
+- **The rehearsal** (its §10c). `frus1981-88v16`'s Venezuela chapter, 26 documents, was taken out of a copy of the corpus and put back, and path A followed from the watch's report to the packed files.
+    - **What the app ships came out again,** byte for byte, in every file but three kinds: the five archival files below, where the difference is the code's; the volume's own vectors (6 of the 45,472 bytes of its shard, one bit in the bundled file, and the day and the checksum that go with them); and the map, with the six pictures colored by it.
+    - **The map is the exception the brief didn't expect.** Two vectors that moved by 0.00003 drew every document in another place, in 131 regions and not 140. So any release that embeds a volume brings new region names to read and new pictures, as R15's table already has it.
+    - **The time:** one pass of path A's runs is an hour and five minutes of this Mac, 21 minutes of it the cloud vectors, and the control and two passes of the tests bring that to about two hours and a half. "About a day and a half" for R15 holds, and the reading sets it: what moved, the map's names, the tests, the texts and the pictures.
+- **The app asks for its search-by-meaning files by commit** (D-L128-6, the owner's answer 570, given while the rehearsal ran). `SemanticShardFetcher.defaultBaseURL` names `9be645e9c0d6c5beb6aef998416fd3304de52761`: the same 553 files, so nothing looks different today.
+    - **For R15:** the changed file goes up under a tag before the landing set, since `SemanticShardFetcherTests` fails until `Scripts/check_semantic_shards.py` has read every file at the new commit. Staging it, the push and the check are the runbook's step 13.
+- **Five archival files are older than the app's index** (D-L128-7, the owner's answer 572; D-L128-9 for the fifth). The rehearsal's control run found them, and R14's row has the step.
+- **The tools that make them now read a class by the volume's year** (D-L128-8, alone in `6e3b03e3`). The usage file made with it agrees with the app's index in all 24,149 of its counts.
+- **Three more bundled files were settled by reading,** and owe nothing today: `lot-claimants-index.json`, `series-facts-index.json` and `person-authority-index.json` (the runbook's §3).
+- **Found, and offered to the owner:**
+    - A document added to a volume can be opened from Series Maps while the copy on the device is the old one, and the reader then says it wasn't found in the volume. It is in L133's brief (the orchestrator, 03:03 UTC).
+    - The tool that makes the vectors skips its safety check when it's told to embed one volume alone, and its README's Phases 3 and 4 still give the model before EmbeddingGemma 2. The runbook steers around both.
+    - The chronology's model plate in `.claude/rules/copy.md` (D-L128-5).
+    - About the Series counts 696 of the Office's notices for unreleased documents as source notes, 8% of its *Other / Unclassified*. It would take one rule in the tool, best made when R14 makes that file again.
+- **Two pictures in the manuals print the old count,** `ipad/series-chronology` and `macos/series-chronology`: *11,166 dated only to a span* in the header. Neither is in the store or on the website. The next relayout moves both.
+- **Checks:** the package's suites (5,966 tests in 711) ran whole over this row's code twice on December 13, with the five archival files in place and then with everything the rehearsal made. Only what those files move failed, besides #2193's locale test in the first run. The year's three tests fail without the change and pass with it. All 553 search-by-meaning files answer at the commit's address with their listed lengths. Hygiene passes. The landing set runs at this record's merge of `v2`, and the pull request gives its counts.
+
 **L133. Browse says what a new version brings** (decisions 848 and 849; no issue). Medium; both platforms.
 - **What a reader sees** after an update: one row beside *Continue reading*, at the top of Browse on iPhone and iPad, and in the Mac's main window when no document is open (`ResumeReadingRow`, drawn by `CorpusView` and `DocumentPlaceholderView`). It shows whether or not there is anything to continue.
   - It names the volume the Office has published, or the chapter it has added to one.

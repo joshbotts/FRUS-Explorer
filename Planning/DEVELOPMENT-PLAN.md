@@ -8977,3 +8977,44 @@ The planning session the owner asked for at 22:21 UTC on 2026-12-12, once 1.1 (1
 **Records.**
 - `Planning/Completed/Plan-Of-Record-2026-12-05.md`, moved and marked superseded. Before the move it took R12's *Merged* line, `v2`'s CI on `906b6915` and R12's clean-up; R13's record as far as it goes, with decisions 832 to 844; and, in §3, the issue each finding became.
 - Pointers: `Completed/README.md`, with the move's entry; the 2026-11-25 plan's status line; the copy strategy; the cross-platform review's `STATUS.md`; and the 2026-11-15 review's status line.
+
+## Session 2026-12-13 — L128, the Office's release rehearsed: one document's day in the series maps (#2256), the release runbook brought to today with a path for documents added to a published volume, and a dry run of it on `frus1981-88v16`'s Venezuela chapter
+
+Row L128 of the plan of record from 2026-12-12, started by the orchestrator from `v2` at `914354a5`, on `claude/l128-office-release`. One Python tool and the files it makes, one address in the app with its tests and a script that checks it, one argument in the archival tools, and documents; no index version, and nothing for a reader to turn on.
+
+**#2256.** The series maps' tool dated `frus1981-88v13`'s document 322, whose two dates are one moment written in two time zones, to a span that ends the day before it begins. The index mended the same document at version 78 (L121), and the tool now has that rule (`maps_corpus.date_range`). 303,031 documents are placed on their day, and 11,165 counted as a span.
+- **A control run first:** the unmended tool over `216cdb764` wrote the 15 shipped files byte for byte. With the mend, one row of `series-dates.bin` moved, and three places in the graph by one step of its grid.
+- **All 314,616 documents** have the same two days in the tool and in a full index at version 78.
+- **The bundled files** are from `e971439bc`, the Office's newest commit on the day, and say December 13, 2026.
+
+**The runbook,** `Planning/New-Volume-Release-Plan.md`.
+- **What had gone stale,** each read against the code: the index version and the person roll-up's version (15, where it said 10); D-c0, since no volume's vectors lag the corpus now; D-c3, since an app that refuses a volume's shard leaves that volume out of search by meaning, where the runbook said it was scored from the bundled vectors; step 12a, which is two runs; step 10, which runs on this Mac; and about twenty line numbers, replaced by names.
+- **§10b, new: the path for documents added to a published volume,** from the watch's report to release day. A reader has the documents as soon as they update the volume. The volume's shard is replaced and not added, and goes up before the build, as a new volume's does.
+- **§8's table measured again:** what one added chapter moves, and what a new volume moves besides.
+- **§10d, new: the four scripts the path uses,** printed in the runbook, with the command that writes them into a folder.
+
+**The app asks for its search-by-meaning files by commit** (the owner's answer 570, 2026-12-13: "For L128, change it"). Every version asked `main` for the newest copy and refused any file but its own, so a file replaced for one version was lost to the others, and release day had an order to keep.
+- **The address** names the whole commit `9be645e9`, where `main` and the tag `encoder-2` stand today: the same 553 files. All are served there at their listed lengths, and a clone at that commit holds the listed files, SHA-256 for SHA-256.
+- **`Scripts/check_semantic_shards.py`** asks for every file at the address the app names. It fails on a missing, changed or unreachable one, and when no tag keeps the commit. GitHub's own fingerprint of a file isn't its SHA-256, and a corrected volume's file can keep its length, so it reads each file whole: 162 MB, saved nowhere. That full read is the release's step, and hasn't been run by this script.
+- **`SemanticShardFetcherTests`** holds the commit and the list of files that check last passed on, so a release that moves one and forgets the other fails the unit target.
+
+**The rehearsal** (its §10c).
+- **What it did:** `frus1981-88v16` without its Venezuela chapter was made by hand, since the Office never published it so: 26 documents turned back into pending ones, in the Office's own form. Path A then ran from the watch's report to the packed files, with every output in a scratch folder. A control ran the same code over the corpus without the chapter.
+- **What came out:** the catalogue, the volumes' sources, the links between documents, the cited pages, the annotations, the administrations, the broken references with their report, and the cloud's four files are the shipped ones, byte for byte. The five archival files differ by the code alone (below).
+- **The vectors:** 253 of the volume's 257 pieces of text came back bit for bit, and the other four within 0.00005. 552 of the 553 shards are the shipped ones byte for byte, and the volume's own differs in 6 of its 45,472 bytes.
+- **The map:** two pooled vectors that moved by 0.00003 drew every document elsewhere, in 131 regions where the shipped map has 140, though the step repeats exactly over the same vectors. So a new map can't be checked against the last byte for byte, and a release embeds and lays out once, and reads the names on the layout that ships (§4.5).
+- **The series maps over the new map:** the dates, links and places came out byte for byte the files #2256 had made. Only the colors follow the map.
+- **The time:** one pass of path A's runs is an hour and five minutes of this Mac, 21 minutes of it the cloud vectors, and the control and two passes of the tests bring that to about two hours and a half. The plan's "about a day and a half" for R15 holds, and the reading sets it: what moved, the map's names, the tests, the texts and the pictures (the runbook's §12).
+
+**Five archival files are older than the app's index.** The rehearsal's control run found them: it made every file from the corpus that lacked the chapter, so whatever else moved was the code's.
+- **Four, which the owner's answer 572 covers** ("Yes, fix it"): `collection-authority.json`, `collection-usage-index.json`, `provenance-flow-index.json` and `external-citation-index.json` were counted by rules the index has since left. So Browse ▸ Archives ▸ Classes gives 301 classes more than one row (`462.00-R` and `462.00R`) and leaves 362 out. (The question said that 753 were missing, which counted spellings. The row corrected it in the morning list.)
+- **A fifth, the row's own choice until the owner answers:** `source-provenance-index.json`, where 89 of 269,288 notes stand in the wrong group. It matched the code on November 26, and index version 77 moved it three days later with no row measuring it.
+- **They are made again for 1.1.1 whether or not the Office publishes first.** The plan's R14 has the step, with the figures, tests and texts it moves.
+- **Three more were settled by reading,** and owe nothing: `lot-claimants-index.json`, `series-facts-index.json` and `person-authority-index.json`. The runbook's §3 says why for each.
+- **A second cause, found by comparing the rehearsal's file with the index:** the tools read a note's class without its volume's year, which the index has used since version 77 (`File No. 138/55`). `ExportClassification.derivedKeys` now takes it, with no default, and its six callers pass it, in a commit of its own (`6e3b03e3`). The usage file made with it agrees with the app's index in all 24,149 of its counts by class and volume; made without it, 16 differ.
+
+**Found, and offered to the owner:** a document that the device's copy of a volume lacks (L133's brief); two faults in the tool that makes the vectors; one number in `.claude/rules/copy.md`; and 696 of the Office's notices for unreleased documents, which About the Series counts as source notes (397 in `frus1981-88v16`, 299 in `frus1977-80v27`, all under *Other / Unclassified*).
+
+**Checks.** The package's suites (5,966 tests in 711) ran whole over this row's code twice on December 13, with the five archival files in place and then with everything the rehearsal made. Only what those files move failed, besides #2193's locale test in the first run. The year's three tests fail without the change and pass with it. All 553 search-by-meaning files answer at the commit's address with their listed lengths. Hygiene passes. The landing set runs at this record's merge of `v2`, and the pull request gives its counts.
+
+**Records.** The plan: decisions D-L128-1 to D-L128-9, this row's record, and R14's new step. The release runbook's §8, §10b to §10d and §12. The Generators Runbook's entries for the series maps and for the tools the rehearsal ran.
