@@ -784,4 +784,24 @@ struct SemanticMapReaderSetTests {
         #expect(!method.contains { $0.hasPrefix("How to read position") || $0.hasPrefix("Frame:") })
         #expect(method.contains { $0.hasPrefix("The semantic map is experimental.") })
     }
+
+    /// A figure follows the zoom (decision 381), and its caption opened "The figure covers all 314,616 documents"
+    /// whatever the zoom (#2213).
+    @Test("A zoomed figure of the map does not say that it covers the whole series")
+    func zoomedMapFigureSaysItIsAPart() throws {
+        let loaded = try SemanticMapFixture.load()
+        func statement(_ camera: SemanticMapCamera) -> AnalyticsProvenance {
+            SemanticMapExport.provenance(
+                index: loaded.mapIndex, scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster, indexedVolumeCount: 4,
+                figureTitle: "Semantic map",
+                frame: SemanticMapExport.FigureFrame(camera: camera, size: CGSize(width: 1_144, height: 900),
+                                                     labelledRegionCount: 3),
+                locale: Locale(identifier: "en_US"))
+        }
+        let whole = statement(SemanticMapCamera(centre: .zero, halfExtent: Float(loaded.map.gridExtent)))
+        #expect(whole.extraCaveats.contains { $0.contains("the entire map is in frame") },
+                "\(whole.extraCaveats.first { $0.hasPrefix("Frame:") } ?? "no frame line")")
+        let zoomed = statement(SemanticMapCamera(centre: SIMD2<Float>(-16_132, -5_132), halfExtent: 3_600))
+        #expect(zoomed.plate?.paragraphs.first?.hasPrefix("The figure covers all") == false)
+    }
 }

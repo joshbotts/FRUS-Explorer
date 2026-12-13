@@ -20,6 +20,10 @@ import Testing
 #if canImport(WordCloudKit)
 import WordCloudKit
 #endif
+#if !SWIFT_PACKAGE // what the app-only suites draw and read a figure with
+import PDFKit
+import SwiftUI
+#endif
 
 // MARK: - AnalyticsProvenanceTests
 
@@ -487,7 +491,169 @@ struct AnalyticsChartTablesTests {
     }
 }
 
-#if !SWIFT_PACKAGE // the suite below tests the app's `AnalyticsExportDelivery`
+// MARK: - StrictCSV
+
+/// A reader of RFC 4180 CSV that allows nothing the standard does not, standing for the spreadsheet a researcher opens
+/// an export in: a field is plain, with no quotation mark in it, or quoted whole with its own marks doubled.
+enum StrictCSV {
+
+    /// Where and why a text is not RFC 4180.
+    struct Malformed: Error, CustomStringConvertible {
+        let line: Int
+        let reason: String
+        var description: String { "line \(line): \(reason)" }
+    }
+
+    /// The file's records, each the cells a spreadsheet would show.
+    ///
+    /// - Parameter text: The file.
+    /// - Returns: The records in order, with no empty one after the last line's end.
+    /// - Throws: ``Malformed`` at the first character the standard does not allow.
+    static func records(_ text: String) throws -> [[String]] {
+        enum State { case start, plain, quoted, closed }
+        var records: [[String]] = [], record: [String] = [], field = ""
+        var state = State.start, line = 1
+        let scalars = Array(text.unicodeScalars)
+        var index = 0
+        while index < scalars.count {
+            let scalar = scalars[index]
+            index += 1
+            if state == .quoted {
+                if scalar == "\"" { state = .closed } else { field.unicodeScalars.append(scalar) }
+                if scalar == "\n" { line += 1 }
+                continue
+            }
+            switch scalar {
+            case "\"" where state == .start: state = .quoted
+            case "\"" where state == .closed:
+                field.unicodeScalars.append(scalar)
+                state = .quoted
+            case "\"": throw Malformed(line: line, reason: "a quotation mark inside a field that is not quoted")
+            case ",":
+                record.append(field)
+                field = ""
+                state = .start
+            case "\r" where index < scalars.count && scalars[index] == "\n": continue
+            case "\n":
+                records.append(record + [field])
+                record = []
+                field = ""
+                state = .start
+                line += 1
+            default:
+                guard state != .closed else {
+                    throw Malformed(line: line, reason: "“\(scalar)” after a field's closing quotation mark")
+                }
+                field.unicodeScalars.append(scalar)
+                state = .plain
+            }
+        }
+        if state == .quoted { throw Malformed(line: line, reason: "the last field is never closed") }
+        if state != .start || !record.isEmpty { records.append(record + [field]) }
+        return records
+    }
+}
+
+// MARK: - ExportedCSVTests
+
+/// What a spreadsheet, and a script told to skip `#` lines, make of an exported table (#2216). The method block was
+/// written as bare `#` lines, so a spreadsheet split each at its commas, and Keyness was written in the device's number
+/// format, so a value of 1,000 or more carried a comma where the counts beside it were plain.
+@Suite("An exported CSV, as a spreadsheet and a script read it")
+struct ExportedCSVTests {
+
+    private static let table = ChartInspectorData(id: "t", title: "T", columns: ["Year", "Count"],
+                                                  rowCells: [["1969", "2"], ["1977", "1"]])
+
+    /// The statement's title carries quotation marks, and its count, its date and its caveats carry commas.
+    @Test("A spreadsheet gets each method line in one cell, after its mark")
+    func methodLinesAreOneCellEach() throws {
+        let statement = CorpusAnalyticsHostTests.provenance(), host = CorpusAnalyticsHostTests.host
+        let method = statement.methodText(for: host).components(separatedBy: "\n")
+        #expect(method.contains { $0.contains(",") } && method.contains { $0.contains("\"") } && method.contains(""),
+                "the fixture no longer holds a comma, a quotation mark and an empty line")
+        let records = try StrictCSV.records(Self.table.provenancedCSV(statement, for: host))
+        #expect(Array(records.prefix(method.count)) == method.map { $0.isEmpty ? ["#"] : ["#", $0] })
+        #expect(Array(records.dropFirst(method.count)) == [["Year", "Count"], ["1969", "2"], ["1977", "1"]])
+    }
+
+    /// R's `comment.char`, pandas' `comment` and readr's skip a line whose first character is the mark, and only then.
+    @Test("A script told to skip # lines gets the table and nothing else")
+    func skippingTheMarkedLinesLeavesTheTable() {
+        let text = Self.table.provenancedCSV(CorpusAnalyticsHostTests.provenance(), for: CorpusAnalyticsHostTests.host)
+        let kept = text.split(separator: "\n").filter { !$0.hasPrefix("#") }
+        #expect(kept.joined(separator: "\n") == Self.table.csv)
+    }
+
+    /// The values are of the size the owner's file carried.
+    @Test("Keyness is written as the counts beside it are, with no grouping")
+    func keynessIsPlain() throws {
+        let table = AnalyticsChartTables.wordCloudKeynessTable(title: "Berlin", scores: [
+            (term: "berlin", logLikelihood: 17_564.073, logRatio: 6.4321, scopeCount: 1_893, referenceCount: 602_790),
+        ])
+        #expect(try StrictCSV.records(table.csv).last == ["1", "berlin", "17564.073", "6.432", "1893", "602790"])
+    }
+}
+
+#if !SWIFT_PACKAGE // the two suites below test the app's `AnalyticsExportDelivery` and `SeriesExportBox`
+// MARK: - ExportTimeTests
+
+/// An exported file gives the time it was made, not the time its chart was drawn (#2212). Fifteen charts make their
+/// statement as they are drawn, so each export is handed a statement from 2001 here, as one left open since then would
+/// hand it, and the time is read back from the file.
+@Suite("An export's time")
+@MainActor
+struct ExportTimeTests {
+
+    /// When the chart was drawn: September 9, 2001.
+    private static let drawn = Date(timeIntervalSince1970: 1_000_000_000)
+
+    private static var statement: AnalyticsProvenance {
+        AnalyticsProvenance(figureTitle: "Publication lag over time", axisLabel: "Publication year",
+                            indexedVolumeCount: 3, yearRange: 1861...2026, exportDate: drawn)
+    }
+
+    private static let table = ChartInspectorData(id: "t", title: "T", columns: ["Year", "Lag"], rowCells: [["1969", "30"]])
+
+    /// A moment as a statement prints it on the plate and in the method.
+    private static func printed(_ date: Date) -> String {
+        var statement = statement
+        statement.exportDate = date
+        return statement.formattedDate
+    }
+
+    /// The export's own time, taken before and after it, since a minute may turn between them.
+    private static func exported(_ export: () -> Void) -> [String] {
+        let before = Date()
+        export()
+        return [before, Date()].map(printed)
+    }
+
+    @Test("A CSV exported after its chart was drawn gives the time of the export")
+    func csvGivesTheTimeItWasMade() throws {
+        let box = SeriesExportBox()
+        let times = Self.exported { box.deliver(Self.table, Self.statement) }
+        let text = try String(contentsOf: #require(box.shareItem).url, encoding: .utf8)
+        #expect(!text.contains(Self.printed(Self.drawn)), "the file gives the time its chart was drawn")
+        #expect(times.contains { text.contains($0) }, "\(text.prefix(600))")
+    }
+
+    @Test("A figure exported after its chart was drawn gives the time of the export, on its plate and in its metadata")
+    func figureGivesTheTimeItWasMade() throws {
+        let box = SeriesExportBox()
+        let times = Self.exported {
+            box.deliverFigure(.pdf, provenance: Self.statement, chartHeight: 60) { Rectangle().fill(Color.gray) }
+        }
+        let document = try #require(PDFDocument(url: #require(box.shareItem).url))
+        let plate = try #require(document.string).replacingOccurrences(of: "\u{202F}", with: " ")
+        let method = try #require(document.documentAttributes?[PDFDocumentAttribute.subjectAttribute] as? String)
+        #expect(!method.contains(Self.printed(Self.drawn)), "the metadata gives the time the chart was drawn")
+        #expect(times.contains { method.contains($0) }, "\(method.prefix(600))")
+        #expect(!plate.contains("2001"), "the plate gives the day the chart was drawn")
+        #expect(times.contains { plate.contains($0.replacingOccurrences(of: "\u{202F}", with: " ")) }, "\(plate)")
+    }
+}
+
 // MARK: - AnalyticsExportDeliveryTests
 
 /// Tests the export filename stem (D3) — repeat exports of the same chart must be distinguishable

@@ -277,6 +277,32 @@ struct QueryMethodAppendixFixtureTests {
         #expect(csv == Self.csv, "first difference: \(Self.firstDifference(csv, Self.csv))")
     }
 
+    /// The method lines were bare `#` lines, which a spreadsheet splits at their commas (#2216), and a project's name and
+    /// its research question are the reader's own text: the question's editor takes a line break, which left the rest
+    /// of the question on a line with no mark, where a script that skips `#` lines reads it as the table's header.
+    @Test("A spreadsheet gets each method line in one cell after its mark, whatever the reader typed")
+    func methodLinesAreOneCellEach() throws {
+        let csv = QueryMethodAppendix.make(
+            recordedSearches: Self.searches(), corpusNames: [Self.grainCorpus: "Grain diplomacy"],
+            projectName: "Grain, \"wheat\" and the Cold War",
+            researchQuestion: "How did shipments shape policy, 1948–1955?\nAnd whose?",
+            generatedAt: Self.date("2026-10-25T14:30:00Z"), corpusCoverage: Self.coverage()).csv(for: Self.host)
+        let records = try StrictCSV.records(csv)
+        let header = try #require(records.firstIndex { $0.first == "executed_at" })
+        let method = records.prefix(header)
+        #expect(method.allSatisfy { $0 == ["#"] || ($0.count == 2 && $0[0] == "#") },
+                "split: \(method.first { $0.count > 2 || $0[0] != "#" } ?? [])")
+        for line in ["Method appendix: the search log", "Project: Grain, \"wheat\" and the Cold War",
+                     "Research question: How did shipments shape policy, 1948–1955?", "And whose?",
+                     "Grain diplomacy: Saved 1,200 of 40,000 matches"] {
+            #expect(method.contains(["#", line]), "\(line)")
+        }
+        #expect(records.dropFirst(header).allSatisfy { $0.count == 12 })
+        // A script that skips the marked lines gets the table alone.
+        let kept = csv.split(separator: "\n").filter { !$0.hasPrefix("#") }
+        #expect(kept.first?.hasPrefix("executed_at,query,") == true && kept.count == records.count - header)
+    }
+
     @Test("The plain-text lines a collection export prints are the fixture's")
     func plainTextLinesAreTheFixtures() {
         let lines = Self.appendix().plainTextLines(for: Self.host)
