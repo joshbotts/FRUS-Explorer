@@ -36,6 +36,9 @@ TOOL = "python3 tools/corpus-watch/corpus_watch.py"
 #: How many lines a list of volumes or of pull requests takes before it counts the rest.
 LISTED = 40
 DAY = re.compile(r"\d{4}-\d\d-\d\d")
+#: A kind that only a comment uses: documents added since the app's copy was made, and taken out
+#: again. It takes the last reading, as well as the app's copy, to know that they were there.
+BACK = "documents taken back out"
 
 
 # --- pieces ----------------------------------------------------------------------------------
@@ -155,6 +158,11 @@ def name_of(volume):
                             code(volume["volume"])) if title else code(volume["volume"])
 
 
+def unreadable(volume):
+    """Whether the new file can't be read at all, so that nothing it holds is known."""
+    return any(each["why"] == "unreadable" for each in volume.get("misread", ()))
+
+
 def landed(volume, what="file"):
     """When a change landed, and in which commit."""
     if not volume.get("landed"):
@@ -235,7 +243,7 @@ def facts(volume):
             lines.append("The file was taken out on {}, in commit {}.".format(
                 day(volume["landed"]["day"]), short(volume["landed"]["commit"])))
         return lines
-    if NEW in kinds:
+    if NEW in kinds and not unreadable(volume):
         held = "It has {}".format(count(volume["documents"][1], "document"))
         if len(chapters) > 1:
             held += " in {}".format(count(len(chapters), "chapter"))
@@ -285,13 +293,12 @@ def facts(volume):
             lines.append("Little of the old text is left in {}.".format(ids(volume["replaced"])))
         lines.append(around(volume))
     lines.append(" ".join(part for part in (
-        landed(volume), dated(volume, chapters) if NEW in kinds or ADDED in kinds else "") if part))
+        landed(volume), dated(volume, chapters) if (NEW in kinds or ADDED in kinds) and not unreadable(volume) else "") if part))
     return [line for line in lines if line]
 
 
-def lead(volume):
+def lead(volume, kinds):
     """The news of a volume, as the sentence a comment opens with."""
-    kinds = volume["kinds"]
     if NEW in kinds:
         return "The Office has published a volume the app doesn’t have."
     if WITHDRAWN in kinds:
@@ -302,18 +309,18 @@ def lead(volume):
         return "The Office has renumbered {} in a published volume.".format(count(len(volume["renumbered"]), "document"))
     if MISREAD in kinds:
         return "The app may misread a volume the Office has changed."
-    if REMOVED in kinds:
+    if REMOVED in kinds or BACK in kinds:
         return "The Office has taken {} out of a published volume.".format(count(len(volume["removed"]), "document"))
     return "The Office has corrected a published volume."
 
 
-def meaning(volume, in_app=True):
+def meaning(volume, in_app, kinds):
     """What a change means for a reader of the app, and what the app owes, as paragraphs.
 
     They are the plan of record's table for 1.1.1 (section 2, *What a change means*). `in_app` is
-    whether the app's own copy has the volume.
+    whether the app's own copy has the volume, and `kinds` is what of the change is news.
     """
-    kinds, said = volume["kinds"], []
+    said = []
     if WITHDRAWN in kinds:
         said.append("**For a reader of the app:** " + (
             "a copy they have downloaded stays as it is. The app stops offering the volume for download."
@@ -351,6 +358,11 @@ def meaning(volume, in_app=True):
         said.append("**For a reader of the app:** *Check for Corrections* offers the new file. After an update the "
                     "app keeps what they wrote on a document that went, and *After an Update* counts those documents.")
         said.append("**What the app owes:** a reading within a day, and path A of {} at the next release.".format(RUNBOOK))
+    if BACK in kinds and ADDED not in kinds:
+        said.append("**For a reader of the app:** only one who updated the volume while it had these documents will "
+                    "notice. *Check for Corrections* offers them the new file. After an update the app keeps what they "
+                    "wrote on a document that went, and *After an Update* counts those documents.")
+        said.append("**What the app owes:** any release that was waiting only for these documents stops until they are back.")
     if not said:
         said.append("**For a reader of the app:** *Check for Corrections* offers the new file, and an update keeps their "
                     "notes, highlights, and tags.")
@@ -358,17 +370,19 @@ def meaning(volume, in_app=True):
     return said
 
 
-def section(volume, in_app=True):
-    """A volume's whole story: the news, the facts, and what they mean."""
-    return "\n\n".join(["**{}**".format(lead(volume)), name_of(volume),
-                        "\n".join("- " + line for line in facts(volume)), *meaning(volume, in_app)])
+def section(volume, in_app=True, kinds=None):
+    """A volume's whole story: the news, the facts, and what they mean. `kinds` is what of it is
+    news, when that isn't everything that changed."""
+    kinds = kinds or volume["kinds"]
+    return "\n\n".join(["**{}**".format(lead(volume, kinds)), name_of(volume),
+                        "\n".join("- " + line for line in facts(volume)), *meaning(volume, in_app, kinds)])
 
 
 def summary(volume):
     """What changed in a volume, in a few words."""
     kinds, parts = volume["kinds"], []
     if NEW in kinds:
-        parts.append("a new volume of {}".format(count(volume["documents"][1], "document")))
+        parts.append("a new volume" + ("" if unreadable(volume) else " of {}".format(count(volume["documents"][1], "document"))))
     if WITHDRAWN in kinds:
         parts.append("taken out")
     for key, done in (("added", "added"), ("renumbered", "renumbered"), ("removed", "removed")):
@@ -391,26 +405,55 @@ def summary(volume):
 
 # --- the issue -------------------------------------------------------------------------------
 
+def arrived(volume):
+    """What a change brought that the app has to answer, as {(kind, number or name)}: the new
+    documents, the ones with a new number, and what the app may misread."""
+    return {*((ADDED, name) for name in volume.get("added", ())),
+            *((RENUMBERED, name) for _, name in volume.get("renumbered", ())),
+            *((MISREAD, name) for each in volume.get("misread", ()) for name in each["what"])}
+
+
 def noteworthy(report):
-    """The volumes to comment on, as [(volume, whether the app's copy has it)].
+    """The volumes to comment on, as [(volume, whether the app's copy has it, the kinds of its news)].
 
     A comment is for what the Office publishes, and for what the app owes at once. It is also for
     what is taken out again, since the notice of it may have started a release. Everything else is
-    in the description. A change the app's copy already has isn't news.
+    in the description.
+
+    It takes three versions of a file to say what is news: the app's copy, the last one read, and
+    today's. News came since the last reading, and the app's copy lacks it. So a volume the app has,
+    which was taken out and is back, isn't a new one.
     """
     lacking = {volume["volume"]: volume for volume in report["since"]["volumes"]}
     chosen = []
     for volume in report["news"]["volumes"]:
-        kinds, whole = set(volume["kinds"]), lacking.get(volume["volume"])
-        in_app = whole is not None and NEW not in whole["kinds"]
+        kinds, whole = volume["kinds"], lacking.get(volume["volume"], {"kinds": []})
+        in_app = NEW not in whole["kinds"]
         if WITHDRAWN in kinds:
-            chosen.append((volume, in_app))
-        elif whole is None:
-            continue
-        elif kinds & {NEW, ADDED, RENUMBERED, MISREAD}:
-            chosen.append((volume, in_app))
-        elif REMOVED in kinds and set(volume["removed"]) - set(whole.get("removed", ())):
-            chosen.append((volume, in_app))
+            chosen.append((volume, WITHDRAWN in whole["kinds"], kinds))
+        elif (NEW in kinds and in_app) or (volume.get("uncompared") and not unreadable(volume)):
+            # The last reading had nothing to set beside this file: no file, or one that couldn't be
+            # read. So the news is what the app's copy lacks.
+            if arrived(whole) or not in_app:
+                chosen.append((whole, in_app, whole["kinds"]))
+        elif not in_app:
+            if kinds != [CORRECTED]:
+                chosen.append((volume, False, kinds))
+        else:
+            # Both give today's numbers, so what is in both is what came and the app's copy lacks.
+            brought, lacked = arrived(volume), arrived(whole)
+            names = {name for _, name in lacked}
+            fresh = {(kind, name) for kind, name in brought if name in names}
+            news = {kind for kind, _ in fresh}
+            if not fresh <= lacked or fresh != {(kind, name) for kind, name in brought if kind in news}:
+                # The app's copy has some of it already, or has it under another number, so the story
+                # is told from that copy.
+                chosen.append((whole, True, whole["kinds"]))
+                continue
+            if set(volume.get("removed", ())) - set(whole.get("removed", ())):
+                news.add(BACK)
+            if news:
+                chosen.append((volume, True, news))
     return chosen
 
 
@@ -419,7 +462,7 @@ def comment(report):
     chosen = noteworthy(report)
     if not chosen:
         return None
-    parts = [section(volume, in_app) for volume, in_app in chosen[:8]]
+    parts = [section(*each) for each in chosen[:8]]
     if len(chosen) > 8:
         parts.append("The description lists {} too.".format(count(len(chosen) - 8, "more volume")))
     parts.append("To read the change in full:\n\n```bash\n{} classify {} {}\n```".format(
@@ -433,10 +476,12 @@ def title(report):
     So it names what today's comment is about, as well as what the app's copy lacks. A volume the
     Office published and took out again leaves the app's copy lacking nothing.
     """
-    volumes, said = [*report["since"]["volumes"], *(volume for volume, _ in noteworthy(report))], []
+    changes = [(volume["volume"], volume["kinds"]) for volume in report["since"]["volumes"]]
+    changes += [(volume["volume"], kinds) for volume, _, kinds in noteworthy(report)]
+    said = []
 
-    def having(kind):
-        return sorted({volume["volume"] for volume in volumes if kind in volume["kinds"]})
+    def having(*wanted):
+        return sorted({name for name, kinds in changes if set(wanted) & set(kinds)})
 
     def named(found, one, many):
         if len(found) == 1:
@@ -449,7 +494,7 @@ def title(report):
     named(having(WITHDRAWN), "{} taken out", "{} volumes taken out")
     named(having(RENUMBERED), "documents renumbered in {}", "documents renumbered in {} volumes")
     named(having(MISREAD), "{} may be misread", "{} volumes may be misread")
-    named(having(REMOVED), "documents removed from {}", "documents removed from {} volumes")
+    named(having(REMOVED, BACK), "documents removed from {}", "documents removed from {} volumes")
     if not said:
         named(having(CORRECTED), "a correction to {}", "corrections to {} volumes")
     return "Corpus watch: " + ("; ".join(said[:2]) + ("; and more" if len(said) > 2 else "") or
@@ -576,7 +621,7 @@ def classification(result):
             lines += ["", "## {}: {}".format(volume["volume"], ", ".join(volume["kinds"])), "", section(volume), "",
                       *details(volume)]
     if corrected:
-        lines += ["", "## Corrected: {}".format(count(len(corrected), "volume")), "", "\n\n".join(meaning(corrected[0]))]
+        lines += ["", "## Corrected: {}".format(count(len(corrected), "volume")), "", "\n\n".join(meaning(corrected[0], True, [CORRECTED]))]
         for volume in corrected:
             lines += ["", name_of(volume), "", *("- " + line for line in facts(volume)), *details(volume)]
     if result["others"]:

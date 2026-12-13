@@ -63,7 +63,12 @@ nine days later. A release goes out no earlier than the second.
 
 - **The description** is written again each time. It says when the corpus was last read, every volume
   the app's copy is behind on, and the Office's open pull requests that change a volume.
-- **A comment** is added only for the kinds marked above, and each piece of news gets one.
+- **A comment** is added only for the kinds marked above, and each piece of news gets one. News is what
+  came since the last reading and isn't in the app's copy. So a volume the app has, taken out and put
+  back, isn't called new. Documents that came and went again before the app took them in get a second
+  comment, since the first may have started a release.
+- **What the Office puts right gets no comment:** a renumbering undone, or markup the app may misread
+  taken out. The description stops listing it.
 - **Where the last reading stopped** is kept in the issue itself, in a line GitHub doesn't show. Only
   what `github-actions[bot]` wrote is believed, since anybody can comment on a public repository.
 - **Closing the issue** stops nothing. The description goes on being written, and the next news opens the
@@ -118,7 +123,7 @@ the selftest fails while they name different commits.
 python3 tools/corpus-watch/selftest.py
 ```
 
-It takes a few seconds, and needs neither the corpus nor a network. `Scripts/check_repo_hygiene.py`
+It takes about ten seconds, and needs neither the corpus nor a network. `Scripts/check_repo_hygiene.py`
 runs it too, so CI does. With a full clone it also checks the known answers in the Office's own history,
 in two or three minutes:
 

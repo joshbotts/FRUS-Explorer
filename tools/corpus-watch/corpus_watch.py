@@ -91,9 +91,10 @@ def read(options):
     found = issue.find(issue.GitHub(options.repository)) if options.repository else None
     seen = options.seen or (found["seen"] if found else None)
     since = corpus.classify(clone, options.base or app_commit(), options.head, known)
-    if seen is None or seen == since["base"]["commit"] or not clone.holds(seen):
-        # With no last reading to start from, the app's copy is where the news starts. The Office
-        # could rewrite its branch one day, and the commit last read would go with the old one.
+    if seen is None or not clone.holds(seen) or clone.meeting(since["base"]["commit"], seen) == clone.commit(seen):
+        # The news starts at the app's copy when that is later than the last reading, and when there
+        # is no last reading to start from. The Office could rewrite its branch one day, and the
+        # commit last read would go with the old one.
         news = since
     else:
         news = corpus.classify(clone, seen, options.head, known)

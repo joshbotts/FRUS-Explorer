@@ -18,6 +18,8 @@ checks:
   step away that must not be taken for it;
 - that no text the watch can post names one of the Office's pull requests or commits outside a code
   span, links anywhere, or mentions anybody, whatever the corpus's own headings say;
+- what gets a comment, and what the comment says, for every three versions of a volume: the one the
+  app has, the one last read, and today's;
 - the git side, over a repository made for the test and a blobless clone of it;
 - the issue, against a stand-in for GitHub: one issue, one comment for each piece of news, and none
   lost or repeated when a run stops halfway;
@@ -152,8 +154,8 @@ def check_text(found):
     """No text about a change may break the rules of posting."""
     if found["kinds"] == [PLACEHOLDER]:
         return
-    for in_app in (True, False):
-        text = wording.section(found, in_app) + "\n" + wording.summary(found) + "\n" + "\n".join(wording.details(found))
+    for in_app, kinds in ((True, None), (False, None), *(((True, [wording.BACK]),) if found.get("removed") else ())):
+        text = wording.section(found, in_app, kinds) + "\n" + wording.summary(found) + "\n" + "\n".join(wording.details(found))
         equal(wording.problems(text), [], "nothing forbidden in:\n" + text)
         check("{}" not in text and "None" not in text, "every blank is filled in:\n" + text)
 
@@ -563,8 +565,37 @@ def test_comments():
     equal(wording.title(reading(result([whole]), result([taken]))), "Corpus watch: documents removed from frus1981-88v99",
           "the same for documents")
 
+    # A commit undone puts the file back as the app has it, and the notice that started a release is answered.
+    undone = reading(result([]), result([taken]))
+    text = wording.comment(undone) or ""
+    equal(text.split("\n")[0], "**The Office has taken 2 documents out of a published volume.**", "documents taken out again, with nothing left")
+    for wanted in ("`d25` and `d26` are gone.", "only one who updated the volume while it had these documents will notice.",
+                   "any release that was waiting only for these documents stops until they are back."):
+        check(wanted in text, "it says {!r}:\n{}".format(wanted, text))
+    check("path A" not in text, "and asks for no release")
+    equal(wording.title(undone), "Corpus watch: documents removed from frus1981-88v99", "and so does its title")
+
+    # A volume the app has was taken out, and is back with a correction, or with more documents.
+    equal(wording.comment(reading(result([whole]), result([sample(NEW)]))), None, "a volume that is back isn't a new one")
+    text = wording.comment(reading(result([sample(ADDED)]), result([sample(NEW)]))) or ""
+    check("The Office has added 2 documents" in text and "doesn’t have" not in text, "and what it brings is told from the app's copy")
+
+    # Nothing is said of what a file holds while it can't be read. Once it can be, that is told.
+    broken = reading(result([change(None, BASE[:-9])]))
+    text = (wording.comment({**broken, "news": broken["since"]}) or "") + wording.description(broken)
+    check("a volume the app doesn’t have" in text and "The new file can’t be read" in text, "a new volume that can't be read")
+    check("0 documents" not in text and "no date" not in text and "`frus1981-88v99`: a new volume, and **the app" in text, "of which nothing more is known:\n" + text)
+    text = wording.comment(reading(result([sample(NEW)]), result([change(BASE[:-9], BASE)]))) or ""
+    check("a volume the app doesn’t have" in text and "It has 24 documents in 2 chapters" in text, "until it is mended")
+
+    # A document was taken out, and is back under the next number.
+    short, moved = (volume(chapter("ch1", "Ecuador", plain_documents(1, 12)), chapter("ch2", "Peru", plain_documents(13, 23) + last))
+                    for last in ([], [document(24, id="d25", printed=25)]))
+    text = wording.comment(reading(result([change(BASE, moved)]), result([change(short, moved)]))) or ""
+    check("The Office has renumbered 1 document" in text and "`d24` is now `d25`." in text, "a document that is back under another number")
+
     # More documents, in a volume the app doesn't have yet.
-    text = wording.comment(reading(result([sample(NEW)]), result([sample(ADDED)])))
+    text = wording.comment(reading(result([sample(NEW)]), result([sample(ADDED)]))) or ""
     check("the release that adds it takes this in too" in text and "*Check for Corrections*" not in text, "more of a volume the app lacks")
 
     # Two pieces of news on one evening make one comment.
@@ -585,6 +616,92 @@ def test_comments():
     ahead["landed"] = {"commit": commit("b"), "day": "2026-09-09"}
     check("no earlier than September 18, 2026" in wording.section(ahead), "a date still to come holds the release")
     check("no earlier than" not in wording.section({**ahead, "landed": {"commit": commit("b"), "day": "2026-10-09"}}), "one that has passed doesn't")
+
+
+def test_news():
+    """What is news, over every three versions of a volume: the app's copy, the last one read, and today's.
+
+    What a comment owes the owner is worked out here from what each version holds, and from none of
+    the tool's own comparisons.
+    """
+    def made(numbers, front="Preface.", kind="preface"):
+        documents = [document(words, id="d{}".format(number), printed=number) for words, number in numbers.items()]
+        return volume(*(chapter("ch{}".format(at), "Chapter {}".format(at), documents[at * 12 - 12:at * 12])
+                        for at in range(1, 4) if documents[at * 12 - 12:]), front="<p>{}</p>".format(front)).replace(
+                            b'subtype="preface"', 'subtype="{}"'.format(kind).encode())
+
+    def plain(last):
+        return {words: words for words in range(1, last + 1)}
+
+    others = {words: words for words in plain(30) if words != 24}
+    moved = {words: words + (words > 2) for words in plain(24)}
+    # Each version's file, and the number every document has in it, by the document's words.
+    versions = {
+        "absent": (None, {}), "first": (made(plain(24)), plain(24)), "corrected": (made(plain(24), "The preface."), plain(24)),
+        "more": (made(plain(30)), plain(30)), "more, corrected": (made(plain(30), "The preface."), plain(30)),
+        "most": (made(plain(36)), plain(36)), "fewer": (made(plain(22)), plain(22)), "others": (made(others), others),
+        "renumbered": (made(moved), moved), "odd": (made(plain(24), kind="acknowledgements"), plain(24)),
+        "unreadable": (made(plain(24))[:-9], {})}
+    says = {"add the volume": "a release that adds it, starting now", "add the documents": "a release that takes them in, starting now",
+            "with the volume": "the release that adds it takes this in too", "count": "a count of the research",
+            "read": "read with the app’s own parser", "shown wrongly": "may be shown wrongly once they update it",
+            "stop, volume": "waiting for this volume stops", "stop, documents": "waiting only for these documents stops"}
+
+    def owed(app, seen, now):
+        """What a comment should say. With nothing to say, there is none."""
+        had, read, holds = (versions[name][1] for name in (app, seen, now))
+        if seen == now:
+            return set()
+        if now == "absent":
+            return {"stop, volume"}
+        odd = {"read"} if now == "unreadable" or (now == "odd" and "odd" not in (app, seen)) else set()
+        if odd and app != "absent":
+            odd.add("shown wrongly")
+        if app == "absent":
+            if seen in ("absent", "unreadable"):
+                return {"add the volume"} | odd
+            return {"with the volume"} | odd if odd or read != holds else set()
+        # A document the app lacks is told again when its number changes, since a release needs the new one.
+        came = any(words not in had and number != read.get(words) for words, number in holds.items())
+        gone = now != "unreadable" and any(words not in had and words not in holds for words in read)
+        counted = any(words in had and number not in (had[words], read.get(words)) for words, number in holds.items())
+        return odd | ({"add the documents"} if came else {"stop, documents"} if gone else set()) | ({"count"} if counted else set())
+
+    @functools.lru_cache(maxsize=None)
+    def between(old, new, met):
+        """`classify`'s answer for one version and another. `met` is whether the app's copy has the odd markup."""
+        known = {**KNOWN, "divisions": KNOWN["divisions"] + ["section/acknowledgements"] * met}
+        return result([change(versions[old][0], versions[new][0], known)] if old != new else [])
+
+    evenings = told = 0
+    for app in versions:
+        if app == "unreadable":
+            continue
+        for seen in versions:
+            for now in versions:
+                had, read, holds = (versions[name][1] for name in (app, seen, now))
+                # Two things the tool can't tell, where a renumbering meets another change. A document
+                # that went is known by its number, so one with another number in the app's copy is taken
+                # for one the app never had. And a number that has a new document's text is one document
+                # to the tool, as it is to the app.
+                if holds and any(had.get(words, number) != number for words, number in read.items() if words not in holds):
+                    continue
+                if {"others", "renumbered"} <= {app, seen, now}:
+                    continue
+                report = reading(between(app, now, app == "odd"), between(seen, now, app == "odd"))
+                text, due = wording.comment(report), owed(app, seen, now)
+                evenings, told = evenings + 1, told + bool(due)
+                # What it says is owed, whether it says the app lacks the volume, whether the title names
+                # it, and what in it breaks a rule of posting.
+                equal(text and ({name for name, words in says.items() if words in text}, "he app doesn’t have" in text,
+                                "frus1981-88v99" in wording.title(report), wording.problems(text)),
+                      (due, app == "absent", True, []) if due else None,
+                      "the app has {!r}, the last reading had {!r}, and now it is {!r}".format(app, seen, now))
+    equal((evenings, told), (1140, 737), "the evenings, and the ones with news")
+
+    # The app has 6 of the 12 documents that came since the last reading, so the comment counts the others.
+    text = wording.comment(reading(between("more", "most", False), between("first", "most", False))) or ""
+    check("The Office has added 6 documents" in text and "`d31` to `d36`" in text and "`d25`" not in text, "what the app has isn't counted")
 
 
 def test_description():
@@ -683,6 +800,11 @@ def make_office(scratch):
     git("merge", "--quiet", "--no-ff", "--message", "Merge pull request #471", "restore", when="2026-10-09T18:00:00+00:00")
     made.merged = git("rev-parse", "HEAD")
     made.last = put({"volumes/frus1981-88v99.xml": more.replace(b"Preface.", b"A preface.")}, "2026-10-12T12:00:00+00:00")
+
+    # The documents are taken back out, on a branch of their own, and the file is the one it was at the start.
+    git("checkout", "--quiet", "-b", "undone")
+    made.undone = put({"volumes/frus1981-88v99.xml": BASE}, "2026-10-13T12:00:00+00:00")
+    git("checkout", "--quiet", "master")
 
     # A pull request that left master before its last commit, with a planned volume's placeholder in it.
     git("checkout", "--quiet", "-b", "proposal", made.merged)
@@ -950,6 +1072,14 @@ def test_evenings(office, scratch):
         equal(len([method for method, _ in github.calls if method != "GET"]), calls, "asks GitHub to write nothing")
         equal(re.findall("^# .*", page.read_text(encoding="utf-8"), flags=re.MULTILINE), ["# " + github.issues[0]["title"]], "and puts its texts on the page")
 
+        # The documents are taken out again. The same evening says nothing where a release had taken that in first.
+        for base, wanted in ((office.start, ["The Office has taken 2 documents out of a published volume."]), (office.undone, [])):
+            other = StandIn()
+            evening(other, office.start, "2026-08-01")
+            evening(other, office.last, "2026-10-12")
+            equal(evening(other, office.undone, "2026-10-13", base=base), wanted, "documents taken out again, and {}".format(
+                "a release that had them already" if not wanted else "the app never had them"))
+
         # A release takes everything in, so the app's copy is the Office's own.
         equal(evening(github, office.last, "2026-10-15", base=office.last), [], "a release isn't news")
         check("has every change the Office has made" in github.issues[0]["body"], "and leaves nothing to list")
@@ -1107,6 +1237,7 @@ def main():
     test_misreadings()
     test_wording()
     test_comments()
+    test_news()
     test_description()
     test_issue()
     with tempfile.TemporaryDirectory() as scratch:
