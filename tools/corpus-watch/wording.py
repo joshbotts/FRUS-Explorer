@@ -208,13 +208,13 @@ def others(volume):
 def around(volume):
     """What changed outside the documents, as a sentence."""
     parts = []
-    if volume.get("outside"):
-        parts.append("{} outside the documents".format(volume["outside"]))
-    if volume.get("divisions"):
-        parts.append("the dates of {}".format(count(len(volume["divisions"]), "division")))
     if volume.get("header"):
         parts.append("the header")
-    return "The Office also changed {}.".format(", and ".join(parts)) if parts else ""
+    if volume.get("divisions"):
+        parts.append("the dates of {}".format(count(len(volume["divisions"]), "division")))
+    if volume.get("outside"):
+        parts.append("{} outside the documents".format(volume["outside"]))
+    return "The Office also changed {}.".format(series(parts)) if parts else ""
 
 
 def reasons(volume):
@@ -359,8 +359,8 @@ def meaning(volume, in_app, kinds):
                     "app keeps what they wrote on a document that went, and *After an Update* counts those documents.")
         said.append("**What the app owes:** a reading within a day, and path A of {} at the next release.".format(RUNBOOK))
     if BACK in kinds and ADDED not in kinds:
-        said.append("**For a reader of the app:** only one who updated the volume while it had these documents will "
-                    "notice. *Check for Corrections* offers them the new file. After an update the app keeps what they "
+        said.append("**For a reader of the app:** nothing changes, unless their copy of the volume has these documents. "
+                    "*Check for Corrections* then offers them the new file. After an update the app keeps what they "
                     "wrote on a document that went, and *After an Update* counts those documents.")
         said.append("**What the app owes:** any release that was waiting only for these documents stops until they are back.")
     if not said:

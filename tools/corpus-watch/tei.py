@@ -195,7 +195,7 @@ class Volume:
             root = ET.fromstring(data)
         except (ET.ParseError, LookupError, ValueError) as error:
             # The last two are an encoding that isn't known, or isn't supported.
-            self.error = "it is not well-formed XML ({})".format(error)
+            self.error = "it isn’t well-formed XML ({})".format(error)
             return
         try:
             self._read(root)

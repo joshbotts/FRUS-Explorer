@@ -78,6 +78,8 @@ nine days later. A release goes out no earlier than the second.
   `wording.py` checks every text before it is posted, and a text that breaks the rule stops the run.
 - **No word of a pull request is printed**, since anybody can open one. It is described by its number, its
   dates, its volumes and what changed in them.
+- **The owner read its sentences** before the watch was turned on, since it posts them in public. A change
+  to one goes back to them first.
 
 See what it would post today, and post nothing:
 

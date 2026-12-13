@@ -237,6 +237,11 @@ def test_corrections():
     equal((found["header"], found["entries"][0][0], wording.summary(found)), (True, "frus1981-88v99", "a changed header alone"), "the header")
     found = change(BASE, edited('when="2026-09-18"', 'when="2026-09-25"').replace(b"Preface.", b"A preface."))
     equal(wording.summary(found), "new text outside the documents, a changed header", "and something else with it")
+    check("- The Office also changed the header and text outside the documents.\n" in wording.section(found), "and as a sentence")
+    found = change(BASE, edited('when="2026-09-18"', 'when="2026-09-25"').replace(b"Preface.", b"A preface.").replace(
+        b'<div type="chapter" xml:id="ch1"', b'<div type="chapter" xml:id="ch1" frus:doc-dateTime-min="1981-01-01T00:00:00-05:00"', 1))
+    check("- The Office also changed the header, the dates of 1 division, and text outside the documents.\n" in wording.section(found),
+          "with a division's dates too")
     # An older header has a note of the work done on the file, which is no division's entry.
     noted = edited("</revisionDesc>", '<change when="2014-05-02">Encoded.</change></revisionDesc>')
     equal((change(BASE, noted)["entries"], change(BASE, noted)["header"]), ([], True), "a note in the header")
@@ -443,6 +448,7 @@ def test_misreadings():
     found = change(BASE, broken)
     equal((found["kinds"], list(why(found)), wording.summary(found)), ([MISREAD], ["unreadable"], "**the app may misread it**"),
           "a file that isn't well formed")
+    check("- The new file can’t be read: it isn’t well-formed XML (" in wording.section(found), "and the text says so")
     found = change(broken, BASE)
     equal((found["kinds"], found["uncompared"]), ([CORRECTED], True), "and one that is mended has nothing to be compared with")
     for encoding in (b"nonesuch", b"utf-7"):
@@ -569,7 +575,7 @@ def test_comments():
     undone = reading(result([]), result([taken]))
     text = wording.comment(undone) or ""
     equal(text.split("\n")[0], "**The Office has taken 2 documents out of a published volume.**", "documents taken out again, with nothing left")
-    for wanted in ("`d25` and `d26` are gone.", "only one who updated the volume while it had these documents will notice.",
+    for wanted in ("`d25` and `d26` are gone.", "nothing changes, unless their copy of the volume has these documents.",
                    "any release that was waiting only for these documents stops until they are back."):
         check(wanted in text, "it says {!r}:\n{}".format(wanted, text))
     check("path A" not in text, "and asks for no release")
