@@ -14,6 +14,7 @@
 
 import Testing
 import Foundation
+import SwiftUI
 @testable import FRUSExplorer
 
 /// "Not yet" and "nothing here" must not be the same sentence (#753).
@@ -233,6 +234,204 @@ struct BootStateHonestyTests {
                     "\(relative) must consult isBootComplete (#753 / M-20, M-23)")
         }
     }
+}
+
+// MARK: - WindowBootTests
+
+/// A window that comes back before the app has started fills once it has, whichever window it is (L125).
+///
+/// ## What went wrong
+/// A window left open at a quit is drawn at the next launch before the app has an index, and perhaps with no main
+/// window beside it. Seen on 1.1 (1865) in the Mac check copy on 2026-12-13:
+///
+/// - Cross-Reference Graph's volume list said *No Indexed Volumes*, and Chronology's Show button did nothing. Each
+///   looked once for what the boot makes, and never again.
+/// - Search came back with no choice of Keywords or Meaning. What follows the boot, the meaning vectors among it,
+///   hung on the main window's own `.task`, and so did the observer that dates the reader's edits.
+/// - Related Documents came back with 6 rows of 44. It ranked as soon as there was an index, before the vectors.
+///
+/// ## What holds it
+/// The gate and the ranking's wait are driven here. Which windows wait, and what starts the launch's work, are read
+/// from the source, as the scenes are the system's to build. What each window shows after a relaunch was seen in the
+/// Mac check copy, each kind left open alone, and on an iPad simulator (plan of record, L125).
+///
+/// Version history:
+///   1.0 — L125
+@Suite("Windows and the app's start", .serialized)
+struct WindowBootTests {
+
+    /// The windows whose view looks once for what the boot makes, and so waits for it.
+    private static let waiting: [CompilationBranches.Platform: Set<String>] = [
+        .iOS: ["frus.wordcloud", "frus.analytics", "frus.chronology"],
+        .macOS: ["frus.crossReferenceGraph", "frus.wordcloud", "frus.analytics", "frus.chronology"]
+    ]
+
+    /// The windows that need no gate. Each came back whole when it was the only one left open, or reads nothing the
+    /// boot makes: it watches for what it needs (the main window's router, the iPad's graph, Source Explorer, Related
+    /// Documents, Archival Analytics), or loads again when the boot reopens its stores, as it does at every launch
+    /// (Person and Cross-Reference Analytics), or keeps no more than its own records.
+    private static let fillingThemselves: [CompilationBranches.Platform: Set<String>] = [
+        .iOS: ["frus.main", "frus.document", "frus.sourceExplorer", "frus.crossReferenceGraph",
+               "frus.archivalNeighbors", "frus.relatedDocuments", "frus.semanticAnalytics",
+               "frus.archivalAnalytics", "frus.personAnalytics", "frus.crossRefAnalytics"],
+        .macOS: ["frus.main", "frus.document", "frus.search", "frus.citationLookup", "frus.corpusBrowser",
+                 "frus.people", "frus.subjects", "frus.sourceExplorer", "frus.crossVolumeProvenance",
+                 "frus.archivalNeighbors", "frus.relatedDocuments", "frus.semanticAnalytics",
+                 "frus.personAnalytics", "frus.crossRefAnalytics", "frus.archivalAnalytics", "frus.research",
+                 "frus.projectHome", "frus.newProject", "frus.collections", "frus.archiveVisits",
+                 "frus.noteComposer", "frus.history", "about", "frus.guide"]
+    ]
+
+    /// Reads a file under `FRUSExplorer/`.
+    private static func source(_ relative: String) throws -> String {
+        try String(contentsOf: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer").appendingPathComponent(relative), encoding: .utf8)
+    }
+
+    /// The code of the function `declaration` opens in `source`, to its closing brace, comments and literals blanked.
+    private static func body(of declaration: String, in source: String) throws -> String {
+        let code = String(decoding: CodingStandardsAuditTests.LexedSource(source).masked, as: UTF8.self)
+        let start = try #require(code.range(of: declaration), "\(declaration) is not in the source")
+        let end = try #require(code.range(of: "\n    }\n", range: start.upperBound..<code.endIndex))
+        return String(code[start.upperBound..<end.lowerBound])
+    }
+
+    // MARK: Which windows start the app, and which wait
+
+    @Test("Every window starts the app, whichever comes back first", arguments: WindowSceneNameTests.targets)
+    func everyWindowStartsTheApp(_ target: WindowSceneNameTests.Target) throws {
+        let scenes = DeclaredScenes(try Self.source("App/FRUSExplorerApp.swift"), for: target.platform).scenes
+        #expect(scenes.count >= target.groups + target.windows)
+        for scene in scenes {
+            #expect(scene.content.contains(".task { await bootSearchInfrastructureOnce() }"), """
+                \(target.platform): \(scene.id ?? "a scene") (line \(scene.line)) starts nothing, so a launch that \
+                brings back this window alone has no index
+                """)
+        }
+    }
+
+    @Test("A window that looks once waits for the boot, and any other is known to fill",
+          arguments: WindowSceneNameTests.targets)
+    func eachWindowWaitsOrFills(_ target: WindowSceneNameTests.Target) throws {
+        let waiting = try #require(Self.waiting[target.platform])
+        let filling = try #require(Self.fillingThemselves[target.platform])
+        #expect(waiting.isDisjoint(with: filling))
+        let scenes = DeclaredScenes(try Self.source("App/FRUSExplorerApp.swift"), for: target.platform).scenes
+        let ids = Set(scenes.compactMap(\.id))
+        #expect(ids == waiting.union(filling), """
+            \(target.platform): \(ids.symmetricDifference(waiting.union(filling)).sorted()) — leave the new window open \
+            alone, quit, reopen the app, and compare. If it comes back with less, it needs `.waitsForBoot()`.
+            """)
+        for scene in scenes {
+            let id = scene.id ?? ""
+            guard let gate = scene.content.range(of: ".waitsForBoot()") else {
+                #expect(!waiting.contains(id), "\(target.platform): \(id) looks once, before there is an index")
+                continue
+            }
+            #expect(waiting.contains(id), "\(target.platform): \(id) waits and is not listed")
+            // Inside the environment it reads, and inside the `.task` that starts the app. Outside that, a window that
+            // came back alone would wait for a boot nothing had begun.
+            let environment = try #require(scene.content.range(of: ".environment(appState)"))
+            let start = try #require(scene.content.range(of: "bootSearchInfrastructureOnce()"))
+            #expect(gate.upperBound <= environment.lowerBound && environment.upperBound <= start.lowerBound,
+                    "\(target.platform): \(id)'s gate is outside what it needs")
+        }
+    }
+
+    // MARK: The launch's work
+
+    @Test("The launch's work after the boot is no window's own, and begins with the reader's edits")
+    func theLaunchsWorkIsNoWindowsOwn() throws {
+        let app = try Self.source("App/FRUSExplorerApp.swift")
+        let work = ["modificationStamper.start(observing:", "BundledCloudVectors.prepareCore()",
+                    "BundledKeynessBaseline.prepare()", "BundledSemanticVectors.prepare()",
+                    "appState.semanticShardStore =", "appState.semanticModelStore =",
+                    "appState.semanticQuerySearcher ="]
+        let finish = try Self.body(of: "private func finishLaunch() async {", in: app)
+        var last = finish.startIndex
+        for step in work {
+            let range = try #require(finish.range(of: step), "finishLaunch() no longer has \(step)")
+            #expect(range.lowerBound >= last, "\(step) moved: the observer of edits comes first, the searcher last")
+            last = range.lowerBound
+        }
+        for platform in [CompilationBranches.Platform.iOS, .macOS] {
+            for scene in DeclaredScenes(app, for: platform).scenes {
+                for step in work {
+                    #expect(!scene.content.contains(step),
+                            "\(platform): \(step) hangs on \(scene.id ?? "a window"), and a launch may not bring it back")
+                }
+            }
+        }
+
+        // Every window's start begins it, once, and before the boot it waits for.
+        let start = try Self.body(of: "private func bootSearchInfrastructureOnce() async {", in: app)
+        let once = try #require(start.range(of: "if appState.launchWork == nil {"))
+        let begun = try #require(start.range(of: "await finishLaunch()"))
+        #expect(once.upperBound <= begun.lowerBound)
+        #expect(start[begun.upperBound...].contains("await Self.bootSearchInfrastructureOnce("),
+                "a window must still await the boot itself")
+    }
+
+    /// Without the wait this ranking returns at once, as it has no index, and the order is the other way round.
+    @Test("A ranking asked for while the app is starting waits for the launch's work")
+    @MainActor
+    func aRankingWaitsForTheLaunchsWork() async {
+        let appState = AppState()
+        var order: [String] = []
+        appState.launchWork = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(200))
+            order.append("the launch's work")
+        }
+        _ = await RelatedDocumentsEngine.rank(
+            anchor: DocumentKey(volumeId: "frus1961-63v05", documentId: "d10"), anchorYear: 1961,
+            weights: .default, scopeVolumeIds: nil, limit: 5, appState: appState)
+        order.append("the ranking")
+        #expect(order == ["the launch's work", "the ranking"])
+    }
+
+    #if canImport(UIKit)
+    // MARK: The gate
+
+    /// Counts the times a gated view was put on screen.
+    @MainActor
+    private final class Appearances {
+        var count = 0
+    }
+
+    @Test("A gated view is not made until the app has started, and is made then")
+    @MainActor
+    func theGateHoldsItsContentBack() async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "The test host has no window scene to host the view in")
+        let appState = AppState()
+        let seen = Appearances()
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true }
+        window.rootViewController = UIHostingController(
+            rootView: Color.clear.onAppear { seen.count += 1 }.waitsForBoot().environment(appState))
+        window.isHidden = false
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(seen.count == 0, "the view was made before the app had started")
+
+        // What the boot sets last. It is given nothing to transfer, and settings of its own.
+        let name = "WindowBootTests-\(UUID().uuidString)"
+        let volumes = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        let settings = try #require(UserDefaults(suiteName: name))
+        defer {
+            try? FileManager.default.removeItem(at: volumes)
+            settings.removePersistentDomain(forName: name)
+        }
+        appState.downloadManager = DownloadManager(volumesDirectory: volumes,
+                                                   downloadTask: { _ in throw URLError(.notConnectedToInternet) },
+                                                   onStateChanged: { _ in }, preferences: settings)
+        #expect(appState.isBootComplete)
+        let deadline = ContinuousClock.now + .seconds(10)
+        while seen.count == 0, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(seen.count == 1, "the view was not made, once, when the app had started")
+    }
+    #endif
 }
 
 // MARK: - TabBadgeTests

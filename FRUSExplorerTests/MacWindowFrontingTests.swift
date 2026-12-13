@@ -415,6 +415,8 @@ struct DeclaredScenes {
         let id: String?
         /// The 1-based line it is declared on.
         let line: Int
+        /// What its content closure says on this platform, comments and string literals blanked (L125).
+        let content: String
     }
 
     /// The scenes, in the order `body` reaches them.
@@ -502,9 +504,13 @@ struct DeclaredScenes {
                     guard after < code.count,
                           [UInt8(ascii: "("), UInt8(ascii: "{")].contains(code[after]) else { continue }
                     let line = 1 + code[..<word.range.lowerBound].count(where: { $0 == UInt8(ascii: "\n") })
+                    let isCall = code[after] == UInt8(ascii: "(")
+                    let open = isCall ? closing(after).map { next(from: $0 + 1) } ?? code.count : after
+                    let end = open < code.count && code[open] == UInt8(ascii: "{") ? closing(open) : nil
                     found.append(Scene(kind: word.text,
-                                       id: code[after] == UInt8(ascii: "(") ? id(ofCallAt: after) : nil,
-                                       line: line))
+                                       id: isCall ? id(ofCallAt: after) : nil,
+                                       line: line,
+                                       content: end.map { String(decoding: code[open...$0], as: UTF8.self) } ?? ""))
                 } else if let property = properties[word.text], visited.insert(word.text).inserted {
                     read(property)
                 }
@@ -683,6 +689,11 @@ struct WindowSceneNameTests {
         #expect(mac.scenes.map(\.kind) == ["WindowGroup", "WindowGroup", "Window"])
         #expect(mac.scenes.map(\.id) == [nil, "two", "map"],
                 "the Mac compiles the iPad's map scene and does not declare it")
+
+        // Each scene's content is its own closure, past a title and an id, with the literals blanked.
+        #expect(mac.scenes.map { $0.content.filter { !$0.isWhitespace } }
+                == ["{EmptyView()}", "{_inEmptyView()}", "{EmptyView()}"])
+        #expect(iOS.scenes[1].content.contains("Text(verbatim:") && !iOS.scenes[1].content.contains("prose"))
     }
 }
 

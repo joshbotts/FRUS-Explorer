@@ -345,6 +345,9 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          scene table above); Window ▸ Cross-Reference Graph and ▸ Source Explorer open one window each, by value
 ///          (#2211); on the Mac a collection file goes to a main window already open, and the Collections window
 ///          stays in front (#2232)
+///   4.47 — L125: a window that comes back before the app has started waits for it. `finishLaunch()` does the
+///          launch's work after the boot whichever window comes first, where the main window alone did, and the
+///          windows that look once for what the boot makes wait for it (`waitsForBoot()`)
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -1174,6 +1177,7 @@ struct FRUSExplorerApp: App {
                     )
                 }
             }
+            .waitsForBoot()
             .environment(appState)
             .modelContainer(modelContainer)
             .task { await bootSearchInfrastructureOnce() }
@@ -1397,6 +1401,7 @@ struct FRUSExplorerApp: App {
         // command group that opens this window and Source Explorer's.
         WindowGroup(id: "frus.crossReferenceGraph", for: GraphWindowRequest.self) { $request in
             CrossReferenceGraphWindowView(request: request)
+                .waitsForBoot()
                 .environment(appState)
                 // Parity with every other scene, and live since the graph's saves (#1990): the
                 // corpus save writes through `\.modelContext`, and the visit picker reads `@Query`.
@@ -1511,6 +1516,7 @@ struct FRUSExplorerApp: App {
         // MARK: - Analytics Window
         Window("Corpus Analytics", id: "frus.analytics") {
             AnalyticsView()
+                .waitsForBoot()
                 .environment(appState)
                 // #258 Phase 3: AnalyticsScopeBar now hosts a @Query (custom scopes), so
                 // this window needs the shared container — without it the query has no
@@ -1577,6 +1583,7 @@ struct FRUSExplorerApp: App {
         Window(String(localized: "wordcloud.window.title", defaultValue: "Word Cloud"),
                id: "frus.wordcloud") {
             WordCloudWindowContent()
+                .waitsForBoot()
                 .environment(appState)
                 .modelContainer(modelContainer)
                 .task { await bootSearchInfrastructureOnce() }
@@ -1587,6 +1594,7 @@ struct FRUSExplorerApp: App {
         Window(String(localized: "chronology.window.title", defaultValue: "Chronology"),
                id: "frus.chronology") {
             ChronologyView()
+                .waitsForBoot()
                 .environment(appState)
                 .modelContainer(modelContainer)
                 .task { await bootSearchInfrastructureOnce() }
@@ -1976,6 +1984,7 @@ struct FRUSExplorerApp: App {
             // reasoning as `semanticMapScene`, and unlike the two document-anchored scenes where
             // nil really is an error state worth naming.
             AnalyticsView(initialParameters: params)
+                .waitsForBoot()
                 .environment(appState)
                 .modelContainer(modelContainer)
                 .task { await bootSearchInfrastructureOnce() }
@@ -1994,6 +2003,7 @@ struct FRUSExplorerApp: App {
     private var chronologyScene: some Scene {
         WindowGroup(id: "frus.chronology", for: ChronologyParameters.self) { $params in
             ChronologyView(initialParameters: params)
+                .waitsForBoot()
                 .environment(appState)
                 .modelContainer(modelContainer)
                 .task { await bootSearchInfrastructureOnce() }
@@ -2099,142 +2109,6 @@ struct FRUSExplorerApp: App {
                 // split-screen half of a 13″ MacBook Air (≈722 pt).
                 .frame(minWidth: 640, minHeight: 600)
                 #endif
-                .task {
-                    await bootSearchInfrastructureOnce()
-                    // O-2: decode the core cloud vectors AFTER the first frame and off the
-                    // main actor. Deliberately last in this task and never in a view body:
-                    // O-0's trace put `FRUSExplorerApp.init()` at 119–158 ms, most of it a
-                    // synchronous store open, and adding a decode to that window would make
-                    // the launch this backdrop exists to decorate measurably worse. Until
-                    // it resolves, `WordCloudBackdropView` renders nothing.
-                    await BundledCloudVectors.prepareCore()
-                    // Publish arrival. `isCoreReady` is static state nothing observes, so without
-                    // this line the surfaces that wait on it are re-rendered only by accident.
-                    appState.areCloudVectorsReady = BundledCloudVectors.isCoreReady
-                    // Same schedule, same reason: the keyness reference is ~1.2 MB and nothing on
-                    // the launch path needs it. Without this call every keyness read returns
-                    // `.unavailable(.noArtifact)` — a failure indistinguishable from a missing
-                    // bundle resource, so the feature would look wired and be permanently dark.
-                    await BundledKeynessBaseline.prepare()
-                    // Same schedule again: the semantic index decode and the 19.53 MB binary's
-                    // mapping both belong after the first frame. The shard store is built only
-                    // once the pin it validates against exists, so a build with missing or
-                    // mismatched artifacts leaves it nil and every semantic surface reports
-                    // unavailable rather than empty.
-                    await BundledSemanticVectors.prepare()
-                    if let semanticIndex = BundledSemanticVectors.index {
-                        let store = SemanticShardStore(
-                            directory: Self.makeSemanticVectorsDirectory(),
-                            provenance: semanticIndex.provenance,
-                            expectedCounts: Dictionary(
-                                semanticIndex.volumes.map { ($0.volumeID, $0.documentCount) },
-                                uniquingKeysWith: { first, _ in first }))
-                        // Shards from a previous generation are discarded here rather than
-                        // discovered one at a time by whichever surface happens to ask. Without it
-                        // they sit on disk being counted as present and refused on use — which is
-                        // precisely what the 256 → 512 move would have produced on every device
-                        // that already had vectors. One string comparison; see the method.
-                        let discarded = await store.purgeIfGenerationChanged()
-                        // R-1c: the family gate above cannot see a CORRECTED volume. Its key has no
-                        // corpus term, so a re-harvested shard for one volume ships under the same
-                        // digest by design — and the shard's own checks miss it too when the
-                        // correction preserves the document count. The manifest's per-shard SHA is
-                        // the only byte-exact proof and was verified at fetch only. Steady state
-                        // opens no file; see the method for why an absent record means verify.
-                        let staleShards = await store.purgeShardsFailingBundledDigest(
-                            SemanticShardFetcher.bundledExpectations()?.mapValues(\.sha256))
-                        appState.semanticShardStore = store
-                        #if DEBUG
-                        if discarded > 0 {
-                            print("[FRUSExplorer] discarded \(discarded) shards from a previous "
-                                + "vector generation")
-                        }
-                        if !staleShards.isEmpty {
-                            print("[FRUSExplorer] discarded \(staleShards.count) shard(s) whose "
-                                + "bundled digest moved: \(staleShards.joined(separator: ", "))")
-                        }
-                        #endif
-                        // The two bundled manifests must describe the same generation, or the app
-                        // would verify downloads against digests for vectors it cannot use — every
-                        // fetch would succeed and every shard would then be refused by its header.
-                        if SemanticShardFetcher.bundledProvenanceDigest()
-                            == semanticIndex.provenance.digestHex,
-                           let expectations = SemanticShardFetcher.bundledExpectations() {
-                            appState.semanticShardFetcher = SemanticShardFetcher(
-                                expectations: expectations)
-                        } else {
-                            #if DEBUG
-                            print("[FRUSExplorer] shard manifest missing or from another "
-                                + "generation — Tier 2 fetch disabled")
-                            #endif
-                        }
-                        // The query-encoder model store (V-5 s2), pinned to the same artifact's
-                        // modelFileSHA256 — a stored file verified against another generation's
-                        // pin is purged here for the reason the shard purge runs: the family rule
-                        // forbids blending, and 310 MB sitting unusable would still be counted. The
-                        // purge also takes a file an earlier release named (the 300m's, B4).
-                        let modelStore = SemanticModelStore(
-                            directory: Self.makeSemanticModelDirectory(),
-                            expectedSHA256: semanticIndex.provenance.modelFileSHA256)
-                        let purgedModel = await modelStore.purgeIfPinChanged()
-                        appState.semanticModelStore = modelStore
-                        #if DEBUG
-                        // A-2 / B-4's measurement half — inert unless FRUS_ENCODER_FOOTPRINT is
-                        // set. Placed here because it needs the verified-model door, which only
-                        // exists once the pin has loaded.
-                        SemanticEncoderFootprintRunner.runIfRequested(store: modelStore)
-                        #endif
-                        appState.semanticModelFetcher = SemanticModelFetcher(store: modelStore)
-                        #if DEBUG
-                        if purgedModel {
-                            print("[FRUSExplorer] discarded an encoder model from a previous "
-                                + "generation")
-                        }
-                        #endif
-                        // The typed-query searcher (V-5 s3), built once everything it composes
-                        // exists. The fetch-request closure hops to the main actor because
-                        // `fetchSemanticShardIfNeeded` owns the consent reasoning there, and it
-                        // returns that call's answer, because the caption may say a match file is
-                        // downloading only when a fetch really started (#1527).
-                        // The capture is weak because `appState` owns the searcher that owns this
-                        // closure; it is spelled `appState = appState` because this launch task
-                        // holds `appState` strongly, which Swift 6.4 flags on a bare `[weak appState]`
-                        // (#ImplicitStrongCapture). That hold ends with the task; the cycle would not.
-                        if let semanticCorpus = BundledSemanticVectors.corpusVectors {
-                            let searcherStore = appState.semanticShardStore
-                            #if DEBUG
-                            // #1577 lane 3: a Meaning search a UI test can reach. Inert unless
-                            // FRUS_UI_TEST_SEED_MEANING is set. The seam's searcher is the app's
-                            // own, over the bundled index and sign bits, with a match-file store
-                            // of its own that holds the seeded fixture volume's planted file, a
-                            // stand-in for the encoder, and a fetch request that declines. The
-                            // app's store above is not touched.
-                            var seededSearcher: SemanticQuerySearcher?
-                            if let seam = await UITestMeaningSeeder.prepare(
-                                index: semanticIndex, corpus: semanticCorpus) {
-                                seededSearcher = UITestMeaningSeeder.makeSearcher(
-                                    seam, index: semanticIndex, corpus: semanticCorpus,
-                                    modelStore: modelStore)
-                            }
-                            #else
-                            let seededSearcher: SemanticQuerySearcher? = nil
-                            #endif
-                            appState.semanticQuerySearcher = seededSearcher ?? searcherStore.map { shardStore in
-                                SemanticQuerySearcher(
-                                    index: semanticIndex,
-                                    corpus: semanticCorpus,
-                                    modelStore: modelStore,
-                                    shardStore: shardStore,
-                                    requestShardFetch: { [weak appState = appState] volumeID in
-                                        guard let appState else { return false }
-                                        return await appState.requestSemanticShardForSearch(volumeID)
-                                    })
-                            }
-                        }
-                    }
-                    // Before anything can edit a synced model. Cheap: one notification observer.
-                    modificationStamper.start(observing: modelContainer.mainContext)
-                }
                 .onChange(of: appState.isOnline) { _, isOnline in
                     guard let dm = appState.downloadManager else { return }
                     Task {
@@ -2671,6 +2545,10 @@ struct FRUSExplorerApp: App {
     /// scene's `.task` has run, so the boot is static and given what it reads: the handler starts it
     /// with the AppState it holds, which is this one (L11), and a scene that appears later awaits
     /// the same task. This method is the scenes' call.
+    ///
+    /// ## The launch's work after the boot (L125)
+    /// This also starts ``finishLaunch()``, once, whichever window comes first. It waits for the boot
+    /// and is not awaited here: a window needs the index to be useful, and not the rest.
     @MainActor
     private func bootSearchInfrastructureOnce() async {
         #if os(iOS) && DEBUG
@@ -2678,6 +2556,14 @@ struct FRUSExplorerApp: App {
         // hold. Recorded here, not in the static boot, which the handler can reach first (L12).
         if Self.debugBootedAppState == nil { Self.debugBootedAppState = appState }
         #endif
+        // Held from here, before the boot has set anything, so that whatever waits for the index and then for
+        // the launch's work finds it under way.
+        if appState.launchWork == nil {
+            appState.launchWork = Task { @MainActor in
+                await Self.bootSearchInfrastructureOnce(appState: appState, containerSetup: _containerSetup)
+                await finishLaunch()
+            }
+        }
         await Self.bootSearchInfrastructureOnce(appState: appState, containerSetup: _containerSetup)
     }
 
@@ -2692,6 +2578,158 @@ struct FRUSExplorerApp: App {
         let task = Task { @MainActor in await bootDownloadManager(appState: appState, containerSetup: containerSetup) }
         appState.searchInfrastructureBoot = task
         await task.value
+    }
+
+    /// The launch's work once the index is open, done once whichever window came first
+    /// (``AppState/launchWork``): the observer that dates the reader's edits, the word cloud's two
+    /// references, the meaning vectors with the stores and fetchers over them, and Search by Meaning.
+    ///
+    /// ## The defect this closes (L125)
+    /// All of it hung on the main window's own `.task`, as the boot above had. A launch that brought back
+    /// other windows and not that one went without, until a main window was opened. Seen on 1.1 (1865) in
+    /// the Mac check copy on 2026-12-13: Search came back with no choice of Keywords or Meaning, and had it
+    /// again once File ▸ New ▸ New Window was chosen. On the Mac that was every launch that brought windows back,
+    /// since the main window never came with them (#2214). And nothing dated an edit made in such a launch
+    /// (``ModelModificationStamper``), and an import keeps whichever copy has the later date.
+    ///
+    /// A `Task` held by AppState, and not a window's, so closing the window that started it ends nothing,
+    /// and a second main window does not do it all again.
+    @MainActor
+    private func finishLaunch() async {
+        // First, before a window that has just come back can edit a synced model, and after the boot, whose
+        // own clean-up is no edit of the reader's. Cheap: one notification observer.
+        modificationStamper.start(observing: modelContainer.mainContext)
+        // O-2: decode the core cloud vectors AFTER the first frame and off the
+        // main actor. Deliberately after the boot and never in a view body:
+        // O-0's trace put `FRUSExplorerApp.init()` at 119–158 ms, most of it a
+        // synchronous store open, and adding a decode to that window would make
+        // the launch this backdrop exists to decorate measurably worse. Until
+        // it resolves, `WordCloudBackdropView` renders nothing.
+        await BundledCloudVectors.prepareCore()
+        // Publish arrival. `isCoreReady` is static state nothing observes, so without
+        // this line the surfaces that wait on it are re-rendered only by accident.
+        appState.areCloudVectorsReady = BundledCloudVectors.isCoreReady
+        // Same schedule, same reason: the keyness reference is ~1.2 MB and nothing on
+        // the launch path needs it. Without this call every keyness read returns
+        // `.unavailable(.noArtifact)` — a failure indistinguishable from a missing
+        // bundle resource, so the feature would look wired and be permanently dark.
+        await BundledKeynessBaseline.prepare()
+        // Same schedule again: the semantic index decode and the 19.53 MB binary's
+        // mapping both belong after the first frame. The shard store is built only
+        // once the pin it validates against exists, so a build with missing or
+        // mismatched artifacts leaves it nil and every semantic surface reports
+        // unavailable rather than empty.
+        await BundledSemanticVectors.prepare()
+        if let semanticIndex = BundledSemanticVectors.index {
+            let store = SemanticShardStore(
+                directory: Self.makeSemanticVectorsDirectory(),
+                provenance: semanticIndex.provenance,
+                expectedCounts: Dictionary(
+                    semanticIndex.volumes.map { ($0.volumeID, $0.documentCount) },
+                    uniquingKeysWith: { first, _ in first }))
+            // Shards from a previous generation are discarded here rather than
+            // discovered one at a time by whichever surface happens to ask. Without it
+            // they sit on disk being counted as present and refused on use — which is
+            // precisely what the 256 → 512 move would have produced on every device
+            // that already had vectors. One string comparison; see the method.
+            let discarded = await store.purgeIfGenerationChanged()
+            // R-1c: the family gate above cannot see a CORRECTED volume. Its key has no
+            // corpus term, so a re-harvested shard for one volume ships under the same
+            // digest by design — and the shard's own checks miss it too when the
+            // correction preserves the document count. The manifest's per-shard SHA is
+            // the only byte-exact proof and was verified at fetch only. Steady state
+            // opens no file; see the method for why an absent record means verify.
+            let staleShards = await store.purgeShardsFailingBundledDigest(
+                SemanticShardFetcher.bundledExpectations()?.mapValues(\.sha256))
+            appState.semanticShardStore = store
+            #if DEBUG
+            if discarded > 0 {
+                print("[FRUSExplorer] discarded \(discarded) shards from a previous "
+                    + "vector generation")
+            }
+            if !staleShards.isEmpty {
+                print("[FRUSExplorer] discarded \(staleShards.count) shard(s) whose "
+                    + "bundled digest moved: \(staleShards.joined(separator: ", "))")
+            }
+            #endif
+            // The two bundled manifests must describe the same generation, or the app
+            // would verify downloads against digests for vectors it cannot use — every
+            // fetch would succeed and every shard would then be refused by its header.
+            if SemanticShardFetcher.bundledProvenanceDigest()
+                == semanticIndex.provenance.digestHex,
+               let expectations = SemanticShardFetcher.bundledExpectations() {
+                appState.semanticShardFetcher = SemanticShardFetcher(
+                    expectations: expectations)
+            } else {
+                #if DEBUG
+                print("[FRUSExplorer] shard manifest missing or from another "
+                    + "generation — Tier 2 fetch disabled")
+                #endif
+            }
+            // The query-encoder model store (V-5 s2), pinned to the same artifact's
+            // modelFileSHA256 — a stored file verified against another generation's
+            // pin is purged here for the reason the shard purge runs: the family rule
+            // forbids blending, and 310 MB sitting unusable would still be counted. The
+            // purge also takes a file an earlier release named (the 300m's, B4).
+            let modelStore = SemanticModelStore(
+                directory: Self.makeSemanticModelDirectory(),
+                expectedSHA256: semanticIndex.provenance.modelFileSHA256)
+            let purgedModel = await modelStore.purgeIfPinChanged()
+            appState.semanticModelStore = modelStore
+            #if DEBUG
+            // A-2 / B-4's measurement half — inert unless FRUS_ENCODER_FOOTPRINT is
+            // set. Placed here because it needs the verified-model door, which only
+            // exists once the pin has loaded.
+            SemanticEncoderFootprintRunner.runIfRequested(store: modelStore)
+            #endif
+            appState.semanticModelFetcher = SemanticModelFetcher(store: modelStore)
+            #if DEBUG
+            if purgedModel {
+                print("[FRUSExplorer] discarded an encoder model from a previous "
+                    + "generation")
+            }
+            #endif
+            // The typed-query searcher (V-5 s3), built once everything it composes
+            // exists. The fetch-request closure hops to the main actor because
+            // `fetchSemanticShardIfNeeded` owns the consent reasoning there, and it
+            // returns that call's answer, because the caption may say a match file is
+            // downloading only when a fetch really started (#1527).
+            // The capture is weak because `appState` owns the searcher that owns this
+            // closure; it is spelled `appState = appState` because this launch task
+            // holds `appState` strongly, which Swift 6.4 flags on a bare `[weak appState]`
+            // (#ImplicitStrongCapture). That hold ends with the task; the cycle would not.
+            if let semanticCorpus = BundledSemanticVectors.corpusVectors {
+                let searcherStore = appState.semanticShardStore
+                #if DEBUG
+                // #1577 lane 3: a Meaning search a UI test can reach. Inert unless
+                // FRUS_UI_TEST_SEED_MEANING is set. The seam's searcher is the app's
+                // own, over the bundled index and sign bits, with a match-file store
+                // of its own that holds the seeded fixture volume's planted file, a
+                // stand-in for the encoder, and a fetch request that declines. The
+                // app's store above is not touched.
+                var seededSearcher: SemanticQuerySearcher?
+                if let seam = await UITestMeaningSeeder.prepare(
+                    index: semanticIndex, corpus: semanticCorpus) {
+                    seededSearcher = UITestMeaningSeeder.makeSearcher(
+                        seam, index: semanticIndex, corpus: semanticCorpus,
+                        modelStore: modelStore)
+                }
+                #else
+                let seededSearcher: SemanticQuerySearcher? = nil
+                #endif
+                appState.semanticQuerySearcher = seededSearcher ?? searcherStore.map { shardStore in
+                    SemanticQuerySearcher(
+                        index: semanticIndex,
+                        corpus: semanticCorpus,
+                        modelStore: modelStore,
+                        shardStore: shardStore,
+                        requestShardFetch: { [weak appState = appState] volumeID in
+                            guard let appState else { return false }
+                            return await appState.requestSemanticShardForSearch(volumeID)
+                        })
+                }
+            }
+        }
     }
 
     /// Creates the DownloadManager, the index's stores and the search services the first time the

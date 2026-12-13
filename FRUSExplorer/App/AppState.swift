@@ -205,6 +205,7 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          CloudKit gives it for, no iCloud account and iCloud turned off for FRUS Explorer (a new key)
 ///   4.33 — L125: `currentGraphEntry` is gone. Every Graph button wrote it and the Mac's volume graph window
 ///          followed it, so a volume's graph left open turned into a document's
+///   4.34 — L125: `launchWork`, the launch's work after the boot, which only a main window used to do
 
 // MARK: - CloudKitSyncState
 
@@ -680,7 +681,7 @@ final class AppState {
     /// when it did — so a surface acquired its cloud only when some unrelated change happened to
     /// re-render its host. `CloudSurfaceArbiter.resolve(appState:)` and `PendingCloudBackdrop` read
     /// this; the store stays the single source of the DATA and this is the single source of the
-    /// EVENT. Set once, in the root scene's `.task`, immediately after `prepareCore()` returns.
+    /// EVENT. Set once, by `FRUSExplorerApp.finishLaunch()`, immediately after `prepareCore()` returns.
     var areCloudVectorsReady = false
 
     /// Debounce handle for the settings pull that follows a successful CloudKit event (#665).
@@ -1615,6 +1616,14 @@ final class AppState {
     /// Any scene may be the first on screen — a restored Search window boots the app just as the
     /// main window does — so the boot cannot belong to one of them.
     var searchInfrastructureBoot: Task<Void, Never>?
+
+    /// The launch's work after that boot, held the same way and for the same reason
+    /// (`FRUSExplorerApp.finishLaunch()`, L125).
+    ///
+    /// What needs the meaning vectors at once awaits it: `RelatedDocumentsEngine.rank` does, since a window
+    /// left open at a quit asks for its ranking as soon as the index is there. `nil` where no window has
+    /// started the app, as in a test, where there is nothing to wait for.
+    var launchWork: Task<Void, Never>?
 
     /// The `frus.db` URL, set at boot alongside the read-only stores. Retained so any in-session
     /// index rebuild (Settings "Reindex All" / "Rebuild Index", boot reindex) can reopen the stores
