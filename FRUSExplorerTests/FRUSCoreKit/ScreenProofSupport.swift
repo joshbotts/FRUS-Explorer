@@ -36,6 +36,8 @@ import Testing
 //
 // Version history:
 //   1.0 — 2026-12-09 (row Copy-6m): initial implementation
+//   1.1 — 2026-12-13 (row L126): the rule that keeps a key out of a longer string's text is the shared matcher's now
+//          (`ExportProofKeyMatcher`), and the copy here is gone: every proof reads as it did
 
 #if canImport(Darwin)
 
@@ -291,8 +293,6 @@ struct ScreenProofDocument {
     private(set) var lines: [String] = []
     /// The matcher that names each text's keys.
     private let matcher: ExportProofKeyMatcher
-    /// Each key's value, for the rule that drops an echo of another key (`withoutEchoes(_:)`).
-    private let values: [String: String]
     /// The number of the last text quoted in the current section.
     private var number = 0
 
@@ -303,7 +303,6 @@ struct ScreenProofDocument {
     ///   - strings: The strings its text can be built from.
     init(title: String, intro: [String], strings: [ExportProofString]) {
         matcher = ExportProofKeyMatcher(strings: strings)
-        values = Dictionary(strings.map { ($0.key, $0.value) }, uniquingKeysWith: { first, _ in first })
         lines = ["# Proof: \(title)", "",
                  "<!-- Written by ScreenProofTests (FRUSExplorerTests/FRUSCoreKit/ScreenProofTests.swift). Do not edit it by hand: change the app's text, then run `\(ScreenProof.rewriteCommand)`, which rewrites it. -->",
                  ""]
@@ -363,7 +362,7 @@ struct ScreenProofDocument {
     mutating func labels(_ rows: [(role: String, text: String)]) {
         lines += ["| What it is | Its text | Keys |", "| --- | --- | --- |"]
         for row in rows {
-            let keys = withoutEchoes(matcher.keys(in: row.text, segments: [row.text]))
+            let keys = matcher.keys(in: row.text, segments: [row.text])
             let named = keys.isEmpty ? "no key found" : Self.ticked(keys)
             lines.append("| \(row.role) | \(row.text) | \(named) |")
         }
@@ -372,63 +371,8 @@ struct ScreenProofDocument {
 
     /// ` · key · key`, or ` · no key found`.
     private func keyList(_ text: String, segments: [String]) -> String {
-        let keys = withoutEchoes(matcher.keys(in: text, segments: segments))
+        let keys = matcher.keys(in: text, segments: segments)
         return keys.isEmpty ? " · no key found" : " · " + Self.ticked(keys)
-    }
-
-    /// `labels` without a key that another key found in the same text makes an echo: when every word of one's value lies
-    /// in the other's, whose literal text is longer, the text is the longer one's, and the shorter matched it only
-    /// because its placeholder took the longer one's extra words. "A citation for each of 24 documents." is
-    /// `export.sentence.citations.many`, not `….one`'s "A citation for %@." with "each of 24 documents" in it; "Mentioned
-    /// in 37 indexed documents" is `document.persons.mentionCount.many`, not `count.documents.many`'s "%@ documents" with
-    /// "Mentioned in 37 indexed" in it; and "1–20 of 412 results" is `search.count.page`, not `search.count.ofTotal`'s
-    /// "%1$@ of %2$@ results", whose text is shorter by the dash. The shared matcher keeps both, and the export proofs'
-    /// keys are left as it finds them (decision 183).
-    private func withoutEchoes(_ labels: [String]) -> [String] {
-        labels.filter { label in
-            let key = Self.firstKey(of: label)
-            guard let value = values[key] else { return true }
-            let chunks = Self.literalChunks(of: value)
-            return !labels.contains { other in
-                let otherKey = Self.firstKey(of: other)
-                guard other != label, let otherValue = values[otherKey], otherValue != value,
-                      Self.literalText(of: value).count < Self.literalText(of: otherValue).count
-                else { return false }
-                return chunks.allSatisfy { Self.holds(otherValue, $0) }
-            }
-        }
-    }
-
-    /// Whether `value` holds `chunk` as whole words, a plural's ending allowed: " document" is in "%@ documents", the
-    /// singular's echo in a plural's text, but " match" is not in "every matching document".
-    private static func holds(_ value: String, _ chunk: String) -> Bool {
-        var from = value.startIndex
-        while from < value.endIndex, let found = value.range(of: chunk, range: from..<value.endIndex) {
-            let opensWord = chunk.first?.isLetter ?? false
-            let closesWord = chunk.last?.isLetter ?? false
-            let before = found.lowerBound == value.startIndex || !value[value.index(before: found.lowerBound)].isLetter
-            let ending = value[found.upperBound...].prefix { $0.isLetter }
-            if (!opensWord || before) && (!closesWord || ["", "s", "es"].contains(ending)) { return true }
-            from = value.index(after: found.lowerBound)
-        }
-        return false
-    }
-
-    /// The first key of a label, which names keys that share a value as `a = b`.
-    private static func firstKey(of label: String) -> String {
-        label.components(separatedBy: " = ").first ?? label
-    }
-
-    /// A value without its placeholders.
-    private static func literalText(of value: String) -> String {
-        value.replacingOccurrences(of: #"%(\d+\$)?(@|lld|ld|d)"#, with: "", options: .regularExpression)
-    }
-
-    /// A value's words between its placeholders, each with a letter in it.
-    private static func literalChunks(of value: String) -> [String] {
-        value.replacingOccurrences(of: #"%(\d+\$)?(@|lld|ld|d)"#, with: "\u{0}", options: .regularExpression)
-            .components(separatedBy: "\u{0}")
-            .filter { $0.contains { $0.isLetter } }
     }
 
     /// The keys each in backticks, joined with ` · `. Keys that share a value, which the matcher joins with ` = `, are

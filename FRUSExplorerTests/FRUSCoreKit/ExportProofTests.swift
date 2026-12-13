@@ -2090,6 +2090,18 @@ struct ExportProofKeyMatcherTests {
         #expect(Self.keys(headnotes, in: first + " Jane Doe wrote the headnote to document 474.")
             == ["appleIntelligence", "person"])
     }
+
+    /// The screens' proofs had a rule of their own for these three (row Copy-6m).
+    @Test("A count's string is not named inside a longer string's text")
+    func countInsideALongerText() {
+        let results: KeyValuePairs = ["ofTotal": "%1$@ of %2$@ results", "page": "%1$@–%2$@ of %3$@ results"]
+        #expect(Self.keys(results, in: "1–20 of 412 results") == ["page"])
+        #expect(Self.keys(results, in: "100 of 412 results") == ["ofTotal"])
+        let people: KeyValuePairs = ["documents": "%@ documents", "mentions": "Mentioned in %@ indexed documents"]
+        #expect(Self.keys(people, in: "Mentioned in 37 indexed documents") == ["mentions"])
+        let citations: KeyValuePairs = ["one": "A citation for %@ document", "many": "A citation for each of %@ documents"]
+        #expect(Self.keys(citations, in: "A citation for each of 24 documents") == ["many"])
+    }
 }
 
 #endif
