@@ -343,6 +343,9 @@ extension SavedSearch {
     /// the volume's id it held (#2210). Nothing else of the search changes, though the reader may have changed its words
     /// or its dates on screen since they opened it. The caller saves.
     ///
+    /// The count its last run left goes as well. It is of whoever the search was for then, so against it this person's
+    /// documents would read as new ones. The next count is the one to go by.
+    ///
     /// A copy that is no longer filtered to anyone, as a file imported meanwhile can leave it, is not narrowed.
     ///
     /// - Parameters:
@@ -357,6 +360,13 @@ extension SavedSearch {
             var parameters = copy.searchParameters
             parameters.personBinding = person
             copy.storeParameters(parameters)
+            // Written with the person, and not after the new count: the app can be closed in between, and another device
+            // can be sent the one before the other.
+            if var mark = copy.freshness {
+                mark.matchCountAtLastRun = nil
+                mark.countedByPerson = nil
+                copy.freshnessData = mark.encoded
+            }
         }
         return filtered
     }

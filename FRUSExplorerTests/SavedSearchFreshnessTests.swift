@@ -395,6 +395,28 @@ struct SavedSearchFreshnessEvaluatorTests {
         #expect(search.freshness?.countedByPerson == true)
     }
 
+    @Test("A second choice is never counted against the first one's documents")
+    func secondChoiceHasNoBaseline() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let (container, context) = try makeContext()
+        _ = container
+        let search = try savedForTwoPeople(in: context)[0]
+        let both = try await people.people(withEntry: "p_AK1")
+        await SavedSearchFreshnessEvaluator.keepPerson(
+            PersonFilterBinding(try #require(both.last)), in: search.id, service: fixture.service, people: people,
+            indexedVolumeCount: 4, context: context)
+        #expect(search.freshness?.matchCountAtLastRun == 1, "Ayub Khan's")
+
+        // The app closed before the new count, or another device that has been sent the choice alone.
+        _ = SavedSearch.setPerson(PersonFilterBinding(try #require(both.first)), of: search.id, in: context)
+        #expect(await SavedSearchFreshnessEvaluator.newResultCount(
+            for: search, service: fixture.service, people: people, context: context) == nil,
+                "Adenauer's three documents against Ayub Khan's one are not two new results")
+        #expect(search.freshness?.matchCountAtLastRun == 3)
+    }
+
     @Test("A choice writes nothing where the saved search is gone, or has since been saved for no one")
     func choiceWithNowhereToGo() async throws {
         let fixture = try await PersonIndexFixture()
