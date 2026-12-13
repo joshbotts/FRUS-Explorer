@@ -140,6 +140,46 @@ They are the planning session's, and the owner can change any of them.
 - Don't touch the owner's main checkout without their word.
 - The website never mentions the web edition (decision 844).
 
+### L125's, 2026-12-13
+
+*L125's own choices, where the issues and the brief left them to the row. Provisional until the owner keeps them.*
+
+D-L125-1. **Every window group has an id of its own, and no id begins another** (#2214; the row's own choice of names).
+    - **The names:** `frus.main` for the main window, `frus.document` for a document's own, and `frus.` with what it shows for the rest. The Research Guide's is `frus.guide`, since `frus.researchGuide` would begin with the Research window's `frus.research`. The four groups that had an id keep it, so their windows aren't lost at the update.
+    - **Both guards the brief named, not one.** The helper that raises a window (`bringMacWindowToFront`) asks for the whole id now, by a rule of its own (`SceneWindowName`), and a test holds every pair of declared ids to that rule, on each platform.
+    - **An id is for good.** It is the name a reader's windows are saved under, so changing one loses their places, as this update does once.
+
+D-L125-2. **The window that belongs to no document is one value, and only it takes a look-up or a volume** (#2211, on the issue's own suggestion).
+    - **One window each:** `SourceExplorerRequest.noDocument` for Window ▸ Source Explorer and **Look Up in NARA**, and `GraphWindowRequest.noDocument` for Window ▸ Cross-Reference Graph and a volume's graph button. macOS keeps one and brings it forward.
+    - **A window 1.1 left open from the Window menu has no value.** After the update it comes back on its list and takes no look-up, so that one window answers each.
+
+D-L125-3. **Every Source Explorer window is titled *Source Explorer*, and a document's own names the document beside it** (#2234, on the issue's own rule).
+    - The document is the window's subtitle, by `MacDocumentTitle`'s rule: *1946 v6 · Doc 475*. The Window menu lists the two together, *Source Explorer (1946 v6 · Doc 475)*.
+    - The title is the same on all three segments, so **Collections** no longer reads *Archival Collections* there. Browse's own list of collections keeps that title.
+
+D-L125-4. **A collection file goes to the main window already open, by a line on that window's view and not by the app's delegate** (#2232; the brief expected the delegate's).
+    - **Why:** the issue offered both. The view's line was measured first, in small test windows, and is enough: macOS gives the file to the open window and makes no other. Links, Handoff and Spotlight go where they went.
+    - **Collections is raised twice.** macOS puts the main window back in front just after the app has the file, so the app raises Collections again once that has passed.
+    - **With no main window open,** macOS still makes one, since something has to take the file.
+
+D-L125-5. **A volume's graph stays that volume's** (the fault this row found; the orchestrator's answer of 02:28 UTC on 2026-12-13, for the owner to keep or drop).
+    - **What it changes:** a graph window draws its own document, or the document or volume picked in it. Until now an open window with neither took whichever document last opened a graph, anywhere in the app.
+    - **What a reader also sees:** Window ▸ **Cross-Reference Graph** opens on its list of volumes, as the Mac manual says, where it opened on the last document graphed.
+    - It is a commit of its own (`71aa918c`), and can be dropped whole.
+
+D-L125-6. **A window that comes back before the app has started fills once it has** (the second fault this row found; the orchestrator's answers of 07:01 and 07:23 UTC on 2026-12-13, for the owner to keep or drop).
+    - **Why it belongs here:** a window left open is drawn at the next launch before the app has opened its index. 1.1 has the fault too, but #2214 brings more windows back, and on an iPad it brings them back with no main window beside them, where the fault is at its worst.
+    - **The launch's work belongs to no window.** The observer that dates each change, the word cloud's reference, the meaning vectors and Search by Meaning were started by a main window alone. Any window starts them now, once, the observer first (`finishLaunch()`).
+    - **A window that looks for its data once waits for the index,** behind the page the app already has for it, *Preparing your index…*: Cross-Reference Graph on the Mac, and Chronology, Corpus Analytics and Word Cloud on both. Chosen over teaching each view to look again: one line on each window, and a view made after the index is open finds what it looks for.
+    - **A ranking waits for the meaning vectors:** Related Documents', and Project Home's suggestions, which are saved, so that a poor ranking stayed until the next refresh.
+    - It is a commit of its own (`7d4867b0`), and can be dropped whole.
+
+D-L125-7. **On an iPad, what comes from outside the app opens in a main window** (the third fault this row found; the orchestrator's answer of 09:17 UTC on 2026-12-13, for the owner to keep or drop).
+    - **Why it belongs here:** iPadOS hands a link to the app's window in front, and only a main window listens for one. So a link tapped in another app did nothing while a document's own window was in front, in 1.0 and 1.1 too. #2214 brings such a window back in front after a restart, where 1.1 made it a main one.
+    - **The iPad's twelve document and tool windows take nothing from outside the app,** by one line in the modifier they all carry (`AuxWindowOriginModifier`), and iPadOS brings a main window forward, or makes one. Chosen over a listener in each: a link would then open a document over the work in that window, and a collection file has no place there.
+    - **The same line covers** a collection file opened from Files, a Spotlight result and Handoff. A link was tried; those were read, not tried.
+    - It is a commit of its own (`02bc03e9`, with `f4ce9351` for its test's entry in the runbook), and can be dropped whole.
+
 ---
 
 ## 1. The rows, in landing order
@@ -206,6 +246,74 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **#2232 last.** Its likely fix is the app delegate's, as for Handoff (decision 471). If it isn't small, the row offers it on.
 - **Shows:** a second look-up with the first window open, and each window after a quit and reopen, in the check copy. The iPad's half is a restart with a tool window open, the owner's, in R14's pass.
 - **A record that didn't hold:** #754's M-21 says a Mac relaunch reopens windows in place. The main window doesn't.
+- **Record (2026-12-13, `claude/l125-mac-windows`).** From `v2` at `914354a5` (#2262), in the worktree `l106-cloud-chronology-5b9899`. Commits: `7ebc0200`, the four issues, with their tests and the EditableContent ranges they move; `7faa4191` and `2a8b4ab7`, both manuals; `71aa918c`, the volume graph's fix, alone (D-L125-5); `7d4867b0`, the windows that came back too early, alone (D-L125-6); `02bc03e9` and `f4ce9351`, the iPad's lost link and its test's runbook entry, alone (D-L125-7); `fe723f0b` and `390dfad5`, the iPad suite's relaunch test and the message for a run stopped partway; `29bd80c8`, a line of the Mac manual; `e2afc4e2`, the suite's index and EditableContent's log; then this record. `9bd055e9` to `657207ec` hold throwaway walks, which `671fb2a4` takes out. No shared code and no bundled file changed.
+    - **The faults, shown first** (decision 183), in 1865 itself, in a Mac check copy under macOS 27.2.1 walked from inside by a driver of the row's own, and in the unchanged app on an iPad Pro 13-inch (M5) simulator under iPadOS 27.2:
+        - **#2214, the Mac.** The main window, moved to 120, 90 at 1040 × 720, came back at 255, 136 at 1200 × 800. With macOS told to keep windows over a quit, 29 windows of every kind were left open and 27 came back: not the main window, and not Settings. A document's Source Explorer window came back on the list of collections, without its source note. With the main window alone left open, the app opened with no window at all, at every launch.
+        - **#2214, the iPad.** Chronology, left open on April 22, 1962 to April 22, 1963, was gone after a relaunch. In its place was a second main window, on Browse. The saved name held an address, and the new launch's name held another. The suite's new relaunch test, driving the unchanged app, fails with *came back on a main window (#2214)*.
+        - **#2211.** A second **Look Up in NARA**, a second volume's graph, and Window ▸ **Source Explorer** or **Cross-Reference Graph** chosen twice each opened one more window, behind the first. With a document's graph open, the document's came forward instead.
+        - **#2234.** Source Explorer's windows read *FRUS Explorer* on **Source Note** and **NARA Lookup**, and *Archival Collections* on **Collections**.
+        - **#2232.** Each collection file opened left an empty main window in front of Collections, in every state tried: with one main window, with two, with none, with only a tool window, with the main window in the Dock, with Collections already behind, and where the file itself opened the app. A file that couldn't be read left one too.
+    - **A fifth, found on the way, and fixed here on the orchestrator's answer** (D-L125-5): a volume's graph left open turned into a document's graph when that document's own **Graph** was pressed. The window with no document of its own drew `AppState.currentGraphEntry`, which every **Graph** button writes.
+    - **The reverse the orchestrator asked about doesn't show in 1865:** with a document's graph open, four volumes' graph buttons in turn each made a new window, which took its volume. It would have shown once #2211 stopped making new windows, so the guard is part of #2211's fix.
+    - **A sixth, found by walking #2214's fix, and fixed here on the orchestrator's answer** (D-L125-6): a window that came back was drawn before the app had opened its index, and some never filled. In 1865, each left open by itself over a quit:
+        - Cross-Reference Graph's list of volumes said *No Indexed Volumes*, over 298;
+        - Chronology's **Show** did nothing;
+        - Related Documents listed 6 documents where it had listed 44, and Project Home's suggestions were ranked again without their meaning;
+        - Search had no choice of **Keywords** or **Meaning**, until a main window was opened;
+        - an edit kept its old date. With Project Home the only window open, a new research question was saved and the project was still dated October 17; with a main window open too, the same edit was dated the moment it was made. A research import replaces what the device holds only with a newer copy, by that date, and the lists of collections and notes are in its order.
+
+      **Two causes.** The first two looked once, too early. The others needed work that only a main window started, the dates among them. With many windows open the fault hides, because the app has started before the last of them is drawn: a first walk of 28 windows showed none of it, and each kind had to be left open alone.
+    - **A seventh, found by the walks on the iPad, and fixed here on the orchestrator's answer** (D-L125-7): with a document's own window in front, a link tapped in another app did nothing. The document stayed, and the main window behind it didn't move. Measured on 1.1's code and on this branch's, in an iPad Pro 13-inch (M5) simulator under iPadOS 27.2; 1.0's code has the same gap.
+    - **What was built:**
+        - every window group has an id (D-L125-1), and `SceneWindowName`, in a file both platforms compile, says which windows are a scene's;
+        - the window that belongs to no document is one value, and the only one to take a hand-off (D-L125-2);
+        - Source Explorer's title and subtitle (D-L125-3); the list of collections takes its host's title;
+        - `.handlesExternalEvents(preferring: ["file:"], allowing: ["file:"])` on the Mac's main window, and Collections raised again (D-L125-4);
+        - a document's Source Explorer window brought back by macOS shows its note again: it is given its value a moment after it is built, and the view had already looked;
+        - a graph window's own pick, and `AppState.currentGraphEntry` removed with its writers (D-L125-5);
+        - `finishLaunch()`, the launch's work done once by whichever window comes first; `waitsForBoot()` on the windows that look once; and a ranking that waits for that work (D-L125-6);
+        - `.handlesExternalEvents(preferring: [], allowing: [])` on the iPad's twelve document and tool windows, in `AuxWindowOriginModifier` (D-L125-7).
+    - **Files beyond the issues' own:** `CollectionBrowserView.swift` (the title), `ResearchGuideView.swift` (a comment); for D-L125-5, `AppState.swift`, and one line each in `ResearchRailView.swift`, `ResearchView.swift` and `SemanticMapSpikeView.swift`; for D-L125-6, `AppState.swift`, `BootPlaceholderView.swift`, `RelatedDocumentsEngine+App.swift` and a comment in `ClustersBrowseView.swift`; for D-L125-7, `AppState.swift`.
+    - **Taking one out:** `02bc03e9` and `f4ce9351` come out together with nothing to settle. `7d4867b0` or `71aa918c` alone leaves the same two places to settle by hand, a version-history line in `AppState.swift` and three ranges in `09-Settings-and-App.md`. With `7d4867b0` out, its change to `MacWindowFrontingTests.swift` stays, since `WindowTargetingTests`' check of the link reads each scene's content by it.
+    - **What macOS and iPadOS do, measured in small test windows,** and true of any later window here:
+        - `WindowGroup(id:for:content:defaultValue:)` crashes at launch when macOS brings back a window saved without a value. So no group here gives a default.
+        - A window brought back is built with no value, and gets it a moment later.
+        - A window brought back is drawn before the app has an index. A new kind of window is checked by leaving it open alone, quitting and opening the app; `WindowBootTests` fails until it is listed.
+        - A window comes back on the value it was opened with. What a reader changes in it afterward isn't kept.
+        - A title set inside a `NavigationStack` wins over one set outside it.
+        - iPadOS gives a link to the app's window in front without asking whether anything there listens. A window that should leave links alone has to say so, with two empty sets.
+    - **After the update, once:**
+        - **On a Mac that closes windows at a quit,** which is how macOS is set unless a reader changes it, the main window opens at its usual size and place the first time.
+        - **On a Mac that keeps them,** the windows whose group gained an id don't come back the first time: the main window, a document's own, Archival Neighbors, Related Documents, Cross-Volume Provenance, Project Home, a research note and the Research Guide. The other 21 of 29 did, in place. Where the main window was the only one left open, the app opens with none, as 1.1 does at every launch; one click on its Dock icon opens it. From then on all of them come back.
+        - **On an iPad,** a window left open comes back once more as a main window, on Browse (the app's own saved windows from 1865's code, opened by the fixed app).
+    - **For the TestFlight notes and *What's New*:** "On the Mac, windows come back where you left them, and on an iPad a window you left open comes back as itself. The first time you open this version, some may not come back, or may open at their usual size and place."
+    - **The manuals.** Both said that windows come back with everything as it was. They now say which windows come back, where, and on what. The Mac's names the setting that decides it (System Settings ▸ Desktop & Dock ▸ **Close windows when quitting an application**), and the iPad's says that the app opens on the window that was in front.
+    - **A record that didn't hold:** #754's M-21 says a Mac relaunch reopens windows in place. The main window didn't, until this row.
+    - **Checks,** 2026-12-13:
+        - **The Mac check copy,** over 298 volumes, built from `7d4867b0`'s code before two comment lines in it were corrected, and walked by the same steps as 1865:
+            - a second look-up, and a second volume's graph, with the first left open: one window, in front, on the second. A volume's graph left open stays that volume's when a document's **Graph** is pressed;
+            - a collection file with a document open, with the main window alone, with no window, with the main window in the Dock, with Collections behind, and with the app not running: Collections in front, and nothing added but the one main window macOS makes where there was none. A file that can't be read adds none;
+            - 29 windows of every kind left open over a quit: 28 came back, each in its place and on what it was opened for. Source Explorer's from the Window menu had shown the open document's note, and comes back on its collections. The one missing is Settings, which didn't come back in 1865 either;
+            - 23 kinds, each left open alone over a quit: every one came back with what it had;
+            - with macOS closing windows at a quit, the main window came back at 120, 90 at 1040 × 720, where it had been moved. Search and Source Explorer kept their places when they were closed and opened again, and after the quit;
+            - the update, over the windows 1865 had left open: as above, with a document's own window walked by itself;
+            - the Window menu and File ▸ New list what they list in 1865.
+        - **The iPad,** an iPad Pro 13-inch (M5) simulator under iPadOS 27.2: every case below passed on the fixed app, 8 of 8:
+            - a document's own window, left in front at a quit, comes back in front as itself (the suite's kept test; it fails over the unchanged app);
+            - Chronology, opened on January 1, 1962 with its 6 documents, comes back with both, left in front at the quit or left behind the main window and brought forward later. Before D-L125-6 it came back on *Choose a Date Range*, with no documents;
+            - a link from another app with a document's own window in front opens in the main window: after a relaunch (kept), with no relaunch, and with the main window closed, where iPadOS makes one. Over the app built just before the line, the kept test fails, with the document's window still in front;
+            - three older cases that open a window or close one, as before.
+        - **Suites:** 1,943 tests in 183 suites on an iPhone 17 simulator under iOS 27.0 (Xcode 27), every suite that reads a file this row changed or a window, passed with 6 known issues. Each new test was also run over the code it guards as it was: 10 of 85 tests in the five window suites fail over `914354a5`'s sources, 2 over the sources before D-L125-5, and `WindowBootTests` over those before D-L125-6 (8 issues in 2 of its 5 tests). `WindowTargetingTests` passed again with the link's line (55 tests). `swift test` wasn't owed, since no shared code changed; the whole unit target and the Mac build are the landing set's.
+    - **Captures made stale,** the owner's to retake: the Mac's Source Explorer, whose title bar reads *FRUS Explorer* (`Docs/screenshots/macos/source-explorer.png`). The Mac manual, the Mac Quick Start, the website's Quick Start page (which loads it from `v2`) and the store's frame `source-explorer` use it, and the draft `Planning/marketing-drafts/04-editors-source-explorer-mac@0.5x.png` is made from it.
+    - **For R14's device pass:** on an iPad, open Chronology from Analysis Tools on a range of days and leave its window open; restart the iPad; open the app. Chronology's window is still one of the app's, in front or in the app switcher, on the same days and with its documents listed. On the Mac, move the main window, quit and reopen: it is where it was left.
+    - **Found and left** (offered, decision 183):
+        - every document's graph window is titled *Cross-References*, with no document named, so two open at once read alike in the Window menu;
+        - a collection file that can't be read shows *Couldn’t Open Collection* twice, once on the main window with no reason given;
+        - File ▸ New lists the app's window groups by their titles, *New New Project Window* and *New About FRUS Explorer Window* among them;
+        - days picked in a Chronology window opened from a menu, and a scope or weights changed in Related Documents, aren't kept over a relaunch; the manuals say so now;
+        - by reading only: downloads pause and resume with the network through the main window alone, which an iPad that comes back on another window hasn't drawn; and on the Mac a document handed over from another device, or opened from Spotlight, is taken by the main window alone;
+        - `AppState.sourceNoteFocusID` has had no writer since W-2b.
+    - **Owed after the merge:** nothing for the web edition, since no shared code changed; the memory hub's record.
 
 **L126. An export says when it was made and what it covers** (#2212, #2213, #2216). Small to medium; shared code.
 - **Asks the owner:** the sentence for a zoomed figure, which answer 550 put off to this version's copy.
