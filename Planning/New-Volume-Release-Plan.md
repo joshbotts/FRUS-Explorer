@@ -655,40 +655,57 @@ id shape the corpus has not carried before.
 
 ## 8. Tests: what will fail, and the rule
 
-Regenerating the artifacts will fail a family of tests that pin corpus-scale numbers. This is the
-suite working as designed — those assertions exist so that an artifact cannot change without a
-human looking. Known examples:
+Making the files again fails a family of tests that pin corpus-sized figures. This is the suite
+working as designed: those assertions exist so that an artifact can't change without a human looking.
 
-**Corrected 2026-09-10, after this list was used for the first real ingest** — three of its rows
-pointed at fixture literals no regeneration can reach, and the strongest real guard was missing.
-What actually failed, in the order it surfaced:
+**Measured on 2026-12-13 (§10c).** The package suites ran over the rehearsal's files with
+`frus1981-88v16`'s Venezuela chapter and without it, so the third column is what one added chapter of
+26 documents moves. *New volume* says what a volume of its own moves besides. Figures are today's, at
+corpus `e971439bc`. With the chapter, where the corpus is the one the app ships, three of 5,966 tests
+failed: two by the code's change to the archival files (the plan of record's D-L128-7), and the map's
+proof.
 
-| Test | Assertion | Moved |
-|---|---|---|
-| `BundledKeynessBaselineTests.generatedOverTheWholeCorpus` | `provenance.volumeCount == manifest.count` | **The one this list omitted, and the first to fail.** It compares the artifact against the manifest rather than against a literal, so it fires the moment the manifest grows and clears itself when `CloudVectorsGenerator` runs |
-| `SemanticVectorsArtifactTests` "Volumes are in manifest order and cover the manifest exactly" | the store and the manifest must hold the same set | Fails from the manifest bump until Phase D packs. **This is the gate that says Phase D is unfinished** |
-| `SemanticVectorsArtifactTests.corpusFactsAreThePinnedOnes` | `volumes.count == 552`, `documentCount == 314_483` | → 553 / 314,571 |
-| `SemanticSubstrateTests` (bundled tiers) | same two figures, app-side | → 553 / 314,571 |
-| `VolumeCatalogueGroupingTests` | `volumeTotals.count == 552`, `sum == 314_483` | → 553 / 314,571 |
-| `AdministrationProfilesDataTests` | `index.volumesCovered == 552` | → 553 |
-| `ArchivalAnalyticsTests` | band distribution `[261,120,64,66,41]`, `coverage.count == 552` | → `[…,42]` / 553 — the band that gains is the one whose span holds the new volume's midpoint |
-| `SourceProvenanceDataTests` | `totalSourceNotes == 268757`, `volumesCovered == 522` | → 269,248 / 523 |
-| `SeriesFactsIndexTests` | `byNaId.count == 695` | → 698, but only if a keyed NARA run resolves new lots |
+| Suite | What it pins | A chapter | New volume |
+|---|---|---|---|
+| `SemanticVectorsArtifactTests.corpusFactsAreThePinnedOnes`, `SemanticSubstrateTests` | 553 volumes, 314,616 documents | the documents | both |
+| `SemanticVectorsArtifactTests`, "Volumes are in manifest order and cover the manifest exactly" | the store and the manifest hold the same volumes | — | fails from the manifest's change until Phase D packs: **the gate that says Phase D is unfinished** |
+| `BundledKeynessBaselineTests.generatedOverTheWholeCorpus` | the cloud's volume count is the manifest's | — | fails from the manifest's change until `CloudVectorsGenerator` runs |
+| `ResolvedEdgeIndexTests` | 48,604 page references, 29,391 of them placed; 77,898 edges between documents, 69,261 inside one volume | the last two: 15 edges more, 8 of them inside the volume | all four |
+| `PageSpanResolverTests` | 16,364 cited pages in 380 volumes, 18,832 documents on them | —, unless another volume cites its pages | all three |
+| `SourceProvenanceDataTests` | 269,288 source notes in 523 volumes; 267,255 of them shown | —: the notes of its documents were counted while they were pending | all |
+| `ArchivalAnalyticsTests` | 60,019 notes in one era's volumes; the eras' volumes, `[261, 120, 64, 66, 42]`; 553 | the first, if the volume is of that era (1948 to 1960) | all: the era that gains is the one that holds the volume's middle year |
+| `SubjectNumericLabelGeneratorTests`, `theCoverageBlockIsCurrent` | the usage index's letter-led classes: 1,644 with a subject number (8,065 notes), and 1,796 with a country, an area or an organization (8,830) | — | fails if a new document cites such a class or area that no other does. Then `SubjectNumericLabelGenerator` runs after the usage index, from the handbooks on the owner's Mac, and each label that changes is read against the page |
+| `SeriesMapsRulesTests` | 11,165 documents dated to a span; 139,285 references in footnotes, 146,699 in all | all three: 3 documents more with a span, and 15 links more, each from a footnote | all |
+| `SemanticMapSurfaceTests` | 523 volumes with a custodian on the map | — | the volumes, if it prints source notes |
+| `AdministrationProfilesDataTests`, `VolumeAnnotationsTests` | 553 volumes | — | yes |
+| `ExportProofTests`' proof of the semantic map | how many clusters there are, the documents in them and in none, and each one's labels and count | all, in any release that embeds a volume: it draws another map (§4.5) | all |
+| `CitationFormatterTests`, and the sentences in `ExportProofTests`, `AnalyticsExportTests` and `ArchivalAnalyticsExportTests` | 553 volumes, and the day each file was counted | the day | yes |
+| `SeriesFactsIndexTests` | 698 series from the National Archives | — | only after a keyed run that resolves new lots |
 
-**Three rows this list carried are unreachable and were removed**: `BrokenRefsIndexTests.swift:24`
-(inside `fixtureJSON`, a hand-written fixture no regeneration touches), `ArchivalFlowsTests.swift`
-(asserts against literals declared in its own fixture), and `BundledKeynessBaselineTests.swift:46`
-(inside `makeFile`, likewise). Chasing them wastes the first hour of a release.
+**The unit target's own suites** (`swift test` never runs them) that read the same files:
 
-Find the rest mechanically, after regeneration, by running both suites:
+| Suite | What it pins | A chapter | New volume |
+|---|---|---|---|
+| `VolumeDocumentCountAccessorTests` (in `VolumeCatalogueGroupingTests.swift`) | 314,616 documents in 553 volumes | the documents | both |
+| `AnnotationsAxisTests` | volumes that carry each layer: people 288, abbreviations 310, omissions 456, of 553; and 88 documents of `frus1981-88v16` with abbreviations | the 88 alone: it was 62 without the chapter | the layers the volume carries, and 553 |
+| `UITestMeaningSeederTests` | 314,616 documents; and how many volumes a stand-in search can and can't score (248 and 124) | the documents; the other two, if the new vectors move them | the same |
+| `BrowseAxisIndexTests` | 854 neighboring pairs in the administrations' lists | — | one for each administration the volume joins |
+| `VolumeDisplayTitleTests` | 553 titles | — | yes |
+| `SemanticShardFetcherTests` | the commit the app asks for its shards at, and the list of files read there | both, once step 13's check has passed | both |
+
+`ManifestStoreTests` and `LocalVolumeCatalogTests` ask for at least 553 and need no change.
+`ArchivalFlowsTests`, `BrokenRefsIndexTests` and `BundledKeynessBaselineTests`' other figures are their
+own fixtures': no run reaches them.
+
+Find the rest mechanically, once the files are in place, by running both suites through the lock:
 
 ```
-swift test                                        # 39 test targets (swift package describe, 2026-11-06)
-xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPhone 17"
-xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+Scripts/heavy.sh swift test                       # 40 test targets (swift package describe, 2026-12-13)
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" -only-testing:FRUSExplorerTests
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5)" \
-  -only-testing FRUSExplorerUITests/UIObstructionTests
+  -only-testing:FRUSExplorerUITests/UIObstructionTests
 ```
 
 The `FRUSExplorer` scheme builds **both** app modules, so a `#if os(macOS)` file's warnings and
@@ -1026,18 +1043,33 @@ exists and has no force option, so a correction is invisible to it until its sto
     recounts its figures from `FRUSExplorer/Resources` on every run, and its `site/review.html`
     sets each figure a page states beside its recount. Bring each page's figure to its recount,
     then paste Home and the tour again (`build_paste.py` there, and its `paste/`), as on release
-    day, 2026-11-21. **The next release's files move one by the code alone**: L26's note extractor
-    takes the source notes paired with a document from 264,598 to 264,736 (the tour's figures row, in
-    `Tour-draft.md`, `paste/tour-block-1.txt` and `Docs/Website/tour/tour.html`), and the Office's
-    documents move it further; the other seven figures the site reads from the bundle move with the
-    corpus alone (§12 has L28's recount).
+    day, 2026-11-21. **1.1.1 moves one of them by the code alone**, whether or not the Office has
+    published (decision D-L128-7): the source notes paired with a document, from 264,598 to 264,736
+    (the tour's figures row, in `Tour-draft.md`, `paste/tour-block-1.txt` and
+    `Docs/Website/tour/tour.html`). The Office's documents move it further. The other seven figures
+    the site reads from the bundle move with the corpus alone. **[owner]** approves each figure, and
+    pastes the pages.
 20c. **The documents that state a bundle figure as a literal**, which no code re-derives as §7.1's
     strings now do: the two manuals' authority (`Docs/iOS-User-Manual.md`,
     `Docs/macOS-User-Manual.md`: "the 3,977 archival collections"), the Agentic Analysis Guide's
-    table of artifacts (`Docs/Agentic-Analysis-Guide.md`: 3,977 collections, 264,598 notes), and
-    the launch kit's figures (`Planning/Launch-Marketing-Kit-2026-10-13.md`). Made again by today's
-    code on the corpus as shipped, the authority holds 3,978 records, L26's `lot:56D676` added, and
-    the usage index 264,736 notes.
+    table of artifacts (`Docs/Agentic-Analysis-Guide.md` §14.11: the rows for the authority, the
+    usage index, the flow index and the external citations), the generators' runbook's entries for
+    those four, and the launch kit's figures (`Planning/Launch-Marketing-Kit-2026-10-13.md`). Made
+    again by today's code on the corpus as shipped (§10c), the authority holds 3,978 records; the
+    usage index 264,736 notes, 1,835 collections reached and 11,122 class keys; the flow index 4,920
+    pairs of collections; and the external citations 37,673 references to a class.
+    - **The proof** `Docs/EditableContent/Proofs/archival-analytics.md` prints an era's notes, and the
+      day the files were counted. Its suite writes it again.
+    - **Pictures that print these files' counts:** the iPad's `browse-archives`,
+      `browse-archives-provenance`, `browse-archives-collections` and `archival-analytics`, and the
+      Mac's `archival-analytics` and `source-explorer`. The last is also in the store and on the
+      website's Mac Quick Start (*Cited in 98 volumes*). Captures are the owner's.
+    - **The map's own counts,** which every layout changes (§4.5). Both manuals say how many clusters
+      there are and how much of the corpus is in none ("140 groups of documents", "About 28% of the
+      corpus (88,059 documents)"). The Agentic Analysis Guide reads the layout's labels and shares in
+      §14.10, A.5 and A.8, each with the layout's date: take the readings again, or leave them dated
+      and say which layout ships. The proof `Docs/EditableContent/Proofs/semantic-map.md` is written
+      again by its suite, and A11 has the pictures.
 21. Update `Planning/DEVELOPMENT-PLAN.md` with what actually happened, including anything this
     plan got wrong.
 
@@ -1261,10 +1293,91 @@ subject, twice (D-c4): it is found. Then **[owner]** release.
 
 ---
 
+## 10c. The rehearsal of 2026-12-13 (L128)
+
+Row L128 of the plan of record from 2026-12-12 followed path A on a change whose answer is known:
+`frus1981-88v16`'s Venezuela chapter, 26 documents (`d460` to `d485`), taken as though the Office had
+just added it. At the end the corpus is the one the app ships, so every file had to come out the
+bundled one, but for what the code has changed since that file was made.
+
+- **The old corpus** was today's with one file made by hand, since the Office never published the
+  volume without the chapter: its 26 documents turned back into pending ones, in the Office's own form
+  for a chapter still to come; the chapter's line in the revision record as it stood before; its row,
+  its tag and the volume's last date taken back; and the persons and terms that only the chapter names
+  taken out of their lists.
+- **The new corpus** was the corpus clone at `e971439bc`, the Office's newest commit that day, read in
+  place.
+- **The code** was `v2` at `914354a5`, index version 78, built in release in a checkout of its own.
+  Each file was made with its bundled file's day, so that equal content is equal bytes.
+- **Nothing went into the tree.** Every output is in a scratch folder, no National Archives quota was
+  spent, and no shard was pushed.
+- **The Mac** was the M5 MacBook Air, with four other rows' jobs taking turns with the lock. Times are
+  each run's own, without its wait, and every run of more than a minute is within a sixth of its time
+  on 2026-11-26 (§10a). The control's runs took up to two thirds longer, probably because other sessions
+  were at work beside them.
+
+| Path A's step | Run | Time | What came out |
+|---|---|---|---|
+| A1 | the watch, over the two files | 0.2 s | *26 documents added*, `d460` to `d485`, in "Venezuela"; 88 documents where there were 62, the others as they were; the Office's date, September 18, 2026; path A |
+| A2 | one copy of the corpus | 11 s | 3.1 GB |
+| A3 | the volume's two files indexed alone, and compared | under a second a side | 26 documents new and none gone. Among the rows that were there before, only the note on the digital edition and the list of terms moved |
+| A4 | `manifest.json` | 33 s | the bundled file |
+| A5 | the tags | — | all known |
+| A6 | `volume-sources-index.json` | 25 s | the bundled file |
+| A6 | `collection-authority.json` | 118 s | 3,977 → 3,978 records: `lot:56D676` added, `frus1951v03p1` among `lot:63D351`'s volumes, and one class of the central files where there were two spellings. All the code's |
+| A6 | `collection-usage-index.json` | 228 s | notes 264,598 → 264,736; in a collection 76,140 → 76,341; with a class 193,192 → 196,227; classes 11,041 → 11,120. All the code's |
+| A6 | `provenance-flow-index.json` | 234 s | references joined by collection 49,724 → 49,863, and by class 16,879 → 17,040. All the code's |
+| A6 | `external-citation-index.json` | 531 s | references to a class 37,602 → 37,673, with a class at both ends 31,386 → 31,621; the footnotes read, and the lot and library references, are the same. All the code's |
+| A6 | `resolved-edge-index.json`, `cited-page-map.json` | 249 s | the two bundled files |
+| A6 | `volume-annotations-index.json` | 129 s | the bundled file |
+| A6 | `source-provenance-index.json` | 95 s | 89 notes in 17 volumes joined the central files, 83 of them from *Other / Unclassified*. All the code's |
+| A6 | `administration-profiles-index.json` | 118 s | the bundled file |
+| A6 | `broken-refs-index.json` and its report | 57 s | the bundled file, and both files of the report |
+| A6 | the four files of `CloudVectorsGenerator` | 1,237 s | the four bundled files |
+| A8 | D-c0, over 553 volumes | 37 s | names `frus1981-88v16` alone, 62 documents in the store and 88 in the file |
+| A8 | the whole volume embedded again | 23 s | 257 pieces of text. 253 are the shipped store's bit for bit, and the other four differ by 0.00005 at most |
+| A8 | the pool | 15 s | 314,614 of 314,616 documents' vectors the shipped ones; the other two (`d368` and `d369`) differ by 0.00003 at most |
+| A8 | the layout | 227 s | another map of the same documents: 131 regions and not 140, and every place moved (§4.5) |
+| A8 | the pack | 182 s | 552 of the 553 shards the shipped ones byte for byte; `frus1981-88v16.vec` differs in 6 of its 45,472 bytes. In the bundled vectors no document's row moved: one bit did, in the volume's own center. The index names another harvest day, and the list of shards another checksum for that one. The map's two files are the new layout's |
+| A9 | the series maps, and their pack | 75 s | the dates, the links and the places are the ones #2256 had made, byte for byte. Only the colors follow the map: the six images, and the count of regions in `figures.json` |
+| A10 | the new shard, staged in a clone | a second | step 13's check named that one file before the copy and none after it, and the commit held it and the list of shards alone. Nothing was pushed |
+
+**Five files differ from the bundled ones by the code alone.** The source provenance was made on October
+10, the collection authority, the usage index and the flow index on October 20, and the external
+citations on November 26. The rules they count by have moved since (L26's note extractor, L72's reading
+of a note). So read such a file against the control, which ran the same code over the old corpus, and
+not against the bundled one. Read that way, no class moved, and the files gained what the chapter
+brings: 26 source notes, two files of the Reagan Library that became collections of their own, 15
+references between documents, and in its footnotes 18 more references to lots and libraries and 25 to
+the Foreign Policy File. 1.1.1 makes the five again either way (the plan of record's D-L128-7 and
+D-L128-9), which supersedes §10a's *What R10 takes from it*.
+
+**The usage index was then made once more,** by the tools as they now are: they read a note's class by
+its volume's year, as the app's index does (D-L128-8). All 24,149 of its counts by class and volume then
+agree with a full index at version 78, over 196,266 notes and 11,122 classes.
+
+**A chapter can move another volume's rows.** Twelve more notes of `frus1981-88v13` join a collection.
+A file that only source notes name becomes a collection once two volumes cite it, and the new chapter
+is the second to cite Roger W. Fontaine's files and Robert H. Lilac's. So a difference outside the
+changed volume isn't an error by itself: A7 reads it.
+
+**The map can't be checked against the bundled one.** Two vectors that moved by 0.00003 were enough to
+draw every document elsewhere, though the same step over the shipped store gives the shipped map each
+time. §4.5 has the measures. So any release that embeds anything brings a new map, with new labels to
+read and new pictures.
+
+**What it says about the day.** The path holds. A1 to A10 ran as they are printed here, all but the push
+and the reading of the new file back from GitHub, and every file but the map came out as expected. Of
+A11, the package's suites ran over the files (§8). Its texts and pictures were not rehearsed, nor were
+A12 to A14. The plan of record's "about a day and a half" stands, and the reading sets it, not the Mac
+(§12).
+
+---
+
 ## 10d. The scripts path A uses
 
-Written for the rehearsal of 2026-12-13 and run in it, all but the last step of `chain.zsh` in the
-form printed here. This writes the four into a folder:
+Written for the rehearsal of 2026-12-13 and run in it in the form printed here (§10c). This writes the
+four into a folder:
 
 ```
 for f in chain.zsh json-moved.py compare-volume.py dc0.py; do
@@ -1446,31 +1559,34 @@ All five decided in one sitting, and they simplify the plan:
 
 ## 12. Effort
 
-Rough, and honest about which parts are guesses. Compute times are measured where `CLAUDE.md`
-measured them; the human times are estimates.
+**Path A, as measured by the rehearsal of 2026-12-13 (§10c),** on the M5 MacBook Air, with four other
+rows' jobs taking turns with the lock. The compute times are measured, all but A10's. The times of
+attention are estimates.
 
-| Phase | Compute | Human |
+| Steps | Compute | Attention |
 |---|---|---|
-| A — manifest, taxonomy | ~1 min: 54 s for the manifest, 39 s for a run with no failed fetch; the taxonomy under a second (measured 2026-11-26) | ~30 min (diff review) |
-| B — archival chain | 6 min keyless: volume sources 25 s, authority 112 s, usage 215 s (2026-11-26); hours if §6's full chain runs | 1–3 h |
-| C — corpus analytics | ~45 min on the M5, one run of each, and ~60 with `VERIFY_PRINTED_WALK=1` (2026-11-26): flow 223 s, external citations 465 s, the edge index with its full index 298 s, annotations 127 s, source provenance 87 s, administrations 118 s, validation 56 s; `CloudVectorsGenerator` 21 min, 38 with the walk | ~1 h (artifact diff review) |
-| D — semantic | ~1 min harvest + ~4 min layout + ~3 min pack (2026-11-26: pool 11 s, layout 244 s at 5.9 GB, pack with the map 187 s at 5.6 GB) | 2–3 h **[owner-gated]** — machine setup, transfer, digest verification, cluster-label review |
-| E — gated extras | minutes | ~1 h |
-| F — code, tests, release | ~1 h of test runs | 3–5 h (test re-measurement is the bulk) |
+| A1 to A5: what changed, and the manifest | under a minute, after two and a half to build the tools from empty | half an hour |
+| A6 and A7: the files that follow the corpus, one run of each | 50 minutes, 21 of them the cloud vectors; the control is as much again, and can be run ahead | an hour or two, reading what moved |
+| A8: the vectors and the map | 8 minutes: the survey 37 s, the embedding 23, the pool 15, the layout 227, the pack 182 | an hour or two, most of it the map's labels, which the owner reads |
+| A9: the series maps | 1¼ minutes, for the drawing and its pack | a few minutes |
+| A10: the new shard, and the app's address | about five minutes, to read every file back | a quarter of an hour, and the owner's push |
+| A11 to A13: tests measured again, the texts, the pictures | 40 minutes: the package's suites, the unit target and the Mac build, about 20 a pass, once to find what moved and once at the landing | half a day |
+| A14: release day | — | the owner's, with one search on one device first |
 
-**Call it a full working day of attention for a single-volume release, most of it review rather
-than compute, plus an owner session on a second machine.** D-5 is where the leverage is.
+**The plan of record's "about a day and a half" for R15 holds for path A.** The Mac isn't what sets it:
+one pass of every run is an hour and five minutes, and the control and the test runs bring its time to
+about two hours and a half, all of which can go on while something else is read. The attention above is a working day.
+The rest is the owner's: the map's region names, the push, the figures on the website, the pictures,
+and the day itself.
 
-**Measured by the rehearsal of 2026-11-26 (§10a).** The fourteen generators of Phases A to D built
-from empty in 135 s. One pass of Phases A to D, one run of each and no harvest, is about 75 minutes
-of the M5 with CloudVectorsGenerator's walk and about 60 without it, the build included. The
-rehearsal held the lock for 93 minutes in all, with its controls (each of the authority's readers on
-both authorities, the manifest twice), over three hours and a quarter of an evening that two other
-rows' jobs shared, against the brief's estimate of about an hour and a half. **The website's figures from R10's files** (step 20b), recounted
-as `build_site.py` reads them: 553 volumes, 3.34 GB, 264,736 source notes paired with a document
-(264,598 in 1.0), 502 volumes with notes, 8,637 cross-references between volumes, 314,616 documents
-on the map in 140 regions, and 288 volumes whose editors tagged people. Only the notes move, and
-only by L26's extractor.
+**Path B, a new volume, is the same runs and more reading.** It wasn't rehearsed this time. §10a has the
+times of 2026-11-26 for the files, and this Mac embeds a whole volume in a few minutes at most, so no
+second machine is needed. What it adds is attention: A3's sweep over a file the parser has never read,
+the second half of §8's tests, and "553 volumes" wherever a text says it, the store listing and the
+website among them (step 17a).
+
+**Every release pays this whole, however few documents it brings** (D-5), since every step but the
+embedding reads the whole corpus.
 
 ### Minimum viable release, if the calendar collapses
 
