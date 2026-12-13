@@ -249,6 +249,26 @@ final class AuxWindowCloseTests: XCTestCase {
             """)
     }
 
+    /// EXPLORATION (L125): the windows iPadOS brings back at the first launch of this build over the one before it,
+    /// whose saved windows carry the old names.
+    func testA0TheFirstLaunchAfterTheUpdate() throws {
+        openedADocumentWindow = true
+        launch(withFixture: true)
+        Thread.sleep(forTimeInterval: 8)
+        keepScreenshot("1 the first launch")
+        _ = appSwitcherCards()
+        keepScreenshot("2 the app switcher")
+        let cards = windowCards.allElementsBoundByIndex.map(\.identifier)
+        print("[L125] cards at the first launch: \(cards)")
+        XCUIDevice.shared.press(.home)
+        for (index, card) in cards.enumerated() {
+            openFromTheAppSwitcher(card)
+            Thread.sleep(forTimeInterval: 8)
+            keepScreenshot("\(index + 3) window \(index + 1) of \(cards.count)")
+            print("[L125] window \(index + 1) \(card.suffix(36)): main window \(anyHittable(browseTabItems)), days \(days()), buttons \(hittableButtons())")
+        }
+    }
+
     /// EXPLORATION (L125): the issue's own walk, Chronology opened on a day from Series Maps and left open at a quit.
     func testZZAWalkOfTheWindowsLeftOpen() throws {
         openedADocumentWindow = true
