@@ -556,10 +556,10 @@ public enum SeriesMapsExport {
             localized: "seriesMaps.graph.export.frame.part %@ %@",
             defaultValue: "Frame: the figure shows part of the graph, with %1$@ of its %2$@."),
             frame.documentsShown(locale: locale), CountCopy.documents(index.rowCount, locale: locale))
-        // Two sentences after the first, joined into one line of the method.
+        // Three sentences after the first, joined into one line of the method.
         let place = String(format: String(
             localized: "seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@",
-            defaultValue: "Its center is at %1$@ across and %2$@ up on the graph’s own grid, which runs from %3$@ to %4$@ each way, and it takes in %5$@ × %6$@ of the grid’s units. Those numbers only record which part is shown."),
+            defaultValue: "The figure is centered at %1$@ across and %2$@ up on the graph’s own grid, which runs from %3$@ to %4$@ each way. It is %5$@ units wide and %6$@ high. These numbers only record which part of the graph is shown."),
             number(Int(frame.camera.centre.x)), number(Int(frame.camera.centre.y)),
             number(-index.layout.gridExtent), number(index.layout.gridExtent),
             number(Int(visible.x * 2)), number(Int(visible.y * 2)))

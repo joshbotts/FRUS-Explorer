@@ -40,6 +40,9 @@ import SemanticVectorsKit
 // Version history:
 //   1.0 — 2026-12-05 (row Copy-1): initial implementation
 //   1.1 — 2026-12-07 (row Copy-3): a short plate's proof says where the file's metadata holds the method
+//   1.2 — 2026-12-13 (row L126, #2213 and #2216): a proof says how a CSV's file holds a line of its method, and lists
+//          the lines only a figure's method holds; and a key is found where the app sets the comma or the period that
+//          follows a name inside the name's closing quotation mark
 
 #if canImport(Darwin)
 
@@ -243,6 +246,10 @@ enum ExportProofStrings {
 /// or an item of a list: "%@ in the series" is not the end of "the busiest day in the series". And glue, fewer than two
 /// words of its own beside one text placeholder or more ("%1$@ and %2$@", "Documents %@"), is a segment whole only
 /// where each placeholder holds a short value with no sentence break in it.
+///
+/// A comma or a period that follows a text placeholder may stand inside the quotation mark that closes the
+/// placeholder's text, where the app sets it (`SemanticMapPlateScope.insideQuotes`): "the %1$@, and shows %2$@ of them"
+/// is printed "the working corpus “Berlin,” and shows 1 of them" (row L126).
 struct ExportProofKeyMatcher {
 
     /// One default value, the keys that carry it, and its patterns.
@@ -332,7 +339,7 @@ struct ExportProofKeyMatcher {
         var cursor = 0
         for match in specifier.matches(in: value, range: NSRange(location: 0, length: text.length)) {
             let literal = text.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
-            pattern += NSRegularExpression.escapedPattern(for: literal)
+            pattern += literalPattern(literal, afterText: isText.last == true)
             literals.append(literal)
             let spec = text.substring(with: match.range)
             if spec == "%%" {
@@ -350,7 +357,7 @@ struct ExportProofKeyMatcher {
             cursor = match.range.location + match.range.length
         }
         let tail = text.substring(from: cursor)
-        pattern += NSRegularExpression.escapedPattern(for: tail)
+        pattern += literalPattern(tail, afterText: isText.last == true)
         literals.append(tail)
         let words = literals.joined(separator: " ")
             .split { !$0.isLetter && $0 != "’" && $0 != "'" }
@@ -375,6 +382,16 @@ struct ExportProofKeyMatcher {
         // be any segment that opens with its word.
         return Template(keys: keys, whole: whole, part: part, firstLiteral: first, isText: isText,
                         isGlue: words < 2 && textPlaceholders >= 1)
+    }
+
+    /// A value's own text as a pattern: after a text placeholder, its opening comma or period stands as it is or inside
+    /// the quotation mark that closes the placeholder's text.
+    private static func literalPattern(_ literal: String, afterText: Bool) -> String {
+        guard afterText, let mark = literal.first, mark == "," || mark == "." else {
+            return NSRegularExpression.escapedPattern(for: literal)
+        }
+        let escaped = NSRegularExpression.escapedPattern(for: String(mark))
+        return "(?:\(escaped)”|\(escaped))" + NSRegularExpression.escapedPattern(for: String(literal.dropFirst()))
     }
 
     /// Whether each text placeholder of `match` in `text` holds a short value with no sentence break in it.

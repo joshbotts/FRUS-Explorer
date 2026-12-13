@@ -555,9 +555,9 @@ struct SeriesMapsRulesTests {
         }
         #expect(frameLine(statement(halfExtent: 30_000)) == "Frame: the figure shows the whole graph.")
         #expect(frameLine(statement(at: SIMD2(-500, 250), halfExtent: 2_000))
-            == "Frame: the figure shows part of the graph, with 3 of its \(documents). Its center is at -500 across and 250 "
-            + "up on the graph’s own grid, which runs from -30,000 to 30,000 each way, and it takes in 5,084 × 4,000 of the "
-            + "grid’s units. Those numbers only record which part is shown.")
+            == "Frame: the figure shows part of the graph, with 3 of its \(documents). The figure is centered at -500 across "
+            + "and 250 up on the graph’s own grid, which runs from -30,000 to 30,000 each way. It is 5,084 units wide and "
+            + "4,000 high. These numbers only record which part of the graph is shown.")
         #expect(frameLine(statement(halfExtent: nil)) == nil)
     }
 

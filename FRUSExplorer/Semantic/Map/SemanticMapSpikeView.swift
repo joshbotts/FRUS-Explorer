@@ -1283,6 +1283,9 @@ final class SemanticMapModel {
 ///         that draws markers says so on its plate as well as in its CSV
 ///   1.12 — 2026-12-08: row Copy-4 (the owner's answer 308) — a figure that draws markers says so on its plate in
 ///         sentences of its own (`SemanticMapMarkers.plateSentence`), and keeps the longer caveat in its method
+///   1.13 — 2026-12-13: row L126 (#2213, the owner's answer 567) — a figure of the map or the graph gives its
+///         statement the documents in its view (`SemanticMapExport.FigureFrame`), so a figure of a part says so, and
+///         it explains a small scope's markers only where it shows one
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
