@@ -241,47 +241,6 @@ final class AuxWindowCloseTests: XCTestCase {
             """)
     }
 
-    /// EXPLORATION (L125): the issue's own walk, Chronology opened on a day from Series Maps and left open at a quit.
-    func testZZAWalkOfTheWindowsLeftOpen() throws {
-        launch(withFixture: true)
-        try AnalysisToolsMenu.open("Series Maps", in: app, through: navigator)
-        XCTAssertTrue(app.buttons["Administration"].firstMatch.waitForExistence(timeout: 90), tree())
-        SeriesMapsPicker.choose("Timeline", in: app, timeout: 90)
-        let view = app.descendants(matching: .any)["seriesMaps.chronology"].firstMatch
-        XCTAssertTrue(view.waitForExistence(timeout: 60), tree())
-        let scroll = view.scrollViews.firstMatch.frame
-        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}s: .*"))
-        let shown = rows.allElementsBoundByIndex.filter { $0.frame.minY >= scroll.minY && $0.frame.maxY <= scroll.maxY }
-        print("[L125] decades on screen: \(shown.map(\.label).map { $0.prefix(40) })")
-        let decade = try XCTUnwrap(shown.first { $0.label.hasPrefix("1960s") } ?? shown.last, tree())
-        decade.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.8)).tap()
-        let open = app.buttons["seriesMaps.dayCard.chronology"].firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 30), tree())
-        keepScreenshot("1 the day's card")
-        open.tap()
-        XCTAssertTrue(waitUntil(timeout: 40) { self.app.datePickers.count >= 2 && self.anyHittable(self.app.buttons.matching(NSPredicate(format: "label == 'Show'"))) }, tree())
-        Thread.sleep(forTimeInterval: 3)
-        keepScreenshot("2 Chronology, opened on the day")
-        print("[L125] days: \(days())")
-        quitFromTheHomeScreenAndRelaunch()
-        Thread.sleep(forTimeInterval: 12)
-        keepScreenshot("3 after the relaunch")
-        print("[L125] after the relaunch: main window \(anyHittable(browseTabItems)), days \(days()), buttons \(hittableButtons())")
-    }
-
-    /// EXPLORATION (L125): the days Chronology's two pickers show.
-    private func days() -> String {
-        app.datePickers.allElementsBoundByIndex.map { picker in
-            picker.buttons.allElementsBoundByIndex.map(\.label).joined(separator: "/") + " \(picker.value ?? "")"
-        }.joined(separator: " to ")
-    }
-
-    /// EXPLORATION (L125): the labels of the first buttons that can be tapped.
-    private func hittableButtons() -> String {
-        app.buttons.allElementsBoundByIndex.prefix(60).filter { $0.exists && $0.isHittable }.map(\.label)
-            .filter { !$0.isEmpty }.prefix(24).joined(separator: " | ")
-    }
-
     // MARK: - A hand-off that closes the window
 
     /// Archival Analytics ▸ a collection ▸ one of its citing volumes: the row hands the volume to
@@ -708,41 +667,5 @@ final class AuxWindowCloseTests: XCTestCase {
     /// The element tree, for a failure message that says what WAS on screen.
     private func tree() -> String {
         app.state == .runningForeground ? app.debugDescription : "(app not in the foreground)"
-    }
-}
-
-// EXPLORATION (L125), to be removed before landing: the tab a relaunch opens on, after a quit at once and after one
-// from the Home Screen, with the launch arguments every UI suite passes.
-@MainActor
-final class L125TabExploration: XCTestCase {
-    private var app: XCUIApplication!
-    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
-
-    func testZZTheTabARelaunchOpensOn() throws {
-        continueAfterFailure = true
-        app = XCUIApplication()
-        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
-        app.launchArguments = UITestLaunch.arguments()
-        for fromHome in [false, true, false] {
-            app.launch()
-            Thread.sleep(forTimeInterval: 4)
-            print("[L125] launched on \(selected()), \(app.windows.count) windows")
-            _ = navigator.select(.search)
-            Thread.sleep(forTimeInterval: 2)
-            print("[L125] chose \(selected())")
-            if fromHome {
-                XCUIDevice.shared.press(.home)
-                Thread.sleep(forTimeInterval: 4)
-            }
-            app.terminate()
-            app.launch()
-            Thread.sleep(forTimeInterval: 4)
-            print("[L125] relaunched, \(fromHome ? "quit from the Home Screen" : "quit at once"): on \(selected())")
-            app.terminate()
-        }
-    }
-
-    private func selected() -> String {
-        TabDestination.allCases.filter { navigator.isSelected($0) }.map(\.label).joined(separator: ", ")
     }
 }
