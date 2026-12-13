@@ -8980,7 +8980,7 @@ The planning session the owner asked for at 22:21 UTC on 2026-12-12, once 1.1 (1
 
 ## Session 2026-12-13 — R13, the submission of 1.1 (1865): submitted on both platforms on 12 December, tagged, and released on 13 December
 
-Row R13 of the plan of record from 2026-12-05, its last. One session, started by the orchestrator on the owner's "start r13", with no commit until this pull request. The owner did every step in App Store Connect and on the website. R13 checked, prepared the texts and guided.
+Row R13 of the plan of record from 2026-12-05, its last. One session, started by the orchestrator on the owner's "start r13", with no commit until this pull request. The owner did every step in App Store Connect and on the website, up to its last six pastes. R13 checked, prepared the texts and guided.
 
 **Before the submission** (2026-12-12, 20:19 to 20:29 UTC), read-only: the build and its tags, the listing's texts, the 30 screenshots, the live website, and App Store Connect's standing answers against 1865's code. One failed: the live Privacy Policy was still 20 November's. The owner pasted 1.1's.
 
@@ -8994,7 +8994,7 @@ Row R13 of the plan of record from 2026-12-05, its last. One session, started by
 
 **The public page was read back** at 21:55 UTC, for iPhone, iPad and Mac. The name, the subtitle, the promotional text, the description and What's New are the kit's, character for character, and the 25 screenshots are the upload folder's, pixel for pixel, in order. The iPhone's are the 6.3-inch set, so the next version needs that folder as well as the 6.9-inch one. The keywords and the App Review notes never show: the kit's files are the ones the owner pasted from.
 
-**The website.** The owner added a question to Home while 1.1 was with Apple, *Is there an Android or Windows version?* (843). They pasted Privacy on 12 December. The other six blocks are theirs to paste after the release, and were still owed when this was written.
+**The website.** The owner added a question to Home while 1.1 was with Apple, *Is there an Android or Windows version?* (843). They pasted Privacy on 12 December. The other six blocks are theirs to paste after the release, and were still owed when this was written. **They went up later that day.** On the owner's word ("Yes, paste them", 22:08:52 UTC), R13 pasted the six in the Claude app's Browser pane, with the owner signed in to Squarespace. Each box was checked whole against its file before it was saved, and each public page was read back whole by 22:27 UTC.
 
 **`LICENSE`** has Apache's own text (855). R13 found, while checking that question's answer, that the file was headed Apache License 2.0 over terms about 300 words shorter.
 
@@ -9033,12 +9033,13 @@ Row L124 of the plan of record of 2026-12-12 (#2210, #2242), started by the orch
 - On an iPhone 17 over the full index, saved searches as 1.1 keeps them opened on the person each was for: *berlin* went from 633 results by a code eight people have to Adenauer's 873, and an old number for Kennedy, which is Keating's now, opened on Kennedy, with 620.
 - An iPad Pro 13-inch and the Mac check copy gave the same counts over the same index, and each saved search opened on its person again.
 - The people a typed name finds stand above the keyboard at the usual text size and at the largest, on both the iPhone and the iPad. VoiceOver wasn't heard: a simulator can't run it.
+- The landing set passed whole at `8837e0de`: `swift test`'s 5,976 tests in 712 suites, the unit target's 9,427 in 1,188, the Mac build and hygiene.
 
 **What it left.**
 - The People window and Person Analytics' picker match a person's main name alone, and not without its accents: *Chou En-lai* finds no one there. The kit's new search would serve both.
 - John F. Kennedy's row reads *Democratic Senator from Massachusetts*: the index takes one volume's description for a person, and changing that needs a re-index.
 - `SavedSearch.copies(of:in:)`'s comment says a run's mark is written to every copy. Opening a search from the list writes it to the copy listed.
-- A saved search's count of new results can be wrong between two devices with different volumes: the count at the last run is shared, and each device counts its own. It is on the owner's morning list.
+- A saved search's count of new results can be wrong between two devices with different volumes: the count at the last run is shared, and each device counts its own. Filed as #2264 on the owner's word (answer 583), for after 1.1.1.
 
 **Records.**
 - The plan of record: the row's record under its brief in §1, and its decisions at the end of §0.
