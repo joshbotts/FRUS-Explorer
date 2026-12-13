@@ -61,6 +61,8 @@ publication:
 - **It also corrects** what a newly published file changes in a version already out (§1), the
   harvest's command line and the setting that skips its guard (§4.2), what an earlier version does
   with a volume whose shard was replaced (D-c3), and the tests a release moves (§8).
+- **The app asks for its shards at one commit since this row** (the owner's answer 570), so a new
+  file is pushed before the build, and release day has no order to keep (§4.4, step 13).
 
 **What this document is for.** When OH publishes a volume, the work is not "add a row to the
 manifest". It is a **release**: 45 bundled data resources, 56.7 MB of them (56,674,649 bytes,
@@ -347,19 +349,28 @@ any other width is refused when it is set.
 
 ### 4.4 The shards live in another repository
 
-`SemanticShardFetcher.defaultBaseURL` is
-`https://raw.githubusercontent.com/joshbotts/frus-semantic-vectors/main/generations/89481b18/shards`
-since B4; through build 50 it was `…/main/shards`, which those
-builds still read. The new volume's `.vec` must be **pushed to that repo before
-the app build reaches users**, or every device that downloads the volume gets an HTTP 404 on its
-shard fetch. That repository is outside this one and outside this session's scope; it is an owner
-step.
+The app asks for each volume's shard **as it stood at one commit** of
+`joshbotts/frus-semantic-vectors`, the one `SemanticShardFetcher.defaultBaseURL` names (row L128, the
+owner's answer 570 of 2026-12-13):
+`…/frus-semantic-vectors/9be645e9c0d6c5beb6aef998416fd3304de52761/generations/89481b18/shards`.
+Versions 1.0 and 1.1 ask for that folder on `main`, and builds 42 to 50 for `main`'s `shards/`.
+
+So a release that adds or replaces a shard does three things **before it is built** (step 13). The
+owner pushes the file, as a commit under a tag. The app's address moves to that commit. And
+`Scripts/check_semantic_shards.py` reads every file there against the bundled manifest. A build
+without them gets an HTTP 404 for a new volume's shard, and refuses a replaced one.
+`SemanticShardFetcherTests` fails until the check has passed for the build's commit and manifest.
+
+Two rules keep every version's files where it looks for them:
+- **`main` keeps the shards it has.** 1.0 and 1.1 refuse any others, so a new file never goes there.
+- **A tag whose commit a version names is never moved or deleted.** GitHub can delete a commit that
+  nothing points at. Today that tag is `encoder-2`, which is the search model's release as well.
 
 Every other volume's shard is unaffected: a repack is byte-identical (verified 2026-08-12 across all
 three artifact kinds and all 552 shards, and again over the 553 on 2026-11-26), so their SHA-256s in
 `semantic-shards-manifest.json` do not move and no device re-downloads them. **On path A the volume
-already has a shard, and its file is replaced at the same address.** What that does to the versions
-already out, and why the push then waits for release day, is D-c3 in §10.
+already has a shard, and one file is replaced.** What a version does with a file that isn't its own is
+D-c3 in §10.
 
 **That repository also describes itself, and nothing here kept the description true.** Its
 `README.md` states the file count, the sizes, the corpus and the harvest and pack dates; its
@@ -814,17 +825,39 @@ L26's measured changes alone (§10a).
     Commit the six images, `figures.json` in `Planning/series-maps/` and the four packed files
     together: they are one run's, and `SeriesMapsCommittedTests` fails when they name two. A copy on
     the website or in a deck is replaced when it is next pasted.
-13. **[owner]** Push the new `.vec` shard(s) to `joshbotts/frus-semantic-vectors`, `main`,
-    `generations/89481b18/shards/` (since B4; `shards/` is the 300m's). **Before** the app build
-    ships, testers' builds included: no earlier version asks for a new volume's shard. A shard that
-    replaces one (path A) waits for release day: D-c3.
-13a. **With that push, the repository's own record** (added 2026-10-10; §4.4's last paragraph):
-    - Copy `FRUSExplorer/Resources/semantic-shards-manifest.json`, as it is or will be on `v2`,
-      over `generations/89481b18/shards-manifest.json`, and check every file in that folder's
-      `shards/` against it (553 of 553 on 2026-10-15). The root `shards-manifest.json` and
-      `shards/` are the 300m's and stay as they are.
-    - In its `README.md`: the count and sizes under "What is here", a row in "Changes since
-      publication", and the corpus, harvest and pack lines of the Provenance table. The README
+13. **The new shard, before the build** (rewritten by row L128; §4.4 says why), whether the volume is
+    new or the file replaces one:
+    - **Stage it** in a clone of `joshbotts/frus-semantic-vectors`, on the commit the app names now.
+      `--folder` compares a folder with the bundled manifest. Run before the copy, it names each file
+      to bring over from step 11's `Planning/semantic-vectors/shards/`; after it, every file passes.
+
+      ```
+      git -C <clone> fetch origin --tags
+      git -C <clone> switch --detach <the commit in SemanticShardFetcher.defaultBaseURL>
+      python3 Scripts/check_semantic_shards.py --folder <clone>/generations/89481b18/shards
+      cp Planning/semantic-vectors/shards/<volume>.vec <clone>/generations/89481b18/shards/
+      cp FRUSExplorer/Resources/semantic-shards-manifest.json <clone>/generations/89481b18/shards-manifest.json
+      python3 Scripts/check_semantic_shards.py --folder <clone>/generations/89481b18/shards
+      git -C <clone> add generations
+      git -C <clone> commit -m "<what changed, and the corpus commit>"
+      git -C <clone> tag shards-<version>
+      ```
+    - **[owner]** Push the tag, and no branch: `git -C <clone> push origin shards-<version>`. Ask for it
+      as soon as the files are staged: the unit target can't pass before it. A second push for the same
+      version, after the Office publishes again, takes a tag of its own (`shards-<version>-2`).
+    - **Name its commit in the app,** whole, in `SemanticShardFetcher.defaultBaseURL`, in the change
+      that brings the new manifest: `git -C <clone> rev-parse shards-<version>^{commit}`.
+    - **Read it back:** `python3 Scripts/check_semantic_shards.py`. It asks for every file at the
+      address the app names, 162 MB in all, and saves none of it. It fails on a file that is missing,
+      is another one or can't be reached, and when no tag keeps the commit. When every file is right
+      it prints two lines for `SemanticShardFetcherTests`.
+13a. **With that push, the repository's own record** (added 2026-10-10; §4.4's last paragraph), on
+    `main`, where a visitor reads it. Nothing under `generations/` or `shards/` changes there:
+    `git -C <clone> diff --stat encoder-2 main -- generations shards` prints nothing.
+    - In its `README.md`: a row in "Changes since publication" that names the tag, and the corpus,
+      harvest and pack lines of the Provenance table. The first time, also the paragraph there that
+      says a file is replaced in place: from 1.1.1 a version asks by commit, a new or replaced file
+      goes up under a tag, and `main` keeps what 1.0 and 1.1 ask for. The README
       counts in binary units and calls them MB and KB: 155 MB there is 162.4 million bytes.
       Its quality figures are marked as measured on the first publication; measure them again or
       leave that sentence.
@@ -835,7 +868,7 @@ L26's measured changes alone (§10a).
       whose text there is still that model's compliance text
       (`Planning/Completed/Gemma-Compliance-Runbook.md` §3), and EmbeddingGemma 2 on `encoder-2`,
       under Apache 2.0. A volume changes neither. Leave its "Licence" section too.
-    - Read the manifest and the README back from the pushed commit.
+    - Read the README back from the pushed commit.
 
 **Phase D for a CORRECTED volume** (added 2026-10-01; §13's release rule, which steps 10–13 did
 not cover because they name only new shards). The harvester skips any volume whose `head.json`
@@ -882,13 +915,12 @@ exists and has no force option, so a correction is invisible to it until its sto
   `lms load text-embedding-embeddinggemma-300m-qat --context-length 2048`.
 - **D-c2.** Step 11 as written. The volume's shard changes its SHA-256 in
   `semantic-shards-manifest.json`, and its length only if its document count moved.
-- **D-c3.** **[owner]** Push the re-packed shard over the old one, **on release day, just before the
-  release.** The address names the generation and no version of the file, and each build checks a
-  download against the length and SHA-256 it shipped with (`SemanticShardFetcher.fetchShard`). So
-  the one address serves one build at a time:
-  - **Until the push,** the new build is sent the old file and refuses it.
-  - **From the push on,** every earlier build refuses a fresh download of that volume's shard. A copy
-    it already holds stays.
+- **D-c3.** The re-packed shard goes up by step 13, before the build, as a new volume's does.
+  **Release day has no order to keep for it.** Each build checks a download against the length and
+  SHA-256 it shipped with (`SemanticShardFetcher.fetchShard`), and each finds its own file:
+  - **1.1.1 and later** ask at the commit they name.
+  - **1.0 and 1.1** ask on `main`, which keeps the file they were built with. Replaced there, it would
+    be refused by every device on either version that hadn't downloaded it.
   - **What a refusal costs a reader** (read from the code; until 2026-12-13 this step had it wrong):
     the volume is *dropped, not scored* (`SemanticQuerySearcher`, `SemanticSimilarityGenerator`). A
     search by meaning leaves out its documents and counts them among those it could not rank, and
@@ -896,19 +928,16 @@ exists and has no force option, so a correction is invisible to it until its sto
     vectors alone. The failure is kept for the session, so a device that was refused asks again only
     when the app is opened afresh, or when the reader presses *Try Failed Downloads Again* or a
     *Download* button in Volumes & Storage.
-  - A new volume's shard has no such cost, since no earlier build asks for it.
-  - **The web edition is not affected:** it reads the shards from a commit of that repository, which
-    moves with its own pin.
-
-  Step 13a applies to a replacement as to an addition, and its README row says which builds the
-  replacement leaves behind and where their file is in that repository's history.
+  - **The web edition** reads the shards from a commit of that repository too, which moves with its
+    own pin.
 - **D-c4.** Confirm a device holding the old shard re-fetches it: R-1c's per-shard purge compares
   each on-disk shard with the manifest's SHA-256 at launch
   (`SemanticShardStore.purgeShardsFailingBundledDigest`, called as `FRUSExplorerApp` boots). Check it
-  on one device rather than assuming it. The discarded shard comes back when something asks for it:
-  the first search by meaning that reaches the volume starts the download and counts the volume
-  among those it could not rank, and the next one ranks it. So search twice, for a new document's
-  own subject. A debug build's launch log also names each shard it discarded.
+  on one device, from the first TestFlight build on, rather than assuming it. The discarded shard
+  comes back when something asks for it: the first search by meaning that reaches the volume starts
+  the download and counts the volume among those it could not rank, and the next one ranks it. So
+  search twice, for a new document's own subject. A debug build's launch log also names each shard
+  it discarded.
 - **When it is not worth doing:** measure first. vol. XVI's 2026-09-14 correction moved 14 of
   3,145,710 top-10 slots and was waived with those numbers (`Completed/Release-frus1981-88v16.md`,
   "Semantic tier"); it is to be re-harvested at its next document-count change.
@@ -1050,7 +1079,8 @@ the Argentina chapter of `frus1981-88v16`, whose 78 numbers the file already res
 **What differs from a new volume (§10):**
 - **Readers have the documents at once,** with nothing derived from them. *Check for Corrections*
   offers the volume's new file, and *Update* indexes it (§1).
-- **The volume's shard is replaced, not added,** so its push waits for release day (D-c3).
+- **The volume's shard is replaced, not added.** It goes up the same way, before the build, and the
+  versions already out keep their own (step 13, D-c3).
 - **No list of volumes grows.** The manifest changes one entry, and "553 volumes" stands wherever it
   is written. The documents' count moves.
 - **Most readers will have the new version of the app and the old copy of the volume,** since the app
@@ -1165,7 +1195,10 @@ the owner reads (D-2).
 
 **A9. The series maps** (step 12a), once A8's map is in place.
 
-**A10. What the release states:**
+**A10. The new shard, before the build** (step 13): staged, pushed by the owner under a tag, its
+commit named in the app, and every file read back. Then that repository's own record (13a).
+
+**A11. What the release states:**
 - **The tests' figures** (step 17; §8 lists the ones a chapter moves).
 - **The documents' count in the texts** (step 17a), and the figures of 20b and 20c.
 - **The published pictures of the map.** A relayout moves every region, so the pictures that show
@@ -1174,26 +1207,18 @@ the owner reads (D-2).
   `series-chronology` and `series-cross-references` (iPad and Mac), all under `Docs/screenshots/`,
   and the store's frame of the map. The manuals describe what each shows, and name its labels.
   Whether to retake them is the owner's.
-- **Both TestFlight notes say** that until release day the volume can't be found by meaning.
 
-**A11. The notice of what the version brings.** Row L133 writes this step, with the notice.
+**A12. The notice of what the version brings.** Row L133 writes this step, with the notice.
 
-**A12. The rest** is step 13a and Phases E and F. The new documents have no subjects, and no people
+**A13. The rest** is Phases E and F. The new documents have no subjects, and no people
 from the registry, until the Office's own exports include them (D-4). Look at two things readers made
 from the volume on a device: an Archives Visit, which derives again when it is opened but not while
 it stands open (`ArchiveVisitDerivation.inputSignature` leaves the index's content out), and a saved
 search, whose count of new results takes in the added documents.
 
-**A13. Release day,** no earlier than A1's `when`, in this order (D-c3 says why):
-1. **[owner]** Push the shard, and bring that repository's record up to date (13a).
-2. Wait five minutes, which is how long the host serves an old copy (`cache-control: max-age=300`,
-   read 2026-12-13). Fetch the file, and compare its SHA-256 with the bundled manifest's.
-3. On one device with the version to be released, open the app afresh and search by meaning for a new
-   document's subject, twice (D-c4). It is found.
-4. **[owner]** Release.
-
-*Offered to the owner on 2026-12-13, and not decided: an app that asks for its shards by commit. The
-push would then come before the build, and this order would go.*
+**A14. Release day** is no earlier than A1's `when`, and nothing is pushed on it. First, on one device
+with the version to be released, open the app afresh and search by meaning for a new document's
+subject, twice (D-c4): it is found. Then **[owner]** release.
 
 ---
 
@@ -1471,7 +1496,8 @@ dark for everyone).
   already on disk, and `purgeIfGenerationChanged` compares the corpus-free provenance digest — the
   one field `EXPECT_DIGEST` exists to hold constant across a re-pack. So:
 
-  - **count changes** → shard refused, degrades to Tier 1, self-heals. Correct.
+  - **count changes** → shard refused, the volume left out until its own shard arrives (D-c3; this
+    said "degrades to Tier 1" until 2026-12-13), self-heals. Correct.
   - **count unchanged, text edited or documents renumbered** → **accepted silently**, and scores come
     from the previous edition's vectors. This is the one to fix; see the new row R-1c.
 

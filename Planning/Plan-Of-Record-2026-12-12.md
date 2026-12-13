@@ -163,6 +163,12 @@ D-L128-4. **The rehearsal's starting file was made by hand** (the row's own choi
 D-L128-5. **The rules file's model plate keeps 303,030** (`.claude/rules/copy.md`, the owner's own chronology plate, decision 610; the row's own choice).
     - **Why:** it says "as the proofs print them", and the proof now prints 303,031. But the plate is the owner's text, and no row amends that file on its own word. The change is offered.
 
+D-L128-6. **1.1.1 asks for the search-by-meaning files as they stood at one commit, not for the newest on `main`** (the owner's answer 570, 2026-12-13, 02:42:30 UTC: "For L128, change it").
+    - **Chosen over** leaving the address on `main`, and over naming a tag, which can be moved by mistake.
+    - **What a reader sees:** nothing new. After a release that replaces a volume's file, those still on 1.0 or 1.1 can go on finding that volume by meaning, and so can the new version's testers from its first build.
+    - **What each release that changes a file does,** before its build: the owner pushes the file under a tag, the app names that commit, and `Scripts/check_semantic_shards.py` reads every file there against the bundled list. `main` keeps the files 1.0 and 1.1 ask for, and a tag whose commit a version names is never moved or deleted.
+    - **A forgotten commit fails the unit target** (the row's own choice): `SemanticShardFetcherTests` holds the commit and the list the check last passed on, and only a passing check prints them.
+
 ---
 
 ## 1. The rows, in landing order
@@ -463,7 +469,7 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 | **First** | The old and new files parsed and compared: every older document unchanged, and the new ones whole | The file parsed, and its structure swept for anything the parser doesn't know |
 | **Bundled files** | All 25 that follow the corpus, in 14 runs. Each is compared with a control run on the old corpus, so that every difference is the Office's. | The same |
 | **Vectors** | The volume's entry moved aside, and the whole volume embedded again. Its shard is replaced. | The new volume embedded. Its shard is added. |
-| **The shard push (the owner's)** | On release day, just before the release (R17), unless L128's change is taken. Until the push, 1.1.1's testers can't find that volume by meaning. After it, a reader of an earlier version who downloads the volume can't. | Before R16's check, since no earlier version asks for it |
+| **The shard push (the owner's)** | Before R15's landing set, under a tag, and never to `main`. L128's change is taken (answer 570), so each version finds its own file. | The same |
 | **The semantic map** | Laid out again, and its region names read by the owner (D-2). Last time 47 documents replaced 221 of 570 label terms. | The same |
 | **Series maps** | Drawn again, after the map | The same |
 | **Counts in text** | The documents' count, wherever the manuals, the guide and the website state it | Those, and "553 volumes" in the listing and on the website |
@@ -483,7 +489,7 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 - *What's New*, and on path B the counts in the listing. The other texts stand unless a row changed what they say.
 - The release settings are asked again. For 1.1 they were a manual release, to everyone at once, with the rating kept (decisions 837, 838 and 840).
 - **No earlier than the Office's own date** for what 1.1.1 brings (§2). 1.1 was set to be released by hand on both platforms. 1.1.1 should be too, so that a build Apple approves early can wait.
-- **On path A, release day has an order:** the shard is pushed; the app is opened afresh on one device, which fetches the new shard (the runbook's D-c4), and a new document is found by meaning; then the owner releases.
+- **On path A, one check before the release:** on one device with the version to be released, the app is opened afresh and a new document is found by meaning (the runbook's D-c4). Nothing is pushed on the day, since L128.
 - The tag `1.1.1-release`, then the website's figures (`Planning/website-drafts/build_site.py` recounts them) and the shards repository's own record.
 
 **How long:** about two and a half days for R15 and R16, and Apple's review after that. So a reader has 1.1.1 about three to five days after the Office's file lands, which can be before the Office's own date (§2).

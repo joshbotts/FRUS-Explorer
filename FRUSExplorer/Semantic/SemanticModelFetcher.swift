@@ -37,8 +37,11 @@ import Foundation
 ///
 /// **One release a model.** EmbeddingGemma 2 is release `encoder-2`; `encoder-1` keeps
 /// EmbeddingGemma 300m, which builds 42 to 50 fetch by their own pin, and the llama.cpp dSYMs.
-/// A model's address never changes after a build ships it, for the shards' reason
-/// (`SemanticShardFetcher.defaultBaseURL`).
+/// The file at a model's address never changes after a build ships it, since a build refuses any
+/// file but its own. The shards' address names a commit for that reason
+/// (`SemanticShardFetcher.defaultBaseURL`); a release asset has no address by commit, so here the
+/// rule is kept by hand. The tag `encoder-2` also keeps the shards' commit on GitHub: never move
+/// or delete it.
 ///
 /// Version history:
 ///   1.0 — V-5 s2: initial implementation

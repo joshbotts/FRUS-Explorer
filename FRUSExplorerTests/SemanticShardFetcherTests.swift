@@ -54,6 +54,7 @@ final class StubShardProtocol: URLProtocol, @unchecked Sendable {
 /// Version history:
 ///   1.0 — V-2b: initial implementation
 ///   1.1 — B4 (#1659): the shard and model addresses name their generation and their release
+///   1.2 — L128: the shard address names a whole commit, and its files were read there against the bundled manifest
 @Suite("Semantic shard fetch")
 struct SemanticShardFetcherTests {
 
@@ -104,14 +105,69 @@ struct SemanticShardFetcherTests {
     /// generation published over them would leave every older build refusing each fetch. Each
     /// generation has its own folder, named by its digest's first eight hex digits; a repack that
     /// moves the digest fails here until the address moves with it.
-    @Test("The shard address names the bundled generation, and never the unversioned folder")
+    ///
+    /// **And the commit (L128).** A generation's files change too, when the Office adds documents to a volume it has
+    /// published. A branch then means another file, and a tag can be moved, so the address names a commit, whole.
+    @Test("The shard address names a whole commit and the bundled generation")
     func shardAddressNamesTheGeneration() throws {
         let digest = try #require(SemanticShardFetcher.bundledProvenanceDigest())
-        let path = SemanticShardFetcher.defaultBaseURL.path
-        #expect(path.hasSuffix("/generations/\(digest.prefix(8))/shards"))
-        #expect(SemanticShardFetcher.defaultBaseURL.host == "raw.githubusercontent.com")
-        #expect(!path.hasSuffix("/main/shards"),
-                "the 300m's folder, which builds 42 to 50 still read")
+        let address = SemanticShardFetcher.defaultBaseURL
+        #expect(address.path.hasSuffix("/generations/\(digest.prefix(8))/shards"))
+        #expect(address.host == "raw.githubusercontent.com")
+        #expect(Self.commit(in: address) != nil, """
+            \(address) names no whole commit. What a branch, a tag or part of a commit means can change, and then this \
+            build refuses every file that changed.
+            """)
+    }
+
+    /// The commit an address asks at: the 40 hexadecimal digits between the repository and the generation's folder, or
+    /// nil when anything else stands there.
+    private static func commit(in address: URL) -> String? {
+        let parts = address.pathComponents
+        guard parts.count == 7, parts[4] == "generations", parts[6] == "shards" else { return nil }
+        let digits = Set("0123456789abcdef")
+        return parts[3].count == 40 && parts[3].allSatisfy(digits.contains) ? parts[3] : nil
+    }
+
+    /// The rule above can fail: each of these is a name GitHub answers to, or a slip in copying a commit.
+    @Test("A branch, a tag and part of a commit don't pass for a commit", arguments: [
+        "main", "encoder-2", "HEAD", "refs/heads/main", "refs/tags/encoder-2",
+        "9be645e", "9be645e9c0d6c5beb6aef998416fd3304de5276", "9BE645E9C0D6C5BEB6AEF998416FD3304DE52761"
+    ])
+    func onlyAWholeCommitPasses(_ name: String) throws {
+        let root = "https://raw.githubusercontent.com/joshbotts/frus-semantic-vectors/"
+        let end = "/generations/89481b18/shards"
+        let named = try #require(URL(string: root + name + end))
+        let whole = try #require(URL(string: root + Self.checkedCommit + end))
+        #expect(Self.commit(in: named) == nil)
+        #expect(Self.commit(in: whole) == Self.checkedCommit)
+    }
+
+    /// What `Scripts/check_semantic_shards.py` last passed on: the commit it asked at, and a digest of the files'
+    /// names, lengths and SHA-256s. It prints both lines when every file there is the one the bundled manifest lists.
+    ///
+    /// This pair is the read of 2026-10-15, when all 553 files matched the manifest bundled since. `main` was at this
+    /// commit then, and a commit's files don't change.
+    private static let checkedCommit = "9be645e9c0d6c5beb6aef998416fd3304de52761"
+    private static let checkedFiles = "63becb480bbfe5ed91992313f07eccbf790ea0b0c7643ba0442ebbdf46a917f9"
+
+    /// **A forgotten commit fails here (L128).** The manifest says which files this build keeps, and the address says
+    /// which commit it asks for them. A release that moves one without the other refuses every volume that changed, and
+    /// its readers can't find those volumes by meaning. The files are on GitHub, so no unit test can open them. This one
+    /// holds the build to the last commit and list the network check passed on.
+    @Test("The files the manifest lists were read at the commit the address names")
+    func theAddressWasReadAgainstTheManifest() throws {
+        let expectations = try #require(SemanticShardFetcher.bundledExpectations())
+        let list = expectations.sorted { $0.key < $1.key }
+            .map { "\($0.key) \($0.value.bytes) \($0.value.sha256)\n" }.joined()
+        let files = SHA256.hash(data: Data(list.utf8)).map { String(format: "%02x", $0) }.joined()
+        let commit = Self.commit(in: SemanticShardFetcher.defaultBaseURL)
+        #expect(commit == Self.checkedCommit && files == Self.checkedFiles, """
+            The shards the bundled manifest lists, or the commit the app asks for them at, have moved since they were \
+            last read against each other. Push the files that changed under a new tag, name that commit in \
+            SemanticShardFetcher.defaultBaseURL, and run Scripts/check_semantic_shards.py. When every file is right, it \
+            prints the two lines for this suite. Planning/New-Volume-Release-Plan.md, step 13, has the steps.
+            """)
     }
 
     /// The model's address is its own release's, and the file it names is the one the store keeps:

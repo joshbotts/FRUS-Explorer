@@ -36,7 +36,12 @@ whole entry, moved here from `CLAUDE.md`'s *Directory Map* word for word on 2026
   drives it on a deliberate split — **eagerly** when a volume downloads (~294 KB beside ~6 MB is
   invisible, and it makes the volume semantic-ready exactly when it becomes search-ready) and
   **lazily** for volumes already on disk, so an existing library does not silently pull 162 MB at
-  launch for a feature the reader has not opened. **#900 added the storage UI**: one
+  launch for a feature the reader has not opened. **The shards' address names a commit, never a branch**
+  (`SemanticShardFetcher.defaultBaseURL`, L128, the owner's answer 570), so each version goes on finding the
+  files its manifest lists when one is replaced. A change that moves a shard moves that commit too:
+  `Scripts/check_semantic_shards.py` reads every file there, and `SemanticShardFetcherTests` fails until it has
+  passed for the build's commit and manifest. The steps are in `Planning/New-Volume-Release-Plan.md`, step 13.
+  **#900 added the storage UI**: one
   `SemanticStorageSection` mounted by *both* hubs (they are hand-maintained twins, so a section
   written twice is two places to drift), reporting disk usage against the published total, the
   problems the app has actually noticed, and a Remove control. **Two of its four figures are
