@@ -113,6 +113,62 @@ They are the planning session's, and the owner can change any of them.
 - **If the Office publishes early, its documents don't wait for the fixes** (§3).
 - **1.1.1 is released no earlier than the Office's own date** for what it brings (§2, R17).
 
+### L126's, 2026-12-13
+
+*The owner's answers 567 and 571, then the row's own choices, which the owner can change.*
+
+D-L126-1. **A zoomed map figure's caption opens with the part it shows** (answer 567, "Use the first", at 01:53:32 UTC on 2026-12-13, the recommendation, over the *Timeline* caption's pattern and over the old opening with a sentence added). It settles what answer 550 put off.
+    - ***Meaning*:** "The figure shows part of the map, with 21,085 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026."
+    - ***Cross-References*:** "The figure shows part of the graph, with …", then "It draws lines to show the cross-references that are established in editorial annotation."
+    - **Under a scope with documents outside the figure,** the scope's sentence ends "…, and shows 874 of them." With all of them outside, it is "This figure does not show the 963 documents in …, so it colors none." The owner saw both with the question and changed neither. The graph's say "colors and labels".
+    - **A figure of everything keeps its caption.**
+
+D-L126-2. **Three more lines of a zoomed figure go in as drafted for now, and a future Copy row revisits them** (answer 571, at 02:58:14 UTC on 2026-12-13, in the owner's words: "Use L126's three lines for now. A future Copy row should revisit these revisions in the context of other updates to how the app handles user-facing text on screen or exported outputs.").
+    - **A slice's caption:** "The figure shows part of the layout, with 61,935 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026."
+    - **The map's frame line,** in the method kept inside the image's file, gives the documents in view beside the size of the view: "… grid units in view, with 21,085 of the map’s 314,616 documents".
+    - **The graph's frame line,** which its method didn't have: "Frame: the figure shows part of the graph, with …", and where that part is on the graph's own grid. Of everything, it is "Frame: the figure shows the whole graph."
+    - **The map's frame line still says that its numbers are recorded "so this exact view can be restored",** and the app has no place to enter them. The recommendation was to correct it now. It wasn't one of the three lines, so it stays, and goes to the same Copy row.
+
+D-L126-3. **An export's time is set where its file is made** (#2212; the row's own choice). `SeriesExportBox` sets it as it writes the CSV or draws the figure, whatever time the statement came with, and the file's name takes its date. *Archival Analytics* had its own copy of the box's two functions, so it hands its exports to the box now, and one test drives the one place all fifteen charts pass through.
+
+D-L126-4. **A CSV's method line is a row of two cells, `#` in the first and the line in the second, quoted** (#2216; the row's own choice).
+    - **The mark isn't inside the quotation marks,** because R, pandas and DuckDB skip a line only where the mark is its first character. `"# the line"` in one cell would have mended the spreadsheet and broken the script.
+    - **An empty line stays `#`.** A line break inside a line, which a research question can hold, is written as a space: what followed it would begin a line with no mark.
+    - **A cell of the table that holds a `#` is quoted,** so that a script told to skip comments doesn't cut its row short.
+    - **One function writes them for both files,** the charts' and the query log's method appendix.
+
+D-L126-5. **A CSV writes its numbers one way in every region** (#2216; the row's own choice, from the issue's *Expected*, which is wider than Keyness): 0 to 9, a point for the decimal, nothing between the thousands, and a percent with its sign (`42.3%`).
+    - **On screen** a decimal and a percent keep the reader's region. A year or a count in *About the Series*' tables is written in 0 to 9 there too, as every other chart's table writes it; only a region with digits of its own sees a difference.
+    - **The trade-off:** where a region writes decimals with a comma, a spreadsheet may have to be told that the file uses a point. Both manuals say so.
+
+D-L126-6. **A figure shows the whole map or graph where every document is in view** (#2213; the row's own choice). It is counted from the places the picture is drawn from, and not read off the camera.
+    - **So a small zoom that leaves nothing out is still the whole,** and the words can't give a count the picture doesn't hold. `SemanticMapExport.FigureFrame` does the counting, so every host must give it the places.
+    - **It mends a sentence that could never print.** The map's method says "the entire map is in frame" for a view 32,768 grid units each way, and the app frames the map at 30,000.
+    - **What else follows it:** "It names only their regions." is left out where the figure names none, and a small set's markers are explained only where the figure shows one.
+
+D-L126-7. **An exported file is named for the reader's own day** (found in this row; the orchestrator's yes at 02:51 UTC on 2026-12-13, provisional until the owner says otherwise). No issue was filed.
+    - **The day was UTC's,** in 1.0 and 1.1, so a chart, a map or a word cloud exported after 7 PM in Washington in winter carried the next day's date in its name. What the file says inside was right.
+    - **The name keeps its form,** `FRUS-Analytics-…-2026-12-12.csv`, whatever calendar or digits the reader's region uses, so that names sort.
+    - **It names the moment the plate prints.** `filenameStem` has no default date any more, so each caller passes its own statement's, and a word cloud's caption, metadata and name come from one statement.
+
+D-L126-8. **Under a scope, a region's documents and eras are both counted in the scope, and every region that holds one of its documents is listed** (found in this row; the orchestrator's yes at 06:39 and 06:43 UTC on 2026-12-13, provisional until the owner says otherwise). No issue was filed.
+    - **What was wrong, in 1.0 and 1.1.** The regions' CSV gave a region's documents in the scope beside its eras' counts for the whole series, and VoiceOver's list named the era that held most of the whole region: in Truman's term it said "8,735 documents, mostly 1900–1944" of a region where 8,684 of them are from volumes of 1945–1990. Over the 107 subseries it named the wrong era for 244 of 1,736 regions, and over the 26 presidents' terms with documents on the map for 104 of 704. Both also left out every region with one to four of the scope's documents, without a word.
+    - **Five documents are still what a name on the map needs.** The table and VoiceOver's list take every region with one.
+    - **The list's opening line counts the scope:** its documents in the regions listed, and its documents that stand between regions. It gave the whole series' two counts.
+    - **"Mostly" needs more than half.** A region whose eras are tied, or that has one document, is given no era.
+    - **A row of the list selects its own region, or a document in it.** It selected whatever the map draws at the region's center, which under a scope is often nothing, and can be another region's name or document. Where it is either, the row opens its own region's card.
+    - **Choosing a region on the map still gives the region as the series has it,** on purpose: its card says "in the series", and gives the scope's count beside it.
+
+D-L126-9. **The cross-references' export says where its citations are counted from** (found in this row; the same yes, provisional, and its wording is the owner's to decide). Under a scope, the table of the most-cited documents and the graph's figure said that "every count in this export is taken inside that scope". A document's citations are counted from the whole series, as the owner decided in answer 304 and the figure's own lines say.
+    - **The table, for a scope of volumes:** "The current scope covers 10,476 of them, and this table lists the most cited of those. Their citations are counted from the whole series, not only from these documents."
+    - **The table, for a tag, a set or a president's term:** "This table lists the most cited documents in the current scope. Their citations are counted from the whole series, not only from these documents.", and then the scope's own sentence.
+    - **The figure** gives the scope's count, "The current scope covers 10,476 of them.", or the scope's own sentence.
+
+D-L126-10. **The semantic map's exports claim no more of a scope than is true of them** (found in this row; the orchestrator's yes at 06:53 UTC on 2026-12-13, provisional, and its wording is the owner's to decide). The regions' CSV and the figures of the map and of a slice said the same of every count, over a line that counts the whole map's 140 regions.
+    - **The CSV,** whose own rows are the scope's now: "The current scope covers 10,476 of those documents, and this table counts only documents inside it.", or "This table counts only documents inside the current scope.", and then the scope's own sentence.
+    - **A figure** gives the scope's count, "The current scope covers 10,476 of those documents.", or the scope's own sentence.
+    - **The *Timeline*'s export keeps the old sentence,** which is true of every count in it.
+
 ### Rules that still bind
 
 **The queue**
@@ -211,6 +267,55 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Asks the owner:** the sentence for a zoomed figure, which answer 550 put off to this version's copy.
 - **Also meets:** the method appendix's CSV splits across a spreadsheet's columns as #2216's does, since its `#` lines hold unquoted commas (found in W2, never filed). It is the same fault in a second writer.
 - **Shows:** a date read from a file exported after its chart was drawn, and the proofs under `Docs/EditableContent/Proofs/`, written again by `ExportProofTests`.
+- **Record (2026-12-13, `claude/l126-export-statements`).** From `v2` at `914354a5` (#2262), in the worktree `quizzical-elbakyan-8ea54e`, on the owner's answers 567 (D-L126-1) and 571 (D-L126-2). Commits: `aec04fed` and `f88fe841`, the gaps shown first; `8a9b1807`, the time; `563f5b42`, the CSV; `beab466c`, the zoomed figure; `bac4e3ba`, the tests and the proofs' builders; `bed3e18f`, EditableContent and the manuals; `e8331658` and `9f7472bc`, the proofs; `21eba2ff`, the graph's frame line and the proofs' copy of the app; `fc9ca92d`, the proofs' word count; `95a65d68`, `60c25ede` and `5c88489d`, the proofs' key names; `06e68f93`, the file name's gap; `ce444b2a`, its mend; `ea787255`, the time tests made steady against another suite's change of time zone; `70c445e3`, the proofs' README; `da832ed0`, the proofs again; then three that can each be dropped, `c3974c09`, a scope's regions, `e716eec0`, the cross-references' sentence, and `73c09b98`, the semantic map's; then this record. Nothing is pushed.
+    - **The time** (#2212): `SeriesExportBox` sets the statement's time as it makes the file, and *Archival Analytics* uses the box, whose two functions it had copied (D-L126-3). **There is no sixteenth chart.** The fifteen are eleven in *About the Series*' four dashboards and four in *Archival Analytics*. Every other export makes its statement when it is pressed.
+    - **The CSV** (#2216): a method line is a row of two cells, and one function writes the charts' and the query log's (D-L126-4). Every number has one form in every region, not Keyness alone (D-L126-5).
+    - **The zoomed figure** (#2213): a figure counts what it shows, and its plate and method say when it is a part (D-L126-1, D-L126-6).
+    - **A file's name** (found here, D-L126-7): the day in it was the day in UTC. No other export has the fault: the two that write a day with no time, a Zotero item's access date and an untitled collection's name there, read it in the reader's zone.
+    - **What an export says of a scope** (found here, D-L126-8 to D-L126-10, each provisional). A scope's mask counts its regions' documents by era, and the regions' CSV, VoiceOver's list and its opening line all read that count. Five exports had said that every count in them is inside the scope; each says what is true of it now. The *Timeline*'s figure and CSV keep those words, since they are true of both. The owner has the five texts as one question.
+    - **On a Mac:** no changed line sits in a platform's own branch, so the iPhone's files speak for the Mac's, and the Mac build compiles the same code.
+    - **The gaps, shown first** (decision 183):
+      - the kit, to 01:55:56 UTC: 37 tests in 5 suites, 5 issues in 4 tests: the method lines of the charts' file and of the query log's split, a Keyness with a comma, and the map's figure "covering all" from inside a zoom, with a method that doesn't say the entire map is in frame when it is. The graph's statement took no frame, so it could say nothing else at any zoom;
+      - the app, `ExportTimeTests` at `f88fe841` on the iPhone 17 under iOS 27.0, to 02:11:58 UTC: 2 tests, both failed, 6 issues: a CSV, a figure's plate and its metadata each gave the time their chart was drawn;
+      - the app, `AnalyticsExportDeliveryTests` at `06e68f93` on the same simulator, to 03:13:59 UTC: 5 tests, one failed: a file exported at 11:30 PM in Washington was named for the next day;
+      - a scope's counts, printed by the kit at `da832ed0` (to 07:21:33 UTC) and again by the new code (to 07:24:11 UTC), by a suite that is not committed. In Truman's term the regions' table had 98 rows, and in none did the four eras add up to the row's documents. It has 118 now, and all of them add up.
+    - **Who reads these files back:** nothing of the app's. It imports JSON, and no tool, script or guide in the repository reads a CSV's `#` lines. `tools/map-film/README.md` reads them from `provenance.txt`, a text file whose form is kept.
+    - **Read back from the app** (the iPhone 17 under iOS 27.0, the app's clock set to Honolulu's): 15 files at `5c88489d`, to 06:30:08 UTC, and 15 on the last three commits' code, to 08:33:15 UTC. Five CSVs, nine PNGs and a PDF came first: the archival ranking and the provenance chart; the map whole, zoomed and on a tag, with its regions; a slice whole and zoomed; the graph on a tag; and a word cloud. Then six CSVs and nine PNGs: the whole graph; the map and its regions on a tag of three documents; the map, its regions, the graph and its most cited in Truman's term and over the 27 volumes of 1961–63, with the *Timeline*'s table over those; and a slice, whole and on the tag.
+      - Each prints the minute it was made, not the minute its chart was drawn: the ranking was drawn at 8:13 PM and says 8:15. Each is named for the 12th, Honolulu's day, where UTC's was the 13th.
+      - A strict reader finds every method line of every CSV whole, in one cell beside its `#`, and no number with a comma. macOS's own reader, Quick Look, shows the same of the query log and of a table of regions.
+      - A zoomed figure's count is the data file's own for the same frame, counted again by a script that shares no code with the app: 10,724 on the map and 1,335 on the graph; and in Truman's term 10,783 on the map, 7,342 of them the term's, and 1,335 on the graph, with 72.
+      - Every row of the five tables made under a scope, 383 in all, is that script's, in the same order: the regions' on the tag (1), in Truman's term (118) and over 1961–63 (64), and the most cited in the last two (100 each). The four eras add up in all 183 rows of regions. What VoiceOver read under the three scopes is the script's too: the opening line, the number of regions and the first rows.
+      - A figure of part of the map with two of the tag's three documents says "and shows 2 of them", and one with none, "This figure does not show the 3 documents tagged “UI Test Tag,” so it colors none."
+      - The exports that changed their words under a scope print the new ones, and the *Timeline*'s table keeps its own.
+    - **The query log 1.0 made,** of 2026-11-21, was the CSV's real *before*: 25 rows of four widths, eight method lines split across two or three cells. The same file made by the app at `da832ed0` has 14 rows of three widths: one cell for an empty line, two for a method line, which is whole, and the table's twelve.
+    - **EditableContent:** 20 blocks added, one retired, 7 notes changed, 209 ranges re-pointed, and a bullet in the Amendment Log. **The proofs:** ten written again. `semantic-map.md` and `series-cross-references.md` gain a figure of part of the map, the slice and the graph, and a scope of volumes.
+    - **The plates' length,** by `proof_metrics.py`: 96 to 99 words for a zoomed figure with no scope, 103 for a zoomed slice, and at most 127 with a scope, against 100 and 125. Over a scope of volumes, the map's and the graph's are 111 each.
+    - **The manuals:** what a CSV holds and how to read it, the map's export, and the maps' short plate. Both had said that Numbers, Excel, R and pandas skip `#` lines by themselves. None does unless told.
+    - **Captures:** none stale. No capture shows a map's or a graph's figure, an exported CSV or a file's name.
+    - **Files beyond the issues' own,** told to the orchestrator: in the kit, `ChartInspectorData`, `ChartInspectorAdapters`, `ArchivalNetworkData`, `SemanticMapFraming` and `SemanticMapMarkers`, `QueryMethodAppendix`, which the go message named, and for a scope's counts `SemanticMapLens` and `SemanticMapLabels`. In the app, `SemanticMapFrameSequence` and `SemanticMapSpikeView`, and for the file's name `AnalyticsExportDelivery`, `AnalyticsView`, `PersonAnalyticsView`, `CrossReferenceAnalyticsView` and `WordCloudView`.
+    - **What this row found:**
+      - the map's method could never say that the entire map is in frame, since it tested for 32,768 grid units where the app frames the map at 30,000; mended (D-L126-6);
+      - a small set's markers were explained on a figure that shows none of them; mended;
+      - a proof named a string for a sentence that a longer string wrote: the zoomed figure's sentence opens as the whole figure's does, so its proof named both. Mended in the proofs' matcher, which takes 35 such names out of seven proofs, five of which this row's text doesn't touch. The screens' proofs had a rule of their own for it (Copy-6m); their 313 texts read the same by the shared one, so the copy is gone;
+      - the map's method says its numbers can restore the view, and the app has no place to enter them (the orchestrator's); it goes to a Copy row (D-L126-2);
+      - with a scope on, seven exports said that "every count in this export is taken inside the current scope", and it is true of the *Timeline*'s two alone; mended, provisionally (D-L126-9 and D-L126-10);
+      - behind one of them, a fault in the numbers and not the words, in 1.0 and 1.1: a region's documents in the scope stood beside its eras' counts for the whole series. VoiceOver's list read the same pair, and named an era that most of a region's documents in the scope are not from for 244 of the 1,736 regions over the 107 subseries, and for 104 of the 704 over the 26 presidents' terms with documents on the map; mended (D-L126-8);
+      - a row of that list could select another region's document or name, or nothing, under a scope; mended with it;
+      - the app's own files showed a mistake in this row's proofs: their scope of volumes held the three volumes of 1961–63 that the proofs' device has indexed, and gave the caption no count of volumes. The map's *By Subseries* takes every volume of the subseries, 27 here, whatever the device has indexed, and its caption counts them. The proofs' scope is made by the scope bar's own rule now;
+      - left alone, and in 1.1 as well: a figure of the cross-references under a scope says that it "colors and labels" the scope's documents where it is zoomed to a part that holds none of its labels;
+      - left alone: `ChartInspectorAdapters.wholePercent` has no caller; two EditableContent notes have been out of date since Copy-5 (08's on the map's short plate, "A slice's figure keeps the method above", and 05's, "The cross-references' coverage sentence is the semantic map's"); and the graph's markers line says "documents on the map".
+    - **The development jobs,** each one `Scripts/heavy.sh` call, in UTC:
+      - the two on the code before the change, above; a build of the kit, to 02:24:22;
+      - the kit's whole suite at `bed3e18f`, 02:34:30 to 02:37:14: 3,838 tests in 472 suites, 10 issues, each a proof it wrote again;
+      - the proofs at `21eba2ff`, 02:49:24 to 02:50:42, and at `06e68f93`, with the file name's failing test, 03:07:39 to 03:14:01;
+      - the Mac build at `5c88489d`, 03:40:18 to 03:41:32: exit 0, 779 compile steps, the two known warnings alone;
+      - at `5c88489d`, 04:39:33 to 04:50:22: the kit's whole suite, 3,841 tests in 473 suites, 7 issues, each a proof it wrote again, whose 54 tests then passed; and 123 unit suites on the iPhone 17 under iOS 27.0, 1,224 tests, 1,223 passed and one skipped, the film's frames, which run only on request;
+      - the app's own exports at `5c88489d`, 06:12:00 to 06:30:15, and at `da832ed0`, 07:06:23 to 07:17:00, of which the query log's two files and the whole graph's figure are used here;
+      - the three provisional commits' code, 07:23:42 to 07:26:42: the kit's whole suite, 3,848 tests in 474 suites, 2 issues, each a proof it wrote again, whose 54 tests then passed; and the Mac build, exit 0, with the two known warnings alone;
+      - the same code, with the two proofs' new sections in the others' form, 07:45:45 to 07:56:05: both proofs written once more, after which the kit's suites for the proofs and the maps' statements passed, 200 tests in 19 suites; and 124 unit suites on the iPhone 17 under iOS 27.0, 1,233 tests, 1,232 passed and one skipped, the film's frames;
+      - the app's own exports on the same code, 08:16:43 to 08:33:40: three UI tests that are not committed, all passed, for the 15 files above;
+      - the proofs' scope of volumes put right, 09:15:14 to 09:16:23: both proofs written again, after which the same 200 tests in 19 suites passed.
+    - **Owed after the merge:** the web edition's note, on this row's pull request.
 
 **L127. The watch on the Office's corpus.** Small to medium; no app code. §2 says what it must report.
 - **A classifier,** `tools/corpus-watch/`, standard-library Python: given two commits of the corpus, it lists each volume that changed and how, by §2's table.
