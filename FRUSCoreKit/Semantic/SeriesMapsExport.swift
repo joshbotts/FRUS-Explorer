@@ -155,7 +155,7 @@ public enum SeriesMapsExport {
 
     /// The line under the chronology: what it draws, and what it counts and does not draw.
     ///
-    /// "303,030 documents are placed on the day each is dated. Not drawn: 11,166 dated to a span of
+    /// "303,031 documents are placed on the day each is dated. Not drawn: 11,165 dated to a span of
     /// days, months or years and 420 dated before 1860."
     /// - Parameters:
     ///   - chronology: The chronology, under the scope or of the whole series.
@@ -679,7 +679,7 @@ public enum SeriesMapsExport {
     /// - Parameters:
     ///   - index: The bundled series maps' index, or `nil` before it is read.
     ///   - locale: The locale that groups the count.
-    /// - Returns: "Every document on the day the editors dated it. 11,166 dated only to a span are counted, not drawn."
+    /// - Returns: "Every document on the day the editors dated it. 11,165 dated only to a span are counted, not drawn."
     public static func chronologySource(index: SeriesMapArtifacts.Index?,
                                         locale: Locale = .autoupdatingCurrent) -> String {
         let drawn = String(localized: "seriesMaps.header.chronology.source",
@@ -743,9 +743,9 @@ public enum SeriesMapsExport {
 
     /// The files' own sentence: when they were made, from what, and in which order (the owner's wording in row *1.1's
     /// copy pass*, answer 387, with the day month first and no commit or digest, which the reader can't use). It says
-    /// the volumes are those published on the files' day, which holds for the bundled files: their corpus commit,
-    /// `216cdb76`, is of November 2, 2026, and no volume changed after it until December 4. `SeriesMapsGenerator`'s
-    /// entry in `Planning/Generators-Runbook.md` says what a regeneration owes the sentence.
+    /// the volumes are those published on the files' day, so a run reads the Office's newest commit on that day, and
+    /// the index's `corpusCommit` names it. `SeriesMapsGenerator`'s entry in `Planning/Generators-Runbook.md` says
+    /// what a regeneration owes the sentence.
     ///
     /// - Parameters:
     ///   - index: The series maps' index.

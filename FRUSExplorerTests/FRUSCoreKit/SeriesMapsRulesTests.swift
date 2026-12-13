@@ -600,8 +600,9 @@ struct SeriesMapsRulesTests {
                 == "Every citation the editors printed from one document to another; "
                 + "\(index.links.footnotes.formatted(.number.locale(locale))) of "
                 + "\(index.links.total.formatted(.number.locale(locale))) are in footnotes.")
-        // The counts the owner's answer quoted, read from the bundled index rather than written as literals.
-        #expect(index.dates.span == 11_166 && index.links.footnotes == 139_285 && index.links.total == 146_699)
+        // The counts the owner's answer quoted, read from the bundled index rather than written as literals. It quoted
+        // 11,166 spans: #2256 dated `frus1981-88v13` d322 to one day, as the app's index has since version 78.
+        #expect(index.dates.span == 11_165 && index.links.footnotes == 139_285 && index.links.total == 146_699)
     }
 
     // MARK: Where the graph's names go (row L93)

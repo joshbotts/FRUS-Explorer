@@ -471,9 +471,10 @@ selectable and exportable in-app over an indexed corpus. Only the *bundled* arti
 
 ### 4.4 The series maps
 
-**Made 2026-11-29, on the owner's word:** two pictures of the whole series in the map's palette and
-ground, drawn outside the app by `tools/series-maps/` for the tour, slides and other marketing. The
-**chronology** places the 303,030 documents dated to one day, one pixel per day in decade rows. The
+**Made 2026-11-29, on the owner's word, and drawn again 2026-12-13 (#2256):** two pictures of the whole
+series in the map's palette and ground, drawn outside the app by `tools/series-maps/` for the tour,
+slides and other marketing. The **chronology** places the 303,031 documents dated to one day, one pixel
+per day in decade rows. The
 **cross-reference graph** draws the 146,699 links between documents, with the 192,071 that have none on
 a dated rim, and again without them. The copies of record are in `Planning/series-maps/` with
 `figures.json`, and the release runbook's step 12a draws them again after a release. Each carries

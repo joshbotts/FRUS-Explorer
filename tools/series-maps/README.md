@@ -107,13 +107,13 @@ a `REVIEW:` line for each thing to read (they are also in `figures.json`'s `warn
 
 **A document dated backwards is reported too.** #1326's rule takes each end of a range from its
 own `<date>`, so a start moved to the editors' day can pass an end left on the attribute's −05:00
-day. The run counts such a range as its two days in order, a span, as the app's other counts of
-range-dated documents take it, and prints a `REVIEW:` line; the app's own index keeps the range as
-it is. At corpus `216cdb76` there is one: `frus1981-88v13` d322, dated 1982-06-04 to 1982-06-03
-(found by `SeriesMapsGenerator`'s refusal on the first run for the app, #2119). Since index version 78
-(L105, the owner's answer 212) the app's index stores that document as one day, 1982-06-04, since its
-two ends name one moment; this port still counts the range's two days, so the files made at `216cdb76`
-stand, and the next run ports the mend (`maps_data.py`).
+day. Where the two ends are one moment, the document has one day, the start's. The app's index has
+read it so since version 78 (#2071, the owner's answer 212), and this port since 2026-12-13 (#2256).
+A range between two moments could still end before it starts. The app's index would keep it as it is;
+the run counts it as its two days in order, a span, since `SeriesMapsGenerator` refuses a backwards
+range, and prints a `REVIEW:` line. There is none at `216cdb76` or at `e971439b`. The one the tool
+reported until #2256 was `frus1981-88v13` d322, whose ends are one moment: it was dated 1982-06-04 to
+1982-06-03, and is now dated June 4.
 
 ## How it agrees with the app
 
@@ -122,11 +122,13 @@ stand, and the next run ports the mend (`maps_data.py`).
 - **Documents.** `DocumentIdInventory`: every `div` whose `type` is `document`, with an `xml:id`.
 - **References.** `RefHarvester` and `CrossRefGrammar.resolveDestination`: every `<ref target>`
   inside a document, read as the footnote's when a `<note>` holds it.
-- **Dates.** `IndexingPipeline.extractDateRange`, with #1326's same-instant rule.
+- **Dates.** `IndexingPipeline.extractDateRange`, with #1326's same-instant rule and #2071's, that
+  two ends at one moment are one day. Compared on 2026-12-13 with a full index at version 78, all
+  314,616 documents have the index's two days. Before #2256, all but d322 did.
 
-At corpus `216cdb76` the port reproduces the app's own counts exactly. It finds 314,616 documents
-and 2,714,106 references, 181,907 of them inside documents. Of those, 77,898 cite a document and
-69,261 stay in their volume. Three departures:
+At corpora `216cdb76` and `e971439b` the port reproduces the app's own counts exactly. It finds
+314,616 documents and 2,714,106 references, 181,907 of them inside documents. Of those, 77,898 cite
+a document and 69,261 stay in their volume. Three departures:
 
 - **A page of the same volume** cites the document that begins on it, else the first printed on
   it (#1503). The app's tie-break by what the footnote names (#1509) is not ported, so a page that
@@ -134,8 +136,8 @@ and 2,714,106 references, 181,907 of them inside documents. Of those, 77,898 cit
   55,000 such references. This run resolved 54,870 and left 179.
 - **A page of another volume** is not resolved here. Those pairs come from
   `resolved-edge-index.json`, which the app resolved itself.
-- **A range that ends before it starts** is put in order (above). The app's index keeps the one
-  at `216cdb76` as it is, and counts it as range-dated, as this run does.
+- **A range between two moments that ends before it starts** is put in order (above), where the
+  app's index keeps it as it is. No document has one at `e971439b`.
 
 A link is one source and one target, however often the source cites it, and a self-citation (a
 reference to a footnote in the same document) is no link.
@@ -154,11 +156,11 @@ prints the app's own sentences, cut where they would claim more than the image d
 The graph adds what the provenance flow plate is held to: how many of its links are footnotes, and
 that they chart the editors' annotation practice rather than a relation between the documents.
 
-## Figures at corpus `216cdb76` (drawn 2026-11-29)
+## Figures at corpus `e971439b` (drawn 2026-12-13)
 
 - **Chronology.**
-  - 303,030 documents dated to a single day, from 1860 to 20 November 1991.
-  - Not drawn: 11,166 dated only to a span of days, months or years, and 420 dated before 1860.
+  - 303,031 documents dated to a single day, from 1860 to 20 November 1991.
+  - Not drawn: 11,165 dated only to a span of days, months or years, and 420 dated before 1860.
   - The busiest days are 21 and 25 July 1945, at Potsdam, with 81 documents each.
 - **Cross-references.**
   - 146,699 links: 112,325 within a volume and 34,374 between volumes.

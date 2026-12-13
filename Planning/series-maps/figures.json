@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-01",
- "corpusCommit": "216cdb7649a8e29504377d4f2858351dc46331a8",
+ "generated": "2026-12-13",
+ "corpusCommit": "e971439bc93cff20e2e72f7ed8a70118b336b954",
  "volumes": 553,
  "documents": 314616,
  "semanticMap": {
@@ -20,8 +20,8 @@
  "python": "3.9.6",
  "font": "Inter-Regular.otf",
  "chronology": {
-  "placedDocuments": 303030,
-  "spanningDocuments": 11166,
+  "placedDocuments": 303031,
+  "spanningDocuments": 11165,
   "documentsBefore1860": 420,
   "busiestDayCount": 81,
   "lastDay": "1991-11-20",
@@ -327,7 +327,5 @@
    }
   ]
  },
- "warnings": [
-  "frus1981-88v13 d322 is dated 1982-06-04 to 1982-06-03 by the app's rule, whose #1326 step took each end from a different <date>. Its two days are counted in order, a span; the app's index stores the range as it is."
- ]
+ "warnings": []
 }
