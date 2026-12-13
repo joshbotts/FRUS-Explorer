@@ -51,6 +51,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-01: row L80 of the plan of record from 2026-11-25 (decision 376): initial implementation
+///   1.1 — 2026-12-13: row L126 (#2213) — `inView(positions:scopeFlags:camera:aspect:)`, what a camera shows of a
+///         layout, by which a figure says whether it shows the whole of it
 public enum SemanticMapFraming {
 
     /// The room left around a set, as a share of its box: the frame's half-extent is the box's longer half-size times
@@ -141,5 +143,59 @@ public enum SemanticMapFraming {
     public static func camera(positions: [SIMD2<Int16>], scopeFlags: [UInt8],
                               wholeExtent: Float) -> SemanticMapCamera? {
         bounds(positions: positions, scopeFlags: scopeFlags).map { camera(framing: $0, wholeExtent: wholeExtent) }
+    }
+
+    // MARK: - What a camera shows
+
+    /// What a camera shows of a layout (#2213): how many of its documents are in view, and how many of a scope's.
+    public struct InView: Equatable, Sendable {
+        /// The documents in view.
+        public let documentCount: Int
+        /// The documents the layout places, in view or not.
+        public let placedDocumentCount: Int
+        /// The scope's documents in view, or `nil` with no scope.
+        public let scopedDocumentCount: Int?
+
+        /// Creates a count.
+        /// - Parameters:
+        ///   - documentCount: The documents in view.
+        ///   - placedDocumentCount: The documents the layout places.
+        ///   - scopedDocumentCount: The scope's documents in view, or `nil` with no scope.
+        public init(documentCount: Int, placedDocumentCount: Int, scopedDocumentCount: Int?) {
+            self.documentCount = documentCount
+            self.placedDocumentCount = placedDocumentCount
+            self.scopedDocumentCount = scopedDocumentCount
+        }
+
+        /// Whether the whole layout is in view: every document it places, however far the camera has been moved or
+        /// zoomed. Counted rather than read off the camera, since a layout need not fill its grid: the map reaches
+        /// 30,000 grid units to either side and 21,722 up and down.
+        public var isWhole: Bool { documentCount == placedDocumentCount }
+    }
+
+    /// Counts what a camera shows of a layout, in a view of a given shape: the documents whose places fall inside the
+    /// view or on its edge, by the scale the points are drawn at (`SemanticMapCamera.scale(aspect:)`).
+    ///
+    /// - Parameters:
+    ///   - positions: Each row's place in the layout drawn.
+    ///   - scopeFlags: The scope's mask, one byte per row, `0` in scope, or `nil` with none. A mask that is not one
+    ///     byte per row of this layout names other documents (``bounds(positions:scopeFlags:)``) and counts as none.
+    ///   - camera: The camera.
+    ///   - aspect: The view's width divided by its height.
+    /// - Returns: The counts.
+    public static func inView(positions: [SIMD2<Int16>], scopeFlags: [UInt8]?, camera: SemanticMapCamera,
+                              aspect: Float) -> InView {
+        let reach = camera.scale(aspect: aspect)
+        let mask = scopeFlags.flatMap { $0.count == positions.count ? $0 : nil }
+        var documents = 0, scoped = 0
+        for row in positions.indices {
+            let place = positions[row]
+            guard abs(Float(place.x) - camera.centre.x) <= reach.x,
+                  abs(Float(place.y) - camera.centre.y) <= reach.y else { continue }
+            documents += 1
+            if let mask, mask[row] == 0 { scoped += 1 }
+        }
+        return InView(documentCount: documents, placedDocumentCount: positions.count,
+                      scopedDocumentCount: mask == nil ? nil : scoped)
     }
 }

@@ -43,6 +43,8 @@ import Foundation
 ///         own sentences on the markers, where the plate printed the CSV's caveat
 ///   1.2 — 2026-12-08: row Copy-5 (the owner's answer 351) — the plate's sentence on the markers is one sentence,
 ///         "enlarged only so that it can be seen", where it was two
+///   1.3 — 2026-12-13: row L126 (#2213) — `explainedCount(_:in:)`: a figure zoomed in past the scope's documents
+///         draws no marker, and explains none
 public enum SemanticMapMarkers {
 
     /// The most documents on the map a scope may hold and still be drawn as markers.
@@ -69,6 +71,17 @@ public enum SemanticMapMarkers {
             rows.append(UInt32(row))
         }
         return rows
+    }
+
+    /// The markers a figure's two sentences explain: the scope's, as long as the figure shows any of them, and none where
+    /// it was zoomed in to a part that holds none of the scope's documents (#2213), since it then draws no marker.
+    ///
+    /// - Parameters:
+    ///   - markedDocumentCount: How many documents the map or the graph draws as markers.
+    ///   - frame: The figure's frame.
+    /// - Returns: The count for ``figureCaveat(markedDocumentCount:locale:)`` and ``plateSentence(markedDocumentCount:)``.
+    public static func explainedCount(_ markedDocumentCount: Int, in frame: SemanticMapExport.FigureFrame) -> Int {
+        frame.inView.scopedDocumentCount == 0 ? 0 : markedDocumentCount
     }
 
     /// What a figure says of its markers, among its caveats: that they are drawn larger than the map's points so that

@@ -49,6 +49,8 @@ import SemanticVectorsKit
 ///   1.5 — 2026-12-08 (row Copy-4, the owner's answer 304): under a scope, the labels sentence says the ranks are
 ///          among the scope's documents and that their citations are counted from the whole series, on the plate
 ///          and in the CSV's forms for a skipped rank
+///   1.6 — 2026-12-13 (row L126, #2213; the owner's answer 567): the graph's statement takes its figure's frame, so a
+///          figure of part of the graph says so, on its plate and in its method, with the documents in view
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
@@ -460,6 +462,8 @@ public enum SeriesMapsExport {
     ///     or `nil`.
     ///   - plateScope: Under a scope, what a figure's short plate calls it (``SemanticMapPlateScope``), or `nil`, which
     ///     states a scope by its label as a scope of volumes.
+    ///   - frame: For a figure, its frame over the graph's layout, by which its plate and its method say whether it shows
+    ///     the whole graph or a part (#2213); `nil` for a table.
     ///   - locale: The locale that groups the counts.
     /// - Returns: The statement.
     public static func graphProvenance(index: SeriesMapArtifacts.Index,
@@ -475,6 +479,7 @@ public enum SeriesMapsExport {
                                        labelledRanks: [Int]? = nil,
                                        coloringLens: SemanticMapLens? = nil,
                                        plateScope: SemanticMapPlateScope? = nil,
+                                       frame: SemanticMapExport.FigureFrame? = nil,
                                        locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [
             graphSummary(links: links, linkedDocuments: linkedDocuments, mask: mask, locale: locale),
@@ -498,7 +503,7 @@ public enum SeriesMapsExport {
                    defaultValue: "Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it."),
             lensSentence(lens),
             artifactSentence(index, locale: locale),
-        ]
+        ] + (frame.map { [frameSentence($0, index: index, locale: locale)] } ?? [])
         // The ranks a figure names, which its plate states as its CSV does (row Copy-3).
         let namedRanks = labelledRanks.flatMap { $0.isEmpty ? nil : $0 }
             ?? labelledDocumentCount.flatMap { $0 > 0 ? Array(1...$0) : nil }
@@ -526,11 +531,46 @@ public enum SeriesMapsExport {
             plate: graphPlate(index: index, namedRanks: namedRanks,
                               scope: SemanticMapPlateScope.counted(plateScope, scopeLabel: scopeLabel,
                                                                    documents: scopedDocumentCount),
-                              coloringLens: coloringLens, locale: locale))
+                              coloringLens: coloringLens, frame: frame, locale: locale))
+    }
+
+    /// The method's line on how much of the graph a figure shows (row L126, #2213), as the map's figure has one
+    /// (``SemanticMapExport``'s frame line) in words of its own: the map's says the projection has no axis, which is
+    /// false of the graph, whose documents stand by their dates. A part gives its count of documents and its place on
+    /// the layout's grid, so that the same view can be found again, and says that the numbers do no more than that.
+    ///
+    /// - Parameters:
+    ///   - frame: The figure's frame over the graph's layout.
+    ///   - index: The bundled series maps' index.
+    ///   - locale: The locale that groups the numbers.
+    /// - Returns: The line.
+    private static func frameSentence(_ frame: SemanticMapExport.FigureFrame, index: SeriesMapArtifacts.Index,
+                                      locale: Locale) -> String {
+        func number(_ value: Int) -> String { value.formatted(.number.locale(locale)) }
+        let width = number(Int(frame.size.width)), height = number(Int(frame.size.height))
+        guard !frame.inView.isWhole else {
+            return String(format: String(
+                localized: "seriesMaps.graph.export.frame.whole %@ %@",
+                defaultValue: "Frame: the figure shows the whole graph, at %1$@ × %2$@ points."), width, height)
+        }
+        let visible = frame.camera.scale(aspect: SemanticMapExport.FigureFrame.aspect(of: frame.size))
+        let shows = String(format: String(
+            localized: "seriesMaps.graph.export.frame.part %@ %@ %@ %@",
+            defaultValue: "Frame: the figure shows part of the graph, with %1$@ of its %2$@, at %3$@ × %4$@ points."),
+            frame.documentsShown(locale: locale), CountCopy.documents(index.rowCount, locale: locale), width, height)
+        // Two sentences after the first, joined into one line of the method.
+        let place = String(format: String(
+            localized: "seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@",
+            defaultValue: "Its center is at %1$@ across and %2$@ up on the graph’s own grid, which runs from %3$@ to %4$@ each way, and it takes in %5$@ × %6$@ of the grid’s units. Those numbers only record which part is shown."),
+            number(Int(frame.camera.centre.x)), number(Int(frame.camera.centre.y)),
+            number(-index.layout.gridExtent), number(index.layout.gridExtent),
+            number(Int(visible.x * 2)), number(Int(visible.y * 2)))
+        return shows + " " + place
     }
 
     /// The cross-references' short plate (row Copy-3; D1 and the owner's answer 287, whose text it is): what the figure
-    /// covers and what its lines show, then how its documents are placed and what its labels name.
+    /// covers and what its lines show, then how its documents are placed and what its labels name. A figure of part of
+    /// the graph opens on that, with how many documents it shows (#2213, the owner's answer 567).
     ///
     /// **Under a scope the labels name the scope's most cited documents**, not the series', so their sentence leaves
     /// the second paragraph and follows the scope's own sentence, which says what the figure colors and labels.
@@ -540,16 +580,30 @@ public enum SeriesMapsExport {
     ///   - namedRanks: The ranks of the documents the figure labels, or `nil` for a figure that labels none.
     ///   - scope: The scope and its documents on the map, or `nil` for the whole series.
     ///   - coloringLens: The lens the figure is colored by, or `nil`.
+    ///   - frame: The figure's frame, or `nil` for a host that gives none, whose figure is taken to show the whole graph.
     ///   - locale: The locale that groups the counts and writes the day.
     /// - Returns: The plate.
     static func graphPlate(index: SeriesMapArtifacts.Index, namedRanks: [Int]?, scope: (SemanticMapPlateScope, Int)?,
-                           coloringLens: SemanticMapLens?, locale: Locale) -> AnalyticsProvenance.Plate {
-        let counted = countedOn(index)
-        let covers = String(format: String(
-            localized: "seriesMaps.graph.plate.covers %@ %@",
-            defaultValue: "The figure covers all %1$@ FRUS Explorer counted in the series on %2$@, and draws lines to show the cross-references between them that are established in editorial annotation."),
-            CountCopy.documents(index.rowCount, locale: locale),
-            AnalyticsProvenance.dayText(ofStamp: counted, locale: locale) ?? counted)
+                           coloringLens: SemanticMapLens?, frame: SemanticMapExport.FigureFrame?,
+                           locale: Locale) -> AnalyticsProvenance.Plate {
+        let counted = AnalyticsProvenance.dayText(ofStamp: countedOn(index), locale: locale) ?? countedOn(index)
+        let documents = CountCopy.documents(index.rowCount, locale: locale)
+        let covers: String
+        if let frame, !frame.inView.isWhole {
+            covers = [
+                String(format: String(
+                    localized: "seriesMaps.graph.plate.covers.part %@ %@ %@",
+                    defaultValue: "The figure shows part of the graph, with %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@."),
+                    frame.documentsShown(locale: locale), documents, counted),
+                String(localized: "seriesMaps.graph.plate.lines",
+                       defaultValue: "It draws lines to show the cross-references that are established in editorial annotation."),
+            ].joined(separator: " ")
+        } else {
+            covers = String(format: String(
+                localized: "seriesMaps.graph.plate.covers %@ %@",
+                defaultValue: "The figure covers all %1$@ FRUS Explorer counted in the series on %2$@, and draws lines to show the cross-references between them that are established in editorial annotation."),
+                documents, counted)
+        }
         let labels = namedRanks.flatMap { ranks in
             ranks.isEmpty ? nil : plateLabelsSentence(ranks: ranks, isScoped: scope != nil, locale: locale)
         }
@@ -563,10 +617,9 @@ public enum SeriesMapsExport {
                     defaultValue: "None of the documents is %@, so this figure colors and labels none."),
                     scope.phrase(locale: locale)))]
             } else {
-                scopeSentences = [SemanticMapPlateScope.insideQuotes(String(format: String(
-                    localized: "seriesMaps.graph.plate.scope %@",
-                    defaultValue: "This figure only colors and labels the %@."),
-                    scope.documents(count, locale: locale)))] + (labels.map { [$0] } ?? [])
+                scopeSentences = [graphScopeSentence(scope, count: count,
+                                                     shown: frame?.inView.scopedDocumentCount ?? count, locale: locale)]
+                    + (labels.map { [$0] } ?? [])
             }
         } else if let labels {
             placement.append(labels)
@@ -581,6 +634,34 @@ public enum SeriesMapsExport {
             ],
             scope: scopeSentences,
             coloring: coloringLens?.plateColoring)
+    }
+
+    /// The scope's sentence on the graph's plate: what the figure colors and labels; and, where part of the scope lies
+    /// outside the figure, how much of it is shown, or that none of it is (#2213, the owner's answer 567).
+    ///
+    /// - Parameters:
+    ///   - scope: The scope.
+    ///   - count: Its documents on the graph, at least one.
+    ///   - shown: How many of them the figure shows.
+    ///   - locale: The locale that writes the scope's counts and days.
+    /// - Returns: The sentence.
+    private static func graphScopeSentence(_ scope: SemanticMapPlateScope, count: Int, shown: Int,
+                                           locale: Locale) -> String {
+        let documents = scope.documents(count, locale: locale)
+        guard shown > 0 else {
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "seriesMaps.graph.plate.scope.outside %@",
+                defaultValue: "This figure does not show the %@, so it colors and labels none."), documents))
+        }
+        guard shown < count else {
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "seriesMaps.graph.plate.scope %@",
+                defaultValue: "This figure only colors and labels the %@."), documents))
+        }
+        return SemanticMapPlateScope.insideQuotes(String(format: String(
+            localized: "seriesMaps.graph.plate.scope.part %@ %@",
+            defaultValue: "This figure only colors and labels the %1$@, and shows %2$@ of them."),
+            documents, shown.formatted(.number.locale(locale))))
     }
 
     /// What a figure's labels name, in the plate's words (row Copy-3, the owner's answer 287): the most cited across the

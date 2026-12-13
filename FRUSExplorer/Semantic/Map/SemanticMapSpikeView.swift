@@ -3735,6 +3735,13 @@ struct SemanticMapSpikeView: View {
             ? SemanticMapLabelLayout.labels(
                 for: model.labelledClusters, camera: model.camera, size: mapPoints)
             : []
+        // The figure's own framing, which the plate cannot otherwise state. `labels` is the list actually drawn, so the
+        // count is what the reader sees rather than what was offered, and it is 0 for a slice, which suppresses the
+        // label sentence. `positions` are the points drawn, a slice's while one is, so the figure says how much of them
+        // it shows (#2213).
+        let frame = SemanticMapExport.FigureFrame(camera: model.camera, size: mapPoints,
+                                                  labelledRegionCount: labels.count,
+                                                  positions: model.positions, scopeFlags: model.scope?.flags)
         var provenance = SemanticMapExport.provenance(
             index: index,
             scopeLabel: scopeLabel,
@@ -3750,20 +3757,16 @@ struct SemanticMapSpikeView: View {
                     negative: ($0.negativeLabel, appState.manifestStore.entry(forVolumeId: $0.negativeLabel)),
                     positive: ($0.positiveLabel, appState.manifestStore.entry(forVolumeId: $0.positiveLabel)))
             },
-            // The figure's own framing, which the plate cannot otherwise state. `labels` is the
-            // list actually drawn, so the count is what the reader sees rather than what was
-            // offered — and it is 0 for a slice, which suppresses the label sentence.
-            frame: SemanticMapExport.FigureFrame(camera: model.camera,
-                                                 size: mapPoints,
-                                                 labelledRegionCount: labels.count),
+            frame: frame,
             scopeDescription: scopeExportSentence, plateScope: plateScope)
         // L81: a small scope's markers are drawn larger than the map's points, and the figure says so: on its short
         // plate too (row Copy-3), since a marker is read off the figure, in the scope's paragraph (answer 287), in
-        // sentences of its own (row Copy-4, answer 308).
-        if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: model.markedDocumentCount) {
+        // sentences of its own (row Copy-4, answer 308), unless it shows none of them (#2213).
+        let marked = SemanticMapMarkers.explainedCount(model.markedDocumentCount, in: frame)
+        if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked) {
             provenance.extraCaveats.append(markers)
         }
-        if let markers = SemanticMapMarkers.plateSentence(markedDocumentCount: model.markedDocumentCount) {
+        if let markers = SemanticMapMarkers.plateSentence(markedDocumentCount: marked) {
             provenance.plate?.scope.append(markers)
         }
         exportBox.deliverFigure(format, provenance: provenance, chartHeight: mapPoints.height) {
@@ -3784,15 +3787,16 @@ struct SemanticMapSpikeView: View {
             scopeDescription: scopeExportSentence, figureTitle: figureTitle, coloringLens: lens, plateScope: plateScope)
     }
 
-    /// The graph's methods statement, for its table or its figure: a figure's names by the ranks it draws (row L93).
-    private func graphProvenance(_ maps: SeriesBundledMaps, figureTitle: String? = nil,
-                                 labelledRanks: [Int]? = nil) -> AnalyticsProvenance {
+    /// The graph's methods statement, for its table or its figure: a figure's names by the ranks it draws (row L93), and
+    /// how much of the graph it shows by its frame (#2213).
+    private func graphProvenance(_ maps: SeriesBundledMaps, figureTitle: String? = nil, labelledRanks: [Int]? = nil,
+                                 frame: SemanticMapExport.FigureFrame? = nil) -> AnalyticsProvenance {
         SeriesMapsExport.graphProvenance(
             index: maps.index, mask: seriesModel.linkMask,
             linkedDocuments: seriesModel.groups?.linkedDocuments ?? 0, links: maps.links,
             scopeLabel: scopeLabel, scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
             scopeDescription: scopeExportSentence, figureTitle: figureTitle,
-            labelledRanks: labelledRanks, coloringLens: lens, plateScope: plateScope)
+            labelledRanks: labelledRanks, coloringLens: lens, plateScope: plateScope, frame: frame)
     }
 
     /// Writes the chronology's table, a row a decade, with its methods statement.
@@ -3849,18 +3853,22 @@ struct SemanticMapSpikeView: View {
             return
         }
         let labels = SeriesGraphLabels.labels(model: seriesModel, size: plateSize, volumeLabel: volumeLabel)
+        let frame = SemanticMapExport.FigureFrame(camera: seriesModel.graphCamera, size: plateSize,
+                                                  positions: seriesModel.graphPositions,
+                                                  scopeFlags: seriesModel.scopeFlags)
         // L93 (the sitting's A2): the statement names the ranks the figure draws, where it named a count, "the 3 most
         // cited", over labels of ranks 1, 2 and 5.
         var provenance = graphProvenance(
             maps, figureTitle: String(localized: "seriesMaps.graph.export.title",
                                       defaultValue: "The series’ cross-references"),
-            labelledRanks: SeriesGraphLabels.ranks(labels))
+            labelledRanks: SeriesGraphLabels.ranks(labels), frame: frame)
         // L81: the graph's markers, as the map's figure says of its own, on its short plate too (row Copy-3), in
         // sentences of its own (row Copy-4).
-        if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: seriesModel.markedDocumentCount) {
+        let marked = SemanticMapMarkers.explainedCount(seriesModel.markedDocumentCount, in: frame)
+        if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked) {
             provenance.extraCaveats.append(markers)
         }
-        if let markers = SemanticMapMarkers.plateSentence(markedDocumentCount: seriesModel.markedDocumentCount) {
+        if let markers = SemanticMapMarkers.plateSentence(markedDocumentCount: marked) {
             provenance.plate?.scope.append(markers)
         }
         exportBox.deliverFigure(format, provenance: provenance, chartHeight: plateSize.height) {
