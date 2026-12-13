@@ -79,6 +79,10 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
 
 854. **#1972 and #2196 are closed** (answer 561, 23:54:40 UTC): "Close both", as recommended, #1972 as not planned and #2196 as completed, at 23:54 UTC. Each has a comment whose text the owner read first.
 
+855. **`LICENSE` gets Apache's own text, with the copyright line kept** (answer 562, 23:59:32 UTC): "Replace it", as recommended.
+    - The file is headed Apache License 2.0, but its terms are about 300 words shorter than Apache's, with 23 differences, and have been since Session 01. The sentence that ends the patent license for anyone who sues over patents is one of the things missing.
+    - It lands in R13's pull request, once 1.1 is released (§9).
+
 ### Put to the owner with this plan
 
 One at a time. Each is written into the plan as recommended until the owner answers.
@@ -92,7 +96,7 @@ One at a time. Each is written into the plan as recommended until the owner answ
 | 5 | Where does the watch run? | A daily check on GitHub, in this repository, which keeps one standing issue | On GitHub (853) |
 | 6 | Does the notice appear when the Office publishes, or with the app's updates? | When the Office publishes | With the app's updates (849) |
 | 7 | Close #1972 and #2196? | Yes: both are done | Both closed (854) |
-| 8 | `LICENSE`'s text | Replace it with Apache's own, keeping the copyright line | |
+| 8 | `LICENSE`'s text | Replace it with Apache's own, keeping the copyright line | Replaced, in R13's pull request (855) |
 | 9 | Does this plan land before 1.1 is released? | Yes: it changes documents alone | |
 
 ### This plan's own choices
@@ -592,7 +596,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 **In R13's own pull request,** after 1.1's release:
 - `Planning/Store-Listing-Draft.md`, `Planning/app-store-connect/paste/` and the entry sheet brought to what was submitted. That means two App Review notes where `build_paste.py` writes one, the second category, the age rating's answers, and §4.1's screenshots.
 - Home's new question: `R13-paste/home-faq.patch`, made at `906b6915`.
-- `LICENSE`, if the owner says so (question 8).
+- `LICENSE`, with Apache's own text (decision 855): apache.org's copy, with the appendix's one copyright line reading `Copyright 2026 The FRUS Explorer Contributors`. The file is ready beside R13's notes, as `P-LICENSE-for-R13.txt`.
 - R13's record from here to the release. Any decision it drafts after 844 is renumbered at its head, after this plan's last.
 
 ---
