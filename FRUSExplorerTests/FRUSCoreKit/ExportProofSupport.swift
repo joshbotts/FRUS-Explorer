@@ -248,7 +248,10 @@ enum ExportProofStrings {
 /// where each placeholder holds a short value with no sentence break in it.
 ///
 /// Nor is a value listed whose own words all stand in another's, which has more of them: "This figure only colors the
-/// %1$@." is found in "…colors the %1$@, and shows %2$@ of them.", and wrote none of it (row L126).
+/// %1$@." is found in "…colors the %1$@, and shows %2$@ of them.", and wrote none of it (row L126). Each place a value
+/// fits is judged by itself, and the value is listed at the first that no other explains: "%1$@ of %2$@" fits both
+/// parts of "963 of 963 documents indexed on this device · 140 of 1,000 terms drawn", and wrote the second; and "%1$@
+/// wrote the headnote to %2$@." wrote Jane Doe's sentence, after the one that opens "Apple Intelligence wrote".
 ///
 /// A comma or a period that follows a text placeholder may stand inside the quotation mark that closes the
 /// placeholder's text, where the app sets it (`SemanticMapPlateScope.insideQuotes`): "the %1$@, and shows %2$@ of them"
@@ -427,33 +430,19 @@ struct ExportProofKeyMatcher {
         }
         // A value may also be the paragraph whole, when the paragraph was split into segments.
         if segments != [paragraph] { placed.append((paragraph, 0)) }
+        // Every place each value fits, the surest first: the segments it is whole, then the places it is found in the
+        // paragraph.
         var found: [Hit] = []
         for template in templates {
             let label = template.keys.joined(separator: " = ")
-            var hit: Hit?
-            for entry in placed {
-                let segment = entry.segment as NSString
-                guard let match = template.whole.firstMatch(in: entry.segment,
-                                                            range: NSRange(location: 0, length: segment.length)),
-                      !template.isGlue || Self.holdsShortValues(match, in: segment, isText: template.isText)
-                else { continue }
-                let captures = (0..<template.isText.count).map { index -> NSRange in
-                    let range = match.range(at: index + 1)
-                    return range.location == NSNotFound
-                        ? range : NSRange(location: range.location + entry.offset, length: range.length)
-                }
-                hit = Hit(offset: entry.offset, label: label,
-                          range: NSRange(location: entry.offset, length: segment.length), captures: captures)
-                break
-            }
-            if hit == nil, let part = template.part,
-               let match = part.firstMatch(in: paragraph, range: NSRange(location: 0, length: text.length)) {
+            found += placed.compactMap { Self.hit(template, label: label, whole: $0.segment, at: $0.offset) }
+            guard let part = template.part else { continue }
+            found += part.matches(in: paragraph, range: NSRange(location: 0, length: text.length)).map { match in
                 let literal = template.firstLiteral.isEmpty
                     ? NSNotFound : text.range(of: template.firstLiteral, options: [], range: match.range).location
-                hit = Hit(offset: literal == NSNotFound ? match.range.location : literal, label: label,
-                          range: match.range, captures: (0..<template.isText.count).map { match.range(at: $0 + 1) })
+                return Hit(offset: literal == NSNotFound ? match.range.location : literal, label: label,
+                           range: match.range, captures: (0..<template.isText.count).map { match.range(at: $0 + 1) })
             }
-            if let hit { found.append(hit) }
         }
         // A value that lies wholly inside another value's own words is that value's text, not a string of its own; and so
         // is one whose own words all stand in another's, where the other has more of them.
@@ -467,7 +456,24 @@ struct ExportProofKeyMatcher {
                         && own.allSatisfy { stretch in other.stretches.contains { $0.holds(stretch) } })
             }
         }
-        return kept.sorted { $0.offset == $1.offset ? $0.label < $1.label : $0.offset < $1.offset }.map(\.label)
+        // Each value once, at the surest place left to it.
+        var listed: Set<String> = []
+        return kept.filter { listed.insert($0.label).inserted }
+            .sorted { $0.offset == $1.offset ? $0.label < $1.label : $0.offset < $1.offset }.map(\.label)
+    }
+
+    /// `template` as the whole of `segment`, which stands at `offset` in its paragraph, or `nil` where it is not.
+    private static func hit(_ template: Template, label: String, whole segment: String, at offset: Int) -> Hit? {
+        let text = segment as NSString
+        let all = NSRange(location: 0, length: text.length)
+        guard let match = template.whole.firstMatch(in: segment, range: all),
+              !template.isGlue || holdsShortValues(match, in: text, isText: template.isText) else { return nil }
+        let captures = (0..<template.isText.count).map { index -> NSRange in
+            let range = match.range(at: index + 1)
+            return range.location == NSNotFound ? range : NSRange(location: range.location + offset, length: range.length)
+        }
+        return Hit(offset: offset, label: label, range: NSRange(location: offset, length: text.length),
+                   captures: captures)
     }
 }
 

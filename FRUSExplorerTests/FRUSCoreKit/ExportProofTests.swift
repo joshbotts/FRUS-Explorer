@@ -2049,4 +2049,47 @@ struct ExportProofTests {
     }
 }
 
+// MARK: - ExportProofKeyMatcherTests
+
+/// The proofs name the strings a paragraph was built from by matching their words to it, so a string can fit a sentence
+/// that another wrote. These hold the rule for a string whose words all stand in a longer one's (row L126), in the
+/// sentences that showed it was needed.
+///
+/// Version history:
+///   1.0 — 2026-12-13 (row L126): initial implementation
+@Suite("The proofs name the strings a paragraph was built from")
+struct ExportProofKeyMatcherTests {
+
+    /// The keys found in a paragraph made of `segments`, by a matcher that knows `values` alone.
+    private static func keys(_ values: KeyValuePairs<String, String>, in segments: String...) -> [String] {
+        ExportProofKeyMatcher(strings: values.map { ExportProofString(key: $0.key, value: $0.value, file: "") })
+            .keys(in: segments.joined(separator: " · "), segments: segments)
+    }
+
+    @Test("A string is not named for a longer string's sentence")
+    func longerStringWroteTheSentence() {
+        let scope: KeyValuePairs = ["scope": "This figure only colors the %@.",
+                                    "scope.part": "This figure only colors the %1$@, and shows %2$@ of them."]
+        #expect(Self.keys(scope, in: "This figure only colors the 963 documents in the working corpus “Berlin,” and shows 874 of them.")
+            == ["scope.part"])
+        #expect(Self.keys(scope, in: "This figure only colors the 963 documents in the working corpus “Berlin.”") == ["scope"])
+    }
+
+    @Test("A string that fits two places is named for the one it wrote")
+    func eachPlaceIsJudgedByItself() {
+        let caption: KeyValuePairs = ["terms": "%1$@ of %2$@", "coverage": "%2$@ of %1$@ documents indexed on this device"]
+        #expect(Self.keys(caption, in: "963 of 963 documents indexed on this device", "140 of 1,000 terms drawn")
+            == ["coverage", "terms"])
+        #expect(Self.keys(caption, in: "963 of 963 documents indexed on this device") == ["coverage"])
+
+        // Both fit the paragraph whole, so the second sentence is found only by looking inside it.
+        let headnotes: KeyValuePairs = ["person": "%1$@ wrote the headnote to %2$@.",
+                                        "appleIntelligence": "Apple Intelligence wrote the headnote to %@."]
+        let first = "Apple Intelligence wrote the headnote to document 470."
+        #expect(Self.keys(headnotes, in: first) == ["appleIntelligence"])
+        #expect(Self.keys(headnotes, in: first + " Jane Doe wrote the headnote to document 474.")
+            == ["appleIntelligence", "person"])
+    }
+}
+
 #endif
