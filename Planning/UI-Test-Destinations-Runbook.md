@@ -694,6 +694,9 @@ the test runner, on `v2`'s code as on L19's: seven reports between 11:50 and 12:
 scenes at each launch and crashed `backboardd` at once, until its `.savedState` folder was moved out of the container,
 after which it launched cleanly. Whether a window opened from that clean state still crashes it was not measured.
 
+**On 2026-12-13 the whole suite passed under 27.2,** on L125's code, on an iPad Pro 13-inch (M5) made for each run, in
+Windowed Apps: 14 cases in two runs, none skipped.
+
 **Its four rail cases need the Research rail open, and so does `TwoPaneDocumentTests`** (found in
 A12, 2026-10-20). The rail's state is a persisted preference: on a simulator whose app holds
 `frus.document.researchPanel.visible = false`, as the iPad Pro 13-inch (M5) under iOS 27.0
