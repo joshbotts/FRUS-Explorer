@@ -537,7 +537,7 @@ public enum SeriesMapsExport {
     /// The method's line on how much of the graph a figure shows (row L126, #2213), as the map's figure has one
     /// (``SemanticMapExport``'s frame line) in words of its own: the map's says the projection has no axis, which is
     /// false of the graph, whose documents stand by their dates. A part gives its count of documents and its place on
-    /// the layout's grid, so that the same view can be found again, and says that the numbers do no more than that.
+    /// the layout's grid, by which two figures can be told to show the same part, and says the numbers do no more.
     ///
     /// - Parameters:
     ///   - frame: The figure's frame over the graph's layout.
