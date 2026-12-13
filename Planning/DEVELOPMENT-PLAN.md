@@ -8950,6 +8950,12 @@ The planning session the owner asked for at 22:21 UTC on 2026-12-12, once 1.1 (1
 - **1.1.1's release** (§3): built and checked ahead, then the Office's documents taken in by one of two paths, documents added to a published volume or a new volume;
 - **the web edition's part** (§4): only what happens today, by the owner's choice (decision 852).
 
+**The owner's answers.** The plan's nine questions were put one at a time, and the owner added the notice unasked: decisions 848 to 856.
+- **Three went another way than recommended.** The notice comes with the app's updates, not from the day the Office publishes (849). No length is set for how long a finished 1.1.1 waits for the Office: the owner decides when it is done (851). Nothing is added for the web edition (852).
+- **Two issues are closed on their word,** #1972 and #2196, each with a comment they read first (854).
+- **`LICENSE` isn't Apache's text,** though it is headed so. R13 found it. Its terms are about 300 words short, and R13's pull request replaces them (855).
+- **The plan lands before 1.1 is released,** and nothing else does (856).
+
 **What the reading found,** beyond the issues:
 - **Nothing tells a reader what is new.** After a volume's update that adds documents, Settings says *Updated*, and *After an Update* counts only documents that changed. After an app update that brings a volume, a reader who held the whole series isn't told it grew. The draft's row L133 put three lines in Settings. The owner's notice took its place. It comes with the app's updates, by their choice, and answers the second half of the question they asked on 2026-12-06 (answers 268 and 269).
 - **The Office's files say more than their size.** A volume's header gives its title and its date, and each chapter's date in the three volumes published in part. So the watch can name a new chapter (L127).
@@ -8965,7 +8971,8 @@ The planning session the owner asked for at 22:21 UTC on 2026-12-12, once 1.1 (1
 - The runbook's D-c0 over all 553 volumes, in 37 seconds: every document of the corpus at `e971439bc` is in the vectors' raw store with the same number and text.
 - The bundled catalogue against the corpus: 553 entries for 553 files, and no size differs.
 - Every open issue in the plan's §5 once, and each row's issues the same in §1's table, in its brief and in §5, by script.
-- The plan-of-record test's two conditions, by hand, since a pull request's CI doesn't run that suite: one `Plan-Of-Record-*.md` at `Planning/`'s root without the superseded marker, and its struck line equal to `Visual-Marketing-Plan.md` §7's struck rows.
+- The plan-of-record test's two conditions, by a script that repeats them, since a pull request's CI doesn't run that suite: one `Plan-Of-Record-*.md` at `Planning/`'s root without the superseded marker, and its struck line equal to `Visual-Marketing-Plan.md` §7's struck rows.
+- `LICENSE` against apache.org's copy, word by word: 23 differences in the terms.
 
 **Records.**
 - `Planning/Completed/Plan-Of-Record-2026-12-05.md`, moved and marked superseded. Before the move it took R12's *Merged* line, `v2`'s CI on `906b6915` and R12's clean-up; R13's record as far as it goes, with decisions 832 to 844; and, in §3, the issue each finding became.

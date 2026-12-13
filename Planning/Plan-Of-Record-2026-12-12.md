@@ -83,9 +83,11 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
     - The file is headed Apache License 2.0, but its terms are about 300 words shorter than Apache's, with 23 differences, and have been since Session 01. The sentence that ends the patent license for anyone who sues over patents is one of the things missing.
     - It lands in R13's pull request, once 1.1 is released (§9).
 
+856. **This plan lands at once, before 1.1 is released** (answer 563, 00:08:56 UTC on 2026-12-13): "Merge it now", as recommended. It changes documents under `Planning/` alone, and `1.1-release` stays on `a07411b7`. Nothing else lands until then (decision 510).
+
 ### Put to the owner with this plan
 
-One at a time. Each is written into the plan as recommended until the owner answers.
+Put one at a time on the evening of 2026-12-12. All nine are answered, and the plan is written to the answers.
 
 | # | The question | Recommended | Answered |
 |---|---|---|---|
@@ -97,7 +99,7 @@ One at a time. Each is written into the plan as recommended until the owner answ
 | 6 | Does the notice appear when the Office publishes, or with the app's updates? | When the Office publishes | With the app's updates (849) |
 | 7 | Close #1972 and #2196? | Yes: both are done | Both closed (854) |
 | 8 | `LICENSE`'s text | Replace it with Apache's own, keeping the copyright line | Replaced, in R13's pull request (855) |
-| 9 | Does this plan land before 1.1 is released? | Yes: it changes documents alone | |
+| 9 | Does this plan land before 1.1 is released? | Yes: it changes documents alone | Yes (856) |
 
 ### This plan's own choices
 
@@ -117,7 +119,7 @@ They are the planning session's, and the owner can change any of them.
 - One pull request lands at a time. The orchestrator squash-merges once A and B pass, the branch holds `v2`'s head, and its session recorded its Mac runs. That was the last mandate (answers 200 to 205), and it doesn't carry over by itself: the orchestrator asks the owner for it again before the first row starts. GitHub's auto-merge stays off. `v2` is merged into a branch normally, never `-s ours`.
 - One fresh session for each row, started from its brief here and its issues, and ended at the merge.
 - **`v2` could be released at every merge.** A row lands whole, or it waits.
-- **Nothing lands until 1.1 is released** (decision 510), but this plan, if the owner says so. A row can be developed before then, on its branch.
+- **Nothing lands until 1.1 is released** (decision 510), but this plan (decision 856). A row can be developed before then, on its branch.
 
 **A row's work**
 - **It shows its defect first** (decision 183): a failing test, or the defect seen in 1.1 (1865), before it changes anything. A claim that doesn't hold is reported, and the row goes on without it.
@@ -366,7 +368,10 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 
 **What is watched,** read-only:
 - **HistoryAtState/frus, `master`,** for changes under `volumes/`. It took 60 of them from June 2024 to today. They brought eight new volumes and restored 47 documents. The rest were corrections, and planned volumes' placeholders.
-- **The Office's open pull requests that touch `volumes/`,** since each is a change on its way. `HistoryAtState/frus#479` is one today. It dates 16 divisions, and its whole effect is known: 15 file sizes in `manifest.json` (R10d, decisions 703 to 705).
+- **The Office's open pull requests that touch `volumes/`,** since each is a change on its way. Seven are open today. All of them change files already there, and none adds one.
+    - `HistoryAtState/frus#479` dates 16 divisions, and its whole effect is known: 15 file sizes in `manifest.json` (R10d, decisions 703 to 705).
+    - `HistoryAtState/frus#437`, open since May, changes about 450 lines of `frus1964-68v29p1`. Nobody here has read what it would change in the app.
+    - Two change a line or three each (`HistoryAtState/frus#438` and `HistoryAtState/frus#467`). The other three have stood open since 2019 and 2021.
 - **Two other clocks,** which often run behind a volume: the Office's subject export, which #1696 waits for, and the people registry.
 
 ### What a change means
@@ -573,7 +578,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 ## 8. What only the owner does
 
-- **Now:** this plan's questions (§0).
+- **Before the first row starts:** the orchestrator's mandate, asked again (§0, *The queue*).
 - **For 1.1:** releasing each platform once Apple approves it, then the website's six pastes, with R13.
 - **As rows reach them:** the sentences and choices in §1's fourth column, one at a time, each read with real values.
 - **Once every row before Wave 6 has merged, or on January 1:** whether 1.1.1 takes Wave 6 (decision 850).
@@ -608,4 +613,5 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **The Office's pace and the corpus's state** were read from its history at `e971439bc`, and its 553 volumes' texts compared with the vectors' raw store. No document differs.
 - **The bundled catalogue** matches the corpus: 553 entries for 553 files over 20,000 bytes, and no size differs.
 - **The notice (L133)** rests on the app's code, read at `906b6915`. Nothing of it has been built or tried.
-- **One live plan:** `CodingStandardsAuditTests.planOfRecordMatchesTheVisualMarketingPlan` reads the plans at `Planning/`'s root, and fails unless exactly one lacks the superseded marker. This file must never hold that marker's text. A pull request's CI doesn't run that test, so the two conditions were read by hand.
+- **One live plan:** `CodingStandardsAuditTests.planOfRecordMatchesTheVisualMarketingPlan` reads the plans at `Planning/`'s root, and fails unless exactly one lacks the superseded marker. This file must never hold that marker's text. A pull request's CI doesn't run that test, so a script repeated its two conditions, and both hold.
+- **At its head,** at 00:09 UTC on 2026-12-13: `v2` still stood at `906b6915` with no other pull request open, 59 issues were open, and the Office's `master` still stood at `e971439bc`.
