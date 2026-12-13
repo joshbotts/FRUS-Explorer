@@ -303,8 +303,9 @@ public struct SearchParameters: Codable, Sendable, Equatable {
     /// `person_rollup_member` is keyed on `(volume_id, ref)`, which comes from the TEI and does
     /// not move, so one member is a durable name for the cluster. `PersonRollupAnchor` carries
     /// that member; `PersonMentionStore.person(rollupId:name:anchor:)` trades it, with the name, for the
-    /// current `rollupId`, as each search starts and after each rebuild. When no volume names the person
-    /// any more, the honest outcome is to drop the filter rather than silently search a different person.
+    /// current `rollupId`, as each search starts and after each rebuild. Where no volume names the person
+    /// any more, a search finds nothing, and a filter on screen at the rebuild is dropped with an alert
+    /// that says so. Neither goes on to find a different person.
     ///
     /// Presentation and re-resolution only: never itself a filter. Setting it alongside
     /// `personRef` would not AND a second predicate, which is the hazard `FacetNarrowing` documents

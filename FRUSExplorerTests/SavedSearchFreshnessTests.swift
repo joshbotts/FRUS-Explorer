@@ -291,9 +291,11 @@ struct SavedSearchFreshnessEvaluatorTests {
             personRollupId: adenauer.rollupId, personLabel: "Ayub Khan, Mohammad"))
         context.insert(search)
         search.recordRun(matchCount: 1, indexedVolumeCount: 4)
-        #expect(await SavedSearchFreshnessEvaluator.newResultCount(
-            for: search, service: fixture.service, people: nil, context: context) == 2,
+        #expect(try await fixture.service.searchCount(parameters: search.searchParameters) == 3,
                 "precondition: counted by the number alone, two of Adenauer's documents read as new")
+        #expect(await SavedSearchFreshnessEvaluator.newResultCount(
+            for: search, service: fixture.service, people: nil, context: context) == nil,
+                "with nobody to look the person up among, there is no count")
 
         let people = try fixture.people()
         #expect(await SavedSearchFreshnessEvaluator.newResultCount(
@@ -301,6 +303,33 @@ struct SavedSearchFreshnessEvaluatorTests {
         await SavedSearchFreshnessEvaluator.recordRun(of: search, service: fixture.service, people: people,
                                                       indexedVolumeCount: 4, context: context)
         #expect(search.freshness?.matchCountAtLastRun == 1, "a run is stamped with the same count")
+    }
+
+    /// The mark is shared by the reader's devices. Here it comes from one that has every volume, to one that is still
+    /// indexing, or that has no volume that names Adenauer. Either finds nothing for him, and a zero left in the mark would
+    /// read on the first device as 873 new results.
+    @Test("A device that can't find the person takes no count, and leaves the mark to those that can", arguments: [false, true])
+    func noCountWithoutThePerson(gathered: Bool) async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let name = gathered ? "Rusk, Dean" : "Adenauer, Konrad"
+        try fixture.replacePeople([.init(id: 1, name: name, entries: [("volB", "p_AK1", name)])], gathered: gathered)
+        let people = try fixture.people()
+        let (container, context) = try makeContext()
+        _ = container
+        let search = SavedSearch(name: "Adenauer", parameters: SearchParameters(
+            personRollupId: 1, personLabel: "Adenauer, Konrad"))
+        context.insert(search)
+        search.recordRun(matchCount: 873, indexedVolumeCount: 553)
+        let mark = search.freshnessData
+        #expect(await SavedSearchFreshnessEvaluator.newResultCount(
+            for: search, service: fixture.service, people: people, context: context) == nil)
+        #expect(search.freshnessData == mark)
+
+        await SavedSearchFreshnessEvaluator.recordRun(of: search, service: fixture.service, people: people,
+                                                      indexedVolumeCount: 4, context: context)
+        #expect(search.freshness?.hasRun == true)
+        #expect(search.freshness?.matchCountAtLastRun == nil, "opened here, it leaves no zero to compare with either")
     }
 
     // MARK: - A search saved with one volume's id in place of a person (#2210)

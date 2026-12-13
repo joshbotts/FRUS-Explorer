@@ -947,8 +947,9 @@ public actor PersonMentionStore {
         }
     }
 
-    /// Whether the index holds any people.
-    private func holdsPeople() throws -> Bool { try hasRow(in: "person_rollup") }
+    /// Whether the index holds any people. It holds none until it has finished indexing its first volumes, and until then
+    /// a person's number finds no documents, whoever they are.
+    func holdsPeople() throws -> Bool { try hasRow(in: "person_rollup") }
 
     /// Whether the index's volumes list any people, gathered or not.
     private func listsPeople() throws -> Bool { try hasRow(in: "persons") }

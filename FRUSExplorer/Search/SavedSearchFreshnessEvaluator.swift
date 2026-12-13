@@ -34,6 +34,8 @@ import SwiftData
 ///   evaluation has a baseline to compare against.
 /// - **Counted the other way** (#2210): a search by person is counted by the person found in the index, and a baseline
 ///   taken by the number or the volume's id it was saved with, as 1.0 and 1.1 took every one, is backfilled too.
+/// - **The person can't be counted on this device** (#2210): its index hasn't gathered its people yet, or none of its
+///   volumes names them. No count is taken, and the mark stays as it was for the reader's other devices.
 /// - **A negative delta** (results went away — a volume was removed, the index rebuilt
 ///   smaller): results the user has already seen disappearing is not news the NEW capsule
 ///   should claim. No badge; the baseline stays until the search is actually re-run.
@@ -164,10 +166,16 @@ enum SavedSearchFreshnessEvaluator {
     /// What `saved` finds now, and whether that counts a person found in the index: the one count, which a badge compares
     /// and a run stamps. Its person is found first, as the search finds them when it is opened, so a badge never counts
     /// someone else's documents as new.
+    ///
+    /// There is no count where this device can't give the person's: until its index gathers its people, which can be hours
+    /// on a new device, and where none of its volumes names them. It would be a zero, and a mark goes to the reader's
+    /// other devices, where everything the person is in would then read as new.
     private static func count(of saved: SavedSearch, service: SearchService,
                               people: PersonMentionStore?) async -> (matches: Int?, byPerson: Bool) {
-        let parameters = await saved.searchParameters.findingPerson(using: people)
-        return (try? await service.searchCount(parameters: parameters),
-                people != nil && parameters.personRollupId != nil)
+        let stored = saved.searchParameters
+        if stored.personRollupId != nil, (try? await people?.holdsPeople()) != true { return (nil, false) }
+        let parameters = await stored.findingPerson(using: people)
+        guard parameters.personRollupId != PersonFilterBinding.personNotOnDevice else { return (nil, false) }
+        return (try? await service.searchCount(parameters: parameters), parameters.personRollupId != nil)
     }
 }
