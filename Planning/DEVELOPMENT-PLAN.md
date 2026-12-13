@@ -8977,3 +8977,47 @@ The planning session the owner asked for at 22:21 UTC on 2026-12-12, once 1.1 (1
 **Records.**
 - `Planning/Completed/Plan-Of-Record-2026-12-05.md`, moved and marked superseded. Before the move it took R12's *Merged* line, `v2`'s CI on `906b6915` and R12's clean-up; R13's record as far as it goes, with decisions 832 to 844; and, in §3, the issue each finding became.
 - Pointers: `Completed/README.md`, with the move's entry; the 2026-11-25 plan's status line; the copy strategy; the cross-platform review's `STATUS.md`; and the 2026-11-15 review's status line.
+
+## Session 2026-12-13 — L124, Search's Person filter: it offers people and filters to the one picked, in every volume that names them; a saved search finds the same person each time it runs, and one saved with a code asks whom it meant and keeps the answer; *My Volume Scopes* says how many it holds
+
+Row L124 of the plan of record of 2026-12-12 (#2210, #2242), started by the orchestrator at 01:27 UTC from `v2` at `914354a5`, in the worktree `cranky-wright-7b65e3`, on `claude/l124-person-filter`.
+
+**The defect, shown first,** on a clone of R12's index (553 volumes, version 78):
+- Typing *Kennedy* offered 20 rows, and none was John F. Kennedy. His rows, once found, gave 93 to 2,040 of his 4,147 documents, by which volume's entry was picked.
+- The code under *Adenauer, Conrad* found 207 of Adenauer's 2,022. His commonest, `p_AK1`, found 1,405, 74 of them without him: eight people have that code.
+- *5 selected* with no scope applied.
+
+**What a search saved by person did** (found here, in 1.0 and 1.1): it kept the person's number, which the index gives to someone else whenever a volume is added, removed or corrected. So a saved search, a smart collection or a word cloud could run on another person under the right name.
+
+**What it does now** (decisions D-L124-1 to D-L124-9):
+- The filter offers people by any spelling the volumes print, and a pick finds every document that mentions them.
+- Each run finds its person again by name, then by entry, and by number last.
+- A saved search that holds a code takes the person it means. Where several have it, Filters ▸ Person lists them, and the saved search keeps the one chosen (the owner's answer 569).
+- The mark a count leaves says which way it was counted, so a change of filter never shows as new results.
+- The method appendix says what a search by a code could miss and let in (the owner's answer 575).
+- On iPhone and iPad, the people a typed name finds stand above the keyboard, which covered them.
+
+**How it is built.**
+- The kit's `PersonMentionStore` answers three questions: whom a typed name finds (`peopleMatchingName(_:limit:)`), whom a stored filter names now (`person(rollupId:name:anchor:)`), and whom a code could stand for (`people(withEntry:in:named:)`).
+- `PersonRollupRefresh.filterToRun(_:listed:of:using:)` is the one rule. Both Search view models run by it at each run, and `SearchParameters.findingPerson(using:)` applies it for a saved search that runs without being opened: its count of new results, a smart collection, a word cloud, the map's sets and a summarization run.
+- Finding the person is a wait, so it comes before the search, which is now a function of its own (`SearchViewModel.search(run:)`, `MacSearchViewModel.performSearch(run:service:)`): a run begins it only if no later one replaced it meanwhile. The first build waited inside the two search functions, and #1648's own test failed on it.
+- `SearchFilterView` lists the people. A pick of one of them, from that list or by typing their name, is the choice: `SavedSearchFreshnessEvaluator.keepPerson` writes it, by `SavedSearch.setPerson(_:of:in:)`, and takes the count again. The first build kept only a pick from the list. The orchestrator found that a typed one was lost, under a sentence that promises it. `AppState.openSearch(_:savedSearch:from:)` says which saved search it opens.
+- No index version, no stored property and no statement of the search's own changed.
+
+**Checks.**
+- The kit builds alone, and 81 tests in ten of its suites pass. In the app, 1,552 tests in 162 suites pass on the iPhone 17 under iOS 27.0.
+- On an iPhone 17 over the full index, saved searches as 1.1 keeps them opened on the person each was for: *berlin* went from 633 results by a code eight people have to Adenauer's 873, and an old number for Kennedy, which is Keating's now, opened on Kennedy, with 620.
+- An iPad Pro 13-inch and the Mac check copy gave the same counts over the same index, and each saved search opened on its person again.
+- The people a typed name finds stand above the keyboard at the usual text size and at the largest, on both the iPhone and the iPad. VoiceOver wasn't heard: a simulator can't run it.
+
+**What it left.**
+- The People window and Person Analytics' picker match a person's main name alone, and not without its accents: *Chou En-lai* finds no one there. The kit's new search would serve both.
+- John F. Kennedy's row reads *Democratic Senator from Massachusetts*: the index takes one volume's description for a person, and changing that needs a re-index.
+- `SavedSearch.copies(of:in:)`'s comment says a run's mark is written to every copy. Opening a search from the list writes it to the copy listed.
+- A saved search's count of new results can be wrong between two devices with different volumes: the count at the last run is shared, and each device counts its own. It is on the owner's morning list.
+
+**Records.**
+- The plan of record: the row's record under its brief in §1, and its decisions at the end of §0.
+- `Planning/FRUSCoreKit-Runbook.md`: whom a person filter is for, and the saved search's count by person.
+- Both manuals: §7.4's *Person*, and §7.8 on a search saved in 1.0 or 1.1.
+- EditableContent: nine blocks, and the ranges the change moved.
