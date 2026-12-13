@@ -140,6 +140,29 @@ They are the planning session's, and the owner can change any of them.
 - Don't touch the owner's main checkout without their word.
 - The website never mentions the web edition (decision 844).
 
+### L128's, 2026-12-13
+
+*L128's own choices, where its brief left them to the row. Provisional until the owner keeps them.*
+
+D-L128-1. **A document whose two dates name one moment is dated to one day, the start's, in the series maps too** (#2256; the row's own choice of where the rule goes).
+    - **What a reader sees:** Document 322 of `frus1981-88v13`, Secretary Haig's memorandum to the President from Paris, is drawn on the Timeline at June 4, 1982, the day the rest of the app gives it. It prints no date; an aide noted that it was written at midnight on June 3. 303,031 documents are placed on their day, and 11,165 counted as a span.
+    - **Where the rule went:** into `maps_corpus.date_range`, beside the rest of the index's rule, which has the two values as the Office wrote them. The issue pointed at `maps_data.py`, which sees only the two days. Its swap of a backwards range stays there as a guard, with its comment corrected.
+    - **The files** were made from `e971439bc`, the Office's newest commit when they were, at 01:46 UTC on 2026-12-13, since the maps' exports say they were (answer 387).
+
+D-L128-2. **The path for documents added to a published volume is a section of its own in the release runbook, and the four scripts it uses are printed there** (§10b and §10d; the row's own choice).
+    - **Why printed:** the brief has the row commit the runbook, its records and #2256's change, and no new tool. One command writes the scripts into a folder, byte for byte the ones the rehearsal ran. They can become files under `tools/` if the owner would rather.
+
+D-L128-3. **On that path the manifest is made from the local files, not from GitHub** (the row's own choice).
+    - **Why:** every run then reads one commit, whatever the Office publishes while they go on. `frus1981-88v16` changed in twelve commits in the 13 days after it landed.
+    - **What it gives up:** that run keeps each volume's title and editors as they were. So the two files' are compared first, and the online run is used where one moved.
+
+D-L128-4. **The rehearsal's starting file was made by hand** (the row's own choice).
+    - **Why:** the Office never published `frus1981-88v16` without its Venezuela chapter.
+    - **How:** the chapter's 26 documents as pending ones, in the words the Office wrote for the Peru chapter's; its line in the revision record as it stood before; its row, its tag and the volume's last date taken back; and the persons and terms that only the chapter names taken out of their lists.
+
+D-L128-5. **The rules file's model plate keeps 303,030** (`.claude/rules/copy.md`, the owner's own chronology plate, decision 610; the row's own choice).
+    - **Why:** it says "as the proofs print them", and the proof now prints 303,031. But the plate is the owner's text, and no row amends that file on its own word. The change is offered.
+
 ---
 
 ## 1. The rows, in landing order
