@@ -133,6 +133,9 @@ import SwiftData
 ///   1.19 — #2033 (L62): the filter popover's two days are read and written through the filter view model, as iPhone
 ///          and iPad read and write them (`SearchViewModel.applyDateRange(_:)`, `dateRangeDays`), where a strict
 ///          `DateFormatter` read a day whose midnight a change of clocks skips as no date and kept the date it held
+///   1.20 — 2026-12-12: #2210 (L124) — a search finds its person filter's person again in the index before it runs
+///          (`findFilteredPerson(run:)`), as on iPhone and iPad, and one saved with a volume's id takes the person it
+///          stands for, or offers the people it could, and the saved search keeps the one the reader chooses
 @Observable
 @MainActor
 final class MacSearchViewModel {
@@ -241,6 +244,11 @@ final class MacSearchViewModel {
     /// The Meaning mode's engine, injected by `SearchSheet` once the semantic stack has booted.
     /// Held as ``MeaningSearchRunning`` so a test can drive a Meaning run with a list of its own.
     var semanticBackend: (any MeaningSearchRunning)?
+
+    /// The index's people, among whom a search finds its person filter's person again before it runs (#2210), or `nil`
+    /// where there are none to read. `SearchSheet` hands it over before each run, as it does ``semanticBackend``. Weak,
+    /// because the app opens a new one after every re-index, and this must not keep the old one open.
+    @ObservationIgnored weak var personMentionStore: PersonMentionStore?
 
     /// Hits beyond the indexed library from the last Meaning search (#262 presentation).
     var beyondLibraryHits: [SemanticSearchBackend.BeyondLibraryHit] = []
@@ -1298,40 +1306,67 @@ final class MacSearchViewModel {
     /// click already does — the design's requirement that facets and the filter sheet cannot
     /// disagree only holds if every narrowable dimension is visible in one place.
     var personFilterLabel: String? {
-        if let rollupId = parameters.personRollupId {
-            // Prefer the stored name. `rollup_id` is a slot number that is renumbered on every
-            // rollup rebuild (#747), so "person #12" both means nothing to the reader and stops
-            // being the same person between one correction and the next.
-            if let label = parameters.personLabel, !label.isEmpty { return label }
-            return String(localized: "search.filter.person.rollup",
-                          defaultValue: "person #\(rollupId)")
-        }
-        if let ref = parameters.personRef {
-            return ref.hasPrefix("#") ? String(ref.dropFirst()) : ref
-        }
-        return nil
+        parameters.personBinding.shownName(
+            amongPeople: personChoices?.people(for: parameters.personBinding).count ?? 0)
     }
 
     /// Clears the person filter in both of its forms.
     func clearPersonFilter() {
         guard parameters.personRef != nil || parameters.personRollupId != nil else { return }
-        parameters.personRef = nil
-        parameters.personRollupId = nil
-        parameters.personAnchor = nil
-        filterVM?.personRollupId = nil
-        filterVM?.personAnchor = nil
         // **Both halves of the mirror, or the clear undoes itself.** `applyAdvancedFilters` rebuilds
-        // `personRef` from `filterVM.personRefText` (:712) and `personLabel` from `filterVM`
-        // (:714). Clearing only the rollup fields left the typed ref alive in the filter VM, so the
-        // person filter came back the next time anything in the Advanced popover changed — a ×
-        // that held until the reader touched an unrelated control. Found while wiring M-4's token
-        // row, which routes its remove button here.
-        filterVM?.personRefText = ""
-        filterVM?.personLabel = nil
+        // the person fields from `filterVM`. Clearing only the rollup fields left the typed ref alive
+        // there, so the person filter came back the next time anything in the Advanced popover
+        // changed — a × that held until the reader touched an unrelated control. Found while wiring
+        // M-4's token row, which routes its remove button here.
+        personBinding = PersonFilterBinding()
+        personChoices = nil
         parametersVersion += 1
     }
 
-    /// Captures or re-resolves the person filter's durable anchor against the live rollup (#747).
+    /// The person filter's fields as one value, in the parameters and in the filter view model the popover shows.
+    private var personBinding: PersonFilterBinding {
+        get { parameters.personBinding }
+        set {
+            parameters.personBinding = newValue
+            filterVM?.personBinding = newValue
+        }
+    }
+
+    /// The people the last search could have been for, where it held one volume's id that several people have (#2210),
+    /// as on iPhone and iPad. The popover lists them, and ``applyAdvancedFilters()`` brings back which one was chosen.
+    private var personChoices: PersonChoices? {
+        didSet { filterVM?.personChoices = personChoices }
+    }
+
+    /// The saved search that was opened, until another search is: it keeps the reader's choice among ``personChoices``.
+    @ObservationIgnored private var openedSavedSearch: UUID?
+
+    /// Finds the person the filter names in the index as it stands, before a search runs (#2210).
+    ///
+    /// `SearchViewModel` does the same for iPhone and iPad, by the same rule
+    /// (``PersonRollupRefresh/filterToRun(_:listed:of:using:)``). Here a number that moved, or an id that gave way to a person,
+    /// bumps the version as well, since the Query Inspector and the zero-result panel are keyed on it: the window's
+    /// search task then runs the search again, filtered to the person.
+    ///
+    /// - Parameter run: The run that asks, from `performSearch(service:)`.
+    /// - Returns: Whether that run goes on. It doesn't when the filter changed, when a later run replaced it meanwhile,
+    ///   or when the window cancelled its task.
+    private func findFilteredPerson(run: Int) async -> Bool {
+        let before = personBinding
+        guard before != PersonFilterBinding() else { return true }
+        let (after, choices) = await PersonRollupRefresh.filterToRun(
+            before, listed: personChoices, of: openedSavedSearch, using: personMentionStore)
+        guard !Task.isCancelled, searchRuns.isLatest(run) else { return false }
+        // The filter may have been changed while the index was read; that change is the newer.
+        guard personBinding == before else { return true }
+        personBinding = after
+        personChoices = choices
+        guard after.rollupId != before.rollupId || after.ref != before.ref else { return true }
+        parametersVersion += 1
+        return false
+    }
+
+    /// Re-resolves the person filter against the live rollup after a rebuild (#747).
     ///
     /// The macOS twin of `SearchViewModel.refreshPersonRollupBinding(using:)`. Both exist because
     /// the two search surfaces keep separate state (`project_macos_search_separate`); fixing only
@@ -1340,17 +1375,10 @@ final class MacSearchViewModel {
     /// - Returns: `true` if the caller should re-run the search.
     @discardableResult
     func refreshPersonRollupBinding(using store: PersonMentionStore?) async -> Bool {
-        let before = PersonFilterBinding(rollupId: parameters.personRollupId,
-                                         label: parameters.personLabel,
-                                         anchor: parameters.personAnchor)
+        let before = personBinding
         let (after, dropped) = await PersonRollupRefresh.rebind(before, using: store)
         guard after != before else { return false }
-        parameters.personRollupId = after.rollupId
-        parameters.personLabel = after.label
-        parameters.personAnchor = after.anchor
-        filterVM?.personRollupId = after.rollupId
-        filterVM?.personLabel = after.label
-        filterVM?.personAnchor = after.anchor
+        personBinding = after
         if dropped {
             droppedPersonFilterNotice = String(
                 localized: "search.person.filterDropped",
@@ -1527,6 +1555,7 @@ final class MacSearchViewModel {
         filterVM.personRollupId     = parameters.personRollupId
         filterVM.personLabel        = parameters.personLabel
         filterVM.personAnchor       = parameters.personAnchor
+        filterVM.personChoices      = personChoices
         filterVM.documentTypeFilter = parameters.documentTypeFilter
         filterVM.includeDocumentText = parameters.includeDocumentText
         filterVM.includeSummaries   = parameters.includeSummaries
@@ -1563,6 +1592,7 @@ final class MacSearchViewModel {
         parameters.personRollupId   = filterVM.personRollupId
         parameters.personLabel      = filterVM.personLabel
         parameters.personAnchor     = filterVM.personAnchor
+        personChoices               = filterVM.personChoices
         parameters.documentTypeFilter = filterVM.documentTypeFilter
         parameters.includeDocumentText = filterVM.includeDocumentText
         parameters.includeSummaries = filterVM.includeSummaries
@@ -1611,8 +1641,15 @@ final class MacSearchViewModel {
     ///
     /// Every hand-off and saved-search recall leaves a held list (#1577 lane 5, rule 3): the list it
     /// would otherwise run inside is no part of what it hands over.
-    func applyParameters(_ params: SearchParameters) {
+    ///
+    /// - Parameters:
+    ///   - params: The snapshot.
+    ///   - savedSearch: The saved search it is, which keeps the reader's choice where it can't tell whom it is for (#2210).
+    func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil) {
         leaveBaseForHandoff()
+        // The people listed in the popover are the last search's (#2210).
+        openedSavedSearch = savedSearch
+        personChoices = nil
         let kw = params.keywords ?? ""
         queryText = kw
         submittedQuery = kw
@@ -1647,11 +1684,15 @@ final class MacSearchViewModel {
     ///
     /// A hand-off that names nothing to find leaves a held list's engine in the control, the engine of
     /// the rows put back (#1577 lane 5), as on iPhone and iPad.
-    func applyHandoff(_ params: SearchParameters) {
+    ///
+    /// - Parameters:
+    ///   - params: The hand-off's parameters.
+    ///   - savedSearch: The saved search they are, where the hand-off opens one.
+    func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil) {
         let namesASearch = params.namesASearchToRun
         let heldListEngine = pinnedBase?.direction.baseEngine
         if namesASearch { searchMode = .keywords }
-        applyParameters(params)
+        applyParameters(params, savedSearch: savedSearch)
         if !namesASearch, let heldListEngine { searchMode = heldListEngine }
     }
 
@@ -1802,6 +1843,8 @@ final class MacSearchViewModel {
         let run = searchRuns.startRun()
         // The rows a held list put back on leaving answer this search already (#1577 lane 5).
         if answeredTrigger.consume(searchTrigger) { return false }
+        // The number a person filter holds is the index's own, so its person is found again first (#2210).
+        guard await findFilteredPerson(run: run) else { return false }
         // Tags given to the rows on screen go with a held list before a layer replaces them, so that
         // a ranking of it, built from its members, carries them.
         foldShownTagsIntoBase()

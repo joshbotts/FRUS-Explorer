@@ -16,21 +16,25 @@ import Testing
 import Foundation
 @testable import FRUSExplorer
 
-/// A person filter must survive a rollup rebuild (#747).
+/// A person filter must survive a rollup rebuild (#747), and a search must find the person it was filtered to (#2210).
 ///
 /// ## The defect these pin
 /// `IndexingPipeline.consolidatePersonRollup` does `DELETE FROM person_rollup` and then writes one
-/// row per cluster at `rollup_id = clusterIndex + 1`. Clusters are ordered by canonical name, so
-/// **merging two identities shifts every id after the merge point down by one**. Anything holding a
-/// bare `rollup_id` across that rebuild — an open filter chip, a saved search, an analytics series,
-/// a trail signature — is holding a slot number, and after the rebuild that slot is someone else.
+/// row per cluster at `rollup_id = clusterIndex + 1`, so **merging two identities, or adding a volume,
+/// shifts the ids after it**: one volume renumbers a median of 5,989 of the series' 18,019 people.
+/// Anything holding a bare `rollup_id` across that rebuild — an open filter chip, a saved search, an
+/// analytics series, a trail signature — is holding a slot number, and after the rebuild that slot is
+/// someone else.
 ///
 /// The fix is a durable anchor: `person_rollup_member`'s primary key is `(volume_id, ref)`, both
 /// taken from the TEI, so it does not move when the table is renumbered. These tests exercise the
-/// rebind rule directly, with the two store lookups injected as closures.
+/// rebind rule directly, with what the index finds given to it, and then the searches that use it over
+/// a real index (``PersonIndexFixture``). What the index finds is `PersonFilterIndexTests`', in the kit's suites.
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #747
+///   1.1 — 2026-12-12: L124 (#2210) — the rule takes what the index finds (`PersonMentionStore.person(rollupId:name:anchor:)`),
+///          and a search finds its person again as it runs
 @Suite("Person rollup identity")
 struct PersonRollupIdentityTests {
 
@@ -38,65 +42,41 @@ struct PersonRollupIdentityTests {
 
     private static let anchor = PersonRollupAnchor(volumeId: "frus1961-63v14", ref: "p_RK")
 
-    /// Builds the entry shape the store returns for a rollup lookup — note `entry.ref` is **empty**,
-    /// which is the real store's behaviour and the whole reason capture cannot happen at the sites
-    /// that set a rollup id.
-    private static func entry(rollupId: Int, name: String) -> PersonIndexEntry {
-        PersonIndexEntry(entry: PersonEntry(ref: "", name: name, description: nil,
-                                            role: nil, startYear: nil, endYear: nil),
-                         mentionCount: 42,
-                         rollupId: rollupId)
-    }
-
-    private func rebind(_ binding: PersonFilterBinding,
-                        anchorFor: @escaping (Int) -> PersonRollupAnchor? = { _ in nil },
-                        entryFor: @escaping (PersonRollupAnchor) -> PersonIndexEntry? = { _ in nil })
-        -> (binding: PersonFilterBinding, droppedPersonFilter: Bool) {
-        PersonRollupRefresh.rebind(binding, anchorFor: anchorFor, entryFor: entryFor)
+    /// What the index finds for a filter.
+    private static func found(_ rollupId: Int?, _ name: String,
+                              anchor: PersonRollupAnchor = anchor) -> PersonNameMatch {
+        PersonNameMatch(
+            person: PersonIndexEntry(entry: PersonEntry(ref: "", name: name, description: nil),
+                                     mentionCount: 42, rollupId: rollupId),
+            anchor: anchor)
     }
 
     // MARK: - Capture
 
-    @Test("A filter with no anchor yet captures one from the rollup's representative member")
+    @Test("A filter with no anchor yet captures one, and keeps the number and name it was set with")
     func capturesAnchorOnFirstRebind() {
-        let (after, dropped) = rebind(PersonFilterBinding(rollupId: 12, label: "Rusk"),
-                                      anchorFor: { _ in Self.anchor })
-        #expect(after.anchor == Self.anchor)
-        // Capture is not a change to the filter: the same person, now identified durably.
-        #expect(after.rollupId == 12)
-        #expect(after.label == "Rusk")
+        let (after, dropped) = PersonRollupRefresh.rebind(PersonFilterBinding(rollupId: 12, label: "Rusk"),
+                                                          found: Self.found(12, "Rusk, Dean"))
+        #expect(after == PersonFilterBinding(rollupId: 12, label: "Rusk", anchor: Self.anchor))
         #expect(dropped == false)
     }
 
-    @Test("Capture asks for the anchor of the id actually being held")
-    func captureUsesTheHeldId() {
-        var asked: [Int] = []
-        _ = rebind(PersonFilterBinding(rollupId: 77),
-                   anchorFor: { id in asked.append(id); return Self.anchor })
-        #expect(asked == [77], "capture must look up the held id, not a constant")
-    }
-
-    @Test("A capture that fails leaves the filter intact rather than dropping it")
-    func failedCaptureIsNotADrop() {
-        // The store can be mid-rebuild. "I could not look this up" is not "this person is gone".
-        let (after, dropped) = rebind(PersonFilterBinding(rollupId: 12, label: "Rusk"),
-                                      anchorFor: { _ in nil })
-        #expect(after.rollupId == 12)
-        #expect(after.label == "Rusk")
-        #expect(dropped == false)
+    @Test("A filter that keeps no name takes the person's")
+    func namelessFilterTakesTheName() {
+        let (after, _) = PersonRollupRefresh.rebind(PersonFilterBinding(rollupId: 12), found: Self.found(12, "Rusk, Dean"))
+        #expect(after.label == "Rusk, Dean")
     }
 
     // MARK: - Re-resolution — the H-1 defect
 
     @Test("A renumbered rollup re-points the filter at the same person, not the same slot")
     func followsThePersonThroughRenumbering() {
-        // Before a merge the filter was on rollup 12. The merge shifts everything down; the anchor
-        // now resolves to 11. Without this, the chip would keep filtering to slot 12 — a different
+        // Before a merge the filter was on rollup 12. The merge shifts everything down; the person
+        // now holds 11. Without this, the chip would keep filtering to slot 12 — a different
         // human — while still displaying the old name.
-        let (after, dropped) = rebind(
-            PersonFilterBinding(rollupId: 12, label: "Rusk", anchor: Self.anchor),
-            entryFor: { _ in Self.entry(rollupId: 11, name: "Rusk, Dean") })
-        #expect(after.rollupId == 11, "the filter must follow the anchor, not keep the slot")
+        let (after, dropped) = PersonRollupRefresh.rebind(
+            PersonFilterBinding(rollupId: 12, label: "Rusk", anchor: Self.anchor), found: Self.found(11, "Rusk, Dean"))
+        #expect(after.rollupId == 11, "the filter must follow the person, not keep the slot")
         #expect(dropped == false)
     }
 
@@ -104,112 +84,279 @@ struct PersonRollupIdentityTests {
     func labelFollowsTheMerge() {
         // A merge adopts the authority's preferred spelling. Keeping the pre-merge label would
         // leave the chip describing a filter it is no longer applying.
-        let (after, _) = rebind(
-            PersonFilterBinding(rollupId: 12, label: "Rusk", anchor: Self.anchor),
-            entryFor: { _ in Self.entry(rollupId: 11, name: "Rusk, Dean") })
+        let (after, _) = PersonRollupRefresh.rebind(
+            PersonFilterBinding(rollupId: 12, label: "Rusk", anchor: Self.anchor), found: Self.found(11, "Rusk, Dean"))
         #expect(after.label == "Rusk, Dean")
-    }
-
-    @Test("Re-resolution looks the anchor up, and does not re-capture")
-    func reresolutionUsesTheAnchor() {
-        var capturedCalls = 0
-        var resolved: [PersonRollupAnchor] = []
-        _ = rebind(PersonFilterBinding(rollupId: 12, anchor: Self.anchor),
-                   anchorFor: { _ in capturedCalls += 1; return nil },
-                   entryFor: { a in resolved.append(a); return Self.entry(rollupId: 11, name: "X") })
-        #expect(capturedCalls == 0, "an anchored filter must not re-capture — that would relabel it")
-        #expect(resolved == [Self.anchor])
     }
 
     @Test("An unchanged rollup leaves the binding byte-identical")
     func stableRollupIsANoOp() {
         let before = PersonFilterBinding(rollupId: 12, label: "Rusk, Dean", anchor: Self.anchor)
-        let (after, dropped) = rebind(before,
-                                      entryFor: { _ in Self.entry(rollupId: 12, name: "Rusk, Dean") })
+        let (after, dropped) = PersonRollupRefresh.rebind(before, found: Self.found(12, "Rusk, Dean"))
         #expect(after == before, "a no-op rebind must not churn the filter or force a re-run")
         #expect(dropped == false)
     }
 
     // MARK: - Dropping
 
-    @Test("An anchor whose volume left the index drops the filter instead of guessing")
-    func dropsWhenTheAnchorIsGone() {
-        let (after, dropped) = rebind(
-            PersonFilterBinding(rollupId: 12, label: "Rusk", anchor: Self.anchor),
-            entryFor: { _ in nil })
+    @Test("A person whom no volume names any more drops the filter instead of guessing")
+    func dropsWhenThePersonIsGone() {
+        let (after, dropped) = PersonRollupRefresh.rebind(
+            PersonFilterBinding(rollupId: 12, label: "Rusk", anchor: Self.anchor), found: nil)
         #expect(dropped)
-        #expect(after.rollupId == nil, "keeping the id would filter to whoever now holds slot 12")
-        #expect(after.label == nil)
-        #expect(after.anchor == nil, "a dead anchor must not linger and re-resolve later")
+        #expect(after == PersonFilterBinding(),
+                "keeping the id would filter to whoever now holds slot 12, and a dead anchor would re-resolve later")
     }
 
     @Test("An entry with no rollup id is a drop, not a silent keep")
     func entryWithoutRollupIdDrops() {
-        // The store returns the member row's person even when the rollup was not rebuilt for it.
-        let orphan = PersonIndexEntry(
-            entry: PersonEntry(ref: "", name: "Rusk", description: nil,
-                               role: nil, startYear: nil, endYear: nil),
-            mentionCount: 0, rollupId: nil)
-        let (after, dropped) = rebind(
-            PersonFilterBinding(rollupId: 12, label: "Rusk", anchor: Self.anchor),
-            entryFor: { _ in orphan })
+        let (after, dropped) = PersonRollupRefresh.rebind(
+            PersonFilterBinding(rollupId: 12, label: "Rusk", anchor: Self.anchor), found: Self.found(nil, "Rusk"))
         #expect(dropped)
         #expect(after.rollupId == nil)
+    }
+
+    @Test("A filter that already finds no one stays through a rebuild, and takes its person when a volume brings them")
+    func filterThatFindsNoOne() {
+        let before = PersonFilterBinding(rollupId: PersonFilterBinding.personNotOnDevice, label: "Rusk", anchor: Self.anchor)
+        let still = PersonRollupRefresh.rebind(before, found: nil)
+        #expect(still.binding == before)
+        #expect(still.droppedPersonFilter == false, "the reader was told nothing was found when the search ran")
+        #expect(PersonRollupRefresh.rebind(before, found: Self.found(7, "Rusk, Dean")).binding.rollupId == 7)
     }
 
     // MARK: - No filter
 
     @Test("No person filter is left alone, and a stale anchor is cleared")
     func noFilterClearsAnyStaleAnchor() {
-        let (after, dropped) = rebind(PersonFilterBinding(rollupId: nil, anchor: Self.anchor),
-                                      anchorFor: { _ in Self.anchor },
-                                      entryFor: { _ in Self.entry(rollupId: 1, name: "X") })
+        let (after, dropped) = PersonRollupRefresh.rebind(PersonFilterBinding(rollupId: nil, anchor: Self.anchor),
+                                                          found: Self.found(1, "X"))
         #expect(after.rollupId == nil)
         #expect(after.anchor == nil,
                 "an anchor with no filter would silently resurrect the filter on the next rebind")
         #expect(dropped == false)
     }
 
-    // MARK: - SearchParameters round trip
+    // MARK: - What a filter is called
 
-    @Test("A stored query re-resolves its person filter through the same rule")
-    func storedQueryReresolves() {
-        var params = SearchParameters(keywords: "berlin")
-        params.personRollupId = 12
-        params.personLabel = "Rusk"
-        params.personAnchor = Self.anchor
-
-        let (updated, dropped) = params.reresolvedPerson(
-            using: { _ in Self.entry(rollupId: 11, name: "Rusk, Dean") })
-        #expect(updated.personRollupId == 11)
-        #expect(updated.personLabel == "Rusk, Dean")
-        #expect(updated.personAnchor == Self.anchor)
-        #expect(dropped == false)
-        #expect(updated.keywords == "berlin", "re-resolution must touch only the person filter")
+    @Test("A filter is called by its name, or by how many it could be for, and never by its number or a volume's id")
+    func shownName() {
+        #expect(PersonFilterBinding().shownName() == nil)
+        #expect(PersonFilterBinding(label: "Rusk", ref: " ").shownName() == nil, "a name alone filters nothing")
+        #expect(PersonFilterBinding(rollupId: 12, label: "Rusk, Dean").shownName() == "Rusk, Dean")
+        #expect(PersonFilterBinding(rollupId: 12).shownName() == "One person")
+        #expect(PersonFilterBinding(ref: "p_AK1").shownName() == "One person")
+        #expect(PersonFilterBinding(label: "Adenauer, Konrad", ref: "p_AK1").shownName() == "Adenauer, Konrad")
+        #expect(PersonFilterBinding(ref: "p_AK1").shownName(amongPeople: 8) == "One of 8 people")
+        #expect(PersonFilterBinding(rollupId: 12, label: "Adenauer, Konrad").shownName(amongPeople: 8) == "Adenauer, Konrad",
+                "the one chosen of the eight, who are listed still")
     }
 
-    @Test("A stored query with no anchor is left alone — it cannot capture one")
-    func storedQueryWithoutAnchorIsUnchanged() {
-        var params = SearchParameters(keywords: "berlin")
-        params.personRollupId = 12
-        let (updated, dropped) = params.reresolvedPerson(using: { _ in Self.entry(rollupId: 11, name: "X") })
-        #expect(updated.personRollupId == 12)
-        #expect(dropped == false)
+    // MARK: - A search, over a real index
+
+    /// What a search saved before the people were numbered afresh keeps: Adenauer, under the number that another person
+    /// in the index holds now.
+    private func staleSearch(_ fixture: PersonIndexFixture, anchor: PersonRollupAnchor?) async throws -> SearchParameters {
+        let khan = try await fixture.person("volD", "p_AK1")
+        return SearchParameters(personRollupId: khan.rollupId, personLabel: "Adenauer, Konrad", personAnchor: anchor)
     }
 
-    @Test("A dropped stored-query filter clears all three fields")
-    func storedQueryDropClearsEverything() {
-        var params = SearchParameters(keywords: "berlin")
-        params.personRollupId = 12
-        params.personLabel = "Rusk"
-        params.personAnchor = Self.anchor
-        let (updated, dropped) = params.reresolvedPerson(using: { _ in nil })
-        #expect(dropped)
-        #expect(updated.personRollupId == nil)
-        #expect(updated.personLabel == nil)
-        #expect(updated.personAnchor == nil)
+    @Test("A saved search whose person has another number now finds that person, and not who holds the old number")
+    func staleSearchFindsItsPerson() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let adenauer = try await fixture.person("volB", "p_AK1")
+        for anchor in [nil, PersonRollupAnchor(volumeId: "volC", ref: "p_AK3"),
+                       // 1.0 and 1.1 took the entry from whoever held the number after a rebuild.
+                       PersonRollupAnchor(volumeId: "volD", ref: "p_AK1")] {
+            let stale = try await staleSearch(fixture, anchor: anchor)
+            #expect(try await fixture.documents(stale) == ["volD/d1"], "precondition: as it stands it finds Ayub Khan's")
+            let found = await stale.findingPerson(using: people)
+            #expect(found.personRollupId == adenauer.rollupId)
+            #expect(try await fixture.documents(found) == ["volB/d1", "volB/d2", "volC/d1"])
+        }
     }
 
+    @Test("A search whose person is in no volume here keeps its filter and finds nothing")
+    func searchForSomeoneNotHere() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        var search = try await staleSearch(fixture, anchor: PersonRollupAnchor(volumeId: "volZ", ref: "p_AD1"))
+        search.personLabel = "Acheson, Dean"
+        let found = await search.findingPerson(using: try fixture.people())
+        #expect(found.personRollupId == PersonFilterBinding.personNotOnDevice)
+        #expect(found.personLabel == "Acheson, Dean", "the chip still says whom the search is for")
+        #expect(try await fixture.documents(found).isEmpty)
+    }
+
+    @Test("A search is left as it is when the index cannot say who its person is")
+    func indexThatCannotSay() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let search = try await staleSearch(fixture, anchor: nil)
+        #expect(await search.findingPerson(using: nil) == search)
+        try fixture.replacePeople([])
+        #expect(await search.findingPerson(using: try fixture.people()) == search)
+        // And so is a search by one volume's id, or with no person at all.
+        let byId = SearchParameters(personRef: "p_AK1")
+        #expect(await byId.findingPerson(using: try fixture.people()) == byId)
+    }
+
+    @Test("A recalled search on iPhone and iPad runs for its person, under the number they have now") @MainActor
+    func recalledSearchRuns() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let adenauer = try await fixture.person("volB", "p_AK1")
+        let vm = SearchViewModel(searchService: fixture.service)
+        vm.personMentionStore = people
+        vm.applyParameters(try await staleSearch(fixture, anchor: nil))
+        #expect(await vm.search())
+        #expect(vm.personRollupId == adenauer.rollupId)
+        #expect(vm.personAnchor == PersonRollupAnchor(volumeId: "volB", ref: "p_AK1"))
+        #expect(Set(vm.results.map { "\($0.volumeId)/\($0.documentId)" }) == ["volB/d1", "volB/d2", "volC/d1"])
+        #expect(vm.activeNarrowings.map(\.label) == ["Adenauer, Konrad"])
+        withExtendedLifetime(people) {}
+    }
+
+    @Test("A pick from the Person filter sets the person, in place of a volume's id, and the clear takes both away")
+    @MainActor
+    func pickAndClear() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let vm = SearchViewModel(searchService: fixture.service)
+        vm.personRefText = "p_AK1"
+        #expect(vm.activeNarrowings.map(\.label) == ["One person"], "a search saved with an id alone shows a chip")
+        let khan = try #require(try await fixture.people().peopleMatchingName("Ayub").people.first)
+        vm.filterByPerson(khan)
+        #expect(vm.searchParameters.personRef == nil)
+        #expect(vm.searchParameters.personRollupId == khan.person.rollupId)
+        #expect(vm.searchParameters.personAnchor == PersonRollupAnchor(volumeId: "volD", ref: "p_AK1"))
+        #expect(vm.activeNarrowings.map(\.label) == ["Ayub Khan, Mohammad"])
+        vm.clearNarrowing("person")
+        #expect(vm.searchParameters == SearchViewModel(searchService: fixture.service).searchParameters)
+        #expect(vm.activeNarrowings.isEmpty)
+    }
+
+    // MARK: - A search saved with one volume's id in place of a person
+
+    /// What 1.0 and 1.1's Person filter saved: the id of the entry that was picked, with no name and no volume.
+    @Test("A search saved with an id that one person has opens on that person, and finds them whole") @MainActor
+    func savedWithOnePersonsId() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let vm = SearchViewModel(searchService: fixture.service)
+        vm.personMentionStore = people
+        vm.applyParameters(SearchParameters(personRef: "p_AK3"))
+        #expect(await vm.search())
+        #expect(vm.activeNarrowings.map(\.label) == ["Adenauer, Konrad"])
+        #expect(vm.personRefText.isEmpty)
+        #expect(vm.peopleToChooseFrom.isEmpty)
+        #expect(Set(vm.results.map { "\($0.volumeId)/\($0.documentId)" }) == ["volB/d1", "volB/d2", "volC/d1"],
+                "the id alone found volC/d1")
+        withExtendedLifetime(people) {}
+    }
+
+    @Test("A search saved with an id that several people have runs as it did, and offers them, until one is chosen")
+    @MainActor
+    func savedWithSeveralPeoplesId() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let vm = SearchViewModel(searchService: fixture.service)
+        vm.personMentionStore = people
+        vm.applyParameters(SearchParameters(personRef: "p_AK1"))
+        #expect(await vm.search())
+        #expect(vm.activeNarrowings.map(\.label) == ["One of 2 people"])
+        #expect(vm.peopleToChooseFrom.map(\.person.entry.name) == ["Adenauer, Konrad", "Ayub Khan, Mohammad"])
+        #expect(Set(vm.results.map { "\($0.volumeId)/\($0.documentId)" }) == ["volB/d1", "volB/d2", "volD/d1"])
+
+        vm.choosePerson(vm.peopleToChooseFrom[0])
+        #expect(vm.activeNarrowings.map(\.label) == ["Adenauer, Konrad"], "before the next search runs")
+        #expect(await vm.search())
+        #expect(vm.activeNarrowings.map(\.label) == ["Adenauer, Konrad"])
+        #expect(Set(vm.results.map { "\($0.volumeId)/\($0.documentId)" }) == ["volB/d1", "volB/d2", "volC/d1"])
+        withExtendedLifetime(people) {}
+    }
+
+    /// A wrong choice is put right where it was made: the list stays, with the one chosen marked.
+    @Test("The people stay listed after a choice, until another search opens or the filter is cleared or set another way")
+    @MainActor
+    func peopleStayListed() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let vm = SearchViewModel(searchService: fixture.service)
+        vm.personMentionStore = people
+        let both = ["Adenauer, Konrad", "Ayub Khan, Mohammad"]
+        let id = UUID()
+        /// Opens the saved search, runs it, and chooses the second of its two people.
+        func chooseKhan() async throws {
+            vm.applyParameters(SearchParameters(personRef: "p_AK1"), savedSearch: id)
+            #expect(await vm.search())
+            #expect(vm.personChoices?.savedSearch == id)
+            #expect(vm.personChoices?.chosen == nil)
+            vm.choosePerson(try #require(vm.peopleToChooseFrom.last))
+            #expect(await vm.search())
+            #expect(vm.activeNarrowings.map(\.label) == ["Ayub Khan, Mohammad"])
+            #expect(vm.personChoices?.chosen == PersonRollupAnchor(volumeId: "volD", ref: "p_AK1"))
+            #expect(vm.peopleToChooseFrom.map(\.person.entry.name) == both, "the list stays through the search")
+        }
+
+        try await chooseKhan()
+        vm.choosePerson(vm.peopleToChooseFrom[0])
+        #expect(await vm.search())
+        #expect(vm.activeNarrowings.map(\.label) == ["Adenauer, Konrad"])
+        #expect(vm.personChoices?.savedSearch == id)
+
+        // Another saved search for the one chosen lists no one: a choice there would be written to the first.
+        vm.applyParameters(vm.searchParameters, savedSearch: UUID())
+        #expect(await vm.search())
+        #expect(vm.peopleToChooseFrom.isEmpty)
+
+        try await chooseKhan()
+        vm.clearNarrowing("person")
+        #expect(vm.peopleToChooseFrom.isEmpty)
+
+        try await chooseKhan()
+        vm.filterByPerson(try #require(try await people.peopleMatchingName("Brown").people.first))
+        #expect(vm.peopleToChooseFrom.isEmpty)
+        withExtendedLifetime(people) {}
+    }
+
+    @Test("A search that runs without being opened takes the one person its id stands for, and keeps an id that two have")
+    func unopenedSearchWithAnId() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let adenauer = try await fixture.person("volB", "p_AK1")
+        let one = await SearchParameters(keywords: "berlin", personRef: "p_AK3").findingPerson(using: people)
+        #expect(one.personRollupId == adenauer.rollupId)
+        #expect(one.personRef == nil)
+        #expect(try await fixture.documents(one) == ["volB/d1", "volB/d2", "volC/d1"], "the id alone found volC/d1")
+        let two = SearchParameters(keywords: "berlin", personRef: "p_AK1")
+        #expect(await two.findingPerson(using: people) == two, "nobody is there to choose")
+    }
+
+    @Test("Find all mentions from a document whose people are not gathered yet stays on the person it was asked for")
+    func handOffBeforeThePeopleAreGathered() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        // volE is indexed and its people are not gathered: no one is listed for it, and other volumes use the id.
+        let waiting = PersonFilterBinding(label: "Acheson, Dean", anchor: .init(volumeId: "volE", ref: "p_AK1"), ref: "p_AK1")
+        let (still, none) = await PersonRollupRefresh.filterToRun(waiting, using: people)
+        #expect(still == waiting, "neither Adenauer nor Ayub Khan is who was asked for")
+        #expect(none == nil)
+        #expect(still.shownName() == "Acheson, Dean")
+        // Once they are gathered, the entry says who it is.
+        let gathered = PersonFilterBinding(label: "Ayub Khan", anchor: .init(volumeId: "volD", ref: "p_AK1"), ref: "p_AK1")
+        let (khan, _) = await PersonRollupRefresh.filterToRun(gathered, using: people)
+        #expect(khan.label == "Ayub Khan, Mohammad")
+        #expect(khan.ref == nil)
+    }
 
     // MARK: - The trail signature (L-38)
 
@@ -324,6 +471,79 @@ struct PersonRollupWiringTests {
                 "MacSearchViewModel must push personAnchor into the shared filter view model")
         #expect(mac.contains("parameters.personAnchor     = filterVM.personAnchor"),
                 "MacSearchViewModel must pull personAnchor back out again")
+    }
+
+    /// The code that runs a saved search reads its parameters through `findingPerson(using:)`, which finds the person
+    /// again under the number they have now (#2210). A reader that skips it counts, collects or summarizes someone
+    /// else's documents under the right name, and nothing on screen says so. Read on 2026-12-12: eleven places read a
+    /// saved search's parameters, and these five rightly do not.
+    @Test("Everything that runs a saved search finds its person first")
+    func savedSearchReadersFindThePerson() throws {
+        let asItRuns = "Search finds the person as it runs, and the saved search, by its id, keeps the one the reader chooses"
+        /// The lines that may read the parameters as they are saved, each with its reason.
+        let asSaved = [
+            "appState.openSearch(saved.searchParameters, savedSearch: saved.id, from: sceneID)": asItRuns,
+            "searchVM.applyParameters(saved.searchParameters, savedSearch: saved.id)": asItRuns,
+            "vm.applyParameters(saved.searchParameters, savedSearch: saved.id)": asItRuns,
+            "let kw = search.searchParameters.keywords, !kw.isEmpty {": "it reads the words alone",
+            "parameters: search.searchParameters,": "a research export carries the search as it was saved",
+        ]
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        var found = 0
+        var met: Set<String> = []
+        for file in AppSourceTree.swiftFiles(in: root) {
+            for line in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n") {
+                let code = line.trimmingCharacters(in: .whitespaces)
+                guard !code.hasPrefix("//"), code.range(of: #"\b(saved|savedSearch|search)\.searchParameters"#,
+                                                        options: .regularExpression) != nil else { continue }
+                found += 1
+                if let allowed = asSaved.keys.first(where: { code.contains($0) }) {
+                    met.insert(allowed)
+                } else {
+                    #expect(code.contains(".searchParameters.findingPerson(using:"), """
+                        \(file.lastPathComponent) reads a saved search's parameters without finding its person again: \
+                        \(code). The number a saved search keeps is someone else's after the next rebuild of the people \
+                        (#2210): run `searchParameters.findingPerson(using: appState.personMentionStore)`, or name the \
+                        line here with the reason it runs no search.
+                        """)
+                }
+            }
+        }
+        #expect(found == 11, "the scan reads every place, and no fewer: count them again when one is added")
+        #expect(met == Set(asSaved.keys), "an exception whose line has gone leaves this list")
+    }
+
+    /// The view that lists the people writes the choice, and the app says that it did.
+    @Test("A choice made in Filters goes into the saved search")
+    func filtersKeepsTheChoice() throws {
+        let text = try source("FRUSExplorer/Search/SearchFilterView.swift")
+        let start = try #require(text.range(of: "private func choose(_ match: PersonNameMatch) {"))
+        let body = text[start.upperBound...].prefix(900)
+        for call in ["SavedSearch.copies(of: savedSearch", "vm.choosePerson(match)",
+                     "SavedSearchFreshnessEvaluator.keepPerson("] {
+            #expect(body.contains(call), "choose(_:) no longer calls \(call)")
+        }
+    }
+
+    /// Both readers take the people as an optional that may be left out, for the tests that need none. A production call
+    /// that leaves them out runs a saved search by the number it was saved with (#2210).
+    @Test("The Word Cloud and the semantic map hand their readers the index's people")
+    func readersAreGivenThePeople() throws {
+        for (path, call) in [("FRUSExplorer/Analytics/WordCloud/WordCloudLoader.swift", "WordCloudScopeResolver("),
+                             ("FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift", "SemanticMapScopeReader(")] {
+            let text = try source(path)
+            let start = try #require(text.range(of: call), "\(path) no longer constructs \(call)")
+            #expect(text[start.upperBound...].prefix(400).contains("personMentionStore: appState.personMentionStore"),
+                    "\(path) must pass \(call) the index's people")
+        }
+    }
+
+    @Test("Both search surfaces hand their view model the index's people before a run")
+    func searchesAreGivenThePeople() throws {
+        for path in ["FRUSExplorer/Search/SearchView.swift", "FRUSExplorer/App/SearchSheet.swift"] {
+            #expect(try source(path).contains(".personMentionStore = appState.personMentionStore"),
+                    "\(path): without them a recalled search runs for whoever holds the number now (#2210)")
+        }
     }
 
     @Test("Person Analytics reloads on a rollup rebuild, not only on a store reopen")

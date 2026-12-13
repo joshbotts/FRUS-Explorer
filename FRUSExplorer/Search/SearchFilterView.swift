@@ -28,9 +28,11 @@ import SwiftData
 ///   observes `SearchViewModel.advancedFilterSignature`); Done just closes the
 ///   popover, as does clicking anywhere outside it
 ///
-/// ## Person Autocomplete
-/// `personSearchText` and `personSuggestions` are local state here (moved from
-/// `SearchView`) because they are purely filter-scoped display state.
+/// ## Person
+/// A name typed here offers people, as the People window lists them, and a pick filters to that person in every volume
+/// (`SearchViewModel.filterByPerson(_:)`). Until #2210 it offered each volume's own entry for the name and filtered by
+/// that entry's id, which other volumes give to other people. What is typed and what it finds (`personSearchText`,
+/// `foundPeople`) are this view's alone.
 ///
 /// ## Toolbar
 /// - **Done** (confirmationAction) — always visible; dismisses the sheet, and on iOS the host then runs a
@@ -68,6 +70,8 @@ import SwiftData
 ///   1.8 — 2026-12-04: #2160 (L99) — the date section is in the view model's zone (`dateRangeTimeZone`), and a change
 ///          of the system's zone makes its two pickers again (`deviceTimeZoneChanged()`), so each shows the day the filter
 ///          holds, which a change of zone no longer moves
+///   1.9 — 2026-12-12: L124 — *Person* offers people rather than one volume's entry for a name (#2210), and *My Volume
+///          Scopes* says how many scopes it holds, where it called them selected (#2242)
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -90,6 +94,8 @@ struct SearchFilterView: View {
     var tagCountVersion: Int = 0
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
+    /// Where a saved search keeps the person the reader chose for it.
+    @Environment(\.modelContext) private var modelContext
 
     /// User-defined volume scopes (#258), live via @Query so newly created/synced scopes
     /// appear in the picker without plumbing. (Per the sketch's corrected §4 contract this
@@ -115,10 +121,12 @@ struct SearchFilterView: View {
     /// otherwise keep describing a selection that no longer matches it).
     @State private var subjectFacetSeededIds: [String]?
 
-    /// Live text typed in the person-name search field.
-    @State private var personSearchText: String = ""
-    /// Person entries matching `personSearchText`, shown as a suggestion list.
-    @State private var personSuggestions: [PersonEntry] = []
+    /// The name typed in the Person field.
+    @State private var personSearchText = ""
+    /// The people a typed name finds, and what to say under them; `nil` until a name has been looked up.
+    @State private var foundPeople: (people: [PersonNameMatch], note: String?)?
+    /// Whether the Person field has the keyboard.
+    @FocusState private var personFieldIsFocused: Bool
 
     /// This surface's persisted snippet-length override (#189-C); `0` follows the global default.
     @AppStorage(SearchDefaults.snippetLineCountMainOverrideKey) private var mainSnippetOverride = 0
@@ -483,9 +491,8 @@ struct SearchFilterView: View {
         }
     }
 
-    // MARK: - Person Autocomplete
+    // MARK: - Person
 
-    @ViewBuilder
     private var personSection: some View {
         Section {
             TextField(
@@ -501,65 +508,34 @@ struct SearchFilterView: View {
                 String(localized: "search.personref.a11y",
                        defaultValue: "Person name search")
             )
-            .onChange(of: personSearchText) { _, query in
-                let trimmed = query.trimmingCharacters(in: .whitespaces)
-                if trimmed.isEmpty {
-                    personSuggestions = []
-                    if !vm.personRefText.isEmpty { vm.personRefText = "" }
-                } else {
-                    Task {
-                        personSuggestions = (try? await appState.personMentionStore?
-                            .personsMatchingName(trimmed)) ?? []
-                    }
+            .focused($personFieldIsFocused)
+            // A name left in the field is looked up again when the index gathers its people afresh.
+            .task(id: [personSearchText, String(appState.personRollupGeneration)]) { await findPeople() }
+
+            if let foundPeople {
+                ForEach(foundPeople.people) { match in
+                    PersonMatchRow(match: match) { filter(to: match) }
+                }
+                if let note = foundPeople.note {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
 
-            // Suggestion list
-            if !personSuggestions.isEmpty {
-                ForEach(personSuggestions) { person in
-                    Button {
-                        vm.personRefText  = person.ref
-                        personSearchText  = person.name
-                        personSuggestions = []
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(person.name)
-                                .font(.body)
-                            if let desc = person.description {
-                                Text(desc)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
-                        }
-                        // #312 follow-up: full-row tap target — both modifiers, in this order.
-                        // Person names are short, so without the frame an autocomplete suggestion
-                        // is only tappable on its glyphs under `.buttonStyle(.plain)`.
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(person.name)
-                }
-            }
-
-            // Active filter badge — a name-typed personRef filter, or a cross-corpus rollup handed
-            // off from the People browser's "Find all mentions" (shown by its display label).
-            if vm.personRollupId != nil || !vm.personRefText.isEmpty {
+            // Whom the search is filtered to, wherever the filter came from: a pick here, Facets' People, the People
+            // window's Find all mentions, or a saved search.
+            if let name = vm.personFilterLabel {
                 HStack(spacing: 4) {
                     Image(systemName: "person.fill")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text(vm.personLabel ?? vm.personRefText)
+                    Text(name)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
                     Button {
-                        vm.personRefText  = ""
-                        vm.personRollupId = nil
-                        vm.personLabel    = nil
-                        personSearchText  = ""
-                        personSuggestions = []
+                        vm.clearPersonFilter()
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.caption)
@@ -573,6 +549,16 @@ struct SearchFilterView: View {
                 }
             }
 
+            // A search saved by 1.0 or 1.1 with one volume's id in place of a person, which several people have (#2210).
+            if foundPeople == nil, !vm.peopleToChooseFrom.isEmpty {
+                Text(choiceNote)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                ForEach(vm.peopleToChooseFrom) { match in
+                    PersonMatchRow(match: match, isChosen: match.anchor == vm.personChoices?.chosen) { choose(match) }
+                }
+            }
+
             Text(String(localized: "search.personref.help",
                         defaultValue: "Type a person’s name to filter results to documents that mention them."))
                 .font(.caption)
@@ -581,6 +567,74 @@ struct SearchFilterView: View {
             Text(String(localized: "search.section.personref",
                         defaultValue: "Person"))
         }
+    }
+
+    /// Looks up the typed name once the reader pauses: each letter cancels the task of the one before it.
+    private func findPeople() async {
+        let name = personSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return foundPeople = nil }
+        try? await Task.sleep(for: .milliseconds(150))
+        guard !Task.isCancelled, let store = appState.personMentionStore else { return }
+        var found: (people: [PersonNameMatch], note: String?)?
+        do {
+            let matches = try await store.peopleMatchingName(name)
+            found = (matches.people, note(on: matches, for: name))
+        } catch PersonMentionError.noPeople {
+            found = ([], String(localized: "search.personref.matches.notYet",
+                                defaultValue: "People appear here once the app finishes indexing your volumes."))
+        } catch {
+            #if DEBUG
+            print("[SearchFilterView] could not look up a name: \(error)")
+            #endif
+        }
+        guard !Task.isCancelled else { return }
+        foundPeople = found
+    }
+
+    /// Filters to the person picked, and empties the field, so that the list makes way for the filter it set.
+    private func filter(to match: PersonNameMatch) {
+        vm.filterByPerson(match)
+        personSearchText = ""
+        foundPeople = nil
+        personFieldIsFocused = false
+    }
+
+    /// What stands above the people to choose from: why they are listed, and then what became of the choice.
+    private var choiceNote: String {
+        guard vm.personChoices?.chosen == nil else {
+            return String(localized: "search.personref.chosen",
+                          defaultValue: "The app updated your saved search with the person you chose. If you meant someone else, choose them from this list.")
+        }
+        return String(
+            localized: "search.personref.choose",
+            defaultValue: "This search was saved with a filter that can’t tell \(CountCopy.people(vm.peopleToChooseFrom.count)) apart. Choose the one you meant, and the search finds every document that mentions them. The app updates your saved search with your choice.")
+    }
+
+    /// Filters to the one the reader meant, of the people the saved search can't tell apart, and keeps them in it.
+    private func choose(_ match: PersonNameMatch) {
+        // One deleted since it was opened keeps nothing, and then this is a pick like any other.
+        guard let savedSearch = vm.personChoices?.savedSearch,
+              !SavedSearch.copies(of: savedSearch, in: modelContext).isEmpty else { return filter(to: match) }
+        vm.choosePerson(match)
+        personFieldIsFocused = false
+        Task {
+            await SavedSearchFreshnessEvaluator.keepPerson(
+                PersonFilterBinding(match), in: savedSearch, service: appState.searchService,
+                people: appState.personMentionStore, indexedVolumeCount: appState.indexedVolumeIds.count,
+                context: modelContext)
+        }
+    }
+
+    /// What the rows leave unsaid: that there are more people, or that there is no one. `nil` when the rows are all.
+    private func note(on matches: PersonNameMatches, for name: String) -> String? {
+        if matches.people.isEmpty {
+            return String(localized: "search.personref.matches.none",
+                          defaultValue: "No name in your volumes’ lists of persons matches “\(name)”.")
+        }
+        guard matches.isCut else { return nil }
+        return String(
+            localized: "search.personref.matches.cut",
+            defaultValue: "These are \(matches.people.count.formatted()) of the \(CountCopy.people(matches.total)) whose names match. Type more of the name to see the others.")
     }
 
     // MARK: - User Tags
@@ -787,7 +841,10 @@ struct SearchFilterView: View {
                 .customScope,
                 title: String(localized: "search.section.customScopes",
                               defaultValue: "My Volume Scopes"),
-                summary: selectionSummary(customScopes.count),
+                // What the group holds, and not what is applied, as its neighbours say (#2242): applying a scope fills
+                // the volume picker, whose own row then counts the volumes.
+                summary: String(localized: "search.scope.custom.saved",
+                                defaultValue: "\(customScopes.count.formatted()) saved"),
                 forced: scopeWarningName != nil,
                 footer: Text(String(localized: "search.scope.custom.footer",
                                     defaultValue: "Applying a scope fills the volume picker with its indexed members. Manage scopes in Settings."))
@@ -1037,8 +1094,8 @@ struct SearchFilterView: View {
     /// refusal warning or label displayed over a cleared filter set.
     private func clearAllFilters() {
         vm.clearFilters()
-        personSearchText  = ""
-        personSuggestions = []
+        personSearchText = ""
+        foundPeople = nil
         scopeWarningName = nil
         subjectFacetLabel = nil
         subjectFacetSeededIds = nil
@@ -1543,5 +1600,65 @@ private struct SubjectCategoryFacetPicker: View {
                 .foregroundStyle(.secondary)
         }
         .contentShape(Rectangle())
+    }
+}
+
+// MARK: - PersonMatchRow
+
+/// One person the Person filter offers (#2210): who they are, so that two people of one name can be told apart, and how
+/// many documents mention them, which is how many a pick finds.
+private struct PersonMatchRow: View {
+    let match: PersonNameMatch
+    /// Whether this is the one the reader chose for their saved search, whose list stays up.
+    var isChosen = false
+    /// Filters to the person.
+    let pick: () -> Void
+
+    /// The person's role, as their volumes' lists give it.
+    private var role: String? { match.person.entry.role ?? match.person.entry.description }
+
+    /// The person's years and documents. A line of their own, since a role can run to hundreds of characters.
+    private var yearsAndDocuments: String {
+        [match.person.entry.eraText, CountCopy.documents(match.person.mentionCount)]
+            .compactMap(\.self).joined(separator: " · ")
+    }
+
+    /// The spelling that matched, where the person's own name does not.
+    private var spelling: String? {
+        match.printedSpelling.map {
+            String(localized: "search.personref.match.printed", defaultValue: "Also printed as “\($0)”")
+        }
+    }
+
+    var body: some View {
+        Button(action: pick) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(match.person.entry.name)
+                        .font(.body)
+                    Group {
+                        if let spelling { Text(spelling) }
+                        if let role { Text(role).lineLimit(2) }
+                        Text(yearsAndDocuments)
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+                if isChosen {
+                    Spacer()
+                    Image(systemName: "checkmark")
+                        .font(.caption)
+                        .foregroundStyle(.tint)
+                }
+            }
+            // #312 follow-up: full-row tap target, both modifiers in this order. A name is short, so without the frame
+            // the row answers a tap only on its letters under `.buttonStyle(.plain)`.
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel([match.person.entry.name, spelling, role, yearsAndDocuments]
+            .compactMap(\.self).joined(separator: ", "))
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }

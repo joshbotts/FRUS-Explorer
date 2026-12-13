@@ -1559,13 +1559,14 @@ struct SearchResultRouteTests {
     func bothSurfacesWireTheHandoffAndTheChecklistLine() throws {
         let ios = try Self.source("FRUSExplorer/Search/SearchView.swift")
         let consume = try Self.declaration("private func consumePendingSearch() {", in: ios, path: "SearchView.swift")
-        #expect(consume.contains("if vm.applyHandoff(params) {"))
-        #expect(!consume.contains("vm.applyParameters(params)"))
+        #expect(consume.contains("if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch) {"))
+        #expect(!consume.contains("vm.applyParameters("))
 
         let mac = try Self.source("FRUSExplorer/App/SearchSheet.swift")
-        #expect(mac.components(separatedBy: "searchVM.applyHandoff(params)").count - 1 == 2,
+        let handoff = "searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch)"
+        #expect(mac.components(separatedBy: handoff).count - 1 == 2,
                 "the Mac window reads a hand-off in two places: when it opens and while it is open")
-        #expect(!mac.contains("searchVM.applyParameters(params)"))
+        #expect(!mac.contains("searchVM.applyParameters(search.parameters"))
 
         for (path, source) in [("SearchView.swift", ios), ("SearchSheet.swift", mac)] {
             #expect(source.contains("@AppStorage(AppState.researchLoggingPreferenceKey) private var loggingEnabled = true"),
@@ -1584,7 +1585,7 @@ struct SearchResultRouteTests {
     func macHandOffKeepsTheCorpus() throws {
         let path = "FRUSExplorer/App/MacSearchViewModel.swift"
         let source = try Self.source(path)
-        let apply = Self.code(try Self.declaration("func applyParameters(_ params: SearchParameters) {",
+        let apply = Self.code(try Self.declaration("func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil) {",
                                                    in: source, path: path))
         #expect(apply.contains("parameters = params.runningInside(workingCorpus: filterVM?.appliedWorkingCorpusKeys)"),
                 "the window takes a hand-off's parameters whole, with the snapshot's gates and without its corpus")

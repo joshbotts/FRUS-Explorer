@@ -32,6 +32,8 @@ import SwiftData
 ///   the evaluator BACKFILLS the baseline with the current count — writing it into the
 ///   record without advancing `lastRunAt` — and shows no badge this cycle. The next
 ///   evaluation has a baseline to compare against.
+/// - **Counted the other way** (#2210): a search by person is counted by the person found in the index, and a baseline
+///   taken by the number or the volume's id it was saved with, as 1.0 and 1.1 took every one, is backfilled too.
 /// - **A negative delta** (results went away — a volume was removed, the index rebuilt
 ///   smaller): results the user has already seen disappearing is not news the NEW capsule
 ///   should claim. No badge; the baseline stays until the search is actually re-run.
@@ -48,6 +50,9 @@ import SwiftData
 ///   1.2 — Session 2026-10-25 (FRUS Explorer Light, S17b): the rules are FRUSCoreKit's
 ///          (`SavedSearchFreshness.evaluation(currentCount:)` and `verdict(current:baseline:)`); this
 ///          type takes the count and writes the store, as before
+///   1.3 — 2026-12-12: #2210 (L124) — both counts find the saved search's person in the index as it stands, as the
+///          search does when it is opened; and `keepPerson(_:in:service:people:indexedVolumeCount:context:)`, for a
+///          search that could be for several people, once the reader has chosen
 @MainActor
 enum SavedSearchFreshnessEvaluator {
 
@@ -57,14 +62,22 @@ enum SavedSearchFreshnessEvaluator {
     ///
     /// May write to `saved` (the baseline backfill) and save `context`; the caller owns
     /// making the call from a cancellable task.
+    ///
+    /// - Parameters:
+    ///   - saved: The saved search to evaluate.
+    ///   - service: The search service to count with, or `nil` when there is none yet.
+    ///   - people: The index's people, among whom a search by person finds its person (#2210), or `nil` where there are
+    ///     none to read.
+    ///   - context: The context to save a backfill in.
     static func newResultCount(for saved: SavedSearch,
                                service: SearchService?,
+                               people: PersonMentionStore?,
                                context: ModelContext) async -> Int? {
         guard let service,
               let freshness = saved.freshness,
               freshness.hasRun else { return nil }
-        let current = try? await service.searchCount(parameters: saved.searchParameters)
-        switch freshness.evaluation(currentCount: current) {
+        let current = await count(of: saved, service: service, people: people)
+        switch freshness.evaluation(currentCount: current.matches, byPerson: current.byPerson) {
         case .noBadge:
             return nil
         case .newResults(let count):
@@ -90,7 +103,7 @@ enum SavedSearchFreshnessEvaluator {
     /// computed against (#1646, #1648).
     ///
     /// The count is taken here, of the saved search's own parameters, which is the count
-    /// ``newResultCount(for:service:context:)`` compares. It is not read off the run that put rows on
+    /// ``newResultCount(for:service:people:context:)`` compares. It is not read off the run that put rows on
     /// screen, which can be another search in two ways:
     /// - **With a working corpus applied**, a recalled search runs inside it, as any search does
     ///   (`SearchParameters.runningInside(workingCorpus:)`), and the screen's total is that set's.
@@ -104,15 +117,57 @@ enum SavedSearchFreshnessEvaluator {
     /// - Parameters:
     ///   - saved: The saved search that was run.
     ///   - service: The search service to count with, or `nil` when there is none yet.
+    ///   - people: The index's people, among whom a search by person finds its person (#2210), or `nil` where there are
+    ///     none to read.
     ///   - indexedVolumeCount: How many volumes this device has indexed.
     ///   - context: The context to save the stamp in.
-    static func recordRun(of saved: SavedSearch, service: SearchService?,
+    static func recordRun(of saved: SavedSearch, service: SearchService?, people: PersonMentionStore?,
                           indexedVolumeCount: Int, context: ModelContext) async {
-        var count: Int?
+        let stored = saved.parametersData
+        var current: (matches: Int?, byPerson: Bool) = (nil, false)
         if let service {
-            count = try? await service.searchCount(parameters: saved.searchParameters)
+            current = await count(of: saved, service: service, people: people)
         }
-        saved.recordRun(matchCount: count, indexedVolumeCount: indexedVolumeCount)
+        // While it was counted, the reader can have deleted the search, or chosen its person, whose own run stamps it.
+        guard !saved.isDeleted, saved.modelContext != nil, saved.parametersData == stored else { return }
+        saved.recordRun(matchCount: current.matches, indexedVolumeCount: indexedVolumeCount, byPerson: current.byPerson)
         try? context.save()
+    }
+
+    /// Keeps the person the reader chose in the saved search that couldn't tell whom it was for, so that it asks only
+    /// once, and stamps the run their choice makes (#2210).
+    ///
+    /// Smart collections, the Word Cloud, summarization runs and the count of new results read a saved search without
+    /// opening it, so they have nobody to ask, and only a choice that is kept gives them the person.
+    ///
+    /// - Parameters:
+    ///   - person: The person the reader chose.
+    ///   - id: The saved search's id.
+    ///   - service: The search service to count with, or `nil` when there is none yet.
+    ///   - people: The index's people, among whom the person is found.
+    ///   - indexedVolumeCount: How many volumes this device has indexed.
+    ///   - context: The context that holds the saved search.
+    static func keepPerson(_ person: PersonFilterBinding, in id: UUID, service: SearchService?,
+                           people: PersonMentionStore?, indexedVolumeCount: Int, context: ModelContext) async {
+        let copies = SavedSearch.setPerson(person, of: id, in: context)
+        try? context.save()
+        guard let first = copies.first else { return }
+        await recordRun(of: first, service: service, people: people, indexedVolumeCount: indexedVolumeCount,
+                        context: context)
+        guard !first.isDeleted, first.modelContext != nil else { return }
+        for copy in copies.dropFirst() where !copy.isDeleted && copy.modelContext != nil {
+            copy.freshnessData = first.freshnessData
+        }
+        try? context.save()
+    }
+
+    /// What `saved` finds now, and whether that counts a person found in the index: the one count, which a badge compares
+    /// and a run stamps. Its person is found first, as the search finds them when it is opened, so a badge never counts
+    /// someone else's documents as new.
+    private static func count(of saved: SavedSearch, service: SearchService,
+                              people: PersonMentionStore?) async -> (matches: Int?, byPerson: Bool) {
+        let parameters = await saved.searchParameters.findingPerson(using: people)
+        return (try? await service.searchCount(parameters: parameters),
+                people != nil && parameters.personRollupId != nil)
     }
 }

@@ -184,7 +184,8 @@ struct MacSearchWithinResultsWiringTests {
 
     @Test("A hand-off or a recalled search leaves the held list before it takes its parameters")
     func handOffsLeaveTheList() throws {
-        let apply = Self.codeLines(try Self.declaration("func applyParameters(_ params: SearchParameters) {", in: Self.model))
+        let apply = Self.codeLines(try Self.declaration(
+            "func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil) {", in: Self.model))
         #expect(apply.dropFirst().first == "leaveBaseForHandoff()", "applyParameters does not leave the held list first")
         let leave = Self.squeezedCode(try Self.declaration("private func leaveBaseForHandoff() {", in: Self.model))
         #expect(leave.contains(Self.squeezed("foldShownTagsIntoBase() guard let base = pinnedBase else { return } dropBase() restoreRows(of: base)")))
@@ -192,11 +193,12 @@ struct MacSearchWithinResultsWiringTests {
                 "a hand-off loses the sort a ranking set aside")
         let drop = Self.squeezedCode(try Self.declaration("private func dropBase() {", in: Self.model))
         #expect(drop.contains(Self.squeezed("pinnedBase = nil")) && drop.contains(Self.squeezed("historyAnchor = base.historyAnchor")))
-        let handoff = Self.squeezedCode(try Self.declaration("func applyHandoff(_ params: SearchParameters) {", in: Self.model))
+        let handoff = Self.squeezedCode(try Self.declaration(
+            "func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil) {", in: Self.model))
         #expect(handoff.contains(Self.squeezed("""
             let heldListEngine = pinnedBase?.direction.baseEngine
             if namesASearch { searchMode = .keywords }
-            applyParameters(params)
+            applyParameters(params, savedSearch: savedSearch)
             if !namesASearch, let heldListEngine { searchMode = heldListEngine }
             """)), "a hand-off that runs nothing leaves the field's engine over the list's rows")
         let rebuilt = Self.code(try Self.declaration(".onChange(of: appState.indexGeneration) {", in: Self.window))

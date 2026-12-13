@@ -179,7 +179,7 @@ struct SavedSearchFreshnessEvaluatorTests {
         try context.save()
 
         let verdict = await SavedSearchFreshnessEvaluator.newResultCount(
-            for: search, service: service, context: context)
+            for: search, service: service, people: nil, context: context)
         #expect(verdict == 1)
     }
 
@@ -208,7 +208,7 @@ struct SavedSearchFreshnessEvaluatorTests {
 
         // Never run: no watermark, no badge, and no watermark invented.
         #expect(await SavedSearchFreshnessEvaluator.newResultCount(
-            for: search, service: service, context: context) == nil)
+            for: search, service: service, people: nil, context: context) == nil)
         #expect(search.freshness == nil)
 
         // A hand-off run: time stamped, count unknown.
@@ -218,7 +218,7 @@ struct SavedSearchFreshnessEvaluatorTests {
 
         // First evaluation backfills the baseline (2) without advancing lastRunAt — no badge.
         #expect(await SavedSearchFreshnessEvaluator.newResultCount(
-            for: search, service: service, context: context) == nil)
+            for: search, service: service, people: nil, context: context) == nil)
         #expect(search.freshness?.matchCountAtLastRun == 2)
         #expect(search.freshness?.lastRunAt == lastRun)
 
@@ -228,7 +228,7 @@ struct SavedSearchFreshnessEvaluatorTests {
                         docs: [("d1", "vietnam aftermath")])
         try await pipeline.indexVolume("frus1969-76v02")
         #expect(await SavedSearchFreshnessEvaluator.newResultCount(
-            for: search, service: service, context: context) == 1)
+            for: search, service: service, people: nil, context: context) == 1)
     }
 
     /// A recalled search runs inside the applied working corpus, as any search does (#1646), so the total on screen is
@@ -268,12 +268,145 @@ struct SavedSearchFreshnessEvaluatorTests {
             precondition: the screen's total taken as the baseline badges the match outside the corpus as new.
             """)
 
-        await SavedSearchFreshnessEvaluator.recordRun(of: search, service: service, indexedVolumeCount: 1,
+        await SavedSearchFreshnessEvaluator.recordRun(of: search, service: service, people: nil, indexedVolumeCount: 1,
                                                       context: context)
         #expect(search.freshness?.matchCountAtLastRun == 2, "the stamp is the saved search's own count")
         #expect(search.freshness?.lastRunAt != nil)
         #expect(await SavedSearchFreshnessEvaluator.newResultCount(
-            for: search, service: service, context: context) == nil,
+            for: search, service: service, people: nil, context: context) == nil,
                 "nothing is new: the badge and its baseline count the same search")
+    }
+
+    /// A saved search keeps the number its person had when it was saved, and the next rebuild of the people gives that
+    /// number to someone else (#2210). Here it has gone from Ayub Khan, with one document, to Adenauer, with three, so a
+    /// count by the number finds two documents that are new to nobody.
+    @Test("A badge counts the saved person's documents, not those of whoever holds the number now")
+    func badgeCountsTheSavedPerson() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let adenauer = try await fixture.person("volB", "p_AK1")
+        let (container, context) = try makeContext()
+        _ = container
+        let search = SavedSearch(name: "Ayub Khan", parameters: SearchParameters(
+            personRollupId: adenauer.rollupId, personLabel: "Ayub Khan, Mohammad"))
+        context.insert(search)
+        search.recordRun(matchCount: 1, indexedVolumeCount: 4)
+        #expect(await SavedSearchFreshnessEvaluator.newResultCount(
+            for: search, service: fixture.service, people: nil, context: context) == 2,
+                "precondition: counted by the number alone, two of Adenauer's documents read as new")
+
+        let people = try fixture.people()
+        #expect(await SavedSearchFreshnessEvaluator.newResultCount(
+            for: search, service: fixture.service, people: people, context: context) == nil)
+        await SavedSearchFreshnessEvaluator.recordRun(of: search, service: fixture.service, people: people,
+                                                      indexedVolumeCount: 4, context: context)
+        #expect(search.freshness?.matchCountAtLastRun == 1, "a run is stamped with the same count")
+    }
+
+    // MARK: - A search saved with one volume's id in place of a person (#2210)
+
+    /// 1.1 counted such a search by the id, which finds one of Adenauer's three documents. The same search finds all three
+    /// in 1.1.1, with nothing new in the index.
+    @Test("A search that finds its person for the first time shows no badge for the documents it always should have found")
+    func findingThePersonIsNotNews() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let (container, context) = try makeContext()
+        _ = container
+        let search = SavedSearch(name: "Adenauer and Berlin", parameters: SearchParameters(personRef: "p_AK3"))
+        context.insert(search)
+        search.recordRun(matchCount: 1, indexedVolumeCount: 4)
+        let saved = search.parametersData
+        #expect(SavedSearchFreshnessEvaluator.verdict(current: 3, baseline: 1) == 2, "precondition: compared, two are new")
+        for _ in 0..<2 {
+            #expect(await SavedSearchFreshnessEvaluator.newResultCount(
+                for: search, service: fixture.service, people: people, context: context) == nil)
+            #expect(search.freshness?.matchCountAtLastRun == 3)
+        }
+        #expect(search.parametersData == saved, "the search itself is left as it was saved")
+    }
+
+    /// The saved search Filters lists two people for, stored twice under one id, as 1.1 left it.
+    private func savedForTwoPeople(in context: ModelContext) throws -> [SavedSearch] {
+        var parameters = SearchParameters(keywords: "berlin", personRef: "p_AK1")
+        parameters.includeNotes = false
+        let copies = [SavedSearch(name: "Adenauer and Berlin", parameters: parameters),
+                      SavedSearch(name: "Adenauer and Berlin", parameters: parameters)]
+        copies[1].id = copies[0].id
+        for copy in copies {
+            context.insert(copy)
+            copy.recordRun(matchCount: 2, indexedVolumeCount: 4)
+        }
+        try context.save()
+        return copies
+    }
+
+    @Test("The reader's choice goes into every copy of the saved search, changes nothing else of it, and is no news")
+    func choiceIsKept() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let (container, context) = try makeContext()
+        _ = container
+        let copies = try savedForTwoPeople(in: context)
+        let other = SavedSearch(name: "Another", parameters: SearchParameters(personRef: "p_AK1"))
+        context.insert(other)
+        var expected = copies[0].searchParameters
+        let adenauer = try #require(try await people.people(withEntry: "p_AK1").first)
+        expected.personBinding = PersonFilterBinding(adenauer)
+
+        await SavedSearchFreshnessEvaluator.keepPerson(
+            PersonFilterBinding(adenauer), in: copies[0].id, service: fixture.service, people: people,
+            indexedVolumeCount: 4, context: context)
+        for copy in copies {
+            #expect(copy.searchParameters == expected, "the person, and nothing else")
+            #expect(copy.personRef.isEmpty, "a version that reads the columns alone is not left the id")
+            #expect(copy.freshness?.matchCountAtLastRun == 3)
+            #expect(copy.freshness?.countedByPerson == true)
+            #expect(await SavedSearchFreshnessEvaluator.newResultCount(
+                for: copy, service: fixture.service, people: people, context: context) == nil,
+                    "Adenauer's three documents against the two counted before are not one new result")
+        }
+        #expect(try await fixture.documents(copies[0].searchParameters.findingPerson(using: people))
+                == ["volB/d1", "volB/d2", "volC/d1"], "what a smart collection reads, which has nobody to ask")
+        #expect(other.searchParameters.personRef == "p_AK1", "another saved search keeps its id")
+    }
+
+    @Test("A choice made while the opened search is being counted keeps its own count")
+    func choiceWhileCounting() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let (container, context) = try makeContext()
+        _ = container
+        let search = try savedForTwoPeople(in: context)[0]
+        let khan = try #require(try await people.people(withEntry: "p_AK1").last)
+        let opened = Task {
+            await SavedSearchFreshnessEvaluator.recordRun(of: search, service: fixture.service, people: people,
+                                                          indexedVolumeCount: 4, context: context)
+        }
+        await Task.yield()
+        await SavedSearchFreshnessEvaluator.keepPerson(
+            PersonFilterBinding(khan), in: search.id, service: fixture.service, people: people,
+            indexedVolumeCount: 4, context: context)
+        await opened.value
+        #expect(search.freshness?.matchCountAtLastRun == 1, "Ayub Khan's one document, not the three the id finds")
+        #expect(search.freshness?.countedByPerson == true)
+    }
+
+    @Test("A choice writes nothing where the saved search is gone, or has since been saved for no one")
+    func choiceWithNowhereToGo() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let (container, context) = try makeContext()
+        _ = container
+        let khan = PersonFilterBinding(try #require(try await fixture.people().people(withEntry: "p_AK1").last))
+        let imported = SavedSearch(name: "Berlin", parameters: SearchParameters(keywords: "berlin"))
+        context.insert(imported)
+        try context.save()
+        #expect(SavedSearch.setPerson(khan, of: imported.id, in: context).isEmpty)
+        #expect(imported.searchParameters == SearchParameters(keywords: "berlin"))
+        #expect(SavedSearch.setPerson(khan, of: UUID(), in: context).isEmpty)
     }
 }

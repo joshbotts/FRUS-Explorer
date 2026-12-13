@@ -57,6 +57,58 @@ public struct PersonIndexEntry: Sendable, Identifiable {
     }
 }
 
+// MARK: - PersonNameMatch
+
+/// One person offered for a name, as Search's Person filter lists them (#2210), or found again for a search that
+/// keeps one.
+///
+/// The person is the roll-up's, which is who the People window lists, and not one volume's entry: 16,421 ids name
+/// the 63,661 entries of the volumes' persons lists (the kept index of 2026-12-12), and 4,309 of those ids stand for
+/// different people in different volumes.
+public struct PersonNameMatch: Sendable, Identifiable {
+    /// The person as the People window lists them: name, role, years, documents and volumes.
+    public let person: PersonIndexEntry
+    /// One of the person's own entries, by which they are found again after the roll-up is rebuilt and
+    /// `PersonIndexEntry.rollupId` has gone to someone else: the smallest `(volume_id, ref)`, as
+    /// ``PersonMentionStore/representativeMember(forRollupId:)`` gives it.
+    public let anchor: PersonRollupAnchor
+    /// The spelling a volume prints that matched, where the person's own name does not hold what was typed: *Chou
+    /// En-lai* for *Zhou Enlai*. `nil` where the name itself matched.
+    public let printedSpelling: String?
+
+    /// The person's id in a list of people.
+    public var id: String { person.id }
+
+    /// Creates a match.
+    public init(person: PersonIndexEntry, anchor: PersonRollupAnchor, printedSpelling: String? = nil) {
+        self.person = person
+        self.anchor = anchor
+        self.printedSpelling = printedSpelling
+    }
+}
+
+// MARK: - PersonNameMatches
+
+/// The people a typed name finds: the ones to offer, and how many there are (#2210).
+public struct PersonNameMatches: Sendable {
+    /// The people to offer, in the order to offer them.
+    public let people: [PersonNameMatch]
+    /// How many people the name finds in all, the ones past the limit included.
+    public let total: Int
+
+    /// No one, which is what an empty field finds.
+    public static let none = PersonNameMatches(people: [], total: 0)
+
+    /// Whether the name finds more people than ``people`` holds.
+    public var isCut: Bool { total > people.count }
+
+    /// Creates a list of matches.
+    public init(people: [PersonNameMatch], total: Int) {
+        self.people = people
+        self.total = total
+    }
+}
+
 // MARK: - PersonRollupMember
 
 /// A single per-volume record (`(volumeId, ref)` + its `persons` row) belonging to a person rollup,
@@ -191,6 +243,12 @@ public struct PersonMentionRanking: Sendable, Identifiable {
 ///          `rollupMentionsWithRefs(forDocuments:)`, the Persons Index's read with the editors' id each document names
 ///          a person by (`PersonRollupMention.personRef`), which a name's link on a collection's web page leads to its
 ///          row by (decision 202). `rollupMentions(forDocuments:)` reads what it read. Read-only
+///   1.11 — 2026-12-12: L124 (#2210) — `peopleMatchingName(_:limit:)`, the people Search's Person filter offers,
+///          found by any spelling a volume prints, with or without its accents (`frus_plain_name`, registered on the
+///          connection); `person(rollupId:name:anchor:)`, the person a stored search's filter names, as the index
+///          numbers people now; and `people(withEntry:in:named:)`, the people one volume's id could stand for.
+///          `personsMatchingName(_:limit:)`, the volumes' own entries for a name, went with the filter that offered
+///          them. Read-only
 public actor PersonMentionStore {
 
     // nonisolated(unsafe): deinit is nonisolated and must close the handle.
@@ -252,6 +310,7 @@ public actor PersonMentionStore {
         // Wait up to 5 s instead of failing instantly with SQLITE_BUSY when a WAL
         // checkpoint or recovery briefly locks the file.
         sqlite3_busy_timeout(h, 5000)
+        Self.registerPlainName(h)
 
         #if DEBUG
         print("[PersonMentionStore] Opened read-only \(immutable ? "immutable " : "")connection to \(databaseURL.lastPathComponent)")
@@ -726,6 +785,289 @@ public actor PersonMentionStore {
         return results
     }
 
+    // MARK: - The person filter (#2210)
+
+    /// The people a typed name finds, for Search's Person filter.
+    ///
+    /// Each word typed must appear in the person's own name, or in one spelling a volume prints for them, in any
+    /// order: *Kennedy, J*, *John Kennedy* and *Chou En-lai* each find their person. Letter case, accents and the shape
+    /// of an apostrophe or a hyphen make no difference (``plainName(_:)``), so *Schroder* finds *Schröder*. People with
+    /// a name that begins with what was typed come first, then the most mentioned.
+    ///
+    /// `rollupsMatchingName(_:limit:)`, Person Analytics' picker, matches the person's own name alone, accents and all.
+    ///
+    /// - Parameters:
+    ///   - query: What was typed. Blank, or commas alone, finds no one.
+    ///   - limit: How many people to return.
+    /// - Returns: The first `limit` people, and how many there are.
+    /// - Throws: ``PersonMentionError/noPeople`` where the volumes list people the index has yet to gather, so that a
+    ///   name that finds no one is not taken for a name they do not list. It gathers them once it has finished indexing.
+    public func peopleMatchingName(_ query: String, limit: Int = 20) throws -> PersonNameMatches {
+        let words = query.split { $0.isWhitespace || $0 == "," }.prefix(Self.mostWordsMatched).map(String.init)
+        guard !words.isEmpty else { return .none }
+        // ?1 is the text a name may begin with, ?2 on the words, and the last the limit.
+        let typed = query.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let binds = [Self.likeFragment(typed) + "%"] + words.map { "%" + Self.likeFragment($0) + "%" }
+        func holdsEveryWord(_ column: String) -> String {
+            (2...binds.count).map { "\(Self.plainNameFunction)(\(column)) LIKE ?\($0) ESCAPE '\\'" }
+                .joined(separator: " AND ")
+        }
+        let sql = """
+            WITH hit(rollup_id, name, printed) AS (
+                SELECT r.rollup_id, r.canonical_name, 0 FROM person_rollup r
+                WHERE \(holdsEveryWord("r.canonical_name"))
+                UNION ALL
+                SELECT m.rollup_id, p.name, 1 FROM persons p
+                JOIN person_rollup_member m ON m.volume_id = p.volume_id AND m.ref = p.ref
+                WHERE \(holdsEveryWord("p.name"))
+            ), found AS (
+                SELECT r.rollup_id AS rollup_id, MIN(h.printed) AS printed_only,
+                       MAX(\(Self.plainNameFunction)(h.name) LIKE ?1 ESCAPE '\\') AS begins, COUNT(*) OVER () AS total
+                FROM hit h JOIN person_rollup r ON r.rollup_id = h.rollup_id
+                GROUP BY r.rollup_id
+                ORDER BY begins DESC, r.mention_count DESC, r.canonical_name, r.rollup_id
+                LIMIT ?\(binds.count + 1)
+            )
+            SELECT \(Self.personColumns), found.total,
+                   CASE WHEN found.printed_only THEN (
+                       SELECT p.name FROM person_rollup_member m
+                       JOIN persons p ON p.volume_id = m.volume_id AND p.ref = m.ref
+                       WHERE m.rollup_id = r.rollup_id AND \(holdsEveryWord("p.name"))
+                       GROUP BY p.name
+                       ORDER BY \(Self.plainNameFunction)(p.name) LIKE ?1 ESCAPE '\\' DESC, COUNT(*) DESC, p.name
+                       LIMIT 1) END
+            FROM found JOIN person_rollup r ON r.rollup_id = found.rollup_id
+            ORDER BY found.begins DESC, r.mention_count DESC, r.canonical_name, r.rollup_id
+            """
+        var total = 0
+        let offered = try people(sql) { stmt in
+            for (index, value) in binds.enumerated() { self.bind(stmt, Int32(index + 1), value) }
+            sqlite3_bind_int64(stmt, Int32(binds.count + 1), Int64(limit))
+        } reading: { stmt, person, ownEntry in
+            total = Int(sqlite3_column_int64(stmt, Self.personColumnCount))
+            return PersonNameMatch(person: person, anchor: ownEntry,
+                                   printedSpelling: self.columnString(stmt, Self.personColumnCount + 1))
+        }
+        if offered.isEmpty, try !holdsPeople(), try listsPeople() { throw PersonMentionError.noPeople }
+        return PersonNameMatches(people: offered, total: total)
+    }
+
+    /// The person a search's filter names, as this index numbers people now.
+    ///
+    /// The roll-up is numbered afresh each time it is rebuilt, so the number a saved search keeps comes to stand for
+    /// someone else: one volume added or removed renumbers a median of 5,989 of the series' 18,019 people. The filter
+    /// is therefore read by what does not move:
+    ///
+    /// 1. by `name`, the person's own or a spelling a volume prints. Where more than one person has it (82 of the
+    ///    series' 28,509 names), the one `anchor` is an entry of; else the one who holds `rollupId` now; else one whose
+    ///    own name it is; else the one numbered nearest to it. A person's number is the place of their first entry
+    ///    among everyone's, so it moves by few places when a volume comes or goes: for the 22 people who share their own
+    ///    name with another, the nearest is the right one in 12,672 of 12,684 such changes (L124);
+    /// 2. where no one has the name, by `anchor` alone: the name can come from a volume that is not in this index;
+    /// 3. by `rollupId` alone only where the filter keeps neither, which nothing the app has written since #1092 does.
+    ///
+    /// The name comes first because FRUS Explorer 1.0 and 1.1 could keep the wrong entry under the right name: they
+    /// took a filter's entry from whoever held its number after the people had been numbered afresh.
+    ///
+    /// - Parameters:
+    ///   - rollupId: The number the filter keeps.
+    ///   - name: The name the filter shows.
+    ///   - anchor: The entry the filter keeps.
+    /// - Returns: The person, with `anchor` as the match's own where it is one of their entries; `nil` where no volume
+    ///   in this index names them.
+    /// - Throws: `PersonMentionError` where the index cannot say: a read that fails, or an index that holds no people
+    ///   (``PersonMentionError/noPeople``). Neither means that the person is gone.
+    public func person(rollupId: Int, name: String?, anchor: PersonRollupAnchor?) throws -> PersonNameMatch? {
+        let name = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let found = try people("""
+            WITH by_entry(rollup_id) AS (
+                SELECT rollup_id FROM person_rollup_member WHERE volume_id = ?1 AND ref = ?2
+            ), by_name(rollup_id) AS (
+                SELECT rollup_id FROM person_rollup WHERE canonical_name = ?3
+                UNION
+                SELECT m.rollup_id FROM persons p
+                JOIN person_rollup_member m ON m.volume_id = p.volume_id AND m.ref = p.ref
+                WHERE p.name = ?3
+            )
+            SELECT \(Self.personColumns), r.rollup_id IN (SELECT rollup_id FROM by_entry) AS has_entry
+            FROM person_rollup r
+            WHERE r.rollup_id IN (SELECT rollup_id FROM by_name UNION SELECT rollup_id FROM by_entry)
+               OR (?1 IS NULL AND ?3 IS NULL AND r.rollup_id = ?4)
+            ORDER BY r.rollup_id IN (SELECT rollup_id FROM by_name) DESC, has_entry DESC, r.rollup_id = ?4 DESC,
+                     r.canonical_name = ?3 DESC, ABS(r.rollup_id - ?4), r.rollup_id
+            LIMIT 1
+            """) { stmt in
+            // A parameter left unbound is NULL, which equals nothing.
+            if let anchor {
+                self.bind(stmt, 1, anchor.volumeId)
+                self.bind(stmt, 2, anchor.ref)
+            }
+            if !name.isEmpty { self.bind(stmt, 3, name) }
+            sqlite3_bind_int64(stmt, 4, Int64(rollupId))
+        } reading: { stmt, person, ownEntry in
+            let hasEntry = sqlite3_column_int64(stmt, Self.personColumnCount) != 0
+            return PersonNameMatch(person: person, anchor: hasEntry ? anchor ?? ownEntry : ownEntry)
+        }
+        if found.isEmpty, try !holdsPeople() { throw PersonMentionError.noPeople }
+        return found.first
+    }
+
+    /// The people with an entry under `ref`, the most mentioned first: whom a search could be for that holds one
+    /// volume's id in place of a person, as one saved by FRUS Explorer 1.0 or 1.1 can (#2210).
+    ///
+    /// Two volumes can give one id to two people. Of the series' 16,421 ids, 4,309 stand for several, up to 30.
+    ///
+    /// - Parameters:
+    ///   - ref: The id.
+    ///   - volumeId: The volume the id is from, where the search says. The person is then the one that volume lists.
+    ///   - name: The name the search shows, if it keeps one. Where some of the people have it, only they are returned.
+    /// - Returns: The people, or none where no volume in this index lists anyone under the id.
+    public func people(withEntry ref: String, in volumeId: String? = nil,
+                       named name: String? = nil) throws -> [PersonNameMatch] {
+        try people("""
+            WITH entry(rollup_id, named) AS (
+                SELECT m.rollup_id, COALESCE(MAX(p.name = ?3 OR r.canonical_name = ?3), 0)
+                FROM person_rollup_member m
+                JOIN persons p ON p.volume_id = m.volume_id AND p.ref = m.ref
+                JOIN person_rollup r ON r.rollup_id = m.rollup_id
+                WHERE m.ref = ?1 AND (?2 IS NULL OR m.volume_id = ?2)
+                GROUP BY m.rollup_id
+            )
+            SELECT \(Self.personColumns)
+            FROM entry JOIN person_rollup r ON r.rollup_id = entry.rollup_id
+            WHERE entry.named = (SELECT MAX(named) FROM entry)
+            ORDER BY r.mention_count DESC, r.canonical_name, r.rollup_id
+            """) { stmt in
+            // A parameter left unbound is NULL.
+            self.bind(stmt, 1, ref)
+            if let volumeId { self.bind(stmt, 2, volumeId) }
+            if let name { self.bind(stmt, 3, name) }
+        } reading: { _, person, ownEntry in
+            PersonNameMatch(person: person, anchor: ownEntry)
+        }
+    }
+
+    /// Whether the index holds any people.
+    private func holdsPeople() throws -> Bool { try hasRow(in: "person_rollup") }
+
+    /// Whether the index's volumes list any people, gathered or not.
+    private func listsPeople() throws -> Bool { try hasRow(in: "persons") }
+
+    /// Whether `table` has a row.
+    private func hasRow(in table: String) throws -> Bool {
+        let stmt = try prepare("SELECT 1 FROM \(table) LIMIT 1")
+        defer { sqlite3_finalize(stmt) }
+        return try row(stmt)
+    }
+
+    /// The most words of a typed name ``peopleMatchingName(_:limit:)`` matches; the rest are ignored.
+    private static let mostWordsMatched = 8
+
+    /// What ``people(_:binding:reading:)`` reads of the person `r`: the People window's columns, then the two halves of
+    /// their own smallest entry, as ``representativeMember(forRollupId:)`` gives it.
+    private static let personColumns = """
+        r.rollup_id, r.canonical_name, r.description, r.mention_count, r.role, r.start_year, r.end_year,
+        r.volume_count, r.authority_id, r.viaf_id,
+        (SELECT m.volume_id FROM person_rollup_member m WHERE m.rollup_id = r.rollup_id
+         ORDER BY m.volume_id, m.ref LIMIT 1),
+        (SELECT m.ref FROM person_rollup_member m WHERE m.rollup_id = r.rollup_id
+         ORDER BY m.volume_id, m.ref LIMIT 1)
+        """
+
+    /// How many columns ``personColumns`` names, which is where a statement's own columns begin.
+    private static let personColumnCount: Int32 = 12
+
+    /// The people a statement whose columns begin with ``personColumns`` finds, in its order.
+    ///
+    /// - Parameters:
+    ///   - sql: The statement.
+    ///   - binding: Binds its parameters.
+    ///   - reading: Makes the match of a row, from its person and their smallest entry.
+    private func people(_ sql: String, binding: (OpaquePointer) -> Void,
+                        reading: (OpaquePointer, PersonIndexEntry, PersonRollupAnchor) -> PersonNameMatch)
+        throws -> [PersonNameMatch] {
+        let stmt = try prepare(sql)
+        defer { sqlite3_finalize(stmt) }
+        binding(stmt)
+        var people: [PersonNameMatch] = []
+        while try row(stmt) {
+            let entry = PersonEntry(ref: "", name: columnString(stmt, 1) ?? "", description: columnString(stmt, 2),
+                                    role: columnString(stmt, 4), startYear: columnIntOptional(stmt, 5),
+                                    endYear: columnIntOptional(stmt, 6))
+            let person = PersonIndexEntry(entry: entry, mentionCount: Int(sqlite3_column_int64(stmt, 3)),
+                                          rollupId: Int(sqlite3_column_int64(stmt, 0)),
+                                          volumeCount: Int(sqlite3_column_int64(stmt, 7)),
+                                          authorityId: columnIntOptional(stmt, 8), viafId: columnString(stmt, 9))
+            let ownEntry = PersonRollupAnchor(volumeId: columnString(stmt, 10) ?? "", ref: columnString(stmt, 11) ?? "")
+            people.append(reading(stmt, person, ownEntry))
+        }
+        return people
+    }
+
+    /// Whether a statement has another row. A step that fails throws, where `step(_:)` would read it as the end of the
+    /// rows, and so as no one.
+    private func row(_ stmt: OpaquePointer) throws -> Bool {
+        switch sqlite3_step(stmt) {
+        case SQLITE_ROW: return true
+        case SQLITE_DONE: return false
+        case let code:
+            throw PersonMentionError.sqliteError(
+                code: code, message: db.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown")
+        }
+    }
+
+    /// Typed text in plain letters as a `LIKE` pattern's literal, under `ESCAPE '\'`: its own `%`, `_` and `\` stand for
+    /// themselves.
+    private static func likeFragment(_ text: String) -> String {
+        plainName(text).reduce(into: "") { pattern, character in
+            if character == "%" || character == "_" || character == "\\" { pattern += "\\" }
+            pattern.append(character)
+        }
+    }
+
+    /// `name` in plain letters, to match what a reader types: small letters without accents, and one apostrophe and one
+    /// hyphen for the several the volumes print.
+    ///
+    /// `folding(options:locale:)` takes the accent off a letter that has one. It leaves the letters that are not made of
+    /// a letter and an accent, of which the series' names use three.
+    static func plainName(_ name: String) -> String {
+        String(name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).map { character in
+            switch character {
+            case "\u{2018}", "\u{2019}", "\u{02BB}", "\u{02BC}", "\u{2032}", "`": "'"
+            case "\u{2013}": "-"
+            case "\u{0142}": "l"
+            case "\u{00F8}": "o"
+            case "\u{0131}": "i"
+            default: character
+            }
+        })
+    }
+
+    /// The SQL name of ``plainName(_:)``.
+    private static let plainNameFunction = "frus_plain_name"
+
+    /// Registers ``plainName(_:)`` on `handle` as `frus_plain_name(name)`.
+    ///
+    /// `LIKE` ignores case for the 26 plain letters alone, and no accent. A name made of nothing but plain characters is
+    /// given back as it is, so only the others are folded: 3,789 of the 81,680 names in an index of the whole series.
+    nonisolated private static func registerPlainName(_ handle: OpaquePointer) {
+        sqlite3_create_function_v2(
+            handle, plainNameFunction, 1, SQLITE_UTF8 | SQLITE_DETERMINISTIC, nil,
+            { context, _, values in
+                guard let value = values?[0], let text = sqlite3_value_text(value) else {
+                    sqlite3_result_null(context)
+                    return
+                }
+                let bytes = UnsafeBufferPointer(start: text, count: Int(sqlite3_value_bytes(value)))
+                guard bytes.contains(where: { $0 >= 0x80 }) else {
+                    sqlite3_result_value(context, value)
+                    return
+                }
+                sqlite3_result_text(context, PersonMentionStore.plainName(String(decoding: bytes, as: UTF8.self)), -1,
+                                    unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+            }, nil, nil, nil)
+    }
+
     /// Count of **dated** documents per year — the `% of documents` denominator (CA-5).
     ///
     /// Counts `document_dates` rows (one per `(volume, document)`) whose `date_iso` has a
@@ -1081,32 +1423,6 @@ public actor PersonMentionStore {
         return results
     }
 
-    /// Persons across all indexed volumes whose name contains `query` (case-insensitive LIKE).
-    ///
-    /// Returns at most `limit` results (default 20), ordered by name.
-    /// Used by the Search view autocomplete picker.
-    public func personsMatchingName(_ query: String, limit: Int = 20) throws -> [PersonEntry] {
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-        let sql = """
-            SELECT ref, name, description, volume_id FROM persons
-            WHERE name LIKE ?
-            ORDER BY name
-            LIMIT ?
-            """
-        let stmt = try prepare(sql)
-        defer { sqlite3_finalize(stmt) }
-        bind(stmt, 1, "%\(query)%")
-        sqlite3_bind_int64(stmt, 2, Int64(limit))
-        var results: [PersonEntry] = []
-        while step(stmt) {
-            let ref  = columnString(stmt, 0) ?? ""
-            let name = columnString(stmt, 1) ?? ""
-            let desc = columnString(stmt, 2)
-            results.append(PersonEntry(ref: ref, name: name, description: desc))
-        }
-        return results
-    }
-
     // MARK: - Terms Table Queries (Session 41)
 
     /// All glossary term entries for a volume, sorted by term.
@@ -1277,6 +1593,8 @@ public actor PersonMentionStore {
 public enum PersonMentionError: Error, Sendable {
     case databaseOpenFailed(message: String)
     case sqliteError(code: Int32, message: String)
+    /// The index holds no people: none of its volumes lists any, or the people have not been gathered yet (#2210).
+    case noPeople
 }
 
 // MARK: - Linked terms

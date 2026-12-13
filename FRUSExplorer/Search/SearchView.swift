@@ -248,7 +248,8 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///          opened on read the set before boot had, and Filters lost its volume-scoped groups until the tab next appeared.
 ///   1.30 — #1646, #1648: `runSearch()` records a search only when no later one replaced it, and an emptied field
 ///          replaces the search under way; a recalled saved search is stamped with its own count
-///          (`SavedSearchFreshnessEvaluator.recordRun(of:service:indexedVolumeCount:context:)`), not the total on screen.
+///          (`SavedSearchFreshnessEvaluator.recordRun(of:service:people:indexedVolumeCount:context:)`), not the total on
+///          screen.
 ///   1.31 — #1577 lane 4: Search Within These Results. More ▸ Find Words in These Matches / Rank These Results by a
 ///          Question, and on a keyword list Sort ▸ Closest to a Question…, hold the list as a base
 ///          (`SearchViewModel.holdBase(meaningAvailable:)`); `SearchLayerBaseRow` takes the Keywords | Meaning control's
@@ -287,6 +288,8 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///   1.44 — 2026-12-09: row Copy-6m — the volume scope's label is FRUSCoreKit's `SearchScopeCopy`, word for word
 ///   1.45 — 2026-12-09: row L122 — the zero-result view is shown the decomposition of the search on screen alone
 ///          (`QueryInspectorController.zeroResultDecomposition(for:)`), and nothing about its terms before their count
+///   1.46 — 2026-12-12: #2210 (L124) — each run is handed the index's people, among whom a person filter's person is
+///          found again (`SearchViewModel.personMentionStore`)
 
 
 
@@ -865,7 +868,7 @@ struct SearchView: View {
                         // search, whatever mode the picker showed (and its W-5 freshness
                         // watermark diffs against FTS counts, so it must never run semantic).
                         vm.searchMode = .keywords
-                        vm.applyParameters(saved.searchParameters)
+                        vm.applyParameters(saved.searchParameters, savedSearch: saved.id)
                         Task {
                             await runSearch()
                             // W-5 (#266): stamp the run watermark after the search, from the saved
@@ -873,7 +876,7 @@ struct SearchView: View {
                             // screen: inside a working corpus that is the corpus's, and a run a later
                             // search replaced leaves none (#1646, #1648).
                             await SavedSearchFreshnessEvaluator.recordRun(
-                                of: saved, service: appState.searchService,
+                                of: saved, service: appState.searchService, people: appState.personMentionStore,
                                 indexedVolumeCount: appState.indexedVolumeIds.count,
                                 context: modelContext)
                         }
@@ -1057,6 +1060,7 @@ struct SearchView: View {
     /// the screen (#1648).
     private func runSearch() async {
         vm.semanticBackend = makeSemanticBackend()
+        vm.personMentionStore = appState.personMentionStore
         // A search a later one replaced records nothing: its rows never reached the screen (#1648).
         guard await vm.search() else { return }
         vm.recordSearchHistory(projectId: appState.activeProjectId,
@@ -1188,6 +1192,7 @@ struct SearchView: View {
     private func swapLayer() async {
         guard !vm.isSearching, let swap = vm.layerSwap else { return }
         vm.semanticBackend = makeSemanticBackend()
+        vm.personMentionStore = appState.personMentionStore
         readingSelection.wrappedValue = .list
         showFacetSheet = false
         AccessibilityNotification.Announcement(SearchLayerCopy.swapHelp(swap)).post()
@@ -1330,7 +1335,7 @@ struct SearchView: View {
         // #338 step 5: consume only a search hand-off addressed to THIS window (or the `.anyWindow`
         // wildcard), so the query runs in the window it was triggered from, coupled to the tab switch.
         guard let sceneID,
-              let params = appState.consumeHandoff(\.pendingSearch, for: sceneID, orAnyWindow: true) else { return }
+              let search = appState.consumeHandoff(\.pendingSearch, for: sceneID, orAnyWindow: true) else { return }
         // Pop to the result list first (#750 / audit H-4, M-29). The hand-off replaces the query,
         // every filter, and the results — but `applyParameters` never touched `navigationPath`, so
         // a document the user had pushed from an EARLIER search stayed on top while the new search
@@ -1344,7 +1349,7 @@ struct SearchView: View {
         // `SearchParameters.namesASearchToRun`, written out here until #1596 (it was the fifth
         // enumeration of one rule, and missed subject-only hand-offs until #1022). A hand-off it
         // admits also sets the picker to Keywords, since its parameters are the keyword engine's.
-        if vm.applyHandoff(params) {
+        if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch) {
             Task { await runSearch() }
         }
     }

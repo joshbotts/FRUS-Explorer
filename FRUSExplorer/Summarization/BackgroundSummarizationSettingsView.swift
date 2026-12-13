@@ -35,6 +35,7 @@ import SwiftData
 ///          it are stored
 ///   1.4 — 2026-11-29: L65 (decision 266) — *Working Corpus*: a corpus chosen by name, the line that says how many of
 ///          its documents are in downloaded volumes, and a run over its keys as they stand when it starts
+///   1.5 — 2026-12-12: #2210 (L124) — a saved search by person finds its person in the index as it stands
 struct BackgroundSummarizationSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -762,8 +763,9 @@ struct BackgroundSummarizationSettingsView: View {
             // Use a high explicit limit so the scope covers all matching documents,
             // not just the default page of 20. Saved-search summarization should
             // enqueue every document the query matches, not just the first page.
+            // Its person is found in the index as it stands, as Search finds them (#2210).
             let results = (try? await searchService.search(
-                parameters: savedSearch.searchParameters,
+                parameters: savedSearch.searchParameters.findingPerson(using: appState.personMentionStore),
                 limit: 10_000)) ?? []
             let keys = Set(results.map { "\($0.volumeId)/\($0.documentId)" })
             #if DEBUG

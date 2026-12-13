@@ -95,7 +95,8 @@ enum WordCloudLoader {
             pipeline: appState.indexingPipeline,
             searchService: appState.searchService,
             modelContext: modelContext,
-            indexedVolumeIds: appState.indexedVolumeIds
+            indexedVolumeIds: appState.indexedVolumeIds,
+            personMentionStore: appState.personMentionStore
         )
         let resolved = try await resolver.resolve(scope)
 

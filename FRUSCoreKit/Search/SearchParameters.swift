@@ -269,21 +269,24 @@ public struct SearchParameters: Codable, Sendable, Equatable {
 
     // MARK: - Person ref filter
 
-    /// If non-nil, restrict results to documents that mention this single per-volume person ref.
+    /// If non-nil, restrict results to documents whose text names a person by this id, in any volume.
     ///
     /// Applied inside the search SQL as an `EXISTS` sub-query over `person_mentions`
-    /// (`IndexingPipeline.searchDocuments`), not as a post-processing filter. Because the TEI `ref`
-    /// is only meaningful within one volume, this matches a single per-volume id; prefer
-    /// `personRollupId` for cross-corpus person filtering.
+    /// (`IndexingPipeline.searchDocuments`), not as a post-processing filter. An id is only meaningful
+    /// within one volume, and the sub-query asks for it in every volume, so this also finds whoever else
+    /// has it: 4,309 of the series' 16,421 ids stand for more than one person (#2210). Filter to a person
+    /// with `personRollupId`.
     public var personRef: String?
 
     /// Restrict results to documents mentioning any member of a person rollup (the cross-corpus
-    /// identity from `person_rollup`). Set by the People browser's "Find all mentions"; correctly
-    /// spans all of a person's per-volume TEI refs, unlike `personRef` (a single per-volume id).
+    /// identity from `person_rollup`). Set by Search's Person filter, its People facet and the People
+    /// browser's "Find all mentions"; spans all of a person's per-volume TEI refs, unlike `personRef`
+    /// (a single per-volume id). A number no one holds, such as −1, finds nothing.
     public var personRollupId: Int?
 
     /// Optional display name for the active person filter (`personRollupId`/`personRef`), shown as a
-    /// removable "Mentions: …" chip in the search filter UI. Carried for presentation only.
+    /// removable chip in the search filter UI. No filter itself, but a filter's person is found again by it
+    /// (`PersonMentionStore.person(rollupId:name:anchor:)`).
     public var personLabel: String?
 
     /// A **renumber-proof** handle on the person `personRollupId` names (#747).
@@ -299,9 +302,9 @@ public struct SearchParameters: Codable, Sendable, Equatable {
     ///
     /// `person_rollup_member` is keyed on `(volume_id, ref)`, which comes from the TEI and does
     /// not move, so one member is a durable name for the cluster. `PersonRollupAnchor` carries
-    /// that member; ``SearchParameters/reresolvedPerson(using:)`` trades it back for the current
-    /// `rollupId` after a rebuild. When the anchor no longer resolves — its volume was removed —
-    /// the honest outcome is to drop the filter rather than silently search a different person.
+    /// that member; `PersonMentionStore.person(rollupId:name:anchor:)` trades it, with the name, for the
+    /// current `rollupId`, as each search starts and after each rebuild. When no volume names the person
+    /// any more, the honest outcome is to drop the filter rather than silently search a different person.
     ///
     /// Presentation and re-resolution only: never itself a filter. Setting it alongside
     /// `personRef` would not AND a second predicate, which is the hazard `FacetNarrowing` documents

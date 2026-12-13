@@ -48,6 +48,9 @@ import SwiftData
 ///   1.4 — #1915 (L24): `storeParameters(_:)`, the one writer of a search's columns, which the
 ///         initialiser and Import from JSON share; it clears a date range the search no longer has.
 ///         No stored property changed.
+///   1.5 — 2026-12-12: L124 (#2210) — `setPerson(_:of:in:)`, for a search saved with an id that several people have,
+///         once the reader has said whom they meant; and a run's mark says whether its count is of a person. No stored
+///         property changed.
 @Model final class SavedSearch {
 
     // MARK: - Identity
@@ -216,9 +219,10 @@ import SwiftData
     /// the baseline is CLEARED, not kept: the user just saw the current results, so the old
     /// baseline would keep claiming "+N" about results already seen. The freshness evaluator
     /// backfills a nil baseline with the current count (showing no badge for that cycle).
-    func recordRun(matchCount: Int?, indexedVolumeCount: Int?) {
+    /// `byPerson` says that the count is of a person found among the index's people (#2210).
+    func recordRun(matchCount: Int?, indexedVolumeCount: Int?, byPerson: Bool = false) {
         freshnessData = SavedSearchFreshness.run(at: .now, matchCount: matchCount,
-                                                 indexedVolumeCount: indexedVolumeCount).encoded
+                                                 indexedVolumeCount: indexedVolumeCount, byPerson: byPerson).encoded
     }
 
     // MARK: - Round-trip
@@ -333,6 +337,28 @@ extension SavedSearch {
     static func rename(_ search: SavedSearch, to name: String, in context: ModelContext) {
         for copy in copies(of: search.id, in: context) { copy.name = name }
         search.name = name
+    }
+
+    /// Makes `person` the one the saved search `id` is for, in every copy stored under that id, in place of the person or
+    /// the volume's id it held (#2210). Nothing else of the search changes, though the reader may have changed its words
+    /// or its dates on screen since they opened it. The caller saves.
+    ///
+    /// A copy that is no longer filtered to anyone, as a file imported meanwhile can leave it, is not narrowed.
+    ///
+    /// - Parameters:
+    ///   - person: The person the reader chose.
+    ///   - id: The saved search's id.
+    ///   - context: The context to read and write.
+    /// - Returns: The copies written; none when the search has been deleted.
+    static func setPerson(_ person: PersonFilterBinding, of id: UUID, in context: ModelContext) -> [SavedSearch] {
+        let filtered = copies(of: id, in: context)
+            .filter { $0.searchParameters.personBinding != PersonFilterBinding() }
+        for copy in filtered {
+            var parameters = copy.searchParameters
+            parameters.personBinding = person
+            copy.storeParameters(parameters)
+        }
+        return filtered
     }
 }
 

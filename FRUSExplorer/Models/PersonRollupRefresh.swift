@@ -27,12 +27,20 @@ import SwiftData
 /// it is not a separate step.
 ///
 /// ## What still has to be true at the call sites
-/// This publishes *that* the rollup changed. Re-resolving a held id is the holder's job, through
-/// ``SearchParameters/reresolvedPerson(using:)`` or an equivalent anchor lookup — a generation
-/// bump that nobody observes is the same defect one layer up.
+/// This publishes *that* the rollup changed. Finding a held person again is the holder's job: a filter on screen
+/// through ``rebind(_:using:)``, a search as it starts through ``filterToRun(_:listed:of:using:)``, and a saved search that
+/// runs without being opened through ``SearchParameters/findingPerson(using:)``. A generation bump that nobody
+/// observes is the same defect one layer up.
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #747
+///   1.1 — 2026-12-12: L124 (#2210) — a filter is read by its name and the entry it keeps
+///          (`PersonMentionStore.person(rollupId:name:anchor:)`), and a saved search finds its person again each time it
+///          runs. Until then a filter with no entry kept took its entry from whoever held the number after the rebuild,
+///          and nothing called the stored search's half of #747 (`reresolvedPerson(using:)`, now
+///          ``SearchParameters/findingPerson(using:)``). A search that holds one volume's id in place of a person takes
+///          the person it stands for, or offers the people it could (``filterToRun(_:listed:of:using:)``), and a saved search
+///          keeps the one the reader chooses (`SavedSearchFreshnessEvaluator.keepPerson(_:in:service:people:indexedVolumeCount:context:)`)
 @MainActor
 enum PersonRollupRefresh {
 
@@ -92,15 +100,20 @@ enum PersonRollupRefresh {
 
 // MARK: - The person filter's identity
 
-/// The three fields that together say "this search is filtered to a person" (#747).
+/// The fields that together say "this search is filtered to a person" (#747).
 ///
 /// Kept as one value because they only make sense together and the two search view models hold
-/// them as three loose properties each. Bundling them means the rebind rule below is written once
+/// them as loose properties each. Bundling them means the rebind rule below is written once
 /// rather than four times, which is the shape the audit found missing: `personRollupId` alone is a
 /// slot number, and a slot number without its anchor cannot survive a rollup rebuild.
 struct PersonFilterBinding: Equatable, Sendable {
 
-    /// The current `person_rollup.rollup_id`. `nil` means no person filter.
+    /// The number a filter runs with when no volume on this device names its person. No one holds it, so the search
+    /// finds nothing, where dropping the filter would widen the search under a name that promises one person. The
+    /// subject filter does the same (`SearchService`).
+    static let personNotOnDevice = -1
+
+    /// The current `person_rollup.rollup_id`. `nil` where the search is filtered to no one, or holds a ``ref``.
     var rollupId: Int?
 
     /// The name shown in the filter chip.
@@ -109,97 +122,165 @@ struct PersonFilterBinding: Equatable, Sendable {
     /// The durable `(volumeId, ref)` this filter really means. `nil` before first capture.
     var anchor: PersonRollupAnchor?
 
-    /// Creates a binding.
-    init(rollupId: Int? = nil, label: String? = nil, anchor: PersonRollupAnchor? = nil) {
+    /// One volume's id for a person, which a search matches in every volume, so that it finds whoever else has the id
+    /// (#2210). A search saved by FRUS Explorer 1.0 or 1.1 can hold one in place of a person, and so does Find all
+    /// mentions from a document whose volume's people the index has not gathered yet.
+    var ref: String?
+
+    /// Creates a binding. A blank `ref` is none.
+    init(rollupId: Int? = nil, label: String? = nil, anchor: PersonRollupAnchor? = nil, ref: String? = nil) {
         self.rollupId = rollupId
         self.label = label
         self.anchor = anchor
+        let ref = (ref ?? "").trimmingCharacters(in: .whitespaces)
+        self.ref = ref.isEmpty ? nil : ref
+    }
+
+    /// The filter a pick from the Person filter's list sets (#2210).
+    init(_ match: PersonNameMatch) {
+        self.init(rollupId: match.person.rollupId, label: match.person.entry.name, anchor: match.anchor)
+    }
+
+    /// What the chip above the results, the Mac's Person token and Filters call the filter: the person's name.
+    ///
+    /// Where the search could be for several people it says how many, and where it keeps no name, that it is for one.
+    /// Neither the number nor the id is shown: the number stands for someone else after the next rebuild (#747), and the
+    /// id is the volume's own code.
+    ///
+    /// - Parameter people: How many people the search could be for, as long as it holds none of them (``PersonChoices``).
+    /// - Returns: `nil` where the search has no person filter.
+    func shownName(amongPeople people: Int = 0) -> String? {
+        guard rollupId != nil || ref != nil else { return nil }
+        if rollupId == nil, people > 1 {
+            return String(localized: "search.narrowing.person.oneOf", defaultValue: "One of \(CountCopy.people(people))")
+        }
+        if let label, !label.isEmpty { return label }
+        return String(localized: "search.narrowing.person", defaultValue: "One person")
     }
 }
 
-// MARK: - Re-resolution
+// MARK: - PersonChoices
+
+/// The people a search could be for, where it holds one volume's id in place of a person and several people have that id
+/// (#2210). Filters offers them, and the chip says how many they are.
+///
+/// Once the reader has chosen, Filters goes on listing them with that one marked, so that a wrong choice can be put right
+/// where it was made. The list goes when another search is opened, or when the person filter is cleared or set any other
+/// way.
+struct PersonChoices: Sendable {
+    /// The id.
+    let ref: String
+    /// The people who have it, the most mentioned first.
+    let people: [PersonNameMatch]
+    /// The saved search that holds the id, and that takes the person the reader chooses in its place.
+    let savedSearch: UUID?
+    /// The entry of the one the reader chose; `nil` until they choose.
+    var chosen: PersonRollupAnchor?
+
+    /// These people, as long as `binding` is the filter they were listed for: their id and no person, or the one chosen.
+    func people(for binding: PersonFilterBinding) -> [PersonNameMatch] {
+        let stands = binding.rollupId == nil ? binding.ref == ref : chosen != nil && binding.anchor == chosen
+        return stands ? people : []
+    }
+}
+
+// MARK: - Finding the person again
 
 extension PersonRollupRefresh {
 
-    /// Re-points a person filter at whoever it *actually* names, after any rollup rebuild (#747).
+    /// Re-points a person filter that is on screen at whoever it names, after any rollup rebuild (#747).
     ///
-    /// This is the pure core, taking its two lookups as closures so it can be exercised without a
-    /// database — the store adapter below is the only thing that touches SQLite. It is
-    /// `nonisolated` because it touches no shared state and
-    /// ``SearchParameters/reresolvedPerson(using:)``, which is reachable off the main actor, calls
-    /// straight into it.
+    /// The pure core: `found` is what the index answers for the filter
+    /// (`PersonMentionStore.person(rollupId:name:anchor:)`), which the adapter below asks.
     ///
-    /// Three outcomes:
-    ///
-    /// - **no filter** → returned unchanged, and any stale anchor is cleared so it cannot be
-    ///   mistaken for a live one later;
-    /// - **filter with no anchor yet** → the anchor is *captured* from the rollup's representative
-    ///   member. Capture happens here rather than at the six sites that set a rollup id because
-    ///   `PersonIndexEntry.entry.ref` is empty for rollup-sourced entries: the producers genuinely
-    ///   do not have the anchor, only the store does;
-    /// - **filter with an anchor** → the anchor is re-resolved. If it still names a cluster the id
-    ///   (and label) are updated, so a filter set before a merge follows the person into the merged
-    ///   identity. If it no longer resolves — its volume was removed — the filter is **dropped**,
-    ///   because the alternative is quietly searching an integer that now selects a different human.
+    /// - **no filter** → returned unchanged, and any stale anchor is cleared so it cannot be mistaken for a live one;
+    /// - **found** → the filter takes the person's number and the entry to find them by next time, which is the filter's
+    ///   own where that is one of theirs. A filter that had no entry keeps the name it was set with, which is one of
+    ///   theirs; one that had takes the person's own name, since a merge adopts the authority's spelling and a chip must
+    ///   not misdescribe what it filters to;
+    /// - **not found** → the filter is **dropped**, because the alternative is quietly searching a number that now
+    ///   selects a different human. A filter already finding nothing for that reason stays as it is.
     ///
     /// - Returns: the updated binding and whether the filter was dropped, so the caller can tell the
     ///   user rather than silently changing their result set.
     nonisolated static func rebind(
-        _ binding: PersonFilterBinding,
-        anchorFor: (Int) -> PersonRollupAnchor?,
-        entryFor: (PersonRollupAnchor) -> PersonIndexEntry?
+        _ binding: PersonFilterBinding, found: PersonNameMatch?
     ) -> (binding: PersonFilterBinding, droppedPersonFilter: Bool) {
         var updated = binding
-        guard let rollupId = binding.rollupId else {
-            updated.anchor = nil
+        guard let held = binding.rollupId else {
+            if binding.ref == nil { updated.anchor = nil }
             return (updated, false)
         }
-        guard let anchor = binding.anchor else {
-            updated.anchor = anchorFor(rollupId)
-            return (updated, false)
-        }
-        guard let entry = entryFor(anchor), let current = entry.rollupId else {
-            updated.rollupId = nil
-            updated.label = nil
-            updated.anchor = nil
-            return (updated, true)
+        guard let found, let current = found.person.rollupId else {
+            return held == PersonFilterBinding.personNotOnDevice ? (binding, false) : (PersonFilterBinding(), true)
         }
         updated.rollupId = current
-        // The canonical name can change too — a merge adopts the authority's preferred spelling —
-        // and a chip that keeps the pre-merge label misdescribes what it is now filtering to.
-        updated.label = entry.entry.name
+        updated.anchor = found.anchor
+        if binding.anchor != nil || (binding.label ?? "").isEmpty { updated.label = found.person.entry.name }
         return (updated, false)
     }
 
-    /// ``rebind(_:anchorFor:entryFor:)`` against the live read-only person store.
+    /// ``rebind(_:found:)`` against the live read-only person store.
     ///
-    /// A `nil` store (the read-only connections are closed during a reindex) is a no-op rather than
-    /// a drop: "I cannot look this up right now" is not "this person is gone", and dropping the
-    /// user's filter on a transient outage would be worse than the defect being fixed.
+    /// A store that cannot answer is a no-op rather than a drop: "I cannot look this up right now" is not "this person
+    /// is gone", and dropping the user's filter on a transient outage would be worse than the defect being fixed.
     static func rebind(_ binding: PersonFilterBinding,
                        using store: PersonMentionStore?) async
         -> (binding: PersonFilterBinding, droppedPersonFilter: Bool) {
-        guard let store, let rollupId = binding.rollupId else {
-            // No store, or no filter: `rebind` still runs for the no-filter case so a stale anchor
-            // is cleared, but it must not be handed lookups it would then be asked to trust.
-            return store == nil ? (binding, false)
-                                : rebind(binding, anchorFor: { _ in nil }, entryFor: { _ in nil })
+        guard let rollupId = binding.rollupId else { return rebind(binding, found: nil) }
+        guard let store else { return (binding, false) }
+        do {
+            return rebind(binding, found: try await store.person(rollupId: rollupId, name: binding.label,
+                                                                 anchor: binding.anchor))
+        } catch {
+            #if DEBUG
+            print("[PersonRollupRefresh] could not look up the person filter: \(error)")
+            #endif
+            return (binding, false)
         }
+    }
 
-        // Exactly one of the two lookups is needed, and which one is what `rebind` decides. Both
-        // are resolved up front (each `nil` unless its branch applies) so the pure core stays
-        // synchronous — an `async` closure parameter would make it untestable without a database.
-        var capturedAnchor: PersonRollupAnchor?
-        var resolvedEntry: PersonIndexEntry?
-        if let existing = binding.anchor {
-            resolvedEntry = try? await store.rollupEntry(forVolumeId: existing.volumeId,
-                                                         ref: existing.ref)
-        } else if let member = try? await store.representativeMember(forRollupId: rollupId) {
-            capturedAnchor = PersonRollupAnchor(volumeId: member.volumeId, ref: member.ref)
+    /// The person filter a search runs with: `binding`, its person found again in the index as it stands (#2210).
+    ///
+    /// A search that has just been recalled, or handed over from another screen, was filtered under whatever numbers
+    /// the index gave people when it was saved or handed over. Where the person still has their number, the name on the
+    /// chip is left as it was set. Where no volume on this device names them, the filter stays, name and all, and finds
+    /// nothing (``PersonFilterBinding/personNotOnDevice``): no document here mentions them, which is also what the count
+    /// beside a saved search says.
+    static func bindingToRun(_ binding: PersonFilterBinding,
+                             using store: PersonMentionStore?) async -> PersonFilterBinding {
+        var (found, dropped) = await rebind(binding, using: store)
+        if dropped {
+            found = binding
+            found.rollupId = PersonFilterBinding.personNotOnDevice
+        } else if found.rollupId == binding.rollupId, let label = binding.label, !label.isEmpty {
+            found.label = label
         }
-        return rebind(binding,
-                      anchorFor: { _ in capturedAnchor },
-                      entryFor: { _ in resolvedEntry })
+        return found
+    }
+
+    /// The person filter a search opened in Search runs with, and whom it could be for where it can't tell.
+    ///
+    /// A search that holds a person is found again, as ``bindingToRun(_:using:)`` has it. One that holds a volume's id in
+    /// place of a person takes the person the id stands for, where it stands for one. Where it stands for several, the
+    /// search runs by the id as it always has, and the reader is offered them: only they know whom they meant.
+    ///
+    /// - Parameters:
+    ///   - binding: The filter the search holds.
+    ///   - listed: The people listed for the last search, who stay listed while the filter is the one the reader chose.
+    ///   - savedSearch: The saved search that was opened, which keeps the reader's choice.
+    ///   - store: The index's people.
+    /// - Returns: The filter, and the people to list from now on.
+    static func filterToRun(_ binding: PersonFilterBinding, listed: PersonChoices? = nil, of savedSearch: UUID? = nil,
+                            using store: PersonMentionStore?) async
+        -> (binding: PersonFilterBinding, choices: PersonChoices?) {
+        guard binding.rollupId == nil, let ref = binding.ref else {
+            let found = await bindingToRun(binding, using: store)
+            return (found, listed?.people(for: found).isEmpty == false ? listed : nil)
+        }
+        let people = (try? await store?.people(withEntry: ref, in: binding.anchor?.volumeId, named: binding.label)) ?? []
+        if people.count == 1 { return (PersonFilterBinding(people[0]), nil) }
+        return (binding, people.isEmpty ? nil : PersonChoices(ref: ref, people: people, savedSearch: savedSearch))
     }
 }
 
@@ -207,23 +288,28 @@ extension PersonRollupRefresh {
 
 extension SearchParameters {
 
-    /// The person filter, re-pointed at whoever the anchor names *now* (#747).
+    /// The person fields as one value.
+    var personBinding: PersonFilterBinding {
+        get { PersonFilterBinding(rollupId: personRollupId, label: personLabel, anchor: personAnchor, ref: personRef) }
+        set {
+            personRollupId = newValue.rollupId
+            personLabel = newValue.label
+            personAnchor = newValue.anchor
+            personRef = newValue.ref
+        }
+    }
+
+    /// These parameters with their person found again in the index as it stands (#747, #2210).
     ///
-    /// The stored-query path — a `SavedSearch` or a trail entry restored long after the rollup it
-    /// was captured against was renumbered. Delegates to
-    /// ``PersonRollupRefresh/rebind(_:anchorFor:entryFor:)`` so a restored query and a live filter
-    /// chip cannot disagree about what re-resolution means.
-    func reresolvedPerson(
-        using resolve: (PersonRollupAnchor) -> PersonIndexEntry?
-    ) -> (parameters: SearchParameters, droppedPersonFilter: Bool) {
-        let (rebound, dropped) = PersonRollupRefresh.rebind(
-            PersonFilterBinding(rollupId: personRollupId, label: personLabel, anchor: personAnchor),
-            anchorFor: { _ in nil },   // a stored query cannot capture; it can only re-resolve
-            entryFor: resolve)
+    /// For a saved search that runs without being opened in Search: its count of new results, a smart collection, a word
+    /// cloud, the semantic map's sets and a summarization run. A search opened in Search is found again as it runs, by
+    /// the same rule (``PersonRollupRefresh/filterToRun(_:listed:of:using:)``), so the two cannot find different people.
+    ///
+    /// Here there is nobody to ask whom a volume's id stands for, where it stands for several. Such a search goes on
+    /// running by the id until the reader opens it and chooses, and then the saved search holds the person.
+    func findingPerson(using store: PersonMentionStore?) async -> SearchParameters {
         var updated = self
-        updated.personRollupId = rebound.rollupId
-        updated.personLabel = rebound.label
-        updated.personAnchor = rebound.anchor
-        return (updated, dropped)
+        updated.personBinding = await PersonRollupRefresh.filterToRun(personBinding, using: store).binding
+        return updated
     }
 }
