@@ -41,8 +41,8 @@ import SemanticVectorsKit
 //   1.0 — 2026-12-05 (row Copy-1): initial implementation
 //   1.1 — 2026-12-07 (row Copy-3): a short plate's proof says where the file's metadata holds the method
 //   1.2 — 2026-12-13 (row L126, #2213 and #2216): a proof says how a CSV's file holds a line of its method, and lists
-//          the lines only a figure's method holds; and a key is found where the app sets the comma or the period that
-//          follows a name inside the name's closing quotation mark
+//          the lines only a figure's method holds; a key is found where the app sets the comma or the period that
+//          follows a name inside the name's closing quotation mark; and a string isn't named for a longer one's sentence
 
 #if canImport(Darwin)
 
@@ -239,13 +239,16 @@ enum ExportProofStrings {
 /// found in it and has at least three words of its own. A value of one short word, such as "%@ volumes", is listed only
 /// where it is a segment whole. Keys that share one value are listed together, joined with ` = `.
 ///
-/// Three rules keep a value from being listed for text it did not write. A value that lies wholly inside the words of
+/// Four rules keep a value from being listed for text it did not write. A value that lies wholly inside the words of
 /// another value found in the paragraph is that value's text: "Department of State" inside the credit, "Scope" inside
 /// a caveat that opens "Scope:". A value that opens on a text placeholder is found inside a paragraph only where the
 /// placeholder holds a short value, from a digit, a capital or a quotation mark, at the start of a sentence, a clause
 /// or an item of a list: "%@ in the series" is not the end of "the busiest day in the series". And glue, fewer than two
 /// words of its own beside one text placeholder or more ("%1$@ and %2$@", "Documents %@"), is a segment whole only
 /// where each placeholder holds a short value with no sentence break in it.
+///
+/// Nor is a value listed whose own words all stand in another's, which has more of them: "This figure only colors the
+/// %1$@." is found in "…colors the %1$@, and shows %2$@ of them.", and wrote none of it (row L126).
 ///
 /// A comma or a period that follows a text placeholder may stand inside the quotation mark that closes the
 /// placeholder's text, where the app sets it (`SemanticMapPlateScope.insideQuotes`): "the %1$@, and shows %2$@ of them"
@@ -452,18 +455,32 @@ struct ExportProofKeyMatcher {
             }
             if let hit { found.append(hit) }
         }
-        // A value that lies wholly inside another value's own words is that value's text, not a string of its own.
+        // A value that lies wholly inside another value's own words is that value's text, not a string of its own; and so
+        // is one whose own words all stand in another's, where the other has more of them.
         let ownText = found.map { (label: $0.label, stretches: $0.ownText) }
         let kept = found.filter { hit in
-            !ownText.contains { other in
-                other.label != hit.label && other.stretches.contains { stretch in
-                    stretch.location <= hit.range.location
-                        && hit.range.location + hit.range.length <= stretch.location + stretch.length
-                }
+            let own = hit.ownText
+            return !ownText.contains { other in
+                guard other.label != hit.label else { return false }
+                return other.stretches.contains { $0.holds(hit.range) }
+                    || (!own.isEmpty && own.length < other.stretches.length
+                        && own.allSatisfy { stretch in other.stretches.contains { $0.holds(stretch) } })
             }
         }
         return kept.sorted { $0.offset == $1.offset ? $0.label < $1.label : $0.offset < $1.offset }.map(\.label)
     }
+}
+
+private extension NSRange {
+    /// Whether the whole of `other` lies inside this range.
+    func holds(_ other: NSRange) -> Bool {
+        location <= other.location && other.location + other.length <= location + length
+    }
+}
+
+private extension [NSRange] {
+    /// How much text these ranges cover between them, none of them overlapping.
+    var length: Int { reduce(0) { $0 + $1.length } }
 }
 
 // MARK: - ExportProofDocument
