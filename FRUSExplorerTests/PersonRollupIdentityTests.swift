@@ -281,8 +281,42 @@ struct PersonRollupIdentityTests {
         withExtendedLifetime(people) {}
     }
 
+    /// The note over the list says that the app updates the saved search with the reader's choice, and the field for a name
+    /// stands above a list that can be 30 people long.
+    @Test("One of the people listed is the reader's choice when their name is typed as well, and no one else is")
+    @MainActor
+    func typedNameIsAChoice() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let vm = SearchViewModel(searchService: fixture.service)
+        vm.personMentionStore = people
+        func typed(_ name: String) async throws -> PersonNameMatch {
+            try #require(try await people.peopleMatchingName(name).people.first)
+        }
+        let (adenauer, khan, brown) = (try await typed("konrad"), try await typed("ayub"), try await typed("brown"))
+        let id = UUID()
+        vm.applyParameters(SearchParameters(personRef: "p_AK1"), savedSearch: id)
+        #expect(await vm.search())
+        #expect(vm.savedSearch(toKeep: khan) == id)
+        #expect(vm.savedSearch(toKeep: brown) == nil, "the id is not his, so the saved search was never for him")
+        vm.choosePerson(khan)
+        #expect(await vm.search())
+        #expect(vm.savedSearch(toKeep: adenauer) == id, "a wrong choice is put right the same way")
+
+        // A search for one person has nothing to ask, so another person is a filter like any other.
+        vm.applyParameters(SearchParameters(personRef: "p_AK3"), savedSearch: id)
+        #expect(await vm.search())
+        #expect(vm.savedSearch(toKeep: khan) == nil)
+        // And an id that no saved search holds has nowhere to keep a choice.
+        vm.applyParameters(SearchParameters(personRef: "p_AK1"))
+        #expect(await vm.search())
+        #expect(vm.savedSearch(toKeep: khan) == nil)
+        withExtendedLifetime(people) {}
+    }
+
     /// A wrong choice is put right where it was made: the list stays, with the one chosen marked.
-    @Test("The people stay listed after a choice, until another search opens or the filter is cleared or set another way")
+    @Test("The people stay listed until another search opens, or the filter is cleared or set for someone else")
     @MainActor
     func peopleStayListed() async throws {
         let fixture = try await PersonIndexFixture()
@@ -315,6 +349,15 @@ struct PersonRollupIdentityTests {
         vm.applyParameters(vm.searchParameters, savedSearch: UUID())
         #expect(await vm.search())
         #expect(vm.peopleToChooseFrom.isEmpty)
+
+        // Facets' People narrows to another of them. They stay listed, and the one marked is still who the saved search keeps.
+        try await chooseKhan()
+        let adenauer = try #require(vm.peopleToChooseFrom.first)
+        vm.applyFacetNarrowing(.person(try #require(adenauer.person.rollupId), label: adenauer.person.entry.name))
+        #expect(await vm.search())
+        #expect(vm.activeNarrowings.map(\.label) == ["Adenauer, Konrad"])
+        #expect(vm.peopleToChooseFrom.map(\.person.entry.name) == both)
+        #expect(vm.personChoices?.chosen == PersonRollupAnchor(volumeId: "volD", ref: "p_AK1"))
 
         try await chooseKhan()
         vm.clearNarrowing("person")
@@ -513,15 +556,18 @@ struct PersonRollupWiringTests {
         #expect(met == Set(asSaved.keys), "an exception whose line has gone leaves this list")
     }
 
-    /// The view that lists the people writes the choice, and the app says that it did.
-    @Test("A choice made in Filters goes into the saved search")
+    /// The view that lists the people writes the choice, and the app says that it did: for a row of either of its lists.
+    @Test("A choice made in Filters goes into the saved search, from its list or from the names a typed one finds")
     func filtersKeepsTheChoice() throws {
         let text = try source("FRUSExplorer/Search/SearchFilterView.swift")
-        let start = try #require(text.range(of: "private func choose(_ match: PersonNameMatch) {"))
-        let body = text[start.upperBound...].prefix(900)
-        for call in ["SavedSearch.copies(of: savedSearch", "vm.choosePerson(match)",
+        let rows = text.components(separatedBy: .newlines).filter { $0.contains("PersonMatchRow(match:") }
+        #expect(rows.count == 2)
+        #expect(rows.allSatisfy { $0.hasSuffix("{ pick(match) }") }, "both lists' rows make one pick: \(rows)")
+        let start = try #require(text.range(of: "private func pick(_ match: PersonNameMatch) {"))
+        let body = text[start.upperBound...].prefix(1000)
+        for call in ["vm.savedSearch(toKeep: match)", "SavedSearch.copies(of: savedSearch", "vm.choosePerson(match)",
                      "SavedSearchFreshnessEvaluator.keepPerson("] {
-            #expect(body.contains(call), "choose(_:) no longer calls \(call)")
+            #expect(body.contains(call), "pick(_:) no longer calls \(call)")
         }
     }
 

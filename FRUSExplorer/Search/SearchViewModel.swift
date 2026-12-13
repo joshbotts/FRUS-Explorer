@@ -2675,6 +2675,12 @@ final class SearchViewModel {
         personChoices = nil
     }
 
+    /// The saved search that a pick of `match` in Filters says whom it is for, and that is to keep them (#2210): the one
+    /// that was opened, where `match` is one of ``peopleToChooseFrom``, picked from that list or found by typing the name.
+    func savedSearch(toKeep match: PersonNameMatch) -> UUID? {
+        peopleToChooseFrom.contains { $0.anchor == match.anchor } ? personChoices?.savedSearch : nil
+    }
+
     /// Filters to the one of ``peopleToChooseFrom`` the reader meant, who stay listed with that one marked (#2210).
     /// `SearchFilterView`, which lists them, writes the choice into the saved search.
     func choosePerson(_ match: PersonNameMatch) {

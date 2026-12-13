@@ -165,8 +165,8 @@ struct PersonFilterBinding: Equatable, Sendable {
 /// (#2210). Filters offers them, and the chip says how many they are.
 ///
 /// Once the reader has chosen, Filters goes on listing them with that one marked, so that a wrong choice can be put right
-/// where it was made. The list goes when another search is opened, or when the person filter is cleared or set any other
-/// way.
+/// where it was made. The list goes when another search is opened, and when the person filter is cleared or set for
+/// someone who isn't in it.
 struct PersonChoices: Sendable {
     /// The id.
     let ref: String
@@ -177,9 +177,9 @@ struct PersonChoices: Sendable {
     /// The entry of the one the reader chose; `nil` until they choose.
     var chosen: PersonRollupAnchor?
 
-    /// These people, as long as `binding` is the filter they were listed for: their id and no person, or the one chosen.
+    /// These people, as long as `binding` is for their id or for one of them.
     func people(for binding: PersonFilterBinding) -> [PersonNameMatch] {
-        let stands = binding.rollupId == nil ? binding.ref == ref : chosen != nil && binding.anchor == chosen
+        let stands = binding.rollupId == nil ? binding.ref == ref : people.contains { $0.anchor == binding.anchor }
         return stands ? people : []
     }
 }
@@ -267,7 +267,7 @@ extension PersonRollupRefresh {
     ///
     /// - Parameters:
     ///   - binding: The filter the search holds.
-    ///   - listed: The people listed for the last search, who stay listed while the filter is the one the reader chose.
+    ///   - listed: The people listed for the last search, who stay listed while the filter is for one of them.
     ///   - savedSearch: The saved search that was opened, which keeps the reader's choice.
     ///   - store: The index's people.
     /// - Returns: The filter, and the people to list from now on.

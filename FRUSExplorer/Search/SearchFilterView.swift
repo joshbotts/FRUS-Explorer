@@ -514,7 +514,7 @@ struct SearchFilterView: View {
 
             if let foundPeople {
                 ForEach(foundPeople.people) { match in
-                    PersonMatchRow(match: match) { filter(to: match) }
+                    PersonMatchRow(match: match) { pick(match) }
                 }
                 if let note = foundPeople.note {
                     Text(note)
@@ -555,7 +555,7 @@ struct SearchFilterView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 ForEach(vm.peopleToChooseFrom) { match in
-                    PersonMatchRow(match: match, isChosen: match.anchor == vm.personChoices?.chosen) { choose(match) }
+                    PersonMatchRow(match: match, isChosen: match.anchor == vm.personChoices?.chosen) { pick(match) }
                 }
             }
 
@@ -591,12 +591,24 @@ struct SearchFilterView: View {
         foundPeople = found
     }
 
-    /// Filters to the person picked, and empties the field, so that the list makes way for the filter it set.
-    private func filter(to match: PersonNameMatch) {
-        vm.filterByPerson(match)
+    /// Filters to the person picked, and empties the field, so that the list it found makes way for the filter.
+    ///
+    /// A pick that says whom the saved search is for, from the list of those it can't tell apart or by typing their name,
+    /// goes into that search, as ``choiceNote`` promises.
+    private func pick(_ match: PersonNameMatch) {
         personSearchText = ""
         foundPeople = nil
         personFieldIsFocused = false
+        // One deleted since it was opened keeps nothing, and then this is a pick like any other.
+        guard let savedSearch = vm.savedSearch(toKeep: match),
+              !SavedSearch.copies(of: savedSearch, in: modelContext).isEmpty else { return vm.filterByPerson(match) }
+        vm.choosePerson(match)
+        Task {
+            await SavedSearchFreshnessEvaluator.keepPerson(
+                PersonFilterBinding(match), in: savedSearch, service: appState.searchService,
+                people: appState.personMentionStore, indexedVolumeCount: appState.indexedVolumeIds.count,
+                context: modelContext)
+        }
     }
 
     /// What stands above the people to choose from: why they are listed, and then what became of the choice.
@@ -608,21 +620,6 @@ struct SearchFilterView: View {
         return String(
             localized: "search.personref.choose",
             defaultValue: "This search was saved with a filter that can’t tell \(CountCopy.people(vm.peopleToChooseFrom.count)) apart. Choose the one you meant, and the search finds every document that mentions them. The app updates your saved search with your choice.")
-    }
-
-    /// Filters to the one the reader meant, of the people the saved search can't tell apart, and keeps them in it.
-    private func choose(_ match: PersonNameMatch) {
-        // One deleted since it was opened keeps nothing, and then this is a pick like any other.
-        guard let savedSearch = vm.personChoices?.savedSearch,
-              !SavedSearch.copies(of: savedSearch, in: modelContext).isEmpty else { return filter(to: match) }
-        vm.choosePerson(match)
-        personFieldIsFocused = false
-        Task {
-            await SavedSearchFreshnessEvaluator.keepPerson(
-                PersonFilterBinding(match), in: savedSearch, service: appState.searchService,
-                people: appState.personMentionStore, indexedVolumeCount: appState.indexedVolumeIds.count,
-                context: modelContext)
-        }
     }
 
     /// What the rows leave unsaid: that there are more people, or that there is no one. `nil` when the rows are all.
