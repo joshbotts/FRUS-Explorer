@@ -81,9 +81,9 @@ import XCTest
 ///   1.3 — L40 (D1, decision 179): `testAWindowClosedWithDoneIsNotBackAtTheNextLaunch`, the iPad check:
 ///         after Done, a quit and a relaunch, the app switcher holds the main window alone
 ///   1.4 — L93 (the owner's answer 146): the map's window is opened by its new name, *Series Maps*
-///   1.5 — L125 (#2214): `testADocumentWindowLeftOpenAtAQuitComesBackAsItself`: a document's own window, open
-///         when the app quits, is that document's window at the next launch, where it was a second main window.
-///         `tearDown` closes the app's windows from the app switcher after the two cases that open one
+///   1.5 — L125 (#2214): `testADocumentWindowLeftOpenAtAQuitComesBackAsItself`: a document's own window, in
+///         front when the app quits, is in front at the next launch, where a second main window was. `tearDown`
+///         closes that window from the app switcher after the two cases that open one
 @MainActor
 final class AuxWindowCloseTests: XCTestCase {
 
@@ -130,8 +130,8 @@ final class AuxWindowCloseTests: XCTestCase {
         // Close what is open, then terminate (#1279): an aux window left open is restored by the
         // next launch, and the next test would find no tab bar at all.
         UITestPresentation.dismissAnyPresentation(in: app)
-        // A document's own window has no Done, and comes back at the next launch as itself (#2214).
-        if openedADocumentWindow { closeEveryWindowFromTheAppSwitcher() }
+        // A document's own window has no Done, and the next launch would open on it (L125).
+        if openedADocumentWindow { closeTheFrontWindowFromTheAppSwitcher() }
         app?.terminate()
         app = nil
     }
@@ -211,15 +211,15 @@ final class AuxWindowCloseTests: XCTestCase {
             """)
     }
 
-    /// A document's own window, left open when the app quits, is that document's window at the next launch (#2214, L125).
+    /// A document's own window, in front when the app quits, is in front at the next launch (#2214, L125).
     ///
-    /// The main window comes back in front, and iPadOS keeps the other one hidden until it is asked for, so the test
-    /// opens each of the app's windows from the app switcher until it finds the document's.
+    /// iPadOS opens an app on the window that was in front when it quit, and keeps the app's other windows hidden
+    /// until they are asked for.
     ///
-    /// Until L125 both were the main window, on Browse. SwiftUI saves a window under its group's `id:`, and under its
-    /// content's type where the group has none. That type holds private ones, printed with their addresses in memory,
-    /// which a simulator changes at each launch and an iPad at each restart. A saved window that no group claims is
-    /// given to the first, the main window's.
+    /// Until L125 the window that came back was a main window, on Browse. SwiftUI saves a window under its group's
+    /// `id:`, and under its content's type where the group has none. That type holds private ones, printed with their
+    /// addresses in memory, which a simulator changes at each launch and an iPad at each restart. A saved window that
+    /// no group claims is given to the first, the main window's.
     func testADocumentWindowLeftOpenAtAQuitComesBackAsItself() throws {
         launch(withFixture: true)
         try openTheFixtureDocument()
@@ -232,46 +232,17 @@ final class AuxWindowCloseTests: XCTestCase {
             """)
         keepScreenshot("1 the document's own window")
 
-        let cards = quitWithTheWindowsOpenAndRelaunch()
-        XCTAssertGreaterThanOrEqual(cards.count, 2, """
-            After the relaunch the app switcher holds \(cards.count) of the app's windows, where the main window and \
-            the document's were open.
+        quitFromTheHomeScreenAndRelaunch()
+        let cameBack = waitUntil(timeout: 30) { self.documentWindowIsInFront }
+        keepScreenshot("2 after the relaunch")
+        XCTAssertTrue(cameBack, """
+            The app was quit with a document's own window in front, and came back on \
+            \(anyHittable(browseTabItems) ? "a main window (#2214)" : "no window showing a document").\n\(tree())
             """)
-        for (index, card) in cards.enumerated() {
-            openFromTheAppSwitcher(card)
-            let isTheDocuments = waitUntil(timeout: 20) { self.documentWindowIsInFront }
-            keepScreenshot("\(index + 3) window \(index + 1) of \(cards.count)")
-            if isTheDocuments { return }
-        }
-        XCTFail("""
-            None of the \(cards.count) windows iPadOS brought back is the document's own: each has the main window's \
-            tab bar, or no document (#2214).\n\(tree())
-            """)
-    }
-
-    /// EXPLORATION (L125): the windows iPadOS brings back at the first launch of this build over the one before it,
-    /// whose saved windows carry the old names.
-    func testA0TheFirstLaunchAfterTheUpdate() throws {
-        openedADocumentWindow = true
-        launch(withFixture: true)
-        Thread.sleep(forTimeInterval: 8)
-        keepScreenshot("1 the first launch")
-        _ = appSwitcherCards()
-        keepScreenshot("2 the app switcher")
-        let cards = windowCards.allElementsBoundByIndex.map(\.identifier)
-        print("[L125] cards at the first launch: \(cards)")
-        XCUIDevice.shared.press(.home)
-        for (index, card) in cards.enumerated() {
-            openFromTheAppSwitcher(card)
-            Thread.sleep(forTimeInterval: 8)
-            keepScreenshot("\(index + 3) window \(index + 1) of \(cards.count)")
-            print("[L125] window \(index + 1) \(card.suffix(36)): main window \(anyHittable(browseTabItems)), days \(days()), buttons \(hittableButtons())")
-        }
     }
 
     /// EXPLORATION (L125): the issue's own walk, Chronology opened on a day from Series Maps and left open at a quit.
     func testZZAWalkOfTheWindowsLeftOpen() throws {
-        openedADocumentWindow = true
         launch(withFixture: true)
         try AnalysisToolsMenu.open("Series Maps", in: app, through: navigator)
         XCTAssertTrue(app.buttons["Administration"].firstMatch.waitForExistence(timeout: 90), tree())
@@ -292,14 +263,10 @@ final class AuxWindowCloseTests: XCTestCase {
         Thread.sleep(forTimeInterval: 3)
         keepScreenshot("2 Chronology, opened on the day")
         print("[L125] days: \(days())")
-        let cards = quitWithTheWindowsOpenAndRelaunch()
-        print("[L125] cards: \(cards)")
-        for (index, card) in cards.enumerated() {
-            openFromTheAppSwitcher(card)
-            Thread.sleep(forTimeInterval: 10)
-            keepScreenshot("\(index + 4) window \(index + 1) of \(cards.count)")
-            print("[L125] window \(index + 1) \(card.suffix(36)): main window \(anyHittable(browseTabItems)), days \(days()), buttons \(hittableButtons())")
-        }
+        quitFromTheHomeScreenAndRelaunch()
+        Thread.sleep(forTimeInterval: 12)
+        keepScreenshot("3 after the relaunch")
+        print("[L125] after the relaunch: main window \(anyHittable(browseTabItems)), days \(days()), buttons \(hittableButtons())")
     }
 
     /// EXPLORATION (L125): the days Chronology's two pickers show.
@@ -684,65 +651,56 @@ final class AuxWindowCloseTests: XCTestCase {
         add(attachment)
     }
 
-    /// Leaves the app for the Home Screen, quits it with its windows open, launches it again, and returns the app
-    /// switcher's cards for its windows, by identifier.
+    /// Leaves the app for the Home Screen, quits it with its windows open, and launches it again.
     ///
     /// The Home Screen comes first because iPadOS saves the app's windows as the app leaves the screen; a quit alone
     /// does not wait for that.
-    private func quitWithTheWindowsOpenAndRelaunch(file: StaticString = #filePath, line: UInt = #line) -> [String] {
+    private func quitFromTheHomeScreenAndRelaunch(file: StaticString = #filePath, line: UInt = #line) {
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 3)
         app.terminate()
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "The app did not come back.", file: file, line: line)
-        Thread.sleep(forTimeInterval: 6)
-        keepScreenshot("2 after the relaunch")
-        _ = appSwitcherCards()
-        keepScreenshot("2b the app switcher")
-        let names = windowCards.allElementsBoundByIndex.map(\.identifier)
-        XCUIDevice.shared.press(.home)
-        return names
     }
 
-    /// The app's windows in SpringBoard's app switcher, while it shows: one card each.
+    /// Closes the app's front window, by swiping its card away in the app switcher, and leaves the others open. Where
+    /// the app has one window, it stays.
+    ///
+    /// For a document's own window, which has no Done. The main window is left because a launch opens on the window
+    /// that was in front, or on the one closed last: with every card swiped away and the document's last, the next
+    /// test found a document and no tab bar.
+    ///
+    /// Best effort, as `UITestPresentation.dismissAnyPresentation(in:)` is: this runs in `tearDown`.
+    private func closeTheFrontWindowFromTheAppSwitcher() {
+        showTheAppSwitcher()
+        let cards = windowCards.allElementsBoundByIndex
+        if cards.count > 1, let front = cards.last {
+            front.swipeUp(velocity: .fast)
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        XCUIDevice.shared.press(.home)
+    }
+
+    /// The app's windows in SpringBoard's app switcher, while it shows: one card each, the front window's last. A
+    /// card's identifier is `card:<bundle identifier>:sceneID:<scene>` (measured on iOS 27.2).
     private var windowCards: XCUIElementQuery {
         XCUIApplication(bundleIdentifier: "com.apple.springboard").otherElements.matching(NSPredicate(
             format: "identifier BEGINSWITH %@", "card:bottsywattsy.FRUS-Explorer:"))
     }
 
-    /// Shows the app switcher and opens one of the app's windows from it, by its card's identifier.
-    private func openFromTheAppSwitcher(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
-        _ = appSwitcherCards()
-        let card = windowCards.matching(identifier: identifier).firstMatch
-        XCTAssertTrue(card.exists, "The app switcher no longer holds \(identifier).", file: file, line: line)
-        card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-    }
-
-    /// Closes every window the app has, by swiping its cards away in the app switcher, so the next launch opens one
-    /// new main window. A window left open comes back (#2214), and the next test counts the windows or needs a tab bar.
-    ///
-    /// Best effort, as `UITestPresentation.dismissAnyPresentation(in:)` is: this runs in `tearDown`.
-    private func closeEveryWindowFromTheAppSwitcher() {
-        XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 2)
-        _ = appSwitcherCards()
-        for _ in 0..<6 where windowCards.firstMatch.exists {
-            windowCards.firstMatch.swipeUp(velocity: .fast)
-            Thread.sleep(forTimeInterval: 1.5)
-        }
-        print("[AuxWindowCloseTests] windows left after the close: \(windowCards.count)")
-        XCUIDevice.shared.press(.home)
-    }
-
-    /// Shows iPadOS's app switcher (a slow swipe up from the bottom edge, held in the middle) and
-    /// returns how many of the app's windows it holds. Each is a SpringBoard card whose identifier
-    /// is `card:<bundle identifier>:sceneID:<scene>` (measured on iOS 27.2); the tree is printed too.
-    private func appSwitcherCards() -> Int {
+    /// Shows iPadOS's app switcher: a slow swipe up from the bottom edge, held in the middle.
+    private func showTheAppSwitcher() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let bottom = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.999))
         let middle = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
         bottom.press(forDuration: 0.05, thenDragTo: middle, withVelocity: .slow, thenHoldForDuration: 1.2)
         _ = windowCards.firstMatch.waitForExistence(timeout: 10)
+    }
+
+    /// Shows the app switcher, prints SpringBoard's tree, and returns how many of the app's windows it holds.
+    private func appSwitcherCards() -> Int {
+        showTheAppSwitcher()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         print("[AuxWindowCloseTests] the app switcher's tree:\n\(springboard.debugDescription)")
         return windowCards.count
     }
