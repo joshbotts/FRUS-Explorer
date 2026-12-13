@@ -653,6 +653,28 @@ on 2026-11-27, each on a simulator made for the run:
 
 It takes about four minutes on a fresh simulator, so pass `-maximum-test-execution-time-allowance 600`.
 
+**Its second relaunch case, `testADocumentWindowLeftOpenAtAQuitComesBackAsItself` (L125, #2214), is the iPad's check
+that a window left open comes back as itself.** It opens the fixture document in a window of its own, goes to the Home
+Screen, quits and launches again, and requires that document's window in front. A simulator's relaunch is the hard
+case: before L125 the app saved a window under a name that held an address in memory, which moves at every launch
+there and only at a restart on an iPad. Measured on 2026-12-13 on an iPad Pro 13-inch (M5) made for the run, iOS 27.2,
+Windowed Apps:
+- **on L125's code:** 1 passed, in 156 s; the suite's two other cases that open or close such windows passed beside it;
+- **on the app before it,** the same test driving an app built at `914354a5`: it fails at its last check, which
+  says the app *came back on a main window (#2214)*, after 307 s.
+
+**What iPadOS 27.2 does with an app's windows after a quit,** measured by L125 on the same simulator:
+- The app opens on the window that was in front when it quit. The others are hidden, behind a pill that reads
+  *1 Hidden Window · Show All Windows*, and are in the app switcher, the front window's card last.
+- XCUITest's tree still holds a hidden window's elements, so ask whether an element is hittable, not whether it exists.
+- With every card swiped away in the switcher, the next launch opens on the window closed last.
+
+**So a document's own window left in front gives the next test a document and no tab bar.** It has no Done, and until
+L125 nothing had to close it, since it came back as a main window. `tearDown` now swipes its card away after the two
+cases that open one, and leaves the main window. A run stopped before its `tearDown` still leaves the window, and then
+every case of the next run on that simulator fails at once with *Could not reach the 'Browse' tab* (measured by L125).
+Uninstall the app from the simulator first; the message says so.
+
 **On 2026-11-16 its four rail cases could not be read on the iPad Pro 13-inch (M5) under 27.0, in Windowed Apps.** Each
 window a case opened aborted the simulator's `backboardd` on a Metal texture assertion (`MTLSimDevice`), which killed
 the test runner, on `v2`'s code as on L19's: seven reports between 11:50 and 12:43. The app then restored five window
