@@ -820,6 +820,22 @@ struct AnalyticsExportDeliveryTests {
         #expect(!stem.contains("Analytics"))
     }
 
+    /// The day in a file's name was the day in UTC, so a chart exported at 9:49 PM on December 12 in Washington was named
+    /// for December 13, while its plate and its method said the 12th (row L126). The moment here is in the half hour by
+    /// midnight that falls on another day in UTC: the last of the reader's day west of Greenwich, the first of it east.
+    /// Where the reader's clock is UTC itself the two days are one, and the test below names its zones.
+    @Test("A file is named for the day on the reader's own calendar")
+    func stemNamesTheReadersOwnDay() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let midnight = calendar.startOfDay(for: date)
+        let moment = midnight.addingTimeInterval(TimeZone.current.secondsFromGMT(for: midnight) < 0 ? -1_800 : 1_800)
+        let day = calendar.dateComponents([.year, .month, .day], from: moment)
+        let stamp = try String(format: "%04d-%02d-%02d", #require(day.year), #require(day.month), #require(day.day))
+        let stem = AnalyticsExportDelivery.filenameStem(title: "Berlin Crisis", date: moment)
+        #expect(stem == "FRUS-Analytics-Berlin-Crisis-" + stamp)
+    }
+
     /// The longest volume title in the manifest (`frus1865p4`) gave a word cloud's PNG a 515-byte file name, past the
     /// 255 a file name may take, so the iOS share sheet's write in the temporary directory failed (the 2026-09-28
     /// audit). Cut on a character, the stem keeps its family prefix and its date, and the file is written.
