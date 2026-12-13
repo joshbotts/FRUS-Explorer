@@ -16,6 +16,7 @@ its paths are read between NUL characters, so nothing in a file's name is run or
 """
 from __future__ import annotations
 
+import functools
 import os
 import re
 import subprocess
@@ -36,8 +37,30 @@ WASHINGTON = ZoneInfo("America/New_York")
 WORKERS = min(4, os.cpu_count() or 1)
 
 
+#: How git is asked for a list of changed files: unabbreviated, renames as two files, NUL between fields.
+RAW = ("--raw", "-z", "--no-renames", "--abbrev=40")
+
+
 class GitError(Exception):
     """A git command failed. The message is git's own."""
+
+
+def washington_day(seconds):
+    """The day a moment fell on in Washington, from its seconds since 1970."""
+    return datetime.fromtimestamp(int(seconds), WASHINGTON).date().isoformat()
+
+
+def _size(line):
+    """The size in a line of `cat-file`'s answer: the file's id, its type and its length."""
+    if not re.fullmatch(rb"[0-9a-f]{40} blob \d+", line):
+        raise GitError("the corpus's clone lacks a file: {}".format(line.decode("utf-8", "replace")))
+    return int(line.split()[2])
+
+
+def _change(about, path):
+    """One line of git's raw list, as (path, old blob, new blob)."""
+    _, _, old, new, _ = about.split(" ")
+    return (path, *(None if blob == NOTHING else blob for blob in (old, new)))
 
 
 class Corpus:
@@ -45,7 +68,11 @@ class Corpus:
 
     def __init__(self, directory):
         self.directory = os.path.abspath(os.path.expanduser(str(directory)))
-        self.partial = self._git("config", "--get", "remote.origin.promisor", check=False).strip() == b"true"
+
+    @functools.cached_property
+    def partial(self):
+        """Whether the clone was made without the corpus's files, and fetches each one it needs."""
+        return self._git("config", "--get", "remote.origin.promisor", check=False).strip() == b"true"
 
     def _git(self, *arguments, stdin=None, check=True, settings=(), **environment):
         settings = [part for setting in settings for part in ("-c", setting)]
@@ -67,7 +94,8 @@ class Corpus:
         try:
             return self._git("rev-parse", "--verify", "--quiet", name + "^{commit}").decode().strip()
         except GitError:
-            raise GitError("the corpus's clone has no commit {}".format(name)) from None
+            raise GitError("the corpus's clone has no commit `{}`. If the Office made it after the clone was last "
+                           "fetched, run `git fetch` there".format(name)) from None
 
     def holds(self, name):
         """Whether the clone, or the repository it was made from, has a commit."""
@@ -78,23 +106,26 @@ class Corpus:
 
     def day(self, commit):
         """The day a commit was made, in Washington, as yyyy-MM-dd."""
-        seconds = int(self._git("show", "-s", "--format=%ct", commit))
-        return datetime.fromtimestamp(seconds, WASHINGTON).date().isoformat()
+        return washington_day(self._git("show", "-s", "--format=%ct", commit))
 
     def changes(self, base, head):
         """The files under `volumes/` that differ, as (path, old blob, new blob). An absent file is None."""
-        fields = self._git("diff", "--raw", "-z", "--no-renames", "--abbrev=40", base, head, "--", "volumes/") \
-            .decode("utf-8", "replace").split("\0")
-        found = []
-        for about, path in zip(fields[0::2], fields[1::2]):
-            _, _, old, new, _ = about.split(" ")
-            found.append((path, *(None if blob == NOTHING else blob for blob in (old, new))))
-        return found
+        fields = self._git("diff", *RAW, base, head, "--", "volumes/").decode("utf-8", "replace").split("\0")
+        return [_change(*each) for each in zip(fields[0::2], fields[1::2])]
 
     def history(self, base, head):
-        """Each step of the branch from `base` to `head`, oldest first, as (commit, day, changes)."""
-        steps = self._git("rev-list", "--first-parent", "--reverse", base + ".." + head).decode().split()
-        return [(step, self.day(step), self.changes(step + "^1", step)) for step in steps]
+        """Each step of the branch from `base` to `head` that touched `volumes/`, oldest first, as
+        (commit, day, changes). A merge is one step, with everything it brought."""
+        steps = []
+        fields = iter(self._git("log", "--first-parent", "-m", "--reverse", "--format=%x01%H %ct", *RAW, base + ".." + head,
+                                "--", "volumes/").decode("utf-8", "replace").split("\0"))
+        for field in fields:
+            if field.startswith("\x01"):
+                commit, seconds = field[1:].split()
+                steps.append((commit, washington_day(seconds), []))
+            elif field.strip():
+                steps[-1][2].append(_change(field.strip(), next(fields)))
+        return steps
 
     def fetch(self, blobs):
         """Brings the files a blobless clone lacks, in one request. Git fetches any it misses later."""
@@ -109,12 +140,22 @@ class Corpus:
 
     def sizes(self, blobs):
         """The length in bytes of each blob."""
-        lines = self._git("cat-file", "--batch-check", stdin="\n".join(blobs).encode()).decode().splitlines()
-        return {blob: int(line.split()[2]) for blob, line in zip(blobs, lines)}
+        lines = self._git("cat-file", "--batch-check", stdin="\n".join(blobs).encode()).splitlines()
+        return {blob: _size(line) for blob, line in zip(blobs, lines)}
 
-    def read(self, blob):
-        """A file's bytes, or None for no file."""
-        return self._git("cat-file", "blob", blob) if blob else None
+    def read(self, *blobs):
+        """Files' bytes, in the order asked for, with None for no file."""
+        answer = self._git("cat-file", "--batch", stdin="\n".join(filter(None, blobs)).encode()) if any(blobs) else b""
+        files, at = [], 0
+        for blob in blobs:
+            if not blob:
+                files.append(None)
+                continue
+            start = answer.index(b"\n", at) + 1
+            at = start + _size(answer[at:start - 1])
+            files.append(answer[start:at])
+            at += 1
+        return files
 
     def pull(self, number):
         """The last commit of a pull request, fetched by its number. Only a blobless clone, one made
@@ -144,13 +185,12 @@ class Corpus:
 
 def _compare(job):
     directory, name, old, new, known = job
-    corpus = Corpus(directory)
-    return compare.compare_files(name, corpus.read(old), corpus.read(new), known)
+    return compare.compare_files(name, *Corpus(directory).read(old, new), known)
 
 
 def _vocabulary(job):
     directory, blob = job
-    return tei.vocabulary(Corpus(directory).read(blob))
+    return tei.vocabulary(*Corpus(directory).read(blob))
 
 
 def _each(work, jobs):
@@ -213,20 +253,21 @@ def _land(corpus, history, volume):
     if not steps:
         return
 
-    def large(blob):
-        return blob is not None and corpus.sizes([blob])[blob] >= tei.VOLUME_BYTES
-
     landed = steps[-1]
-    if len(steps) > 1 and compare.NEW in volume["kinds"]:
-        landed = [step for step in steps if not large(step[2]) and large(step[3])][-1]
-    elif len(steps) > 1 and compare.WITHDRAWN in volume["kinds"]:
-        landed = [step for step in steps if large(step[2]) and not large(step[3])][-1]
-    elif len(steps) > 1 and compare.ADDED in volume["kinds"]:
-        for step in reversed(steps):
-            landed = step
-            before = tei.Volume(volume["volume"], corpus.read(step[2]) or b"").documents
-            if not all(name in before for name in volume["added"]):
-                break
+    if len(steps) > 1 and {compare.NEW, compare.WITHDRAWN, compare.ADDED} & set(volume["kinds"]):
+        blobs = [blob for _, _, old, new in steps for blob in (old, new) if blob]
+        corpus.fetch(blobs)
+        sizes = {None: 0, **corpus.sizes(blobs)}
+        if compare.ADDED in volume["kinds"]:
+            for step in reversed(steps):
+                landed = step
+                before = tei.Volume(volume["volume"], corpus.read(step[2])[0] or b"").documents
+                if not all(name in before for name in volume["added"]):
+                    break
+        else:
+            comes = compare.NEW in volume["kinds"]
+            landed = [step for step in steps if (sizes[step[2]] >= tei.VOLUME_BYTES) != comes
+                      and (sizes[step[3]] >= tei.VOLUME_BYTES) == comes][-1]
     volume["landed"] = {"commit": landed[0], "day": landed[1]}
 
 

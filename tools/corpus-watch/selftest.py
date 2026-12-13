@@ -20,7 +20,10 @@ checks:
   span, links anywhere, or mentions anybody, whatever the corpus's own headings say;
 - the git side, over a repository made for the test and a blobless clone of it;
 - the issue, against a stand-in for GitHub: one issue, one comment for each piece of news, and none
-  lost or repeated when a run stops halfway.
+  lost or repeated when a run stops halfway;
+- the workflow's three commands over that repository's history, one evening after another;
+- the workflow: its commands are ones the tool takes, and only the job that posts can write, to
+  issues alone.
 
 The second also reads the Office's real history in a full clone, where the answers are known. It
 takes about two minutes.
@@ -39,9 +42,11 @@ import os
 import pathlib
 import random
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
+import types
 from xml.sax.saxutils import escape
 
 sys.dont_write_bytecode = True
@@ -400,6 +405,7 @@ def test_wording():
 
     for words in HOSTILE:
         equal(wording.problems(wording.plain(words)), [], "{!r} made plain".format(words))
+        check(not re.search(r"[^\S ]|[\u202a-\u202e\u2066-\u2069]", wording.plain(words)), "{!r} made one line, read one way".format(words))
         check(not issue.marked(wording.plain(words)), "{!r} can't pass for the issue's own mark".format(words))
         heading = escape(words)
         old = volume(chapter("ch1", "Ecuador", plain_documents(1, 24)), title=heading)
@@ -450,7 +456,7 @@ def test_comments():
         check((wording.comment(report) is not None) == wanted, "{} {} a comment".format(kind, "gets" if wanted else "gets no"))
         for text in issue.compose(report):
             check("{}" not in (text or ""), "every blank is filled in")
-        check(wording.title(report) != "Corpus watch: the app’s copy is up to date", "and the title names it")
+        check("frus1981-88v99" in wording.title(report), "and the title names it")
     equal(wording.comment(reading(result([], placeholders=["frus1981-88v98"]), result([], placeholders=["frus1981-88v98"]))), None,
           "a placeholder gets no comment")
     equal(wording.title(reading(result([]))), "Corpus watch: the app’s copy is up to date", "a title with no news")
@@ -464,8 +470,12 @@ def test_comments():
     whole = sample(CORRECTED)
     check(wording.comment(reading(result([whole]), result([taken]))), "documents taken out again get a comment")
     equal(wording.comment(reading(result([copy.deepcopy(taken)]), result([taken]))), None, "documents the app has, taken out, don't")
-    text = wording.comment(reading(result([]), result([sample(WITHDRAWN)])))
-    check("the app doesn’t have the volume" in text, "a volume taken out before the app had it")
+    back = reading(result([]), result([sample(WITHDRAWN)]))
+    check("the app doesn’t have the volume" in wording.comment(back), "a volume taken out before the app had it")
+    equal(wording.title(back), "Corpus watch: frus1981-88v99 taken out", "and the email's subject says so")
+    equal(wording.title(reading(result([]))), "Corpus watch: the app’s copy is up to date", "until the next reading")
+    equal(wording.title(reading(result([whole]), result([taken]))), "Corpus watch: documents removed from frus1981-88v99",
+          "the same for documents")
 
     # More documents, in a volume the app doesn't have yet.
     text = wording.comment(reading(result([sample(NEW)]), result([sample(ADDED)])))
@@ -475,8 +485,13 @@ def test_comments():
     both = result([sample(NEW), {**sample(ADDED), "volume": "frus1969-76v98"}])
     text = wording.comment(reading(both, both))
     check(text.count("The Office has") == 2 and text.count("To read the change in full") == 1, "two volumes in one comment")
+    equal(wording.title(reading(both, both)), "Corpus watch: a new volume, frus1981-88v99; documents added to frus1969-76v98",
+          "and in one title")
     many = result([{**sample(NEW), "volume": "frus1969-76v{:02d}".format(number)} for number in range(12)])
     check("4 more volumes" in wording.comment(reading(many, many)), "and no more than eight")
+    equal(wording.title(reading(many, many)), "Corpus watch: 12 new volumes", "which the title counts")
+    three = result([sample(NEW), *({**sample(kind), "volume": "frus1969-76v9{}".format(at)} for at, kind in enumerate((ADDED, MISREAD)))])
+    check(wording.title(reading(three)).endswith("documents added to frus1969-76v90; and more"), "two things are named, and no more")
 
     # The Office's date, ahead of the file and behind it.
     ahead = sample(NEW)
@@ -492,15 +507,18 @@ def test_description():
          "volumes": [{"volume": "frus1981-88v{:02d}".format(number), "summary": "new dates on 1 division"} for number in range(5)]},
         {"number": 467, "opened": "2026-09-24", "updated": "2026-09-24", "draft": False, "placeholders": 2, **words,
          "volumes": [{"volume": "frus1977-80v19", "summary": "new text in 1 document"}]},
+        {"number": 999, "opened": "2026-10-01", "updated": "2026-10-01", "draft": False, "volumes": None, "failed": True, **words},
         {"number": 267, "opened": "2019-01-04", "updated": "2021-01-04", "draft": True, "volumes": None, **words}]
     report = reading(result([]), pulls=pulls)
     text = wording.description(report)
     for wanted in ("has 3 open pull requests that change files", "- `479`, opened December 6, 2026. 5 volumes: new dates on 1 division.",
-                   "`frus1977-80v19`: new text in 1 document; 2 placeholders.", "untouched for a year: `267`.",
+                   "`frus1977-80v19`: new text in 1 document; 2 placeholders.", "hasn’t been touched for a year: `267`.", "\n`999` couldn’t be read.",
                    "Checked on October 9, 2026, at 6:43 PM, Washington time.", "more than three days old, the watch has stopped"):
         check(wanted in text, "the description says {!r}:\n{}".format(wanted, text))
     check("joshbotts" not in text and "Merge this" not in text, "and prints no word of a pull request's")
     check("None of the Office’s open pull requests" in wording.description(reading(result([]))), "no pull requests")
+    text = wording.description(reading(result([]), pulls=pulls[2:3]))
+    check("None of the Office’s open pull requests" in text and "`999` couldn’t be read." in text, "none but one that couldn't be read")
     check("couldn’t be read this time" in wording.description({**report, "pulls": None}), "no list of them")
 
     # The whole corpus changed at once, as on 2025-08-19, and the description still fits.
@@ -508,14 +526,19 @@ def test_description():
     everything = result([{**corrected, "volume": "frus1969-76v{:03d}".format(number)} for number in range(694)])
     title, text, comment = issue.compose(reading(everything, everything))
     equal((title, comment), ("Corpus watch: corrections to 694 volumes", None), "694 corrections")
-    check("- 654 more volumes." in text and len(text) < 12_000, "are listed in part")
+    check("`frus1969-76v011`, and 682 more: new text outside the documents. Landed October 9, 2026." in text, "that are the same share a line")
+    everything = result([{**corrected, "volume": "frus1969-76v{:03d}".format(number), "landed": {
+        "commit": commit("b"), "day": "{}-01-01".format(1300 + number)}} for number in range(694)])
+    text = wording.description(reading(everything))
+    check("- 654 more volumes, each with a change of its own." in text and len(text) < 12_000, "and no more than forty lines")
     one = result([sample(NEW)])
     check("The Office’s date is" not in wording.description(reading(one)), "a date that has passed isn't given as one to wait for")
 
 
 # --- git ------------------------------------------------------------------------------------------
 
-def test_git(scratch):
+def make_office(scratch):
+    """A repository like the Office's, with what has happened there since 2024, and a blobless clone of it."""
     office = scratch / "office"
     (office / "volumes").mkdir(parents=True)
 
@@ -541,74 +564,83 @@ def test_git(scratch):
     git("config", "uploadpack.allowFilter", "true")
     git("config", "uploadpack.allowAnySHA1InWant", "true")
     planned = volume(chapter("ch1", "Ecuador", [document(1, text="Planned.")]), name="frus1989-92v31")
-    start = put({"volumes/frus1981-88v99.xml": BASE, "volumes/frus1989-92v31.xml": planned, "README.md": b"x"}, "2026-08-01T12:00:00+00:00")
-    other = put({"README.md": b"y"}, "2026-08-02T12:00:00+00:00")
+    made = types.SimpleNamespace(directory=office, clone=scratch / "blobless.git")
+    made.start = put({"volumes/frus1981-88v99.xml": BASE, "volumes/frus1989-92v31.xml": planned, "README.md": b"x"}, "2026-08-01T12:00:00+00:00")
+    made.other = put({"README.md": b"y"}, "2026-08-02T12:00:00+00:00")
 
     # A volume lands, is taken out, and lands again (frus1981-88v38). The commits are made in UTC, at
     # an hour when Washington is still on the day before.
     landed = volume(chapter("ch1", "Start", plain_documents(1, 24)), name="frus1989-92v31")
-    put({"volumes/frus1989-92v31.xml": landed}, "2026-08-14T02:00:00+00:00")
-    out = put({"volumes/frus1989-92v31.xml": planned}, "2026-08-16T12:00:00+00:00")
-    again = put({"volumes/frus1989-92v31.xml": landed}, "2026-08-31T02:00:00+00:00")
-    put({"volumes/frus1989-92v31.xml": landed.replace(b"Preface.", b"A preface.")}, "2026-09-02T12:00:00+00:00")
+    made.landed = put({"volumes/frus1989-92v31.xml": landed}, "2026-08-14T02:00:00+00:00")
+    made.out = put({"volumes/frus1989-92v31.xml": planned}, "2026-08-16T12:00:00+00:00")
+    made.again = put({"volumes/frus1989-92v31.xml": landed}, "2026-08-31T02:00:00+00:00")
+    made.corrected = put({"volumes/frus1989-92v31.xml": landed.replace(b"Preface.", b"A preface.")}, "2026-09-02T12:00:00+00:00")
 
     # Documents land on a branch, and reach master in a merge. The day is the merge's.
     git("checkout", "--quiet", "-b", "restore")
     more = volume(chapter("ch1", "Ecuador", plain_documents(1, 12)), chapter("ch2", "Peru", plain_documents(13, 26)))
     put({"volumes/frus1981-88v99.xml": more}, "2026-09-20T12:00:00+00:00")
     git("checkout", "--quiet", "master")
-    put({"README.md": b"z", "volumes/notes; touch planted.txt": b"n", "volumes/$(touch planted).xml": b"<x/>"}, "2026-09-25T12:00:00+00:00")
+    made.odd = put({"README.md": b"z", "volumes/notes; touch planted.txt": b"n", "volumes/$(touch planted).xml": b"<x/>"},
+                   "2026-09-25T12:00:00+00:00")
     git("merge", "--quiet", "--no-ff", "--message", "Merge pull request #471", "restore", when="2026-10-09T18:00:00+00:00")
-    merged = git("rev-parse", "HEAD")
-    last = put({"volumes/frus1981-88v99.xml": more.replace(b"Preface.", b"A preface.")}, "2026-10-12T12:00:00+00:00")
+    made.merged = git("rev-parse", "HEAD")
+    made.last = put({"volumes/frus1981-88v99.xml": more.replace(b"Preface.", b"A preface.")}, "2026-10-12T12:00:00+00:00")
 
     # A pull request that left master before its last commit, with a planned volume's placeholder in it.
-    git("checkout", "--quiet", "-b", "proposal", merged)
+    git("checkout", "--quiet", "-b", "proposal", made.merged)
     put({"volumes/frus1981-88v99.xml": more.replace(prose(3).encode(), prose(333).encode()),
          "volumes/frus1989-92v32.xml": planned}, "2026-10-13T12:00:00+00:00")
     git("update-ref", "refs/pull/479/head", "proposal")
     git("checkout", "--quiet", "master")
     git("branch", "--quiet", "-D", "proposal")
 
-    blobless = scratch / "blobless.git"
-    subprocess.run(["git", "clone", "--quiet", "--bare", "--no-tags", "--filter=blob:none", office.as_uri(), str(blobless)],
+    subprocess.run(["git", "clone", "--quiet", "--bare", "--no-tags", "--filter=blob:none", office.as_uri(), str(made.clone)],
                    check=True, capture_output=True)
-    for directory, partial in ((office, False), (blobless, True)):
+    return made
+
+
+def test_git(office, scratch):
+    for directory, partial in ((office.directory, False), (office.clone, True)):
         clone = corpus.Corpus(directory)
         equal(clone.partial, partial, "a blobless clone is known for one")
-        equal(clone.commit(start[:9]), start, "an abbreviated commit")
+        equal(clone.commit(office.start[:9]), office.start, "an abbreviated commit")
         for name in ("--help", "-h", "nothing", "master; touch planted", "$(touch planted)", ""):
             raises(corpus.GitError, lambda: clone.commit(name), "{!r} names no commit".format(name))
-        equal(corpus.classify(clone, start, other)["volumes"], [], "a change outside volumes/")
+        for ask in (lambda: clone.read("f" * 40), lambda: clone.sizes(["f" * 40])):
+            raises(corpus.GitError, ask, "a file the clone lacks")
+        equal(corpus.classify(clone, office.start, office.other)["volumes"], [], "a change outside volumes/")
 
-        found = corpus.classify(clone, start, "master", KNOWN)
+        found = corpus.classify(clone, office.start, "master", KNOWN)
         told = {each["volume"]: each for each in found["volumes"]}
         equal([(each["volume"], each["kinds"]) for each in found["volumes"]],
               [("frus1989-92v31", [NEW]), ("frus1981-88v99", [ADDED])], "the volumes, most pressing first")
-        equal(told["frus1989-92v31"]["landed"], {"commit": again, "day": "2026-08-30"}, "a volume lands when it comes to stay, by Washington's day")
-        equal(told["frus1981-88v99"]["landed"], {"commit": merged, "day": "2026-10-09"}, "documents land with the merge that brought them")
+        equal(told["frus1989-92v31"]["landed"], {"commit": office.again, "day": "2026-08-30"},
+              "a volume lands when it comes to stay, by Washington's day")
+        equal(told["frus1981-88v99"]["landed"], {"commit": office.merged, "day": "2026-10-09"}, "documents land with the merge that brought them")
         equal((len(told["frus1989-92v31"]["steps"]), len(told["frus1981-88v99"]["steps"])), (4, 2), "every step that touched each file")
-        equal((found["head"], found["placeholders"]), ({"commit": last, "day": "2026-10-12"}, []), "the head")
+        equal((found["head"], found["placeholders"]), ({"commit": office.last, "day": "2026-10-12"}, []), "the head")
         equal(sorted(found["others"]), ["volumes/$(touch planted).xml", "volumes/notes; touch planted.txt"], "files that are no volume's")
-        equal(corpus.classify(clone, again + "^1", again)["volumes"][0]["kinds"], [NEW], "one step of it")
-        back = corpus.classify(clone, out + "^1", out)["volumes"][0]
+        equal(corpus.classify(clone, office.again + "^1", office.again)["volumes"][0]["kinds"], [NEW], "one step of it")
+        back = corpus.classify(clone, office.out + "^1", office.out)["volumes"][0]
         equal((back["kinds"], back["landed"]["day"]), ([WITHDRAWN], "2026-08-16"), "the day it was taken out")
-        equal(corpus.vocabulary(clone, start)["divisions"], ["chapter", "document/historical-document", "section/preface"], "the markup at a commit")
+        equal(corpus.vocabulary(clone, office.start)["divisions"], ["chapter", "document/historical-document", "section/preface"], "the markup at a commit")
         text = wording.classification(found)
         equal(wording.problems(text), [], "nothing forbidden in what classify prints")
     check(not list(scratch.rglob("planted")) and not pathlib.Path("planted").exists(), "nothing in a name or a message was run")
 
-    raises(corpus.GitError, lambda: corpus.Corpus(office).pull(479), "a pull request isn't fetched into anybody's own clone")
-    clone = corpus.Corpus(blobless)
+    raises(corpus.GitError, lambda: corpus.Corpus(office.directory).pull(479), "a pull request isn't fetched into anybody's own clone")
+    clone = corpus.Corpus(office.clone)
     asked = {"number": 479, "opened": "2026-10-13", "updated": "2026-10-13", "draft": False}
     aside = io.StringIO()
     with contextlib.redirect_stderr(aside):
         listed = corpus_watch.on_its_way(clone, [asked, {**asked, "draft": True}, {**asked, "updated": "2025-01-01"}, {**asked, "number": 999}],
-                                         last, KNOWN, "2026-10-14T22:43:00Z")
-    check(aside.getvalue().startswith("Pull request `999` couldn't be read: git fetch: "), "the run's log says which couldn't be read")
+                                         office.last, KNOWN, "2026-10-14T22:43:00Z")
+    check(aside.getvalue().startswith("Pull request `999` couldn't be read: GitError: git fetch: "), "the log says which couldn't be read")
     equal(listed[0], {**asked, "placeholders": 1, "volumes": [{"volume": "frus1981-88v99", "summary": "new text in 1 document"}]},
           "a pull request is read against the commit it left master at")
-    equal([each["volumes"] for each in listed[1:]], [None, None, None], "a draft, an old one, and one that isn't there are listed unread")
+    equal([(each["volumes"], each.get("failed")) for each in listed[1:]], [(None, None), (None, None), (None, True)],
+          "a draft, an old one, and one that isn't there are listed unread")
 
 
 # --- the issue --------------------------------------------------------------------------------------
@@ -759,7 +791,130 @@ def test_issue():
     check("a commit" in refused and not github.calls, "and GitHub is never asked")
 
 
+def test_evenings(office, scratch):
+    """The workflow's three commands, evening after evening, over the history `make_office` made."""
+    (scratch / "known.json").write_text(json.dumps(KNOWN), encoding="utf-8")
+    report, known, clone = str(scratch / "report.json"), str(scratch / "known.json"), str(office.clone)
+    pull = {"number": 479, "opened": "2026-10-13", "updated": "2026-10-13", "draft": False}
+    real = issue.GitHub, issue.open_pulls
+
+    def evening(github, head, at, base=office.start, dry=False, pulls=False):
+        """What one run writes. The answer is the comments it added, each by its first line."""
+        issue.GitHub, before = (lambda repository: github), len(github.comments)
+        told = io.StringIO()
+        with contextlib.redirect_stdout(told):
+            for arguments in (["read", report, "--corpus", clone, "--people", clone, "--repository", "example/app", "--vocabulary", known,
+                               "--base", base, "--head", head, "--at", at + "T22:43:00Z"],
+                              ["pulls", report, "--corpus", clone, "--vocabulary", known] if pulls else None,
+                              ["post", report, *(["--dry-run"] if dry else ["--repository", "example/app"])]):
+                if arguments:
+                    options = corpus_watch.command_line(arguments)
+                    options.run(options)
+        equal(wording.problems(re.sub(r"^#+ ", "", told.getvalue(), flags=re.MULTILINE)), [], "nothing forbidden in the run's log")
+        return [each["body"].split("\n")[0].strip("*") for each in github.comments[before:]]
+
+    new, gone, more = ("The Office has published a volume the app doesn’t have.", "The Office has taken a volume back out.",
+                       "The Office has added 2 documents to a published volume.")
+    try:
+        issue.open_pulls = lambda: [pull]
+        github = StandIn()
+        for head, at, wanted in (
+                (office.start, "2026-08-01", []), (office.other, "2026-08-02", []), (office.landed, "2026-08-14", [new]),
+                (office.landed, "2026-08-15", []), (office.out, "2026-08-16", [gone]), (office.again, "2026-08-31", [new]),
+                (office.corrected, "2026-09-02", []), (office.merged, "2026-10-09", [more]), (office.last, "2026-10-12", [])):
+            equal(evening(github, head, at, pulls=head == office.last), wanted, "the comments of " + at)
+            body = github.issues[0]["body"]
+            check("Checked on {}, at 6:43 PM".format(wording.day(at)) in body, "the description is written again on " + at)
+            equal(issue.find(github)["seen"], head, "and the next reading starts where that one stopped")
+        equal(len(github.issues), 1, "in one issue")
+        check("`frus1989-92v31`: a new volume of 24 documents" in body and "`frus1981-88v99`: 2 documents added" in body, "which lists both")
+        check("- `479`, opened October 13, 2026. `frus1981-88v99`: new text in 1 document; 1 placeholder." in body, "and the pull request")
+        check("people registry" in body, "and the other clock")
+
+        # A dry run writes nothing, and reads as a real one would.
+        calls = len([method for method, _ in github.calls if method != "GET"])
+        equal((evening(github, office.last, "2026-10-14", dry=True), issue.find(github)["seen"]), ([], office.last), "a dry run")
+        equal(len([method for method, _ in github.calls if method != "GET"]), calls, "asks GitHub to write nothing")
+
+        # A release takes everything in, so the app's copy is the Office's own.
+        equal(evening(github, office.last, "2026-10-15", base=office.last), [], "a release isn't news")
+        check("has every change the Office has made" in github.issues[0]["body"], "and leaves nothing to list")
+        check("couldn’t be read this time" in github.issues[0]["body"], "when the pull requests aren't read, it says so")
+
+        # The watch was stopped from the first evening until the last. One comment tells what came to stay.
+        github = StandIn()
+        evening(github, office.start, "2026-08-01")
+        equal(evening(github, office.last, "2026-10-13"), [new], "everything missed is told in one comment")
+        check(more in github.comments[0]["body"] and gone not in github.comments[0]["body"], "with what has gone again left out")
+
+        # The commit last read is nowhere any more, so the news starts from the app's copy.
+        github = StandIn()
+        evening(github, office.start, "2026-08-01")
+        github.issues[0]["body"] = issue.mark(commit("f"), "2026-08-01T22:43:00Z")
+        equal(evening(github, office.merged, "2026-10-09"), [new], "a commit that is gone loses no news")
+    finally:
+        issue.GitHub, issue.open_pulls = real
+
+
+def test_github(scratch):
+    """`GitHub.ask` and `pages`, through a program named `gh` that writes down what it was asked."""
+    log, answers = scratch / "log", scratch / "answers"
+    (scratch / "bin").mkdir()
+    answers.mkdir()
+    program = scratch / "bin" / "gh"
+    program.write_text(
+        "#!{}\nimport json, pathlib, sys\nlog = pathlib.Path({!r})\nasked = json.loads(log.read_text()) if log.exists() else []\n"
+        "asked.append([sys.argv[1:], sys.stdin.read() if '--input' in sys.argv else None])\nlog.write_text(json.dumps(asked))\n"
+        "answer = pathlib.Path({!r}) / str(len(asked))\nif not answer.exists():\n    sys.exit('gh: HTTP 502')\n"
+        "print(answer.read_text())\n".format(sys.executable, str(log), str(answers)), encoding="utf-8")
+    program.chmod(0o755)
+    path, pauses = os.environ["PATH"], issue.PAUSES
+    try:
+        os.environ["PATH"], issue.PAUSES = str(scratch / "bin") + os.pathsep + path, (0, 0)
+        github = issue.GitHub("example/app")
+        (answers / "2").write_text('{"number": 7}', encoding="utf-8")
+        equal(github.ask("GET", "repos/example/app/issues/7"), {"number": 7}, "a question is asked again")
+        refused = raises(issue.GitHubError, lambda: github.ask("POST", "repos/example/app/issues", {"title": "é"}), "a request that writes isn't")
+        check("HTTP 502" in refused, "and GitHub's own words are given")
+        equal([[arguments, json.loads(sent) if sent else None] for arguments, sent in json.loads(log.read_text())], [
+            [["api", "--method", "GET", "repos/example/app/issues/7"], None]] * 2 + [
+            [["api", "--method", "POST", "repos/example/app/issues", "--input", "-"], {"title": "é"}]], "what gh was asked")
+        (answers / "4").write_text(json.dumps(list(range(100))), encoding="utf-8")
+        (answers / "5").write_text("[100]", encoding="utf-8")
+        equal(list(github.pages("repos/example/app/labels")), list(range(101)), "a list of two pages")
+        equal([arguments[-1].split("?")[1] for arguments, _ in json.loads(log.read_text())[3:]], ["per_page=100&page=1", "per_page=100&page=2"],
+              "asked for one after the other")
+        pull = {"number": 479, "created_at": "2026-12-06T15:00:00Z", "updated_at": "2026-12-07T15:00:00Z", "draft": False,
+                "title": "HistoryAtState/frus#1", "body": "@joshbotts", "user": {"login": "somebody"}}
+        (answers / "6").write_text(json.dumps([pull]), encoding="utf-8")
+        equal(issue.open_pulls(), [{"number": 479, "opened": "2026-12-06", "updated": "2026-12-07", "draft": False}],
+              "a pull request's number and dates, and not its words")
+        equal(json.loads(log.read_text())[5][0][-1], "repos/HistoryAtState/frus/pulls?state=open&per_page=100&page=1", "from the Office's repository")
+        refused = raises(issue.GitHubError, lambda: github.ask("GET", "repos/example/app"), "a question that never gets an answer")
+        equal(len(json.loads(log.read_text())), 9, "is asked three times")
+    finally:
+        os.environ["PATH"], issue.PAUSES = path, pauses
+
+
 # --- what the repository holds ------------------------------------------------------------------------
+
+def test_workflow():
+    """The workflow's commands are ones the tool takes, and its token can write to issues and nothing else."""
+    text = (ROOT / ".github" / "workflows" / "corpus-watch.yml").read_text(encoding="utf-8")
+    found = [shlex.split(line)[2:] for line in re.sub(r"\\\n\s*", "", text).splitlines() for line in
+             re.findall(r"python3 tools/corpus-watch/corpus_watch\.py .*", line)]
+    equal([options.command + (" --dry-run" if getattr(options, "dry_run", False) else "") for options in map(corpus_watch.command_line, found)],
+          ["read", "pulls", "post --dry-run", "post"], "the workflow's commands, in order")
+    equal(re.findall(r"^\s*([\w-]+): write\b", text, re.MULTILINE), ["issues"], "the one thing a token can write")
+    equal(re.findall(r"^permissions:.*", text, re.MULTILINE), ["permissions: {}"], "a job has what it asks for and no more")
+    read, post = text.split("\n  post:\n")
+    check("issues: write" in post and "issues: write" not in read, "the job that reads the corpus can't write")
+    check("corpus_watch.py post" in read.split("pulls report.json")[1] and "git clone" not in post, "and the one that writes doesn't read it")
+    equal(re.findall(r"\$\{\{\s*(.*?)\s*\}\}", text), ["github.event.pull_request.number || github.ref", *["github.token"] * 3],
+          "nothing from outside is put into a command")
+    equal(wording.problems(re.sub(r"https://github\.com/HistoryAtState/(frus|people)\.git", "", "\n".join(
+        re.findall(r"^\s*#(.*)", text, re.MULTILINE)))), [], "its comments name nothing of the Office's")
+
 
 def test_repository():
     known = json.loads(corpus_watch.VOCABULARY.read_bytes())
@@ -837,9 +992,14 @@ def main():
     test_wording()
     test_comments()
     test_description()
-    with tempfile.TemporaryDirectory() as scratch:
-        test_git(pathlib.Path(scratch))
     test_issue()
+    with tempfile.TemporaryDirectory() as scratch:
+        office = make_office(pathlib.Path(scratch))
+        test_git(office, pathlib.Path(scratch))
+        test_evenings(office, pathlib.Path(scratch))
+    with tempfile.TemporaryDirectory() as scratch:
+        test_github(pathlib.Path(scratch))
+    test_workflow()
     test_repository()
     if options.corpus:
         test_history(options.corpus)

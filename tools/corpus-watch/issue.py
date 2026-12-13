@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import time
 
 import wording
 
@@ -28,6 +29,8 @@ BOT = "github-actions[bot]"
 OFFICE = "HistoryAtState/frus"
 #: GitHub refuses a longer description or comment.
 LONGEST = 65_536
+#: How long to wait before asking again, in seconds, when GitHub doesn't answer a question.
+PAUSES = (5, 30)
 MARK = re.compile(r"^<!-- corpus-watch `(\{[^`\n]*\})` -->$", re.MULTILINE)
 
 
@@ -42,12 +45,19 @@ class GitHub:
         self.repository = repository
 
     def ask(self, method, path, content=None):
-        """One request to GitHub's API, and its answer."""
-        done = subprocess.run(["gh", "api", "--method", method, path, *(["--input", "-"] if content is not None else [])],
-                              input=json.dumps(content).encode() if content is not None else None, capture_output=True)
-        if done.returncode != 0:
-            raise GitHubError("{} {}: {}".format(method, path, done.stderr.decode("utf-8", "replace").strip()))
-        return json.loads(done.stdout) if done.stdout.strip() else None
+        """One request to GitHub's API, and its answer.
+
+        A question is asked again when it fails. A request that writes is not, since it may have
+        been done and only its answer lost.
+        """
+        for pause in (*PAUSES, None) if method == "GET" else (None,):
+            done = subprocess.run(["gh", "api", "--method", method, path, *(["--input", "-"] if content is not None else [])],
+                                  input=json.dumps(content).encode() if content is not None else None, capture_output=True)
+            if done.returncode == 0:
+                return json.loads(done.stdout) if done.stdout.strip() else None
+            if pause is not None:
+                time.sleep(pause)
+        raise GitHubError("{} {}: {}".format(method, path, done.stderr.decode("utf-8", "replace").strip()))
 
     def pages(self, path):
         """Every item of a list that GitHub gives a hundred at a time."""

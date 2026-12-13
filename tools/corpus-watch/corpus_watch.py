@@ -76,7 +76,7 @@ def vocabulary(options):
     found = corpus.vocabulary(corpus.Corpus(options.corpus), options.commit or app_commit())
     options.vocabulary.write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
     print("{}: {} kinds of division and {} elements, from the {} volumes at {}".format(
-        options.vocabulary, len(found["divisions"]), len(found["elements"]), found["volumes"], found["commit"][:9]))
+        options.vocabulary, len(found["divisions"]), len(found["elements"]), found["volumes"], wording.short(found["commit"])))
 
 
 def saved(path, report):
@@ -108,8 +108,9 @@ def read(options):
         "pulls": None,
         "people": corpus.Corpus(options.people).day("HEAD") if options.people else None,
     })
-    print("Read {} against {}: {:,} volumes differ, and {:,} changed since the last reading.".format(
-        since["head"]["commit"][:9], since["base"]["commit"][:9], len(since["volumes"]), len(news["volumes"]) if news else 0))
+    print("Read {} against the app's copy, {}. Volumes that differ: {:,}. Changed since the last reading: {:,}.".format(
+        wording.short(since["head"]["commit"]), wording.short(since["base"]["commit"]), len(since["volumes"]),
+        len(news["volumes"]) if news else 0))
 
 
 def pulls(options):
@@ -122,13 +123,14 @@ def pulls(options):
     report["pulls"] = on_its_way(corpus.Corpus(options.corpus), issue.open_pulls(), report["since"]["head"]["commit"],
                                  known_markup(options.vocabulary), report["read_at"])
     saved(options.report, report)
-    print("{:,} open pull requests change a volume's file.".format(len(report["pulls"])))
+    print("Open pull requests that change a volume's file, or couldn't be read: {:,}.".format(len(report["pulls"])))
 
 
 def on_its_way(clone, found, head, known, at):
     """Of the pull requests in `found`, the ones that change a volume's file, with what each would change.
 
-    A draft, or one nobody has touched for a year, is listed and not read.
+    A draft, or one nobody has touched for a year, is listed and not read. Nor is one that can't be
+    read, and whatever is wrong with it, the rest still are.
     """
     old = (datetime.strptime(at, "%Y-%m-%dT%H:%M:%SZ") - timedelta(days=365)).date().isoformat()
     listed = []
@@ -144,9 +146,10 @@ def on_its_way(clone, found, head, known, at):
             changed = corpus.classify(clone, base, commit, known, landings=False)
             listed.append({**pull, "placeholders": len(changed["placeholders"]), "volumes": [
                 {"volume": volume["volume"], "summary": wording.summary(volume)} for volume in changed["volumes"]]})
-        except corpus.GitError as error:
-            print("Pull request {} couldn't be read: {}".format(wording.code(pull["number"]), error), file=sys.stderr)
-            listed.append({**pull, "volumes": None})
+        except Exception as error:  # Anybody can open one, so anything can be in it.
+            print("Pull request {} couldn't be read: {}: {}".format(
+                wording.code(pull["number"]), type(error).__name__, error), file=sys.stderr)
+            listed.append({**pull, "volumes": None, "failed": True})
     return listed
 
 
@@ -165,7 +168,8 @@ def post(options):
     issue.post(issue.GitHub(options.repository), report, options.repository.split("/")[0])
 
 
-def main():
+def command_line(arguments=None):
+    """The command and its options, from a list of arguments or from the terminal."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -205,9 +209,14 @@ def main():
     made.add_argument("--repository", metavar="OWNER/NAME", help="where the issue is, or is to be opened")
     made.add_argument("--dry-run", action="store_true", help="print the texts, and write nothing to GitHub")
 
-    options = parser.parse_args()
+    options = parser.parse_args(arguments)
     if options.command == "post" and not (options.dry_run or options.repository):
         parser.error("post needs --repository, or --dry-run")
+    return options
+
+
+def main():
+    options = command_line()
     try:
         options.run(options)
     except (corpus.GitError, issue.GitHubError) as error:

@@ -58,7 +58,7 @@ nine days later. A release goes out no earlier than the second.
 
 ## The issue
 
-`.github/workflows/corpus-watch.yml` runs `read`, `pulls` and then `post` every evening.
+`.github/workflows/corpus-watch.yml` runs `read`, `pulls` and then `post` once a day.
 
 - **The description** is written again each time. It says when the corpus was last read, every volume
   the app's copy is behind on, and the Office's open pull requests that change a volume.

@@ -33,7 +33,7 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
           "October", "November", "December"]
 RUNBOOK = "`Planning/New-Volume-Release-Plan.md`"
 TOOL = "python3 tools/corpus-watch/corpus_watch.py"
-#: How many volumes or pull requests a list names before it counts the rest.
+#: How many lines a list of volumes or of pull requests takes before it counts the rest.
 LISTED = 40
 DAY = re.compile(r"\d{4}-\d\d-\d\d")
 
@@ -422,15 +422,19 @@ def comment(report):
 
 
 def title(report):
-    """The issue's title, which is also the subject of the email a comment sends."""
-    volumes, said = report["since"]["volumes"], []
+    """The issue's title, which is also the subject of the email a comment sends.
+
+    So it names what today's comment is about, as well as what the app's copy lacks. A volume the
+    Office published and took out again leaves the app's copy lacking nothing.
+    """
+    volumes, said = [*report["since"]["volumes"], *(volume for volume, _ in noteworthy(report))], []
 
     def having(kind):
-        return [volume for volume in volumes if kind in volume["kinds"]]
+        return sorted({volume["volume"] for volume in volumes if kind in volume["kinds"]})
 
     def named(found, one, many):
         if len(found) == 1:
-            said.append(one.format(found[0]["volume"]))
+            said.append(one.format(found[0]))
         elif found:
             said.append(many.format(len(found)))
 
@@ -439,51 +443,60 @@ def title(report):
     named(having(WITHDRAWN), "{} taken out", "{} volumes taken out")
     named(having(RENUMBERED), "documents renumbered in {}", "documents renumbered in {} volumes")
     named(having(MISREAD), "{} may be misread", "{} volumes may be misread")
+    named(having(REMOVED), "documents removed from {}", "documents removed from {} volumes")
     if not said:
-        named(volumes, "a correction to {}", "corrections to {} volumes")
+        named(having(CORRECTED), "a correction to {}", "corrections to {} volumes")
     return "Corpus watch: " + ("; ".join(said[:2]) + ("; and more" if len(said) > 2 else "") or
                                "the app’s copy is up to date")
 
 
+def some(names, shown=12):
+    """Ids in code spans, the first few by name and the rest by their number."""
+    return series([code(name) for name in names[:shown]] + (
+        ["{:,} more".format(len(names) - shown)] if len(names) > shown else []))
+
+
 def _volumes(report):
-    """The description's list of what the app's copy lacks."""
-    volumes = report["since"]["volumes"]
-    lines = []
-    for volume in volumes[:LISTED]:
-        when = volume.get("landed", {}).get("day")
-        line = "- {}: {}.".format(code(volume["volume"]), summary(volume))
-        if when:
-            line += " Landed {}.".format(day(when))
+    """The description's list of what the app's copy lacks. Volumes with the same change share a line."""
+    groups = {}
+    for volume in report["since"]["volumes"]:
+        told = summary(volume) + "."
+        if volume.get("landed"):
+            told += " Landed {}.".format(day(volume["landed"]["day"]))
         ahead = release_day(volume)
         if ahead:
-            line += " The Office’s date is {}.".format(day(ahead))
-        lines.append(line)
-    if len(volumes) > LISTED:
-        lines.append("- {}.".format(count(len(volumes) - LISTED, "more volume")))
-    return lines
+            told += " The Office’s date is {}.".format(day(ahead))
+        groups.setdefault(told, []).append(volume["volume"])
+    lines = ["- {}: {}".format(some(names), told) for told, names in groups.items()]
+    left = sum(len(names) for names in list(groups.values())[LISTED:])
+    return lines[:LISTED] + (["- {}, each with a change of its own.".format(count(left, "more volume"))] if left else [])
 
 
 def _pulls(pulls):
     """The description's list of the Office's open pull requests that change volumes."""
     if pulls is None:
         return ["The Office’s open pull requests couldn’t be read this time."]
-    if not pulls:
-        return ["None of the Office’s open pull requests changes a file under `volumes/`."]
-    read = [pull for pull in pulls if pull["volumes"] is not None]
-    lines = ["The Office has {} that {} files under `volumes/`.".format(
-        count(len(pulls), "open pull request"), "changes" if len(pulls) == 1 else "change"), ""]
-    for pull in read[:LISTED]:
+    failed = [pull for pull in pulls if pull.get("failed")]
+    pulls = [pull for pull in pulls if not pull.get("failed")]
+    if pulls:
+        lines = ["The Office has {} that {} files under `volumes/`.".format(
+            count(len(pulls), "open pull request"), "changes" if len(pulls) == 1 else "change"), ""]
+    else:
+        lines = ["None of the Office’s open pull requests changes a file under `volumes/`."]
+    for pull in [pull for pull in pulls if pull["volumes"] is not None][:LISTED]:
         groups = {}
         for volume in pull["volumes"]:
             groups.setdefault(volume["summary"], []).append(volume["volume"])
-        told = ["{}: {}".format(series(code(name) for name in names) if len(names) < 4 else count(len(names), "volume"), what)
+        told = ["{}: {}".format(some(names, 3) if len(names) < 4 else count(len(names), "volume"), what)
                 for what, names in groups.items()]
         if pull["placeholders"]:
             told.append(count(pull["placeholders"], "placeholder"))
         lines.append("- {}, opened {}. {}.".format(code(pull["number"]), day(pull["opened"]), "; ".join(told)))
-    left = [pull for pull in pulls if pull["volumes"] is None]
+    left = series(code(pull["number"]) for pull in pulls if pull["volumes"] is None)
     if left:
-        lines.append("- Not read, as drafts or untouched for a year: {}.".format(series(code(pull["number"]) for pull in left)))
+        lines.append("- Not read, because each is a draft or hasn’t been touched for a year: {}.".format(left))
+    if failed:
+        lines += ["", "{} couldn’t be read.".format(series(code(pull["number"]) for pull in failed))]
     return lines
 
 
@@ -515,12 +528,12 @@ def description(report):
         "",
         "### How this works",
         "",
-        "A workflow in this repository, `corpus-watch.yml`, reads the Office’s files every evening and writes this "
+        "A workflow in this repository, `corpus-watch.yml`, reads the Office’s files once a day and writes this "
         "description again. It adds a comment only when the Office publishes a volume or documents, takes them out "
         "again, or changes something the app has to answer at once. Corrections are listed here without a comment. "
         "**If the date above is more than three days old, the watch has stopped.**",
         "",
-        "It can’t follow the Office’s subject export, which isn’t public.",
+        "It doesn’t follow the Office’s subject export.",
     ]
     return "\n".join(lines)
 
