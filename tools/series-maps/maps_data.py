@@ -37,9 +37,12 @@ def join(results, resources):
             if mn is not None and mx is not None and mx < mn:
                 # The reader dates as IndexingPipeline does, and #1326's rule takes each end from its
                 # own <date>: a start moved to the editors' day can pass an end left on the
-                # attribute's -05:00 day. The app's index keeps such a range as it is (one at corpus
-                # 216cdb76, frus1981-88v13 d322); here its two days are put in order, a span, as the
-                # app's other counts of range-dated documents take it (#2119).
+                # attribute's -05:00 day. Where the two ends are one moment the reader gives one day,
+                # as the app's index does since version 78 (`maps_corpus.date_range`, #2071); that
+                # was the one case at corpus 216cdb76, frus1981-88v13 d322, so none is left there. A
+                # range between two moments could still come here. The app's index keeps such a range
+                # as it is; here its two days are put in order, a span, and the run reports it, since
+                # SeriesMapsGenerator refuses a range that ends before it starts (#2119).
                 reversed_ranges.append((r["vol"], did, mn, mx))
                 mn, mx = mx, mn
             key_index[(r["vol"], did)] = len(docs)

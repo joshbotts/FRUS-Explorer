@@ -17,7 +17,8 @@ Ports, so the maps agree with the app's index:
     the app's own measurement moves about 2,200 of 55,000 such references
   * a reference to a page of ANOTHER volume is not resolved here: `maps_data` takes those pairs from
     the bundled `resolved-edge-index.json`, which the app resolved itself
-  * dates: `frus:doc-dateTime-min`/`-max` under the #1326 same-instant rule (`extractDateRange`)
+  * dates: `frus:doc-dateTime-min`/`-max` under the #1326 same-instant rule, and one day where the
+    two are one moment, as in the index since version 78 (#2071; `extractDateRange`)
 
 At corpus `216cdb76` the ports reproduce the app's counts exactly: 314,616 documents, 2,714,106
 references scanned, 181,907 inside documents, 77,898 document-to-document references of which
@@ -114,6 +115,12 @@ def date_range(dtmin, dtmax, dates):
         mn = full_date(wmin) if wmin else None
     if dtmax:
         mx = same_instant_day(dtmax, _winning_max(dates)) or end_date(dtmax)
+        if dtmin and dtmin == dtmax and "T" in dtmax:
+            # Index version 78 (#2071): two values that are one moment date the document to one day, the
+            # start's. The rule above reads each end from its own <date>, so the two could part, which
+            # ended frus1981-88v13 d322 the day before it began. Compared as written, as the app does;
+            # a value with no time (`1982`, the whole year) names no moment and keeps its end.
+            mx = mn
     else:
         wmax = _winning_max(dates)
         mx = end_date(wmax) if wmax else (end_date(mn) if mn else None)
