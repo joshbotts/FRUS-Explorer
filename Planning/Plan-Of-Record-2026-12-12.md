@@ -140,6 +140,38 @@ They are the planning session's, and the owner can change any of them.
 - Don't touch the owner's main checkout without their word.
 - The website never mentions the web edition (decision 844).
 
+### L127's, 2026-12-13
+
+*L127's own choices, where decision 853 and §2 left them to the row. Provisional until the owner keeps them.*
+
+D-L127-1. **The app's copy of the corpus is the commit `volume-annotations-index.json` names** (`corpusCommit`; the row's own choice).
+    - **What it changes:** decision 705 left that file at its stamp, because nothing read the field. The watch reads it now. So a change that takes in any newer file of the Office's makes that file again, even when its counts stand. Otherwise the watch goes on listing what the app already has.
+    - **With it:** `corpus_watch.py vocabulary` writes `tools/corpus-watch/vocabulary.json` again, the list of markup the app has met, and the two are committed together. The watch's selftest, which CI's job A runs, fails while they name different commits. L128's runbook has the step.
+
+D-L127-2. **Five kinds of news get a comment** (the row's own choice): a new volume, documents added, documents renumbered, a file the app may misread, and anything taken out again.
+    - **The last isn't in §2's table.** The first comment starts a release, so another has to be able to stop it. `frus1981-88v38` was taken out two days after it landed, in August 2024.
+    - **Everything else is in the issue's description alone:** corrections, documents removed, and the Office's open pull requests.
+
+D-L127-3. **"May be misread" means markup or ids the app's parser has never met** (the row's own choice).
+    - **Why:** the watch can't run that parser. It looks for a file that isn't well formed, for documents with no id or with one between them, and for a kind of division or an element that no volume had at the app's commit.
+    - **What it misses:** markup the app has met, in a place where it hasn't.
+
+D-L127-4. **The issue remembers how far the watch has read** (the row's own choice), in a line GitHub doesn't show, at the end of the description and of each comment.
+    - Only what `github-actions[bot]` wrote is believed, since anybody can comment on a public issue.
+    - The comment is posted before the description is written. So a run that stops between the two neither loses the news nor tells it twice.
+    - Closing the issue stops nothing. The next news opens it again.
+
+D-L127-5. **The job that can write never opens a file of the corpus** (the row's own choice).
+    - The first job clones the corpus with nobody signed in, reads it, and can write nothing. The second can write issues and nothing else, and all it has of the corpus is the first one's report.
+    - **The Office's open pull requests are listed with the first job's read-only token.** Without one, GitHub allows an address 60 requests an hour, and its machines share theirs. They are read in a step of their own, whose failure costs the issue that list alone, since anybody can open one. No word of one is printed.
+
+D-L127-6. **What tells the owner that the watch has stopped** (the row's own choice).
+    - A run that fails sends GitHub's email to whoever last changed the schedule.
+    - A run that never starts sends nothing. The issue says when it was last written, and that the watch has stopped if that is more than three days ago.
+    - **Offered, not built:** a check in CI's job A that the watch ran in the last three days. It would fail a pull request for something that isn't its fault, and only while pull requests are being opened.
+
+D-L127-7. **The Office's subject export isn't watched** (§2 asked for it). The place it comes from isn't public, and the issue says that the watch doesn't follow it. The people registry is watched: the issue says when it last changed, and when the app's copy of it was made.
+
 ---
 
 ## 1. The rows, in landing order
@@ -219,6 +251,20 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Then it is set up on GitHub** (decision 853). The web edition's repository has watched `v2` this way since its S12a, with one standing issue that each run updates, so that workflow is the model. The text it would post is shown to the owner before it is turned on, and its first run is made by hand, to see that the notice reaches them.
     - GitHub starts a scheduled run late: half of that watch's 50 runs since 23 October began more than nine hours after the time set for them. But no two were more than 31 and a half hours apart, which is soon enough here.
     - It turns a schedule off after 60 days without activity in the repository.
+- **Record (2026-12-13, `claude/l127-corpus-watch`).** From `v2` at `914354a5` (#2262), in the worktree `agitated-wing-4b583f`. Commits: `095c91bb`, the classifier; `8b6deb2e`, the workflow, its daily reading and the text it would post; `6c3aea75`, its checks, each broken on purpose and mended; `27baf3c7` and `4420c4f9`, what running the workflow's steps and reading its texts showed; then this record. No app code, no shared code and no bundled file changed.
+    - **The classifier** (`tools/corpus-watch/`, described in its README) reads two commits with git and says, for each volume, what changed, what it means for a reader of the app, and what the app owes. It names the chapter, the documents' numbers and dates, and what is still to come. It gives the day the file landed and the Office's own date. A document that moved is told from a new one by its words.
+    - **Shown on the known answers:** the eight volumes published since August 2024, each on the day it came to stay; the 47 documents of 2026-10-09 (`frus1952-54v09p1`, `d900` to `d946`); the corrections of September to December 2026, read against the files by hand; `frus1981-88v38` taken out and back; and, from before, 804 documents renumbered in `frus1865p4` (2017-07-21). December's change to `frus1917-72PubDip` is called one the app may misread, as it did (513).
+    - **How often it would have written to the owner:** read back over the Office's 59 changes from July 2024 to December 4, 2026, it would have commented on 13 of the 40 days when a volume changed. Nine were for new volumes, one for a volume taken out, and one for the 47 documents. The other two were for markup new to the corpus, which two of the new volumes brought as well.
+    - **The workflow** (`.github/workflows/corpus-watch.yml`) runs daily at 22:43 UTC, 5:43 PM in Washington in winter, and by hand. A pull request that changes the watch runs it too, as a dry run that posts nothing.
+    - **What it says of the Office's open pull requests,** read on 2026-12-13: `HistoryAtState/frus#437` is new markup or spacing alone, in 61 documents; `HistoryAtState/frus#438` is new text in three documents, and `HistoryAtState/frus#467` in one; `HistoryAtState/frus#479` is the 16 dates R10d found. The other three are drafts or untouched for a year, and aren't read.
+    - **The text** it posts is for the owner's word first: the issue as it would read that evening, and a comment from a real day for each kind of news. It went to the owner as question 573.
+    - **Checks:**
+        - `tools/corpus-watch/selftest.py`: 1,530 checks, with no corpus and no network; with the Office's history, 3,867, in three minutes beside other rows' builds. It is now the seventh check of `Scripts/check_repo_hygiene.py`, so CI's job A runs it.
+        - Each of 125 rules of the tool broken in a copy, one at a time: the selftest noticed every one.
+        - The workflow's own commands, taken from its file and run on this Mac: the reading job in about 35 seconds, most of it the pull requests; and the posting job against a stand-in for GitHub, over three real evenings. A request that failed at the title, at the description or at the assignee ended the run with an error, and no news was lost or told twice.
+        - Python 3.9 alone, the only one on this Mac.
+    - **Not seen yet:** a run on GitHub, whose Python is 3.12. The pull request starts the first, which posts nothing.
+    - **Owed:** the first run by hand, once this has landed, and the owner's word that its email came. Until then the orchestrator goes on reading `master` (§2). The comments point at the release runbook's paths A and B, the names L128 gives them.
 
 **L128. The Office's release, rehearsed** (#2256). Medium; documents, one Python tool, and about two hours of the lock.
 - **The runbook brought to today.** `New-Volume-Release-Plan.md` was last rehearsed on 2026-11-26, at index version 76 (L28). Since then the index is at 78, and the series maps joined the chain (its step 12a). Its §3 also gives the person roll-up's version as 10, where it is 15. Its D-c0 says five volumes' vectors lag the corpus, and none has since the store was made again on 2026-10-15. Its D-c3 says an earlier version scores a volume whose shard it refuses "from the bundled tier alone", but the code drops that volume from search by meaning and from Related Documents' semantic axis (*dropped, not scored*, in `SemanticQuerySearcher` and `SemanticSimilarityGenerator`). Several line numbers have moved.

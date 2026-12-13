@@ -8977,3 +8977,28 @@ The planning session the owner asked for at 22:21 UTC on 2026-12-12, once 1.1 (1
 **Records.**
 - `Planning/Completed/Plan-Of-Record-2026-12-05.md`, moved and marked superseded. Before the move it took R12's *Merged* line, `v2`'s CI on `906b6915` and R12's clean-up; R13's record as far as it goes, with decisions 832 to 844; and, in §3, the issue each finding became.
 - Pointers: `Completed/README.md`, with the move's entry; the 2026-11-25 plan's status line; the copy strategy; the cross-platform review's `STATUS.md`; and the 2026-11-15 review's status line.
+
+## Session 2026-12-13 — L127, the watch on the Office's corpus: what the Office has changed, volume by volume, and what each change means, read on GitHub every day and kept in one issue
+
+Row L127 of the plan of record from 2026-12-12 (Wave 1; decision 853), one session from `v2` at `914354a5` (#2262), in the worktree `agitated-wing-4b583f`, on `claude/l127-corpus-watch`. Tools, a workflow and records: no app code, no shared code and no bundled file, so no build and no app run. Nothing was posted, and the text it would post went to the owner first (question 573).
+
+**What it does.**
+- **`tools/corpus-watch/`,** Python's standard library and git: `classify BASE HEAD` says what the Office changed between two commits of its corpus, in each volume, with what that means for a reader of the app and what the app owes (§2's table). It names the chapter, the new documents' numbers and dates, and what is still to come, and gives both the day a file landed and the Office's own date.
+- **`.github/workflows/corpus-watch.yml`,** daily: reads the corpus against the commit the app's bundled files name, and keeps one issue, assigned to the owner. A correction goes into its description. A comment comes only with a new volume, documents added or renumbered, something taken out again, or a file the app may misread.
+- **The choices** are D-L127-1 to D-L127-7 in the plan's §0.
+
+**What reading the Office's history with it showed.**
+- **It would write to the owner about once in two months:** on 13 of the 40 days when a volume changed, from July 2024 to December 4, 2026.
+- **The Office's four live pull requests** (read 2026-12-13) change dates on 16 divisions, text in four documents, and markup or spacing alone in 61 documents of `frus1964-68v29p1`. Nobody here had read that last one (§2).
+- **A new file's header can be half filled in.** `frus1981-88v38` first landed with a title that stopped at the years, so the reader of titles adds the volume's number and name where the whole title holds neither.
+- **`corpusCommit` in `volume-annotations-index.json` has a reader now.** Decision 705 left it at its stamp on the ground that it had none.
+
+**What its own checks found in it,** before the text went to the owner:
+- **Broken on purpose, one rule at a time,** 22 of the first 109 rules went unnoticed. Each has its check now, and the last run noticed all 125.
+- **The gate that keeps the Office's pull requests in code spans could be passed three ways,** none of which the tool's own texts could take: a backtick with a backslash before it, two backslashes before a tag, and an entity for the number sign, which GitHub reads as the sign itself.
+- **The issue's title said the app's copy was up to date on an evening when a volume had been taken out.** The title is the email's subject, so it names that day's news too.
+- **On GitHub the selftest would have put its made-up evenings on the run's public page.** Found by running the workflow's own steps on this Mac, with the file GitHub gives each step for its page.
+
+**Checks.** The selftest, 1,530 checks, and with the Office's own history 3,867; `Scripts/check_repo_hygiene.py`, seven of seven, the selftest being the seventh; the workflow's commands from its own file, the posting ones against a stand-in for GitHub that failed on request at three points; and, since a pull request's CI doesn't run that suite, a script that repeats the conditions `CodingStandardsAuditTests` puts on the guide, the rules files and the plan of record. A run on GitHub hasn't been seen: the pull request starts one that posts nothing.
+
+**Records.** The plan's §0 and §1; an index row and a rule in `.claude/rules/generators.md`; an entry in `Planning/Generators-Runbook.md`; a sentence in `CLAUDE.md`'s paragraph on CI. The release runbook's step for the watch is in L128's change.

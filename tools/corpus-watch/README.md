@@ -44,8 +44,8 @@ one more.
 Two things it can't tell:
 
 - **Whether the app really misreads a file.** It can't run the app's parser, so it looks for what that
-  parser has never met. The one change the app did misread was of this kind: a section typed
-  `acknowledgements` (`e971439bc`, 2026-12-04).
+  parser has never met. The one change the app is known to have misread was of this kind: a section
+  typed `acknowledgements` (`e971439bc`, 2026-12-04).
 - **How many readers' notes a change reaches.** That needs the documents themselves.
 
 **How it tells a moved document from a new one.** It compares the texts, in the order that `pair` in
@@ -118,9 +118,9 @@ the selftest fails while they name different commits.
 python3 tools/corpus-watch/selftest.py
 ```
 
-It takes about three seconds, and needs neither the corpus nor a network. `Scripts/check_repo_hygiene.py`
+It takes a few seconds, and needs neither the corpus nor a network. `Scripts/check_repo_hygiene.py`
 runs it too, so CI does. With a full clone it also checks the known answers in the Office's own history,
-in about two minutes:
+in two or three minutes:
 
 ```bash
 python3 tools/corpus-watch/selftest.py --corpus ~/Development/frus
