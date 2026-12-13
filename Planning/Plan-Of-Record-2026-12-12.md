@@ -4,12 +4,12 @@
 
 **Status: LIVE — the plan of record from 2026-12-12.** The owner asked for it that day, once the findings kept for after 1.1 were filed (decision 845). It covers the next version, probably 1.1.1: the open issues, a watch on the Office's corpus, the web edition's place in it, and a release timed for just after the Office next publishes.
 
-The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked superseded in its head. It is the record of decisions 499 to 844, of 1.1's rows from R10c to R13, and of build 1865. R13, the submission, is its last row and is still open (§9).
+The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked superseded in its head. It is the record of decisions 499 to 844, of 1.1's rows from R10c to R13, and of build 1865. R13, the submission, is its last row. Its record from Apple's review on is in §9.
 
 §7 struck: 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 14, 15. (These are the Visual Marketing Plan's §7 steps that are done, unchanged since 2026-10-21. `CodingStandardsAuditTests.planOfRecordMatchesTheVisualMarketingPlan` checks the list. The line names that plan's §7; this file has no §7 of its own.)
 
 **In brief:**
-- **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133). It holds nothing more, unless a new issue needs a re-index or the Office's next publication slips into 2027 (decision 850). So whatever has merged can go out at short notice when the Office publishes.
+- **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133). It holds nothing more, with three exceptions: a new issue that needs a re-index; the Office's next publication slipping into 2027 (decision 850); and the rest of the copy strategy, if Wave 6 is finished before the Office publishes and the owner adds it (decision 859). So whatever has merged can go out at short notice when the Office publishes.
 - **55 of the 61 open issues have a row** (§1). Two were done, and are closed (decision 854). Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6).
 - **What needs a re-index comes last, as one batch** (Wave 6). Once everything else has landed, if 1.1.1 isn't out, the owner decides whether to take it.
 - **The owner's five come first:**
@@ -36,7 +36,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 
 Code comments and `CLAUDE.md` cite decisions by number across plans, so this plan continues at 845 and never restarts the numbering. A row drafts its decisions after `v2`'s last and renumbers them at its head.
 
-The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md`, and from 555 in `P-answers.md`, both in the orchestrator's side-session notes.
+The owner's answers are numbered apart: 1 to 554, and from 564, in `Owner-answers-2026-11-29.md`, and 555 to 563 in `P-answers.md`, both in the side-session notes of 1.1's orchestrator. 1.1.1's orchestrator (decision 858) continues the first in its own.
 
 ### The owner's word of 2026-12-12
 
@@ -64,6 +64,7 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
     - What needs a re-index is Wave 6: two rows, after all the others.
     - The orchestrator puts that decision to the owner at the first of three things: every other row has merged and the Office hasn't published; January 1, 2027 comes and it hasn't; or a new issue needs a re-index.
     - On January 1 the limit on features lifts too, so the question then names them (§6).
+    - **Since answer 566** (859): there is a fourth occasion, with a question of its own. If Wave 6 is finished before the Office's next release, the orchestrator asks whether all, some or none of the rest of the copy strategy goes into 1.1.1 too.
 
 851. **Whether a finished 1.1.1 waits for the Office is decided when it is done** (answer 558, 23:40:49 UTC): "I will decide when 1.1.1 is done, including re-index rows, if it should wait or not." The recommendation was four weeks from the day its candidate is checked.
     - Wave 6's question still comes first (decision 850). If the owner takes it, 1.1.1 is done once those rows are in and checked.
@@ -84,6 +85,22 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
     - It lands in R13's pull request, once 1.1 is released (§9).
 
 856. **This plan lands at once, before 1.1 is released** (answer 563, 00:08:56 UTC on 2026-12-13): "Merge it now", as recommended. It changes documents under `Planning/` alone, and `1.1-release` stays on `a07411b7`. Nothing else lands until then (decision 510).
+
+### The owner's word since this plan was written
+
+Recorded by R13, whose pull request is the first to land after this plan's own.
+
+857. **1.1's mandate holds for this queue** (answer 564, 00:18:47 UTC on 2026-12-13): "Same as 1.1", over going through its six parts one at a time.
+    - The six are answers 200 to 205: merging on green, what a merged row's cleanup may delete, what may be posted unasked, how many sessions run at once, usage, and decisions one at a time.
+    - So the orchestrator doesn't ask for it again before the first row starts (*The queue*, below, and §8).
+
+858. **A fresh session runs 1.1.1's queue, and the owner opens it** (answer 565, 00:35:34 UTC): "New session that i will open." A fresh session was the recommendation, over going on in 1.1's.
+    - The mandate (857) passes to it, through `Handover-2026-12-13.md` in the side-session notes of 1.1's orchestrator.
+
+859. **The rest of the copy strategy stays after 1.1.1, with one way in** (answer 566, 01:12:48 UTC): "I think current placement is ok. If we finish the reindexing wave 6 before the next office of the historian release, I can choose to fold some or all of that work into 1.1.1 at that time." The recommendation was to add Copy-6 beyond the main paths to 1.1.1, as a wave after Wave 5.
+    - So no row of this plan is a Copy row, and Copy-6 beyond the main paths and Copy-7 stay in §6.
+    - Once Wave 6 is finished, if the Office still hasn't published, the orchestrator asks the owner whether all, some or none of that work goes into 1.1.1. It is a fourth occasion, beside decision 850's three.
+    - Copy-7 waits on the owner's choice D4 either way (`App-Copy-Strategy-2026-12-04.md`, §6).
 
 ### Put to the owner with this plan
 
@@ -116,7 +133,7 @@ They are the planning session's, and the owner can change any of them.
 ### Rules that still bind
 
 **The queue**
-- One pull request lands at a time. The orchestrator squash-merges once A and B pass, the branch holds `v2`'s head, and its session recorded its Mac runs. That was the last mandate (answers 200 to 205), and it doesn't carry over by itself: the orchestrator asks the owner for it again before the first row starts. GitHub's auto-merge stays off. `v2` is merged into a branch normally, never `-s ours`.
+- One pull request lands at a time. The orchestrator squash-merges once A and B pass, the branch holds `v2`'s head, and its session recorded its Mac runs. That was 1.1's mandate (answers 200 to 205), and the owner has renewed it for this queue (decision 857). GitHub's auto-merge stays off. `v2` is merged into a branch normally, never `-s ours`.
 - One fresh session for each row, started from its brief here and its issues, and ended at the merge.
 - **`v2` could be released at every merge.** A row lands whole, or it waits.
 - **Nothing lands until 1.1 is released** (decision 510), but this plan (decision 856). A row can be developed before then, on its branch.
@@ -340,6 +357,8 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 
 **While it is built,** both rows stay on their branches until both are ready, so that `v2` can still go out without a re-index. If the Office publishes meanwhile, the owner says whether 1.1.1 waits for them.
 
+**Once it is finished,** if the Office still hasn't published, the orchestrator puts one more question to the owner: whether all, some or none of the rest of the copy strategy goes into 1.1.1 too (decision 859).
+
 **L143. A whole-library re-index takes less time** (#2145, #2250). Medium; shared code. It changes no stored row, so it owes no index version.
 - **#2250 first,** since its cause isn't known: the app's work counted over one re-index on the Mac, with each document donated to Spotlight and without, and with the hold on App Nap kept through the passes that follow.
 - **#2145:** two parsers in place of one where a device has the memory, about 6 GB or more. At iOS's settings on the Mac, that took 41% off the time and wrote the same rows.
@@ -421,7 +440,7 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 
 ### Made ready ahead
 
-**R14. The candidate, 1.1.1.** It starts when every row before Wave 6 has merged and the owner has decided about Wave 6, or when the owner says. If they take it, R14 follows L144, and the notes and *What's New* say that the first launch re-indexes and how long that takes.
+**R14. The candidate, 1.1.1.** It starts when every row before Wave 6 has merged and the owner has decided about Wave 6, or when the owner says. If they take it, R14 follows L144, or the last copy row they then add (decision 859), and the notes and *What's New* say that the first launch re-indexes and how long that takes.
 - **The version number is put to the owner then:** "probably" 1.1.1, in their words. The build takes the next free number, 1866 unless 1.1 needs one first.
 - **The bump,** by `CLAUDE.md`'s list: the build and version, the README and its mirror, both TestFlight notes (what changed since 1.1, with the fixes in one line), the debug symbols and the CloudKit schema's stamp.
 - **The checks R11 made:** the unit target on iOS 27.0 and 27.2, `swift test`, clean builds with no warning, and every UI suite on the devices its index names (182 runs on 13 simulators, in about 27 hours). R11's scripts are in `~/Library/Caches/FRUS-Explorer/r11/`, uncommitted, so that folder stays until R14 has used it.
@@ -570,7 +589,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 **Features, when the owner wants them.** If the Office hasn't published by January 1, 2027, they are named in Wave 6's question (decision 850): #1723; the iCloud switch (decision 264, `iCloud-Sync-Switch-Assessment-2026-11-28.md`); what Waves 7 and 8 and the Collections design offered and did not take; Accessibility Nutrition Labels, which the owner left unpublished for 1.1 (decision 842); and A14, A15, A18b and A19.
 
-**Studies:** the days two presidents share (decision 617, the owner's words); the accessibility sweep (the 2026-11-25 plan's §5, P2); and the rest of the copy strategy, Copy-6 beyond the main paths and Copy-7 (decision 503).
+**Studies:** the days two presidents share (decision 617, the owner's words); the accessibility sweep (the 2026-11-25 plan's §5, P2); and the rest of the copy strategy, Copy-6 beyond the main paths and Copy-7 (decision 503). The last can come sooner: if Wave 6 is finished before the Office's next release, the owner can fold some or all of it into 1.1.1 (decision 859).
 
 **The unfiled findings,** about 80 of them, in the 2026-11-25 plan's §5 (its lines 4015 to 4372). They include the 2026-11-15 review's 35 smaller ones. This plan's briefs take those that sit in a row's files. For the rest, one reading row after 1.1.1 checks each against the code and brings the owner a list to file or drop, as was done on 2026-12-12 for 1.1's.
 
@@ -578,10 +597,11 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 ## 8. What only the owner does
 
-- **Before the first row starts:** the orchestrator's mandate, asked again (§0, *The queue*).
-- **For 1.1:** releasing each platform once Apple approves it, then the website's six pastes, with R13.
+- **Before the first row starts:** the orchestrator's mandate. Renewed on 2026-12-13 (decision 857).
+- **For 1.1:** releasing each platform once Apple approves it, done on 2026-12-13; then the website's six pastes, with R13.
 - **As rows reach them:** the sentences and choices in §1's fourth column, one at a time, each read with real values.
 - **Once every row before Wave 6 has merged, or on January 1:** whether 1.1.1 takes Wave 6 (decision 850).
+- **Once Wave 6 is finished, if the Office hasn't published:** whether all, some or none of the rest of the copy strategy goes into 1.1.1 (decision 859).
 - **On or after January 1, 2027, whichever version is out:** the promotional text on both version pages, and Home's paste. First a session changes "165 years" to "166 years" in the repository's copies: Home's headline and lead, and the listing (answer 512). The app doesn't say it.
 - **Once 1.1.1 is done and checked, if the Office hasn't published:** whether it waits (decision 851).
 - **For 1.1.1:** the version number; TestFlight's archives, uploads and tags; the device pass; the map's region names; the shard push; and App Store Connect.
@@ -592,17 +612,28 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 ## 9. Records
 
+- **Merged** as #2262, `914354a5`, a squash onto `906b6915` (#2209, R12's device pass of 1865) at 01:00:51 UTC on 2026-12-13, from its head `42ca41cc`, whose tree, `abb07f75`, it keeps; it closed no issue. A and B passed on the pull request (B in 47 minutes), and C is skipped on pull requests. It changes documents under `Planning/` alone, so no landing set ran: the two conditions of the one test that reads the plan were checked by a script at `42ca41cc`, and C runs that test in `v2`'s push run 49048764913. It landed during the freeze on the owner's "Merge it now" (answer 563, decision 856). Merged with the skill's `bin/merge-on-green.sh`. Recorded by R13, at its head.
+- **`v2`'s CI passed at `914354a5`:** run 49048764913, on the merge's push, finished at 02:06:50 UTC on 2026-12-13 with no rerun, A in 16 s, B in 49 min 27 s and C in 1 h 5 min 52 s. C passed all 9,392 tests in 1,186 suites, the plan-of-record test among them.
+
 **In this plan's pull request:**
 - **New:** this plan.
 - **Moved to `Completed/`:** `Plan-Of-Record-2026-12-05.md`. Its head is marked superseded in one paragraph. Before the move it took R12's Merged line, `v2`'s CI on `906b6915`, R12's cleanup, R13's record as far as it goes with decisions 832 to 844, and the issue each finding became. So its lines after decision 831 have moved down.
 - **Pointers updated:** `Completed/README.md`, with the move's entry; the head of `Completed/Plan-Of-Record-2026-11-25.md`; `App-Copy-Strategy-2026-12-04.md`; `Cross-Platform-UI-Adversarial-Review/STATUS.md`; and the status line of `UI-UX-Adversarial-Review-2026-11-15.md`. Dated records are left as they were written.
 - **The session log:** an entry at the end of `DEVELOPMENT-PLAN.md`.
 
-**In R13's own pull request,** after 1.1's release:
-- `Planning/Store-Listing-Draft.md`, `Planning/app-store-connect/paste/` and the entry sheet brought to what was submitted. That means two App Review notes where `build_paste.py` writes one, the second category, the age rating's answers, and §4.1's screenshots.
-- Home's new question: `R13-paste/home-faq.patch`, made at `906b6915`.
-- `LICENSE`, with Apache's own text (decision 855): apache.org's copy, with the appendix's one copyright line reading `Copyright 2026 The FRUS Explorer Contributors`. The file is ready beside R13's notes, as `P-LICENSE-for-R13.txt`.
-- R13's record from here to the release. Any decision it drafts after 844 is renumbered at its head, after this plan's last.
+**R13's record, from the submission to the release.** The submission itself is in `Completed/Plan-Of-Record-2026-12-05.md`, under R13.
+- **Approved by Apple** within about a day of the submission, on both platforms.
+- **Released by the owner on 2026-12-13,** by hand and to everyone at once. Apple's public page dates iOS at 21:48:59 UTC and macOS at 21:49:14, and the owner told R13 at 21:49:50 ("1.1 is released"). Apple's lookup still gave 1.0 at 21:51:11. By 21:54:54 it gave 1.1 in all 21 countries asked. So `v2`'s freeze (decision 510) is over, and this pull request is the first after it.
+- **The public page holds what the owner approved,** read at 21:55 UTC for iPhone, iPad and Mac: the name, the subtitle, the promotional text, the description and What's New, character for character, and the 25 screenshots in their order, pixel for pixel.
+- **Its iPhone screenshots are the 6.3-inch set the owner uploaded,** not the 6.9-inch one scaled. So the next version needs both, which the entry sheet's §4.1 couldn't tell.
+- **The website's six pastes are still owed,** the owner's to make: Support `3b6e41a5`, the quick starts `30390e2f` and `5fb73ee8`, Home `25a52140`, and the tour's two blocks `df39873c` and `b3025a02`. Privacy's, `b14b21cf`, went up on 12 December. Once the six are read live, the next pull request updates the lines that say they wait (`Planning/website-drafts/Squarespace-Entry.md`, its 1.1 section).
+- **The shard push:** nothing waited.
+- **The web edition's pin:** its own sessions move it to `1.1-release`. Nothing was posted.
+- **The owner's answers since this plan was written,** 564 to 566, are decisions 857 to 859. The lines they change: *In brief*, where the answers are kept, *The queue*, decision 850, Wave 6, R14, §6 and §8, and the head of `App-Copy-Strategy-2026-12-04.md`. R13 took no decision of its own, so the next is 860.
+- **Its pull request** also brings three things to the repository:
+  - the App Store kit as it was submitted: `Planning/Store-Listing-Draft.md`, `Planning/app-store-connect/paste/` and the entry sheet, with two App Review notes where there was one;
+  - Home's new question (843);
+  - `LICENSE`, with Apache's own text (855): apache.org's copy, with the appendix's one copyright line reading `Copyright 2026 The FRUS Explorer Contributors`.
 
 ---
 

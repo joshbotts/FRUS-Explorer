@@ -1,7 +1,8 @@
 # App Store listing — draft copy
 
-**Status:** DRAFT, 2026-08-31. Visual-marketing plan §7 step 3, *"draft store copy by lifting"*.
-Nothing here is published; App Store Connect metadata is the owner's to paste and submit.
+**Status:** the copy of record for the App Store listing's text, live since 1.0 (2026-11-21). It began
+as a draft on 2026-08-31 (visual-marketing plan §7 step 3, *"draft store copy by lifting"*). App
+Store Connect is the owner's to paste into and submit.
 
 **Figures re-measured 2026-10-01** against the bundle at `v2` `dc17d945` (build 48's bundle plus
 the build-49 wave's regenerations): the volume count and every map figure had moved since the
@@ -52,6 +53,14 @@ sentence offered on 2026-11-10 (§2, answers 499 and 514); the keywords take `tr
 503). The name, the subtitle and the promotional text are 1.0's (§1; answer 500 keeps the owner's
 own text).
 
+**Entered on 2026-12-12** (R13), when the owner submitted 1.1 (1865) on both platforms. The first
+block under each field's heading is the text they pasted or kept. They changed three fields on the
+way: the keywords (§1), the description (§2) and the App Review notes, which are one text for each
+platform since (§7). What's New and the promotional text are as approved. The subtitle is a
+correction: this file's *The U.S. diplomatic record* was never live, and the owner's own has been
+since 1.0 (§1). **Before the next version, read the app's public App Store page first.** This file
+says what was meant to be entered, and the page says what was.
+
 **Every field below is counted, not estimated.** The plan's headline correction for this step is a
 length failure — a candidate subtitle 83 characters over a 30-character field — so the counts are
 the first thing in each block. Re-count after any edit with the script in §6.
@@ -71,11 +80,16 @@ Provenance for each figure is in §5.
 FRUS Explorer
 ```
 
-### Subtitle — 26 / 30 ✅
+### Subtitle — 30 / 30 ✅
 
 ```
-The U.S. diplomatic record
+Research US diplomatic history
 ```
+
+**The owner's own, live since 1.0,** and kept for 1.1 ("Keep mine", 2026-12-12; decision 832). Until
+that day this section gave *The U.S. diplomatic record*, which no version carried: R13 read the live
+one on the app's public page. So the answers of 2026-12-11 on the keywords (501 and 502, below) were
+given beside the wrong subtitle. A subtitle changes only with a new version.
 
 **The candidate line must not go here.** *"The official documentary record of U.S. foreign policy
 since 1861…"* — the plan measures the full line at **113 characters** — is proposed for a
@@ -87,7 +101,7 @@ Alternates, all counted:
 
 | Option | Chars | Note |
 |---|---|---|
-| `The U.S. diplomatic record` | 26 | **Recommended.** Says what the corpus is without the acronym. |
+| `The U.S. diplomatic record` | 26 | Recommended here until 2026-12-12, and never live. Says what the corpus is without the acronym. |
 | `Research the FRUS series` | 24 | Clearer to someone who already knows the acronym; opaque otherwise. |
 | `US foreign relations research` | 29 | Keyword-dense, reads like a search query rather than a subtitle. |
 | `Read and search 553 volumes` | 27 | Concrete, but dates the moment a volume is published. |
@@ -112,8 +126,13 @@ reference, read 2026-11-10: "You can provide up to 100 bytes of content"). All t
 the two counts agree.
 
 ```
-transparency,diplomacy,history,archives,primary source,NARA,research,foreign policy,declassified,TEI
+transparency,diplomacy,records,archives,primary source,NARA,research,foreign policy,declassified,TEI
 ```
+
+**Changed on 2026-12-12, as 1.1 was entered: `records` in `history`'s place** (decision 833). The
+live subtitle holds *history* and *research*, so both repeated it. Asked what should replace them,
+with `records` and `Cold War` recommended, the owner answered "how about records and research":
+`records` came in, and `research` stayed, though it repeats the subtitle's first word.
 
 **Offered 2026-11-10: `relations` in place of `FRUS`, 97 / 100.** The same reference says: "Your
 app is searchable by app name and company name, so you shouldn't duplicate these values in the
@@ -126,9 +145,10 @@ diplomacy,history,archives,primary source,NARA,research,foreign policy,relations
 ```
 
 **Chosen for 1.1 on 2026-12-11: `transparency` in `FRUS`'s place, 100 / 100** (answer 501), the
-block at the head of this section. `records` was asked about as well and left out (answer 502): it
-does not fit (108 bytes), and Apple's search page (developer.apple.com/app-store/search/, read
-2026-12-11) counts plurals of words already used as duplicates, and the subtitle reads *record*. The
+list at the head of this section but for `records`, which was asked about as well and left out
+(answer 502): it did not fit beside `history` (108 bytes), and Apple's search page
+(developer.apple.com/app-store/search/, read 2026-12-11) counts plurals of words already used as
+duplicates, and the subtitle this file then gave reads *record*. The
 same page says not to repeat words of the name, the subtitle or the category, and that search
 matches the title, the subtitle, the keywords and the primary category (Reference).
 
@@ -136,19 +156,20 @@ matches the title, the subtitle, the keywords and the primary category (Referenc
 
 ## 2. Description
 
-**4,000-character field. This draft is 3,872 / 4,000 ✅** (counted as pasted by `build_paste.py` on
-2026-12-11, after 1.1's SEARCH, ANALYSE and COLLECT, answer 499, and the Editors' Annotations
-sentence, answer 514; 3,423 by Python's `len()` over the block on 2026-10-27; 3,038 on 2026-10-17,
-after the BUILT ON THE EDITORS' WORK section and the READ line's credit to the editors; 2,525 on
-2026-10-15 after the owner's three sentences, 2,324 before them), leaving room for the owner to add
-or cut.
+**4,000-character field. This draft is 3,981 / 4,000 ✅** (counted as pasted by `build_paste.py`,
+with the owner's edit of 2026-12-12, below; 3,872 on 2026-12-11, after 1.1's SEARCH, ANALYSE and
+COLLECT, answer 499, and the Editors' Annotations sentence, answer 514; 3,423 by Python's `len()`
+over the block on 2026-10-27; 3,038 on 2026-10-17, after the BUILT ON THE EDITORS' WORK section and
+the READ line's credit to the editors; 2,525 on 2026-10-15 after the owner's three sentences, 2,324
+before them). It has 19 characters left, so a sentence added to it now takes one out.
 
 The disclaimer is in **this** field, immediately after the "official documentary record" sentence,
 which is the placement §4.1 requires — the two must not be separated.
 
 ```
-FRUS Explorer is a research tool for the Foreign Relations of the United States series: the
-official documentary record of U.S. foreign policy, published since 1861.
+FRUS Explorer is an app for conducting research in the Foreign Relations of the United States
+series: the State Department's official documentary record of U.S. foreign policy, published since
+1861.
 
 FRUS Explorer is an independent, private-capacity research tool. It is not an official product of
 the Office of the Historian or the U.S. Department of State. Any commentary, advice, or guidance
@@ -159,15 +180,14 @@ the public domain.
 
 BUILT ON THE EDITORS' WORK
 By statute, FRUS must be "a thorough, accurate, and reliable record" of major foreign policy
-decisions, with every deletion marked where it occurs. The Office of the Historian fulfills
-this mandate through research in the classified files of the Department of State and other
-agencies: its historians select the most important documents, arrange them in date order, and
-annotate them, from headings, source notes and cross-references to descriptions of material
-that cannot be declassified. The Office publishes all of this as open TEI data. FRUS Explorer
-reads that apparatus: source notes become archival leads, cross-references become a graph, and
-the people the editors identified become an index you can search. Every volume's page shows
-what kinds of annotation it carries, even before you download it, and Browse lays out each
-kind of annotation across the series' eras.
+decisions, with every deletion marked where it occurs. The Office of the Historian fulfills this
+mandate through research in the classified files of the Department of State and other agencies: its
+historians select the most important documents, arrange them, and annotate them, from headings,
+source notes and cross-references to descriptions of material that cannot be declassified. The
+Office publishes all of this as open TEI data. FRUS Explorer builds on that foundation: source notes
+become archival leads, cross-references become a graph, and the people the editors identified become
+an index you can search. Every volume's page shows what kinds of annotation it carries, even before
+you download it, and Browse lays out each kind of annotation across the series' eras.
 
 The app downloads the Office of the Historian's TEI editions, indexes them on your device, and
 works offline from then on. What you read, search and write stays with you: notes and collections
@@ -175,19 +195,20 @@ sync only through your own iCloud account, and the app reaches the National Arch
 your Zotero library only when you ask it to.
 
 READ
-Documents rendered from the original TEI with the editors' headings, footnotes, page breaks and
-live cross-references, plus highlights, notes, and a per-document research rail.
+Documents rendered from the original TEI with the editors' headings, footnotes, page breaks and live
+cross-references. You can highlight text, and add your own notes and tags using the tools in the
+research rail.
 
 SEARCH
-Full-text search with stemming, phrases, NEAR() proximity and exact-word matching, across 553
-volumes. Save a scope, or capture a working corpus from a result set, a cross-reference graph or a
-range of dates, combine it with others, and search inside it.
+Full-text search with stemming, phrases, NEAR() proximity, parentheses, and exact-word matching,
+across 553 volumes. Save a scope, or capture a working corpus from a result set, a cross-reference
+graph or a range of dates, combine it with others, and search inside it.
 
 SOURCE
 Most documents carry the editors' own note saying where the original came from. FRUS Explorer
-resolves those notes as far as the offline reference data reaches — a lot file to its record group and
-series, a decimal file number to the subject it encodes, a collection to the archive that holds
-it — so a citation becomes a shelf you could visit.
+resolves those notes as far as the offline reference data reaches — a lot file to its record group
+and series, a decimal file number to the subject it encodes, a collection to the archive that holds
+it — so a citation becomes a shortcut to where to find the original records.
 
 ANALYSE
 Term frequency over time, cross-reference graphs, person and archival profiles, and maps of the
@@ -196,9 +217,9 @@ show where a tag, collection or corpus of your own falls. Nearly every chart exp
 CSV carrying its full method statement, and most export as a figure too.
 
 COLLECT
-Group documents into collections and projects and annotate them. A collection keeps its own
-settings and citation style, prints whole documents or selected passages, builds its apparatus
-from them, and exports to PDF, DOCX, HTML, BibTeX or RIS.
+Group documents into collections and projects and annotate them. A collection keeps its own settings
+and citation style, prints whole documents or selected passages, builds a scholarly apparatus around
+them, and exports to PDF, DOCX, HTML, BibTeX or RIS.
 
 ON YOUR DEVICE
 Volumes, notes and highlights live on your device; notes and collections sync privately through
@@ -209,6 +230,24 @@ FRUS Explorer is not affiliated with, endorsed by, or sponsored by the National 
 Records Administration (NARA). NARA Catalog data accessed through this app is provided by the
 National Archives and is subject to their terms of use.
 ```
+
+### Edited by the owner on 2026-12-12, as 1.1 was entered
+
+Seven changes of the owner's to the text approved on 2026-12-11 (decision 835), and two small fixes
+R13 offered after reading them against 1865 (decision 836, "Fixed and saved"). Both platforms have
+this text.
+
+- **The opening** is "an app for conducting research in" the series, "the State Department's official
+  documentary record".
+- **BUILT ON THE EDITORS' WORK:** "in date order" is gone, and the app "builds on that foundation"
+  where it "reads that apparatus".
+- **READ** has a second sentence, on highlights, notes and tags. *Fixed:* it says "You can highlight
+  text" apart from the research rail's tools, since a highlight is made by selecting text.
+- **SEARCH** names parentheses. *Fixed:* the edit said "parentheticals", and the manuals say
+  parentheses.
+- **SOURCE** ends "a shortcut to where to find the original records", where it was "a shelf you could
+  visit".
+- **COLLECT** "builds a scholarly apparatus around them", where it was "builds its apparatus from them".
 
 ### What is deliberately not in it
 
@@ -284,7 +323,7 @@ Every volume's page shows what kinds of annotation it carries, even before you d
 ```
 
 Taken for 1.1 on 2026-12-11 (answer 514, "Add it"): the block at the head of this section ends BUILT
-ON THE EDITORS' WORK with it, and the field is 3,872 / 4,000.
+ON THE EDITORS' WORK with it, and the field was 3,872 / 4,000 that day.
 
 ---
 
@@ -463,16 +502,26 @@ it; they were caught by running the counter. That is the whole argument for havi
 
 ## 7. App Review notes
 
-**4,000-byte field. This draft is 3,997 / 4,000 ✅**, counted as pasted: 1.0's notes with 1.1's two
-edits (answer 503), *Series Maps* among what works before any download in step 4, and "the About
-screen" for "the app's About screen"; 1.0's were 3,990. The field is on each platform's version
-page, under App Review Information, and customers never see it. One text serves both pages. It is
-plain ASCII, so that bytes and characters agree and no symbol can be refused.
+**A 4,000-byte field, and a text for each platform.** Until 2026-12-12 one text served both. Entering
+iOS's, the owner wrote: "the app review notes include keyboard shortcuts and mac sandbox entitlement
+info that are not needed for the ios version". So each page now has the text approved on 2026-12-11
+with the other platform's parts cut, and nothing added (decisions 834 and 839). That text was 1.0's
+with two edits (answer 503), 3,997 bytes. **What holds on both platforms is in both blocks, so change
+it in each.** The field is on each platform's version page, under App Review Information, and
+customers never see it. Both texts are plain ASCII, so that bytes and characters agree and no symbol
+can be refused.
 
 It is lifted, not written: the first two paragraphs from §2, the downloads and the two optional
 services from `Docs/Privacy-Policy.md`, the AI answers from the launch kit's §5.5, and the route
 from the TestFlight notes. What the plan of record's §2 asks of it is the model's paragraph
 (decision 18) and the not-an-official-product sentence.
+
+**Two things the notes leave to the owner.** They do not offer App Review a National Archives key:
+if a reviewer asks to see a catalog lookup, the owner can answer with one. And the paragraph on
+the content states the subject only; the age rating's answers are in the entry sheet, and are the
+owner's to give.
+
+### The notes for iOS — 3,488 / 4,000 ✅
 
 ```
 FRUS Explorer is a research tool for the Foreign Relations of the United States (FRUS) series, the
@@ -489,17 +538,14 @@ There is no sign-in, no purchase, no advertising and no tracking. The app is fre
 data.
 
 TO REVIEW
-1. Launch the app. Onboarding asks what to download and selects the whole series: Corpus on
-   iPhone and iPad, Entire Corpus on the Mac. Choose Volume (A Single Volume on the Mac), pick
-   one, then Continue. A volume is a few megabytes; the whole series is 553 volumes, about
-   3.5 GB, and is not needed for review.
-2. On iPhone and iPad the tabs are Browse, Search, Research, Collections and Settings. On the Mac
-   the same tools are in the main window, the Corpus Browser (Shift-Command-B), the Search window
-   and the Analytics menu.
+1. Launch the app. Onboarding asks what to download and selects the whole series: Corpus. Choose
+   Volume, pick one, then Continue. A volume is a few megabytes; the whole series is 553 volumes,
+   about 3.5 GB, and is not needed for review.
+2. The tabs are Browse, Search, Research, Collections and Settings.
 3. Open a document from Browse or Search. Select text to highlight it or add a note. The Research
    rail holds Cite, Sources, Graph, Related and Summary.
-4. Editors' Annotations (Browse > Annotations on iPhone and iPad, the Corpus Browser's sidebar on
-   the Mac), the series dashboards, Series Maps and each volume's page work before any download.
+4. Editors' Annotations (Browse > Annotations), the series dashboards, Series Maps and each volume's
+   page work before any download.
 
 WHAT THE APP DOWNLOADS
 - Volumes: public TEI XML files from the Office of the Historian's repository on GitHub
@@ -529,21 +575,80 @@ by the National Archives and Records Administration.
 
 ICLOUD AND BACKGROUND WORK
 Notes, highlights, tags and collections sync through the user's own private iCloud database
-(CloudKit). The developer runs no server. Background processing finishes indexing downloaded
-volumes and, when the user asks for it, a batch of summaries. On iPhone and iPad a Live Activity
-shows the indexing queue.
+(CloudKit). The developer runs no server. Background processing finishes indexing downloaded volumes
+and, when the user asks for it, a batch of summaries. A Live Activity shows the indexing queue.
+
+THE CONTENT
+The documents are historical government records: diplomatic correspondence and memoranda about
+war, weapons and political conflict as well as trade and treaties.
+```
+
+### The notes for macOS — 3,597 / 4,000 ✅
+
+The Mac has no line on background processing or the Live Activity, which are the iPhone's and the
+iPad's, and two headings are shorter for it (*ICLOUD*, *SANDBOX*).
+
+```
+FRUS Explorer is a research tool for the Foreign Relations of the United States (FRUS) series, the
+official documentary record of U.S. foreign policy, which the Department of State's Office of the
+Historian has published since 1861. The series is in the public domain, and the Office publishes
+it as open TEI data, which the app downloads and reads.
+
+The app is an independent, private-capacity project. It is not an official product of the Office
+of the Historian or the U.S. Department of State. The description, the first screenshot of each
+set, the Support page and the About screen say so.
+
+NO ACCOUNT
+There is no sign-in, no purchase, no advertising and no tracking. The app is free and collects no
+data.
+
+TO REVIEW
+1. Launch the app. Onboarding asks what to download and selects the whole series: Entire Corpus.
+   Choose A Single Volume, pick one, then Continue. A volume is a few megabytes; the whole series is
+   553 volumes, about 3.5 GB, and is not needed for review.
+2. The tools are in the main window, the Corpus Browser (Shift-Command-B), the Search window and the
+   Analytics menu.
+3. Open a document from Browse or Search. Select text to highlight it or add a note. The Research
+   rail holds Cite, Sources, Graph, Related and Summary.
+4. Editors' Annotations (the Corpus Browser's sidebar), the series dashboards, Series Maps and each
+   volume's page work before any download.
+
+WHAT THE APP DOWNLOADS
+- Volumes: public TEI XML files from the Office of the Historian's repository on GitHub
+  (HistoryAtState/frus), and their figure images from static.history.state.gov.
+- A small semantic match file for each volume, from the developer's public repository on GitHub
+  (joshbotts/frus-semantic-vectors).
+- Optional, and only when the user chooses Download Search Model: Google's EmbeddingGemma 2, an
+  open model under the Apache 2.0 license, 310 MB, from a release of that same repository. There
+  is no agreement to accept. The file is model weights (GGUF), not code; the app reads it with the
+  llama.cpp library built into the app. It turns a typed question into numbers on the device for
+  Search > Meaning, which the app labels experimental.
+
+ON-DEVICE AI
+Summarize this Document uses Apple Intelligence on the device and records on each summary that a
+model wrote it. Search by meaning uses the optional model above. Neither sends a document or a
+question anywhere. Without Apple Intelligence or the model, the rest of the app works.
+
+OPTIONAL SERVICES, EACH WITH THE USER'S OWN KEY
+- National Archives Catalog (catalog.archives.gov): Source Explorer can look up the records a
+  document's source note cites, with the user's own free API key, entered in Settings > System >
+  Connections. Without a key the app sends the Catalog nothing, and Source Explorer still resolves
+  source notes from reference data inside the app.
+- Zotero (api.zotero.org): sends citations to the user's own Zotero library, with the user's own
+  key.
+Neither is needed to use the app. FRUS Explorer is not affiliated with, endorsed by, or sponsored
+by the National Archives and Records Administration.
+
+ICLOUD
+Notes, highlights, tags and collections sync through the user's own private iCloud database
+(CloudKit). The developer runs no server.
 
 THE CONTENT
 The documents are historical government records: diplomatic correspondence and memoranda about
 war, weapons and political conflict as well as trade and treaties.
 
-MAC
+SANDBOX
 The app is sandboxed. Its entitlements are outgoing network connections (the downloads above),
 user-selected files (exports and imports through the system's panels), printing (File > Print)
 and iCloud.
 ```
-
-**Two things the notes leave to the owner.** They do not offer App Review a National Archives key:
-if a reviewer asks to see a catalog lookup, the owner can answer with one. And the paragraph on
-the content states the subject only; the age rating's answers are in the entry sheet, and are the
-owner's to give.

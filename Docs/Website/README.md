@@ -197,8 +197,9 @@ website row read it on 2026-11-20 (`Planning/website-drafts/README.md`). **Read 
 on 2026-12-03**, at `b85831e4`, on the owner's word: two of the four boxes of *What it does* name what
 1.1 adds (the rows marked 1.1 below), every other sentence holds, and every figure recounts the
 same. **Reviewed by the owner on 2026-12-11**, box by box (answer 505): *Share what you find* says
-"Turn collections into", where the draft said "Publish collections as". The site keeps 1.0's page
-until 1.1's release. A change to anything on the right owes it an edit.
+"Turn collections into", where the draft said "Publish collections as". On 2026-12-12 they added the
+question on Android and Windows (decision 843). The site keeps 1.0's page until 1.1's release. A
+change to anything on the right owes it an edit.
 
 | Claim | Where it is true |
 |---|---|
@@ -224,6 +225,8 @@ until 1.1's release. A change to anything on the right owes it an edit.
 | Two optional models on the device; a summary is labeled as generated; nothing typed leaves the device | As the policy's rows on summaries and on a question typed into a search by meaning |
 | The quick starts take a first session from a download to a cited document | `Docs/iOS-Quick-Start.md` and `Docs/macOS-Quick-Start.md` (*The quick starts*, above) |
 | English only | Decisions 28 to 36 |
+| No Android or Windows version; a personal-capacity project, built in the developer's spare time with the devices on hand; most of the app could be ported | The owner's own words (2026-12-12, decision 843). `project.yml` has targets for iOS and macOS alone, and `FRUSCoreKit/` holds the parts that use none of Apple's interface frameworks |
+| The source code is public, under a permissive license | As the Support page's row: `LICENSE`, Apache 2.0, and `AboutLinks.frusExplorerRepo` |
 | The address for questions | Decision 26: help@frusexplorer.app, as the Support page has it |
 | The FRUS series is in the public domain | `Planning/Store-Listing-Draft.md` §2, the listing's wording |
 

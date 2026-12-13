@@ -8977,3 +8977,27 @@ The planning session the owner asked for at 22:21 UTC on 2026-12-12, once 1.1 (1
 **Records.**
 - `Planning/Completed/Plan-Of-Record-2026-12-05.md`, moved and marked superseded. Before the move it took R12's *Merged* line, `v2`'s CI on `906b6915` and R12's clean-up; R13's record as far as it goes, with decisions 832 to 844; and, in §3, the issue each finding became.
 - Pointers: `Completed/README.md`, with the move's entry; the 2026-11-25 plan's status line; the copy strategy; the cross-platform review's `STATUS.md`; and the 2026-11-15 review's status line.
+
+## Session 2026-12-13 — R13, the submission of 1.1 (1865): submitted on both platforms on 12 December, tagged, and released on 13 December
+
+Row R13 of the plan of record from 2026-12-05, its last. One session, started by the orchestrator on the owner's "start r13", with no commit until this pull request. The owner did every step in App Store Connect and on the website. R13 checked, prepared the texts and guided.
+
+**Before the submission** (2026-12-12, 20:19 to 20:29 UTC), read-only: the build and its tags, the listing's texts, the 30 screenshots, the live website, and App Store Connect's standing answers against 1865's code. One failed: the live Privacy Policy was still 20 November's. The owner pasted 1.1's.
+
+**The public listing differed from the kit:** its subtitle, its second category, three of its age rating's answers and its accessibility labels. The kit had been written before 1.0 was entered, so it recorded what was meant, and not what was typed. The public page is now the first thing to read. 1.1 keeps the subtitle that was live (832).
+
+**The owner changed three texts while entering them** (decisions 833 to 836, 839): the keywords, the description, and the App Review notes, which are now one text for each platform.
+
+**Submitted** on 2026-12-12, iOS by 21:40 UTC and macOS by 21:48, for a manual release to everyone at once with the rating kept (837, 838, 840). **Tagged** `1.1-release` at 21:50:04 on `a07411b7`, 1865's commit (841).
+
+**Approved** by Apple within about a day, and **released** by the owner on 2026-12-13: iOS at 21:48:59 UTC and macOS at 21:49:14, by Apple's public page. Apple's lookup had 1.1 in all 21 countries asked by 21:54:54.
+
+**The public page was read back** at 21:55 UTC, for iPhone, iPad and Mac. The name, the subtitle, the promotional text, the description and What's New are the kit's, character for character, and the 25 screenshots are the upload folder's, pixel for pixel, in order. The iPhone's are the 6.3-inch set, so the next version needs that folder as well as the 6.9-inch one. The keywords and the App Review notes never show: the kit's files are the ones the owner pasted from.
+
+**The website.** The owner added a question to Home while 1.1 was with Apple, *Is there an Android or Windows version?* (843). They pasted Privacy on 12 December. The other six blocks are theirs to paste after the release, and were still owed when this was written.
+
+**`LICENSE`** has Apache's own text (855). R13 found, while checking that question's answer, that the file was headed Apache License 2.0 over terms about 300 words shorter.
+
+**The plan of record** takes the owner's three answers since it was written, as decisions 857 to 859: 1.1's mandate holds for this queue, a fresh session runs it, and the rest of the copy strategy stays after 1.1.1 unless Wave 6 is finished before the Office's next release and the owner adds it. It takes #2262's *Merged* line and `v2`'s CI too. The next decision is 860.
+
+**Checks:** `Scripts/check_repo_hygiene.py`, all 6; the listing kit's `--check`, with two controls that fail it; the website kit's `--check`; `LICENSE` against apache.org's copy, one line apart; and the two conditions of the plan-of-record test, by a script that fails five broken plans. No build, test or app was run.

@@ -2,7 +2,8 @@
   The owner's steps for entering FRUS Explorer 1.0 (1861) into App Store Connect. Written
   2026-11-10 on the owner's word: "update App Store Connect assets that I will need when
   submitting build 1861". The section for 1.1, above 1.0's sheet, was added on 2026-12-11 (R11):
-  its build is project.yml's when it was written, and its counts the paste files'.
+  its build is project.yml's when it was written, and its counts the paste files'. R13 brought it to
+  what the owner submitted on 2026-12-12.
 
   The field table between the "generated" markers is written by build_paste.py from
   Planning/Store-Listing-Draft.md, the copy of record for every text field: edit the draft and
@@ -16,35 +17,89 @@
 
 # Entering 1.1 into App Store Connect
 
-**Below this section is 1.0 (1861)'s sheet**, as written for its entry on 2026-11-20. What 1.1
-enters differently is here, written on 2026-12-11 (R11) from the listing as the owner approved it,
-element by element (answers 491 to 504 and 514). Paste each text field from its file in
-[paste/](paste/); the table under *The text fields* counts them.
+**Submitted on 2026-12-12 (R13):** 1.1 (1865) for both platforms, built from `a07411b7`, which
+`1.1-release` tags. The owner submitted iOS by 21:40 UTC and macOS by 21:48, each as a submission of
+its own. This section has what was entered, and what an update asks for that a first version did not,
+so **start here for the next version**. Below it is 1.0 (1861)'s sheet, as written for its entry on
+2026-11-20. Paste each text field from its file in [paste/](paste/); the table under *The text
+fields* counts them.
 
-| | 1.1 (1865) | 1.0 (1861) |
+| | 1.1 (1865), as submitted | 1.0 (1861) |
 |---|---|---|
 | Version (step 4.2) | `1.1` | `1.0` |
 | Build (steps 4.3 and 5) | 1.1 (1865), on both platforms | 1.0 (1861) |
+| Subtitle (step 1.1) | [paste/subtitle.txt](paste/subtitle.txt): 30 of 30 characters (decision 832) | The same. Until 2026-12-12 this sheet gave one that was never live |
 | What's New in This Version (step 4.2) | **Required.** [paste/whats-new.txt](paste/whats-new.txt): 2,860 of 4,000 characters (answers 492 to 498) | Not available on a first version |
-| Description | [paste/description.txt](paste/description.txt): 3,872 of 4,000 characters (answers 499 and 514) | 3,423 |
-| Keywords | [paste/keywords.txt](paste/keywords.txt): 100 of 100 bytes, `transparency` in `FRUS`'s place (answers 501 and 502) | 92 |
-| App Review notes (step 4.4) | [paste/review-notes.txt](paste/review-notes.txt): 3,997 of 4,000 bytes (answer 503) | 3,990 |
+| Description | [paste/description.txt](paste/description.txt): 3,981 of 4,000 characters, the owner's edit (decisions 835 and 836) | 3,423 |
+| Keywords | [paste/keywords.txt](paste/keywords.txt): 100 of 100 bytes, with `transparency` (answer 501) and `records` (decision 833) | 92 |
+| App Review notes, iOS (step 4.4) | [paste/review-notes-ios.txt](paste/review-notes-ios.txt): 3,488 of 4,000 bytes (decision 834) | 3,990, one text for both platforms |
+| App Review notes, macOS (step 5) | [paste/review-notes-mac.txt](paste/review-notes-mac.txt): 3,597 of 4,000 bytes (decision 839) | The same text as iOS's |
+| Version release (step 4.5) | Manual, on both platforms (decision 113) | Manual |
 
-- **What's New** is required by the line of Apple's reference that step 4.2 quotes: the field
-  "isn't available for the first version of the app but required for all subsequent versions".
-  Enter it on the iOS and the macOS version page.
-- **Unchanged from 1.0:** the name and the subtitle (step 1.1), the categories (step 1.2) and the
-  promotional text (step 4.2; answer 500 kept it). The Help pages this sheet was written from do
-  not say which fields a new version keeps, so check each on its page before you submit, against
-  its file or step 1.2: App Information, and the iOS and the macOS version page.
-- **Screenshots:** 1.0's until sitting T3 retakes the captures 1.1 changed (the plan of record's
-  R11); until then `tools/marketing/compose.py` writes no frame for App Store Connect (#2206).
-  Step 4.1's list of the ten is 1.0's: #2206 regrouped the cards.
-- **Read as 1.0's record below:** step 4.2's *Version* and its What's New line; the builds in
-  steps 4.3 and 5; the two offers under *Four decisions, and two offers* (for 1.1 the keywords
-  take `transparency`, not `relations`, and the description takes the Editors' Annotations
-  sentence, answer 514); step 6's tag, which for 1.1 is `1.1-release` (the plan of record's R13,
-  decision 113); and step 7, whose 1.1 steps are R13's.
+**What an update asks for that 1.0 did not:**
+
+- **What's New** is required, by the line of Apple's reference that step 4.2 quotes. Enter it on the
+  iOS and the macOS version page.
+- **Phased Release for Automatic Updates,** on each version page. A phased release reaches devices
+  that update by themselves over seven days, 1% of them on the first. The owner chose everyone at
+  once, on both platforms (decisions 837 and 840). The choice can change until the version is
+  released.
+- **Reset Overview Rating.** Left unselected on both, so the rating is kept (decisions 838 and 840).
+  A reset can't be undone.
+- **The old screenshots come out first.** A slot takes ten, and 1.0's iPad and Mac sets were ten
+  each. On each version page, under **App Previews and Screenshots**, **View All Sizes in Media
+  Manager** shows every size: take the old frames out of each, then drag in the new ones. An old frame
+  left under a smaller size still shows on a device of that size.
+- **Tell the frames apart by the picture, not the name.** 1.0's and 1.1's iPhone files have the same
+  five names, and the iPad's and the Mac's share their first four. 1.0's have FRUS EXPLORER, FOR
+  RESEARCHERS, FOR TEACHERS or FOR POLICY ANALYSTS in red above the headline, and none of 1.1's does.
+
+**1.1's screenshots** (#2206's cards, with T3's captures of 1865) come from `~/Desktop/store/upload/`
+alone. The files beside that folder whose names begin `all-`, `researchers-`, `teachers-` or
+`analysts-` are 1.0's.
+
+| Slot | Folder | Frames, in order | Size |
+|---|---|---|---|
+| iPhone, the 6.9-inch display | `iphone-6.9/` | 5: `01-search`, `02-reader`, `03-map`, `04-source-explorer`, `05-chronology` | 1320 × 2868 |
+| iPad, the 13-inch display | `ipad-13-landscape/` | 10: `01-search`, `02-reader`, `03-map`, `04-source-explorer`, `05-cross-reference`, `06-keep-track`, `07-meaning`, `08-chronology`, `09-collections`, `10-check-citation` | 2752 × 2064 |
+| Mac | `mac/` | 10, named and ordered as the iPad's | 2880 × 1800 |
+| iPhone, the 6.3-inch display: the set the public page shows | `iphone-6.3/` | 5, the 6.9-inch set scaled | 1206 × 2622 |
+
+**What the app's public page showed, and this sheet did not** (read on 2026-12-12, the same for iPhone,
+iPad and Mac). The sheet was written before 1.0 was entered and never learned what the owner typed, so
+read that page before the next version:
+
+- **The subtitle,** in the table above.
+- **The second category is Books.** Step 1.2 offers Education, or none.
+- **The age rating is 13+, but three answers differ from step 1.5's.** The page lists five items, each
+  *Infrequent*: Profanity or Crude Humor; Mature or Suggestive Themes; Horror/Fear Themes; Alcohol,
+  Tobacco, Drug Use or References; and Guns or Other Weapons. Step 1.5 has Guns as *Frequent*,
+  Horror/Fear as *None*, and Realistic Violence as *Infrequent*, which the page does not list.
+- **No accessibility label shows.** The two entered on 2026-11-20 (*Not required now*, below) were not
+  published, probably because Apple publishes a label only for a device that has a live version, and
+  that day there was none. On 2026-12-12 the owner left them so (decision 842). **App Accessibility ▸
+  Publish** would put them up, with no new version.
+
+**Not entered again:** the name, the promotional text (answer 500), and the answers in steps 1.3, 1.5, 2
+and 3. R13 compared 1.0's code with 1865's and found none that 1.1 had to change.
+
+**Read as 1.0's record below:** step 4.1's list of frames; step 4.2's *Version* and its What's New line;
+the builds in steps 4.3 and 5; the two offers under *Four decisions, and two offers* (for 1.1 the
+keywords took `transparency`, not `relations`, and the description took the Editors' Annotations
+sentence, answer 514); step 6's tag, which for 1.1 is `1.1-release` (decision 841); and step 7.
+
+**Released on 2026-12-13.** Apple approved both platforms within about a day, and each waited for the
+owner, as a manual release does. Apple's public page dates iOS at 21:48:59 UTC and macOS at 21:49:14.
+Its lookup gave 1.1 in all 21 countries asked by 21:54:54, six minutes later.
+
+**Read the public page again after a release.** On 2026-12-13 at 21:55 UTC it had this kit's name,
+subtitle, promotional text, description and What's New, character for character, on iPhone, iPad and
+Mac, and the 25 frames above in their order, pixel for pixel. It prints the promotional text at the
+head of the description, with a blank line between. The keywords and the App Review notes never show.
+
+**Drag in both iPhone sets.** The public page shows the 6.3-inch one, and 1.1's are the files of
+`iphone-6.3/`, not the 6.9-inch frames scaled. So App Store Connect keeps a set of that size, as
+uploaded, and one left alone would go on showing the last version's. Step 4.1 couldn't tell.
 
 # Entering 1.0 (1861) into App Store Connect
 
@@ -89,7 +144,7 @@ only for temporary exception entitlements, of which the build has none.
 |---|---|---|
 | The listing's text | **Ready.** Seven files in [paste/](paste/), each counted against Apple's limit. | **Ready, unchanged.** Read against 1.0 (1823)'s tree: no sentence names anything the rows since 1.0 (1812) changed, and its figures recount the same (553 volumes). |
 | The screenshots | **Ready.** 25 frames in `~/Desktop/store/upload/`, numbered in the listing's order, composed that day, and the iPhone's five again at a second size, in case they are asked for. Eleven of the 34 frames changed since the set of 2026-11-02, which that day's run replaced in the same folder. | **Ready, recomposed.** T2 retook the frames the rows changed (30 on the iPad, 9 on the Mac), and the composer, run again on 2026-11-18, changed 11 frames: the five in the upload folders are the iPad's 02 and 07 and the Mac's 01, 02 and 07; the other 52 files are as they were. |
-| The App Review notes | **Ready**, and new: [paste/review-notes.txt](paste/review-notes.txt). | **Ready, unchanged** (3,990 bytes). Every label, path, shortcut and entitlement they name is in 1.0 (1823)'s source as written: onboarding's *Corpus* and *Volume* (*Entire Corpus* and *A Single Volume* on the Mac), the Corpus Browser and Shift-Command-B, the rail's five tiles, Browse ▸ Annotations, Settings ▸ System ▸ Connections, Download Search Model, and the Mac's four entitlements, none added since L17. |
+| The App Review notes | **Ready**, and new: `paste/review-notes.txt`, one text for both platforms until 1.1. | **Ready, unchanged** (3,990 bytes). Every label, path, shortcut and entitlement they name is in 1.0 (1823)'s source as written: onboarding's *Corpus* and *Volume* (*Entire Corpus* and *A Single Volume* on the Mac), the Corpus Browser and Shift-Command-B, the rail's five tiles, Browse ▸ Annotations, Settings ▸ System ▸ Connections, Download Search Model, and the Mac's four entitlements, none added since L17. |
 | The build | **Not yet.** The tree is at 1.0 (1812). R3 restores 1861, and then both apps are archived and uploaded (the plan of record's §1, and `CLAUDE.md`'s list for a bump). | **1.0 (1823)**, the fourth TestFlight build (R5). R6 is the owner's device pass of it; R7 raises it to 1861 and changes nothing else. |
 | The website | **Not public.** `frusexplorer.app/`, `/privacy` and `/support` each answered 401 at 19:59 UTC. App Review opens the Privacy and Support addresses, so they have to be public before you submit. | **Public.** `www.frusexplorer.app/`, `/privacy` and `/support` each answered 200 with its page at 06:16 UTC; the bare domain redirects (301) to `www`. |
 | Your decisions | **Four**, in the next section, and two wordings on offer. | **Three.** The age rating stays 13+ (the plan of record's decision 136, 2026-11-15); the other three and the two wordings wait. |
@@ -133,12 +188,13 @@ you say so:
 | Field | Paste the whole of | Now | Apple's limit |
 |---|---|---|---|
 | Name | [paste/name.txt](paste/name.txt) | 13 | 30 characters |
-| Subtitle | [paste/subtitle.txt](paste/subtitle.txt) | 26 | 30 characters |
+| Subtitle | [paste/subtitle.txt](paste/subtitle.txt) | 30 | 30 characters |
 | Promotional Text | [paste/promotional-text.txt](paste/promotional-text.txt) | 137 | 170 characters |
 | Keywords | [paste/keywords.txt](paste/keywords.txt) | 100 | 100 bytes |
-| Description | [paste/description.txt](paste/description.txt) | 3,872 | 4,000 characters |
+| Description | [paste/description.txt](paste/description.txt) | 3,981 | 4,000 characters |
 | What's New in This Version | [paste/whats-new.txt](paste/whats-new.txt) | 2,860 | 4,000 characters |
-| App Review Information: Notes | [paste/review-notes.txt](paste/review-notes.txt) | 3,997 | 4,000 bytes |
+| App Review Information: Notes (iOS) | [paste/review-notes-ios.txt](paste/review-notes-ios.txt) | 3,488 | 4,000 bytes |
+| App Review Information: Notes (macOS) | [paste/review-notes-mac.txt](paste/review-notes-mac.txt) | 3,597 | 4,000 bytes |
 
 <!-- end of the generated field table -->
 
@@ -179,7 +235,8 @@ English (U.S.). The app ships no localization.
 **Primary: Reference.** Both apps' `Info.plist` declare `public.app-category.reference`, and
 Apple's reference says the primary category "should match the category you set in Xcode" for a
 Mac app. **Secondary: Education**, or none. Education is offered because teachers are one of the
-launch kit's three audiences; nothing in the repository decides it.
+launch kit's three audiences; nothing in the repository decides it. **The live listing has Books**,
+read on 2026-12-12 (the 1.1 section above).
 
 ### 1.3 Content rights
 
@@ -198,7 +255,8 @@ Apple's standard agreement. No custom one is entered (decision 17).
 
 **App Information ▸ Age Ratings ▸ Set Up Age Ratings.** One rating covers every platform. The
 dialog first lists in-app controls and capabilities, and then asks for "the appropriate level of
-frequency for each content description". The definitions quoted here are Apple's.
+frequency for each content description". The definitions quoted here are Apple's. **The live page shows
+three answers that differ from these, and the same 13+** (the 1.1 section above).
 
 **In-app controls and capabilities: select none.**
 
@@ -319,7 +377,8 @@ hashes with SHA-256 and SHA-1 and has no cipher of its own.
 - **Sign-in required:** off. The app has no account.
 - **Contact:** your name, email address and phone number. Apple wants the number in international
   form, with `+` and the country code.
-- **Notes:** [paste/review-notes.txt](paste/review-notes.txt), the same text on both platforms.
+- **Notes:** [paste/review-notes-ios.txt](paste/review-notes-ios.txt). For 1.0 one text served both
+  platforms; since 1.1 each has its own (decisions 834 and 839).
   It says what the plan of record's §2 asks for: that the search model is an optional 310 MB
   download of an Apache-licensed model from a public GitHub release, with nothing to accept
   (decision 18), and that the app is not an official product of the Office of the Historian. It
@@ -343,8 +402,9 @@ The same as step 4, with these differences:
 - The description, the keywords, the promotional text, the two URLs and the copyright are entered
   again here. Whether App Store Connect carries them over from the iOS page could not be seen
   from here, so read each field before leaving the page.
-- **Notes:** the same file. Its last paragraph is the Mac's: sandboxed, with outgoing network
-  connections, user-selected files, printing and iCloud.
+- **Notes:** [paste/review-notes-mac.txt](paste/review-notes-mac.txt), the Mac's own since 1.1. Its
+  last paragraph is the sandbox's: outgoing network connections, user-selected files, printing and
+  iCloud.
 
 ## 6. Submit
 
@@ -394,9 +454,10 @@ feature: VoiceOver, Voice Control, Larger Text, Dark Interface, Differentiate Wi
 Sufficient Contrast or Reduced Motion, and two for video and audio. The repository tests parts of
 this (the reader's contrast, VoiceOver on Search's rows, several bars at the larger text sizes),
 and nothing walks every common task with one feature, which is Apple's test. So no answers were
-drafted. **Entered for 1.0 on 2026-11-20:** Dark Interface and Reduced Motion, which the code
-supports throughout: no screen forces light, the reader's dark palette is contrast-tested, and
-every animation the app draws turns off under Reduce Motion. Not claimed: Larger Text (the reader's
+drafted. **Entered for 1.0 on 2026-11-20, and not published** (the 1.1 section above): Dark
+Interface and Reduced Motion, which the code supports throughout: no screen forces light, the
+reader's dark palette is contrast-tested, and every animation the app draws turns off under Reduce
+Motion. Not claimed: Larger Text (the reader's
 largest size is 19 pt against a 14-pt default, 136%, where Apple asks for 200%), Differentiate
 Without Color Alone (Archival Analytics' charts tell custodians apart by colour alone), VoiceOver,
 Voice Control and Sufficient Contrast (never walked on a device for every common task), and Captions
