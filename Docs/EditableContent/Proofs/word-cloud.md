@@ -109,7 +109,7 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 
 > 963 documents · 963 of 963 documents indexed on this device · 140 of 1,000 terms drawn · sized by frequency · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶1 · caption · `count.documents.many` · `wordcloud.export.caption.terms %@ %@` · `workingCorpus.coverage.many %@ %@` · `wordcloud.export.caption.terms.many` · `wordcloud.export.caption.frequency` · `analytics.export.credit %@`
+¶1 · caption · `count.documents.many` · `workingCorpus.coverage.many %@ %@` · `wordcloud.export.caption.terms %@ %@` · `wordcloud.export.caption.terms.many` · `wordcloud.export.caption.frequency` · `analytics.export.credit %@`
 
 #### The CSV's preamble
 
@@ -143,7 +143,7 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 | 8 | `analytics.export.preamble.method` |
 | 9 | `analytics.export.caveat.corpus.checked.many %@ %@` |
 | 10 | `wordcloud.export.caveat.population %@ %@ %@` |
-| 11 | `wordcloud.export.caveat.coverage %@` · `wordcloud.export.caption.terms %@ %@` · `workingCorpus.coverage.many %@ %@` |
+| 11 | `wordcloud.export.caveat.coverage %@` · `workingCorpus.coverage.many %@ %@` |
 | 12 | `wordcloud.export.caveat.stopwords %@ %@` |
 | 13 | `wordcloud.export.caveat.tuning.folded %@` |
 | 14 | `provenance.method.frusText` |
@@ -156,7 +156,7 @@ Everything else is as above. What differs:
 
 > 963 documents · 963 of 963 documents indexed on this device · 140 of 412 terms drawn · sized by keyness vs. the FRUS corpus · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-Its image's caption · `count.documents.many` · `wordcloud.export.caption.terms %@ %@` · `workingCorpus.coverage.many %@ %@` · `wordcloud.export.caption.terms.many` · `wordcloud.export.caption.keyness` · `analytics.export.credit %@`
+Its image's caption · `count.documents.many` · `workingCorpus.coverage.many %@ %@` · `wordcloud.export.caption.terms %@ %@` · `wordcloud.export.caption.terms.many` · `wordcloud.export.caption.keyness` · `analytics.export.credit %@`
 
 ```text
 # Grouped by: Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference
@@ -192,7 +192,7 @@ Everything else is as above. What differs:
 
 > 573 documents · 573 of 963 documents indexed on this device · 140 of 1,000 terms drawn · sized by frequency · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-Its image's caption · `count.documents.many` · `wordcloud.export.caption.terms %@ %@` · `workingCorpus.coverage.many %@ %@` · `wordcloud.export.caption.terms.many` · `wordcloud.export.caption.frequency` · `analytics.export.credit %@`
+Its image's caption · `count.documents.many` · `workingCorpus.coverage.many %@ %@` · `wordcloud.export.caption.terms %@ %@` · `wordcloud.export.caption.terms.many` · `wordcloud.export.caption.frequency` · `analytics.export.credit %@`
 
 ```text
 # Corpus: counts cover only the 552 volumes indexed on this device, not the entire FRUS series.

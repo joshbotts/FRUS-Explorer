@@ -28,7 +28,7 @@ No scope: the map as it opens, colored by region.
 
 > Of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026, the figure draws the 303,030 dated to a single day from 1860 on. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. The colors come from similarity clusters measured by an AI model. Each row marks its densest month and busiest day.
 
-¶3 · caveat · `seriesMaps.chronology.plate.coverage %@ %@ %@ %@` · `seriesMaps.chronology.plate.scope %@ %@ %@` · `semanticMap.region.count %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
+¶3 · caveat · `seriesMaps.chronology.plate.coverage %@ %@ %@ %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -154,7 +154,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.set.workingCorpus %@ %@` |
-| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.summary.whole %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
@@ -180,7 +180,7 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 > Of the 10,374 documents dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office, the figure draws the 9,428 dated to a single day. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. The colors come from similarity clusters measured by an AI model. Each row marks its densest month and busiest day.
 
-¶3 · caveat · `seriesMaps.chronology.plate.scope.term %@ %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `semanticMap.plate.scope.term.days %@ %@ %@` · `semanticMap.plate.scope.term.sitting %@ %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
+¶3 · caveat · `seriesMaps.chronology.plate.scope.term %@ %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -229,7 +229,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.term %@ %@ %@ %@` · `semanticMap.scope.term.spans.many %@` |
-| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.summary.whole %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
@@ -304,7 +304,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.set.collection %@ %@` |
-| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.summary.whole %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |

@@ -247,7 +247,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 11 | `series.export.dating.geography` |
 | 12 | `series.export.caveat.corpus.checked.many %@ %@` |
 | 13 | `provenance.method.frusText` |
-| 14 | `analytics.export.credit %@` · `provenance.method.joined %@` · `provenance.partner.ohSubjects` |
+| 14 | `provenance.method.joined %@` · `provenance.partner.ohSubjects` |
 | 16 | `analytics.export.attribution` |
 
 ### Geography: Overall regional emphasis
@@ -348,7 +348,7 @@ Its CSV does not print: `# Year range: 1861–1993`
 
 > FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.
 
-¶4 · caveat · `analytics.export.credit %@` · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
+¶4 · caveat · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -495,7 +495,7 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 > The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.
 
-¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
+¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
 > A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
@@ -817,7 +817,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 12 | `series.export.caveat.corpus.checked.many %@ %@` |
 | 13 | `series.export.caveat.scope %@` |
 | 14 | `provenance.method.frusText` |
-| 15 | `analytics.export.credit %@` · `provenance.method.joined %@` · `provenance.partner.ohSubjects` |
+| 15 | `provenance.method.joined %@` · `provenance.partner.ohSubjects` |
 | 17 | `analytics.export.attribution` |
 
 ### Geography: Overall regional emphasis
@@ -918,7 +918,7 @@ Its CSV does not print: `# Year range: 1961–1963`
 
 > FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.
 
-¶4 · caveat · `analytics.export.credit %@` · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
+¶4 · caveat · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
 
 > This figure only counts the volumes in “1961-63.”
 
@@ -1071,7 +1071,7 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 > The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.
 
-¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
+¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
 > A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
@@ -1399,7 +1399,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 12 | `series.export.caveat.corpus.checked.many %@ %@` |
 | 13 | `series.export.caveat.scope %@` |
 | 14 | `provenance.method.frusText` |
-| 15 | `analytics.export.credit %@` · `provenance.method.joined %@` · `provenance.partner.ohSubjects` |
+| 15 | `provenance.method.joined %@` · `provenance.partner.ohSubjects` |
 | 17 | `analytics.export.attribution` |
 
 ### Geography: Overall regional emphasis
@@ -1500,7 +1500,7 @@ Its CSV does not print: `# Year range: 1861–1993`
 
 > FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.
 
-¶4 · caveat · `analytics.export.credit %@` · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
+¶4 · caveat · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
 
 > This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.”
 
@@ -1653,7 +1653,7 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 > The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.
 
-¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
+¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
 > A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 

@@ -200,7 +200,7 @@ A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `
 
 > Labels name 3 of the scope’s documents: those ranked 1, 2, and 5 among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id.
 
-A line of the figure's method · `count.documents.many` · `seriesMaps.graph.export.labels.ranks %@ %@` · `semanticMap.region.count %@`
+A line of the figure's method · `seriesMaps.graph.export.labels.ranks %@ %@`
 
 > A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
 
@@ -232,7 +232,7 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 > This figure only colors and labels the 10,374 documents dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office. Text labels identify the 10 most cited of these documents. Their citations are counted from the whole series, not only from these documents.
 
-¶5 · caveat · `seriesMaps.graph.plate.scope %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `semanticMap.plate.scope.term.days %@ %@ %@` · `semanticMap.plate.scope.term.sitting %@ %@` · `seriesMaps.graph.plate.labels %@`
+¶5 · caveat · `seriesMaps.graph.plate.scope %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `seriesMaps.graph.plate.labels %@`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -452,7 +452,7 @@ A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `
 
 > Labels name 3 of the scope’s documents: those ranked 2, 3, and 7 among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id.
 
-A line of the figure's method · `count.documents.many` · `seriesMaps.graph.export.labels.ranks %@ %@` · `semanticMap.region.count %@`
+A line of the figure's method · `seriesMaps.graph.export.labels.ranks %@ %@`
 
 > A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
 
