@@ -464,7 +464,7 @@ public enum SemanticMapExport {
     }
 
     /// What the corpus statement says of a scope whose own sentence follows it and counts its documents (row Copy-3), so
-    /// that the count is said once; the series maps' statement says it too.
+    /// that the count is said once; the series' chronology says it too.
     static var scopedDescribedSentence: String {
         String(localized: "semanticMap.export.caveat.scoped.described",
                defaultValue: "Every count in this export is taken inside the current scope.")

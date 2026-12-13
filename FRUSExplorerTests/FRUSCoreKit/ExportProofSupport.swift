@@ -796,8 +796,10 @@ struct ExportProofSituations {
     let maps: SeriesBundledMaps
     /// John F. Kennedy's administration, from the bundled profiles.
     let kennedy: AdministrationProfile
-    /// The three situations, in order.
+    /// The four situations every proof of the map family takes, in order.
     let situations: [Situation]
+    /// A scope of whole volumes, as *By Subseries* makes it, which has no sentence of its own (row L126).
+    let volumes: Situation
 
     /// The situations, from the bundled files.
     init() throws {
@@ -858,6 +860,18 @@ struct ExportProofSituations {
                       plateScope: .set(.collection, name: Self.smallCollectionName),
                       framesTheMap: true, chronologyLens: .era),
         ]
+        // As the map's scope bar makes it: every volume of the subseries on the map, by the bar's own rule, whichever of
+        // them the device has indexed.
+        let subseries = Set(map.index.volumes.map(\.volumeID).filter {
+            CorpusAnalyticsService.subseries(fromVolumeId: $0) == "1961-63"
+        })
+        let subseriesMask = try #require(SemanticMapColouring.scopeMask(
+            volumeIDs: subseries, map: map.map, index: map.index, eraForVolume: { _ in nil }))
+        volumes = Situation(
+            title: "A scope of volumes",
+            description: "The map scoped By Subseries to 1961-63: all \(subseriesMask.volumeCount) of its volumes, whether or not the device has indexed them.",
+            scopeLabel: "1961-63", mask: subseriesMask, scopeDescription: nil,
+            plateScope: .volumes(name: "1961-63", volumeCount: subseriesMask.volumeCount), framesTheMap: false)
     }
 
     /// The bundled files the map family's proofs read, with their stamps.

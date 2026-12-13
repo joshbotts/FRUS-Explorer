@@ -1178,7 +1178,7 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the series' cross-references",
             intro: [
-                "What a reader gets from the cross-reference graph beside the semantic map: the figure and the table of the most-cited documents in scope, in the map's four situations, with the map colored by region, and figures of part of the graph in a fifth.",
+                "What a reader gets from the cross-reference graph beside the semantic map: the figure and the table of the most-cited documents in scope, in the map's four situations, with the map colored by region, figures of part of the graph in a fifth, and a scope of volumes in a sixth.",
                 shared.filesRead,
                 "Taken as given: the ranks of the documents the figure names, which the app picks by measuring its labels' font. Here they are ranks 1 to 10, for the working corpus ranks 1, 2 and 5, to show the sentence a figure writes when it skips a rank, and for the collection ranks 1 to 3. The figure is 1,144 by 900 points and shows the whole graph, as it opens, except for the working corpus and the collection, which the graph frames as the map does. The device has indexed the working corpus's three volumes.",
             ],
@@ -1247,6 +1247,13 @@ struct ExportProofTests {
             document.plate(figure)
             document.figureMethod(figure, beyond: table)
         }
+        // Row L126: a scope of volumes has no sentence of its own, so each export counts it.
+        document.situation("6. \(shared.volumes.title)", [shared.volumes.description])
+        let (figure, table, _) = exports(shared.volumes, through: whole, labelled: Array(1...10))
+        document.export("The figure and the most-cited table")
+        let plate = document.plate(figure)
+        document.csv(table, plate: plate)
+        document.figureMethod(figure, beyond: table)
         ExportProof.check(document.text, file: "series-cross-references.md")
     }
 

@@ -631,6 +631,9 @@ struct SeriesMapsRulesTests {
 
     /// The two statements' corpus sentence names the day the semantic map counted the documents (decision 566), and
     /// says a scope's count once: a set's sentence or a term's counts it, so the statement before it does not.
+    ///
+    /// Since row L126 the chronology's alone says that every count is taken inside the scope. The graph's table says
+    /// where its citations come from, and a figure of it, whose labels' lines say that, gives the scope's count alone.
     @Test("The series maps' corpus sentence names the day the map counted the series, and a scope's count once")
     func corpusSentenceNamesTheDay() throws {
         let english = Locale(identifier: "en_US")
@@ -638,19 +641,65 @@ struct SeriesMapsRulesTests {
         let index = maps.index
         let day = try #require(AnalyticsProvenance.dayText(ofStamp: SeriesMapsExport.countedOn(index), locale: english))
         let sentence = "In scope: the tag’s 3 documents on the map, in 2 volumes."
-        let described = SeriesMapsExport.graphProvenance(
-            index: index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: "Berlin", scopedDocumentCount: 3,
-            lens: "Regions", scopeDescription: sentence, locale: english)
-        let statement = try #require(described.corpusStatement)
-        #expect(statement.hasPrefix("Corpus: the series maps cover the \(index.rowCount.formatted(.number.locale(english))) "
-            + "documents FRUS Explorer counted in the published series on \(day), as the semantic map does."))
-        #expect(statement.hasSuffix("Every count in this export is taken inside the current scope. " + sentence))
-        #expect(!statement.contains("covers 3 of them"))
-        let volumes = SeriesMapsExport.graphProvenance(
-            index: index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: "Nixon", scopedDocumentCount: 3,
-            lens: "Regions", locale: english)
-        #expect(volumes.corpusStatement?.hasSuffix(
-            "The current scope covers 3 of them; every count in this export is taken inside that scope.") == true)
+        let corpus = "Corpus: the series maps cover the \(index.rowCount.formatted(.number.locale(english))) documents FRUS "
+            + "Explorer counted in the published series on \(day), as the semantic map does. They are drawn whether or not "
+            + "a volume has been downloaded."
+        let chronology = { (description: String?) in
+            SeriesMapsExport.chronologyProvenance(
+                index: index, chronology: SeriesChronology(dates: maps.dates, colours: nil, scope: nil),
+                scopeLabel: "Berlin", scopedDocumentCount: 3, lens: "Regions", scopeDescription: description,
+                locale: english).corpusStatement
+        }
+        #expect(chronology(sentence) == corpus + " Every count in this export is taken inside the current scope. " + sentence)
+        #expect(chronology(nil)
+                == corpus + " The current scope covers 3 of them; every count in this export is taken inside that scope.")
+        let graph = { (description: String?, count: Int?, ranks: [Int]?) in
+            SeriesMapsExport.graphProvenance(
+                index: index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: "Berlin",
+                scopedDocumentCount: count, lens: "Regions", scopeDescription: description, labelledRanks: ranks,
+                locale: english).corpusStatement
+        }
+        // The table, which names no rank.
+        let citations = "Their citations are counted from the whole series, not only from these documents."
+        #expect(graph(sentence, 3, nil)
+                == corpus + " This table lists the most cited documents in the current scope. \(citations) " + sentence)
+        #expect(graph(nil, 3, nil)
+                == corpus + " The current scope covers 3 of them, and this table lists the most cited of those. " + citations)
+        #expect(graph(nil, nil, nil) == corpus)
+        // A figure, whether or not it has room for a label.
+        for ranks in [[1, 2], []] {
+            #expect(graph(sentence, 3, ranks) == corpus + " " + sentence)
+            #expect(graph(nil, 3, ranks) == corpus + " The current scope covers 3 of them.")
+            #expect(graph(nil, nil, ranks) == corpus)
+        }
+    }
+
+    /// Why the graph's table may not say that its counts are taken inside the scope: *Cited by* counts a document's
+    /// citations from anywhere in the series (``SeriesGraph/mostCited(citedBy:scope:limit:)``), and John F. Kennedy's
+    /// most cited documents are cited from outside his term as well.
+    @Test("A scoped table's Cited by counts citations from outside the scope")
+    func citedByCountsTheWholeSeries() throws {
+        let (map, maps) = try Self.bundledMaps()
+        let mask = SemanticMapColouring.scopeMask(term: Self.kennedy, dates: maps.dates, map: map.map, index: map.index,
+                                                  eraForVolume: { _ in nil })
+        var inside = [Int: Int]()
+        maps.links.forEachLink { _, source, target, _ in
+            if mask.flags[source] == 0 { inside[target, default: 0] += 1 }
+        }
+        let citedBy = SeriesGraph.citedBy(links: maps.links)
+        let table = SeriesMapsExport.mostCitedTable(
+            rows: SeriesGraph.mostCited(citedBy: citedBy, scope: mask.flags, limit: 100), citedBy: citedBy,
+            document: { row in map.index.document(at: row).map { (volumeID: $0.volumeID, documentID: $0.documentID) } },
+            volumeTitle: { _ in nil })
+        var fromOutside = 0
+        for row in table.rows.map(\.cells) {
+            let last = try #require(row.last)
+            let printed = try #require(Int(last))
+            let document = try #require(map.index.row(documentID: row[2], volumeID: row[1]), "\(row)")
+            #expect(printed >= inside[document, default: 0], "\(row)")
+            if printed > inside[document, default: 0] { fromOutside += 1 }
+        }
+        #expect(fromOutside > 0, "no row of the table is cited from outside the scope, so this term shows nothing")
     }
 
     // MARK: The headers (row L93)

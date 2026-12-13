@@ -4848,7 +4848,7 @@ The current scope covers %@ of those documents; every count in this export is ta
 #### Every count in this export is taken inside the current scope.
 <!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.scopedDescribedSentence | lines: 469–470 | key: semanticMap.export.caveat.scoped.described -->
 
-Every count in this export is taken inside the current scope. *(Printed in place of the sentence above where a scope of your own documents or a president’s term follows with its own sentence, which counts the scope’s documents, so the count is said once. The series maps’ exports print it too.)*
+Every count in this export is taken inside the current scope. *(Printed in place of the sentence above where a scope of your own documents or a president’s term follows with its own sentence, which counts the scope’s documents, so the count is said once. The timeline’s export prints it too.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.scoped.described -->
 

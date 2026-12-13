@@ -51,6 +51,8 @@ import SemanticVectorsKit
 ///          and in the CSV's forms for a skipped rank
 ///   1.6 — 2026-12-13 (row L126, #2213; the owner's answer 567): the graph's statement takes its figure's frame, so a
 ///          figure of part of the graph says so, on its plate and in its method, with the documents in view
+///   1.7 — 2026-12-13 (row L126): under a scope, the graph's statement no longer says that every count is taken inside
+///          the scope; its table says that its citations are counted from the whole series, as a figure's labels do
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
@@ -331,8 +333,8 @@ public enum SeriesMapsExport {
                 localized: "seriesMaps.chronology.export.dating %@",
                 defaultValue: "Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, %@. A document dated earlier, or to a span of days, months, or years, is counted but not drawn."),
                 String(SeriesChronology.firstDecade)),
-            corpusStatement: corpusStatement(index: index, scopedDocumentCount: scopedDocumentCount,
-                                             scopeDescription: scopeDescription, locale: locale),
+            corpusStatement: chronologyCorpusStatement(index: index, scopedDocumentCount: scopedDocumentCount,
+                                                       scopeDescription: scopeDescription, locale: locale),
             extraCaveats: [
                 chronologySummary(chronology, isScoped: scopedDocumentCount != nil, locale: locale),
                 // The owner's wording (row 1.1's copy pass, answer 389), the plate's split of the same sentence
@@ -484,9 +486,8 @@ public enum SeriesMapsExport {
         var caveats = [
             graphSummary(links: links, linkedDocuments: linkedDocuments, mask: mask, locale: locale),
             // The owner dropped its first sentence, "139,285 of the 146,699 links stand in footnotes." (row 1.1's copy
-            // pass, answer 390): over the whole series the line before says it; under a scope the line before gives the
-            // scope's own count, and the series' would sit beside "every count in this export is taken inside the
-            // current scope".
+            // pass, answer 390): over the whole series the line before says it, and under a scope the line before gives
+            // the scope's own count, which the series' would only compete with.
             String(localized: "seriesMaps.graph.export.footnotes.v2",
                    defaultValue: "These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described."),
             // L93 (the sitting's A1): the layout in words of its own. Until L93 this pasted the index's
@@ -524,8 +525,10 @@ public enum SeriesMapsExport {
             indexedVolumeCount: 0,
             appliesDocumentDating: false,
             countingUnit: String(localized: "seriesMaps.graph.export.unit", defaultValue: "Links"),
-            corpusStatement: corpusStatement(index: index, scopedDocumentCount: scopedDocumentCount,
-                                             scopeDescription: scopeDescription, locale: locale),
+            // Each of the three is a figure's, and `nil` for a table.
+            corpusStatement: graphCorpusStatement(
+                index: index, scopedDocumentCount: scopedDocumentCount, scopeDescription: scopeDescription,
+                isTable: labelledRanks == nil && labelledDocumentCount == nil && frame == nil, locale: locale),
             extraCaveats: caveats,
             sources: [.frusText, .appModel],
             plate: graphPlate(index: index, namedRanks: namedRanks,
@@ -791,16 +794,24 @@ public enum SeriesMapsExport {
             index.links.total.formatted(.number.locale(locale)))
     }
 
-    /// The corpus sentence both exports share: the whole series from the bundle, on the day the semantic map counted it
-    /// (row Copy-3; decision 566), and the scope, whose count is said once.
-    private static func corpusStatement(index: SeriesMapArtifacts.Index, scopedDocumentCount: Int?,
-                                        scopeDescription: String?, locale: Locale) -> String {
+    /// The corpus sentence both exports open with: the whole series from the bundle, on the day the semantic map counted
+    /// it (row Copy-3; decision 566).
+    private static func corpusSentence(index: SeriesMapArtifacts.Index, locale: Locale) -> String {
         let counted = countedOn(index)
-        let whole = String(format: String(
+        return String(format: String(
             localized: "seriesMaps.export.corpus.counted %@ %@",
             defaultValue: "Corpus: the series maps cover the %1$@ FRUS Explorer counted in the published series on %2$@, as the semantic map does. They are drawn whether or not a volume has been downloaded."),
             CountCopy.documents(index.rowCount, locale: locale),
             AnalyticsProvenance.dayText(ofStamp: counted, locale: locale) ?? counted)
+    }
+
+    /// The chronology's corpus statement: the corpus, and the scope, whose count is said once.
+    ///
+    /// It may say that every count is taken inside the scope, because every count is: the chronology over a scope places,
+    /// counts and leaves out the scope's documents alone (``SeriesChronology``).
+    private static func chronologyCorpusStatement(index: SeriesMapArtifacts.Index, scopedDocumentCount: Int?,
+                                                  scopeDescription: String?, locale: Locale) -> String {
+        let whole = corpusSentence(index: index, locale: locale)
         guard let scopedDocumentCount else { return whole }
         // A scope's own sentence counts its documents (L77, L97), so the statement before it does not (row Copy-3).
         if let scopeDescription {
@@ -810,6 +821,45 @@ public enum SeriesMapsExport {
             localized: "seriesMaps.export.scoped %@",
             defaultValue: "The current scope covers %@ of them; every count in this export is taken inside that scope."),
             scopedDocumentCount.formatted(.number.locale(locale)))
+    }
+
+    /// The graph's corpus statement: the corpus, and the scope, whose count is said once (row L126).
+    ///
+    /// **It says no count is inside the scope that isn't.** A document's citations are counted from the whole series,
+    /// under a scope too: the table's *Cited by*, and the number under a figure's label. Until L126 the table and the
+    /// figure both said that every count was taken inside the scope. A table, whose rows are those counts, says where they
+    /// come from, in the owner's words for a figure's labels (answer 304, decision 627). A figure says it in its lines on
+    /// its labels (``labelsSentence(ranks:locale:)``), so its scope's count stands alone here, and where the scope's own
+    /// sentence counts the documents (L77, L97) nothing is left to say before it.
+    ///
+    /// - Parameters:
+    ///   - index: The bundled series maps' index.
+    ///   - scopedDocumentCount: Documents in the scope, or `nil` with no scope.
+    ///   - scopeDescription: The scope's own sentence, or `nil` for a scope of volumes.
+    ///   - isTable: Whether the statement is the most-cited table's, or a figure's.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The statement.
+    private static func graphCorpusStatement(index: SeriesMapArtifacts.Index, scopedDocumentCount: Int?,
+                                             scopeDescription: String?, isTable: Bool, locale: Locale) -> String {
+        let whole = corpusSentence(index: index, locale: locale)
+        guard let scopedDocumentCount else { return whole }
+        if let scopeDescription {
+            let sentences = isTable ? [whole, String(
+                localized: "seriesMaps.graph.export.scoped.table.described",
+                defaultValue: "This table lists the most cited documents in the current scope. Their citations are counted from the whole series, not only from these documents."),
+                scopeDescription] : [whole, scopeDescription]
+            return sentences.joined(separator: " ")
+        }
+        let count = scopedDocumentCount.formatted(.number.locale(locale))
+        guard isTable else {
+            return whole + " " + String(format: String(
+                localized: "seriesMaps.graph.export.scoped %@",
+                defaultValue: "The current scope covers %@ of them."), count)
+        }
+        return whole + " " + String(format: String(
+            localized: "seriesMaps.graph.export.scoped.table %@",
+            defaultValue: "The current scope covers %@ of them, and this table lists the most cited of those. Their citations are counted from the whole series, not only from these documents."),
+            count)
     }
 
     /// The colour lens's sentence.
