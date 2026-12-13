@@ -105,6 +105,11 @@ a reader new to the app, never as what changed since 1.0. The quick starts' noti
 example name the build that ships, 1.1 (1865), written with R11's bump, which landed this text (513).
 Privacy can be pasted once that lands; the rest waits for 1.1's release.
 
+**One question added on 2026-12-12,** on the owner's word while 1.1 was with Apple (decision 843):
+Home's *Questions* gains *Is there an Android or Windows version?*, after *What do I need?*. The
+answer is drawn from a reply of the owner's, and calls them "the developer", as the rest of the site
+does. It goes up with 1.1's Home.
+
 ## What is here
 
 | File | What it is | What it becomes |

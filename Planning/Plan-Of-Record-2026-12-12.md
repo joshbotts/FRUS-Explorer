@@ -4,12 +4,12 @@
 
 **Status: LIVE — the plan of record from 2026-12-12.** The owner asked for it that day, once the findings kept for after 1.1 were filed (decision 845). It covers the next version, probably 1.1.1: the open issues, a watch on the Office's corpus, the web edition's place in it, and a release timed for just after the Office next publishes.
 
-The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked superseded in its head. It is the record of decisions 499 to 844, of 1.1's rows from R10c to R13, and of build 1865. R13, the submission, is its last row and is still open (§9).
+The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked superseded in its head. It is the record of decisions 499 to 844, of 1.1's rows from R10c to R13, and of build 1865. R13, the submission, is its last row. Its record from Apple's review on is in §9.
 
 §7 struck: 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 14, 15. (These are the Visual Marketing Plan's §7 steps that are done, unchanged since 2026-10-21. `CodingStandardsAuditTests.planOfRecordMatchesTheVisualMarketingPlan` checks the list. The line names that plan's §7; this file has no §7 of its own.)
 
 **In brief:**
-- **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133). It holds nothing more, unless a new issue needs a re-index or the Office's next publication slips into 2027 (decision 850). So whatever has merged can go out at short notice when the Office publishes.
+- **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133). It holds nothing more, with three exceptions: a new issue that needs a re-index; the Office's next publication slipping into 2027 (decision 850); and the rest of the copy strategy, if Wave 6 is finished before the Office publishes and the owner adds it (decision 859). So whatever has merged can go out at short notice when the Office publishes.
 - **55 of the 61 open issues have a row** (§1). Two were done, and are closed (decision 854). Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6).
 - **What needs a re-index comes last, as one batch** (Wave 6). Once everything else has landed, if 1.1.1 isn't out, the owner decides whether to take it.
 - **The owner's five come first:**
@@ -36,7 +36,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 
 Code comments and `CLAUDE.md` cite decisions by number across plans, so this plan continues at 845 and never restarts the numbering. A row drafts its decisions after `v2`'s last and renumbers them at its head.
 
-The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md`, and from 555 in `P-answers.md`, both in the orchestrator's side-session notes.
+The owner's answers are numbered apart: 1 to 554, and from 564, in `Owner-answers-2026-11-29.md`, and 555 to 563 in `P-answers.md`, both in the side-session notes of 1.1's orchestrator. 1.1.1's orchestrator (decision 858) continues the first in its own.
 
 ### The owner's word of 2026-12-12
 
@@ -64,6 +64,7 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
     - What needs a re-index is Wave 6: two rows, after all the others.
     - The orchestrator puts that decision to the owner at the first of three things: every other row has merged and the Office hasn't published; January 1, 2027 comes and it hasn't; or a new issue needs a re-index.
     - On January 1 the limit on features lifts too, so the question then names them (§6).
+    - **Since answer 566** (859): there is a fourth occasion, with a question of its own. If Wave 6 is finished before the Office's next release, the orchestrator asks whether all, some or none of the rest of the copy strategy goes into 1.1.1 too.
 
 851. **Whether a finished 1.1.1 waits for the Office is decided when it is done** (answer 558, 23:40:49 UTC): "I will decide when 1.1.1 is done, including re-index rows, if it should wait or not." The recommendation was four weeks from the day its candidate is checked.
     - Wave 6's question still comes first (decision 850). If the owner takes it, 1.1.1 is done once those rows are in and checked.
@@ -84,6 +85,22 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
     - It lands in R13's pull request, once 1.1 is released (§9).
 
 856. **This plan lands at once, before 1.1 is released** (answer 563, 00:08:56 UTC on 2026-12-13): "Merge it now", as recommended. It changes documents under `Planning/` alone, and `1.1-release` stays on `a07411b7`. Nothing else lands until then (decision 510).
+
+### The owner's word since this plan was written
+
+Recorded by R13, whose pull request is the first to land after this plan's own.
+
+857. **1.1's mandate holds for this queue** (answer 564, 00:18:47 UTC on 2026-12-13): "Same as 1.1", over going through its six parts one at a time.
+    - The six are answers 200 to 205: merging on green, what a merged row's cleanup may delete, what may be posted unasked, how many sessions run at once, usage, and decisions one at a time.
+    - So the orchestrator doesn't ask for it again before the first row starts (*The queue*, below, and §8).
+
+858. **A fresh session runs 1.1.1's queue, and the owner opens it** (answer 565, 00:35:34 UTC): "New session that i will open." A fresh session was the recommendation, over going on in 1.1's.
+    - The mandate (857) passes to it, through `Handover-2026-12-13.md` in the side-session notes of 1.1's orchestrator.
+
+859. **The rest of the copy strategy stays after 1.1.1, with one way in** (answer 566, 01:12:48 UTC): "I think current placement is ok. If we finish the reindexing wave 6 before the next office of the historian release, I can choose to fold some or all of that work into 1.1.1 at that time." The recommendation was to add Copy-6 beyond the main paths to 1.1.1, as a wave after Wave 5.
+    - So no row of this plan is a Copy row, and Copy-6 beyond the main paths and Copy-7 stay in §6.
+    - Once Wave 6 is finished, if the Office still hasn't published, the orchestrator asks the owner whether all, some or none of that work goes into 1.1.1. It is a fourth occasion, beside decision 850's three.
+    - Copy-7 waits on the owner's choice D4 either way (`App-Copy-Strategy-2026-12-04.md`, §6).
 
 ### Put to the owner with this plan
 
@@ -116,7 +133,7 @@ They are the planning session's, and the owner can change any of them.
 ### Rules that still bind
 
 **The queue**
-- One pull request lands at a time. The orchestrator squash-merges once A and B pass, the branch holds `v2`'s head, and its session recorded its Mac runs. That was the last mandate (answers 200 to 205), and it doesn't carry over by itself: the orchestrator asks the owner for it again before the first row starts. GitHub's auto-merge stays off. `v2` is merged into a branch normally, never `-s ours`.
+- One pull request lands at a time. The orchestrator squash-merges once A and B pass, the branch holds `v2`'s head, and its session recorded its Mac runs. That was 1.1's mandate (answers 200 to 205), and the owner has renewed it for this queue (decision 857). GitHub's auto-merge stays off. `v2` is merged into a branch normally, never `-s ours`.
 - One fresh session for each row, started from its brief here and its issues, and ended at the merge.
 - **`v2` could be released at every merge.** A row lands whole, or it waits.
 - **Nothing lands until 1.1 is released** (decision 510), but this plan (decision 856). A row can be developed before then, on its branch.
@@ -142,25 +159,25 @@ They are the planning session's, and the owner can change any of them.
 
 ### L124's, 2026-12-13
 
-*L124's own choices, provisional until the owner keeps them, but for the fourth, the seventh and the eighth, which are the owner's (answers 569, 574 and 575).*
+*L124's own choices, provisional until the owner keeps them, but for 863, 866 and 867, which are the owner's (answers 569, 574 and 575).*
 
-D-L124-1. **Search's Person filter offers people, and filters to the one picked** (#2210, the plan's brief).
+860. **Search's Person filter offers people, and filters to the one picked** (#2210, the plan's brief).
     - **A name finds a person by any spelling their volumes print,** in any word order, with or without its accents: *chou en-lai* finds Zhou Enlai, and the row says *Also printed as “Chou En-lai”*. Of the index's 63,661 entries, 29,930 print a name other than their person's main one.
     - **The rows** are those whose main name matches and those a spelling finds, the most mentioned first, 20 at most. Each gives the person's role, years and documents, since 22 people share their main name with someone else. A line says when there are more, when no name matches, and when the app hasn't gathered the people yet.
     - **A pick sets what Facets' *People* sets:** the person, their name and one of their entries in a volume. The chip, the Mac's token and Filters show the name, and never a code or a number.
     - The kit's `personsMatchingName(_:limit:)`, which listed one volume's entries, is gone.
 
-D-L124-2. **A search finds its person again each time it runs: by the name it keeps, then by the entry, and by the number last.**
+861. **A search finds its person again each time it runs: by the name it keeps, then by the entry, and by the number last.**
     - **Why:** the index numbers its people again whenever a volume is added, removed or corrected, and differently on each device. One volume moves a median of 5,989 of the 18,019 numbers. A saved search kept the number, and from its second run on it could open on someone else under the right name. 1.0 and 1.1 both do it.
     - **The name comes first** because an entry was kept only after such a move, so it can be someone else's. A name that fits one person settles it. Where two have it, the entry decides between them.
     - **Where no volume on the device names the person,** the search keeps its chip and finds nothing. Dropping the filter would widen the search under a name that promises one person. A filter on screen when the index changes is still dropped with the alert that says so (#747).
     - **The same rule for everything that runs a saved search:** Search, the count of new results, smart collections, the Word Cloud, the map's sets and summarization runs.
 
-D-L124-3. **Two people of one name are told apart without asking the reader.** The orchestrator's note had asked for both to be offered.
+862. **Two people of one name are told apart without asking the reader.** The orchestrator's note had asked for both to be offered.
     - It concerns 22 people, with 11 names between them. A search that keeps an entry is settled by it.
     - One that keeps none, or whose entry isn't on the device, takes the one of that name whose number is nearest to the number it kept. In a trial on the whole index, with one volume added or removed, that was right 12,672 times and wrong 12. Taking the most mentioned would have been right 9,361 times and wrong 3,323.
 
-D-L124-4. **Picking the person for an old saved search updates that saved search** (the owner's answer 569, at 02:38:56 UTC on 2026-12-13: "For L124, remember it", the orchestrator's recommendation, over the row's, which was to leave the saved search alone).
+863. **Picking the person for an old saved search updates that saved search** (the owner's answer 569, at 02:38:56 UTC on 2026-12-13: "For L124, remember it", the orchestrator's recommendation, over the row's, which was to leave the saved search alone).
     - **What it is for:** a search saved in 1.0 or 1.1 by typing a name holds one volume's code for the person, and 4,309 of the index's 16,421 codes stand for more than one. It runs by the code as it did, its chip reads *One of 8 people*, and Filters ▸ Person lists them.
     - **It writes the person and nothing else,** into every copy stored under the search's id (#1791). Words or filters changed on screen since it was opened stay out of it.
     - **The count of new results is taken again at once,** so a change of filter never reads as new documents.
@@ -168,19 +185,19 @@ D-L124-4. **Picking the person for an old saved search updates that saved search
     - **A wrong pick is put right in the same place:** the list stays, with the chosen person checked, until another search is opened or the filter is cleared or set for someone who isn't in it. Choosing again updates the saved search again.
     - **A device still on 1.1** could open that search on someone else until it is updated. The owner was told so.
 
-D-L124-5. **Where a code means one person, the search finds them each time, and nothing is written.** No one has asked for a change to the saved search, and a device still on 1.1 would be put at risk for nothing.
+864. **Where a code means one person, the search finds them each time, and nothing is written.** No one has asked for a change to the saved search, and a device still on 1.1 would be put at risk for nothing.
     - **The mark a count leaves says which way it was counted** (`SavedSearchFreshness.countedByPerson`, in the mark's own JSON, so no stored property is added). A mark from 1.0 or 1.1 says nothing, which means by the code. Where the two ways differ, the mark is taken again and no badge shows. *berlin* with the code under *Adenauer, Conrad* goes from 154 documents to 873, and without this it would read *+719 since last run*.
     - **A device that can't find the person takes no count:** one whose index hasn't gathered its people yet, as while it indexes its first volumes, or with no volume that names them. The reader's devices share a mark, and a zero kept there would read on the others as every document of the person being new.
 
-D-L124-6. **My Volume Scopes says how many scopes it holds, *5 saved*,** and nothing of what is applied (#2242). Applying one fills the volume picker, whose own row then counts the volumes.
+865. **My Volume Scopes says how many scopes it holds, *5 saved*,** and nothing of what is applied (#2242). Applying one fills the volume picker, whose own row then counts the volumes.
 
-D-L124-7. **The filter's new sentences stand as drafted** (the owner's answer 574, at 03:32:18 UTC on 2026-12-13: "Yes, as drafted"). They are a row's three lines, the three lines that can stand under a typed name's matches, the two over the people a saved search can't tell apart, and *5 saved*.
+866. **The filter's new sentences stand as drafted** (the owner's answer 574, at 03:32:18 UTC on 2026-12-13: "Yes, as drafted"). They are a row's three lines, the three lines that can stand under a typed name's matches, the two over the people a saved search can't tell apart, and *5 saved*.
 
-D-L124-8. **The method appendix says both faults of the old filter:** *filtered by one volume’s code for a person, which can miss that person in other volumes and include other people* (the owner's answer 575, at 03:43:11 UTC on 2026-12-13: "Say both", which was the orchestrator's phrase. This row's named only the people it let in).
+867. **The method appendix says both faults of the old filter:** *filtered by one volume’s code for a person, which can miss that person in other volumes and include other people* (the owner's answer 575, at 03:43:11 UTC on 2026-12-13: "Say both", which was the orchestrator's phrase. This row's named only the people it let in).
     - It replaces *filtered to one person, as one volume spells the name* (decision 724, answer 377). The owner chose that from what they had been told the filter did, and it did something else: it never looked for a spelling. It looked for a code, which other volumes give to other people, and which many volumes don't use for this person. By the code it offered first for *Kennedy, John F.*, it finds 522 of his 4,147 documents, and 4 of other people's.
     - It prints for a search recorded by 1.0 or 1.1 with that filter, and for a saved search until its person is chosen. A person picked in 1.1.1 reads *filtered to one person*, as a pick in Facets does.
 
-D-L124-9. **On iPhone and iPad, Filters brings the Person field to the top of the form when a typed name has been looked up** (the orchestrator's provisional yes, at 04:35 UTC on 2026-12-13).
+868. **On iPhone and iPad, Filters brings the Person field to the top of the form when a typed name has been looked up** (the orchestrator's provisional yes, at 04:35 UTC on 2026-12-13).
     - **Why:** the form brought the field up only as far as the keyboard, so everyone it found was behind the keyboard until the reader dragged the form up, and so was the line that says no name matches. This row's walk on an iPhone found it. 1.1's form is laid out the same way.
     - **Once for a name typed:** the letters after its first change the list, and leave the form where the reader has it. The Mac's form is as it was.
     - **In a commit of its own,** `1f09c1b7`, so that it can be dropped.
@@ -251,7 +268,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - **The chip:** on the Mac, the code. On iPhone and iPad, none at all for a filter set by name.
     - **#2242:** *5 selected* with five scopes saved and none applied, in the code and in R12's capture.
   - **Found here, and taken on the orchestrator's word of 02:03 UTC, provisional until the owner says otherwise: a search saved by person can open on someone else,** in 1.0 and 1.1. It keeps `personRollupId`, a place in the index's list of people. The list is numbered again whenever a volume is added, removed or corrected, and each device has its own. With one volume added or removed, a median of 5,989 of the 18,019 numbers move. The app kept the person's entry only after the first such move, so by then it took the entry of whoever had the number. The half of #747 that was to find a stored search's person was written and tested in August, and nothing called it.
-  - **The change** (D-L124-1 to D-L124-9):
+  - **The change** (decisions 860 to 868):
     - **The kit:** `PersonMentionStore` finds people by any printed spelling, finds a stored filter's person, and lists whom a code could stand for. `SavedSearchFreshness` marks a count taken by person, and the app takes none on a device that can't find the person. `CountCopy` counts people.
     - **The app's one rule,** `PersonRollupRefresh.filterToRun(_:listed:of:using:)`, which both Search view models run by at each run and `SearchParameters.findingPerson(using:)` applies for a saved search that runs without being opened.
     - **A search waits for its person before it begins** (#1648's rule, which the row's first whole run of the suites caught it breaking): a run is numbered, finds the person, asks whether a later run replaced it, and goes on to the search itself, now a function of its own (`SearchViewModel.search(run:)`, `MacSearchViewModel.performSearch(run:service:)`). Finding the person writes nothing, and takes under 1 ms over the whole index in Release on this Mac. A typed name takes about 20 ms, and 305 ms the first time.
@@ -263,7 +280,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - a saved search and its recall, from both Saved Searches lists and the iPad's sidebar; its count of new results; an export and import, whose format is unchanged;
     - smart collections, the Word Cloud, the map's sets and summarization runs;
     - Facets' *People* and *Search Within These Results*, whose members and *Reviewed* marks are keyed by the entry and stay as they were; a search recorded before this change still matches its marks;
-    - the Query Inspector, the method appendix and the recorded search, unchanged but for the appendix's phrase for a search by a code (D-L124-8);
+    - the Query Inspector, the method appendix and the recorded search, unchanged but for the appendix's phrase for a search by a code (decision 867);
     - Corpus Analytics' hand-offs, which carry no person; Person Analytics' and the People window's, which carry the number and the name, so the run finds the entry.
   - **Files:**
     - the kit: `Models/PersonMentionStore.swift`, `Models/CountCopy.swift`, `Search/SavedSearchFreshness.swift` and `Search/SearchScopeSignature.swift`, with the comments of `SearchParameters.swift`, `FacetSelection.swift` and `FacetNarrowing.swift`;
@@ -440,6 +457,8 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 
 **While it is built,** both rows stay on their branches until both are ready, so that `v2` can still go out without a re-index. If the Office publishes meanwhile, the owner says whether 1.1.1 waits for them.
 
+**Once it is finished,** if the Office still hasn't published, the orchestrator puts one more question to the owner: whether all, some or none of the rest of the copy strategy goes into 1.1.1 too (decision 859).
+
 **L143. A whole-library re-index takes less time** (#2145, #2250). Medium; shared code. It changes no stored row, so it owes no index version.
 - **#2250 first,** since its cause isn't known: the app's work counted over one re-index on the Mac, with each document donated to Spotlight and without, and with the hold on App Nap kept through the passes that follow.
 - **#2145:** two parsers in place of one where a device has the memory, about 6 GB or more. At iOS's settings on the Mac, that took 41% off the time and wrote the same rows.
@@ -521,7 +540,7 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 
 ### Made ready ahead
 
-**R14. The candidate, 1.1.1.** It starts when every row before Wave 6 has merged and the owner has decided about Wave 6, or when the owner says. If they take it, R14 follows L144, and the notes and *What's New* say that the first launch re-indexes and how long that takes.
+**R14. The candidate, 1.1.1.** It starts when every row before Wave 6 has merged and the owner has decided about Wave 6, or when the owner says. If they take it, R14 follows L144, or the last copy row they then add (decision 859), and the notes and *What's New* say that the first launch re-indexes and how long that takes.
 - **The version number is put to the owner then:** "probably" 1.1.1, in their words. The build takes the next free number, 1866 unless 1.1 needs one first.
 - **The bump,** by `CLAUDE.md`'s list: the build and version, the README and its mirror, both TestFlight notes (what changed since 1.1, with the fixes in one line), the debug symbols and the CloudKit schema's stamp.
 - **The checks R11 made:** the unit target on iOS 27.0 and 27.2, `swift test`, clean builds with no warning, and every UI suite on the devices its index names (182 runs on 13 simulators, in about 27 hours). R11's scripts are in `~/Library/Caches/FRUS-Explorer/r11/`, uncommitted, so that folder stays until R14 has used it.
@@ -670,7 +689,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 **Features, when the owner wants them.** If the Office hasn't published by January 1, 2027, they are named in Wave 6's question (decision 850): #1723; the iCloud switch (decision 264, `iCloud-Sync-Switch-Assessment-2026-11-28.md`); what Waves 7 and 8 and the Collections design offered and did not take; Accessibility Nutrition Labels, which the owner left unpublished for 1.1 (decision 842); and A14, A15, A18b and A19.
 
-**Studies:** the days two presidents share (decision 617, the owner's words); the accessibility sweep (the 2026-11-25 plan's §5, P2); and the rest of the copy strategy, Copy-6 beyond the main paths and Copy-7 (decision 503).
+**Studies:** the days two presidents share (decision 617, the owner's words); the accessibility sweep (the 2026-11-25 plan's §5, P2); and the rest of the copy strategy, Copy-6 beyond the main paths and Copy-7 (decision 503). The last can come sooner: if Wave 6 is finished before the Office's next release, the owner can fold some or all of it into 1.1.1 (decision 859).
 
 **The unfiled findings,** about 80 of them, in the 2026-11-25 plan's §5 (its lines 4015 to 4372). They include the 2026-11-15 review's 35 smaller ones. This plan's briefs take those that sit in a row's files. For the rest, one reading row after 1.1.1 checks each against the code and brings the owner a list to file or drop, as was done on 2026-12-12 for 1.1's.
 
@@ -678,10 +697,11 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 ## 8. What only the owner does
 
-- **Before the first row starts:** the orchestrator's mandate, asked again (§0, *The queue*).
-- **For 1.1:** releasing each platform once Apple approves it, then the website's six pastes, with R13.
+- **Before the first row starts:** the orchestrator's mandate. Renewed on 2026-12-13 (decision 857).
+- **For 1.1:** releasing each platform once Apple approves it, done on 2026-12-13; then the website's six pastes, with R13.
 - **As rows reach them:** the sentences and choices in §1's fourth column, one at a time, each read with real values.
 - **Once every row before Wave 6 has merged, or on January 1:** whether 1.1.1 takes Wave 6 (decision 850).
+- **Once Wave 6 is finished, if the Office hasn't published:** whether all, some or none of the rest of the copy strategy goes into 1.1.1 (decision 859).
 - **On or after January 1, 2027, whichever version is out:** the promotional text on both version pages, and Home's paste. First a session changes "165 years" to "166 years" in the repository's copies: Home's headline and lead, and the listing (answer 512). The app doesn't say it.
 - **Once 1.1.1 is done and checked, if the Office hasn't published:** whether it waits (decision 851).
 - **For 1.1.1:** the version number; TestFlight's archives, uploads and tags; the device pass; the map's region names; the shard push; and App Store Connect.
@@ -692,17 +712,28 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 ## 9. Records
 
+- **Merged** as #2262, `914354a5`, a squash onto `906b6915` (#2209, R12's device pass of 1865) at 01:00:51 UTC on 2026-12-13, from its head `42ca41cc`, whose tree, `abb07f75`, it keeps; it closed no issue. A and B passed on the pull request (B in 47 minutes), and C is skipped on pull requests. It changes documents under `Planning/` alone, so no landing set ran: the two conditions of the one test that reads the plan were checked by a script at `42ca41cc`, and C runs that test in `v2`'s push run 49048764913. It landed during the freeze on the owner's "Merge it now" (answer 563, decision 856). Merged with the skill's `bin/merge-on-green.sh`. Recorded by R13, at its head.
+- **`v2`'s CI passed at `914354a5`:** run 49048764913, on the merge's push, finished at 02:06:50 UTC on 2026-12-13 with no rerun, A in 16 s, B in 49 min 27 s and C in 1 h 5 min 52 s. C passed all 9,392 tests in 1,186 suites, the plan-of-record test among them.
+
 **In this plan's pull request:**
 - **New:** this plan.
 - **Moved to `Completed/`:** `Plan-Of-Record-2026-12-05.md`. Its head is marked superseded in one paragraph. Before the move it took R12's Merged line, `v2`'s CI on `906b6915`, R12's cleanup, R13's record as far as it goes with decisions 832 to 844, and the issue each finding became. So its lines after decision 831 have moved down.
 - **Pointers updated:** `Completed/README.md`, with the move's entry; the head of `Completed/Plan-Of-Record-2026-11-25.md`; `App-Copy-Strategy-2026-12-04.md`; `Cross-Platform-UI-Adversarial-Review/STATUS.md`; and the status line of `UI-UX-Adversarial-Review-2026-11-15.md`. Dated records are left as they were written.
 - **The session log:** an entry at the end of `DEVELOPMENT-PLAN.md`.
 
-**In R13's own pull request,** after 1.1's release:
-- `Planning/Store-Listing-Draft.md`, `Planning/app-store-connect/paste/` and the entry sheet brought to what was submitted. That means two App Review notes where `build_paste.py` writes one, the second category, the age rating's answers, and §4.1's screenshots.
-- Home's new question: `R13-paste/home-faq.patch`, made at `906b6915`.
-- `LICENSE`, with Apache's own text (decision 855): apache.org's copy, with the appendix's one copyright line reading `Copyright 2026 The FRUS Explorer Contributors`. The file is ready beside R13's notes, as `P-LICENSE-for-R13.txt`.
-- R13's record from here to the release. Any decision it drafts after 844 is renumbered at its head, after this plan's last.
+**R13's record, from the submission to the release.** The submission itself is in `Completed/Plan-Of-Record-2026-12-05.md`, under R13.
+- **Approved by Apple** within about a day of the submission, on both platforms.
+- **Released by the owner on 2026-12-13,** by hand and to everyone at once. Apple's public page dates iOS at 21:48:59 UTC and macOS at 21:49:14, and the owner told R13 at 21:49:50 ("1.1 is released"). Apple's lookup still gave 1.0 at 21:51:11. By 21:54:54 it gave 1.1 in all 21 countries asked. So `v2`'s freeze (decision 510) is over, and this pull request is the first after it.
+- **The public page holds what the owner approved,** read at 21:55 UTC for iPhone, iPad and Mac: the name, the subtitle, the promotional text, the description and What's New, character for character, and the 25 screenshots in their order, pixel for pixel.
+- **Its iPhone screenshots are the 6.3-inch set the owner uploaded,** not the 6.9-inch one scaled. So the next version needs both, which the entry sheet's §4.1 couldn't tell.
+- **The website's six pastes are still owed,** the owner's to make: Support `3b6e41a5`, the quick starts `30390e2f` and `5fb73ee8`, Home `25a52140`, and the tour's two blocks `df39873c` and `b3025a02`. Privacy's, `b14b21cf`, went up on 12 December. Once the six are read live, the next pull request updates the lines that say they wait (`Planning/website-drafts/Squarespace-Entry.md`, its 1.1 section).
+- **The shard push:** nothing waited.
+- **The web edition's pin:** its own sessions move it to `1.1-release`. Nothing was posted.
+- **The owner's answers since this plan was written,** 564 to 566, are decisions 857 to 859. The lines they change: *In brief*, where the answers are kept, *The queue*, decision 850, Wave 6, R14, §6 and §8, and the head of `App-Copy-Strategy-2026-12-04.md`. R13 took no decision of its own, so the next is 860.
+- **Its pull request** also brings three things to the repository:
+  - the App Store kit as it was submitted: `Planning/Store-Listing-Draft.md`, `Planning/app-store-connect/paste/` and the entry sheet, with two App Review notes where there was one;
+  - Home's new question (843);
+  - `LICENSE`, with Apache's own text (855): apache.org's copy, with the appendix's one copyright line reading `Copyright 2026 The FRUS Explorer Contributors`.
 
 ---
 

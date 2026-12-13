@@ -5,7 +5,8 @@ guide on 2026-12-07; D1 and D3 taken on 2026-12-07.** Written on your word ("Yes
 Nothing in the app changes because of this document.
 The plan of record from 2026-12-05, now `Completed/Plan-Of-Record-2026-12-05.md`, took its rows, and
 Copy-1 to Copy-6m have merged. What is left, Copy-6 beyond the main paths and Copy-7, waits past 1.1.1
-(`Plan-Of-Record-2026-12-12.md` §6). As that plan took them:
+(`Plan-Of-Record-2026-12-12.md` §6). You can fold some or all of it into 1.1.1 if that version's
+re-index is finished before the Office's next release (its decision 859). As the earlier plan took them:
 - Copy-1 and the voice trial, Copy-2a, are early rows (its decision 501).
 - If the trial shows the rules work, Copy-2 to Copy-5 and Copy-6's main paths go into 1.1 (503).
   You said they do, as improvements, on 2026-12-06 (answer 270, decision 577).
