@@ -220,6 +220,30 @@ struct PersonRollupIdentityTests {
         withExtendedLifetime(people) {}
     }
 
+    /// Finding the person is a wait like any other, so a run asks afterwards whether it was replaced (#1648).
+    @Test("A search replaced while it finds its person changes no filter and looks for no documents") @MainActor
+    func replacedWhileItFindsThePerson() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let vm = SearchViewModel(searchService: fixture.service)
+        vm.personMentionStore = people
+        vm.applyParameters(SearchParameters(personRef: "p_AK1"))
+        let replaced = Task { await vm.search() }
+        // The run goes first, as far as its wait for the index, whose answer can only come after this test goes on.
+        await Task.yield()
+        vm.replaceSearchesUnderWay()
+        #expect(await replaced.value == false)
+        #expect(vm.peopleToChooseFrom.isEmpty, "a run that was replaced changed the filter")
+        #expect(!vm.hasSearched)
+        #expect(vm.results.isEmpty)
+        // The same search, left to run, changes both.
+        #expect(await vm.search())
+        #expect(vm.peopleToChooseFrom.count == 2)
+        #expect(vm.results.count == 3)
+        withExtendedLifetime(people) {}
+    }
+
     @Test("A pick from the Person filter sets the person, in place of a volume's id, and the clear takes both away")
     @MainActor
     func pickAndClear() async throws {

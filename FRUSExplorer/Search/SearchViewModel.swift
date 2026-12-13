@@ -1520,15 +1520,28 @@ final class SearchViewModel {
     /// ``SearchRunLedger``.
     ///
     /// A person filter's person is found again first (#2210), because the number it holds is the index's own and the
-    /// search can arrive with an old one.
+    /// search can arrive with an old one. That is a wait, so a run goes on to ``search(run:)``, the search itself, only
+    /// if none replaced it meanwhile.
     ///
     /// - Returns: `true` when this run was not replaced, so that what it wrote, rows or a refusal, is
     ///   what the screen shows. `SearchView.runSearch()` records the search only then.
     @discardableResult
     func search() async -> Bool {
         let run = startRun()
-        await findFilteredPerson()
+        let found = await findFilteredPerson()
         guard searchRuns.isLatest(run) else { return false }
+        if let found {
+            personBinding = found.binding
+            personChoices = found.choices
+        }
+        return await search(run: run)
+    }
+
+    /// Runs the search that ``search()`` numbered, filtered to the person it found.
+    ///
+    /// - Parameter run: This run's number (#1648).
+    /// - Returns: `true` when this run was not replaced, as ``search()`` returns.
+    private func search(run: Int) async -> Bool {
         // #1577 lane 4: tags given to the rows on screen go with the held list before a layer replaces
         // them, so that a ranking of it, built from its members, carries them.
         foldShownTagsIntoBase()
@@ -2699,15 +2712,17 @@ final class SearchViewModel {
     /// A person's number is the index's own, and a search can arrive with an old one, or with one volume's id in place
     /// of a person: recalled from Saved Searches, or handed over by another screen. This changes how the search holds
     /// its person, never whom the reader chose (``PersonRollupRefresh/filterToRun(_:listed:of:using:)``).
-    private func findFilteredPerson() async {
+    ///
+    /// It writes nothing: ``search()`` does, once it has asked whether a later run replaced it (#1648).
+    ///
+    /// - Returns: How the filter is to hold its person, and the people it could have been for. `nil` where it names no
+    ///   one, or where it was changed while the index was read, since that change is the newer.
+    private func findFilteredPerson() async -> (binding: PersonFilterBinding, choices: PersonChoices?)? {
         let before = personBinding
-        guard before != PersonFilterBinding() else { return }
-        let (after, choices) = await PersonRollupRefresh.filterToRun(
+        guard before != PersonFilterBinding() else { return nil }
+        let found = await PersonRollupRefresh.filterToRun(
             before, listed: personChoices, of: openedSavedSearch, using: personMentionStore)
-        // The filter may have been changed while the index was read; that change is the newer.
-        guard personBinding == before else { return }
-        personBinding = after
-        personChoices = choices
+        return personBinding == before ? found : nil
     }
 
     /// Re-resolves the person filter against the live rollup after a rebuild (#747).

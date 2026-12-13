@@ -134,7 +134,7 @@ import SwiftData
 ///          and iPad read and write them (`SearchViewModel.applyDateRange(_:)`, `dateRangeDays`), where a strict
 ///          `DateFormatter` read a day whose midnight a change of clocks skips as no date and kept the date it held
 ///   1.20 — 2026-12-12: #2210 (L124) — a search finds its person filter's person again in the index before it runs
-///          (`findFilteredPerson(run:)`), as on iPhone and iPad, and one saved with a volume's id takes the person it
+///          (`findFilteredPerson()`), as on iPhone and iPad, and one saved with a volume's id takes the person it
 ///          stands for, or offers the people it could, and the saved search keeps the one the reader chooses
 @Observable
 @MainActor
@@ -1344,26 +1344,17 @@ final class MacSearchViewModel {
     /// Finds the person the filter names in the index as it stands, before a search runs (#2210).
     ///
     /// `SearchViewModel` does the same for iPhone and iPad, by the same rule
-    /// (``PersonRollupRefresh/filterToRun(_:listed:of:using:)``). Here a number that moved, or an id that gave way to a person,
-    /// bumps the version as well, since the Query Inspector and the zero-result panel are keyed on it: the window's
-    /// search task then runs the search again, filtered to the person.
+    /// (``PersonRollupRefresh/filterToRun(_:listed:of:using:)``). It writes nothing: ``performSearch(service:)`` does, once
+    /// it has asked whether a later run replaced it (#1648).
     ///
-    /// - Parameter run: The run that asks, from `performSearch(service:)`.
-    /// - Returns: Whether that run goes on. It doesn't when the filter changed, when a later run replaced it meanwhile,
-    ///   or when the window cancelled its task.
-    private func findFilteredPerson(run: Int) async -> Bool {
+    /// - Returns: How the filter is to hold its person, and the people it could have been for. `nil` where it names no
+    ///   one, or where it was changed while the index was read, since that change is the newer.
+    private func findFilteredPerson() async -> (binding: PersonFilterBinding, choices: PersonChoices?)? {
         let before = personBinding
-        guard before != PersonFilterBinding() else { return true }
-        let (after, choices) = await PersonRollupRefresh.filterToRun(
+        guard before != PersonFilterBinding() else { return nil }
+        let found = await PersonRollupRefresh.filterToRun(
             before, listed: personChoices, of: openedSavedSearch, using: personMentionStore)
-        guard !Task.isCancelled, searchRuns.isLatest(run) else { return false }
-        // The filter may have been changed while the index was read; that change is the newer.
-        guard personBinding == before else { return true }
-        personBinding = after
-        personChoices = choices
-        guard after.rollupId != before.rollupId || after.ref != before.ref else { return true }
-        parametersVersion += 1
-        return false
+        return personBinding == before ? found : nil
     }
 
     /// Re-resolves the person filter against the live rollup after a rebuild (#747).
@@ -1811,6 +1802,10 @@ final class MacSearchViewModel {
     /// `currentPage` is reset to 0 on every successful fetch; if the result set shrank below
     /// the previous page index it is clamped to a valid page.
     ///
+    /// A person filter's person is found again first (#2210), because the number it holds is the index's own and the
+    /// search can arrive with an old one. That is a wait, so a run goes on to ``performSearch(run:service:)``, the search
+    /// itself, only if none replaced it meanwhile.
+    ///
     /// ## A run a later one replaced (#1648, #1680)
     /// Called only from `.task(id: searchTrigger)` in `SearchSheet`. When `searchTrigger` changes,
     /// SwiftUI cancels the running task and starts a new one. Since #1680 the kit stops a cancelled
@@ -1844,7 +1839,31 @@ final class MacSearchViewModel {
         // The rows a held list put back on leaving answer this search already (#1577 lane 5).
         if answeredTrigger.consume(searchTrigger) { return false }
         // The number a person filter holds is the index's own, so its person is found again first (#2210).
-        guard await findFilteredPerson(run: run) else { return false }
+        let found = await findFilteredPerson()
+        guard !Task.isCancelled else { return false }
+        guard searchRuns.isLatest(run) else { return false }
+        if let found {
+            let before = personBinding
+            personBinding = found.binding
+            personChoices = found.choices
+            // A number that moved, or an id that gave way to a person, changes the search. The version says so, since
+            // the Query Inspector and the zero-result panel are keyed on it, and the window's task then runs the search
+            // again, filtered to the person.
+            if found.binding.rollupId != before.rollupId || found.binding.ref != before.ref {
+                parametersVersion += 1
+                return false
+            }
+        }
+        return await performSearch(run: run, service: service)
+    }
+
+    /// Runs the search that ``performSearch(service:)`` numbered, filtered to the person it found.
+    ///
+    /// - Parameters:
+    ///   - run: This run's number (#1648).
+    ///   - service: What the words are searched through.
+    /// - Returns: `true` when this run was not replaced, as ``performSearch(service:)`` returns.
+    private func performSearch(run: Int, service: SearchService?) async -> Bool {
         // Tags given to the rows on screen go with a held list before a layer replaces them, so that
         // a ranking of it, built from its members, carries them.
         foldShownTagsIntoBase()

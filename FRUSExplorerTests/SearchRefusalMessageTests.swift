@@ -151,7 +151,7 @@ struct SearchRefusalMessageTests {
 
     @Test("macOS: the keyword search's catch stores the mapped error, not the raw one")
     func macCatchStoresTheMappedError() throws {
-        let body = try Self.declaration("func performSearch(service: SearchService?) async -> Bool {",
+        let body = try Self.declaration("private func performSearch(run: Int, service: SearchService?) async -> Bool {",
                                         in: Self.macViewModelSource())
         // The slice is bounded and real, or every absence below is vacuous.
         #expect(body.contains("} catch {"))
@@ -173,7 +173,8 @@ struct SearchRefusalMessageTests {
     func macEmptyQueryClearsTheError() throws {
         let source = try Self.macViewModelSource()
 
-        let keyword = try Self.declaration("func performSearch(service: SearchService?) async -> Bool {", in: source)
+        let keyword = try Self.declaration("private func performSearch(run: Int, service: SearchService?) async -> Bool {",
+                                           in: source)
         let keywordGuard = try Self.declaration("guard (!query.isEmpty || hasStandaloneFilter), let service else {",
                                                 in: keyword)
         // The slice is the guard's else block, or the check below is vacuous.

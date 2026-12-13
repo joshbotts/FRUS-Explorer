@@ -130,7 +130,7 @@ struct MacSearchWithinResultsWiringTests {
              "var params = LayeredResultComposer.gating(parameters, inside: pinnedBase)"),
             ("var submittedSearchParameters: SearchParameters {",
              "var params = LayeredResultComposer.gating(parameters, inside: pinnedBase)"),
-            ("func performSearch(service: SearchService?) async -> Bool {",
+            ("private func performSearch(run: Int, service: SearchService?) async -> Bool {",
              "var params = LayeredResultComposer.gating(parameters, inside: base)"),
             ("private func rankHeldList(run: Int, base: PinnedResultBase, backend: any MeaningSearchRunning)",
              "parameters: LayeredResultComposer.gating(parameters, inside: base))"),
@@ -155,8 +155,8 @@ struct MacSearchWithinResultsWiringTests {
                 || $0 == "parameters.documentIds        = scoped.documentIds"
         }, "the stored parameters are given a gate that is not the corpus's or the project's: \(writes)")
         // The keyword run reads the held list once, before its wait, and gates and composes by that one value.
-        let perform = Self.codeLines(try Self.declaration("func performSearch(service: SearchService?) async -> Bool {",
-                                                          in: Self.model))
+        let perform = Self.codeLines(try Self.declaration(
+            "private func performSearch(run: Int, service: SearchService?) async -> Bool {", in: Self.model))
         let read = try #require(perform.firstIndex(of: "let base = pinnedBase"))
         let wait = try #require(perform.firstIndex { $0.contains("await ") && !$0.hasPrefix("return ") })
         #expect(read < wait, "the held list is read after the run's first wait")
@@ -238,14 +238,18 @@ struct MacSearchWithinResultsWiringTests {
 
     // MARK: The search
 
-    /// The search task's first steps, in order: number the run; do nothing for rows that answer it; carry the shown
-    /// rows' tags into the list; and inside a held list an empty field shows the list's rows, before the engine is chosen.
+    /// The search task's first steps, in order: number the run; do nothing for rows that answer it; find the filter's
+    /// person and hand the run on (#2210); carry the shown rows' tags into the list; and inside a held list an empty
+    /// field shows the list's rows, before the engine is chosen.
     @Test("The search runs nothing for rows put back, and an empty field inside a held list shows the list")
     func theTriggerAndTheEmptyField() throws {
-        let perform = Self.codeLines(try Self.declaration("func performSearch(service: SearchService?) async -> Bool {",
-                                                          in: Self.model))
+        let perform = try ["func performSearch(service: SearchService?) async -> Bool {",
+                           "private func performSearch(run: Int, service: SearchService?) async -> Bool {"]
+            .flatMap { Self.codeLines(try Self.declaration($0, in: Self.model)) }
         let order = ["let run = searchRuns.startRun()",
                      "if answeredTrigger.consume(searchTrigger) { return false }",
+                     "let found = await findFilteredPerson()",
+                     "return await performSearch(run: run, service: service)",
                      "foldShownTagsIntoBase()",
                      "if pinnedBase != nil, submittedQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {",
                      "guard isSearching || !isShowingBase || searchError != nil else { return false }",
@@ -272,8 +276,8 @@ struct MacSearchWithinResultsWiringTests {
     /// ceiling and total. The rules are `LayeredResultComposer`'s, driven in `SearchLayeringTests`.
     @Test("Words found in a held list are composed in its order, and a ranking keeps its list's ceiling and total")
     func layersComposeTheirRows() throws {
-        let perform = Self.squeezedCode(try Self.declaration("func performSearch(service: SearchService?) async -> Bool {",
-                                                             in: Self.model))
+        let perform = Self.squeezedCode(try Self.declaration(
+            "private func performSearch(run: Int, service: SearchService?) async -> Bool {", in: Self.model))
         #expect(perform.contains(Self.squeezed("let filtersNarrowed = base?.filtersNarrow(parameters) ?? false")))
         #expect(perform.contains(Self.squeezed("""
             if let base {
@@ -310,8 +314,8 @@ struct MacSearchWithinResultsWiringTests {
     /// its words: a layer's second query would clear the marks made on the list, so neither layer settles it.
     @Test("No search inside a held list re-anchors the checklist, and the checklist turned on inside one is the list's")
     func layersKeepTheChecklist() throws {
-        let perform = Self.squeezedCode(try Self.declaration("func performSearch(service: SearchService?) async -> Bool {",
-                                                             in: Self.model))
+        let perform = Self.squeezedCode(try Self.declaration(
+            "private func performSearch(run: Int, service: SearchService?) async -> Bool {", in: Self.model))
         #expect(perform.contains(Self.squeezed(
             "if base == nil { settleChecklist(for: ChecklistAnchor(query: query, parameters: params)) }")))
         let meaning = Self.squeezedCode(try Self.declaration("private func performMeaningSearch(run: Int) async -> Bool {",

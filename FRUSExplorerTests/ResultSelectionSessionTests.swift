@@ -756,7 +756,8 @@ struct MacResultSelectionWiringTests {
     @Test("Both Mac search paths settle the selection as the rows arrive, by the search that was sent")
     func bothPathsSettle() throws {
         let mac = try Self.source(Self.macModel)
-        let keyword = Self.squeezedCode(try Self.declaration("func performSearch(service: SearchService?) async -> Bool {", in: mac))
+        let keyword = Self.squeezedCode(try Self.declaration(
+            "private func performSearch(run: Int, service: SearchService?) async -> Bool {", in: mac))
         #expect(keyword.contains(Self.squeezed("""
             results = fetched
             settleSelection(for: ChecklistAnchor(query: query, parameters: params))

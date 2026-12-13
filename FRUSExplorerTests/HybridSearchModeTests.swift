@@ -1691,15 +1691,22 @@ struct SearchResultRouteTests {
         let check = "guard searchRuns.isLatest(run) else { return false }"
         let writes = ["results = ", "executedRoute = ", "totalMatchCount = ", "lastRenderedExpression = ",
                       "searchError = ", "executedSearchVersion &+= 1", "userTagCountScope = ", "lastFetchLimit = ",
-                      "beyondLibraryHits = ", "semanticDisclosure = "]
+                      "beyondLibraryHits = ", "semanticDisclosure = ",
+                      // The filter's person, found again in the index before the search (#2210).
+                      "personBinding = ", "personChoices = "]
         for (path, headers) in [
             ("FRUSExplorer/App/MacSearchViewModel.swift",
              ["func performSearch(service: SearchService?) async -> Bool {",
+              // The search itself, once the filter's person is found (#2210).
+              "private func performSearch(run: Int, service: SearchService?) async -> Bool {",
               "private func performMeaningSearch(run: Int) async -> Bool {",
               // The ranking of a held list, `performMeaningSearch(run:)`'s second path (#1577 lane 5).
               "private func rankHeldList(run: Int, base: PinnedResultBase, backend: any MeaningSearchRunning)"]),
             ("FRUSExplorer/Search/SearchViewModel.swift",
-             ["func search() async -> Bool {", "private func searchMeaning(run: Int) async -> Bool {",
+             ["func search() async -> Bool {",
+              // The search itself, once the filter's person is found (#2210).
+              "private func search(run: Int) async -> Bool {",
+              "private func searchMeaning(run: Int) async -> Bool {",
               // The ranking of a held list, `searchMeaning(run:)`'s second path (#1577 lane 4).
               "private func rankHeldList(run: Int, base: PinnedResultBase, backend: any MeaningSearchRunning)"]),
         ] {
@@ -1712,8 +1719,8 @@ struct SearchResultRouteTests {
                 var waits = 0
                 var checks = 0
                 for line in lines {
-                    // A wait the run comes back from. A `return await` hands the run to the other engine's path,
-                    // which is read on its own.
+                    // A wait the run comes back from. A `return await` hands the run to the search itself, or to the
+                    // other engine's path, which are read on their own.
                     if line.contains("await "), !line.hasPrefix("return ") {
                         #expect(!wroteAfterAWait, """
                             \(path), `\(header)`: `\(line)` waits after the run has written what it found, so a run \
@@ -1738,7 +1745,7 @@ struct SearchResultRouteTests {
                 }
                 #expect(waits >= 1 && checks >= 1,
                         "fixture guard, \(path) `\(header)`: \(waits) waits and \(checks) checks were read")
-                // The Meaning paths are handed their number; the two entry points take it before anything else.
+                // The paths are handed their number; the two entry points take it before anything else.
                 // iPhone and iPad take it through `startRun()`, which also cancels the keyword fetch under way so
                 // that the kit stops its statements (#1680); the Mac's window cancels its own search task.
                 if !header.contains("(run: Int") {
