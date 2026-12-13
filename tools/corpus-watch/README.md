@@ -14,9 +14,10 @@ python3 tools/corpus-watch/corpus_watch.py classify f73acc5e6^1 f73acc5e6
 ```
 
 That is the day the Office restored 47 documents to a published volume. Any two commits will do, and
-the corpus is read from `~/Development/frus` unless `--corpus` names another clone. The clone is only
-read: its checkout isn't moved, and nothing is fetched into it. `--json FILE` writes everything found,
-with every document's id.
+the corpus is read from `~/Development/frus` unless `--corpus` names another clone. A full clone is only
+read: its checkout isn't moved, and nothing is fetched into it. A clone made without the files
+(`--filter=blob:none`, as below) fetches each one it needs. `--json FILE` writes everything found, with
+every document's id.
 
 To compare two files of one volume, name the later one for its volume:
 

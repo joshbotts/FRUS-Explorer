@@ -95,8 +95,6 @@ def read(options):
         # With no last reading to start from, the app's copy is where the news starts. The Office
         # could rewrite its branch one day, and the commit last read would go with the old one.
         news = since
-    elif seen == since["head"]["commit"]:
-        news = None
     else:
         news = corpus.classify(clone, seen, options.head, known)
     saved(options.report, {
@@ -110,7 +108,7 @@ def read(options):
     })
     print("Read {} against the app's copy, {}. Volumes that differ: {:,}. Changed since the last reading: {:,}.".format(
         wording.short(since["head"]["commit"]), wording.short(since["base"]["commit"]), len(since["volumes"]),
-        len(news["volumes"]) if news else 0))
+        len(news["volumes"])))
 
 
 def pulls(options):

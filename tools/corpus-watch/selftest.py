@@ -213,6 +213,12 @@ def test_corrections():
     found = change(BASE, edited('<div type="document" subtype="historical-document" n="6"', '<pb n="9" xml:id="pg_9"/>'
                                 '<div type="document" subtype="historical-document" n="6"'))
     equal((found["outside"], found["remarked"]), ("page breaks", []), "a page break between two documents")
+    stray = '<div type="document" subtype="historical-document" n="{}"'.format
+    found = change(BASE, edited(stray(6), "Stray." + stray(6)))
+    equal((found["outside"], found["reworded"]), ("text", []), "words between two documents, in no element of their own")
+    headless = volume('<div type="chapter" xml:id="ch1">{}</div>'.format("".join(plain_documents(1, 24))))
+    found = change(headless, headless.replace(stray(2).encode(), b"Stray." + stray(2).encode()))
+    equal((found["outside"], found["reworded"]), ("text", []), "or with nothing before them but a document")
     found = change(BASE, edited('<div type="chapter" xml:id="ch1"', '<div type="chapter" xml:id="ch1" frus:doc-dateTime-min="1981-01-01T00:00:00-05:00"'))
     equal((found["divisions"], found["outside"], wording.summary(found)), (["ch1"], None, "new dates on 1 division"), "a division's dates")
     found = change(BASE, edited('when="2026-09-18"', 'when="2026-09-25"'))
@@ -238,6 +244,8 @@ def test_added_and_removed():
     equal((found["kinds"], found["added"], found["documents"]), ([ADDED], ["d25", "d26"], [24, 26]), "documents at the end")
     equal((found["days"], [each["id"] for each in found["chapters"]], found["outside"]), (["1982-01-04", "1982-03-01"], ["ch2"], None),
           "their days and their chapter")
+    found = change(BASE, more.replace(prose(3).encode(), prose(3).replace(" ", " and ", 1).encode()))
+    equal((found["kinds"], found["added"], found["reworded"]), ([ADDED, CORRECTED], ["d25", "d26"], ["d3"]), "with a correction beside them")
     equal(change(more, BASE)["kinds"], [REMOVED], "and the other way round")
     equal(change(more, BASE)["removed"], ["d25", "d26"], "which names them")
 
@@ -255,6 +263,22 @@ def test_added_and_removed():
           "with its name and the Office's date")
     equal(found["pending"], {"chapters": [], "documents": 0}, "and nothing left pending")
     check("“Venezuela” (`ch3`)" in wording.section(found) and "December 18, 2026" in wording.section(found), "and the text says so")
+
+    # The page breaks and the chapter's own dates move with the documents, and aren't news of their own.
+    def dated(last, *documents):
+        return volume(chapter("ch1", "Ecuador", plain_documents(1, 12)), chapter("ch2", "Peru", [*plain_documents(13, 24), *documents], (
+            'type="chapter" frus:doc-dateTime-min="1981-02-05T10:00:00-05:00" frus:doc-dateTime-max="{}T10:00:00-05:00"').format(last)))
+    found = change(dated("1981-02-05"), dated("1982-01-04", '<pb n="40" xml:id="pg_40"/>', document(25, day="1982-01-04")))
+    equal((found["kinds"], found["outside"], found["divisions"], wording.summary(found)), ([ADDED], None, [], "1 document added"),
+          "what moves with a document that is added")
+
+    # A document deep in a volume is told by its chapter, or by the nearest division where there's no chapter.
+    for kind, wanted in (("chapter", ("ch1", "Egypt")), ("section", ("sc1", "Cairo"))):
+        old, new = (volume(chapter("comp1", "The Near East", [chapter("ch1", "Egypt", [
+            chapter("sc1", "Cairo", plain_documents(1, last), 'type="subchapter"')], 'type="{}"'.format(kind))], 'type="compilation"'))
+            for last in (24, 25))
+        found = change(old, new)
+        equal([(each["id"], each["heading"], each["documents"]) for each in found["chapters"]], [(*wanted, ["d25"])], "a document's chapter")
 
     # An editorial note that covers years doesn't stretch the days of the documents beside it.
     note = document(26, day="1982-03-01").replace('max="1982-03-01', 'max="1988-03-01')
@@ -314,6 +338,41 @@ def test_renumbered():
                    volume(chapter("ch1", "Ecuador", [*twins, document(23, text=same, head="23. Letter")])))
     equal((found["kinds"], found["added"], found["renumbered"]), ([ADDED], ["d23"], []), "a copy is new, not moved")
 
+    # And a copy that goes in before its twin, when the printed numbers move and the ids don't.
+    def letters(rows):
+        """A volume of letters, from each one's id, printed number and text."""
+        return volume(chapter("ch1", "Ecuador", [document(name[1:], id=name, text=text, head="{}. Letter".format(printed))
+                                                 for name, printed, text in rows]))
+    rows = [("d{}".format(number), number, prose(number)) for number in range(1, 25)]
+    before = [*rows[:4], ("d5", 5, same), *rows[5:]]
+    found = change(letters(before), letters([*rows[:4], ("d4a", 5, same), ("d5", 6, same), *rows[5:]]))
+    equal((found["added"], found["renumbered"]), (["d4a"], []), "a copy put in before its twin")
+
+    # Two twins that move both move in the file's order.
+    before = [(name, printed, prose(99) if number in (10, 12) else text) for number, (name, printed, text) in enumerate(rows, 1)]
+    moved = [text for _, _, text in before]
+    moved[2:2] = [prose(98)]
+    found = change(letters(before), letters([("d{}".format(at), at, text) for at, text in enumerate(moved, 1)]))
+    check(["d10", "d11"] in found["renumbered"] and ["d12", "d13"] in found["renumbered"], "twins that move keep their order")
+
+    # A document that quoted the next one in full is taken out, and the rest move up. The next one is
+    # still itself, and not what is left of the one that went.
+    quoted = [text for _, _, text in rows]
+    quoted[4] += " " + quoted[5]
+    found = change(letters([("d{}".format(at), at, text) for at, text in enumerate(quoted, 1)]),
+                   letters([("d{}".format(at), at, text) for at, text in enumerate(quoted[:4] + quoted[5:], 1)]))
+    equal((found["removed"], found["renumbered"][0], found["reworded"]), (["d5"], ["d6", "d5"], []), "the one that quoted it goes")
+
+    # A document is corrected, and the longer one after it is joined to it. Its own number decides which it is.
+    joined = corrected(5) + " " + prose(6, 200)
+    found = change(letters([*rows[:5], ("d6", 6, prose(6, 200)), *rows[6:]]), letters([*rows[:4], ("d5", 5, joined), *rows[6:]]))
+    equal((found["reworded"], found["removed"], found["renumbered"]), (["d5"], ["d6"], []), "two documents joined")
+
+    # One document is split in two, with new numbers. Only one of the two can be the old one.
+    found = change(letters([*rows[:4], ("d5", 5, prose(5) + " " + prose(105)), *rows[5:]]),
+                   letters([*rows[:4], *rows[5:], ("d25", 25, prose(5)), ("d26", 26, prose(105))]))
+    equal((found["renumbered"], found["added"], found["removed"]), ([["d5", "d25"]], ["d26"], []), "a document split in two")
+
     # Documents moved to another chapter keep their numbers, and nothing else is said of them.
     found = change(BASE, volume(chapter("ch1", "Ecuador", plain_documents(1, 10)), chapter("ch2", "Peru", plain_documents(11, 24))))
     equal((found["kinds"], found["regrouped"], found["renumbered"]), ([CORRECTED], ["d11", "d12"], []), "moved between chapters")
@@ -334,8 +393,12 @@ def test_whole_files():
 
     # The app's own line: a file of 20,000 bytes is a volume, and one of 19,999 is not.
     short = volume(chapter("ch1", "Ecuador", plain_documents(1, 4)))
-    padded = [short + b"\n" * (size - len(short)) for size in (tei.VOLUME_BYTES - 1, tei.VOLUME_BYTES)]
+    padded = [short + b"\n" * (size - len(short)) for size in (19_999, 20_000)]
     equal([change(None, each)["kinds"] for each in padded], [[PLACEHOLDER], [NEW]], "the size that makes a volume")
+
+    found = change(None, volume(chapter("ch1", "Ecuador", plain_documents(1, 24)), pending("ch2", "Peru", range(25, 31))))
+    equal(found["pending"], {"chapters": ["Peru"], "documents": 6}, "a chapter still to come")
+    check("Still to come is Peru, with 6 document numbers held." in wording.section(found), "and the text says so")
 
 
 def test_misreadings():
@@ -350,6 +413,8 @@ def test_misreadings():
     equal(change(BASE, strange, met)["kinds"], [CORRECTED], "and one another volume had is no news")
     equal(why(change(BASE, BASE.replace(b"<p>Preface.</p>", b"<p><formula>x</formula></p>"))), {"element": ["formula"]}, "a new element")
     equal(why(change(BASE, BASE.replace(b'xml:id="d7"', b'xml:id="d6"', 1))), {"repeated": ["d6"]}, "an id used twice")
+    twice = BASE.replace(b'xml:id="d7"', b'xml:id="d6"', 1)
+    equal(change(twice, twice.replace(b"Preface.", b"A preface."))["kinds"], [CORRECTED], "and one that was used twice before")
     equal(list(why(change(BASE, BASE.replace(b' xml:id="d7"', b"", 1)))), ["unnamed"], "a document with no id")
     equal(why(change(BASE, volume(chapter("ch1", "Ecuador", [*plain_documents(1, 22), document(23, inside=document(24))])))),
           {"nested": ["d24"]}, "a document inside another")
@@ -378,7 +443,8 @@ HOSTILE = [
     "See HistoryAtState/frus#479", "#479 and GH-479", "https://example.com/pull/479", "www.example.com", "@joshbotts",
     "<img src=x>", "[a link](//example.com)", "`code` and ``` more", "pull request 479", "commit e971439bc", "a | b | c",
     issue.mark("e" * 40, "2027-01-01T00:00:00Z"), "*bold* _under_ ~gone~ ^", "`" * 7, "#", "@", "&amp;#479", "Telegram " * 60,
-    "`#479", "x` #479 `y", "Two lines" + chr(0x2028) + chr(0x202E) + "in one",
+    "`#479", "x` #479 `y", "Two lines" + chr(0x2028) + chr(0x202E) + "in one", "&num;479", "&commat;joshbotts", "$x$ and \\",
+    "\\<img src=x>", "\\` #479",
 ]
 
 
@@ -397,15 +463,21 @@ def test_wording():
 
     for text in ("frus#479", "#479", "HistoryAtState/frus#479", "gh-479", "pull request 479", "pulls/479", "e971439bc",
                  "f73acc5e6a19801cd14bf8f1266e07b96edfc094", "http://example.com", "www.example.com", "github.com/x/y", "@joshbotts",
-                 "<b>", "<!-- hidden -->", "[text](//x)", "[text]: x", "an `open span", "`479` and frus#479", "`a` #1 `b`"):
+                 "<b>", "<!-- hidden -->", "[text](//x)", "[text]: x", "an `open span", "`479` and frus#479", "`a` #1 `b`",
+                 "a\\` #479 \\`b", "&num;479", "&#35;479", "&commat;joshbotts", "\\\\<b>", "\\\\&num;479", "\\\\\\\\` x"):
         check(wording.problems(text), "{!r} can't be posted".format(text))
     for text in ("`479`", "`HistoryAtState/frus`", "`e971439bc`", "1,204 documents", "acceded, effaced, and defaced", "In 1954 and 1986",
-                 "```bash\npython3 x classify e971439bc f73acc5e6\n```", issue.mark("e" * 40, "2026-12-13T22:43:00Z")):
+                 "```bash\npython3 x classify e971439bc f73acc5e6\n```", issue.mark("e" * 40, "2026-12-13T22:43:00Z"),
+                 "\\<b>", "\\\\\\<b>", "\\&num;", "\\` x", "\\\\`#479`"):
         equal(wording.problems(text), [], "{!r} can".format(text))
+    for text, wanted in (("Attachment #1", "`Attachment #1`"), ("Arms & Aid [1]", "Arms \\& Aid \\[1\\]"), ("", ""), ("a\\b", "a\\\\b"),
+                         ("word " * 60, "word " * 29 + "word…")):
+        equal(wording.plain(text), wanted, "{!r}, as it is printed".format(text[:20]))
 
     for words in HOSTILE:
         equal(wording.problems(wording.plain(words)), [], "{!r} made plain".format(words))
-        check(not re.search(r"[^\S ]|[\u202a-\u202e\u2066-\u2069]", wording.plain(words)), "{!r} made one line, read one way".format(words))
+        for text in (wording.plain(words), wording.code(words)):
+            check(not re.search(r"[^\S ]|[\u202a-\u202e\u2066-\u2069]", text), "{!r} made one line, read one way".format(words))
         check(not issue.marked(wording.plain(words)), "{!r} can't pass for the issue's own mark".format(words))
         heading = escape(words)
         old = volume(chapter("ch1", "Ecuador", plain_documents(1, 24)), title=heading)
@@ -432,8 +504,8 @@ def result(volumes, base="a", head="b", placeholders=()):
 
 
 def reading(since, news=None, seen=None, at="2026-10-09T22:43:00Z", pulls=()):
-    """A report, as `read` writes it."""
-    return {"read_at": at, "app": {"people": "2026-11-01"}, "since": since, "seen": seen, "news": news,
+    """A report, as `read` writes it. Without `news`, nothing is new."""
+    return {"read_at": at, "app": {"people": "2026-11-01"}, "since": since, "seen": seen, "news": news or result([]),
             "pulls": list(pulls), "people": "2025-03-06"}
 
 
@@ -460,7 +532,7 @@ def test_comments():
     equal(wording.comment(reading(result([], placeholders=["frus1981-88v98"]), result([], placeholders=["frus1981-88v98"]))), None,
           "a placeholder gets no comment")
     equal(wording.title(reading(result([]))), "Corpus watch: the app’s copy is up to date", "a title with no news")
-    equal(wording.comment(reading(result([sample(NEW)]), None)), None, "nothing new since the last reading, no comment")
+    equal(wording.comment(reading(result([sample(NEW)]))), None, "nothing new since the last reading, no comment")
 
     # The app's copy took the volume in before the watch read it.
     equal(wording.comment(reading(result([]), result([sample(NEW)]))), None, "what the app has isn't news")
@@ -488,7 +560,8 @@ def test_comments():
     equal(wording.title(reading(both, both)), "Corpus watch: a new volume, frus1981-88v99; documents added to frus1969-76v98",
           "and in one title")
     many = result([{**sample(NEW), "volume": "frus1969-76v{:02d}".format(number)} for number in range(12)])
-    check("4 more volumes" in wording.comment(reading(many, many)), "and no more than eight")
+    text = wording.comment(reading(many, many))
+    equal(("4 more volumes" in text, text.count("The Office has published")), (True, 8), "and no more than eight")
     equal(wording.title(reading(many, many)), "Corpus watch: 12 new volumes", "which the title counts")
     three = result([sample(NEW), *({**sample(kind), "volume": "frus1969-76v9{}".format(at)} for at, kind in enumerate((ADDED, MISREAD)))])
     check(wording.title(reading(three)).endswith("documents added to frus1969-76v90; and more"), "two things are named, and no more")
@@ -511,7 +584,7 @@ def test_description():
         {"number": 267, "opened": "2019-01-04", "updated": "2021-01-04", "draft": True, "volumes": None, **words}]
     report = reading(result([]), pulls=pulls)
     text = wording.description(report)
-    for wanted in ("has 3 open pull requests that change files", "- `479`, opened December 6, 2026. 5 volumes: new dates on 1 division.",
+    for wanted in ("has 3 open pull requests that change files", "- `479`, opened December 6, 2026. 5 volumes: new dates on 1 division each.",
                    "`frus1977-80v19`: new text in 1 document; 2 placeholders.", "hasn’t been touched for a year: `267`.", "\n`999` couldn’t be read.",
                    "Checked on October 9, 2026, at 6:43 PM, Washington time.", "more than three days old, the watch has stopped"):
         check(wanted in text, "the description says {!r}:\n{}".format(wanted, text))
@@ -520,6 +593,13 @@ def test_description():
     text = wording.description(reading(result([]), pulls=pulls[2:3]))
     check("None of the Office’s open pull requests" in text and "`999` couldn’t be read." in text, "none but one that couldn't be read")
     check("couldn’t be read this time" in wording.description({**report, "pulls": None}), "no list of them")
+
+    # Volumes with the same change share a line, and a count in it is each one's own.
+    equal(wording.together([("a", "new text in 1 document", "."), ("b", "2 documents added", "."), ("c", "new text in 1 document", "."),
+                            ("d", "2 documents added", "."), ("e", "the header alone", "."), ("f", "the header alone", "."),
+                            ("g", "the header alone", ". Landed."), ("h", "new text in 3 documents", ".")]),
+          [(["a", "c"], "new text in 1 document each."), (["b"], "2 documents added."), (["d"], "2 documents added."),
+           (["e", "f"], "the header alone."), (["g"], "the header alone. Landed."), (["h"], "new text in 3 documents.")], "the same change")
 
     # The whole corpus changed at once, as on 2025-08-19, and the description still fits.
     corrected = sample(CORRECTED)
@@ -574,7 +654,8 @@ def make_office(scratch):
     made.landed = put({"volumes/frus1989-92v31.xml": landed}, "2026-08-14T02:00:00+00:00")
     made.out = put({"volumes/frus1989-92v31.xml": planned}, "2026-08-16T12:00:00+00:00")
     made.again = put({"volumes/frus1989-92v31.xml": landed}, "2026-08-31T02:00:00+00:00")
-    made.corrected = put({"volumes/frus1989-92v31.xml": landed.replace(b"Preface.", b"A preface.")}, "2026-09-02T12:00:00+00:00")
+    made.corrected = put({"volumes/frus1989-92v31.xml": landed.replace(b"Preface.", b"A preface."),
+                          "volumes/frus1981-88v99.xml": BASE.replace(b"Preface.", b"The preface.")}, "2026-09-02T12:00:00+00:00")
 
     # Documents land on a branch, and reach master in a merge. The day is the merge's.
     git("checkout", "--quiet", "-b", "restore")
@@ -592,6 +673,10 @@ def make_office(scratch):
     put({"volumes/frus1981-88v99.xml": more.replace(prose(3).encode(), prose(333).encode()),
          "volumes/frus1989-92v32.xml": planned}, "2026-10-13T12:00:00+00:00")
     git("update-ref", "refs/pull/479/head", "proposal")
+    # And one that changes no volume.
+    git("checkout", "--quiet", "-B", "proposal", made.merged)
+    put({"README.md": b"w"}, "2026-10-13T12:00:00+00:00")
+    git("update-ref", "refs/pull/480/head", "proposal")
     git("checkout", "--quiet", "master")
     git("branch", "--quiet", "-D", "proposal")
 
@@ -605,7 +690,7 @@ def test_git(office, scratch):
         clone = corpus.Corpus(directory)
         equal(clone.partial, partial, "a blobless clone is known for one")
         equal(clone.commit(office.start[:9]), office.start, "an abbreviated commit")
-        for name in ("--help", "-h", "nothing", "master; touch planted", "$(touch planted)", ""):
+        for name in ("--help", "-h", "nothing", "master; touch planted", "$(touch planted)", "master@{0}", ""):
             raises(corpus.GitError, lambda: clone.commit(name), "{!r} names no commit".format(name))
         for ask in (lambda: clone.read("f" * 40), lambda: clone.sizes(["f" * 40])):
             raises(corpus.GitError, ask, "a file the clone lacks")
@@ -618,7 +703,7 @@ def test_git(office, scratch):
         equal(told["frus1989-92v31"]["landed"], {"commit": office.again, "day": "2026-08-30"},
               "a volume lands when it comes to stay, by Washington's day")
         equal(told["frus1981-88v99"]["landed"], {"commit": office.merged, "day": "2026-10-09"}, "documents land with the merge that brought them")
-        equal((len(told["frus1989-92v31"]["steps"]), len(told["frus1981-88v99"]["steps"])), (4, 2), "every step that touched each file")
+        equal((len(told["frus1989-92v31"]["steps"]), len(told["frus1981-88v99"]["steps"])), (4, 3), "every step that touched each file")
         equal((found["head"], found["placeholders"]), ({"commit": office.last, "day": "2026-10-12"}, []), "the head")
         equal(sorted(found["others"]), ["volumes/$(touch planted).xml", "volumes/notes; touch planted.txt"], "files that are no volume's")
         equal(corpus.classify(clone, office.again + "^1", office.again)["volumes"][0]["kinds"], [NEW], "one step of it")
@@ -629,18 +714,20 @@ def test_git(office, scratch):
         equal(wording.problems(text), [], "nothing forbidden in what classify prints")
     check(not list(scratch.rglob("planted")) and not pathlib.Path("planted").exists(), "nothing in a name or a message was run")
 
-    raises(corpus.GitError, lambda: corpus.Corpus(office.directory).pull(479), "a pull request isn't fetched into anybody's own clone")
+    whole = scratch / "whole.git"
+    subprocess.run(["git", "clone", "--quiet", "--bare", office.directory.as_uri(), str(whole)], check=True, capture_output=True)
+    raises(corpus.GitError, lambda: corpus.Corpus(whole).pull(479), "a pull request isn't fetched into anybody's own clone")
     clone = corpus.Corpus(office.clone)
     asked = {"number": 479, "opened": "2026-10-13", "updated": "2026-10-13", "draft": False}
     aside = io.StringIO()
     with contextlib.redirect_stderr(aside):
-        listed = corpus_watch.on_its_way(clone, [asked, {**asked, "draft": True}, {**asked, "updated": "2025-01-01"}, {**asked, "number": 999}],
-                                         office.last, KNOWN, "2026-10-14T22:43:00Z")
+        listed = corpus_watch.on_its_way(clone, [asked, {**asked, "number": 480}, {**asked, "draft": True}, {**asked, "updated": "2025-01-01"},
+                                                 {**asked, "number": 999}], office.last, KNOWN, "2026-10-14T22:43:00Z")
     check(aside.getvalue().startswith("Pull request `999` couldn't be read: GitError: git fetch: "), "the log says which couldn't be read")
     equal(listed[0], {**asked, "placeholders": 1, "volumes": [{"volume": "frus1981-88v99", "summary": "new text in 1 document"}]},
           "a pull request is read against the commit it left master at")
     equal([(each["volumes"], each.get("failed")) for each in listed[1:]], [(None, None), (None, None), (None, True)],
-          "a draft, an old one, and one that isn't there are listed unread")
+          "a draft, an old one, and one that isn't there are listed unread, and one that changes no volume isn't listed")
 
 
 # --- the issue --------------------------------------------------------------------------------------
@@ -665,6 +752,8 @@ class StandIn(issue.GitHub):
         part = slice((page - 1) * 100, page * 100)
         if path == "repos/example/app/labels":
             if method == "POST":
+                if content["name"] in [each["name"] for each in self.labels]:
+                    raise issue.GitHubError("gh: Validation Failed (HTTP 422)")
                 self.labels.append(content)
             return self.labels[part]
         if path == "repos/example/app/issues":
@@ -695,6 +784,12 @@ def test_issue():
         report = reading(since, news, seen, at)
         issue.post(github, report, "example", say=lambda text: None)
         return report
+
+    # The label is there already, as it is if the issue was ever deleted.
+    github = StandIn()
+    github.labels.append({"name": issue.LABEL})
+    run(github, result([], "a", "a"), None, "2026-12-13T22:43:00Z")
+    equal((len(github.issues), len(github.labels)), (1, 1), "an issue opened under a label that was there")
 
     github = StandIn()
     github.issues.append({"number": 1, "state": "open", "user": {"login": "somebody"}, "title": "x", "assignees": [],

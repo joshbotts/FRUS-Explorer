@@ -72,20 +72,23 @@ def days(span):
     return "{}, to {}".format(day(first), day(last))
 
 
+def visible(text):
+    """Text on one line, without the characters that can't be seen."""
+    return " ".join("".join(" " if unicodedata.category(letter)[0] == "C" else letter for letter in str(text)).split())
+
+
 def code(text):
     """A code span. GitHub shows two backticks with nothing between them as they stand, so it is never empty."""
-    return "`{}`".format(" ".join(str(text).split()).replace("`", "'") or "(blank)")
+    return "`{}`".format(visible(text).replace("`", "'") or "(blank)")
 
 
 def plain(text, limit=150):
-    """Words from the corpus, made safe to print outside a code span."""
-    text = "".join(" " if unicodedata.category(letter)[0] == "C" else letter for letter in text)
-    text = " ".join(text.split())
+    """Words from the corpus, as they can be posted: in a code span, where GitHub would link any of them."""
+    text = visible(text)
     if len(text) > limit:
         text = text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
-    safe = text.replace("#", "＃").replace("@", "＠").replace("://", ":").replace("www.", "www ")
-    safe = re.sub(r"([\\`*_\[\]<>|~])", r"\\\1", safe)
-    return code(text) if problems(safe) else safe
+    escaped = re.sub(r"([\\`*_\[\]<>|~&$])", r"\\\1", text)
+    return code(text) if problems(escaped) else escaped
 
 
 def ids(names, shown=6):
@@ -119,6 +122,8 @@ def moment(stamp):
 
 # --- the check -------------------------------------------------------------------------------
 
+#: What comes before a character with no backslash of its own. Two backslashes are one, escaped.
+LIVE = r"(?<!\\)(?:\\\\)*"
 #: What a text may not hold outside a code span, and what each is.
 FORBIDDEN = [
     (re.compile(r"\w*#\w+"), "a number sign, which GitHub can link"),
@@ -127,15 +132,16 @@ FORBIDDEN = [
     (re.compile(r"://|\bwww\.|\bgithub\.com|\]\(|\]\s*:", re.IGNORECASE), "a link"),
     (re.compile(r"@\w"), "a mention"),
     (re.compile(r"\b(?=[a-f]*\d)[0-9a-f]{7,40}\b"), "a commit"),
-    (re.compile(r"(?<!\\)<"), "a tag"),
-    (re.compile(r"`"), "a code span that isn't closed"),
+    (re.compile(LIVE + "<"), "a tag"),
+    (re.compile(LIVE + r"&#?\w+;"), "an entity, which GitHub reads as the character it names"),
+    (re.compile(LIVE + "`"), "a code span that isn't closed"),
 ]
 
 
 def problems(text):
     """What in a text breaks the rules at the head of this file, as a list. An empty list is a pass."""
     text = re.sub(r"^```.*?^```$", "", text, flags=re.DOTALL | re.MULTILINE)
-    text = re.sub(r"`[^`\n]+`", "", text)
+    text = re.sub(LIVE + r"`[^`\n]+`", "", text)
     text = re.sub(r"^<!-- corpus-watch  -->$", "", text, flags=re.MULTILINE)
     return ["{}: {!r}".format(why, found.group(0)) for rule, why in FORBIDDEN for found in rule.finditer(text)]
 
@@ -394,7 +400,7 @@ def noteworthy(report):
     """
     lacking = {volume["volume"]: volume for volume in report["since"]["volumes"]}
     chosen = []
-    for volume in (report["news"] or {}).get("volumes", ()):
+    for volume in report["news"]["volumes"]:
         kinds, whole = set(volume["kinds"]), lacking.get(volume["volume"])
         in_app = whole is not None and NEW not in whole["kinds"]
         if WITHDRAWN in kinds:
@@ -456,20 +462,33 @@ def some(names, shown=12):
         ["{:,} more".format(len(names) - shown)] if len(names) > shown else []))
 
 
-def _volumes(report):
-    """The description's list of what the app's copy lacks. Volumes with the same change share a line."""
+def together(changes):
+    """Volumes with the same change, as [(ids, what changed)], from each one's id, change and dates.
+
+    A count that ends the words is each volume's own: `new text in 1 document each`. With a count
+    anywhere else, as in `47 documents added`, a volume stays on a line of its own.
+    """
     groups = {}
+    for name, told, when in changes:
+        counted = re.search(r"\d \w+$", told)
+        alone = re.search(r"\d", told) and not counted
+        groups.setdefault((told, " each" if counted else "", when, name if alone else None), []).append(name)
+    return [(names, told + (each if len(names) > 1 else "") + when) for (told, each, when, _), names in groups.items()]
+
+
+def _volumes(report):
+    """The description's list of what the app's copy lacks."""
+    changes = []
     for volume in report["since"]["volumes"]:
-        told = summary(volume) + "."
-        if volume.get("landed"):
-            told += " Landed {}.".format(day(volume["landed"]["day"]))
+        when = ". Landed {}.".format(day(volume["landed"]["day"])) if volume.get("landed") else "."
         ahead = release_day(volume)
         if ahead:
-            told += " The Office’s date is {}.".format(day(ahead))
-        groups.setdefault(told, []).append(volume["volume"])
-    lines = ["- {}: {}".format(some(names), told) for told, names in groups.items()]
-    left = sum(len(names) for names in list(groups.values())[LISTED:])
-    return lines[:LISTED] + (["- {}, each with a change of its own.".format(count(left, "more volume"))] if left else [])
+            when += " The Office’s date is {}.".format(day(ahead))
+        changes.append((volume["volume"], summary(volume), when))
+    groups = together(changes)
+    left = sum(len(names) for names, _ in groups[LISTED:])
+    return ["- {}: {}".format(some(names), told) for names, told in groups[:LISTED]] + (
+        ["- {}, each with a change of its own.".format(count(left, "more volume"))] if left else [])
 
 
 def _pulls(pulls):
@@ -484,11 +503,8 @@ def _pulls(pulls):
     else:
         lines = ["None of the Office’s open pull requests changes a file under `volumes/`."]
     for pull in [pull for pull in pulls if pull["volumes"] is not None][:LISTED]:
-        groups = {}
-        for volume in pull["volumes"]:
-            groups.setdefault(volume["summary"], []).append(volume["volume"])
         told = ["{}: {}".format(some(names, 3) if len(names) < 4 else count(len(names), "volume"), what)
-                for what, names in groups.items()]
+                for names, what in together((volume["volume"], volume["summary"], "") for volume in pull["volumes"])]
         if pull["placeholders"]:
             told.append(count(pull["placeholders"], "placeholder"))
         lines.append("- {}, opened {}. {}.".format(code(pull["number"]), day(pull["opened"]), "; ".join(told)))
