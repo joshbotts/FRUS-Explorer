@@ -492,6 +492,27 @@ from another, of 314,616; the read-only comparison keyed both maps by volume and
 So D-2 buys a map that is right about the corpus and costs every reading of a region. The compute
 was 3.0 minutes of UMAP and 2.6 of HDBSCAN on the M5 MacBook with other generators running.
 
+**The same documents, embedded again, draw another map too** (the rehearsal of 2026-12-13, §10c).
+`frus1981-88v16`'s 88 documents were embedded a second time with nothing changed in them. Two of their
+vectors moved, by 0.00003 at most, and the rest of the corpus's 314,616 not at all. The layout was then
+new from end to end:
+
+- 131 clusters where there were 140, and 80,371 documents unclustered (25.5%) where there were 88,059
+  (28.0%). 61,752 changed between clustered and unclustered.
+- Over the 199,525 clustered on both, the adjusted Rand index is 0.876. The median old cluster keeps
+  99% of those members together in one new cluster, and 3 of the 140 keep under half.
+- Every document is drawn elsewhere, a median 1.1% of the grid's width away.
+- 346 of the 560 label terms carried over, 8 labels verbatim and 15 more with their four terms in
+  another order.
+
+The step itself repeats: over the shipped store, two runs on 2026-10-15 and two on 2026-11-26 each gave
+the shipped `layout.bin`. So the whole change comes from those two vectors. Two things follow:
+
+- **Embed and lay out once.** The labels are read on the layout that ships, and nothing is embedded or
+  laid out again after that.
+- **A new map can't be checked against the last one** byte for byte, even where no document changed.
+  Compare the two by the measures above.
+
 ---
 
 ## 5. The row-order hazard
