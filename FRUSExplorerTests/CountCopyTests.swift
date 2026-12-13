@@ -738,7 +738,7 @@ struct CountCopyWiringTests {
              needle: ".accessibilityLabel(Self.neighborsAccessibilityLabel(count: count))"),
         Site(path: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
              declaration: "private var accessibilitySummary: String",
-             needle: "return Self.spokenSummary(regions: model.labelledClusters.count,"),
+             needle: "return Self.spokenSummary(regions: listed.count, covered: coverage.inRegions, between: coverage.between,"),
     ]
 
     /// `text` with every whitespace character removed.

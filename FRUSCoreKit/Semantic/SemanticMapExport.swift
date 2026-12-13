@@ -657,9 +657,12 @@ public enum SemanticMapExport {
     /// canvas has room for: the drawing cap is a space compromise, not a fact about the data, and
     /// the cross-reference graph's accessibility list sets the same precedent.
     ///
+    /// Under a scope, every region with a document in scope, its documents and their four eras both counted in the
+    /// scope (row L126).
+    ///
     /// - Parameters:
-    ///   - clusters: The regions to list — the scope-aware `labelledClusters` when a scope is on,
-    ///     so counts agree with what the map drew.
+    ///   - clusters: The regions to list: ``SemanticMapLabelLayout/listedClusters(_:scope:)``, which counts them in the
+    ///     scope when one is on.
     ///   - termCount: How many of each region's terms to name.
     /// - Returns: The table, ready for `provenancedCSV`.
     public static func regionsTable(clusters: [SemanticMapArtifacts.Cluster],
@@ -881,7 +884,23 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
 ///   1.2 — 2026-09-30: #1478 — the era rows' counts are grouped ("3,803"), like the headline
 ///         above them, where `String(Int)` printed them bare
 ///   1.3 — 2026-11-24: FRUS Explorer Light's S28a — moved into FRUSCoreKit with the export, public
+///   1.4 — 2026-12-13: row L126 — ``eraOfMost(_:)``, out of `SemanticMapSpikeView`'s VoiceOver list
 public enum SemanticMapRegionRows {
+
+    /// The era that more than half of a region's documents fall in, by their volumes, for a line that says "mostly"
+    /// (row L126).
+    ///
+    /// `nil` where no era holds more than half, and for one document, which is not "mostly" anything. The list took the
+    /// largest count until L126, and between two equal counts the answer was the dictionary's order, which changes from
+    /// one launch to the next. Over the whole series every region has such an era; under a scope a region may hold two
+    /// documents of two eras.
+    ///
+    /// - Parameter cluster: The region, counted in the scope when one is on.
+    /// - Returns: The era, or `nil`.
+    public static func eraOfMost(_ cluster: SemanticMapArtifacts.Cluster) -> CoverageEra? {
+        guard cluster.documentCount > 1 else { return nil }
+        return CoverageEra.allCases.first { (cluster.eraCounts[String($0.rawValue)] ?? 0) * 2 > cluster.documentCount }
+    }
 
     /// The region card's headline: "3,803 documents in the series · 1,204 in scope".
     ///

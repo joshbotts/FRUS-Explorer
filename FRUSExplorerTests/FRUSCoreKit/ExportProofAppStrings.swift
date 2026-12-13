@@ -343,7 +343,7 @@ enum ExportProofAppStrings {
                            lines: 3, digest: "8732ec50f1f7aab91cbdabe8caf968200dd64f819ff108672b6ccf6ae220b2ea"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportRegionsCSV() {",
-                           lines: 14, digest: "62cc6decdead4281bc4b8c1276cf0fa5c5897179bee336a0990bbf5aba37bf75"),
+                           lines: 14, digest: "e65130865358eccc19246cee6bdcdb0c51f6b4356d3add844cb282aad5f329ae"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportMapFigure(_ format: AnalyticsFigureFormat) {",
                            lines: 54, digest: "896c6030b58be47c01b8a67fe0f9590efe2f38f232635dc46e62537c4807b0ae"),

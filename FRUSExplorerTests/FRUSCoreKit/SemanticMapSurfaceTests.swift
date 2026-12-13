@@ -1047,12 +1047,13 @@ struct SemanticMapSurfaceTests {
         let map = try SemanticMapFixture.load().map
         let index = try SemanticMapFixture.load().index
 
-        #expect(SemanticMapColouring.scopeMask(volumeIDs: nil, map: map, index: index) == nil,
+        #expect(SemanticMapColouring.scopeMask(volumeIDs: nil, map: map, index: index,
+                                               eraForVolume: { _ in nil }) == nil,
                 "an unscoped map must be distinguishable from one scoped to everything")
 
         let chosen = Array(index.volumes.prefix(3).map(\.volumeID))
         let mask = try #require(SemanticMapColouring.scopeMask(
-            volumeIDs: Set(chosen), map: map, index: index))
+            volumeIDs: Set(chosen), map: map, index: index, eraForVolume: { _ in nil }))
         #expect(mask.flags.count == map.documentCount)
         #expect(mask.volumeCount == chosen.count)
 
@@ -1076,7 +1077,7 @@ struct SemanticMapSurfaceTests {
 
         // A volume the artifact does not carry contributes nothing rather than widening the scope.
         let unknown = SemanticMapColouring.scopeMask(
-            volumeIDs: ["frus-no-such-volume"], map: map, index: index)
+            volumeIDs: ["frus-no-such-volume"], map: map, index: index, eraForVolume: { _ in nil })
         #expect(unknown?.documentCount == 0)
         #expect(unknown?.volumeCount == 0)
     }
@@ -1097,7 +1098,8 @@ struct SemanticMapSurfaceTests {
 
         // One volume: few enough that most of the 179 regions must drop out.
         let volumeID = try #require(index.volumes.first?.volumeID)
-        let scope = try #require(SemanticMapColouring.scopeMask(volumeIDs: [volumeID], map: map, index: index))
+        let scope = try #require(SemanticMapColouring.scopeMask(volumeIDs: [volumeID], map: map, index: index,
+                                                                eraForVolume: { _ in nil }))
         let labelled = SemanticMapLabelLayout.labelledClusters(clusters, scope: scope)
         #expect(labelled.count < clusters.count,
                 "scoping to one volume left every region labelled")
@@ -1392,7 +1394,8 @@ struct SemanticMapSurfaceTests {
         await BundledSemanticMap.prepare()
         let map = try #require(BundledSemanticMap.vectors)
         let index = try #require(BundledSemanticVectors.index)
-        let set = SemanticMapColouring.scopeMask(documentKeys: try threeDocumentKeys(index), map: map, index: index)
+        let set = SemanticMapColouring.scopeMask(documentKeys: try threeDocumentKeys(index), map: map, index: index,
+                                                 eraForVolume: { _ in nil })
         let nothing = [UInt8](repeating: 1, count: map.documentCount)
 
         let graph = SeriesViewsModel()
@@ -1513,7 +1516,7 @@ struct SemanticMapSurfaceTests {
         // Scope to one volume, then aim at a document in a DIFFERENT one.
         let inScopeVolume = try #require(index.volumes.first?.volumeID)
         let mask = try #require(SemanticMapColouring.scopeMask(
-            volumeIDs: [inScopeVolume], map: map, index: index))
+            volumeIDs: [inScopeVolume], map: map, index: index, eraForVolume: { _ in nil }))
         let outsideRow = try #require((0..<map.documentCount).first { mask.flags[$0] == 1 })
         let outside = try #require(map.placement(at: outsideRow))
         let point = SemanticMapLabelLayout.project(

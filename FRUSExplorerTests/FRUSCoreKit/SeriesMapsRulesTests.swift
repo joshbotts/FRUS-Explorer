@@ -786,7 +786,8 @@ struct SeriesMapsRulesTests {
     private static func presidentsScope(_ profile: AdministrationProfile, map: SemanticMapFixture.Loaded,
                                         dates: SeriesDates) throws -> SemanticMapColouring.ScopeMask {
         let term = try #require(SemanticMapTerm(profile: profile), "\(profile.id)")
-        return SemanticMapColouring.scopeMask(term: term, dates: dates, map: map.map, index: map.index)
+        return SemanticMapColouring.scopeMask(term: term, dates: dates, map: map.map, index: map.index,
+                                              eraForVolume: { _ in nil })
     }
 
     /// A president's scope is the term's documents (#2157): each document dated in the term by the rule the
@@ -886,7 +887,8 @@ struct SeriesMapsRulesTests {
     /// A mask of `documents` in `volumes`, `spans` of them dated to a span.
     private static func termMask(_ documents: Int, in volumes: Int, spans: Int) -> SemanticMapColouring.ScopeMask {
         var mask = SemanticMapColouring.ScopeMask(flags: [], documentCount: documents, volumeCount: volumes,
-                                                  regionCounts: [:], unplacedDocumentCount: 0, documentsByVolume: [:])
+                                                  regionEraCounts: [:], unplacedDocumentCount: 0,
+                                                  documentsByVolume: [:])
         mask.spanDocumentCount = spans
         return mask
     }

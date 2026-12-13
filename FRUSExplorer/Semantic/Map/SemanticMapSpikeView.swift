@@ -85,6 +85,8 @@ import simd
 ///          saved search's when it returns, and dropped when the camera moves first or a scope of volumes is chosen
 ///   1.4 — 2026-12-01: row L81 (decision 383) — a small scope's documents drawn as markers (`applyMarkers()`, the
 ///          kit's `SemanticMapMarkers`), and `markedDocumentCount`, which a figure's sentence reads
+///   1.5 — 2026-12-13: row L126 — `listedClusters`, the regions the regions table and VoiceOver's list name, and
+///          `volumeEras`, by which a scope counts its regions' documents
 @MainActor
 @Observable
 final class SemanticMapModel {
@@ -193,6 +195,12 @@ final class SemanticMapModel {
         SemanticMapLabelLayout.labelledClusters(clusters, scope: scope)
     }
 
+    /// The regions the regions table and VoiceOver's list name (row L126): every one that holds a document in scope,
+    /// its documents and their eras counted in the scope, by `SemanticMapLabelLayout.listedClusters`'s rule.
+    var listedClusters: [SemanticMapArtifacts.Cluster] {
+        SemanticMapLabelLayout.listedClusters(clusters, scope: scope)
+    }
+
     /// The volumes chosen as the axis's poles, low end first.
     ///
     /// Poles are picked by **tapping a document**, not from a list. 553 volumes and 107 subseries do
@@ -244,6 +252,9 @@ final class SemanticMapModel {
 
     /// The vector index, for the volume row ranges every lens but `cluster` fills.
     private var index: SemanticVectorIndex?
+    /// Each volume's coverage era, read once when the map loads, by which a scope counts its regions' documents (row
+    /// L126): a scope is applied long after the load, whose lookup does not outlive it.
+    private var volumeEras: [String: CoverageEra] = [:]
     /// Whether the points have been uploaded.
     private var isLoaded = false
 
@@ -293,9 +304,9 @@ final class SemanticMapModel {
 
     /// Narrows the map to a set of documents (L77, #2120): one of the reader's own sets, read for its documents' keys.
     ///
-    /// The mask is the kit's (`SemanticMapColouring.scopeMask(documentKeys:map:index:)`), so the renderer, picking, the
-    /// lasso, the labels and the exports read it as they read a scope of volumes. No keys is a scope of no documents,
-    /// which draws the map as ground, never the whole series.
+    /// The mask is the kit's (`SemanticMapColouring.scopeMask(documentKeys:map:index:eraForVolume:)`), so the renderer,
+    /// picking, the lasso, the labels and the exports read it as they read a scope of volumes. No keys is a scope of no
+    /// documents, which draws the map as ground, never the whole series.
     ///
     /// - Parameter documentKeys: The documents in scope, as `"volumeId/documentId"` keys.
     func setScope(documentKeys: [String]) {
@@ -303,8 +314,8 @@ final class SemanticMapModel {
     }
 
     /// Narrows the map to a president's term (row L97, #2157): the documents the series' dates put in it, by the
-    /// kit's mask (`SemanticMapColouring.scopeMask(term:dates:map:index:)`), which the renderer, picking, the lasso,
-    /// the labels, the exports and the two series views read as they read any other.
+    /// kit's mask (`SemanticMapColouring.scopeMask(term:dates:map:index:eraForVolume:)`), which the renderer, picking,
+    /// the lasso, the labels, the exports and the two series views read as they read any other.
     ///
     /// The dates are the series maps', which load when one of their views is first shown; a term chosen before then
     /// loads them, and nothing is in scope while they are read (``isReadingTermDates``), as for a set whose search runs.
@@ -353,7 +364,7 @@ final class SemanticMapModel {
         case .documents: break
         }
         guard let map = BundledSemanticMap.vectors, let index else { return }
-        scope = Self.mask(for: request, map: map, index: index)
+        scope = Self.mask(for: request, map: map, index: index, eras: volumeEras)
         scopeTerm = Self.termByDates(request)
         scopeGeneration += 1
         // A selection or a lasso made before the scope may name documents the scope excludes. Both
@@ -387,25 +398,30 @@ final class SemanticMapModel {
     ///   - request: The scope.
     ///   - map: The mapped placements.
     ///   - index: The vector index that keys the rows.
+    ///   - eras: Each volume's coverage era.
     /// - Returns: The mask, or `nil` for the whole series.
-    private static func mask(for request: ScopeRequest, map: SemanticMapVectors,
-                             index: SemanticVectorIndex) -> SemanticMapColouring.ScopeMask? {
+    private static func mask(for request: ScopeRequest, map: SemanticMapVectors, index: SemanticVectorIndex,
+                             eras: [String: CoverageEra]) -> SemanticMapColouring.ScopeMask? {
         switch request {
         case .volumes(let volumeIDs):
-            return SemanticMapColouring.scopeMask(volumeIDs: volumeIDs, map: map, index: index)
+            return SemanticMapColouring.scopeMask(volumeIDs: volumeIDs, map: map, index: index,
+                                                  eraForVolume: { eras[$0] })
         case .documents(let keys):
-            return SemanticMapColouring.scopeMask(documentKeys: keys, map: map, index: index)
+            return SemanticMapColouring.scopeMask(documentKeys: keys, map: map, index: index,
+                                                  eraForVolume: { eras[$0] })
         case .term(let term, let volumes):
             if let dates = BundledSeriesMaps.maps?.dates {
-                return SemanticMapColouring.scopeMask(term: term, dates: dates, map: map, index: index)
+                return SemanticMapColouring.scopeMask(term: term, dates: dates, map: map, index: index,
+                                                      eraForVolume: { eras[$0] })
             }
             if let reason = BundledSeriesMaps.unavailableReason, reason != .pending {
                 // Refused, as a build whose series files do not match its map would refuse them: the administration's
                 // volumes, whole, as before L97, under the line that says "whole volumes".
-                return SemanticMapColouring.scopeMask(volumeIDs: volumes, map: map, index: index)
+                return SemanticMapColouring.scopeMask(volumeIDs: volumes, map: map, index: index,
+                                                      eraForVolume: { eras[$0] })
             }
             // Not read yet: nothing is known to be in the term until they are, as for a set whose search runs (L77).
-            return SemanticMapColouring.scopeMask(documentKeys: [], map: map, index: index)
+            return SemanticMapColouring.scopeMask(documentKeys: [], map: map, index: index, eraForVolume: { eras[$0] })
         }
     }
 
@@ -442,6 +458,8 @@ final class SemanticMapModel {
             return
         }
         index = vectorIndex
+        // Before the scope asked for while this loaded is applied, below: its regions' documents are counted by these.
+        volumeEras = vectorIndex.volumes.reduce(into: [:]) { $0[$1.volumeID] = eraForVolume($1.volumeID) }
         unavailable = nil
         isLoadingArtifact = false
 
@@ -469,7 +487,7 @@ final class SemanticMapModel {
         // Apply whatever the reader asked for while this was loading. The lens does the same thing
         // a few lines later in the view's `.task`, for the same reason and after the same race.
         if let requestedScope {
-            scope = Self.mask(for: requestedScope, map: map, index: vectorIndex)
+            scope = Self.mask(for: requestedScope, map: map, index: vectorIndex, eras: volumeEras)
             scopeTerm = Self.termByDates(requestedScope)
             scopeGeneration += 1
         }
@@ -509,11 +527,9 @@ final class SemanticMapModel {
         // and nothing happens. Resolving inside the existing gesture introduces no new
         // hit-testable view at all, so `.allowsHitTesting(false)` stays exactly as it is.
         if let label = regionLabel(at: point, size: size) {
-            // Identity from `clusters`, NOT `labelledClusters`: the latter substitutes the
-            // in-scope count into `documentCount` while leaving `eraCounts` whole-corpus, so a
-            // card built from it would print era rows that do not sum to its own headline — on
-            // the one surface whose stated job is to be honest about what it can say. The
-            // in-scope number is carried separately, below.
+            // Identity from `clusters`, NOT `labelledClusters`, which counts the region in the scope:
+            // the card's headline and its era rows are the region's in the whole series, as its
+            // line says ("in the series"), and the in-scope number is carried separately, below.
             selectedRegion = clusters.first { $0.id == label.id }
             selection = nil
             return
@@ -571,6 +587,11 @@ final class SemanticMapModel {
     /// document sat there and selected that. So the row opens the region's card, as a tap on its name
     /// does on the plane, and the camera stays where the reader left it.
     ///
+    /// **A row is one region's, whatever the tap finds** (row L126). A tap takes the nearest name or document, which
+    /// can be another region's, and finds nothing where a scope holds a few of the region's documents and none near
+    /// its centre. The row says it selects this region, so it then opens this region's card, as on a slice. Until
+    /// L126 it opened the other region's card or document, or did nothing.
+    ///
     /// - Parameters:
     ///   - region: The list's region.
     ///   - size: The view's size in points.
@@ -578,11 +599,7 @@ final class SemanticMapModel {
     func selectRegionFromList(_ region: SemanticMapArtifacts.Cluster, size: CGSize,
                               isReadable: (String) -> Bool) {
         guard slice == nil else {
-            // Identity from `clusters`, not the list's `labelledClusters` entry, for the reason
-            // `select(at:)` gives: the card's era rows must sum to its own headline.
-            guard let whole = clusters.first(where: { $0.id == region.id }) else { return }
-            selectedRegion = whole
-            selection = nil
+            openCard(ofRegion: region.id)
             return
         }
         guard size != .zero else { return }
@@ -590,6 +607,28 @@ final class SemanticMapModel {
         let centre = SIMD2<Float>(Float(region.centreX), Float(region.centreY))
         let point = SemanticMapLabelLayout.project(centre, camera: camera, size: size)
         select(at: point, size: size, isReadable: isReadable)
+        if !isSelection(inRegion: region.id) { openCard(ofRegion: region.id) }
+    }
+
+    /// Opens a region's card, and closes a document's.
+    ///
+    /// Identity from `clusters`, not from the list's entry, which counts the region in the scope, for the reason
+    /// `select(at:)` gives: the card says what the region holds in the whole series.
+    ///
+    /// - Parameter id: The region.
+    private func openCard(ofRegion id: Int) {
+        guard let whole = clusters.first(where: { $0.id == id }) else { return }
+        selectedRegion = whole
+        selection = nil
+    }
+
+    /// Whether what is selected is a region's: a document in it, or the region itself by its card.
+    ///
+    /// - Parameter id: The region.
+    /// - Returns: Whether it is.
+    private func isSelection(inRegion id: Int) -> Bool {
+        guard let selection else { return selectedRegion?.id == id }
+        return BundledSemanticMap.vectors?.placement(at: selection.row)?.cluster == UInt16(clamping: id)
     }
 
     /// Reveals one document on the map: selects it and brings the camera to it.
@@ -2887,9 +2926,9 @@ struct SemanticMapSpikeView: View {
     ///
     /// The two counts come from different places on purpose: the headline is the artifact's
     /// whole-corpus `documentCount`, which is what the era rows below add up to, while the
-    /// in-scope figure is read from `scope.regionCounts`. Substituting one for the other — which
-    /// `labelledClusters` does for the label layer, correctly, for its own purpose — would leave
-    /// the rows silently failing to sum to the number above them.
+    /// in-scope figure is read from `scope.regionCounts`. `labelledClusters` and `listedClusters` count a
+    /// region and its eras in the scope, for the names on the map, the table and VoiceOver's list; this
+    /// card is the region's own, in the series.
     ///
     /// Both go through `.formatted()` (#1374): 57 of the 171 regions carry 1,000 documents or
     /// more, and region 29 read "3803 documents in the series".
@@ -3692,12 +3731,13 @@ struct SemanticMapSpikeView: View {
 
     /// Writes the regions table with its methods statement and hands it to the shared delivery.
     ///
-    /// Uses `labelledClusters` — the scope-aware list, whose counts are re-tallied against the
-    /// current scope — so the numbers in the file are the numbers on the screen. Under no scope
-    /// that property returns the whole set, so the unscoped export is the full 172 regions.
+    /// Uses `listedClusters` — the scope-aware list, whose counts and eras are re-tallied against the
+    /// current scope — so the numbers in the file are the numbers on the screen, and a region the map has
+    /// no name for, with fewer than five of the scope's documents, has its row too (row L126). Under no
+    /// scope that property returns the whole set, so the unscoped export is every region.
     private func exportRegionsCSV() {
         guard let index = BundledSemanticMap.index else { return }
-        let clusters = model.labelledClusters
+        let clusters = model.listedClusters
         let table = SemanticMapExport.regionsTable(clusters: clusters)
         let provenance = SemanticMapExport.provenance(
             index: index,
@@ -3898,12 +3938,12 @@ struct SemanticMapSpikeView: View {
     /// selection card with its Open Document button.
     ///
     /// Two rules inherited from those precedents: list what the **data** has rather than what the
-    /// drawing had room for (the canvas keeps ~22 labels; this lists every region), and state what
-    /// the list cannot cover — 92,268 of 314,616 documents sit between regions, and a region list
-    /// is structurally incapable of reaching them.
+    /// drawing had room for (the canvas keeps ~22 labels; this lists every region, and under a scope every
+    /// region with a document in scope, row L126), and state what the list cannot cover — 88,059 of 314,616
+    /// documents sit between regions, and a region list is structurally incapable of reaching them.
     @ViewBuilder
     private var mapAccessibilityList: some View {
-        let clusters = model.labelledClusters.sorted {
+        let clusters = model.listedClusters.sorted {
             $0.documentCount == $1.documentCount ? $0.id < $1.id
                                                  : $0.documentCount > $1.documentCount
         }
@@ -3925,15 +3965,17 @@ struct SemanticMapSpikeView: View {
         }
     }
 
-    /// What the region list is, and what it leaves out.
+    /// What the region list is, and what it leaves out: both counts are the scope's where one is on, as the list
+    /// is (row L126), and were the whole map's over a scope's regions until then.
     private var accessibilitySummary: String {
         guard let index = BundledSemanticMap.index else {
             return String(localized: "semanticMap.a11y.unavailable",
                           defaultValue: "The semantic map is unavailable.")
         }
-        return Self.spokenSummary(regions: model.labelledClusters.count,
-                                  covered: index.documentCount - index.layout.unclusteredCount,
-                                  between: index.layout.unclusteredCount,
+        let listed = model.listedClusters
+        let coverage = SemanticMapLabelLayout.coverage(
+            of: listed, documentCount: model.scope?.documentCount ?? index.documentCount)
+        return Self.spokenSummary(regions: listed.count, covered: coverage.inRegions, between: coverage.between,
                                   slice: model.slice.map { (from: $0.negativeLabel, to: $0.positiveLabel) })
     }
 
@@ -3983,12 +4025,12 @@ struct SemanticMapSpikeView: View {
 
     /// A region's count and the era most of it falls in — the artifact's `eraCounts` reaching a
     /// reader for the first time. It was shipped "so a cluster tooltip can say *when* as well as
-    /// *what*" and, until this, nothing in the app read it.
+    /// *what*" and, until this, nothing in the app read it. Both are the scope's where one is on, and
+    /// the count stands alone where no era holds more than half (row L126).
     private func regionAccessibilityValue(_ cluster: SemanticMapArtifacts.Cluster) -> String {
         // #1374: through `CountCopy`, as the card's own headline is.
         let count = CountCopy.documents(cluster.documentCount)
-        guard let top = cluster.eraCounts.max(by: { $0.value < $1.value }),
-              let era = CoverageEra(rawValue: Int(top.key) ?? -1) else { return count }
+        guard let era = SemanticMapRegionRows.eraOfMost(cluster) else { return count }
         return count + ", " + String(format: String(
             localized: "semanticMap.a11y.region.era %@",
             defaultValue: "mostly %1$@"), era.label)
@@ -4236,7 +4278,7 @@ struct SemanticMapSpikeView: View {
 /// **A menu of its own, not rows of `AnalyticsScopeBar`**, which four charts share and which count by volume (decision
 /// 266): *Administration* set the precedent beside it, "a second menu rather than a row inside the bar", and the owner
 /// kept the shared bar as it is. The map can take a set of documents where the charts cannot, because its scope is a
-/// flag for each document already (`SemanticMapColouring.scopeMask(documentKeys:map:index:)`).
+/// flag for each document already (`SemanticMapColouring.scopeMask(documentKeys:map:index:eraForVolume:)`).
 ///
 /// A view of its own, so that its four queries draw this menu again when the reader's research changes, and not the
 /// map's whole body. Its lists are named as the word cloud's scope menu names them, *Tag*, *Collection*, *Working

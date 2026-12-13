@@ -113,19 +113,20 @@ struct SemanticMapMarkersTests {
     func overTheBundledMap() throws {
         let loaded = try SemanticMapFixture.load()
         let keys = ["frus1961-63v06/d1", "frus1961-63v06/d2", "frus1969-76v12/d5", "frus-uitest-absent/d1"]
-        let tag = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index)
+        let tag = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index,
+                                                 eraForVolume: { _ in nil })
         let tagRows = SemanticMapMarkers.rows(scopeFlags: tag.flags)
         #expect(tagRows.count == 3, "the tag's three documents on the map, and not its key with no row")
         #expect(tagRows.allSatisfy { tag.flags[Int($0)] == 0 })
 
         let volume = try #require(SemanticMapColouring.scopeMask(volumeIDs: ["frus1961-63v06"], map: loaded.map,
-                                                                index: loaded.index))
+                                                                index: loaded.index, eraForVolume: { _ in nil }))
         try #require(volume.documentCount > SemanticMapMarkers.documentLimit)
         #expect(SemanticMapMarkers.rows(scopeFlags: volume.flags).isEmpty)
 
         let smallest = try #require(loaded.index.volumes.min { $0.documentCount < $1.documentCount })
         let small = try #require(SemanticMapColouring.scopeMask(volumeIDs: [smallest.volumeID], map: loaded.map,
-                                                               index: loaded.index))
+                                                               index: loaded.index, eraForVolume: { _ in nil }))
         #expect(SemanticMapMarkers.rows(scopeFlags: small.flags).count == small.documentCount)
     }
 }

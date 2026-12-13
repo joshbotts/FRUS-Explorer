@@ -138,7 +138,7 @@ struct SemanticMapHostTests {
         let document = try #require(loaded.index.document(at: row))
         let other = try #require(loaded.index.volumes.first { $0.volumeID != document.volumeID }?.volumeID)
         let mask = try #require(SemanticMapColouring.scopeMask(volumeIDs: [other], map: loaded.map,
-                                                               index: loaded.index))
+                                                               index: loaded.index, eraForVolume: { _ in nil }))
         let scoped = SemanticMapPicking.hit(nearGrid: grid, tolerance: 1, positions: positions,
                                             scopeMask: mask.flags)
         #expect(scoped.map { mask.flags[$0.row] == 0 } ?? true, "a ghost was pickable")
@@ -165,7 +165,7 @@ struct SemanticMapHostTests {
 
         let volume = try #require(loaded.index.volumes.first?.volumeID)
         let mask = try #require(SemanticMapColouring.scopeMask(volumeIDs: [volume], map: loaded.map,
-                                                               index: loaded.index))
+                                                               index: loaded.index, eraForVolume: { _ in nil }))
         let scoped = SemanticMapPicking.rows(insideGrid: everything, positions: positions,
                                              limit: SemanticMapPicking.corpusCaptureLimit, scopeMask: mask.flags)
         #expect(scoped.total == mask.documentCount)
@@ -191,7 +191,7 @@ struct SemanticMapHostTests {
             } ?? false
         }?.volumeID, "no volume holds the largest region")
         let mask = try #require(SemanticMapColouring.scopeMask(volumeIDs: [volume], map: loaded.map,
-                                                               index: loaded.index))
+                                                               index: loaded.index, eraForVolume: { _ in nil }))
         let scoped = SemanticMapCapture.region(region, map: loaded.map, index: loaded.index, scopeMask: mask.flags)
         #expect(scoped.total == mask.regionCounts[UInt16(region.id)])
         #expect(scoped.documentKeys.allSatisfy { $0.hasPrefix("\(volume)/") })
@@ -341,6 +341,205 @@ struct SemanticMapHostTests {
     }
 }
 
+// MARK: - SemanticMapScopeRegionsTests (L126)
+
+/// A scope's regions as the regions table and VoiceOver's list name them (row L126): every region that holds one of the
+/// scope's documents, its documents and their eras both counted in the scope, and the opening line's two counts.
+///
+/// Until L126 a region's documents were the scope's and its eras the whole series'. Measured on that code on
+/// 2026-12-13, with the regions of five or more it listed: over the 107 subseries, 244 of 1,736 regions were said to be
+/// "mostly" of an era that most of their documents in scope are not from, and 104 of 704 over the 26 presidents' terms
+/// with a document on the map.
+///
+/// Version history:
+///   1.0 — 2026-12-13: row L126 — initial implementation
+@Suite("Semantic map — a scope's regions, counted in the scope (L126)")
+struct SemanticMapScopeRegionsTests {
+
+    /// The bundled manifest's entries by volume.
+    private static func catalogue() throws -> [String: VolumeManifestEntry] {
+        Dictionary(try testManifestEntries().map { ($0.volumeId, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Each region's documents in scope by era, counted again from the placements a document at a time rather than read
+    /// back from the mask, with the scope's documents between regions.
+    private static func recount(_ mask: SemanticMapColouring.ScopeMask, in loaded: SemanticMapFixture.Loaded,
+                                eraForVolume: (String) -> CoverageEra?) throws
+        -> (regions: [Int: [String: Int]], between: Int) {
+        var regions: [Int: [String: Int]] = [:]
+        var between = 0
+        for volume in loaded.index.volumes {
+            let era = eraForVolume(volume.volumeID).map { "\($0.rawValue)" } ?? "unknown"
+            for row in try #require(loaded.index.rows(forVolume: volume.volumeID)) where mask.flags[row] == 0 {
+                let region = try #require(loaded.map.placement(at: row)).cluster
+                if region == SemanticMapArtifacts.unclustered {
+                    between += 1
+                } else {
+                    regions[Int(region), default: [:]][era, default: 0] += 1
+                }
+            }
+        }
+        return (regions, between)
+    }
+
+    /// A subseries' scope and a president's: volumes of one era, whose regions are mostly of another in the series, and
+    /// documents by their dates, from volumes of two eras.
+    private static func scopes(_ loaded: SemanticMapFixture.Loaded, eraForVolume: (String) -> CoverageEra?) throws
+        -> [(name: String, mask: SemanticMapColouring.ScopeMask)] {
+        let subseries = Set(loaded.index.volumes.map(\.volumeID).filter { $0.hasPrefix("frus1946v") })
+        try #require(!subseries.isEmpty)
+        let maps = try SeriesBundledMaps(
+            indexAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.index, "json"),
+            datesAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.dates, "bin"),
+            linksAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.links, "bin"),
+            layoutAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.layout, "bin"),
+            mapIndex: loaded.mapIndex)
+        let term = SemanticMapTerm(administrationID: "truman", president: "Harry S. Truman",
+                                   firstDay: SeriesMapArtifacts.day(year: 1945, month: 4, day: 12),
+                                   endDay: SeriesMapArtifacts.day(year: 1953, month: 1, day: 20))
+        // Outside the macro: a closure that may not escape can't be passed on inside `#require`.
+        let volumes = SemanticMapColouring.scopeMask(volumeIDs: subseries, map: loaded.map, index: loaded.index,
+                                                     eraForVolume: eraForVolume)
+        return [
+            ("1946", try #require(volumes)),
+            ("Truman", SemanticMapColouring.scopeMask(term: term, dates: maps.dates, map: loaded.map,
+                                                      index: loaded.index, eraForVolume: eraForVolume)),
+        ]
+    }
+
+    /// The control: by the eras a host gives, the whole series as a scope counts every region as the artifact does.
+    @Test("A scope of every volume gives each region the artifact's own documents and eras")
+    func everyVolumeIsTheArtifactsCount() throws {
+        let loaded = try SemanticMapFixture.load()
+        let catalogue = try Self.catalogue()
+        let mask = try #require(SemanticMapColouring.scopeMask(
+            volumeIDs: Set(loaded.index.volumes.map(\.volumeID)), map: loaded.map, index: loaded.index,
+            eraForVolume: { SemanticMapVolumes.era(of: catalogue[$0]) }))
+        let listed = SemanticMapLabelLayout.listedClusters(loaded.mapIndex.clusters, scope: mask)
+        #expect(listed.map(\.id) == loaded.mapIndex.clusters.map(\.id))
+        for (scoped, whole) in zip(listed, loaded.mapIndex.clusters) {
+            #expect(scoped.documentCount == whole.documentCount, "region \(whole.id)")
+            #expect(scoped.eraCounts == whole.eraCounts, "region \(whole.id)")
+        }
+    }
+
+    @Test("Under a scope, the table lists every region that holds one of its documents, and counts their eras in it")
+    func theTableCountsTheScope() throws {
+        let loaded = try SemanticMapFixture.load()
+        let catalogue = try Self.catalogue()
+        let era: (String) -> CoverageEra? = { SemanticMapVolumes.era(of: catalogue[$0]) }
+        let eras = CoverageEra.allCases.map(\.label)
+        for (name, mask) in try Self.scopes(loaded, eraForVolume: era) {
+            let expected = try Self.recount(mask, in: loaded, eraForVolume: era).regions
+            let table = SemanticMapExport.regionsTable(
+                clusters: SemanticMapLabelLayout.listedClusters(loaded.mapIndex.clusters, scope: mask))
+            #expect(Array(table.columns.suffix(eras.count)) == eras)
+            let rows = table.rows.map(\.cells)
+            #expect(Set(rows.compactMap { Int($0[0]) }) == Set(expected.keys),
+                    "\(name): the table's regions are not those that hold the scope's documents")
+            for row in rows {
+                let region = try #require(Int(row[0]))
+                let counts = expected[region] ?? [:]
+                let byEra = CoverageEra.allCases.map { String(counts[String($0.rawValue)] ?? 0) }
+                #expect(row[2] == String(counts.values.reduce(0, +)), "\(name), region \(region): its documents")
+                #expect(Array(row.suffix(eras.count)) == byEra,
+                        "\(name), region \(region): its eras are not its documents' in the scope")
+            }
+        }
+    }
+
+    @Test("The map still names only the regions that hold enough of the scope, counted as the table counts them")
+    func theMapNamesTheListsLargerRegions() throws {
+        let loaded = try SemanticMapFixture.load()
+        for (name, mask) in try Self.scopes(loaded, eraForVolume: { _ in nil }) {
+            let listed = SemanticMapLabelLayout.listedClusters(loaded.mapIndex.clusters, scope: mask)
+            let named = SemanticMapLabelLayout.labelledClusters(loaded.mapIndex.clusters, scope: mask)
+            #expect(named.map(\.id) == listed.filter { $0.documentCount >= 5 }.map(\.id), "\(name)")
+            #expect(named.allSatisfy { mask.regionCounts[UInt16($0.id)] == $0.documentCount }, "\(name)")
+            #expect(named.count < listed.count, "\(name): no region holds fewer than five of its documents")
+        }
+        // Unscoped, both are the artifact's own.
+        let whole = loaded.mapIndex.clusters.map(\.id)
+        #expect(SemanticMapLabelLayout.listedClusters(loaded.mapIndex.clusters, scope: nil).map(\.id) == whole)
+        #expect(SemanticMapLabelLayout.labelledClusters(loaded.mapIndex.clusters, scope: nil).map(\.id) == whole)
+    }
+
+    /// A tag of a few documents: the map names none of their regions, and until L126 the table had no row for them.
+    @Test("A set of a few documents has its regions in the table, though the map names none of them")
+    func aSmallSetHasItsRows() throws {
+        let loaded = try SemanticMapFixture.load()
+        let catalogue = try Self.catalogue()
+        // The first document of each of three regions, and the first that sits between regions.
+        var rows: [UInt16: Int] = [:]
+        var between: Int?
+        for row in 0..<loaded.map.documentCount where rows.count < 3 || between == nil {
+            let region = try #require(loaded.map.placement(at: row)).cluster
+            if region == SemanticMapArtifacts.unclustered {
+                between = between ?? row
+            } else if rows.count < 3, rows[region] == nil {
+                rows[region] = row
+            }
+        }
+        let keys = try ([try #require(between)] + rows.values).map { row in
+            let document = try #require(loaded.index.document(at: row))
+            return "\(document.volumeID)/\(document.documentID)"
+        }
+        let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index,
+                                                  eraForVolume: { SemanticMapVolumes.era(of: catalogue[$0]) })
+        let listed = SemanticMapLabelLayout.listedClusters(loaded.mapIndex.clusters, scope: mask)
+        #expect(Set(listed.map(\.id)) == Set(rows.keys.map(Int.init)))
+        for region in listed {
+            let row = try #require(rows[UInt16(region.id)])
+            let volumeID = try #require(loaded.index.document(at: row)).volumeID
+            let era = try #require(SemanticMapVolumes.era(of: catalogue[volumeID]))
+            #expect(region.documentCount == 1)
+            #expect(region.eraCounts == ["\(era.rawValue)": 1], "region \(region.id): one document, of one era")
+        }
+        #expect(SemanticMapLabelLayout.labelledClusters(loaded.mapIndex.clusters, scope: mask).isEmpty)
+        let counts = SemanticMapLabelLayout.coverage(of: listed, documentCount: mask.documentCount)
+        #expect(counts.inRegions == 3 && counts.between == 1)
+    }
+
+    @Test("VoiceOver's two counts are the documents in the regions it lists and those between regions, in the scope")
+    func theOpeningLinesCounts() throws {
+        let loaded = try SemanticMapFixture.load()
+        let whole = SemanticMapLabelLayout.coverage(of: loaded.mapIndex.clusters,
+                                                    documentCount: loaded.mapIndex.documentCount)
+        #expect(whole.between == loaded.mapIndex.layout.unclusteredCount)
+        #expect(whole.inRegions == loaded.mapIndex.documentCount - loaded.mapIndex.layout.unclusteredCount)
+        for (name, mask) in try Self.scopes(loaded, eraForVolume: { _ in nil }) {
+            let expected = try Self.recount(mask, in: loaded, eraForVolume: { _ in nil })
+            let listed = SemanticMapLabelLayout.listedClusters(loaded.mapIndex.clusters, scope: mask)
+            let counts = SemanticMapLabelLayout.coverage(of: listed, documentCount: mask.documentCount)
+            #expect(counts.between == expected.between, "\(name)")
+            #expect(counts.inRegions == expected.regions.values.reduce(0) { $0 + $1.values.reduce(0, +) }, "\(name)")
+            #expect(counts.inRegions + counts.between == mask.documentCount, "\(name)")
+        }
+    }
+
+    /// A region with the counts given, by `CoverageEra`'s raw values.
+    private static func region(_ eraCounts: [String: Int]) -> SemanticMapArtifacts.Cluster {
+        SemanticMapArtifacts.Cluster(id: 1, terms: [], documentCount: eraCounts.values.reduce(0, +),
+                                     centreX: 0, centreY: 0, eraCounts: eraCounts)
+    }
+
+    @Test("A region is mostly of an era that holds more than half its documents, and of none otherwise")
+    func mostlyIsMoreThanHalf() throws {
+        #expect(SemanticMapRegionRows.eraOfMost(Self.region(["1": 2, "2": 3])) == .coldWar)
+        #expect(SemanticMapRegionRows.eraOfMost(Self.region(["2": 2])) == .coldWar)
+        #expect(SemanticMapRegionRows.eraOfMost(Self.region(["1": 2, "2": 2])) == nil, "two of four is half")
+        #expect(SemanticMapRegionRows.eraOfMost(Self.region(["0": 2, "1": 2, "2": 1])) == nil)
+        #expect(SemanticMapRegionRows.eraOfMost(Self.region(["2": 1])) == nil, "one document is not mostly anything")
+        #expect(SemanticMapRegionRows.eraOfMost(Self.region(["unknown": 3, "2": 1])) == nil)
+        #expect(SemanticMapRegionRows.eraOfMost(Self.region([:])) == nil)
+        // Over the whole series every region has one, so VoiceOver's list of it says what it said.
+        for region in try SemanticMapFixture.load().mapIndex.clusters {
+            let largest = try #require(region.eraCounts.max { $0.value < $1.value }?.key)
+            #expect(SemanticMapRegionRows.eraOfMost(region).map { "\($0.rawValue)" } == largest, "region \(region.id)")
+        }
+    }
+}
+
 // MARK: - SemanticMapScopeRecordGapTests (L77, shown first)
 
 /// A map scoped to one of the reader's own sets keeps that set in its request (row L77 of the plan of record from
@@ -431,7 +630,8 @@ struct SemanticMapReaderSetTests {
         let keys = [try Self.key(loaded, volume: 3, document: 0), try Self.key(loaded, volume: 3, document: 2),
                     try Self.key(loaded, volume: 40, document: 1)]
         let rows = try keys.map { try Self.row(loaded, $0) }
-        let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index)
+        let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index,
+                                                  eraForVolume: { _ in nil })
         #expect(mask.flags.count == loaded.map.documentCount)
         #expect(mask.flags.indices.filter { mask.flags[$0] == 0 } == rows.sorted(),
                 "the rows in scope are not exactly the keys' rows")
@@ -444,7 +644,8 @@ struct SemanticMapReaderSetTests {
         let firstVolume = try #require(loaded.index.rows(forVolume: loaded.index.volumes[3].volumeID))
         #expect(firstVolume.filter { mask.flags[$0] == 0 }.count == 2)
         let wholeVolume = try #require(SemanticMapColouring.scopeMask(
-            volumeIDs: [loaded.index.volumes[3].volumeID], map: loaded.map, index: loaded.index))
+            volumeIDs: [loaded.index.volumes[3].volumeID], map: loaded.map, index: loaded.index,
+            eraForVolume: { _ in nil }))
         #expect(wholeVolume.documentCount == firstVolume.count)
         #expect(wholeVolume.documentsByVolume.isEmpty, "a scope of volumes keeps no count by volume")
 
@@ -467,7 +668,8 @@ struct SemanticMapReaderSetTests {
                     "\(volumeID)/d999999",      // a document past the volume's rows
                     "no-slash",                 // names no document
                     ""]
-        let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index)
+        let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index,
+                                                  eraForVolume: { _ in nil })
         #expect(mask.documentCount == 1)
         #expect(mask.volumeCount == 1)
         #expect(mask.unplacedDocumentCount == 4)
@@ -479,7 +681,8 @@ struct SemanticMapReaderSetTests {
     func noDocumentsIsAScope() throws {
         let loaded = try SemanticMapFixture.load()
         for keys in [[], ["frus-no-such-volume/d1"]] {
-            let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index)
+            let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index,
+                                                      eraForVolume: { _ in nil })
             #expect(mask.flags.count == loaded.map.documentCount)
             #expect(mask.flags.allSatisfy { $0 == 1 }, "\(keys): a set with nothing on the map lit a row")
             #expect(mask.documentCount == 0 && mask.volumeCount == 0 && mask.regionCounts.isEmpty)
@@ -487,7 +690,8 @@ struct SemanticMapReaderSetTests {
         }
         // A scope of volumes names no document, so none is unplaced.
         let volumes = try #require(SemanticMapColouring.scopeMask(
-            volumeIDs: [loaded.index.volumes[0].volumeID, "frus-no-such-volume"], map: loaded.map, index: loaded.index))
+            volumeIDs: [loaded.index.volumes[0].volumeID, "frus-no-such-volume"], map: loaded.map, index: loaded.index,
+            eraForVolume: { _ in nil }))
         #expect(volumes.unplacedDocumentCount == 0)
     }
 
@@ -498,7 +702,8 @@ struct SemanticMapReaderSetTests {
     private static func mask(_ documents: Int, in volumes: Int, unplaced: Int = 0,
                              byVolume: [String: Int] = [:]) -> SemanticMapColouring.ScopeMask {
         SemanticMapColouring.ScopeMask(flags: [], documentCount: documents, volumeCount: volumes,
-                                       regionCounts: [:], unplacedDocumentCount: unplaced, documentsByVolume: byVolume)
+                                       regionEraCounts: [:], unplacedDocumentCount: unplaced,
+                                       documentsByVolume: byVolume)
     }
 
     /// The sentence for `kind` read from `source`, over `mask`, on a device that has indexed `indexed`.

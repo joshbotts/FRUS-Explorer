@@ -225,7 +225,7 @@ struct SemanticMapFramingTests {
         let volume = try #require(loaded.index.volumes.first { $0.volumeID == "frus1961-63v06" })
         let documentID = try #require(loaded.index.documentIDs(forVolume: volume.volumeID)?.dropFirst(10).first)
         let mask = SemanticMapColouring.scopeMask(documentKeys: ["\(volume.volumeID)/\(documentID)"],
-                                                  map: loaded.map, index: loaded.index)
+                                                  map: loaded.map, index: loaded.index, eraForVolume: { _ in nil })
         try #require(mask.documentCount == 1)
         let framed = try #require(SemanticMapFraming.camera(positions: positions, scopeFlags: mask.flags,
                                                             wholeExtent: Float(loaded.map.gridExtent)))
@@ -243,7 +243,8 @@ struct SemanticMapFramingTests {
     func aBundledSetKeepsAllItsDocumentsInView() throws {
         let loaded = try SemanticMapFixture.load()
         let keys = ["frus1961-63v06/d1", "frus1961-63v06/d2", "frus1969-76v12/d5", "frus-uitest-absent/d1"]
-        let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index)
+        let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index,
+                                                  eraForVolume: { _ in nil })
         try #require(mask.documentCount == 3 && mask.unplacedDocumentCount == 1)
 
         let plane = Self.planePositions(loaded.map)

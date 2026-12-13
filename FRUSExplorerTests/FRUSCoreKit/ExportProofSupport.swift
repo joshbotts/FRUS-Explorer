@@ -818,14 +818,17 @@ struct ExportProofSituations {
             keys += documents.map { "\(volume)/\($0)" }
         }
         let reading = SemanticMapScopeReading(kind: .workingCorpus, documentKeys: keys, source: .record)
-        let corpusMask = SemanticMapColouring.scopeMask(documentKeys: keys, map: map.map, index: map.index)
+        let corpusMask = SemanticMapColouring.scopeMask(documentKeys: keys, map: map.map, index: map.index,
+                                                        eraForVolume: { _ in nil })
         // Row Copy-4: a collection small enough to be drawn as markers (100 documents or fewer), the first 24 of the
         // working corpus's first volume, so that the markers' plate sentences are read in place on both figures.
         let small = Array(keys.prefix(24))
-        let smallMask = SemanticMapColouring.scopeMask(documentKeys: small, map: map.map, index: map.index)
+        let smallMask = SemanticMapColouring.scopeMask(documentKeys: small, map: map.map, index: map.index,
+                                                       eraForVolume: { _ in nil })
         let smallReading = SemanticMapScopeReading(kind: .collection, documentKeys: small, source: .record)
         let term = try #require(SemanticMapTerm(profile: kennedy))
-        let termMask = SemanticMapColouring.scopeMask(term: term, dates: maps.dates, map: map.map, index: map.index)
+        let termMask = SemanticMapColouring.scopeMask(term: term, dates: maps.dates, map: map.map, index: map.index,
+                                                      eraForVolume: { _ in nil })
         situations = [
             Situation(title: "1. The whole series",
                       description: "No scope: the map as it opens, colored by region.",

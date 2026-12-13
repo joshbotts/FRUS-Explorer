@@ -100,6 +100,8 @@ public struct SemanticMapLabel: Identifiable, Equatable {
 ///   1.1 — 2026-11-24: FRUS Explorer Light's S28a — moved into FRUSCoreKit with the camera, public;
 ///          ``labelledClusters(_:scope:)``, the scoped map's choice of what may be named, out of
 ///          `SemanticMapModel`
+///   1.2 — 2026-12-13: row L126 — ``listedClusters(_:scope:)``, the regions the table and VoiceOver's list name,
+///          and ``coverage(of:documentCount:)``; a region re-counted for a scope takes its eras from the scope too
 public enum SemanticMapLabelLayout {
 
     /// How many names the map will show at once.
@@ -121,6 +123,33 @@ public enum SemanticMapLabelLayout {
     /// pretending to a threshold nobody has calibrated.
     public static let minimumLabelledInScope = 5
 
+    /// Every region that holds a document in scope, re-counted against the scope: what the regions table and
+    /// VoiceOver's list name (row L126).
+    ///
+    /// **Every one, where the map names those with five or more** (``labelledClusters(_:scope:)``). Five is a rule
+    /// for a name drawn among ghosts, and neither a table nor a list draws anything: until L126 both followed it, so
+    /// a tag's three documents had no row at all, and a term's table left out regions that hold some of its documents.
+    ///
+    /// **The count and the eras are both the scope's.** A region's whole-corpus eras beside its count in scope is a
+    /// record of two populations, and the table printed it as one.
+    ///
+    /// - Parameters:
+    ///   - clusters: Every region the artifact names.
+    ///   - scope: The scope's mask, or `nil` for the whole series.
+    /// - Returns: The regions to list: `clusters` itself when unscoped.
+    public static func listedClusters(_ clusters: [SemanticMapArtifacts.Cluster],
+                                      scope: SemanticMapColouring.ScopeMask?)
+        -> [SemanticMapArtifacts.Cluster] {
+        guard let scope else { return clusters }
+        return clusters.compactMap { cluster in
+            let region = UInt16(clamping: cluster.id)
+            guard let count = scope.regionCounts[region], let eras = scope.regionEraCounts[region] else { return nil }
+            return SemanticMapArtifacts.Cluster(
+                id: cluster.id, terms: cluster.terms, documentCount: count,
+                centreX: cluster.centreX, centreY: cluster.centreY, eraCounts: eras)
+        }
+    }
+
     /// The regions to label, re-counted against the scope.
     ///
     /// Two things happen here and both are necessary. A region with (almost) nothing in scope is
@@ -131,8 +160,8 @@ public enum SemanticMapLabelLayout {
     /// label layer ranks by size and keeps a dozen: rank by the series and a narrow scope gives its
     /// labels to the corpus's biggest regions rather than to the ones it fills.
     ///
-    /// The regions table of an export and the accessibility list read the same list, so the counts
-    /// in a file and on the screen agree with the names drawn.
+    /// These are the regions of ``listedClusters(_:scope:)`` that hold enough, so the counts in a file and
+    /// on the screen agree with the names drawn.
     ///
     /// - Parameters:
     ///   - clusters: Every region the artifact names.
@@ -141,14 +170,24 @@ public enum SemanticMapLabelLayout {
     public static func labelledClusters(_ clusters: [SemanticMapArtifacts.Cluster],
                                         scope: SemanticMapColouring.ScopeMask?)
         -> [SemanticMapArtifacts.Cluster] {
-        guard let scope else { return clusters }
-        return clusters.compactMap { cluster in
-            guard let count = scope.regionCounts[UInt16(clamping: cluster.id)],
-                  count >= minimumLabelledInScope else { return nil }
-            return SemanticMapArtifacts.Cluster(
-                id: cluster.id, terms: cluster.terms, documentCount: count,
-                centreX: cluster.centreX, centreY: cluster.centreY, eraCounts: cluster.eraCounts)
-        }
+        guard scope != nil else { return clusters }
+        return listedClusters(clusters, scope: scope).filter { $0.documentCount >= minimumLabelledInScope }
+    }
+
+    /// How many of a map's documents its listed regions hold, and how many sit between regions, which no list of
+    /// regions can reach: the two counts VoiceOver's opening line gives (row L126).
+    ///
+    /// Both follow the scope, since the regions do. Until L126 the line gave the whole map's two counts over a scope's
+    /// list of regions.
+    ///
+    /// - Parameters:
+    ///   - listed: Every region with a document on the map or in scope, ``listedClusters(_:scope:)``.
+    ///   - documentCount: The documents on the map, or in scope.
+    /// - Returns: The two counts, which sum to `documentCount`.
+    public static func coverage(of listed: [SemanticMapArtifacts.Cluster], documentCount: Int)
+        -> (inRegions: Int, between: Int) {
+        let inRegions = listed.reduce(0) { $0 + $1.documentCount }
+        return (inRegions, documentCount - inRegions)
     }
 
     /// Projects a grid coordinate to a point in the view.
