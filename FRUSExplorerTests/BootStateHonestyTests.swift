@@ -251,9 +251,10 @@ struct BootStateHonestyTests {
 /// - Related Documents came back with 6 rows of 44. It ranked as soon as there was an index, before the vectors.
 ///
 /// ## What holds it
-/// The gate and the ranking's wait are driven here. Which windows wait, and what starts the launch's work, are read
-/// from the source, as the scenes are the system's to build. What each window shows after a relaunch was seen in the
-/// Mac check copy, each kind left open alone, and on an iPad simulator (plan of record, L125).
+/// The gate, the ranking's wait and the wait for the meaning vectors' load are driven here. Which windows wait, and
+/// what starts the launch's work, are read from the source, as the scenes are the system's to build. What each window
+/// shows after a relaunch was seen in the Mac check copy, each kind left open alone, and on an iPad simulator (plan of
+/// record, L125).
 ///
 /// Version history:
 ///   1.0 — L125
@@ -432,6 +433,25 @@ struct WindowBootTests {
         #expect(seen.count == 1, "the view was not made, once, when the app had started")
     }
     #endif
+
+    // MARK: The meaning vectors, asked for by two at once
+
+    @MainActor
+    @Test("The launch and a map's window that ask for the meaning vectors at once both find them")
+    func whoeverAsksDuringTheLoadWaitsForIt() async {
+        BundledSemanticVectors.resetForTesting()
+        // All four are queued on the main actor before this test first waits, so the last three ask while the first
+        // one's load is under way.
+        let callers = (0..<4).map { _ in
+            Task { @MainActor in
+                await BundledSemanticVectors.prepare()
+                return BundledSemanticVectors.index != nil
+            }
+        }
+        var found: [Bool] = []
+        for caller in callers { found.append(await caller.value) }
+        #expect(found == [true, true, true, true])
+    }
 }
 
 // MARK: - TabBadgeTests
