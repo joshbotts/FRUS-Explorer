@@ -49,13 +49,26 @@ change, follow from its merge commit. It added the second note under D-c0.
 That day's R10d entry in `DEVELOPMENT-PLAN.md` and R10d's record in the plan of record are the
 record of the run.
 
+**Refreshed and rehearsed again 2026-12-13**, by row L128 of the plan of record from 2026-12-12, at
+`v2` `914354a5` (index version 78), for 1.1.1, which the owner times for the Office's next
+publication:
+- **Every step names today's code.** It names the declaration and no longer the line: most of the
+  line numbers written here in October had moved by this refresh.
+- **§10b is new:** the path for documents added to a published volume, path A. It was spread over §4,
+  §10 and §13 as a kind of correction. §10's steps are path B's, a new volume.
+- **§10c rehearses path A with a known answer:** the Venezuela chapter of `frus1981-88v16` taken out
+  and put back, every file compared with the one the app ships, and each step timed.
+- **It also corrects** what a newly published file changes in a version already out (§1), the
+  harvest's command line and the setting that skips its guard (§4.2), what an earlier version does
+  with a volume whose shard was replaced (D-c3), and the tests a release moves (§8).
+
 **What this document is for.** When OH publishes a volume, the work is not "add a row to the
-manifest". It is a **release**: 45 bundled data resources, 56.7 MB of them (56,657,409 bytes,
-counted 2026-12-01; 36 when this was written — `accession-series-index.json`,
+manifest". It is a **release**: 45 bundled data resources, 56.7 MB of them (56,674,649 bytes,
+counted 2026-12-13; 36 when this was written — `accession-series-index.json`,
 `subject-numeric-labels.json`, `keyness-baseline-printed.json`, `cited-page-map.json`,
 `volume-annotations-index.json` and the series maps' four have joined), of which 25 are derived
-from the corpus and rebuilt every release; one owner-run neural harvest on a second machine;
-two Python layout stages (the semantic map's, and since #2119 the series maps', whose run the
+from the corpus and rebuilt every release; one neural harvest, on the M5 MacBook Air since
+2026-10-15 and on the owner's second Mac before it; two Python layout stages (the semantic map's, and since #2119 the series maps', whose run the
 app's bundle now carries); a shard published to a *different repository*; a set of artifact-pinned
 tests that will fail by design; and — when this was written — ten strings of user-visible copy
 that hard-coded `552` (§7.1: all nine that would have gone false now derive their numbers). This plan enumerates all of it, in the order it has to happen, with the
@@ -68,39 +81,70 @@ traps found by reading the code rather than by assuming.
 **A newly published volume is invisible in the app until a new build ships.** Not degraded —
 invisible.
 
-`ManifestStore.fetchLiveManifest()` does fetch the live GitHub listing at launch and does diff it
-against the bundled manifest, producing three buckets: `known`, `newlyAvailable`,
-`noLongerPublished` (`FRUSExplorer/Models/Manifest/ManifestStore.swift:377`). The doc comment on
-`newlyAvailable` says it is "Displayed with a 'newly available' badge in the Browser and download
-views" (`ManifestStore.swift:24`) and the store's own header repeats it (`:79`).
+`ManifestStore.fetchLiveManifest()` does fetch the live GitHub listing at launch, and
+`ManifestDiffResult.diff(bundled:live:)` (`FRUSCoreKit/Models/Manifest/ManifestLiveDiff.swift` since
+2026-11-08) sets it against the bundled manifest, producing three buckets: `known`,
+`newlyAvailable`, `noLongerPublished`.
 
-**That claim is false in this tree.** `newlyAvailable` has exactly one consumer outside the file
-that defines it — `ManifestStoreTests.swift:131`, which checks that its `id` equals its filename.
-No view reads it. Every screen that lists volumes reads `diffResult?.known ?? bundledEntries`,
-which is *bundled ∩ live* — the Browser (`BrowserViewModel`), both storage hubs
-(`VolumesStorageHubView`, `MacVolumesStorageHub`), onboarding, custom scopes, background
-summarisation, `DocumentView`. A volume that is live but not bundled is in none of those sets.
+**No screen shows `newlyAvailable`.** Every screen that lists volumes reads
+`diffResult?.known ?? bundledEntries`, which is *bundled ∩ live* — the Browser
+(`BrowserViewModel`), both storage hubs (`VolumesStorageHubView`, `MacVolumesStorageHub`),
+onboarding, custom scopes, background summarisation, `DocumentView`. A volume that is live but not
+bundled is in none of those sets. (Until 2026-09-04 the bucket's own comment said it was shown with
+a badge, which it never was: #1191.)
+
+**Exports do read it, since 2026-12-06** (row L118, the owner's answer 263). An export counted from
+the device's index claims the whole series only when the index holds every published volume the
+listing names, meaning every file of 20,000 bytes or more (`ManifestDiffResult.listedVolumeIds`,
+`AnalyticsProvenance.SeriesCatalog.coverage(of:)`). So from the day a new volume's file lands, a
+reader who has indexed everything their version offers has exports that stop short of that claim,
+until the app's update. The claim would have been wrong. (1.0's exports never make it.) A chapter
+added to a published volume changes nothing here, since it adds no file.
 
 So on release day, before we ship anything:
 
 | Route | Works? | Notes |
 |---|---|---|
 | In-app download of the new volume | **No** | Not in `known`; no surface reads `newlyAvailable`. |
-| Side-load the XML by hand | **Yes** | `.fileImporter` in both hubs (`VolumesStorageHubView.swift:175`, `MacVolumesStorageHub.swift:184`); `LocalVolumeCatalog.entry(volumeId:url:sizeBytes:)` mints a full `.sideloaded` manifest entry from the volume's own `<teiHeader>` — title, dates, editors, tags, document count — and files it in the right subseries. It indexes, renders and searches. |
+| Side-load the XML by hand | **Yes** | `.fileImporter` in both hubs (`VolumesStorageHubView`, `MacVolumesStorageHub`); `LocalVolumeCatalog.entry(volumeId:url:sizeBytes:)` mints a full `.sideloaded` manifest entry from the volume's own `<teiHeader>` — title, dates, editors, tags, document count — and files it in the right subseries. It indexes, renders and searches. |
 | Everything derived | **No** | Semantic vectors, word clouds, subject profiles, archival analytics, cross-reference edges: all keyed to bundled artifacts that do not know the volume exists. |
 
-**Decision D-1 (owner, cheap, ~S):** whether to make `newlyAvailable` visible — a row in the
-storage hubs that says "published since this app version; use Add Volumes to side-load, or update
-the app" — so that the gap between OH's publication and our release is *explained* rather than
-silently empty. This is one small view change and it is the only thing in this plan that helps a
-reader on the day of publication rather than the day of our release. It is not free of risk: a
-"newly available" row that offers no button is a support question, and one that offers a download
-button would hand the reader a volume with no derived data at all, which is precisely the
-degradation the rest of this plan exists to avoid.
+**Documents added to a volume the app already offers do reach readers at once**, as a correction
+does. *Check for Corrections* compares the file on the device with the listing's by git blob SHA-1
+(`VolumeUpdateChecker.hasUpdate(local:live:)`), and *Update* downloads the new file and indexes it.
+The new documents can then be read, searched by word, cited and collected. Until the app's update
+they have no vector, no subjects and no place on the semantic map or the two series maps beside it,
+and no bundled file counts them. That is path A (§10b).
+
+**Decision D-1, made (§11): the gap is left silent.** The choice was whether to show a new volume in
+the storage hubs before the app offered it. A row with no button is a support question, and one with
+a download button would hand the reader a volume with nothing derived from it. **From 1.1.1 on, each
+version says what the Office has published, once the reader has updated the app** (row L133,
+decisions 848 and 849 of the plan of record from 2026-12-12): a notice beside *Continue reading*
+names the new volume, or the chapter added to one. Before the update, nothing in the app speaks of
+a new volume.
 
 ---
 
 ## 2. The trigger, and the four upstream clocks
+
+**The watch says when it has happened** (`tools/corpus-watch/`, row L127; §2 of the plan of record
+from 2026-12-12): a daily check compares the corpus's `master` with the commit the bundle names, and
+reports each volume that changed and how. A new volume is path B (§10), documents added to a
+published one are path A (§10b), and a change to the text alone is a correction (§10's "Phase D for a
+CORRECTED volume"). The same report comes from this Mac's clone, in a second:
+`python3 tools/corpus-watch/corpus_watch.py classify <corpusCommit> origin/master`.
+**It reports two days,** the one the file landed and the Office's own, in the file's header. They can
+be more than a week apart: nine days for `frus1981-88v16`. Work starts on the first. The app is
+released no earlier than the second.
+
+**Expect the file to change between the two, and after.** Of the eight volumes published since August
+2024, five changed again within two weeks of landing (counted 2026-12-13 in the corpus's history).
+`frus1981-88v16` did in twelve commits over 13 days: its date and its chapters' status came a day
+after the file, its tags and cross-references over the next two, and its persons and terms on the
+fifth. By then the text of 42 of its 88 documents had moved, as the vectors read it. So the runs made
+on the first day show what will fail, and the files that ship are made from the corpus as it stands
+when the release is built. With §10d's script that second pass is lock time and little else.
 
 The corpus itself is one input. Three others move on their own schedules, and two of them
 **routinely lag OH's volume publication**. Nothing in this plan can pull them forward.
@@ -108,7 +152,7 @@ The corpus itself is one input. Three others move on their own schedules, and tw
 | Input | Source | Consumed by | Lag risk |
 |---|---|---|---|
 | Volume TEI XML | `HistoryAtState/frus`, `volumes/` | everything | none — it *is* the trigger |
-| Tag taxonomy | `https://history.state.gov/tags/all` (HTML, scraped by `TaxonomyFetcher`) | `volume-tag-taxonomy.json` | low; new tags usually land with the volume |
+| Tag taxonomy | `taxonomy/taxonomy.xml` in `HistoryAtState/tags`, then the page `https://history.state.gov/tags/all` if the file gives nothing (`TaxonomySource`), then the overlay committed beside the tool | `volume-tag-taxonomy.json` | low; new tags usually land with the volume |
 | Subject mappings | `frus-subject-taxonomy/exports/document_subjects.json` (OH public-domain hand-off; shipped drop is dated **2026-08-20**, md5 `7f2e7b1b…`) | `document-subject-index.json`, `volume-subject-profiles-index.json` | **high** — a separate export cycle |
 | Person registry | `HistoryAtState/people` + `frus-name-authority` (`persons-complete.xml`, `merge_audit_report.csv`) | `person-authority-index.json` → `pocom-index.json` | **high** — separate repos, separately re-minted |
 
@@ -119,14 +163,15 @@ list: it describes the archives, not the corpus. It matters only in the narrow c
 semantic coverage and full archival analytics but **no subject tags and no person-authority
 crosswalk**, because those two depend on drops we do not control. That is an acceptable, honest
 partial state — both features degrade per-volume rather than globally — but it must be a decision,
-not a discovery. See D-4.
+not a discovery. See D-4, which decided it. It holds for a chapter too: the 47 documents restored to
+`frus1952-54v09p1` on 2026-10-09 still have no subjects (#1696).
 
 ---
 
 ## 3. The artifact inventory
 
-45 bundled data resources (40 `.json`, 5 `.bin`) since #2119 (row L76, 2026-12-01) added the
-series maps' four; 41 (39 `.json`, 2 `.bin`) when counted in `FRUSExplorer/Resources` on
+45 bundled data resources (40 `.json`, 5 `.bin`; counted again 2026-12-13) since #2119 (row L76,
+2026-12-01) added the series maps' four; 41 (39 `.json`, 2 `.bin`) when counted in `FRUSExplorer/Resources` on
 2026-11-26, where the count of 2026-10-01 was 38: `keyness-baseline-printed.json`,
 `cited-page-map.json` and `volume-annotations-index.json` joined after it. Classified by what a
 new volume does to them: 25 in Tier 1, 5 in Tier 2, 11 in Tier 3 and 4 in Tier 4.
@@ -138,7 +183,7 @@ new volume does to them: 25 in Tier 1, 5 in Tier 2, 11 in Tier 3 and 4 in Tier 4
 | `manifest.json` | `ManifestGenerator` (`GITHUB_TOKEN` optional: step 2) | The gate. Defines the shippable set for every generator below. Sorted by `volumeId` — see §5. **A run with a volume it could not read writes nothing and exits 1, naming it** (#2022, L61; until then it wrote the file without the volume and exited 0): read its `Errors:` line all the same (step 2). |
 | `volume-sources-index.json` | `VolumeSourcesIndexGenerator` | Corpus front-matter Sources + offline lot resolution against `central-files-index.json`. Needs `CATALOG_API_KEY` only if the new volume names lots the bundle cannot answer. |
 | `collection-authority.json` (+ report) | `CollectionAuthorityGenerator -c release` | Re-clusters the whole cross-volume authority. **Ids can move** — #696's `president's `→`presidential ` fold once killed 28 collection ids covering 2,040 documents. Everything downstream must be rebuilt from the *new* authority, never from a stale export. |
-| `collection-usage-index.json` | `CollectionUsageIndexGenerator -c release` | Reads the authority. 645,052 bytes today (630 KiB, the figure `CLAUDE.md` gives as "630KB"). |
+| `collection-usage-index.json` | `CollectionUsageIndexGenerator -c release` | Reads the authority. 674,849 bytes. |
 | `external-citation-index.json` | `ExternalCitationIndexGenerator -c release` | Reads the authority **and** `decimal-class-labels.json`. |
 | `provenance-flow-index.json` | `ProvenanceFlowIndexGenerator -c release` | Reads the authority. |
 | `resolved-edge-index.json`, `cited-page-map.json` | `ResolvedEdgeIndexGenerator -c release` (`PAGE_MAP_OUTPUT` names the map's path) | **One run writes both**, from the one full index it builds (`INDEX_DIR` keeps it), and they are committed together: a device resolves a printed page of another volume from the map alone, so the two must come from one map. **Changes for existing volumes too**: cross-volume citations *into* the new volume become resolvable, and the new volume's own outbound citations add inbound edges to documents in volumes already shipped. The map records the index version (`PageSpanResolverTests.theShippedMap` holds it to `currentDateIndexVersion`), so every index bump regenerates it too. |
@@ -148,21 +193,21 @@ new volume does to them: 25 in Tier 1, 5 in Tier 2, 11 in Tier 3 and 4 in Tier 4
 | `administration-profiles-index.json` | `AdministrationProfilesIndexGenerator -c release` | `administrations.json` already runs through Trump-2, so no table edit is needed for any volume OH could plausibly publish. |
 | `cloud-vectors-core.json`, `cloud-vectors-volumes.json`, `keyness-baseline.json`, `keyness-baseline-printed.json` | `CloudVectorsGenerator -c release` | **One run, four files — regenerating one alone is a mistake the artifact tests catch.** The fourth, since #1608, is the keyness reference counted as printed. ~50–60 min measured in August 2026; about 21 min on the M5 MacBook on 2026-10-12, and about 52 of processor time with `VERIFY_PRINTED_WALK=1`. |
 | `semantic-vectors-index.json`, `semantic-vectors-binary.bin`, `semantic-shards-manifest.json`, `semantic-map.bin`, `semantic-map-index.json` | `SemanticVectorsGenerator -c release` | §4 and §5. The long pole. |
-| `series-dates.bin`, `series-links.bin`, `series-layout.bin`, `series-maps-index.json` | `tools/series-maps/build_series_maps.py`, then `SeriesMapsGenerator -c release` (step 12a) | The series' chronology and cross-reference graph beside the semantic map (#2119). **In the map's row order and pinned to its `layoutIdentity`**, so every relayout of the map makes them again, and the app treats a set made for another map as absent. One run writes the website's images, `figures.json` and the data the packer reads, and the four files are committed with the images. 4,949,176 bytes of binaries at corpus `216cdb76`, beside an index of about 3 KB. |
+| `series-dates.bin`, `series-links.bin`, `series-layout.bin`, `series-maps-index.json` | `tools/series-maps/build_series_maps.py`, then `SeriesMapsGenerator -c release` (step 12a) | The series' chronology and cross-reference graph beside the semantic map (#2119). **In the map's row order and pinned to its `layoutIdentity`**, so every relayout of the map makes them again, and the app treats a set made for another map as absent. One run writes the website's images, `figures.json` and the data the packer reads, and the four files are committed with the images. 4,949,176 bytes of binaries at corpus `e971439bc`, beside an index of 2,255 bytes. |
 
 ### Tier 2 — gated on an upstream drop we do not control (5)
 
 `document-subject-index.json`, `volume-subject-profiles-index.json` (both from the OH subjects
 export); `person-authority-index.json`, `pocom-index.json` (both from the people registry, and in
 that order — `POCOMIndexGenerator` reads the authority index to decide what is worth bundling);
-`volume-tag-taxonomy.json` (`TaxonomyGenerator`, scraping `history.state.gov/tags/all`).
+`volume-tag-taxonomy.json` (`TaxonomyGenerator`, from the Office's tags repository: §2).
 
 The taxonomy is the mild case: it is cheap, it usually lands with the volume, and a missing tag
 degrades to a tag the Browser cannot name rather than to a broken surface. The other four are the
 ones that can hold up a feature for the new volume alone.
 
-Regenerating the person authority **changes rollup outcomes for ~90 of 62,818 records**, so
-`IndexingPipeline.currentPersonRollupVersion` (currently 10, `IndexingPipeline.swift:1351`) must be
+Regenerating the person authority **changes rollup outcomes** (about 90 of 62,818 records when
+measured for this plan), so `IndexingPipeline.currentPersonRollupVersion` (15 on 2026-12-13) must be
 bumped in the same commit. That forces a one-time re-consolidation on every device.
 
 ### Tier 3 — NARA-derived; touch only if the new volume cites something new (11)
@@ -208,42 +253,66 @@ SHA-256s are pinned by `BundledKeynessBaseline`, and an edit makes every keyness
 
 ### 4.1 It is incremental, and that is the good news
 
-`harvest_embeddings.py` skips every volume whose `head.json` exists. Harvesting one new volume is
-therefore **on the order of a minute**, not the measured 6.1 h a full corpus run took (derived:
-366 min ÷ 552 volumes ≈ 40 s for an average volume; a large modern volume is above average).
+`harvest_embeddings.py` skips every volume whose `head.json` and vectors are whole
+(`volume_done`). Harvesting one volume is therefore **under a minute or a few** (§10c timed one),
+not the 12.64 hours EmbeddingGemma 2 took over the whole corpus on the M5 MacBook Air (45,503.7 s
+for 605,978 chunks, 2026-10-14 to 15), or the 6.1 hours the 300m took on the owner's second Mac.
 
 The packer refuses to paper over a gap: `SemanticVectorsRunner` throws
-`RunError.volumeMissingFromStore` for any manifest volume with no store entry
-(`SemanticVectorsRunner.swift:166`). So the manifest and the store must move together — you cannot
-ship a 553-volume manifest against a 552-volume store.
+`RunError.volumeMissingFromStore` for any manifest volume with no store entry. So the manifest and
+the store must move together — you cannot ship a 554-volume manifest against a 553-volume store.
 
 ### 4.2 THE HAZARD: an incremental harvest silently rewrites the store's contract
 
-`harvest_embeddings.py:317–333` assembles `run-manifest.json` from **this invocation's
-environment** and writes it unconditionally at the end of the run. There is no comparison against
-the manifest already in the store.
+`harvest_embeddings.py` assembles `run-manifest.json` from **this invocation's environment** and
+writes it at the end of the run, for the whole store. The packer builds the family provenance digest
+from that file — model, GGUF SHA-256, dims, `chunk_chars`, `overlap_chars`, `prefix`, pooling,
+quantization.
 
-The packer builds the family provenance digest from that file — model, GGUF SHA-256, dims,
-`chunk_chars`, `overlap_chars`, `prefix`, pooling, quantization
-(`SemanticVectorsRunner.swift:129–144`). Per volume it validates **only `model` and `dim`**
-against each `head.json` (`SemanticRawStore.swift:230`). `prefix`, `chunk_chars` and
-`overlap_chars` are never cross-checked per volume.
+*As this plan was written*, nothing compared the run with the manifest already in the store, and the
+packer checked only `model` and `dim` per volume. So a resumed harvest that forgot
+`PREFIX="title: none | text: "` (trailing space included):
 
-So a resumed harvest that forgets `PREFIX="title: none | text: "` (trailing space included):
+1. embedded the new volume under a different contract — no error, no warning;
+2. rewrote `run-manifest.json` with `prefix: ""`;
+3. packed cleanly, with a **different provenance digest for the entire corpus**;
+4. and every installed device would have hit `.provenanceMismatch` on its downloaded shards and
+   fetched **all of them** again — 162.3 MB — to get vectors that were now a mixture of two prompts.
 
-1. embeds the new volume under a different contract — no error, no warning;
-2. rewrites `run-manifest.json` with `prefix: ""`;
-3. packs cleanly, with a **different provenance digest for the entire corpus**;
-4. and every installed device hits `.provenanceMismatch` on its downloaded shards and re-fetches
-   **all of them** — 162.3 MB — to get vectors that are now a mixture of two prompts.
+**Three checks have stood in its way since 2026-09-02** (W-1, below): the harvester refuses to
+resume under another contract, the packer checks each volume's own record of it, and
+`EXPECT_DIGEST` refuses a pack under another digest. **The first is skipped when `VOLUMES` names
+only the volume to embed** (found by L128, 2026-12-13, and shown with a stand-in server):
+`refuse_if_contract_changed` returns at once when none of the volumes *asked for* is already done. A
+run with `VOLUMES=frus1981-88v16` and no `PREFIX` exited 0 and rewrote the store's manifest with an
+empty prefix, where the same run without `VOLUMES` refused before it embedded anything. **So leave
+`VOLUMES` unset:** the harvester finds the volume that lacks an entry by itself.
 
-Mitigation, and it is not optional:
+**The harvest, as B2 ran it** (the settings are EmbeddingGemma 2's, and the script's defaults are the
+300m's, so every path is named). In one terminal, or in one script with the run that uses it:
 
-- **Before the run:** `cp ~/frus-semantic-raw/run-manifest.json /tmp/run-manifest.before.json`
-- **Run the exact Phase-3 command line** from `tools/semantic-harvest/README.md`, unchanged, with
-  `MODEL`, `MODEL_FILE` and `PREFIX` all set. The GGUF file must still be on disk at the same path
-  with the same SHA — the packer refuses a `model_file_sha256` that is not 64 hex, but it cannot
-  tell you that you hashed a *different* file.
+```
+~/Development/llama.cpp-eg2/build/bin/llama-server \
+  -m ~/Development/models/embeddinggemma-2/embeddinggemma-2-Q8_0.gguf --alias embeddinggemma-2-Q8_0 \
+  --embeddings --port 8089 -ngl 99 -np 4 -c 16384 -b 4096 -ub 4096
+```
+
+Then, once `curl -sf http://127.0.0.1:8089/health` answers:
+
+```
+LMSTUDIO_URL=http://127.0.0.1:8089 MODEL=embeddinggemma-2-Q8_0 \
+  MODEL_FILE=~/Development/models/embeddinggemma-2/embeddinggemma-2-Q8_0.gguf \
+  PREFIX="title: none | text: " OUT_DIR=~/frus-semantic-raw-embeddinggemma-2 \
+  VOLUMES_DIR=<the new corpus>/volumes MANIFEST=<the new manifest.json> PYTHONUNBUFFERED=1 \
+  python3 tools/semantic-harvest/harvest_embeddings.py
+```
+
+Around it, and none of this is optional:
+
+- **Before the run:** `cp ~/frus-semantic-raw-embeddinggemma-2/run-manifest.json <scratch>/run-manifest.before.json`
+- **The server's commit is part of the contract, though nothing records it:** `llama-server` at
+  `a0e6dc73`, the build B2 used. The GGUF must still be the file whose SHA-256 is
+  `2188ac1d…40b09135`: the harvester hashes it and refuses a different one.
 - **After the run:** diff the two. Only `generated`, `machine`, `models_listing`,
   `volumes_requested`, `totals_this_run` and **`script_sha256`** may differ. Anything else —
   **stop, do not pack.** (`script_sha256` joined that list on 2026-09-10: PR #1177 changed
@@ -280,15 +349,17 @@ any other width is refused when it is set.
 
 `SemanticShardFetcher.defaultBaseURL` is
 `https://raw.githubusercontent.com/joshbotts/frus-semantic-vectors/main/generations/89481b18/shards`
-since B4 (`SemanticShardFetcher.swift:60`); through build 50 it was `…/main/shards`, which those
+since B4; through build 50 it was `…/main/shards`, which those
 builds still read. The new volume's `.vec` must be **pushed to that repo before
 the app build reaches users**, or every device that downloads the volume gets an HTTP 404 on its
 shard fetch. That repository is outside this one and outside this session's scope; it is an owner
 step.
 
-The 552 existing shards are unaffected: a repack is byte-identical (verified 2026-08-12 across all
-three artifact kinds and all 552 shards), so their SHA-256s in `semantic-shards-manifest.json` do
-not move and no device re-downloads anything.
+Every other volume's shard is unaffected: a repack is byte-identical (verified 2026-08-12 across all
+three artifact kinds and all 552 shards, and again over the 553 on 2026-11-26), so their SHA-256s in
+`semantic-shards-manifest.json` do not move and no device re-downloads them. **On path A the volume
+already has a shard, and its file is replaced at the same address.** What that does to the versions
+already out, and why the push then waits for release day, is D-c3 in §10.
 
 **That repository also describes itself, and nothing here kept the description true.** Its
 `README.md` states the file count, the sizes, the corpus and the harvest and pack dates; its
@@ -303,11 +374,11 @@ download against the manifest it shipped with. They were brought up to date on 2
 
 There is **no third option**, and this is the finding most likely to be assumed away.
 
-`BundledSemanticMap.prepare()` passes `expectedDocumentCount: vectorIndex.documentCount` into the
-map reader (`BundledSemanticMap.swift:94`), and `SemanticMapReader.init` throws
-`malformedArtifact("map places N documents, the vectors have M")` on a mismatch
-(`SemanticMapReader.swift:72`). Adding a volume changes the vector artifact's document count.
-Therefore a stale `semantic-map.bin` is **refused cleanly** — no misplaced documents, no wrong
+`BundledSemanticMap.prepare()` hands the vectors' index to `SemanticBundledMap`, which passes its
+`documentCount` to the map's reader, and the reader throws
+`malformedArtifact("map places N documents, the vectors have M")` on a mismatch (both in
+`SemanticVectorsKit/SemanticMapReader.swift`). Adding a volume, or one document, changes the vector
+artifact's document count. Therefore a stale `semantic-map.bin` is **refused cleanly** — no misplaced documents, no wrong
 coordinates, but the whole Clusters/Map feature disables itself for everyone.
 
 So the map must be rebuilt, with every path named. `$VENV` is the root checkout's
@@ -352,26 +423,26 @@ the SHA-256 of the pool just made from EmbeddingGemma 2's store, and while the s
 `d1e05355…`, the committed one's. Its `store` must name EmbeddingGemma 2's: `embeddinggemma-2-Q8_0`,
 GGUF `2188ac1d…`.
 
-What that costs, from the measured 2026-08-12 run: PCA + UMAP 6.6 min + HDBSCAN 8.2 min ≈ **15 min
-of compute**, and then the part that is not compute — **179 clusters get re-derived and re-labelled**.
-`random_state` is pinned, so a rebuild over *identical* input reproduces itself; a rebuild over
-input with one more volume does not. Cluster count, cluster membership, cluster ids and the c-TF-IDF
-labels can all move. Every document on the map moves.
+What that costs is **about four minutes of compute** on the M5 MacBook Air (§10a, §10c; 15 on the
+Mac of August 2026), and then the part that is not compute — **every cluster is derived and labelled
+again**, 140 of them in EmbeddingGemma 2's map. `random_state` is pinned, so a rebuild over
+*identical* input reproduces itself; a rebuild over input with one more volume does not. Cluster
+count, cluster membership, cluster ids and the c-TF-IDF labels can all move. Every document on the
+map moves.
 
 Three consequences worth deciding in advance:
 
 - The label pass has a **known failure mode that passed review by eye**: the first artifact's
   labels were pronounced historically coherent and 168 of 179 were wrong, caught by a unit fixture
-  rather than by reading them. Budget a real check of the new labels, not a glance.
-- Anything a user has saved that names a cluster id is invalidated. (Verify before release
-  whether any persisted state does — `ClustersBrowseView` and the map sheet are the surfaces to
-  check.)
-- **Ordering trap:** `pool_docs.py` orders volumes by `sorted(os.listdir(store/vectors))`
-  (`pool_docs.py:58`) while the packer orders by manifest order (`ManifestWriter` sorts by
-  `volumeId`). They agree only while the store and the manifest hold the same set. Harvest the new
-  volume *and* refresh the manifest **before** pooling. If they disagree the packer catches it —
-  `SemanticMapPacker` checks both the byte length and the document count
-  (`SemanticMapPacker.swift:95,137`) — but it catches it at the end of a 15-minute Python stage.
+  rather than by reading them. Budget a real check of the new labels, not a glance. The labels are
+  the generator's output, accepted as it writes them: what is checked is that the run was sound.
+- Anything that names a cluster id is invalidated. One thing in the app does, a map window's
+  restored request, and it is refused across a relayout (§13, R-1b).
+- **Ordering trap:** `pool_docs.py` orders volumes by `sorted(os.listdir(store/vectors))` while the
+  packer orders by manifest order (`ManifestWriter` sorts by `volumeId`). They agree only while the
+  store and the manifest hold the same set. Harvest the new volume *and* refresh the manifest
+  **before** pooling. If they disagree the packer catches it — `SemanticMapPacker.preflight` checks
+  the layout's document count and its length — but it catches it at the end of the Python stage.
 
 **What a relayout moved, measured on 2026-10-10** (47 documents added to one volume and 2 removed
 from another, of 314,616; the read-only comparison keyed both maps by volume and document id):
@@ -396,11 +467,12 @@ was 3.0 minutes of UMAP and 2.6 of HDBSCAN on the M5 MacBook with other generato
 
 ## 5. The row-order hazard
 
-`manifest.json` is sorted by `volumeId` (`ManifestWriter.swift:37`, "sorted for deterministic diffs
+`manifest.json` is sorted by `volumeId` (`ManifestWriter`, "sorted for deterministic diffs
 between releases"). A new volume therefore inserts **in the middle**, not at the end — `frus1977-80v28`
-lands between `v27` and `frus1981-88v01`.
+lands between `v27` and `frus1981-88v01`. Documents added to a published volume do the same to every
+volume after it.
 
-`SemanticVectorsRunner` accumulates `rowOffset` in manifest order (`:162`, `:197`), so every volume
+`SemanticVectorsRunner` accumulates `rowOffset` in manifest order, so every volume
 after the insertion point gets a new corpus row index. Nothing is silently wrong — the bundled index
 stores each volume's `rowOffset` and its run-length-encoded document ids, and identity is read from
 those segments rather than derived from position (that design exists because the implicit
@@ -414,8 +486,8 @@ those segments rather than derived from position (that design exists because the
   documentCount / digest — no rowOffset, no ids — so every *other* volume's shard is byte-identical
   across an insertion. **But the CORRECTED volume's own shard is invalidated**, for the same reason
   the sentence gives: a shard is positional over its own volume and borrows identity from the
-  bundled index (`SemanticVectorReaders.swift:146-152` — *"row k is the kth document of that volume
-  in the bundled index's order"*). Change that volume's document set, count or order and row *k* is
+  bundled index (`SemanticShard`'s comment: *"row k is the kth document of that volume in the
+  bundled index's order"*). Change that volume's document set, count or order and row *k* is
   a different document. See §13.
 
 ---
@@ -426,13 +498,15 @@ Only if the new volume's source notes name archival units the bundle cannot reso
 run second: after `VolumeSourcesIndexGenerator`, read its log for lots it could not answer, and
 check the Source Explorer export summary for a rise in `notInBundle`.
 
-If it does, the run order is non-negotiable and is documented at length in `CLAUDE.md`:
+If it does, the run order is non-negotiable, and each tool's entry in
+`Planning/Generators-Runbook.md` documents it at length. Try the record-group harvest first, which
+spends no quota (`SUPPLEMENT_FROM_HARVEST=1` in place of the first two lines, then the prune):
 
 ```
-CATALOG_API_KEY=… swift run VolumeSourcesIndexGenerator        # resolve the new lots live
-FOLD_VOLUME_SOURCES=1 swift run CentralFilesIndexGenerator     # absorb them into central-files
-PRUNE_FLAGGED_LOTS=1 swift run CentralFilesIndexGenerator      # re-apply the #321 refusal
-swift run -c release VolumeSourcesIndexGenerator               # re-derive; lotsToWrite should empty
+CATALOG_API_KEY=… swift run -c release VolumeSourcesIndexGenerator      # resolve the new lots live: the owner's word first
+FOLD_VOLUME_SOURCES=1 swift run -c release CentralFilesIndexGenerator   # absorb them into central-files
+PRUNE_FLAGGED_LOTS=1 swift run -c release CentralFilesIndexGenerator    # re-apply the #321 refusal
+swift run -c release VolumeSourcesIndexGenerator                        # re-derive; lotsToWrite should empty
 swift run -c release CollectionAuthorityGenerator
 swift run -c release CollectionUsageIndexGenerator
 swift run -c release LotClaimantsIndexGenerator
@@ -455,7 +529,9 @@ its unresolved lots showing as unresolved, rather than to fabricate a resolution
 
 ### 7.1 Ten strings of user-visible copy hard-code "552"
 
-Nine of them become false. Each is a `String(localized:)` default value:
+*The record of W-2, shipped 2026-09-02, with the files and lines as they stood on 2026-09-01. A
+release owes this section nothing now.* Nine of them became false. Each was a `String(localized:)`
+default value:
 
 | File | Line | What it says |
 |---|---|---|
@@ -495,10 +571,11 @@ survives. The two helpers that can be driven are.
 
 ### 7.2 The coverage-era table stops at 1992
 
-`CollectionRelations.coverageEras` is a hardcoded 19-bucket table whose last span is
-**(1989, 1992)** (`CollectionRelations.swift:196–200`). `eraIndex(forMidpointYear:)` **clamps** to
-the last bucket rather than returning `nil` (`:223`), and `ArchivalEraBand.band(forMidpointYear:)`
-inherits that clamp (`ArchivalAnalyticsAxes.swift:385`).
+`CollectionRelations.coverageEras` (`FRUSCoreKit/SourceExplorer/CollectionRelations.swift`) is a
+hardcoded 19-bucket table whose last span is **(1989, 1992)**. `eraIndex(forMidpointYear:)`
+**clamps** to the last bucket rather than returning `nil`, and
+`ArchivalEraBand.band(forMidpointYear:)` (`FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift`)
+inherits that clamp.
 
 The clamp is deliberate and correct at the *low* end — eight volumes print retrospective annexes
 reaching back to 1620 and dropping them would silently shrink counts a reader takes as complete.
@@ -518,7 +595,7 @@ Subseries are derived from the volume id (`^\d{4}(-\d{2,4})?`) everywhere — `V
 `LocalVolumeCatalog.subseries(for:)`, `ManifestStore.frusSubseries(from:)`, which handles century
 rollover (`1899-01` → 1901). A new subseries needs **no table edit**: the Browser groups
 dynamically, `CloudVectorsGenerator` rolls up whatever subseries it finds (107 today), and the
-semantic packer accumulates subseries centroids the same way (659 centroids = 552 volumes + 107
+semantic packer accumulates subseries centroids the same way (660 centroids = 553 volumes + 107
 subseries; both counts move).
 
 The only thing to verify by eye is the subseries **label and sort position** in the Browser for an
@@ -591,32 +668,52 @@ one-time rebuild on every device, not just for the new volume:
 
 | Trigger | Effect |
 |---|---|
-| `document-subject-index.json` `generated` or vocabulary digest changes | `applyDocumentSubjectsIfNeeded` wipes and repopulates `document_subjects` + `document_subject_refs` for every indexed volume (`IndexingPipeline.swift:8786`). Measured ~0.8 s for the bucket table alone; no reindex. |
-| `broken-refs-index.json` `generated` changes | `applyBrokenRefsIndexIfNeeded` resets every `is_broken` flag and re-marks in one transaction (`:8934`). |
-| `currentPersonRollupVersion` bumped | Full person-rollup re-consolidation; any surface holding a rollup id must re-resolve (`AppState.swift:1138`). |
+| `document-subject-index.json` `generated` or vocabulary digest changes | `IndexingPipeline.applyDocumentSubjectsIfNeeded` wipes and repopulates `document_subjects` + `document_subject_refs` for every indexed volume. Measured ~0.8 s for the bucket table alone; no reindex. |
+| `broken-refs-index.json` `generated` changes | `IndexingPipeline.applyBrokenRefsIndexIfNeeded` resets every `is_broken` flag and re-marks in one transaction. |
+| `currentPersonRollupVersion` bumped | Full person-rollup re-consolidation; any surface holding a rollup id re-resolves it (`AppState.personRollupGeneration`). |
 | Semantic provenance digest **unchanged** | Downloaded shards survive. **This is the outcome to protect** — see §4.2. |
 | CloudKit | **Nothing.** No `@Model` and no stored property changes, so the #488 Production-deploy gate is not engaged. Confirm by running `CloudKitSchemaInventoryTests` — it fails the moment the mirrored set changes. |
 
 Users who already have volumes downloaded get the new volume offered as a normal download; the
 eager shard fetch rides along with it (`AppState.fetchSemanticShardIfNeeded`), ~294 KB against
-~6 MB of XML.
+~6 MB of XML. On path A a device that holds the volume's old shard throws it away at the first
+launch and fetches the new one (D-c4).
+
+**No index version is owed by a new volume, or by documents added to one.** Each file is indexed as
+it is taken in, and the version moves only when the parser must write something different for a file
+it already reads.
 
 ---
 
 ## 10. The release runbook, in order
 
-Steps marked **[owner]** cannot be done from this repository.
+**These steps are path B's, a new volume. Documents added to a published volume are path A, which is
+§10b: it names the steps here that it uses.** Steps marked **[owner]** cannot be done from this
+repository.
+
+**How each run is made:**
+- **Through the lock, one at a time, in the background:** `Scripts/heavy.sh swift run -c release
+  <Name>`, or the built tool under `.build/release/` (`CLAUDE.md`). The commands below leave the
+  prefix out.
+- **Beside a control.** Run each generator twice at one commit of the code: on the corpus the bundle
+  was made from, and on the new one. The difference between the two is the Office's. The difference
+  between the control and the bundled file is the code's, made since that file's own date, and it is
+  accounted for on its own. Give the control the bundled file's `generated` day (`GENERATED_DATE`),
+  so that a file nothing has changed comes out byte for byte; give the new run the release's day, and
+  leave that field out of the comparison. **The controls need nothing from the Office,** so they can
+  be run ahead, as soon as the release's code is settled.
+- **Over one reading of the corpus.** The Office may publish again while the runs go on, as it did
+  during the first release. Every tool reads a local copy (`VOLUMES_DIR`) but step 2's, which reads
+  GitHub.
 
 **Phase A — corpus and manifest**
-1. `git pull` the corpus clone (`~/Development/frus`). Note both **new** volumes and **changed**
-   ones (OH corrects published volumes; `VolumeUpdateChecker` exists for exactly that, and a
-   corrected volume changes every artifact a new one does). Read them against the corpus the
-   bundle was built from, which `volume-annotations-index.json` names as `corpusCommit`:
-   `git diff --name-status <corpusCommit> HEAD -- volumes/`. *Rehearsed 2026-11-26 (L28):* a
-   `git fetch` found `origin/master` at `216cdb764`, the clone's head, and no file under
-   `volumes/` differing from `6170e4b32`, the bundle's (the last commit to touch `volumes/` is
-   `3a375bddf`, 2026-10-09). Other sessions read the clone, so a rehearsal fetches and leaves
-   its working tree where it is.
+1. `git pull` the corpus clone (`~/Development/frus`), when no other session is reading it, or else
+   `git fetch` it and read the new files from `origin/master` into a copy (§10b, A2). Note both
+   **new** volumes and **changed** ones (OH corrects published volumes; `VolumeUpdateChecker` exists
+   for exactly that, and a corrected volume changes every artifact a new one does). Read them against
+   the corpus the bundle was built from, which `volume-annotations-index.json` names as
+   `corpusCommit` (`e971439bc` on 2026-12-13), with the watch's command (§2) or with
+   `git diff --name-status <corpusCommit> origin/master -- volumes/`.
 2. `swift run -c release ManifestGenerator`. Review the diff: entry count, and that no existing
    entry changed unexpectedly. **`GITHUB_TOKEN` is optional**: the run makes one GitHub API call,
    the listing of `volumes/`, and reads each header from its `download_url` on
@@ -633,16 +730,17 @@ Steps marked **[owner]** cannot be done from this repository.
    four times (2, 4 and 8 seconds apart); a header that does not parse refuses it too, and the
    file at `OUTPUT_PATH` is left as it was. Run one that exits 1 again; and check one that exits 0
    all the same: `Errors: 0`, with `Processed:` equal to the listing's count (`553 volumes to
-   process`).
-3. `swift run TaxonomyGenerator` — cheap; run it unless the new volume's tags are all already in
-   `volume-tag-taxonomy.json`. With `OUTPUT_PATH` elsewhere, start that file as a copy of the
+   process`). **Then check that it read the same corpus as the rest:** the new volume's `sizeBytes`
+   is the size of the local file.
+3. `swift run -c release TaxonomyGenerator` — cheap; run it unless the new volume's tags are all
+   already in `volume-tag-taxonomy.json`. With `OUTPUT_PATH` elsewhere, start that file as a copy of the
    bundled one, so the gate (#1600) measures the source against the file it would replace.
    *Rehearsed 2026-11-26:* HistoryAtState/tags' `taxonomy.xml` with the committed overlay wrote the
    bundled file byte for byte (509 tags: 121 people, 274 places, 114 topics, `lgbtq-rights` from
    the overlay), in under a second; the test fixture's copy of that file owes nothing.
 
 **Phase B — archival chain** (§6; skip past step 4 if the volume introduces no new lots)
-4. `swift run VolumeSourcesIndexGenerator`, read the log for unresolved lots. A keyless run
+4. `swift run -c release VolumeSourcesIndexGenerator`, read the log for unresolved lots. A keyless run
    carries `recordGroups` and `lots` forward from the file at `OUTPUT`, so an `OUTPUT` elsewhere
    starts as a copy of the bundled file.
 5. If needed, the eight-step chain in §6, in that exact order.
@@ -663,8 +761,14 @@ L26's measured changes alone (§10a).
    `AdministrationProfilesIndexGenerator`. Give the edge run `INDEX_DIR=<dir>`, then run
    `VolumeAnnotationsIndexGenerator` with `INDEX_DB=<dir>/frus.db` and `CORPUS_COMMIT=<sha>`, so the
    two share one full index (2.9 GB at version 76, built in 228 s on the M5 on 2026-11-26).
-   `CORPUS_COMMIT` is written into the file as given: name the clone's head, and a run that is to
+   `CORPUS_COMMIT` is written into the file as given: name the corpus's head, and a run that is to
    reproduce the bundled file names the commit that file names.
+   **The watch takes that commit for the app's copy** (§2), so a release that takes in any new file of
+   the Office's makes this one again, even when its counts stand. Then run
+   `python3 tools/corpus-watch/corpus_watch.py vocabulary` and commit
+   `tools/corpus-watch/vocabulary.json` with it: the watch's selftest, which
+   `Scripts/check_repo_hygiene.py` runs, fails while the two name different commits (row L127).
+   `AdministrationProfilesIndexGenerator` takes no `MANIFEST`: it reads every file in `VOLUMES_DIR`.
 8. `CrossRefValidationGenerator`, then copy **only** `broken-refs-index.json` into `Resources/`.
 9. `CloudVectorsGenerator` (about 21 min on the M5 MacBook, ~50–60 on the Mac of August 2026; writes four files since #1608).
    Set `VERIFY_PRINTED_WALK=1` after a change to the tokenizers or an OS update, as its entry
@@ -672,10 +776,11 @@ L26's measured changes alone (§10a).
    byte for byte.
 
 **Phase D — semantic** (§4; the long pole)
-10. **[owner]** The Air: `llama-server` at `a0e6dc73` with the pinned EmbeddingGemma 2 GGUF (§4's
-    note; LM Studio and the 300m through build 50); snapshot `run-manifest.json`; run the
-    harvester as B2 ran it, into `~/frus-semantic-raw-embeddinggemma-2`; diff the manifest;
-    `shasum -c SHA256SUMS`.
+10. The harvest, on the M5 MacBook Air, which holds the store, the server and the model: §4.2 has
+    both commands. Snapshot `run-manifest.json`; run the harvester, with `VOLUMES` unset, into
+    `~/frus-semantic-raw-embeddinggemma-2`; diff the manifest; `shasum -a 256 -c SHA256SUMS` in the
+    store's folder. The store is the owner's and has no other copy here, so a rehearsal works on a
+    clone (`cp -cR`, which takes a second and no space).
 11. `pool_docs.py` → `build_layout.py` → `DIMS=512 … SemanticVectorsGenerator`: §4.5's three
     commands as written there, every path named, since the two scripts' defaults are the 300m's
     store and pool. Since L61 (#2023) `build_layout.py` refuses the default pool, which names no
@@ -688,10 +793,18 @@ L26's measured changes alone (§10a).
     vector artifacts are written. Until then it came after them, so a refusal in a run that also
     changed the digest left new `semantic-vectors-*` files beside the old map. If it refuses,
     re-run in a new process. One case can still refuse after the vectors are written, a store
-    whose heads misstate its documents; `CLAUDE.md`'s `SemanticVectorsGenerator` entry has it.
-12a. **The series maps** (added 2026-11-29): `CORPUS_COMMIT=<sha> .cache/series-maps-venv/bin/python
-    tools/series-maps/build_series_maps.py`, once step 11 has packed the map and step 7's
-    `ResolvedEdgeIndexGenerator` has run: it refuses to draw until both describe the corpus it reads.
+    whose heads misstate its documents; the `SemanticVectorsGenerator` entry in
+    `Planning/Generators-Runbook.md` has it.
+12a. **The series maps** (added 2026-11-29): `VOLUMES_DIR=<the new corpus>/volumes CORPUS_COMMIT=<sha>
+    GENERATED_DATE=<date> .cache/series-maps-venv/bin/python tools/series-maps/build_series_maps.py`,
+    once step 11 has packed the map and step 7's `ResolvedEdgeIndexGenerator` has run: it refuses to
+    draw until both describe the corpus it reads, and it reads both from `FRUSExplorer/Resources/`
+    beside it, so the new files are in place first. **`CORPUS_COMMIT` is the Office's newest commit on
+    the stamp's day,** since the maps' exports say the files were made "from the FRUS volumes as
+    published that day" (the owner's answer 387): ask for it with
+    `git ls-remote https://github.com/HistoryAtState/frus.git HEAD`, which reads and changes nothing.
+    Its dates are the index's, at version 78 (#2256), so `figures.json`'s counts of documents placed
+    on a day and dated to a span are what the app's own index holds.
     Read each `REVIEW:` line it prints. A decade's new densest month may want a subject in its
     `SUBJECTS`, and a newly most-cited document a name in its `HUBS` (`tools/series-maps/README.md`).
     Then pack what the same run wrote for the app (row L76, #2119): `SERIES_MAPS_DATA=.cache/series-maps/data
@@ -703,7 +816,8 @@ L26's measured changes alone (§10a).
     the website or in a deck is replaced when it is next pasted.
 13. **[owner]** Push the new `.vec` shard(s) to `joshbotts/frus-semantic-vectors`, `main`,
     `generations/89481b18/shards/` (since B4; `shards/` is the 300m's). **Before** the app build
-    ships.
+    ships, testers' builds included: no earlier version asks for a new volume's shard. A shard that
+    replaces one (path A) waits for release day: D-c3.
 13a. **With that push, the repository's own record** (added 2026-10-10; §4.4's last paragraph):
     - Copy `FRUSExplorer/Resources/semantic-shards-manifest.json`, as it is or will be on `v2`,
       over `generations/89481b18/shards-manifest.json`, and check every file in that folder's
@@ -726,12 +840,14 @@ L26's measured changes alone (§10a).
 **Phase D for a CORRECTED volume** (added 2026-10-01; §13's release rule, which steps 10–13 did
 not cover because they name only new shards). The harvester skips any volume whose `head.json`
 exists and has no force option, so a correction is invisible to it until its store entry is gone:
-- **D-c0.** Find which volumes need it before touching the store (added 2026-10-10). Import
-  `extract_documents` from `tools/semantic-harvest/harvest_embeddings.py` and compare its output
-  over each corpus file with the store's `text/<volume>.jsonl.gz` rows (`d` is the id, `t` the
-  text): 553 volumes in 35 seconds, read-only. A volume whose list of ids differs must be harvested
-  again; one whose text alone differs is the case the last bullet below waives. On 2026-10-10 that
-  was two and five.
+- **D-c0.** Find which volumes need it before touching the store (added 2026-10-10): compare the
+  harvester's own reading of each corpus file with the text the store embedded. `dc0.py`, in §10d,
+  does it, read-only, in 37 seconds for the 553 volumes:
+  `python3 <scratch>/dc0.py ~/frus-semantic-raw-embeddinggemma-2 <the new corpus>/volumes`.
+  A volume whose list of ids differs must be harvested again; one whose text alone differs is the
+  case the last bullet below waives. **On the corpus the app ships it names no volume:** none has
+  lagged since B2 made the whole store again on 2026-10-15 (run 2026-12-13; on 2026-10-10 it was two
+  volumes and five). In the rehearsal it named one, `frus1981-88v16`, with its 26 documents (§10c).
   *D-c0 reads documents alone* (added 2026-12-05). A correction to front or back matter changes
   nothing D-c0 compares and can still change the index: `frus1917-72PubDip`'s respelt a section's kind
   to one the parser did not promote, and the section lost its row (R10c, decision 513 of the plan
@@ -744,7 +860,8 @@ exists and has no force option, so a correction is invisible to it until its sto
   *A date on front or back matter* (added 2026-12-06). `HistoryAtState/frus#479` gave 16 front- and
   back-matter divisions their volume's `frus:doc-dateTime-min`/`-max`. The parser reads those on a
   document's `div` alone, so no row moved, and the same parse is what showed it (R10d, decision 704
-  of the plan of record from 2026-12-05). Four things keep such a comparison true. Read
+  of the plan of record from 2026-12-05). *`compare-volume.py`, in §10d, makes this comparison, and
+  §10b's A3 has the commands.* Four things keep it true, and the script does all four. Read
   `volume_structures`' `structure_json` with its keys sorted: the encoder's key order changes from
   one process to the next, at the same length. Leave out its `file_blob_sha1` and `file_size_bytes`,
   which name the file read and move with any correction. With several volumes in one run, leave out
@@ -752,33 +869,46 @@ exists and has no force option, so a correction is invisible to it until its sto
   tables: they renumber because the volumes index side by side. And read every table keyed by the
   volume, `persons` and `terms` included, since an index or a list of persons has no row of its
   own. `CorrectedVolumeReindexTests.frontAndBackMatterDatedByTheirVolume` holds the rule.
-- **D-c1.** Delete the corrected volume's entry from the raw store (its vectors, text and
-  `head.json`) on the harvest machine, then run step 10. Snapshot `run-manifest.json` first, as
-  for a new volume (§4.2). *Move the four files to a dated folder beside the store, and keep
-  them: they are what the new vectors are checked against.* For every chunk both hold, the cosine
-  of the old vector and the new should be 1 to five or six places (0.999999 at worst on
-  2026-10-10, over 2,264 chunks), which is the one check that the model, the prefix and the
-  context length were what they were. A different machine or runtime makes none bit-identical,
-  so a few sign bits move in the unchanged documents' rows (71 of 460,288 that day). The store,
-  The store, `llama-server` at `a0e6dc73` and EmbeddingGemma 2's GGUF are on the M5 MacBook Air
-  since B2 (2026-10-15). Through build 50 it was LM Studio and the 300m:
+- **D-c1.** Take the corrected volume's entry out of the raw store, then run step 10. Snapshot
+  `run-manifest.json` first, as for a new volume (§4.2). *Move its four files to a dated folder
+  beside the store, and keep them: they are what the new vectors are checked against*
+  (`vectors/<volume>.bin`, `.meta.jsonl` and `.head.json`, and `text/<volume>.jsonl.gz`). For every
+  chunk both hold, the cosine of the old vector and the new should be 1 to five or six places
+  (0.999999 at worst on 2026-10-10, over 2,264 chunks), which is the one check that the model, the
+  prefix and the context length were what they were. A different machine or runtime makes none
+  bit-identical, so a few sign bits move in the unchanged documents' rows (71 of 460,288 that day).
+  The store, `llama-server` at `a0e6dc73` and EmbeddingGemma 2's GGUF are on the M5 MacBook Air since
+  B2 (2026-10-15). Through build 50 it was LM Studio and the 300m:
   `lms load text-embedding-embeddinggemma-300m-qat --context-length 2048`.
 - **D-c2.** Step 11 as written. The volume's shard changes its SHA-256 in
   `semantic-shards-manifest.json`, and its length only if its document count moved.
-- **D-c3.** **[owner]** Push the re-packed shard over the old one, before the build ships.
-  *What that does to builds already out (read from `SemanticShardFetcher.fetchShard`,
-  2026-10-10, not seen on a device):* the address has no version in it, and a build verifies a
-  download against its own bundled length and SHA-256. So from the push on, every earlier build
-  refuses a fresh download of that volume's shard and scores the volume from the bundled tier
-  alone; a copy it already holds stays. The web edition's pinned manifest disagrees the same way
-  until its pin moves. A new volume's shard has no such cost, since no earlier build names it.
-  Push close to the build, and say so in the pull request's line for the web edition.
+- **D-c3.** **[owner]** Push the re-packed shard over the old one, **on release day, just before the
+  release.** The address names the generation and no version of the file, and each build checks a
+  download against the length and SHA-256 it shipped with (`SemanticShardFetcher.fetchShard`). So
+  the one address serves one build at a time:
+  - **Until the push,** the new build is sent the old file and refuses it.
+  - **From the push on,** every earlier build refuses a fresh download of that volume's shard. A copy
+    it already holds stays.
+  - **What a refusal costs a reader** (read from the code; until 2026-12-13 this step had it wrong):
+    the volume is *dropped, not scored* (`SemanticQuerySearcher`, `SemanticSimilarityGenerator`). A
+    search by meaning leaves out its documents and counts them among those it could not rank, and
+    Related Documents has no similarity axis for a document in it. Nothing falls back to the bundled
+    vectors alone. The failure is kept for the session, so a device that was refused asks again only
+    when the app is opened afresh, or when the reader presses *Try Failed Downloads Again* or a
+    *Download* button in Volumes & Storage.
+  - A new volume's shard has no such cost, since no earlier build asks for it.
+  - **The web edition is not affected:** it reads the shards from a commit of that repository, which
+    moves with its own pin.
+
   Step 13a applies to a replacement as to an addition, and its README row says which builds the
   replacement leaves behind and where their file is in that repository's history.
 - **D-c4.** Confirm a device holding the old shard re-fetches it: R-1c's per-shard purge compares
   each on-disk shard with the manifest's SHA-256 at launch
-  (`SemanticShardStore.purgeShardsFailingBundledDigest`, called from `FRUSExplorerApp.swift:1707`).
-  Check it on one device rather than assuming it.
+  (`SemanticShardStore.purgeShardsFailingBundledDigest`, called as `FRUSExplorerApp` boots). Check it
+  on one device rather than assuming it. The discarded shard comes back when something asks for it:
+  the first search by meaning that reaches the volume starts the download and counts the volume
+  among those it could not rank, and the next one ranks it. So search twice, for a new document's
+  own subject. A debug build's launch log also names each shard it discarded.
 - **When it is not worth doing:** measure first. vol. XVI's 2026-09-14 correction moved 14 of
   3,145,710 top-10 slots and was waived with those numbers (`Completed/Release-frus1981-88v16.md`,
   "Semantic tier"); it is to be re-harvested at its next document-count change.
@@ -792,8 +922,14 @@ exists and has no force option, so a correction is invisible to it until its sto
 **Phase F — code, tests, release**
 16. §7's copy fixes; §7.2 only if a 1993+ volume is in the release.
 17. `swift test` and the `xcodebuild test` runs in §8; re-measure every failing pin.
-18. Bump `CURRENT_PROJECT_VERSION` (1861 at 1.0; it was 44 → 45 when this was written), and
-    `MARKETING_VERSION` when the release is a new version, as 1.1 is, **by editing `project.yml`
+17a. **The documents' count, wherever a text states it** (314,616 on 2026-12-13), and the volumes'
+    count on path B (553). `git grep -l '314,616' -- Docs README.md Planning/website-drafts
+    Planning/Store-Listing-Draft.md` finds the public ones: both user manuals, the Agentic Analysis
+    Guide, the tour and the store listing's draft. The proofs under `Docs/EditableContent/Proofs/`
+    are written again by `ExportProofTests`, which fails once as it does it: read the difference,
+    commit it, and run the suite again. A figure inside a dated measurement stays.
+18. Bump `CURRENT_PROJECT_VERSION` (1861 at 1.0, 1865 at 1.1), and
+    `MARKETING_VERSION` when the release is a new version, **by editing `project.yml`
     and `project.pbxproj` directly — do not run `xcodegen generate`**, and move the "Current
     build:" line of `README.md` and of its mirror, `Docs/EditableContent/03-Repository-README.md`,
     with it (`CodingStandardsAuditTests.readmeStatesCurrentBuild` fails otherwise). No new bundled
@@ -822,16 +958,18 @@ exists and has no force option, so a correction is invisible to it until its sto
     recounts its figures from `FRUSExplorer/Resources` on every run, and its `site/review.html`
     sets each figure a page states beside its recount. Bring each page's figure to its recount,
     then paste Home and the tour again (`build_paste.py` there, and its `paste/`), as on release
-    day, 2026-11-21. **R10's files move one with no new volume at all**: L26's note extractor takes
-    the source notes paired with a document from 264,598 to 264,736 (the tour's figures row, in
-    `Tour-draft.md`, `paste/tour-block-1.txt` and `Docs/Website/tour/tour.html`); the other seven figures the
-    site reads from the bundle stay where they are (§12 has the rehearsal's recount).
+    day, 2026-11-21. **The next release's files move one by the code alone**: L26's note extractor
+    takes the source notes paired with a document from 264,598 to 264,736 (the tour's figures row, in
+    `Tour-draft.md`, `paste/tour-block-1.txt` and `Docs/Website/tour/tour.html`), and the Office's
+    documents move it further; the other seven figures the site reads from the bundle move with the
+    corpus alone (§12 has L28's recount).
 20c. **The documents that state a bundle figure as a literal**, which no code re-derives as §7.1's
     strings now do: the two manuals' authority (`Docs/iOS-User-Manual.md`,
     `Docs/macOS-User-Manual.md`: "the 3,977 archival collections"), the Agentic Analysis Guide's
     table of artifacts (`Docs/Agentic-Analysis-Guide.md`: 3,977 collections, 264,598 notes), and
-    the launch kit's figures (`Planning/Launch-Marketing-Kit-2026-10-13.md`). R10's authority
-    holds 3,978 records, L26's `lot:56D676` added, and its usage index 264,736 notes.
+    the launch kit's figures (`Planning/Launch-Marketing-Kit-2026-10-13.md`). Made again by today's
+    code on the corpus as shipped, the authority holds 3,978 records, L26's `lot:56D676` added, and
+    the usage index 264,736 notes.
 21. Update `Planning/DEVELOPMENT-PLAN.md` with what actually happened, including anything this
     plan got wrong.
 
@@ -902,13 +1040,327 @@ generator (L31, merged since, moved a rule into SourceNoteKit and touched two ge
 
 ---
 
+## 10b. Path A: documents added to a published volume
+
+Written and rehearsed 2026-12-13 (row L128; §10c has the run). It is for a volume the app already
+offers that gains documents: a chapter of a volume published in parts, or documents restored to one.
+The plan of record from 2026-12-12 expects the Office's next publication to be of the first kind,
+the Argentina chapter of `frus1981-88v16`, whose 78 numbers the file already reserves.
+
+**What differs from a new volume (§10):**
+- **Readers have the documents at once,** with nothing derived from them. *Check for Corrections*
+  offers the volume's new file, and *Update* indexes it (§1).
+- **The volume's shard is replaced, not added,** so its push waits for release day (D-c3).
+- **No list of volumes grows.** The manifest changes one entry, and "553 volumes" stands wherever it
+  is written. The documents' count moves.
+- **Most readers will have the new version of the app and the old copy of the volume,** since the app
+  updates itself and a volume waits for the reader. The bundled files then name documents that the
+  reader's own index has no row for, until they update the volume:
+  - A search by meaning counts them: "Of the close matches, 2 aren’t listed: this device’s index
+    doesn’t hold those documents."
+  - The maps draw them and offer to open them, and the reader then says *Failed to Load*, "Document
+    'd72' was not found in the volume." (read in the code, `DocumentLoadError.documentNotFound`, and
+    offered to the owner on 2026-12-13 as a thing to mend).
+
+`<scratch>` is a folder outside the repository, `<volume>` the volume that changed, `<corpusCommit>`
+the commit `volume-annotations-index.json` names, and `<newCommit>` the Office's newest. The four
+scripts are in §10d. Nothing is copied into `FRUSExplorer/Resources/` before A7.
+
+**A1. Read what changed.** The watch (§2) reports the volume, the chapter, the new documents' numbers
+and dates, whether any older document moved, and the Office's own date:
+
+```
+git -C ~/Development/frus fetch origin
+python3 tools/corpus-watch/corpus_watch.py classify <corpusCommit> origin/master
+git -C ~/Development/frus diff <corpusCommit> origin/master -- volumes/<volume>.xml | grep 'corresp='
+```
+
+Publishing a chapter turns its line in the file's `revisionDesc` from `<change corresp="#ch11"
+from="2022" status="being-cleared"/>` into `<change corresp="#ch11" status="published"
+when="2026-09-18"/>`. `when` is the Office's date for it, and the version that brings it isn't
+released before that day. Read every other file the list names too: a correction to another volume
+comes in with the same runs, by *Phase D for a CORRECTED volume* in §10.
+
+**A2. Two copies of the corpus, so that no checkout moves** (11 seconds and 3.1 GB each):
+
+```
+mkdir -p <scratch>/old <scratch>/new
+git -C ~/Development/frus archive <corpusCommit> volumes | tar -x -C <scratch>/old
+git -C ~/Development/frus archive <newCommit> volumes | tar -x -C <scratch>/new
+```
+
+Every run below reads one of the two, so all of them read the same commit, whatever the Office
+publishes meanwhile. Expect to take the second copy again before the release is built (§2), and to
+repeat A3 to A9 from it.
+
+**A3. The volume's old and new files, each indexed alone and compared** (a few seconds):
+
+```
+for side in old new; do
+  one=<scratch>/one/$side; mkdir -p $one/volumes $one/index
+  cp <scratch>/$side/volumes/<volume>.xml $one/volumes/
+  python3 -c 'import json,sys; print(json.dumps([e for e in json.load(sys.stdin) if e["volumeId"] == sys.argv[1]]))' \
+    <volume> < FRUSExplorer/Resources/manifest.json > $one/manifest.json
+  VOLUMES_DIR=$one/volumes MANIFEST=$one/manifest.json INDEX_DIR=$one/index CORPUS_COMMIT=$side \
+    OUTPUT=$one/annotations.json Scripts/heavy.sh .build/release/VolumeAnnotationsIndexGenerator
+done
+python3 <scratch>/compare-volume.py <scratch>/one/old/index/frus.db <scratch>/one/new/index/frus.db <volume>
+```
+
+**Give `INDEX_DIR` a folder of its own.** The two generators that build an index copy each file they
+read into `<INDEX_DIR>/volumes`, and first delete one of the same name there. When that folder is
+`VOLUMES_DIR` itself, they delete the file they were about to read (met in the rehearsal, on a copy).
+
+What to read in it:
+- **No document gone, and none renumbered.** A chapter of a volume published in parts fills numbers
+  the file already reserves. If one is gone, stop and tell the owner: readers' notes, highlights and
+  citations name documents by those ids.
+- **Every new document in** `document_cache`, `document_dates` **and** `page_ranges`, and in
+  `document_sources` unless it prints no source note. Open the first and the last in the new file
+  and read their heading, number and date against their rows.
+- **Each older row that moved, explained.** A new chapter moves front matter (the note on the digital
+  edition, the lists of persons and of terms) and nothing an older document holds. An older document
+  that moved is a correction as well.
+
+Then run `CorpusStructureSweepGenerator` over `<scratch>/new/volumes`, with `CORPUS_COMMIT` and an
+`OUTPUT_DIR` in `<scratch>`. A row its CSV gains is a structure the parser may not know.
+
+**A4. The manifest, offline.** With `VOLUMES_DIR` set, the generator reads the local files and
+nothing else, so it can't read a later commit than the other runs. It takes each entry's dates,
+status, tags and size from the file, and keeps its title and editors. Compare the two files'
+`titleStmt` first: if a title or an editor moved, use step 2's online run and its checks.
+
+**A5. The tags.** Every tag of the new manifest is in the taxonomy (this prints `set()`), or step 3
+is owed:
+
+```
+python3 -c 'import json,sys; known = {t["slug"] for t in json.load(open("FRUSExplorer/Resources/volume-tag-taxonomy.json"))}; print({t for e in json.load(open(sys.argv[1])) for t in e["tags"]} - known)' <scratch>/out/manifest.json
+```
+
+**A6. The files that follow the corpus** (A4, then steps 4 and 6 to 9), once for the control and once
+for the release:
+
+```
+<scratch>/chain.zsh <scratch>/old/volumes <scratch>/control FRUSExplorer/Resources <corpusCommit> shipped <step…>
+<scratch>/chain.zsh <scratch>/new/volumes <scratch>/out <scratch>/control <newCommit> <yyyy-MM-dd> <step…>
+```
+
+The steps, in order: `manifest sources authority usage flow external edges annotations provenance
+administrations validation cloud`. The date is a day on which `<newCommit>` was the Office's newest,
+since the exports say so (§9). Read the authority's log for lots it couldn't place (§6). **The control
+can be run ahead** (§10, *Beside a control*). Then read what moved in each file with
+`json-moved.py`: from the bundled file to the control is the code's, and from the control to the new
+file is the Office's, which is the volume's own entries and the totals above them.
+
+**A7. Into place:** the new files over `FRUSExplorer/Resources/`, `validation/`'s report over
+`Planning/cross-ref-validation/`, its `broken-refs-index.json` over the bundled one too, and the
+authority's report over the one at the repository's root. Then the watch's list of the markup the app
+has met, which goes with the annotations' commit (step 7):
+`python3 tools/corpus-watch/corpus_watch.py vocabulary`.
+
+**A8. The vectors and the map** (§10's Phase D, by its steps for a corrected volume): D-c0 names the
+volume; D-c1 takes its entry out of the store; step 10 embeds the whole volume again, its older
+documents with the new; D-c2 is step 11, the pool, the layout and the pack. Then the labels, which
+the owner reads (D-2).
+
+**A9. The series maps** (step 12a), once A8's map is in place.
+
+**A10. What the release states:**
+- **The tests' figures** (step 17; §8 lists the ones a chapter moves).
+- **The documents' count in the texts** (step 17a), and the figures of 20b and 20c.
+- **The published pictures of the map.** A relayout moves every region, so the pictures that show
+  regions by name or by place go out of date: `semantic-map` (iPhone, iPad and Mac),
+  `browse-clusters`, `browse-clusters-detail` and `browse-clusters-map` (iPad), and
+  `series-chronology` and `series-cross-references` (iPad and Mac), all under `Docs/screenshots/`,
+  and the store's frame of the map. The manuals describe what each shows, and name its labels.
+  Whether to retake them is the owner's.
+- **Both TestFlight notes say** that until release day the volume can't be found by meaning.
+
+**A11. The notice of what the version brings.** Row L133 writes this step, with the notice.
+
+**A12. The rest** is step 13a and Phases E and F. The new documents have no subjects, and no people
+from the registry, until the Office's own exports include them (D-4). Look at two things readers made
+from the volume on a device: an Archives Visit, which derives again when it is opened but not while
+it stands open (`ArchiveVisitDerivation.inputSignature` leaves the index's content out), and a saved
+search, whose count of new results takes in the added documents.
+
+**A13. Release day,** no earlier than A1's `when`, in this order (D-c3 says why):
+1. **[owner]** Push the shard, and bring that repository's record up to date (13a).
+2. Wait five minutes, which is how long the host serves an old copy (`cache-control: max-age=300`,
+   read 2026-12-13). Fetch the file, and compare its SHA-256 with the bundled manifest's.
+3. On one device with the version to be released, open the app afresh and search by meaning for a new
+   document's subject, twice (D-c4). It is found.
+4. **[owner]** Release.
+
+*Offered to the owner on 2026-12-13, and not decided: an app that asks for its shards by commit. The
+push would then come before the build, and this order would go.*
+
+---
+
+## 10d. The scripts path A uses
+
+Written for the rehearsal of 2026-12-13 and run in it, all but the last step of `chain.zsh` in the
+form printed here. This writes the four into a folder:
+
+```
+for f in chain.zsh json-moved.py compare-volume.py dc0.py; do
+  awk -v name=$f '$0 == "```" { on = 0 } on { print } $0 ~ "^```[a-z]+ " name "$" { on = 1 }' \
+    Planning/New-Volume-Release-Plan.md > <scratch>/$f
+done
+chmod +x <scratch>/chain.zsh
+```
+
+```zsh chain.zsh
+#!/bin/zsh
+# The files that follow the corpus, made into a folder of their own. Run from a checkout's root, after
+# `Scripts/heavy.sh swift build -c release`. Each tool takes the lock by itself, so run it in the background.
+# usage: chain.zsh <volumes dir> <out dir> <seed dir> <corpus commit> <yyyy-MM-dd or shipped> <step…>
+#   shipped: each file gets the bundled one's own date, so that a control can match it byte for byte
+#   <seed dir>: holds the manifest.json and volume-sources-index.json that the two offline runs start from
+set -e
+volumes=$1 out=$2 seed=$3 commit=$4 day=$5; shift 5
+R=$PWD/FRUSExplorer/Resources B=$PWD/.build/release; mkdir -p $out/index
+cache=${CACHE_DIR:-$PWD/.cache/volume-sources}      # only the root checkout holds it (step 6)
+unset CATALOG_API_KEY GITHUB_TOKEN                  # nothing here asks the National Archives, or GitHub
+export VOLUMES_DIR=$volumes MANIFEST=$out/manifest.json COLLECTION_AUTHORITY=$out/collection-authority.json
+export CENTRAL_FILES_INDEX=$R/central-files-index.json ADMINISTRATIONS=$R/administrations.json
+run() {                                             # <tool> <the file it writes> [NAME=value…]
+  local tool=$1 file=$2 date=$day; shift 2
+  [[ $day == shipped ]] && date=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["generated"])' $R/$file)
+  env OUTPUT=$out/$file GENERATED_DATE=$date "$@" Scripts/heavy.sh $B/$tool
+}
+for step in "$@"; do
+  start=$(date +%s)
+  case $step in
+    manifest)    cp $seed/manifest.json $out/; OUTPUT_PATH=$out/manifest.json Scripts/heavy.sh $B/ManifestGenerator ;;
+    sources)     cp $seed/volume-sources-index.json $out/
+                 run VolumeSourcesIndexGenerator volume-sources-index.json CACHE_DIR=$cache ;;
+    authority)   run CollectionAuthorityGenerator collection-authority.json CACHE_DIR=$cache \
+                   VOLUME_SOURCES_INDEX=$out/volume-sources-index.json REPORT=$out/collection-authority-report.txt ;;
+    usage)       run CollectionUsageIndexGenerator collection-usage-index.json ;;
+    flow)        run ProvenanceFlowIndexGenerator provenance-flow-index.json ;;
+    external)    run ExternalCitationIndexGenerator external-citation-index.json \
+                   DECIMAL_LABELS=$R/decimal-class-labels.json SAMPLE_OUTPUT=$out/external-sample.json ;;
+    edges)       run ResolvedEdgeIndexGenerator resolved-edge-index.json \
+                   PAGE_MAP_OUTPUT=$out/cited-page-map.json INDEX_DIR=$out/index ;;
+    annotations) run VolumeAnnotationsIndexGenerator volume-annotations-index.json \
+                   CORPUS_COMMIT=$commit INDEX_DB=$out/index/frus.db ;;
+    provenance)  run SourceProvenanceIndexGenerator source-provenance-index.json ;;
+    administrations) run AdministrationProfilesIndexGenerator administration-profiles-index.json ;;
+    validation)  run CrossRefValidationGenerator broken-refs-index.json OUTPUT_DIR=$out/validation ;;
+    cloud)       run CloudVectorsGenerator cloud-vectors-core.json OUTPUT_DIR=$out ;;
+    *)           echo "no step named $step"; exit 64 ;;
+  esac
+  echo "$step: $(( $(date +%s) - start )) s, its wait for the lock included"
+done
+```
+
+```python json-moved.py
+"""What moved between two JSON files, by path. usage: json-moved.py <old> <new> [how many to print]"""
+import json, sys
+
+old, new = (json.load(open(path)) for path in sys.argv[1:3])
+limit = int(sys.argv[3]) if len(sys.argv) > 3 else 20
+moved = []
+
+def name(row):              # a row's own name, so that a row added among others moves nothing but itself
+    keys = ("volumeId", "volumeID", "id", "key", "slug")
+    return next((str(row[k]) for k in keys if isinstance(row, dict) and k in row), None)
+
+def named(rows):
+    return rows and all(map(name, rows)) and len(set(map(name, rows))) == len(rows)
+
+def walk(x, y, path):
+    if isinstance(x, dict) and isinstance(y, dict):
+        for k in sorted(set(x) | set(y)):
+            if k in x and k in y: walk(x[k], y[k], f"{path}.{k}")
+            else: moved.append((f"{path}.{k}", x.get(k), y.get(k)))
+    elif isinstance(x, list) and isinstance(y, list) and named(x) and named(y):
+        walk({name(r): r for r in x}, {name(r): r for r in y}, path)
+    elif x != y:
+        moved.append((path, x, y))
+
+def short(value):
+    text = json.dumps(value, ensure_ascii=False)
+    return text if len(text) < 90 else text[:87] + "…"
+
+walk(old, new, "")
+print(len(moved), "moved")
+for path, x, y in moved[:limit]:
+    print(f"  {path}: {short(x)} -> {short(y)}")
+```
+
+```python compare-volume.py
+"""One volume in two indexes, table by table. usage: compare-volume.py <old frus.db> <new frus.db> <volume>"""
+import collections, json, sqlite3, sys
+
+old, new, volume = sys.argv[1:4]
+SKIP = {"id", "file_blob_sha1", "file_size_bytes", "changed_at"}       # renumbered, or the file's own
+
+def tables(path):
+    db, out = sqlite3.connect(f"file:{path}?mode=ro", uri=True), {}
+    for table, sql in db.execute("select name, sql from sqlite_master where type = 'table' order by name").fetchall():
+        columns = [c[1] for c in db.execute(f'pragma table_info("{table}")')]
+        owner = next((c for c in ("volume_id", "source_volume_id") if c in columns), None)
+        if owner is None or sql.startswith("CREATE VIRTUAL"): continue
+        document = next((c for c in ("document_id", "source_document_id") if c in columns), None)
+        kept, groups = [c for c in columns if c not in SKIP], collections.defaultdict(list)
+        for values in db.execute(f'select {", ".join(kept)} from "{table}" where {owner} = ?', (volume,)):
+            row = dict(zip(kept, values))
+            if "structure_json" in row:                                # its keys come in no fixed order
+                row["structure_json"] = json.dumps(json.loads(row["structure_json"]), sort_keys=True)
+            groups[row.get(document)].append(json.dumps(row, sort_keys=True))
+        out[table] = {k: sorted(v) for k, v in groups.items()}
+    return out
+
+a, b = tables(old), tables(new)
+for table in a:
+    x, y = a[table], b[table]
+    print(f"{table}: {sum(map(len, x.values()))} -> {sum(map(len, y.values()))} rows", end="; ")
+    if None in x or None in y:                                         # a table with no document of its own
+        p, q = (collections.Counter(side.get(None, [])) for side in (x, y))
+        print(f"only old {sum((p - q).values())}, only new {sum((q - p).values())}")
+        continue
+    moved, columns = [k for k in x if k in y and x[k] != y[k]], collections.Counter()
+    for k in moved:
+        if len(x[k]) != len(y[k]): columns["rows"] += 1; continue
+        for r, s in zip(map(json.loads, x[k]), map(json.loads, y[k])):
+            columns.update(c for c in r if r[c] != s[c])
+    print(f"gone {[k for k in x if k not in y]}, new {sum(k not in x for k in y)}, "
+          f"moved {moved[:12]} {dict(columns)}")
+```
+
+```python dc0.py
+"""The volumes a vector store no longer describes. Run from a checkout's root. usage: dc0.py <store> <volumes dir>"""
+import gzip, json, os, sys
+
+sys.path.insert(0, "tools/semantic-harvest")
+from harvest_embeddings import extract_documents
+
+store, volumes = sys.argv[1:3]
+heads = sorted(name for name in os.listdir(store + "/vectors") if name.endswith(".head.json"))
+for head in heads:
+    volume = head[:-len(".head.json")]
+    xml = open(f"{volumes}/{volume}.xml", encoding="utf-8", errors="replace").read()
+    now = {d: text for d, _, text in extract_documents(xml)}
+    rows = gzip.open(f"{store}/text/{volume}.jsonl.gz", "rt", encoding="utf-8")
+    was = {r["d"]: r["t"] for r in map(json.loads, rows)}
+    if list(now.items()) != list(was.items()):
+        print(f"{volume}: {len(was)} -> {len(now)} documents; new {[d for d in now if d not in was]}; "
+              f"gone {[d for d in was if d not in now]}; "
+              f"text moved {[d for d in was if d in now and was[d] != now[d]]}")
+print(len(heads), "volumes read")
+```
+
+---
+
 ## 11. Decisions the owner has made *(2026-09-02)*
 
 All five decided in one sitting, and they simplify the plan:
 
 | # | Decision | Consequence |
 |---|---|---|
-| **D-1** | **Leave the gap silent.** The runbook will be prioritised so the publication-to-release gap is minimal. | R-4 is struck: `newlyAvailable` stays unconsumed. Its doc comment stopped claiming a badge on 2026-09-04 (#1191; `ManifestDiffResult.newlyAvailable`, in `FRUSCoreKit/Models/Manifest/ManifestLiveDiff.swift` since 2026-11-08). **For 1.1, decision 148** of the plan of record from 2026-11-25 sets the second half aside: the first half stands, and the gap stays silent; but the volume waits for the Collections overhaul, so the gap is not kept short. From the day the Office publishes until 1.1 ships, the volume is not in the app, and a reader of 1.0 can side-load its file with nothing derived (§1). |
+| **D-1** | **Leave the gap silent.** The runbook will be prioritised so the publication-to-release gap is minimal. | R-4 is struck: no screen shows `newlyAvailable` (exports have read it since L118: §1). **Since 1.1.1 a version says what it brings** once the reader has it (decisions 848 and 849 of the plan of record from 2026-12-12, row L133); the gap itself stays silent. Its doc comment stopped claiming a badge on 2026-09-04 (#1191; `ManifestDiffResult.newlyAvailable`, in `FRUSCoreKit/Models/Manifest/ManifestLiveDiff.swift` since 2026-11-08). **For 1.1, decision 148** of the plan of record from 2026-11-25 sets the second half aside: the first half stands, and the gap stays silent; but the volume waits for the Collections overhaul, so the gap is not kept short. From the day the Office publishes until 1.1 ships, the volume is not in the app, and a reader of 1.0 can side-load its file with nothing derived (§1). |
 | **D-2** | **Rebuild the map** every release. | §4.5's relayout is a fixed step of Phase D, and the cluster-label review is budgeted, not optional. |
 | **D-3** | **Harvest guard before** the release. | Done — PR #1177 (R-2), which shipped three guards. |
 | **D-4** | **Ship without the downstream enrichment data** when the upstream drops lag. | Phase E is deferrable per release; subject tags and the person crosswalk degrade per volume. |
@@ -986,8 +1438,8 @@ dark for everyone).
   ***Q1: should a re-download force a re-index? It already does, unconditionally — there is no work
   to invent here.*** Both hubs' `updateVolume` are byte-identical and do one thing: `enqueueDownload
   (force: true)`. `force` bypasses only the already-downloaded guard; the re-index is the download
-  manager's completion callback (`FRUSExplorerApp.swift:2396-2398` — drop the AST cache, then
-  `indexVolume`). `indexVolume` has exactly one guard, file existence: no already-indexed
+  manager's completion callback (`onVolumeDownloaded`, wired in `FRUSExplorerApp` — drop the AST
+  cache, then `indexVolume`). `indexVolume` has exactly one guard, file existence: no already-indexed
   short-circuit, no digest test, no version test. It re-parses and re-stores every time.
 
   What was wrong was the *scrubbing* around it, and R-1a fixed it: `document_dates`, `persons`,
@@ -1030,8 +1482,11 @@ dark for everyone).
   a removed one still occupies a row and is cut at `limit` **before** the `document_cache` fence, so
   each phantom silently *shortens* a neighbour list rather than yielding to the next real candidate.
   **This window cannot be fixed, only disclosed** — the vectors for the corrected text do not exist
-  until someone re-runs the harvest. *(The disclosure is still unwritten: neither manual says it.
-  A sentence for each is proposed in `Manual-Revisions-Pending.md` under "PLAN", 2026-10-01.)*
+  until someone re-runs the harvest. *(Both user manuals disclose it, in their passages on the
+  vectors: "Related Documents' semantic matches, search by meaning and the map go on describing the
+  earlier text of that volume until an app update brings vectors made from the corrected text.")* A
+  search by meaning inside a chosen set of documents also counts the added ones as having no vector
+  (`SemanticQuerySearcher.Results.withoutVector`).
 
   ***The release rule this produces:*** a corrected volume's shard must be re-published **and devices
   must be made to re-fetch it**. ~~Today nothing does.~~ Since R-1c the per-shard purge does
@@ -1086,3 +1541,5 @@ dark for everyone).
 *1.0 — 2026-09-01: written against `6d6aeb5`, ahead of OH's end-of-year release.*
 *1.1 — 2026-11-26: rehearsed at `v2` `bbe6686c` and refreshed from the run (L28; §10a). The
 refreshes of 2026-10-01 and 2026-10-10 are recorded in the head and carry no number here.*
+*1.2 — 2026-12-13: refreshed at `v2` `914354a5`; path A, documents added to a published volume,
+written as a path of its own (§10b) and rehearsed (§10c) (L128).*
