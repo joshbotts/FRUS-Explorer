@@ -626,14 +626,15 @@ struct ExportTimeTests {
     private static func exported(_ export: () -> Void) -> [String] {
         let before = Date()
         export()
-        return [before, Date()].map(printed)
+        return [before, Date()].map { printed($0) }
     }
 
     @Test("A CSV exported after its chart was drawn gives the time of the export")
     func csvGivesTheTimeItWasMade() throws {
         let box = SeriesExportBox()
         let times = Self.exported { box.deliver(Self.table, Self.statement) }
-        let text = try String(contentsOf: #require(box.shareItem).url, encoding: .utf8)
+        let file = try #require(box.shareItem)
+        let text = try String(contentsOf: file.url, encoding: .utf8)
         #expect(!text.contains(Self.printed(Self.drawn)), "the file gives the time its chart was drawn")
         #expect(times.contains { text.contains($0) }, "\(text.prefix(600))")
     }
@@ -644,7 +645,8 @@ struct ExportTimeTests {
         let times = Self.exported {
             box.deliverFigure(.pdf, provenance: Self.statement, chartHeight: 60) { Rectangle().fill(Color.gray) }
         }
-        let document = try #require(PDFDocument(url: #require(box.shareItem).url))
+        let file = try #require(box.shareItem)
+        let document = try #require(PDFDocument(url: file.url))
         let plate = try #require(document.string).replacingOccurrences(of: "\u{202F}", with: " ")
         let method = try #require(document.documentAttributes?[PDFDocumentAttribute.subjectAttribute] as? String)
         #expect(!method.contains(Self.printed(Self.drawn)), "the metadata gives the time the chart was drawn")
