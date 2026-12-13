@@ -693,6 +693,20 @@ struct ExportedCSVTests {
 }
 
 #if !SWIFT_PACKAGE // the two suites below test the app's `AnalyticsExportDelivery` and `SeriesExportBox`
+/// Takes a reading that depends on the time zone in force, and takes it again if the zone changed under it. Two suites
+/// set the process's zone for a moment, `ByDayTimeZoneTests` and `LegacyDatelineZoneTests`, and suites run side by side
+/// (#2193). An export at fault fails in any zone.
+///
+/// - Parameter read: The reading.
+/// - Returns: What it read, with one zone in force at its start and its end.
+private func readInOneTimeZone<Reading>(_ read: () throws -> Reading) rethrows -> Reading {
+    while true {
+        let zone = TimeZone.current
+        let reading = try read()
+        if TimeZone.current == zone { return reading }
+    }
+}
+
 // MARK: - ExportTimeTests
 
 /// An exported file gives the time it was made, not the time its chart was drawn (#2212). Fifteen charts make their
@@ -728,22 +742,27 @@ struct ExportTimeTests {
 
     @Test("A CSV exported after its chart was drawn gives the time of the export")
     func csvGivesTheTimeItWasMade() throws {
-        let box = SeriesExportBox()
-        let times = Self.exported { box.deliver(Self.table, Self.statement) }
-        let file = try #require(box.shareItem)
-        let text = try String(contentsOf: file.url, encoding: .utf8)
+        let (text, times) = try readInOneTimeZone {
+            let box = SeriesExportBox()
+            let times = Self.exported { box.deliver(Self.table, Self.statement) }
+            let file = try #require(box.shareItem)
+            return (try String(contentsOf: file.url, encoding: .utf8), times)
+        }
         #expect(!text.contains(Self.printed(Self.drawn)), "the file gives the time its chart was drawn")
         #expect(times.contains { text.contains($0) }, "\(text.prefix(600))")
     }
 
     @Test("A figure exported after its chart was drawn gives the time of the export, on its plate and in its metadata")
     func figureGivesTheTimeItWasMade() throws {
-        let box = SeriesExportBox()
-        let times = Self.exported {
-            box.deliverFigure(.pdf, provenance: Self.statement, chartHeight: 60) { Rectangle().fill(Color.gray) }
+        let (url, times) = try readInOneTimeZone {
+            let box = SeriesExportBox()
+            let times = Self.exported {
+                box.deliverFigure(.pdf, provenance: Self.statement, chartHeight: 60) { Rectangle().fill(Color.gray) }
+            }
+            let file = try #require(box.shareItem)
+            return (file.url, times)
         }
-        let file = try #require(box.shareItem)
-        let document = try #require(PDFDocument(url: file.url))
+        let document = try #require(PDFDocument(url: url))
         let plate = try #require(document.string).replacingOccurrences(of: "\u{202F}", with: " ")
         let method = try #require(document.documentAttributes?[PDFDocumentAttribute.subjectAttribute] as? String)
         #expect(!method.contains(Self.printed(Self.drawn)), "the metadata gives the time the chart was drawn")
@@ -755,11 +774,15 @@ struct ExportTimeTests {
     /// The file's name and the statement inside it give one day.
     @Test("An exported file is named by the day it was made")
     func fileIsNamedByTheDayItWasMade() throws {
-        let box = SeriesExportBox()
-        let before = Date()
-        box.deliver(Self.table, Self.statement)
-        let name = try #require(box.shareItem).url.lastPathComponent
-        let stems = [before, Date()].map { AnalyticsExportDelivery.filenameStem(title: Self.statement.figureTitle, date: $0) }
+        let (name, stems) = try readInOneTimeZone {
+            let box = SeriesExportBox()
+            let before = Date()
+            box.deliver(Self.table, Self.statement)
+            let file = try #require(box.shareItem)
+            return (file.url.lastPathComponent, [before, Date()].map {
+                AnalyticsExportDelivery.filenameStem(title: Self.statement.figureTitle, date: $0)
+            })
+        }
         #expect(stems.contains { name.hasPrefix($0) }, "\(name)")
     }
 
@@ -827,13 +850,15 @@ struct AnalyticsExportDeliveryTests {
     /// Where the reader's clock is UTC itself the two days are one, and the test below names its zones.
     @Test("A file is named for the day on the reader's own calendar")
     func stemNamesTheReadersOwnDay() throws {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .current
-        let midnight = calendar.startOfDay(for: date)
-        let moment = midnight.addingTimeInterval(TimeZone.current.secondsFromGMT(for: midnight) < 0 ? -1_800 : 1_800)
-        let day = calendar.dateComponents([.year, .month, .day], from: moment)
-        let stamp = try String(format: "%04d-%02d-%02d", #require(day.year), #require(day.month), #require(day.day))
-        let stem = AnalyticsExportDelivery.filenameStem(title: "Berlin Crisis", date: moment)
+        let (stem, stamp) = try readInOneTimeZone {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .current
+            let midnight = calendar.startOfDay(for: date)
+            let moment = midnight.addingTimeInterval(TimeZone.current.secondsFromGMT(for: midnight) < 0 ? -1_800 : 1_800)
+            let day = calendar.dateComponents([.year, .month, .day], from: moment)
+            let stamp = try String(format: "%04d-%02d-%02d", #require(day.year), #require(day.month), #require(day.day))
+            return (AnalyticsExportDelivery.filenameStem(title: "Berlin Crisis", date: moment), stamp)
+        }
         #expect(stem == "FRUS-Analytics-Berlin-Crisis-" + stamp)
     }
 
