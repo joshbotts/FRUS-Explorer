@@ -559,7 +559,7 @@ A line of the figure's method · `semanticMap.export.caveat.frame.labels %lld %l
 
 > This figure only colors the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963,” and shows 874 of them. It names only their regions.
 
-¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.workingCorpus %@` · `semanticMap.plate.scope.regions`
+¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.part %@ %@` · `semanticMap.plate.scope.workingCorpus %@` · `semanticMap.plate.scope.regions`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -605,7 +605,7 @@ A line of the figure's method · `semanticMap.export.caveat.frame.labels %lld %l
 
 > This figure does not show the 24 documents in the collection “Reading list,” so it colors none.
 
-¶5 · caveat · `semanticMap.plate.scope.collection %@`
+¶5 · caveat · `semanticMap.plate.scope.outside %@` · `semanticMap.plate.scope.collection %@`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 

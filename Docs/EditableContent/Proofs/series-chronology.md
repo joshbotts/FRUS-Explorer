@@ -105,7 +105,7 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 > Of the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963,” the figure draws the 784 dated to a single day from 1860 on. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. The colors come from similarity clusters measured by an AI model. Each row marks its densest month and busiest day.
 
-¶3 · caveat · `semanticMap.plate.scope.workingCorpus %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
+¶3 · caveat · `seriesMaps.chronology.plate.scope %@ %@ %@` · `semanticMap.plate.scope.workingCorpus %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -255,7 +255,7 @@ The map scoped to a collection named “Reading list”, which holds the first 2
 
 > Of the 24 documents in the collection “Reading list,” the figure draws the 20 dated to a single day from 1860 on. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. Each document takes the color of the era its volume covers: before 1900, 1900 to 1944, 1945 to 1990, or from 1991. Each row marks its densest month and busiest day.
 
-¶3 · caveat · `semanticMap.plate.scope.collection %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.era.plateSentence` · `seriesMaps.chronology.plate.marks`
+¶3 · caveat · `seriesMaps.chronology.plate.scope %@ %@ %@` · `semanticMap.plate.scope.collection %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.era.plateSentence` · `seriesMaps.chronology.plate.marks`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 

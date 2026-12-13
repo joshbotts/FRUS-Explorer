@@ -194,7 +194,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 The metadata's method also holds these lines, which no table's does.
 
-> Frame: the figure shows part of the graph, with 237,839 of its 314,616 documents. Its center is at -8,588 across and 1,351 up on the graph’s own grid, which runs from -30,000 to 30,000 each way, and it takes in 67,639 × 53,212 of the grid’s units. Those numbers only record which part is shown.
+> Frame: the figure shows part of the graph, with 237,839 of its 314,616 documents. The figure is centered at -8,588 across and 1,351 up on the graph’s own grid, which runs from -30,000 to 30,000 each way. It is 67,639 units wide and 53,212 high. These numbers only record which part of the graph is shown.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
@@ -392,7 +392,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 The metadata's method also holds these lines, which no table's does.
 
-> Frame: the figure shows part of the graph, with 90,282 of its 314,616 documents. Its center is at -17,051 across and 6,630 up on the graph’s own grid, which runs from -30,000 to 30,000 each way, and it takes in 40,745 × 32,055 of the grid’s units. Those numbers only record which part is shown.
+> Frame: the figure shows part of the graph, with 90,282 of its 314,616 documents. The figure is centered at -17,051 across and 6,630 up on the graph’s own grid, which runs from -30,000 to 30,000 each way. It is 40,745 units wide and 32,055 high. These numbers only record which part of the graph is shown.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
@@ -446,7 +446,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 The metadata's method also holds these lines, which no table's does.
 
-> Frame: the figure shows part of the graph, with 701 of its 314,616 documents. Its center is at 5,555 across and -1,000 up on the graph’s own grid, which runs from -30,000 to 30,000 each way, and it takes in 2,288 × 1,800 of the grid’s units. Those numbers only record which part is shown.
+> Frame: the figure shows part of the graph, with 701 of its 314,616 documents. The figure is centered at 5,555 across and -1,000 up on the graph’s own grid, which runs from -30,000 to 30,000 each way. It is 2,288 units wide and 1,800 high. These numbers only record which part of the graph is shown.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
@@ -480,7 +480,7 @@ A line of the figure's method · `seriesMaps.graph.export.labels.placed`
 
 > This figure only colors and labels the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963,” and shows 342 of them. Text labels identify the 2 most cited of these documents. Their citations are counted from the whole series, not only from these documents.
 
-¶5 · caveat · `seriesMaps.graph.plate.scope %@` · `semanticMap.plate.scope.workingCorpus %@` · `seriesMaps.graph.plate.labels %@`
+¶5 · caveat · `seriesMaps.graph.plate.scope %@` · `seriesMaps.graph.plate.scope.part %@ %@` · `semanticMap.plate.scope.workingCorpus %@` · `seriesMaps.graph.plate.labels %@`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -496,7 +496,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 The metadata's method also holds these lines, which no table's does.
 
-> Frame: the figure shows part of the graph, with 13,120 of its 314,616 documents. Its center is at -8,588 across and 1,351 up on the graph’s own grid, which runs from -30,000 to 30,000 each way, and it takes in 15,253 × 12,000 of the grid’s units. Those numbers only record which part is shown.
+> Frame: the figure shows part of the graph, with 13,120 of its 314,616 documents. The figure is centered at -8,588 across and 1,351 up on the graph’s own grid, which runs from -30,000 to 30,000 each way. It is 15,253 units wide and 12,000 high. These numbers only record which part of the graph is shown.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
@@ -530,7 +530,7 @@ A line of the figure's method · `seriesMaps.graph.export.labels.placed`
 
 > This figure does not show the 24 documents in the collection “Reading list,” so it colors and labels none.
 
-¶5 · caveat · `semanticMap.plate.scope.collection %@`
+¶5 · caveat · `seriesMaps.graph.plate.scope.outside %@` · `semanticMap.plate.scope.collection %@`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -546,6 +546,6 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 The metadata's method also holds this line, which no table's does.
 
-> Frame: the figure shows part of the graph, with 910 of its 314,616 documents. Its center is at -17,000 across and 6,600 up on the graph’s own grid, which runs from -30,000 to 30,000 each way, and it takes in 7,626 × 6,000 of the grid’s units. Those numbers only record which part is shown.
+> Frame: the figure shows part of the graph, with 910 of its 314,616 documents. The figure is centered at -17,000 across and 6,600 up on the graph’s own grid, which runs from -30,000 to 30,000 each way. It is 7,626 units wide and 6,000 high. These numbers only record which part of the graph is shown.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
