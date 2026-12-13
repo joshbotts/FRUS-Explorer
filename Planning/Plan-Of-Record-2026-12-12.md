@@ -1,6 +1,6 @@
 # Plan of record — from 2026-12-12: 1.1.1
 
-**Base:** `v2` @ `906b6915` (2026-12-12, #2209's merge: R12). The tree reads version 1.1, build 1865, which the owner submitted on both platforms on 2026-12-12 and tagged `1.1-release` at `a07411b7`. Readers have 1.0 (1861) until Apple approves 1.1 and the owner releases it. Index **v78**, 553 volumes, 314,616 documents. `v2`'s CI passed at `906b6915`: A, B and C, run 49019579264. No pull request is open, and 61 issues are (§5 places each). The Office of the Historian's corpus stands at `e971439bc` (2026-12-04). Its last new volume came on 2026-09-09.
+**Base:** `v2` @ `906b6915` (2026-12-12, #2209's merge: R12). The tree reads version 1.1, build 1865, which the owner submitted on both platforms on 2026-12-12 and tagged `1.1-release` at `a07411b7`. Readers have 1.0 (1861) until Apple approves 1.1 and the owner releases it. Index **v78**, 553 volumes, 314,616 documents. `v2`'s CI passed at `906b6915`: A, B and C, run 49019579264. No pull request was open when this was drafted, and 61 issues were (§5 places each). The Office of the Historian's corpus stands at `e971439bc` (2026-12-04). Its last new volume came on 2026-09-09.
 
 **Status: LIVE — the plan of record from 2026-12-12.** The owner asked for it that day, once the findings kept for after 1.1 were filed (decision 845). It covers the next version, probably 1.1.1: the open issues, a watch on the Office's corpus, the web edition's place in it, and a release timed for just after the Office next publishes.
 
