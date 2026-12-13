@@ -81,6 +81,8 @@ import XCTest
 ///   1.3 — L40 (D1, decision 179): `testAWindowClosedWithDoneIsNotBackAtTheNextLaunch`, the iPad check:
 ///         after Done, a quit and a relaunch, the app switcher holds the main window alone
 ///   1.4 — L93 (the owner's answer 146): the map's window is opened by its new name, *Series Maps*
+///   1.5 — L125 (#2214): `testADocumentWindowLeftOpenAtAQuitComesBackAsItself`: a document's own window, open
+///         when the app quits, is that document's window at the next launch, where it was a second main window
 @MainActor
 final class AuxWindowCloseTests: XCTestCase {
 
@@ -201,6 +203,88 @@ final class AuxWindowCloseTests: XCTestCase {
             alone was open: Cross-Reference Analytics, closed with Done, is still one of them, as on the \
             iPhone Duo before L40 (D1).
             """)
+    }
+
+    /// A document's own window, left open when the app quits, is that document's window at the next launch (#2214, L125).
+    ///
+    /// The main window comes back in front, and iPadOS keeps the other one hidden until it is asked for, so the test
+    /// opens each of the app's windows from the app switcher until it finds the document's.
+    ///
+    /// Until L125 both were the main window, on Browse. SwiftUI saves a window under its group's `id:`, and under its
+    /// content's type where the group has none. That type holds private ones, printed with their addresses in memory,
+    /// which a simulator changes at each launch and an iPad at each restart. A saved window that no group claims is
+    /// given to the first, the main window's.
+    func testADocumentWindowLeftOpenAtAQuitComesBackAsItself() throws {
+        launch(withFixture: true)
+        try openTheFixtureDocument()
+        let openInNewWindow = try XCTUnwrap(firstHittable(railMark),
+                                            "The Research rail offers no 'Open document in a new window'.\n\(tree())")
+        openInNewWindow.tap()
+        XCTAssertTrue(waitUntil(timeout: 20) { self.documentWindowIsInFront }, """
+            The standalone document window did not come to the front with its rail.\n\(tree())
+            """)
+        keepScreenshot("1 the document's own window")
+
+        let cards = quitWithTheWindowsOpenAndRelaunch()
+        XCTAssertEqual(cards.count, 2, """
+            After the relaunch the app switcher holds \(cards.count) of the app's windows, where the main window and \
+            the document's were open.
+            """)
+        for (index, card) in cards.enumerated() {
+            openFromTheAppSwitcher(card)
+            let isTheDocuments = waitUntil(timeout: 20) { self.documentWindowIsInFront }
+            keepScreenshot("\(index + 3) window \(index + 1) of \(cards.count)")
+            if isTheDocuments { return }
+        }
+        XCTFail("""
+            None of the \(cards.count) windows iPadOS brought back is the document's own: each has the main window's \
+            tab bar, or no document (#2214).\n\(tree())
+            """)
+    }
+
+    /// EXPLORATION (L125): the issue's own walk, Chronology opened on a day from Series Maps and left open at a quit.
+    func testZZAWalkOfTheWindowsLeftOpen() throws {
+        launch(withFixture: true)
+        try AnalysisToolsMenu.open("Series Maps", in: app, through: navigator)
+        XCTAssertTrue(app.buttons["Administration"].firstMatch.waitForExistence(timeout: 90), tree())
+        SeriesMapsPicker.choose("Timeline", in: app, timeout: 90)
+        let view = app.descendants(matching: .any)["seriesMaps.chronology"].firstMatch
+        XCTAssertTrue(view.waitForExistence(timeout: 60), tree())
+        let scroll = view.scrollViews.firstMatch.frame
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}s: .*"))
+        let shown = rows.allElementsBoundByIndex.filter { $0.frame.minY >= scroll.minY && $0.frame.maxY <= scroll.maxY }
+        print("[L125] decades on screen: \(shown.map(\.label).map { $0.prefix(40) })")
+        let decade = try XCTUnwrap(shown.first { $0.label.hasPrefix("1960s") } ?? shown.last, tree())
+        decade.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.8)).tap()
+        let open = app.buttons["seriesMaps.dayCard.chronology"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 30), tree())
+        keepScreenshot("1 the day's card")
+        open.tap()
+        XCTAssertTrue(waitUntil(timeout: 40) { self.app.datePickers.count >= 2 && self.anyHittable(self.app.buttons.matching(NSPredicate(format: "label == 'Show'"))) }, tree())
+        Thread.sleep(forTimeInterval: 3)
+        keepScreenshot("2 Chronology, opened on the day")
+        print("[L125] days: \(days())")
+        let cards = quitWithTheWindowsOpenAndRelaunch()
+        print("[L125] cards: \(cards)")
+        for (index, card) in cards.enumerated() {
+            openFromTheAppSwitcher(card)
+            Thread.sleep(forTimeInterval: 10)
+            keepScreenshot("\(index + 4) window \(index + 1) of \(cards.count)")
+            print("[L125] window \(index + 1) \(card.suffix(36)): main window \(anyHittable(browseTabItems)), days \(days()), buttons \(hittableButtons())")
+        }
+    }
+
+    /// EXPLORATION (L125): the days Chronology's two pickers show.
+    private func days() -> String {
+        app.datePickers.allElementsBoundByIndex.map { picker in
+            picker.buttons.allElementsBoundByIndex.map(\.label).joined(separator: "/") + " \(picker.value ?? "")"
+        }.joined(separator: " to ")
+    }
+
+    /// EXPLORATION (L125): the labels of the first buttons that can be tapped.
+    private func hittableButtons() -> String {
+        app.buttons.allElementsBoundByIndex.prefix(60).filter { $0.exists && $0.isHittable }.map(\.label)
+            .filter { !$0.isEmpty }.prefix(24).joined(separator: " | ")
     }
 
     // MARK: - A hand-off that closes the window
@@ -572,6 +656,40 @@ final class AuxWindowCloseTests: XCTestCase {
         add(attachment)
     }
 
+    /// Leaves the app for the Home Screen, quits it with its windows open, launches it again, and returns the app
+    /// switcher's cards for its windows, by identifier.
+    ///
+    /// The Home Screen comes first because iPadOS saves the app's windows as the app leaves the screen; a quit alone
+    /// does not wait for that.
+    private func quitWithTheWindowsOpenAndRelaunch(file: StaticString = #filePath, line: UInt = #line) -> [String] {
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 3)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(waitUntilAnyHittable(browseTabItems, timeout: 30), "No main window after the relaunch.\n\(tree())",
+                      file: file, line: line)
+        Thread.sleep(forTimeInterval: 4)
+        keepScreenshot("2 after the relaunch")
+        _ = appSwitcherCards()
+        let names = windowCards.allElementsBoundByIndex.map(\.identifier)
+        XCUIDevice.shared.press(.home)
+        return names
+    }
+
+    /// The app's windows in SpringBoard's app switcher, while it shows: one card each.
+    private var windowCards: XCUIElementQuery {
+        XCUIApplication(bundleIdentifier: "com.apple.springboard").otherElements.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@", "card:bottsywattsy.FRUS-Explorer:"))
+    }
+
+    /// Shows the app switcher and opens one of the app's windows from it, by its card's identifier.
+    private func openFromTheAppSwitcher(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
+        _ = appSwitcherCards()
+        let card = windowCards.matching(identifier: identifier).firstMatch
+        XCTAssertTrue(card.exists, "The app switcher no longer holds \(identifier).", file: file, line: line)
+        card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
     /// Shows iPadOS's app switcher (a slow swipe up from the bottom edge, held in the middle) and
     /// returns how many of the app's windows it holds. Each is a SpringBoard card whose identifier
     /// is `card:<bundle identifier>:sceneID:<scene>` (measured on iOS 27.2); the tree is printed too.
@@ -580,11 +698,9 @@ final class AuxWindowCloseTests: XCTestCase {
         let bottom = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.999))
         let middle = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
         bottom.press(forDuration: 0.05, thenDragTo: middle, withVelocity: .slow, thenHoldForDuration: 1.2)
-        let cards = springboard.otherElements.matching(NSPredicate(
-            format: "identifier BEGINSWITH %@", "card:bottsywattsy.FRUS-Explorer:"))
-        _ = cards.firstMatch.waitForExistence(timeout: 10)
+        _ = windowCards.firstMatch.waitForExistence(timeout: 10)
         print("[AuxWindowCloseTests] the app switcher's tree:\n\(springboard.debugDescription)")
-        return cards.count
+        return windowCards.count
     }
 
     /// The element tree, for a failure message that says what WAS on screen.
