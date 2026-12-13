@@ -206,6 +206,7 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.33 — L125: `currentGraphEntry` is gone. Every Graph button wrote it and the Mac's volume graph window
 ///          followed it, so a volume's graph left open turned into a document's
 ///   4.34 — L125: `launchWork`, the launch's work after the boot, which only a main window used to do
+///   4.35 — L125: the iPad's document and tool windows leave links, files, Spotlight and Handoff to a main window
 
 // MARK: - CloudKitSyncState
 
@@ -4385,6 +4386,12 @@ struct AuxWindowGate: DynamicProperty {
 /// passes it on inside the borrowed `\.sceneID` (``SceneID/borrowingWindow``), which is what
 /// ``AppState/recordAuxWindowLaunch(from:)`` parks for the next window as its launcher. It captures
 /// that launcher (``AppState/pendingAuxWindowLauncherRaw``) beside its origin, once, the same way.
+///
+/// ## What comes from outside the app is left to a main window (L125)
+/// Only a main window listens for a link, a collection file, a Spotlight result or Handoff
+/// (`ContinuationHost`), and iPadOS hands each to the window in front, unless that window takes none.
+/// So with a document's own window in front a link did nothing (measured under iPadOS 27.2, on 1.1's
+/// code too). These windows take none, and iPadOS brings a main window forward with the link.
 struct AuxWindowOriginModifier: ViewModifier {
     /// The app state the origin is drained from and resolved against.
     let appState: AppState
@@ -4407,6 +4414,8 @@ struct AuxWindowOriginModifier: ViewModifier {
             }
         }
         .environment(\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw))
+        // An empty set matches nothing: what comes from outside the app is a main window's to open (L125).
+        .handlesExternalEvents(preferring: [], allowing: [])
         // The session a window launched from here asks iPadOS for when it closes (round 1).
         .background {
             SceneSessionReader { appState.registerAuxWindowSession($0, for: windowToken) }
