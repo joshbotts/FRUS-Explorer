@@ -160,6 +160,7 @@ import SwiftData
 ///          with index version 76's page and resolution (decision 190), which *Documents Cited, Not Included* reads
 ///   1.22 — L84: `leadsWithIntroduction(_:)`, whether a resolve leads with the collection's introduction, which the
 ///          preview tells its renderer so that *Show Parts* marks it
+///   1.23 — 2026-12-12: #2210 (L124) — a smart collection's search by person finds its person in the index as it stands
 @MainActor
 class CollectionContentResolver {
 
@@ -405,9 +406,10 @@ class CollectionContentResolver {
         // Resolve the full result set (not just the first page) — the default `search`
         // limit is `defaultPageSize` (20), which silently truncated smart-collection
         // exports. Mirror the live saved search's hard limit, through FRUSCoreKit's run (S18b).
+        // Its person is found in the index as it stands, as Search finds them (#2210).
         return try await SmartCollectionSnapshot.documentRefs(
-            parameters: savedSearch.searchParameters, searchService: searchService,
-            limit: SearchViewModel.searchHardLimit)
+            parameters: savedSearch.searchParameters.findingPerson(using: appState.personMentionStore),
+            searchService: searchService, limit: SearchViewModel.searchHardLimit)
     }
 
     /// The figure images `items` print, each once, in reading order: FRUSCoreKit's

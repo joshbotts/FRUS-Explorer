@@ -1035,8 +1035,9 @@ struct DocumentView: View {
                             appState.openSearch(SearchParameters(personRollupId: rollupId,
                                                                       personLabel: person.name), from: sceneID)
                         } else {
-                            appState.openSearch(SearchParameters(personRef: person.ref,
-                                                                      personLabel: person.name), from: sceneID)
+                            appState.openSearch(SearchParameters(
+                                personRef: person.ref, personLabel: person.name,
+                                personAnchor: PersonRollupAnchor(volumeId: entry.volumeId, ref: person.ref)), from: sceneID)
                         }
                         #if os(iOS)
                         // Switch to the Search tab so the handoff is visible — without this the

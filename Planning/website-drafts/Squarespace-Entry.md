@@ -16,11 +16,11 @@
 
 # Entering the website into Squarespace
 
-Six pages go on frusexplorer.app. The site holds their **1.0 (1861)** versions: they were read
-against 1.0 (1812), TestFlight build 53, on 2026-11-10, and against 1.0 (1861) itself, the build
-submitted to App Review, on 2026-11-20, and every figure on them was recounted from its bundle. The
-kit holds their **1.1** versions since 2026-12-03, read against 1.1 (1864), which go up at 1.1's
-release (the next section).
+Six pages go on frusexplorer.app. The site holds their **1.1** versions since 2026-12-13, the day 1.1
+(1865) was released (the next section). They were read against 1.1 (1864) on 2026-12-03, and you
+reviewed them on 2026-12-11. Their 1.0 (1861) versions were read against 1.0 (1812), TestFlight build
+53, on 2026-11-10, and against 1.0 (1861) itself, the build submitted to App Review, on 2026-11-20.
+Every figure on them was recounted from each build's bundle.
 
 | Page | Address | How it goes in | From |
 |---|---|---|---|
@@ -34,44 +34,44 @@ release (the next section).
 Work in that order. App Store Connect needs the first two addresses, Support links to the two
 quick starts, and Home links to all of the others.
 
-## 1.1, read against 1864 on 3 December and reviewed on 11 December: Privacy now, the rest at 1.1's release
+## 1.1, read against 1864 on 3 December and reviewed on 11 December: on the site since 13 December
 
 On your word of 3 December ("update the website and app store marketing assets for build 1864"),
 every page was read against 1.1 (1864) and brought to it, and every figure recounted the same. You
 chose "Text now, screens at T3". Sitting T3 re-cut six of the tour's screens from its captures of
 the release candidate, build 1865: steps 8, 10, 12, 13, 16 and 17 (`browse.jpg`, `analytics.jpg`,
 `graph.jpg`, `map.jpg`, `reader.jpg` and `table.jpg`), each at its build-1861 crop's box, and their
-captions name build 1865. **There is no image to upload.** The pasted blocks load their screens from
-`Docs/Website/tour/img/` on GitHub, so the six show when the two blocks are pasted at 1.1's release.
-Until then the site's tour keeps 1.0's, from `Planning/website-drafts/tour/img/`. The quick starts
-load theirs from `Docs/screenshots/` on GitHub, so from T3's merge until you paste them at the
-release, the live ones show 1.1's screens beside 1.0's words, as you chose (answer 533). You
+captions name build 1865. **There was no image to upload.** The pasted blocks load their screens from
+`Docs/Website/tour/img/` on GitHub, so the six have shown since the two blocks went up at 1.1's
+release. Until then the site's tour kept 1.0's, from `Planning/website-drafts/tour/img/`. The quick
+starts load theirs from `Docs/screenshots/` on GitHub, so from T3's merge until 13 December, the live
+ones showed 1.1's screens beside 1.0's words, as you chose (answer 533). You
 reviewed every page's 1.1 text on 11 December, element by element (answers 505 to 513), and T3's
 captions and alt text after them (answers 530 to 532), and the kit holds them as you approved them.
 
-**1.1 was released on 13 December, so the six below Privacy can be pasted now.** Privacy went up on 12
-December. What the site held when it was read on 3 December, and what the kit holds now:
+**The last six went up on 13 December, the day 1.1 was released.** On your word, R13's session pasted
+them in the Claude app's Browser pane, with you signed in to Squarespace. Each was read back whole
+from the live page by 22:27 UTC. What each block held before, and what it holds now:
 
-| Page | Block | On the site | In the kit | When to paste |
+| Page | Block | Before | On the site now | Since |
 |---|---|---|---|---|
-| Privacy | its one Code Block | `f310ad0f` | `b14b21cf` | **Any time now**, before 1.1: you reviewed it on 11 December (answer 511), and on 3 December chose to paste it after that review ("After my review"). The site's page is 20 November's, without the paragraph of 28 November on turning iCloud off for the app (#2094), which holds for 1.0 too. The kit also lists the collection templates 1.1 saves among your research, which harms nothing before 1.1 |
-| Support | its one Code Block | `a6b818f5` | `3b6e41a5` | At 1.1's release: its example of a version reads *Version 1.1 (1865)* |
-| Quick start, iPad and iPhone | its one Code Block | `bb9f168e` | `30390e2f` | At 1.1's release: its notice names 1.1 (build 1865) |
-| Quick start, Mac | its one Code Block | `42253095` | `5fb73ee8` | At 1.1's release: the window's title (L38), *Series Maps* (L93) and its notice, 1.1 (build 1865) |
-| Home | its one Code Block | `52c56bf9` | `25a52140` | At 1.1's release, with the question you added on 12 December, *Is there an Android or Windows version?* (decision 843) |
-| Tour | the first large block, section 2 | `d39128dd` | `df39873c` | At 1.1's release |
-| Tour | the second large block, section 4 | `e40ae6ae` | `b3025a02` | At 1.1's release |
+| Privacy | its one Code Block | `f310ad0f` | `b14b21cf` | 12 December, before 1.1 was submitted. You reviewed it on 11 December (answer 511). It gained the paragraph of 28 November on turning iCloud off for the app (#2094), and the collection templates 1.1 saves among your research |
+| Support | its one Code Block | `a6b818f5` | `3b6e41a5` | 13 December: its example of a version reads *Version 1.1 (1865)* |
+| Quick start, iPad and iPhone | its one Code Block | `bb9f168e` | `30390e2f` | 13 December: its notice names 1.1 (build 1865) |
+| Quick start, Mac | its one Code Block | `42253095` | `5fb73ee8` | 13 December: the window's title (L38), *Series Maps* (L93) and its notice, 1.1 (build 1865) |
+| Home | its one Code Block | `52c56bf9` | `25a52140` | 13 December, with the question you added on 12 December, *Is there an Android or Windows version?* (decision 843) |
+| Tour | the first large block, section 2 | `d39128dd` | `df39873c` | 13 December |
+| Tour | the second large block, section 4 | `e40ae6ae` | `b3025a02` | 13 December |
 
-The footer (`6a78a398`) and the tour's closing (`5fa9945b`) stay as they are. The quick starts'
-notices and Support's example name 1.1 (1865), the build that ships, written with R11's bump
-(answer 513); the pages were read against 1864. Once the tour's two blocks are up, their
-images load from `Docs/Website/tour/img/`, and `Planning/website-drafts/tour/img/` can go in a later
-change.
+The footer (`6a78a398`) and the tour's closing (`5fa9945b`) stayed as they were. The quick starts'
+notices and Support's example name 1.1 (1865), the build that shipped, written with R11's bump
+(answer 513); the pages were read against 1864. The tour's images load from
+`Docs/Website/tour/img/` now, so `Planning/website-drafts/tour/img/` can go in a later change.
 
 ## Home and the tour, copies of record since 29 November (superseded on 3 December)
 
 *The section above replaces this one's table: since 3 December, Home and the tour's first block carry
-1.1's text too, so they wait for 1.1's release with the rest.*
+1.1's text too, so they went up at 1.1's release with the rest.*
 
 On your word of 29 November ("Fold them into Docs/"), Home and the tour became copies of record in
 `Docs/Website/`, as the Privacy Policy and Support are, and the tour's screens were copied there with
@@ -159,6 +159,10 @@ Those four changed once more on 10 November, to underline their links, and you p
 that day: [the next section](#what-the-site-holds) has what the site holds now.
 
 ## What the site holds
+
+**Since 13 December, read at 22:27 UTC, every block holds its current file:** the fingerprints in the
+1.1 section's table, at the top of this guide, with the footer's `6a78a398` and the tour's closing,
+`5fa9945b`. What follows is how it stood before.
 
 **On 18 November, at 23:18 UTC, every block on the site held its current file.** After R5 (#1953) merged, R5's session pasted again, at your word, the three blocks that had fallen behind. It worked in the Claude app's browser pane under your sign-in. Each file was typed into its Code Block, and the editor's text was read back and matched by SHA-256 to the file, less its final newline, before Save:
 - the iPad and iPhone quick start, from `e487f964` to `bb9f168e`: T2's alt text;

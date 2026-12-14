@@ -10,7 +10,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 
 **In brief:**
 - **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133). It holds nothing more, with three exceptions: a new issue that needs a re-index; the Office's next publication slipping into 2027 (decision 850); and the rest of the copy strategy, if Wave 6 is finished before the Office publishes and the owner adds it (decision 859). So whatever has merged can go out at short notice when the Office publishes.
-- **55 of the 61 open issues have a row** (§1). Two were done, and are closed (decision 854). Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6).
+- **55 of the 61 open issues have a row** (§1). Two were done, and are closed (decision 854). Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6). Five more, filed on 2026-12-13, wait past it too.
 - **What needs a re-index comes last, as one batch** (Wave 6). Once everything else has landed, if 1.1.1 isn't out, the owner decides whether to take it.
 - **The owner's five come first:**
   - the Person filter (#2210);
@@ -157,6 +157,51 @@ They are the planning session's, and the owner can change any of them.
 - Don't touch the owner's main checkout without their word.
 - The website never mentions the web edition (decision 844).
 
+### L124's, 2026-12-13
+
+*The owner kept them all on 2026-12-13: 868 with the rows' other extra fixes (answer 579, "Keep all six", at 22:36:14 UTC, over going through them one at a time), and L124's own choices with the other rows' (answer 582, "Keep them all", at 22:39:42). 863, 866 and 867 are the owner's own (answers 569, 574 and 575).*
+
+860. **Search's Person filter offers people, and filters to the one picked** (#2210, the plan's brief).
+    - **A name finds a person by any spelling their volumes print,** in any word order, with or without its accents: *chou en-lai* finds Zhou Enlai, and the row says *Also printed as “Chou En-lai”*. Of the index's 63,661 entries, 29,930 print a name other than their person's main one.
+    - **The rows** are those whose main name matches and those a spelling finds, the most mentioned first, 20 at most. Each gives the person's role, years and documents, since 22 people share their main name with someone else. A line says when there are more, when no name matches, and when the app hasn't gathered the people yet.
+    - **A pick sets what Facets' *People* sets:** the person, their name and one of their entries in a volume. The chip, the Mac's token and Filters show the name, and never a code or a number.
+    - The kit's `personsMatchingName(_:limit:)`, which listed one volume's entries, is gone.
+
+861. **A search finds its person again each time it runs: by the name it keeps, then by the entry, and by the number last.**
+    - **Why:** the index numbers its people again whenever a volume is added, removed or corrected, and differently on each device. One volume moves a median of 5,989 of the 18,019 numbers. A saved search kept the number, and from its second run on it could open on someone else under the right name. 1.0 and 1.1 both do it.
+    - **The name comes first** because an entry was kept only after such a move, so it can be someone else's. A name that fits one person settles it. Where two have it, the entry decides between them.
+    - **Where no volume on the device names the person,** the search keeps its chip and finds nothing. Dropping the filter would widen the search under a name that promises one person. A filter on screen when the index changes is still dropped with the alert that says so (#747).
+    - **The same rule for everything that runs a saved search:** Search, the count of new results, smart collections, the Word Cloud, the map's sets and summarization runs.
+
+862. **Two people of one name are told apart without asking the reader.** The orchestrator's note had asked for both to be offered.
+    - It concerns 22 people, with 11 names between them. A search that keeps an entry is settled by it.
+    - One that keeps none, or whose entry isn't on the device, takes the one of that name whose number is nearest to the number it kept. In a trial on the whole index, with one volume added or removed, that was right 12,672 times and wrong 12. Taking the most mentioned would have been right 9,361 times and wrong 3,323.
+
+863. **Picking the person for an old saved search updates that saved search** (the owner's answer 569, at 02:38:56 UTC on 2026-12-13: "For L124, remember it", the orchestrator's recommendation, over the row's, which was to leave the saved search alone).
+    - **What it is for:** a search saved in 1.0 or 1.1 by typing a name holds one volume's code for the person, and 4,309 of the index's 16,421 codes stand for more than one. It runs by the code as it did, its chip reads *One of 8 people*, and Filters ▸ Person lists them.
+    - **It writes the person and nothing else,** into every copy stored under the search's id (#1791). Words or filters changed on screen since it was opened stay out of it.
+    - **The count of new results is taken again at once,** so a change of filter never reads as new documents.
+    - **Anyone in that list is the choice, picked there or found by typing their name** in the field above it. The first build kept only a pick from the list, and the orchestrator found that a typed one was lost, under a sentence that promises it. Typing the name of someone who isn't listed, and a pick in Facets' *People*, where the reader is exploring results, change the search on screen alone.
+    - **A wrong pick is put right in the same place:** the list stays, with the chosen person checked, until another search is opened or the filter is cleared or set for someone who isn't in it. Choosing again updates the saved search again.
+    - **A device still on 1.1** could open that search on someone else until it is updated. The owner was told so.
+
+864. **Where a code means one person, the search finds them each time, and nothing is written.** No one has asked for a change to the saved search, and a device still on 1.1 would be put at risk for nothing.
+    - **The mark a count leaves says which way it was counted** (`SavedSearchFreshness.countedByPerson`, in the mark's own JSON, so no stored property is added). A mark from 1.0 or 1.1 says nothing, which means by the code. Where the two ways differ, the mark is taken again and no badge shows. *berlin* with the code under *Adenauer, Conrad* goes from 154 documents to 873, and without this it would read *+719 since last run*.
+    - **A device that can't find the person takes no count:** one whose index hasn't gathered its people yet, as while it indexes its first volumes, or with no volume that names them. The reader's devices share a mark, and a zero kept there would read on the others as every document of the person being new.
+
+865. **My Volume Scopes says how many scopes it holds, *5 saved*,** and nothing of what is applied (#2242). Applying one fills the volume picker, whose own row then counts the volumes.
+
+866. **The filter's new sentences stand as drafted** (the owner's answer 574, at 03:32:18 UTC on 2026-12-13: "Yes, as drafted"). They are a row's three lines, the three lines that can stand under a typed name's matches, the two over the people a saved search can't tell apart, and *5 saved*.
+
+867. **The method appendix says both faults of the old filter:** *filtered by one volume’s code for a person, which can miss that person in other volumes and include other people* (the owner's answer 575, at 03:43:11 UTC on 2026-12-13: "Say both", which was the orchestrator's phrase. This row's named only the people it let in).
+    - It replaces *filtered to one person, as one volume spells the name* (decision 724, answer 377). The owner chose that from what they had been told the filter did, and it did something else: it never looked for a spelling. It looked for a code, which other volumes give to other people, and which many volumes don't use for this person. By the code it offered first for *Kennedy, John F.*, it finds 522 of his 4,147 documents, and 4 of other people's.
+    - It prints for a search recorded by 1.0 or 1.1 with that filter, and for a saved search until its person is chosen. A person picked in 1.1.1 reads *filtered to one person*, as a pick in Facets does.
+
+868. **On iPhone and iPad, Filters brings the Person field to the top of the form when a typed name has been looked up** (on the orchestrator's word, at 04:35 UTC on 2026-12-13; kept by the owner, answer 579).
+    - **Why:** the form brought the field up only as far as the keyboard, so everyone it found was behind the keyboard until the reader dragged the form up, and so was the line that says no name matches. This row's walk on an iPhone found it. 1.1's form is laid out the same way.
+    - **Once for a name typed:** the letters after its first change the list, and leave the form where the reader has it. The Mac's form is as it was.
+    - **In a commit of its own,** `1f09c1b7`, so that it could be dropped.
+
 ---
 
 ## 1. The rows, in landing order
@@ -216,6 +261,62 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Asks the owner:** what becomes of a search saved with a code alone. `SavedSearch.parametersData` keeps it whole, so it would go on running as it did, and 4,309 of the index's 16,421 codes stand for more than one person.
 - **Shows:** two people of one name told apart in the list; one person found whole under two codes; and a code that stands for two people finding only the one picked. In the kept index, Kennedy has 4,147 documents in 58 volumes, and Adenauer 2,022 in 55.
 - **With it:** #2242's *5 selected*, in the same view, and both manuals' sentence on the filter.
+- **Record (2026-12-13, `claude/l124-person-filter`).** From `v2` at `914354a5`, in the worktree `cranky-wright-7b65e3`. Commits: `ac74945f` (the change, with its tests), `058d81f1` (a choice of person drops the count taken for whoever the saved search had before), `d0b4b7ce` (both manuals, EditableContent and the kit's runbook), `bf4982e4` (a listed person picked by typing their name is kept too), `e43a6af4` (a search waits for its person before it begins), `3691c9f2` (answer 575), `9e08114a` (no count on a device that can't find the person), `8b8f7386` (that count, in the shape a wiring test guards), `1f09c1b7` (the people found, above the keyboard), then the records.
+  - **The defect, shown first** (decision 183), on a clone of R12's index (553 volumes, version 78), by the statements 1.1 (1865) runs:
+    - **The list:** typing *Kennedy* offered 20 rows, none of them John F. Kennedy, since it took the first 20 entries by name. Typing *Chou En-lai* offered one volume's entry.
+    - **The search:** a pick was matched as a code in every volume. Kennedy's five commonest codes find 93 to 2,040 of his 4,147 documents, and up to 16 that don't mention him. Adenauer's `p_AK1` finds 1,405, of which 1,331 are his, of 2,022: eight people have that code. `p_AK3`, printed beside *Adenauer, Conrad* in one volume and *Adenauer, Konrad* in eight, finds 207, all his. Of the index's 16,421 codes, 4,309 stand for more than one person, and one for 30.
+    - **The chip:** on the Mac, the code. On iPhone and iPad, none at all for a filter set by name.
+    - **#2242:** *5 selected* with five scopes saved and none applied, in the code and in R12's capture.
+  - **Found here, taken on the orchestrator's word of 02:03 UTC, and kept by the owner (answer 582): a search saved by person can open on someone else,** in 1.0 and 1.1. It keeps `personRollupId`, a place in the index's list of people. The list is numbered again whenever a volume is added, removed or corrected, and each device has its own. With one volume added or removed, a median of 5,989 of the 18,019 numbers move. The app kept the person's entry only after the first such move, so by then it took the entry of whoever had the number. The half of #747 that was to find a stored search's person was written and tested in August, and nothing called it.
+  - **The change** (decisions 860 to 868):
+    - **The kit:** `PersonMentionStore` finds people by any printed spelling, finds a stored filter's person, and lists whom a code could stand for. `SavedSearchFreshness` marks a count taken by person, and the app takes none on a device that can't find the person. `CountCopy` counts people.
+    - **The app's one rule,** `PersonRollupRefresh.filterToRun(_:listed:of:using:)`, which both Search view models run by at each run and `SearchParameters.findingPerson(using:)` applies for a saved search that runs without being opened.
+    - **A search waits for its person before it begins** (#1648's rule, which the row's first whole run of the suites caught it breaking): a run is numbered, finds the person, asks whether a later run replaced it, and goes on to the search itself, now a function of its own (`SearchViewModel.search(run:)`, `MacSearchViewModel.performSearch(run:service:)`). Finding the person writes nothing, and takes under 1 ms over the whole index in Release on this Mac. A typed name takes about 20 ms, and 305 ms the first time.
+    - **Filters** lists people, and for a code several people have, those people, with the one chosen checked. A pick of one of them, from that list or by typing their name, is the choice: `SavedSearchFreshnessEvaluator.keepPerson` writes it and takes the count again.
+    - **A hand-off** says which saved search it opens (`SearchHandoff`), so one opened from the iPad's sidebar keeps the choice too.
+    - **On iPhone and iPad** the Person field comes to the top of the form once a typed name has been looked up (`PersonFieldAboveItsPeople`), where the keyboard covered everyone it found.
+  - **Followed to everything that reads the filter** (#756 was a recalled search that dropped it):
+    - the chip and its clear button on iPhone and iPad, the Mac's token, and the line in Filters: one text, `PersonFilterBinding.shownName(amongPeople:)`;
+    - a saved search and its recall, from both Saved Searches lists and the iPad's sidebar; its count of new results; an export and import, whose format is unchanged;
+    - smart collections, the Word Cloud, the map's sets and summarization runs;
+    - Facets' *People* and *Search Within These Results*, whose members and *Reviewed* marks are keyed by the entry and stay as they were; a search recorded before this change still matches its marks;
+    - the Query Inspector, the method appendix and the recorded search, unchanged but for the appendix's phrase for a search by a code (decision 867);
+    - Corpus Analytics' hand-offs, which carry no person; Person Analytics' and the People window's, which carry the number and the name, so the run finds the entry.
+  - **Files:**
+    - the kit: `Models/PersonMentionStore.swift`, `Models/CountCopy.swift`, `Search/SavedSearchFreshness.swift` and `Search/SearchScopeSignature.swift`, with the comments of `SearchParameters.swift`, `FacetSelection.swift` and `FacetNarrowing.swift`;
+    - the app: `Models/PersonRollupRefresh.swift` and `SavedSearch.swift`; `Search/SearchFilterView.swift`, `SearchViewModel.swift`, `SearchView.swift`, `SavedSearchesView.swift` and `SavedSearchFreshnessEvaluator.swift`; `App/MacSearchViewModel.swift`, `SearchSheet.swift`, `AppState.swift`, `SidebarShortcuts.swift` and `MacDocumentView.swift`; `DocumentView/DocumentView.swift`; and, for a saved search that runs without being opened, `CollectionContentResolver.swift`, `SmartCollectionSnapshot+App.swift`, `WordCloudScopeResolver.swift`, `WordCloudLoader.swift`, `SemanticMapSpikeView.swift` and `BackgroundSummarizationSettingsView.swift`;
+    - the tests: `PersonMentionStoreTests`, `PersonLookupTests` and `PersonFilterIndexTests` (one file), `PersonRollupIdentityTests`, `SavedSearchFreshnessTests`, `CountCopyTests`, `ResearchLayerRulesTests`, `QueryMethodAppendixFixtureTests` and `FilterPersonFieldTests` (in `FilterPanelCollapseTests.swift`), which types into the real panel; `HandoffVisibilityTests`, brought to the hand-off's new text; and `HybridSearchModeTests`, `MacSearchWithinResultsWiringTests`, `ResultSelectionSessionTests`, `ReviewedMarksTests` and `SearchRefusalMessageTests`, which read the two search functions and now read the search where it went, by the same rules.
+  - **EditableContent:** nine blocks in `07-Search-and-Browse.md`, with a note on when each shows, and 60 ranges re-pointed: 10 in `05-Analytics.md`, 28 in `07-Search-and-Browse.md`, 13 in `08-Reading-Research-Collections.md` and 9 in `09-Settings-and-App.md`. The proof `Proofs/method-appendix.md` is written again by its suite, for answer 575.
+  - **The manuals:** `Docs/iOS-User-Manual.md` and `Docs/macOS-User-Manual.md`, §7.4's *Person* and §7.8's paragraph on a search saved in 1.0 or 1.1.
+  - **The kit's runbook,** `Planning/FRUSCoreKit-Runbook.md`: whom a person filter is for, and the saved search's count by person.
+  - **Captures it makes stale:** none. No capture under `Docs/screenshots/` shows Filters, a person's chip or *My Volume Scopes*.
+  - **Checks:**
+    - **The kit:** `swift build --target FRUSCoreKit`, and 81 tests in ten of its suites, at `9e08114a`. No kit file changed after it.
+    - **The app:** 1,552 tests in 162 suites on the iPhone 17 under iOS 27.0, at `1f09c1b7`, from a build with the two known warnings alone. The row's first whole run, 2,522 tests in 260 suites at `bf4982e4`, failed two: #1648's rule that a replaced run writes nothing, and the Mac's held list, read after the run's first wait. Both were right. The row's wait for the person had gone into the two search functions, and it moved out of them (`e43a6af4`).
+    - **`FilterPersonFieldTests`** fails on the form without its fix.
+    - **On an iPhone 17 (iOS 27.0), over a clone of R12's index and its 553 volumes,** with three saved searches as 1.1 keeps them, all for *berlin*:
+        - the code eight people have opened as *One of 8 people*, with 633 results. Filters listed the eight. Ayub Khan was chosen from the list, as a wrong pick, and then Adenauer by typing his name: 873 results, and the saved search opened on him when it was opened again;
+        - the code only he has opened on him, with 873 results, and Kennedy's old number, which is Keating's now, on Kennedy, with 620;
+        - no *+N since last run* showed after it;
+        - *chou en-lai*, *smith* and a name no one has read as designed, and *My Volume Scopes* read *5 saved*;
+        - the people found stood above the keyboard, four of them at the usual text size and one at the largest.
+    - **On an iPad Pro 13-inch (M5, iOS 27.2), over the same:**
+        - the same three searches gave the same three counts, from the Saved Searches list, and no *+N since last run* showed after them. Adenauer, chosen for the code eight people have, was kept: the search opened on him again;
+        - the first of them, opened from the sidebar, read *One of 8 people* with 633 results. Adenauer, chosen there, made 873, and Filters said that the saved search was updated. It wasn't opened again from there;
+        - *chou en-lai*, *smith* and a name no one has read as designed, with four of the people *smith* finds above the keyboard. At the largest text size the first of them stands whole above it, and so does the line for a name no one has.
+    - **In the Mac check copy, over the same,** driven from inside the app:
+        - the three searches gave the same three counts. The code eight people have took the same two picks, Ayub Khan and then Adenauer by name, and opened on Adenauer again. No *+N since last run* showed after them;
+        - the filter row's token named the person, or *One of 8 people*, each time;
+        - under *Advanced…*, *chou en-lai*, *smith* and a name no one has read as designed, and *My Volume Scopes* read *5 saved*.
+    - **The landing set,** at `8837e0de`, this row's merge of #2263's head, which numbers the decisions, in one `Scripts/heavy.sh` call: the kit alone; `swift test`, 5,976 tests in 712 suites; the whole unit target on the iPhone 17 under iOS 27.0, 9,427 tests in 1,188 suites, none failed and the usual 17 skipped; the Mac build; and hygiene. No warning but the two known ones. The unit target has 34 tests more than 1.1's: 46 new, and 12 gone with the list and the lookup they covered. Only records changed after it.
+    - **Not checked:** VoiceOver, which a simulator can't run. The test shows that the field stays the same view and keeps the keyboard when the form moves.
+  - **What this row found, and left:**
+    - The People window and Person Analytics' picker match a person's main name alone, and not without its accents: *Chou En-lai* finds no one there. The kit's new search would serve both.
+    - John F. Kennedy's row reads *Democratic Senator from Massachusetts*: the index takes one volume's description for a person. Changing that needs a re-index.
+    - `SavedSearch.copies(of:in:)`'s comment says a run's mark is written to every copy. Opening a search from the list writes it to the copy listed.
+    - A saved search's count of new results can be wrong between two devices, in 1.0 and 1.1, by the code. The count at the last run goes to the reader's other devices, and each device counts only its own volumes. So after a run on an iPhone with ten volumes, a Mac with all of them shows the difference as *+N since last run*. `SavedSearchFreshness.verdict` leaves the stored number of volumes out. Not seen on two devices. Filed as #2264 on the owner's word (answer 583), for after 1.1.1.
+  - **For the TestFlight notes:** *Search's Person filter finds the person, in every volume that names them. A search you saved by typing a name there may ask once which person you meant.*
+  - **Owed after the merge:** the web edition's note, since shared code changed, and the memory hub's record.
 
 **L125. The Mac's windows keep their places, names and contents** (#2211, #2214, #2234, #2232). Medium.
 - **One trap the issues don't name.** `MainWindowView.bringMacWindowToFront` raises the first window whose identifier equals an id or begins with it (`:624–668`). So once all 22 window groups have ids, asking for one could raise another whose id merely starts the same way: the Research window is `frus.research`, and `frus.researchGuide` would answer to it. Either no id begins another, held by a test over the declared ids, or the helper stops matching beginnings.
@@ -515,7 +616,7 @@ FRUS Explorer Light compiles this repository's shared kits at a pinned commit. I
 
 ## 5. Where every open issue goes
 
-All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854), so 59 are open. **Wrong**: the app states something that isn't so. **Broken**: something doesn't work, or can't be reached. **Looks**: it reads or looks wrong, and nothing is lost. **Ours**: no reader meets it. **New**: a feature, or speed.
+All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854). The rows' own work found five more faults, filed on 2026-12-13 on the owner's word (answer 583, "File all five"): #2264 to #2268, last in the table. That made 64 open. **Wrong**: the app states something that isn't so. **Broken**: something doesn't work, or can't be reached. **Looks**: it reads or looks wrong, and nothing is lost. **Ours**: no reader meets it. **New**: a feature, or speed.
 
 | Issue | What a reader meets | Kind | Goes to |
 |---|---|---|---|
@@ -578,6 +679,11 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 | #1723 | Siri and App Intents | New | §6: a feature |
 | #1696 | 47 documents have no subject tags | Wrong | §6: waits for the Office's export |
 | #234 | People in the series' first decades | New | §6: deferred (decision 92) |
+| #2264 | A saved search's *+N since last run* is wrong between two devices with different volumes | Wrong | §6: after 1.1.1 |
+| #2265 | In a Cross-References figure made on an iPhone, a label runs into the ring around its document | Looks | §6: after 1.1.1 |
+| #2266 | Nothing. The tool that makes the search-by-meaning files skips its safety check when it is given only new volumes | Ours | §6: after 1.1.1 |
+| #2267 | On the Mac, two documents' graphs have the same name, and File ▸ New lists odd ones | Looks | §6: after 1.1.1 |
+| #2268 | A collection file that can't be read shows its message twice, once with no reason | Looks | §6: after 1.1.1 |
 
 ---
 
@@ -586,6 +692,8 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 **Wave 6, the re-index batch,** if the owner leaves it out of 1.1.1. It goes to the next version whole, since a re-index should be spent once.
 
 **Waiting on someone else:** #1696 (the Office's subject export).
+
+**Found by 1.1.1's rows and left:** #2264 to #2268, filed on 2026-12-13 (answer 583). #2264 needs a little design: how a device is named, and what becomes of the count of a device no longer used.
 
 **Features, when the owner wants them.** If the Office hasn't published by January 1, 2027, they are named in Wave 6's question (decision 850): #1723; the iCloud switch (decision 264, `iCloud-Sync-Switch-Assessment-2026-11-28.md`); what Waves 7 and 8 and the Collections design offered and did not take; Accessibility Nutrition Labels, which the owner left unpublished for 1.1 (decision 842); and A14, A15, A18b and A19.
 
@@ -598,7 +706,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 ## 8. What only the owner does
 
 - **Before the first row starts:** the orchestrator's mandate. Renewed on 2026-12-13 (decision 857).
-- **For 1.1:** releasing each platform once Apple approves it, done on 2026-12-13; then the website's six pastes, with R13.
+- **For 1.1:** releasing each platform once Apple approves it, done on 2026-12-13; then the website's six pastes, done the same day (§9).
 - **As rows reach them:** the sentences and choices in §1's fourth column, one at a time, each read with real values.
 - **Once every row before Wave 6 has merged, or on January 1:** whether 1.1.1 takes Wave 6 (decision 850).
 - **Once Wave 6 is finished, if the Office hasn't published:** whether all, some or none of the rest of the copy strategy goes into 1.1.1 (decision 859).
@@ -626,7 +734,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **Released by the owner on 2026-12-13,** by hand and to everyone at once. Apple's public page dates iOS at 21:48:59 UTC and macOS at 21:49:14, and the owner told R13 at 21:49:50 ("1.1 is released"). Apple's lookup still gave 1.0 at 21:51:11. By 21:54:54 it gave 1.1 in all 21 countries asked. So `v2`'s freeze (decision 510) is over, and this pull request is the first after it.
 - **The public page holds what the owner approved,** read at 21:55 UTC for iPhone, iPad and Mac: the name, the subtitle, the promotional text, the description and What's New, character for character, and the 25 screenshots in their order, pixel for pixel.
 - **Its iPhone screenshots are the 6.3-inch set the owner uploaded,** not the 6.9-inch one scaled. So the next version needs both, which the entry sheet's §4.1 couldn't tell.
-- **The website's six pastes are still owed,** the owner's to make: Support `3b6e41a5`, the quick starts `30390e2f` and `5fb73ee8`, Home `25a52140`, and the tour's two blocks `df39873c` and `b3025a02`. Privacy's, `b14b21cf`, went up on 12 December. Once the six are read live, the next pull request updates the lines that say they wait (`Planning/website-drafts/Squarespace-Entry.md`, its 1.1 section).
+- **The website's six pastes** went up on 2026-12-13, after the release. R13's session made them in the Claude app's Browser pane, on the owner's word ("Yes, paste them", 22:08:52 UTC) and with the owner signed in. Each box was checked whole against its file before it was saved, and each public page was read back whole by 22:27 UTC: Support `3b6e41a5`, the quick starts `30390e2f` and `5fb73ee8`, Home `25a52140`, and the tour's two blocks `df39873c` and `b3025a02`. With Privacy's of 12 December, every page is 1.1's. Nothing on the site loads `Planning/website-drafts/tour/img/` now, so it can go in a later change.
 - **The shard push:** nothing waited.
 - **The web edition's pin:** its own sessions move it to `1.1-release`. Nothing was posted.
 - **The owner's answers since this plan was written,** 564 to 566, are decisions 857 to 859. The lines they change: *In brief*, where the answers are kept, *The queue*, decision 850, Wave 6, R14, §6 and §8, and the head of `App-Copy-Strategy-2026-12-04.md`. R13 took no decision of its own, so the next is 860.
@@ -634,6 +742,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
   - the App Store kit as it was submitted: `Planning/Store-Listing-Draft.md`, `Planning/app-store-connect/paste/` and the entry sheet, with two App Review notes where there was one;
   - Home's new question (843);
   - `LICENSE`, with Apache's own text (855): apache.org's copy, with the appendix's one copyright line reading `Copyright 2026 The FRUS Explorer Contributors`.
+- **Merged** as #2263, `4386c547`, a squash onto `914354a5` (#2262, this plan) at 22:57:20 UTC on 2026-12-13, from its head `307bbc2f`, whose tree, `40f6f9ec`, it keeps; it closed no issue. A and B passed on the pull request (B in 50 min 34 s), and C is skipped on pull requests. It changes documents, `LICENSE` and `Planning/app-store-connect/build_paste.py`, and no app code, test or bundled file, so no landing set ran. Recorded by L124, at its head.
 
 ---
 

@@ -1733,7 +1733,7 @@ final class AppState {
     /// Scene-addressed (#338 step 5): the iOS `SearchView` / macOS `SearchSheet` consume it through
     /// ``consumeHandoff(_:for:)`` so the query runs in the producing window (paired with `openTab`),
     /// fixing the BUG-6 nondeterministic winner + the tab/query decoupling.
-    var pendingSearch: Handoff<SearchParameters>? = nil
+    var pendingSearch: Handoff<SearchHandoff>? = nil
 
     /// A request to show Search Tips, from the Find menu on either platform (#1299).
     ///
@@ -3807,6 +3807,18 @@ struct Handoff<Payload: Equatable & Sendable>: Equatable, Sendable, Identifiable
     }
 }
 
+/// A search another screen opens in Search (``AppState/openSearch(_:savedSearch:from:)``).
+///
+/// Version history:
+///   1.0 — 2026-12-12: #2210 (L124) — until then a hand-off carried its parameters alone, so a saved search opened from
+///          the iPad's sidebar could not keep the person the reader then chose for it
+struct SearchHandoff: Equatable, Sendable {
+    /// The search.
+    let parameters: SearchParameters
+    /// The saved search it is, where it is one (`SavedSearch.id`).
+    let savedSearch: UUID?
+}
+
 /// A cluster on Browse's Semantic Clusters axis, as the semantic map's card hands it over (row L79):
 /// the bundled map's cluster id, which the axis's drill is keyed by, and the label its breadcrumb shows.
 ///
@@ -4104,18 +4116,20 @@ extension AppState {
     /// producing window's own `\.sceneID` (so the SAME window switches to Search and runs the query — no
     /// more decoupled winners; nil scene-less producers route to `.anyWindow` first-wins). On macOS it
     /// targets the singleton `frus.search` window (`.macSearch`). On iOS, pair with `openTab(.search, from:)`.
-    func openSearch(_ params: SearchParameters, from sceneID: SceneID?) {
+    /// `savedSearch` is the id of the saved search that `params` are, where it opens one.
+    func openSearch(_ params: SearchParameters, savedSearch: UUID? = nil, from sceneID: SceneID?) {
+        let search = SearchHandoff(parameters: params, savedSearch: savedSearch)
         #if os(macOS)
-        pendingSearch = Handoff(target: .macSearch, payload: params)
+        pendingSearch = Handoff(target: .macSearch, payload: search)
         #else
-        pendingSearch = Handoff(target: sceneID ?? .anyWindow, payload: params)
+        pendingSearch = Handoff(target: sceneID ?? .anyWindow, payload: search)
         #endif
     }
 
     /// Asks Search to show its tips (#1299): the Search Tips sheet in the addressed window's Search tab on iPad and
     /// iPhone, the Tips panel in the singleton `frus.search` window on macOS.
     ///
-    /// Addressed exactly as ``openSearch(_:from:)`` addresses a query, so a request and a search cannot disagree about
+    /// Addressed exactly as ``openSearch(_:savedSearch:from:)`` addresses a query, so a request and a search cannot disagree about
     /// which window they reach. On iOS, pair with `openTab(.search, from:)`; on macOS, front the Search window. A
     /// `.commands` producer has no `\.sceneID` and passes `nil`, which on an iPad with two windows is the first-wins
     /// behaviour `openTab(_:from:)` documents for a nil scene.
