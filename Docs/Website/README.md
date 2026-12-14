@@ -52,9 +52,9 @@ and `Tour-draft.md`, which no build reads), and `python3 Planning/website-drafts
 cuts from it the blocks Squarespace shows: Home's in each version, and the tour's two large blocks
 and its small ones. Its `--check` fails when a block is not what the HTML makes. The tour's screens
 load from `Docs/Website/tour/img/` on GitHub, as the quick starts' load from `Docs/screenshots/`.
-The blocks on the site load them from `Planning/website-drafts/tour/img/` until they are pasted
-again, so that folder stays until then; the tour's second block waits for 1.1's release, since it
-carries 1.1's template names (`Planning/website-drafts/Squarespace-Entry.md`, its first section).
+The blocks on the site have loaded them from there since 2026-12-13, when 1.1's went up
+(`Planning/website-drafts/Squarespace-Entry.md`, its first section). Until then they loaded
+`Planning/website-drafts/tour/img/`, which can go in a later change.
 
 A published page is a third copy the repository cannot see: after a change lands, the owner
 pastes the new HTML into the site, and the two copies are in step again only then.
@@ -198,8 +198,8 @@ on 2026-12-03**, at `b85831e4`, on the owner's word: two of the four boxes of *W
 1.1 adds (the rows marked 1.1 below), every other sentence holds, and every figure recounts the
 same. **Reviewed by the owner on 2026-12-11**, box by box (answer 505): *Share what you find* says
 "Turn collections into", where the draft said "Publish collections as". On 2026-12-12 they added the
-question on Android and Windows (decision 843). The site keeps 1.0's page until 1.1's release. A
-change to anything on the right owes it an edit.
+question on Android and Windows (decision 843). The site has had this page since 2026-12-13, the day
+1.1 was released. A change to anything on the right owes it an edit.
 
 | Claim | Where it is true |
 |---|---|
@@ -255,7 +255,7 @@ a label it names owes it an edit. R10's corpus moves the source notes paired wit
 264,736 (`Planning/New-Volume-Release-Plan.md`, step 20b).
 
 **Read against 1.1 (1864) on 2026-12-03**, at `b85831e4`, on the owner's word, and **reviewed by the
-owner on 2026-12-11** (answers 506 to 509), for 1.1's release (both large blocks go up then, `Planning/website-drafts/Squarespace-Entry.md`, its first section).
+owner on 2026-12-11** (answers 506 to 509), for 1.1's release (both large blocks went up then, on 2026-12-13, `Planning/website-drafts/Squarespace-Entry.md`, its first section).
 Every figure in the table above recounts the same. The words that name 1.1's additions, each read in
 both manuals at that commit and each label found in the source as written:
 
@@ -275,8 +275,8 @@ box its build-1861 crop was cut from (`Docs/screenshots/README.md`, T3's entry):
 Copy-2a), step 12's `graph.jpg` (**Save As**, L42), step 13's `map.jpg` (Series Maps' window and
 header, L93), step 16's `reader.jpg` (1.1's collection editor) and step 17's `table.jpg`. Their
 captions name build 1865, and step 13's gives Series Maps' route, as the owner approved them
-(answers 530 and 531). Only `Docs/Website/tour/img/` changed: the live tour loads its screens from
-`Planning/website-drafts/tour/img/`, which keeps 1.0's until the tour is pasted again at 1.1's
-release. The other crops were read against what 1.1 changed and hold: step 11's `chronology.jpg`
+(answers 530 and 531). Only `Docs/Website/tour/img/` changed: until the tour was pasted again on
+2026-12-13, at 1.1's release, the live one loaded its screens from `Planning/website-drafts/tour/img/`,
+which keeps 1.0's. The other crops were read against what 1.1 changed and hold: step 11's `chronology.jpg`
 starts below the toolbar that gained **This Range**, and step 19's `lookup.jpg` and step 9's
 `packet.jpg` show nothing a row changed.
