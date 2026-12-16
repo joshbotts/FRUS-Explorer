@@ -1997,7 +1997,6 @@ struct SemanticMapSpikeView: View {
     /// tile does, where a window opens: the Mac, and an iPad with windows. On a phone (row L100), in a
     /// sheet over the map, as the reader's rail opens one there, where `openWindow` opened nothing.
     private func openCrossReferenceGraph(for document: SeriesCardDocument) {
-        appState.currentGraphEntry = document.graphEntry
         appState.bindTool(.graph, to: appState.provenance(of: .semanticAnalytics))
         #if os(iOS)
         guard opensAuxWindows else {

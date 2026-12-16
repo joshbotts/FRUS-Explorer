@@ -653,11 +653,49 @@ on 2026-11-27, each on a simulator made for the run:
 
 It takes about four minutes on a fresh simulator, so pass `-maximum-test-execution-time-allowance 600`.
 
+**Its second relaunch case, `testADocumentWindowLeftOpenAtAQuitComesBackAsItself` (L125, #2214), is the iPad's check
+that a window left open comes back as itself.** It opens the fixture document in a window of its own, goes to the Home
+Screen, quits and launches again, and requires that document's window in front. A simulator's relaunch is the hard
+case: before L125 the app saved a window under a name that held an address in memory, which moves at every launch
+there and only at a restart on an iPad. Measured on 2026-12-13 on an iPad Pro 13-inch (M5) made for the run, iOS 27.2,
+Windowed Apps:
+- **on L125's code:** 1 passed, in 156 s; the suite's two other cases that open or close such windows passed beside it;
+- **on the app before it,** the same test driving an app built at `914354a5`: it fails at its last check, which
+  says the app *came back on a main window (#2214)*, after 307 s.
+
+**Its third, `testALinkOpensInTheMainWindowWhileADocumentWindowIsInFront` (L125), is the iPad's check that a link tapped
+in another app opens, whichever of the app's windows is in front.** It begins as the second does. With the document's
+window back in front it has the system open `frusexplorer://document/` and the fixture's second document
+(`XCUIDevice.shared.system.open`), and requires a main window in front on that document, and two cards in the app
+switcher, so that the link made no window of its own. Measured on the same day and simulator:
+- **on L125's code:** 1 passed, in 159 s;
+- **on the app built just before it,** with the same test: it fails after 307 s, the document's own window still in
+  front. 1.1's code does the same with no relaunch before the link.
+
+**What iPadOS 27.2 does with an app's windows after a quit,** measured by L125 on the same simulator:
+- The app opens on the window that was in front when it quit. The others are hidden, behind a pill that reads
+  *1 Hidden Window · Show All Windows*, and are in the app switcher, the front window's card last.
+- XCUITest's tree still holds a hidden window's elements, so ask whether an element is hittable, not whether it exists.
+- With every card swiped away in the switcher, the next launch opens on the window closed last.
+- A link from another app goes to the app's window in front, and is lost where that window has no listener for one: only
+  a main window has (`ContinuationHost`). A window that takes none (`handlesExternalEvents` with two empty sets, which
+  `AuxWindowOriginModifier` gives every iPad window but the main one) is passed over, and iPadOS brings a main window
+  forward with the link, or makes one where none is left.
+
+**So a document's own window left in front gives the next test a document and no tab bar.** It has no Done, and until
+L125 nothing had to close it, since it came back as a main window. `tearDown` now swipes its card away after the
+cases that open one, and leaves the main window. A run stopped before its `tearDown` still leaves the window, and then
+every case of the next run on that simulator fails at once with *Could not reach the 'Browse' tab* (measured by L125).
+Uninstall the app from the simulator first; the message says so.
+
 **On 2026-11-16 its four rail cases could not be read on the iPad Pro 13-inch (M5) under 27.0, in Windowed Apps.** Each
 window a case opened aborted the simulator's `backboardd` on a Metal texture assertion (`MTLSimDevice`), which killed
 the test runner, on `v2`'s code as on L19's: seven reports between 11:50 and 12:43. The app then restored five window
 scenes at each launch and crashed `backboardd` at once, until its `.savedState` folder was moved out of the container,
 after which it launched cleanly. Whether a window opened from that clean state still crashes it was not measured.
+
+**On 2026-12-13 the whole suite passed under 27.2,** on L125's code, on an iPad Pro 13-inch (M5) made for each run, in
+Windowed Apps: 14 cases in two runs, none skipped.
 
 **Its four rail cases need the Research rail open, and so does `TwoPaneDocumentTests`** (found in
 A12, 2026-10-20). The rail's state is a persisted preference: on a simulator whose app holds

@@ -57,6 +57,7 @@ import UIKit
 ///          and every closing exit's hand-off is addressed to the window its close fronts
 ///          (`everyClosingExitAddressesTheWindowItFronts`)
 ///   1.3 — L40 (D1, decision 179): section 5, `AuxWindowGate`; the word cloud's local branch reads it
+///   1.4 — L125: every iPad window but the main one leaves what comes from outside the app to a main window
 @Suite("iPad window targeting")
 struct WindowTargetingTests {
 
@@ -129,7 +130,7 @@ struct WindowTargetingTests {
     @Test("iOS declares a word-cloud scene for the multi-window branch to open")
     func iOSHasAWordCloudScene() throws {
         let app = try Self.source("App/FRUSExplorerApp.swift")
-        let scene = try #require(app.range(of: "WindowGroup(for: WordCloudScope.self)"),
+        let scene = try #require(app.range(of: "WindowGroup(id: \"frus.wordcloud\", for: WordCloudScope.self)"),
                                  "no iOS word-cloud scene — openAuxWindow would open nothing")
         // It must sit on the iOS side: `frus.wordcloud` is a macOS singleton and serves macOS only.
         let preceding = String(app[..<scene.lowerBound])
@@ -177,8 +178,8 @@ struct WindowTargetingTests {
         #expect(app.contains("id: \"frus.newProject\", for: NewProjectWindowID.self"))
     }
 
-    /// The explicit `id:` on those two groups is load-bearing, and is why they are not the Research
-    /// Guide's bare `WindowGroup(for:)`. `bringMacWindowToFront(id:)` matches on the window
+    /// The explicit `id:` on those two groups is load-bearing twice over: every group has one, so that
+    /// its saved windows come back (#2214), and `bringMacWindowToFront(id:)` matches on the window
     /// identifier, so without an id the #749 fronting guarantee is silently forfeited and choosing
     /// the menu item again while the window sits buried does nothing — the defect #749 found at
     /// 11 of 56 call sites.
@@ -1091,11 +1092,13 @@ struct WindowTargetingTests {
     @Test("The four document-anchored windows still borrow their launcher's scene")
     func documentAnchoredScenesStillBorrow() throws {
         let app = try Self.source("App/FRUSExplorerApp.swift")
-        for value in ["DocumentWindowID", "SourceExplorerRequest", "GraphWindowRequest", "WordCloudScope"] {
-            // With the opening brace: the file's version history names
-            // `WindowGroup(for: DocumentWindowID.self)` in prose first, and a block read from there
-            // is the wrong block (measured: this test failed on `v2` until the anchor said so).
-            let anchor = try #require(app.range(of: "WindowGroup(for: \(value).self) {"),
+        for (id, value) in [("frus.document", "DocumentWindowID"), ("frus.sourceExplorer", "SourceExplorerRequest"),
+                            ("frus.crossReferenceGraph", "GraphWindowRequest"), ("frus.wordcloud", "WordCloudScope")] {
+            // With the id, which every group has since L125 (#2214), and the opening brace: the file's
+            // version history names `WindowGroup(for: DocumentWindowID.self)` in prose first, and a
+            // block read from there is the wrong block (measured: this test failed on `v2` until the
+            // anchor said so). The iOS groups come first in the file, the Mac's of the same id after.
+            let anchor = try #require(app.range(of: "WindowGroup(id: \"\(id)\", for: \(value).self) {"),
                                       "the iOS \(value) scene not found")
             let body = try #require(Self.balancedBlock(in: app, from: anchor.lowerBound))
             #expect(body.contains(".auxWindowOrigin(appState)"), "\(value)'s window lost its origin")
@@ -1120,6 +1123,35 @@ struct WindowTargetingTests {
         #expect(code.contains("launcherRaw = appState.pendingAuxWindowLauncherRaw")
                 && code.contains("appState.pendingAuxWindowLauncherRaw = nil"),
                 "and drain the launcher it was opened from, beside its origin")
+    }
+
+    /// iPadOS hands a link to the window in front unless that window takes none, and these have no listener for one
+    /// (L125). `AuxWindowCloseTests` opens one on an iPad.
+    @Test("Every iPad window but the main one leaves what comes from outside the app to a main window")
+    func onlyAMainWindowTakesWhatComesFromOutside() throws {
+        let appState = try Self.source("App/AppState.swift")
+        let anchor = try #require(appState.range(of: "struct AuxWindowOriginModifier: ViewModifier"))
+        let modifier = try #require(Self.balancedBlock(in: appState, from: anchor.lowerBound))
+        #expect(Self.codeLines(String(modifier)).map(\.text)
+            .contains(".handlesExternalEvents(preferring: [], allowing: [])"))
+
+        // Two windows apply the modifier in a view of their own.
+        let views = ["frus.archivalNeighbors": ("ArchivalNeighborsWindowView", "SourceExplorer/ArchivalNeighborsSheet.swift"),
+                     "frus.relatedDocuments": ("RelatedDocumentsWindowView", "RelatedDocuments/RelatedDocumentsView.swift")]
+        let scenes = DeclaredScenes(try Self.source("App/FRUSExplorerApp.swift"), for: .iOS).scenes
+        #expect(scenes.count == 13, "the main window and twelve others; read \(scenes.count)")
+        for scene in scenes where scene.id != "frus.main" {
+            let id = try #require(scene.id)
+            var content = scene.content
+            if let (view, file) = views[id] {
+                #expect(content.contains("\(view)(request: request)"), "\(id) is drawn by another view")
+                let source = try Self.source(file)
+                let start = try #require(source.range(of: "struct \(view): View"))
+                content = String(try #require(Self.balancedBlock(in: source, from: start.lowerBound)))
+            }
+            #expect(content.contains(".auxWindowOrigin(appState)") || content.contains(".auxWindowCloseOnly(appState)"),
+                    "\(id) would keep a link it has no way to open")
+        }
     }
 
     @Test("Each main window registers its UIKit session beside its scene token")

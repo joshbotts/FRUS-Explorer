@@ -56,7 +56,7 @@ struct ClusterEraHistogramView: View {
 /// both provenance refusals — rather than the metadata-only decode the plan preferred.
 /// The preference guarded against forcing an otherwise-unneeded vector-binary load,
 /// and that premise no longer holds: `BundledSemanticVectors.prepare()` runs
-/// unconditionally at every launch (`FRUSExplorerApp`'s main-window `.task`), the
+/// unconditionally at every launch (`FRUSExplorerApp.finishLaunch()`), the
 /// binary is mmapped rather than read, and the drill needs the placements anyway. A
 /// second decode path would be a second place for the generation-mixing rule to
 /// drift, to save a load that already happened.
