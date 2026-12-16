@@ -61,9 +61,18 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 /// missing or mistyped at the 2026-08-23 recount), and
 /// `Planning/Completed/241-iPad-Windowing-Investigation.md` depends on it being true.
 ///
-/// **Shared:** the default `WindowGroup` main window (onboarding → `MainTabView` on iOS,
-/// `MainWindowView` on macOS), plus `archivalNeighborsScene` and `relatedDocumentsScene`,
+/// **Shared:** the default `WindowGroup` main window, `"frus.main"` (onboarding → `MainTabView` on
+/// iOS, `MainWindowView` on macOS), plus `archivalNeighborsScene` and `relatedDocumentsScene`,
 /// declared once and referenced from both platform regions.
+///
+/// **Every group has an `id:` (#2214, L125).** SwiftUI saves a window under its scene's name and, at
+/// the next launch, gives it back to the scene of that name. It names a group that has no `id:` by the
+/// full type of its content, and Swift prints a `private` type there with its address in memory. So
+/// the name changed between launches, for the main group at every one, and for the others at a restart
+/// of the device, through a private piece of SwiftUI's own; and the saved window matched nothing. The
+/// Mac's main window forgot its place, and an iPad's tool window came back as the main window, on
+/// Browse. `WindowSceneNameTests` fails on a group with no `id:`. An id is a saved name, so **changing
+/// one loses the place of every window saved under it**, once.
 ///
 /// **iOS auxiliary scenes (12)** — all `WindowGroup`; windowed multitasking only — and note
 /// `supportsMultipleWindows` is plist-derived, NOT strictly "Stage Manager". **PROBED (W-2d,
@@ -81,20 +90,20 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 /// close action asks iPadOS to bring the launcher (or another main window, or a new one) forward —
 /// and a window launched from the standalone document window's rail brings THAT window back
 /// (review round 1), since each aux window also registers its own session for the windows it opens:
-/// | Scene                           | Type          | State source                                     |
-/// |---------------------------------|---------------|--------------------------------------------------|
-/// | (`DocumentWindowID`)            | WindowGroup   | Value-based — value restores; content states its cause honestly since W-2d/F-19 (boot race retries; a missing volume says so) — was a permanent spinner (#323) |
-/// | (`SourceExplorerRequest`)       | WindowGroup   | Value-based — restores correctly (#317 port from the old `currentSourceNote`-reading id scene) |
-/// | (`GraphWindowRequest`)          | WindowGroup   | Value-based — restores correctly (#317 port from the old `currentGraphEntry`-reading id scene) |
-/// | (`WordCloudScope`)              | WindowGroup   | Value-based — the Word Cloud window (#752 / M-31) |
-/// | (`ArchivalNeighborsRequest`)    | WindowGroup   | Value-based — restores correctly (#241 port): boot-race guard + honest empty state verified by the #241 review |
-/// | (`RelatedDocumentsRequest`)     | WindowGroup   | Value-based — find-related work list (#308 Phase 2b), shared `relatedDocumentsScene` |
-/// | (`SemanticMapRequest`)          | WindowGroup   | Value-based — the semantic map (F-25 / CW-9a), shared `semanticMapScene` |
-/// | (`AnalyticsParameters`)         | WindowGroup   | Value-based — Corpus Analytics (CW-9b), `corpusAnalyticsScene` |
-/// | (`ChronologyParameters`)        | WindowGroup   | Value-based — Chronology (CW-9b), `chronologyScene` |
-/// | (`ArchivalScopeRequest`)        | WindowGroup   | Value-based — Archival Analytics (CW-9c), `archivalAnalyticsScene` |
-/// | (`PersonAnalyticsRequest`)      | WindowGroup   | Value-based — Person Analytics (CW-9d), `personAnalyticsScene` |
-/// | (`CrossReferenceAnalyticsRequest`)| WindowGroup | Value-based — Cross-Reference Analytics (CW-9e), `crossReferenceAnalyticsScene` |
+/// | Scene ID                        | Value                            | What it shows, and how it comes back   |
+/// |---------------------------------|----------------------------------|----------------------------------------|
+/// | `"frus.document"`               | `DocumentWindowID`               | A document — its content states its cause honestly since W-2d/F-19 (boot race retries; a missing volume says so) — was a permanent spinner (#323) |
+/// | `"frus.sourceExplorer"`         | `SourceExplorerRequest`          | Source Explorer — rebuilt from the value (#317 port from the old `currentSourceNote`-reading id scene) |
+/// | `"frus.crossReferenceGraph"`    | `GraphWindowRequest`             | A document's graph — rebuilt from the value (#317 port from the old `currentGraphEntry`-reading id scene) |
+/// | `"frus.wordcloud"`              | `WordCloudScope`                 | The Word Cloud window (#752 / M-31) |
+/// | `"frus.archivalNeighbors"`      | `ArchivalNeighborsRequest`       | Archival Neighbors (#241 port): boot-race guard + honest empty state verified by the #241 review |
+/// | `"frus.relatedDocuments"`       | `RelatedDocumentsRequest`        | Find-related work list (#308 Phase 2b), shared `relatedDocumentsScene` |
+/// | `"frus.semanticAnalytics"`      | `SemanticMapRequest`             | The semantic map (F-25 / CW-9a), `semanticMapScene` |
+/// | `"frus.analytics"`              | `AnalyticsParameters`            | Corpus Analytics (CW-9b), `corpusAnalyticsScene` |
+/// | `"frus.chronology"`             | `ChronologyParameters`           | Chronology (CW-9b), `chronologyScene` |
+/// | `"frus.archivalAnalytics"`      | `ArchivalScopeRequest`           | Archival Analytics (CW-9c), `archivalAnalyticsScene` |
+/// | `"frus.personAnalytics"`        | `PersonAnalyticsRequest`         | Person Analytics (CW-9d), `personAnalyticsScene` |
+/// | `"frus.crossRefAnalytics"`      | `CrossReferenceAnalyticsRequest` | Cross-Reference Analytics (CW-9e), `crossReferenceAnalyticsScene` |
 ///
 /// **macOS auxiliary scenes (28)** — 16 singleton `Window`, 11 `WindowGroup`, 1 `Settings`.
 /// (The tally drifted once — #1023 added `frus.subjects` to the table without bumping it — so
@@ -103,17 +112,17 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 /// can port to iPad as-is; each would become a `WindowGroup` (#241 §3):
 /// | Scene ID                        | Type          | Purpose                                          |
 /// |---------------------------------|---------------|--------------------------------------------------|
-/// | (`DocumentWindowID`)            | WindowGroup   | Document windows — native tabbing                |
+/// | `"frus.document"`               | WindowGroup   | Document windows — native tabbing                |
 /// | `"frus.search"`                 | Window        | Full-text search — persists while reading docs   |
 /// | `"frus.citationLookup"`         | Window        | Citation lookup (⌘⇧F) — the other find flow      |
 /// | `"frus.corpusBrowser"`          | Window        | Corpus browser — independent browsable window    |
 /// | `"frus.people"`                 | Window        | Cross-volume person index (B5)                   |
 /// | `"frus.subjects"`               | Window        | Cross-volume topic index (#1023)                 |
-/// | `"frus.crossReferenceGraph"`    | WindowGroup   | Cross-reference graph — id-fronted `WindowGroup(id:for:)` since M-2 |
-/// | `"frus.sourceExplorer"`         | WindowGroup   | Source explorer — id-fronted `WindowGroup(id:for:)` since W-2b |
-/// | (`ArchivalNeighborsRequest`)    | WindowGroup   | Archival Neighbors — value-based, per source (S6)|
-/// | (`RelatedDocumentsRequest`)     | WindowGroup   | Related Documents — value-based work list (#308 Phase 2b)|
-/// | (`CrossVolumeProvenanceRequest`)| WindowGroup   | Cross-volume provenance — value-based, per collection (B2)|
+/// | `"frus.crossReferenceGraph"`    | WindowGroup   | Cross-reference graph — one per document since M-2, and one that belongs to none (#2211) |
+/// | `"frus.sourceExplorer"`         | WindowGroup   | Source explorer — one per document since W-2b, and one that belongs to none (#2211) |
+/// | `"frus.archivalNeighbors"`      | WindowGroup   | Archival Neighbors — value-based, per source (S6)|
+/// | `"frus.relatedDocuments"`       | WindowGroup   | Related Documents — value-based work list (#308 Phase 2b)|
+/// | `"frus.crossVolumeProvenance"`  | WindowGroup   | Cross-volume provenance — value-based, per collection (B2)|
 /// | `"frus.semanticAnalytics"`      | Window        | Series Maps: language, chronology, cross-references |
 /// | `"frus.analytics"`              | Window        | Corpus frequency analytics — Swift Charts        |
 /// | `"frus.personAnalytics"`        | Window        | Person analytics — most-mentioned + trajectories |
@@ -122,15 +131,15 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 /// | `"frus.wordcloud"`              | Window        | Word cloud (note the lowercase `c`)              |
 /// | `"frus.chronology"`             | Window        | Chronology                                       |
 /// | `"frus.research"`               | Window        | Research — notes, tags, collections, highlights  |
-/// | (`ProjectHomeRequest`)          | WindowGroup   | Project Home — value-based, off the Window menu (#377 Phase 1) |
+/// | `"frus.projectHome"`            | WindowGroup   | Project Home — value-based, off the Window menu (#377 Phase 1) |
 /// | `"frus.newProject"`             | WindowGroup   | New Project — marker-value group (#377 Phase 5)  |
 /// | `"frus.collections"`            | Window        | Collections — manage, edit, and export           |
 /// | `"frus.archiveVisits"`          | Window        | Archive Visits — the archival research plans (§4a) |
-/// | (`NoteComposerRequest`)         | WindowGroup   | Note composer — value-based, off the Window menu (#363) |
+/// | `"frus.noteComposer"`           | WindowGroup   | Note composer — value-based, off the Window menu (#363) |
 /// | `"frus.history"`                | Window        | Complete reading + search history, project filter|
 /// | (`Settings`)                    | Settings      | Settings scene (`FRUSSettingsView`)              |
 /// | `"about"`                       | WindowGroup   | About — marker-value `WindowGroup(id:for:)`, off the Window menu (#824(3)) |
-/// | (`ResearchGuideWindowID`)       | WindowGroup   | FRUS Research Guide — value-based, off the Window menu (#363) |
+/// | `"frus.guide"`                  | WindowGroup   | FRUS Research Guide — marker-value group, off the Window menu (#363) |
 ///
 /// Version history:
 ///   1.0 — Session 01: initial implementation
@@ -332,6 +341,13 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          (`CollectionMenuWindowRoute`, `CollectionsWindowRequest`)
 ///   4.45 — L100: the iPad's map window declares no default size, which iPadOS held it to, so it narrows to an
 ///          iPhone's width and lays the map and the series' views out as an iPhone does (decisions 480 and 488)
+///   4.46 — L125: every `WindowGroup` has an `id:`, so a window the system saves comes back as itself (#2214, the
+///          scene table above); Window ▸ Cross-Reference Graph and ▸ Source Explorer open one window each, by value
+///          (#2211); on the Mac a collection file goes to a main window already open, and the Collections window
+///          stays in front (#2232)
+///   4.47 — L125: a window that comes back before the app has started waits for it. `finishLaunch()` does the
+///          launch's work after the boot whichever window comes first, where the main window alone did, and the
+///          windows that look once for what the boot makes wait for it (`waitsForBoot()`)
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -1004,7 +1020,7 @@ struct FRUSExplorerApp: App {
         // M-chip iPads. WindowGroup(for:) lets SwiftUI restore windows across
         // scene lifecycle events using the Codable DocumentWindowID value.
         // On iPhone and non-Stage-Manager iPads, openWindow(value:) is a no-op.
-        WindowGroup(for: DocumentWindowID.self) { $windowID in
+        WindowGroup(id: "frus.document", for: DocumentWindowID.self) { $windowID in
             Group {
                 if let id = windowID {
                     // NavigationStack is required so DocumentView's .navigationTitle
@@ -1036,9 +1052,9 @@ struct FRUSExplorerApp: App {
         // Value-based (#317): the restorable SourceExplorerRequest fully describes the content,
         // so a backgrounded/relaunched window rebuilds correctly instead of restoring blank the
         // way the old id-based scene did (it read process-global currentSourceNote, which died
-        // with the process). Mirrors the macOS "frus.sourceExplorer" Window scene, which keeps
-        // the AppState fields because SwiftUI.Window is iOS-unavailable.
-        WindowGroup(for: SourceExplorerRequest.self) { $request in
+        // with the process). The Mac declares its own group under the same id, below, for the
+        // same value.
+        WindowGroup(id: "frus.sourceExplorer", for: SourceExplorerRequest.self) { $request in
             Group {
                 if let request {
                     // Extracted to a View so the related-documents tap can read `\.sceneID`
@@ -1073,9 +1089,9 @@ struct FRUSExplorerApp: App {
         // fields, so a restored window rebuilds the graph instead of restoring blank (the old
         // id-based scene read process-global currentGraphEntry). GraphWindowRequest identity is
         // (volumeId, documentId), preserving the former `.id(entry.id)` retarget. The store,
-        // manifest, and download state stay read from AppState (live services). Mirrors the macOS
-        // "frus.crossReferenceGraph" Window scene, which keeps the AppState field.
-        WindowGroup(for: GraphWindowRequest.self) { $request in
+        // manifest, and download state stay read from AppState (live services). The Mac declares
+        // its own group under the same id, below, for the same value.
+        WindowGroup(id: "frus.crossReferenceGraph", for: GraphWindowRequest.self) { $request in
             Group {
                 if let request,
                    let store = appState.crossReferenceStore {
@@ -1145,7 +1161,7 @@ struct FRUSExplorerApp: App {
         // The hand-off itself is kept: every other producer — Browser, Search, Collections, the
         // volume and subseries clouds — still routes through `openWordCloud`, and for those the
         // launching window IS the right destination.
-        WindowGroup(for: WordCloudScope.self) { $scope in
+        WindowGroup(id: "frus.wordcloud", for: WordCloudScope.self) { $scope in
             Group {
                 if let scope {
                     WordCloudView(scope: scope)
@@ -1161,6 +1177,7 @@ struct FRUSExplorerApp: App {
                     )
                 }
             }
+            .waitsForBoot()
             .environment(appState)
             .modelContainer(modelContainer)
             .task { await bootSearchInfrastructureOnce() }
@@ -1228,7 +1245,7 @@ struct FRUSExplorerApp: App {
         // these open only via openWindow(value: DocumentWindowID(...)) (the File
         // menu's "Open Document in New Window", C2.2). Value identity is (volumeId,
         // documentId), so reopening the same document focuses its existing window.
-        WindowGroup(for: DocumentWindowID.self) { $windowID in
+        WindowGroup(id: "frus.document", for: DocumentWindowID.self) { $windowID in
             Group {
                 if let id = windowID {
                     MacDocumentWindowView(windowID: id)
@@ -1363,7 +1380,7 @@ struct FRUSExplorerApp: App {
         //
         // **Value-based, so two documents' graphs can be open at once.** That is M-2's actual
         // defect: the cross-wiring it describes was largely closed already (Source Explorer
-        // snapshots its note; every writer of `currentGraphEntry` is a deliberate user open), and
+        // snapshots its note; every graph was then opened by a deliberate user open), and
         // what remained was scene COUNT — comparing document A's citations against B's was
         // impossible because the second open retargeted the first window. #749 / M-13 made that
         // retarget *visible* rather than preventing it, which was the best available fix while a
@@ -1372,18 +1389,19 @@ struct FRUSExplorerApp: App {
         // `GraphWindowRequest` is not new: it has shipped value-based on iPad since #317, so this
         // is the macOS half of that port.
         //
-        // **A nil request is the cold Window-menu state and still works** — the view falls back to
-        // the shared slot and then to its volume/document picker, exactly as before. The cost
-        // #363 records is real though: a value-based group is NOT auto-listed on the macOS Window
+        // **One window belongs to no document** (`GraphWindowRequest.noDocument`): the volume
+        // hand-off's and the cold Window-menu door's. It shows its volume/document picker, and then
+        // the document picked there. It is opened by its value, like every other window here, so
+        // asking for it again brings it forward (#2211, L125); by the group's id, as it was opened
+        // until then, each ask made another window with no value, behind the first.
+        //
+        // The cost #363 records is real: a value-based group is NOT auto-listed on the macOS Window
         // menu. #920 promised "the explicit command below" and never wrote it, so the cold door
         // was gone from the menu until W-2b added `menu.window.coldDoors` — the Window-menu
-        // command group that opens this group's valueless window and Source Explorer's.
-        // **An `id` AND a value type.** The id keeps the two openings that have no document to
-        // key on — the volume hand-off, and the cold Window-menu door — working exactly as before
-        // via `fronting(id:)`, while `openWindow(value:)` mints or focuses a per-document window.
-        // Without the id those two would have no way in at all.
+        // command group that opens this window and Source Explorer's.
         WindowGroup(id: "frus.crossReferenceGraph", for: GraphWindowRequest.self) { $request in
             CrossReferenceGraphWindowView(request: request)
+                .waitsForBoot()
                 .environment(appState)
                 // Parity with every other scene, and live since the graph's saves (#1990): the
                 // corpus save writes through `\.modelContext`, and the visit picker reads `@Query`.
@@ -1404,16 +1422,16 @@ struct FRUSExplorerApp: App {
         // count defect the graph window closed, and the half #920 deferred "with a reason": the
         // cold Window-menu door opens on a working surface by design (#363's cold default is the
         // standalone Collections browser), and a value-based group is not auto-listed on that
-        // menu. The door is preserved anyway: the group keeps its `id`, and the explicit Window-
-        // menu command below (`menu.window.coldDoors`) opens the valueless window — the same
+        // menu. The door is preserved anyway: the explicit Window-menu command below
+        // (`menu.window.coldDoors`) opens the window that belongs to no document — the same
         // remedy #920 promised for the graph and never wrote.
         //
         // `SourceExplorerRequest` is not new: it has shipped value-based on iPad since #317, so
-        // this is the macOS half of that port. A nil request reproduces the tri-mode singleton
-        // exactly — cold Collections default, NARA hand-off, note-focus signal — while a request-
-        // backed window is that document's OWN note and deliberately deaf to the global signals
-        // (see the guards in `SourceExplorerWindowView`), because reacting to them is precisely
-        // the cross-wiring M-2 names.
+        // this is the macOS half of that port. `SourceExplorerRequest.noDocument` is the tri-mode
+        // window — cold Collections default, NARA hand-off, note-focus signal — and one window since
+        // L125 (#2211), while a document's window is that document's OWN note and deliberately deaf
+        // to the global signals (see the guards in `SourceExplorerWindowView`), because reacting to
+        // them is precisely the cross-wiring M-2 names.
         WindowGroup(id: "frus.sourceExplorer", for: SourceExplorerRequest.self) { $request in
             SourceExplorerWindowView(request: request)
                 .environment(appState)
@@ -1444,7 +1462,7 @@ struct FRUSExplorerApp: App {
         // app boot (volume titles resolve against the always-available bundled
         // manifest). Row taps hand the volume to the Corpus Browser window via
         // `pendingBrowseVolume`; this window stays open. iOS keeps its `.sheet`.
-        WindowGroup(for: CrossVolumeProvenanceRequest.self) { $request in
+        WindowGroup(id: "frus.crossVolumeProvenance", for: CrossVolumeProvenanceRequest.self) { $request in
             Group {
                 if let request {
                     CrossVolumeProvenanceWindowView(request: request)
@@ -1498,6 +1516,7 @@ struct FRUSExplorerApp: App {
         // MARK: - Analytics Window
         Window("Corpus Analytics", id: "frus.analytics") {
             AnalyticsView()
+                .waitsForBoot()
                 .environment(appState)
                 // #258 Phase 3: AnalyticsScopeBar now hosts a @Query (custom scopes), so
                 // this window needs the shared container — without it the query has no
@@ -1564,6 +1583,7 @@ struct FRUSExplorerApp: App {
         Window(String(localized: "wordcloud.window.title", defaultValue: "Word Cloud"),
                id: "frus.wordcloud") {
             WordCloudWindowContent()
+                .waitsForBoot()
                 .environment(appState)
                 .modelContainer(modelContainer)
                 .task { await bootSearchInfrastructureOnce() }
@@ -1574,6 +1594,7 @@ struct FRUSExplorerApp: App {
         Window(String(localized: "chronology.window.title", defaultValue: "Chronology"),
                id: "frus.chronology") {
             ChronologyView()
+                .waitsForBoot()
                 .environment(appState)
                 .modelContainer(modelContainer)
                 .task { await bootSearchInfrastructureOnce() }
@@ -1598,7 +1619,7 @@ struct FRUSExplorerApp: App {
         // so it stays off the Window menu and a multi-project researcher can keep several open;
         // opened from Research ▸ Project Home (⌘P). A request-less restored window shows a picker hint.
         WindowGroup(String(localized: "project.home.window.title", defaultValue: "Project Home"),
-                    for: ProjectHomeRequest.self) { $request in
+                    id: "frus.projectHome", for: ProjectHomeRequest.self) { $request in
             NavigationStack {
                 if let request {
                     ProjectHomeView(projectId: request.projectId)
@@ -1682,7 +1703,7 @@ struct FRUSExplorerApp: App {
         // relaunch-restored window rebuilds its editor instead of returning on a dead placeholder.
         // Mirrors the Archival-Neighbors / Related-Documents value-based scenes.
         WindowGroup(String(localized: "note.composer.window.title", defaultValue: "Research Note"),
-                    for: NoteComposerRequest.self) { $request in
+                    id: "frus.noteComposer", for: NoteComposerRequest.self) { $request in
             Group {
                 if let request {
                     NoteComposerWindowView(request: request)
@@ -1757,10 +1778,9 @@ struct FRUSExplorerApp: App {
         // comment records that it moved to this shape "so the guide no longer clutters the macOS
         // Window menu". An always-equal marker means one window, reused, exactly as before.
         //
-        // The explicit `id:` is load-bearing and is why this is not the Research Guide's bare
-        // `WindowGroup(for:)`: `bringMacWindowToFront(id:)` matches on the window identifier, so
-        // without it the #749 fronting guarantee would be lost and re-choosing About while its
-        // window sat buried would do nothing.
+        // The explicit `id:` is load-bearing: `bringMacWindowToFront(id:)` matches on the window
+        // identifier, so without it the #749 fronting guarantee would be lost and re-choosing About
+        // while its window sat buried would do nothing.
         WindowGroup(String(localized: "about.title", defaultValue: "About FRUS Explorer"),
                     id: "about", for: AboutWindowID.self) { _ in
             AboutView()
@@ -1783,9 +1803,11 @@ struct FRUSExplorerApp: App {
         // singleton `Window(id:)`, so the guide no longer clutters the macOS Window menu.
         // `ResearchGuideWindowID` is an always-equal marker → one reused window; the requested
         // topic still flows through `appState.researchGuideInitialPageId` (read by the view), not
-        // the window value, so a restored value-less window simply opens on the first page.
+        // the window value, so a restored value-less window simply opens on the first page. The id
+        // is `frus.guide` (#2214) because `frus.researchGuide` would begin with the Research
+        // window's, `frus.research`.
         WindowGroup(String(localized: "researchGuide.window.title", defaultValue: "FRUS Research Guide"),
-                    for: ResearchGuideWindowID.self) { _ in
+                    id: "frus.guide", for: ResearchGuideWindowID.self) { _ in
             ResearchGuideView()
                 .environment(appState)
                 // #258 Phase 4: the Series dashboards' scope bar hosts a @Query (custom
@@ -1814,7 +1836,8 @@ struct FRUSExplorerApp: App {
     /// why #241 ported this scene to iPad first — and why #317 then applied the same
     /// value-based pattern to the Source Explorer (`SourceExplorerRequest`) and cross-reference
     /// graph (`GraphWindowRequest`) scenes, which formerly read process-global pending state and
-    /// restored empty. All three iPad aux windows now restore correctly by construction.
+    /// restored empty. The value rebuilds the content; what brings the window back at all after a
+    /// restart of the iPad or the Mac is the group's `id:` (#2214, the scene table above).
     ///
     /// Reuse semantics: `openWindow(value:)` focuses the existing window for an equal
     /// request and opens a new one otherwise — one window per distinct archival source,
@@ -1825,7 +1848,7 @@ struct FRUSExplorerApp: App {
     /// ``AuxWindowGate`` and fall back to the sheet where it answers false (every phone, the
     /// iPhone Duo included).
     private var archivalNeighborsScene: some Scene {
-        WindowGroup(for: ArchivalNeighborsRequest.self) { $request in
+        WindowGroup(id: "frus.archivalNeighbors", for: ArchivalNeighborsRequest.self) { $request in
             Group {
                 if let request {
                     ArchivalNeighborsWindowView(request: request)
@@ -1856,7 +1879,7 @@ struct FRUSExplorerApp: App {
     /// gate on ``AuxWindowGate`` and fall back to `RelatedDocumentsSheet` where it answers false
     /// (every phone, the iPhone Duo included).
     private var relatedDocumentsScene: some Scene {
-        WindowGroup(for: RelatedDocumentsRequest.self) { $request in
+        WindowGroup(id: "frus.relatedDocuments", for: RelatedDocumentsRequest.self) { $request in
             Group {
                 if let request {
                     RelatedDocumentsWindowView(request: request)
@@ -1922,7 +1945,7 @@ struct FRUSExplorerApp: App {
     /// with new Help/Settings routes). Adding a second scene for the same surface here would give
     /// macOS two map windows with different behaviour, which is worse than the one it has.
     private var semanticMapScene: some Scene {
-        WindowGroup(for: SemanticMapRequest.self) { $request in
+        WindowGroup(id: "frus.semanticAnalytics", for: SemanticMapRequest.self) { $request in
             // Unlike the two sibling scenes, a nil request is NOT an empty state here: the map's
             // whole-corpus view is its normal, useful default, and it is what the Browse menu
             // opens. A `ContentUnavailableView` would turn the commonest entry point into a dead
@@ -1956,11 +1979,12 @@ struct FRUSExplorerApp: App {
     /// iOS-only: macOS already has `frus.analytics` as a singleton `Window`, and converting that is
     /// M-2's scope with its `fronting(id:)` and Window-menu costs.
     private var corpusAnalyticsScene: some Scene {
-        WindowGroup(for: AnalyticsParameters.self) { $params in
+        WindowGroup(id: "frus.analytics", for: AnalyticsParameters.self) { $params in
             // A nil value is the empty dashboard, which is what the Browse menu opens — the same
             // reasoning as `semanticMapScene`, and unlike the two document-anchored scenes where
             // nil really is an error state worth naming.
             AnalyticsView(initialParameters: params)
+                .waitsForBoot()
                 .environment(appState)
                 .modelContainer(modelContainer)
                 .task { await bootSearchInfrastructureOnce() }
@@ -1977,8 +2001,9 @@ struct FRUSExplorerApp: App {
     /// from its stored value opens on the same days in any zone. Same iOS-only reasoning as
     /// `corpusAnalyticsScene`: macOS has `frus.chronology` already.
     private var chronologyScene: some Scene {
-        WindowGroup(for: ChronologyParameters.self) { $params in
+        WindowGroup(id: "frus.chronology", for: ChronologyParameters.self) { $params in
             ChronologyView(initialParameters: params)
+                .waitsForBoot()
                 .environment(appState)
                 .modelContainer(modelContainer)
                 .task { await bootSearchInfrastructureOnce() }
@@ -2004,7 +2029,7 @@ struct FRUSExplorerApp: App {
     /// F-11 lists it beside the others as "a `BrowserView` sheet declaration"; that was already
     /// untrue when the review was written.
     private var archivalAnalyticsScene: some Scene {
-        WindowGroup(for: ArchivalScopeRequest.self) { $request in
+        WindowGroup(id: "frus.archivalAnalytics", for: ArchivalScopeRequest.self) { $request in
             ArchivalAnalyticsView(initialScope: request ?? .unscoped)
                 .environment(appState)
                 .modelContainer(modelContainer)
@@ -2028,7 +2053,7 @@ struct FRUSExplorerApp: App {
     /// iOS-only, like its four siblings: macOS already has `frus.personAnalytics` as a singleton
     /// `Window`, and converting that is M-2's scope.
     private var personAnalyticsScene: some Scene {
-        WindowGroup(for: PersonAnalyticsRequest.self) { $request in
+        WindowGroup(id: "frus.personAnalytics", for: PersonAnalyticsRequest.self) { $request in
             PersonAnalyticsView(initialMode: (request ?? PersonAnalyticsRequest()).mode)
                 .environment(appState)
                 .modelContainer(modelContainer)
@@ -2052,7 +2077,7 @@ struct FRUSExplorerApp: App {
     /// `dismiss`, because its presenter also consumes the hand-off; a window that did the same
     /// would close itself on the reader's first landmark tap.
     private var crossReferenceAnalyticsScene: some Scene {
-        WindowGroup(for: CrossReferenceAnalyticsRequest.self) { _ in
+        WindowGroup(id: "frus.crossRefAnalytics", for: CrossReferenceAnalyticsRequest.self) { _ in
             CrossReferenceAnalyticsView()
                 .environment(appState)
                 .modelContainer(modelContainer)
@@ -2065,8 +2090,12 @@ struct FRUSExplorerApp: App {
     }
 
     /// The primary `WindowGroup` scene, with macOS-specific modifiers applied conditionally.
+    ///
+    /// Its `id:` is what brings the Mac's main window back where it was left (#2214, L125): with none,
+    /// the group was named by a content type that holds a `private` modifier of this file's, so its
+    /// name, and every place saved under it, changed at each launch (the scene table above).
     private var mainWindowScene: some Scene {
-        WindowGroup {
+        WindowGroup(id: "frus.main") {
             ContentViewWithSplash()
                 .environment(appState)
                 .modelContainer(modelContainer)
@@ -2080,142 +2109,6 @@ struct FRUSExplorerApp: App {
                 // split-screen half of a 13″ MacBook Air (≈722 pt).
                 .frame(minWidth: 640, minHeight: 600)
                 #endif
-                .task {
-                    await bootSearchInfrastructureOnce()
-                    // O-2: decode the core cloud vectors AFTER the first frame and off the
-                    // main actor. Deliberately last in this task and never in a view body:
-                    // O-0's trace put `FRUSExplorerApp.init()` at 119–158 ms, most of it a
-                    // synchronous store open, and adding a decode to that window would make
-                    // the launch this backdrop exists to decorate measurably worse. Until
-                    // it resolves, `WordCloudBackdropView` renders nothing.
-                    await BundledCloudVectors.prepareCore()
-                    // Publish arrival. `isCoreReady` is static state nothing observes, so without
-                    // this line the surfaces that wait on it are re-rendered only by accident.
-                    appState.areCloudVectorsReady = BundledCloudVectors.isCoreReady
-                    // Same schedule, same reason: the keyness reference is ~1.2 MB and nothing on
-                    // the launch path needs it. Without this call every keyness read returns
-                    // `.unavailable(.noArtifact)` — a failure indistinguishable from a missing
-                    // bundle resource, so the feature would look wired and be permanently dark.
-                    await BundledKeynessBaseline.prepare()
-                    // Same schedule again: the semantic index decode and the 19.53 MB binary's
-                    // mapping both belong after the first frame. The shard store is built only
-                    // once the pin it validates against exists, so a build with missing or
-                    // mismatched artifacts leaves it nil and every semantic surface reports
-                    // unavailable rather than empty.
-                    await BundledSemanticVectors.prepare()
-                    if let semanticIndex = BundledSemanticVectors.index {
-                        let store = SemanticShardStore(
-                            directory: Self.makeSemanticVectorsDirectory(),
-                            provenance: semanticIndex.provenance,
-                            expectedCounts: Dictionary(
-                                semanticIndex.volumes.map { ($0.volumeID, $0.documentCount) },
-                                uniquingKeysWith: { first, _ in first }))
-                        // Shards from a previous generation are discarded here rather than
-                        // discovered one at a time by whichever surface happens to ask. Without it
-                        // they sit on disk being counted as present and refused on use — which is
-                        // precisely what the 256 → 512 move would have produced on every device
-                        // that already had vectors. One string comparison; see the method.
-                        let discarded = await store.purgeIfGenerationChanged()
-                        // R-1c: the family gate above cannot see a CORRECTED volume. Its key has no
-                        // corpus term, so a re-harvested shard for one volume ships under the same
-                        // digest by design — and the shard's own checks miss it too when the
-                        // correction preserves the document count. The manifest's per-shard SHA is
-                        // the only byte-exact proof and was verified at fetch only. Steady state
-                        // opens no file; see the method for why an absent record means verify.
-                        let staleShards = await store.purgeShardsFailingBundledDigest(
-                            SemanticShardFetcher.bundledExpectations()?.mapValues(\.sha256))
-                        appState.semanticShardStore = store
-                        #if DEBUG
-                        if discarded > 0 {
-                            print("[FRUSExplorer] discarded \(discarded) shards from a previous "
-                                + "vector generation")
-                        }
-                        if !staleShards.isEmpty {
-                            print("[FRUSExplorer] discarded \(staleShards.count) shard(s) whose "
-                                + "bundled digest moved: \(staleShards.joined(separator: ", "))")
-                        }
-                        #endif
-                        // The two bundled manifests must describe the same generation, or the app
-                        // would verify downloads against digests for vectors it cannot use — every
-                        // fetch would succeed and every shard would then be refused by its header.
-                        if SemanticShardFetcher.bundledProvenanceDigest()
-                            == semanticIndex.provenance.digestHex,
-                           let expectations = SemanticShardFetcher.bundledExpectations() {
-                            appState.semanticShardFetcher = SemanticShardFetcher(
-                                expectations: expectations)
-                        } else {
-                            #if DEBUG
-                            print("[FRUSExplorer] shard manifest missing or from another "
-                                + "generation — Tier 2 fetch disabled")
-                            #endif
-                        }
-                        // The query-encoder model store (V-5 s2), pinned to the same artifact's
-                        // modelFileSHA256 — a stored file verified against another generation's
-                        // pin is purged here for the reason the shard purge runs: the family rule
-                        // forbids blending, and 310 MB sitting unusable would still be counted. The
-                        // purge also takes a file an earlier release named (the 300m's, B4).
-                        let modelStore = SemanticModelStore(
-                            directory: Self.makeSemanticModelDirectory(),
-                            expectedSHA256: semanticIndex.provenance.modelFileSHA256)
-                        let purgedModel = await modelStore.purgeIfPinChanged()
-                        appState.semanticModelStore = modelStore
-                        #if DEBUG
-                        // A-2 / B-4's measurement half — inert unless FRUS_ENCODER_FOOTPRINT is
-                        // set. Placed here because it needs the verified-model door, which only
-                        // exists once the pin has loaded.
-                        SemanticEncoderFootprintRunner.runIfRequested(store: modelStore)
-                        #endif
-                        appState.semanticModelFetcher = SemanticModelFetcher(store: modelStore)
-                        #if DEBUG
-                        if purgedModel {
-                            print("[FRUSExplorer] discarded an encoder model from a previous "
-                                + "generation")
-                        }
-                        #endif
-                        // The typed-query searcher (V-5 s3), built once everything it composes
-                        // exists. The fetch-request closure hops to the main actor because
-                        // `fetchSemanticShardIfNeeded` owns the consent reasoning there, and it
-                        // returns that call's answer, because the caption may say a match file is
-                        // downloading only when a fetch really started (#1527).
-                        // The capture is weak because `appState` owns the searcher that owns this
-                        // closure; it is spelled `appState = appState` because this launch task
-                        // holds `appState` strongly, which Swift 6.4 flags on a bare `[weak appState]`
-                        // (#ImplicitStrongCapture). That hold ends with the task; the cycle would not.
-                        if let semanticCorpus = BundledSemanticVectors.corpusVectors {
-                            let searcherStore = appState.semanticShardStore
-                            #if DEBUG
-                            // #1577 lane 3: a Meaning search a UI test can reach. Inert unless
-                            // FRUS_UI_TEST_SEED_MEANING is set. The seam's searcher is the app's
-                            // own, over the bundled index and sign bits, with a match-file store
-                            // of its own that holds the seeded fixture volume's planted file, a
-                            // stand-in for the encoder, and a fetch request that declines. The
-                            // app's store above is not touched.
-                            var seededSearcher: SemanticQuerySearcher?
-                            if let seam = await UITestMeaningSeeder.prepare(
-                                index: semanticIndex, corpus: semanticCorpus) {
-                                seededSearcher = UITestMeaningSeeder.makeSearcher(
-                                    seam, index: semanticIndex, corpus: semanticCorpus,
-                                    modelStore: modelStore)
-                            }
-                            #else
-                            let seededSearcher: SemanticQuerySearcher? = nil
-                            #endif
-                            appState.semanticQuerySearcher = seededSearcher ?? searcherStore.map { shardStore in
-                                SemanticQuerySearcher(
-                                    index: semanticIndex,
-                                    corpus: semanticCorpus,
-                                    modelStore: modelStore,
-                                    shardStore: shardStore,
-                                    requestShardFetch: { [weak appState = appState] volumeID in
-                                        guard let appState else { return false }
-                                        return await appState.requestSemanticShardForSearch(volumeID)
-                                    })
-                            }
-                        }
-                    }
-                    // Before anything can edit a synced model. Cheap: one notification observer.
-                    modificationStamper.start(observing: modelContainer.mainContext)
-                }
                 .onChange(of: appState.isOnline) { _, isOnline in
                     guard let dm = appState.downloadManager else { return }
                     Task {
@@ -2287,6 +2180,11 @@ struct FRUSExplorerApp: App {
                         importOpenedCollection(url, from: nil)
                     }
                 }
+                // A file goes to a main window already open (#2232, L125). Until then macOS made another
+                // main window for every file it handed the app, and it came up empty in front of the
+                // Collections window. Files only: a link still opens its document in a new main window,
+                // and with no main window open a file still opens one, since something must take it.
+                .handlesExternalEvents(preferring: ["file:"], allowing: ["file:"])
                 #endif
                 // Failed open-with import → user-visible alert (both platforms). The main
                 // window is what the OS activates on an open-with, so it is where the user
@@ -2352,9 +2250,10 @@ struct FRUSExplorerApp: App {
             // W-2b: the cold doors the value-based conversions removed. A `WindowGroup(id:for:)`
             // is not auto-listed on the Window menu the way a singleton `Window` is, so the graph
             // (#920) and Source Explorer (this change) each lost their no-context route the moment
-            // they went value-based — #920 promised this command and never wrote it. `fronting(id:)`
-            // opens the group's VALUELESS window: the graph falls back to its picker, Source
-            // Explorer to its Collections browser — both cold defaults documented as load-bearing.
+            // they went value-based — #920 promised this command and never wrote it. Each opens its
+            // group's window that belongs to no document, by that window's one value, so choosing the
+            // command again brings it forward (#2211): the graph's starts on its picker, Source
+            // Explorer's on its Collections browser — both cold defaults documented as load-bearing.
             // Wrapped in a `Group` with the Help item below because `CommandsBuilder` caps at
             // ten top-level entries and this group was the eleventh — the Mac build fails with
             // "extra argument in call" at the LAST entry, which points nowhere near the cause.
@@ -2368,11 +2267,11 @@ struct FRUSExplorerApp: App {
                 CommandGroup(before: .windowArrangement) {
                     Button(String(localized: "menu.window.crossReferenceGraph",
                                   defaultValue: "Cross-Reference Graph")) {
-                        openWindow.fronting(id: "frus.crossReferenceGraph")
+                        openWindow(value: GraphWindowRequest.noDocument)
                     }
                     Button(String(localized: "menu.window.sourceExplorer",
                                   defaultValue: "Source Explorer")) {
-                        openWindow.fronting(id: "frus.sourceExplorer")
+                        openWindow(value: SourceExplorerRequest.noDocument)
                     }
                 }
             // The Help menu, after the system search field: the quick start, then the
@@ -2566,8 +2465,12 @@ struct FRUSExplorerApp: App {
     /// iOS; on macOS opens the Collections window, raises it in front of the main window the
     /// OS just activated, and hands the id off via `appState.pendingCollectionSelection` so
     /// `MacCollectionManagerView` selects it. The hand-off is set *before* `openWindow` so a
-    /// freshly created window's `.task` consumer sees it (mirroring the `currentGraphEntry` /
+    /// freshly created window's `.task` consumer sees it (mirroring the `pendingVolumeGraph` /
     /// `currentSourceNote` ordering).
+    ///
+    /// **The Mac raises it twice.** macOS brings the main window the file was given to in front once
+    /// this has returned, on the next turn of the main run loop (measured on macOS 27.2, L125), so
+    /// the Collections window is raised again after that (#2232).
     @MainActor
     private func surfaceOpenedCollection(_ id: UUID, from sceneID: SceneID?) {
         #if os(iOS)
@@ -2589,6 +2492,7 @@ struct FRUSExplorerApp: App {
         #else
         appState.pendingCollectionSelection = id
         openWindow.fronting(id: "frus.collections")
+        DispatchQueue.main.async { bringMacWindowToFront(id: "frus.collections") }
         #endif
     }
 
@@ -2641,6 +2545,10 @@ struct FRUSExplorerApp: App {
     /// scene's `.task` has run, so the boot is static and given what it reads: the handler starts it
     /// with the AppState it holds, which is this one (L11), and a scene that appears later awaits
     /// the same task. This method is the scenes' call.
+    ///
+    /// ## The launch's work after the boot (L125)
+    /// This also starts ``finishLaunch()``, once, whichever window comes first. It waits for the boot
+    /// and is not awaited here: a window needs the index to be useful, and not the rest.
     @MainActor
     private func bootSearchInfrastructureOnce() async {
         #if os(iOS) && DEBUG
@@ -2648,6 +2556,14 @@ struct FRUSExplorerApp: App {
         // hold. Recorded here, not in the static boot, which the handler can reach first (L12).
         if Self.debugBootedAppState == nil { Self.debugBootedAppState = appState }
         #endif
+        // Held from here, before the boot has set anything, so that whatever waits for the index and then for
+        // the launch's work finds it under way.
+        if appState.launchWork == nil {
+            appState.launchWork = Task { @MainActor in
+                await Self.bootSearchInfrastructureOnce(appState: appState, containerSetup: _containerSetup)
+                await finishLaunch()
+            }
+        }
         await Self.bootSearchInfrastructureOnce(appState: appState, containerSetup: _containerSetup)
     }
 
@@ -2662,6 +2578,158 @@ struct FRUSExplorerApp: App {
         let task = Task { @MainActor in await bootDownloadManager(appState: appState, containerSetup: containerSetup) }
         appState.searchInfrastructureBoot = task
         await task.value
+    }
+
+    /// The launch's work once the index is open, done once whichever window came first
+    /// (``AppState/launchWork``): the observer that dates the reader's edits, the word cloud's two
+    /// references, the meaning vectors with the stores and fetchers over them, and Search by Meaning.
+    ///
+    /// ## The defect this closes (L125)
+    /// All of it hung on the main window's own `.task`, as the boot above had. A launch that brought back
+    /// other windows and not that one went without, until a main window was opened. Seen on 1.1 (1865) in
+    /// the Mac check copy on 2026-12-13: Search came back with no choice of Keywords or Meaning, and had it
+    /// again once File ▸ New ▸ New Window was chosen. On the Mac that was every launch that brought windows back,
+    /// since the main window never came with them (#2214). And nothing dated an edit made in such a launch
+    /// (``ModelModificationStamper``), and an import keeps whichever copy has the later date.
+    ///
+    /// A `Task` held by AppState, and not a window's, so closing the window that started it ends nothing,
+    /// and a second main window does not do it all again.
+    @MainActor
+    private func finishLaunch() async {
+        // First, before a window that has just come back can edit a synced model, and after the boot, whose
+        // own clean-up is no edit of the reader's. Cheap: one notification observer.
+        modificationStamper.start(observing: modelContainer.mainContext)
+        // O-2: decode the core cloud vectors AFTER the first frame and off the
+        // main actor. Deliberately after the boot and never in a view body:
+        // O-0's trace put `FRUSExplorerApp.init()` at 119–158 ms, most of it a
+        // synchronous store open, and adding a decode to that window would make
+        // the launch this backdrop exists to decorate measurably worse. Until
+        // it resolves, `WordCloudBackdropView` renders nothing.
+        await BundledCloudVectors.prepareCore()
+        // Publish arrival. `isCoreReady` is static state nothing observes, so without
+        // this line the surfaces that wait on it are re-rendered only by accident.
+        appState.areCloudVectorsReady = BundledCloudVectors.isCoreReady
+        // Same schedule, same reason: the keyness reference is ~1.2 MB and nothing on
+        // the launch path needs it. Without this call every keyness read returns
+        // `.unavailable(.noArtifact)` — a failure indistinguishable from a missing
+        // bundle resource, so the feature would look wired and be permanently dark.
+        await BundledKeynessBaseline.prepare()
+        // Same schedule again: the semantic index decode and the 19.53 MB binary's
+        // mapping both belong after the first frame. The shard store is built only
+        // once the pin it validates against exists, so a build with missing or
+        // mismatched artifacts leaves it nil and every semantic surface reports
+        // unavailable rather than empty.
+        await BundledSemanticVectors.prepare()
+        if let semanticIndex = BundledSemanticVectors.index {
+            let store = SemanticShardStore(
+                directory: Self.makeSemanticVectorsDirectory(),
+                provenance: semanticIndex.provenance,
+                expectedCounts: Dictionary(
+                    semanticIndex.volumes.map { ($0.volumeID, $0.documentCount) },
+                    uniquingKeysWith: { first, _ in first }))
+            // Shards from a previous generation are discarded here rather than
+            // discovered one at a time by whichever surface happens to ask. Without it
+            // they sit on disk being counted as present and refused on use — which is
+            // precisely what the 256 → 512 move would have produced on every device
+            // that already had vectors. One string comparison; see the method.
+            let discarded = await store.purgeIfGenerationChanged()
+            // R-1c: the family gate above cannot see a CORRECTED volume. Its key has no
+            // corpus term, so a re-harvested shard for one volume ships under the same
+            // digest by design — and the shard's own checks miss it too when the
+            // correction preserves the document count. The manifest's per-shard SHA is
+            // the only byte-exact proof and was verified at fetch only. Steady state
+            // opens no file; see the method for why an absent record means verify.
+            let staleShards = await store.purgeShardsFailingBundledDigest(
+                SemanticShardFetcher.bundledExpectations()?.mapValues(\.sha256))
+            appState.semanticShardStore = store
+            #if DEBUG
+            if discarded > 0 {
+                print("[FRUSExplorer] discarded \(discarded) shards from a previous "
+                    + "vector generation")
+            }
+            if !staleShards.isEmpty {
+                print("[FRUSExplorer] discarded \(staleShards.count) shard(s) whose "
+                    + "bundled digest moved: \(staleShards.joined(separator: ", "))")
+            }
+            #endif
+            // The two bundled manifests must describe the same generation, or the app
+            // would verify downloads against digests for vectors it cannot use — every
+            // fetch would succeed and every shard would then be refused by its header.
+            if SemanticShardFetcher.bundledProvenanceDigest()
+                == semanticIndex.provenance.digestHex,
+               let expectations = SemanticShardFetcher.bundledExpectations() {
+                appState.semanticShardFetcher = SemanticShardFetcher(
+                    expectations: expectations)
+            } else {
+                #if DEBUG
+                print("[FRUSExplorer] shard manifest missing or from another "
+                    + "generation — Tier 2 fetch disabled")
+                #endif
+            }
+            // The query-encoder model store (V-5 s2), pinned to the same artifact's
+            // modelFileSHA256 — a stored file verified against another generation's
+            // pin is purged here for the reason the shard purge runs: the family rule
+            // forbids blending, and 310 MB sitting unusable would still be counted. The
+            // purge also takes a file an earlier release named (the 300m's, B4).
+            let modelStore = SemanticModelStore(
+                directory: Self.makeSemanticModelDirectory(),
+                expectedSHA256: semanticIndex.provenance.modelFileSHA256)
+            let purgedModel = await modelStore.purgeIfPinChanged()
+            appState.semanticModelStore = modelStore
+            #if DEBUG
+            // A-2 / B-4's measurement half — inert unless FRUS_ENCODER_FOOTPRINT is
+            // set. Placed here because it needs the verified-model door, which only
+            // exists once the pin has loaded.
+            SemanticEncoderFootprintRunner.runIfRequested(store: modelStore)
+            #endif
+            appState.semanticModelFetcher = SemanticModelFetcher(store: modelStore)
+            #if DEBUG
+            if purgedModel {
+                print("[FRUSExplorer] discarded an encoder model from a previous "
+                    + "generation")
+            }
+            #endif
+            // The typed-query searcher (V-5 s3), built once everything it composes
+            // exists. The fetch-request closure hops to the main actor because
+            // `fetchSemanticShardIfNeeded` owns the consent reasoning there, and it
+            // returns that call's answer, because the caption may say a match file is
+            // downloading only when a fetch really started (#1527).
+            // The capture is weak because `appState` owns the searcher that owns this
+            // closure; it is spelled `appState = appState` because this launch task
+            // holds `appState` strongly, which Swift 6.4 flags on a bare `[weak appState]`
+            // (#ImplicitStrongCapture). That hold ends with the task; the cycle would not.
+            if let semanticCorpus = BundledSemanticVectors.corpusVectors {
+                let searcherStore = appState.semanticShardStore
+                #if DEBUG
+                // #1577 lane 3: a Meaning search a UI test can reach. Inert unless
+                // FRUS_UI_TEST_SEED_MEANING is set. The seam's searcher is the app's
+                // own, over the bundled index and sign bits, with a match-file store
+                // of its own that holds the seeded fixture volume's planted file, a
+                // stand-in for the encoder, and a fetch request that declines. The
+                // app's store above is not touched.
+                var seededSearcher: SemanticQuerySearcher?
+                if let seam = await UITestMeaningSeeder.prepare(
+                    index: semanticIndex, corpus: semanticCorpus) {
+                    seededSearcher = UITestMeaningSeeder.makeSearcher(
+                        seam, index: semanticIndex, corpus: semanticCorpus,
+                        modelStore: modelStore)
+                }
+                #else
+                let seededSearcher: SemanticQuerySearcher? = nil
+                #endif
+                appState.semanticQuerySearcher = seededSearcher ?? searcherStore.map { shardStore in
+                    SemanticQuerySearcher(
+                        index: semanticIndex,
+                        corpus: semanticCorpus,
+                        modelStore: modelStore,
+                        shardStore: shardStore,
+                        requestShardFetch: { [weak appState = appState] volumeID in
+                            guard let appState else { return false }
+                            return await appState.requestSemanticShardForSearch(volumeID)
+                        })
+                }
+            }
+        }
     }
 
     /// Creates the DownloadManager, the index's stores and the search services the first time the

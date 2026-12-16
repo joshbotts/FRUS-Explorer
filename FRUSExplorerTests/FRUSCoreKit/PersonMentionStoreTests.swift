@@ -35,6 +35,8 @@ import CSQLite
 ///
 /// Version history:
 ///   1.0 — Session 39: initial implementation
+///   1.1 — 2026-12-12: L124 (#2210) — the Person filter's suite below, with its fixture, in place of the tests of the
+///          read it no longer uses
 struct PersonMentionStoreTests {
 
     // Build a fixture: temp dir + fresh pipeline + PersonMentionStore
@@ -262,9 +264,10 @@ struct PersonMentionStoreTests {
     }
 }
 
-// MARK: - PersonsByNameTests
+// MARK: - PersonLookupTests
 
-struct PersonsByNameTests {
+/// One entry of a volume's list of persons, by its id.
+struct PersonLookupTests {
 
     private func makeStore() throws -> (dir: URL, dbURL: URL, store: PersonMentionStore) {
         let dir = FileManager.default.temporaryDirectory
@@ -302,48 +305,6 @@ struct PersonsByNameTests {
         sqlite3_step(stmt)
     }
 
-    @Test("personsMatchingNameCaseInsensitive — LIKE search is case-insensitive")
-    func personsMatchingNameCaseInsensitive() async throws {
-        let (dir, dbURL, store) = try makeStore()
-        defer { try? FileManager.default.removeItem(at: dir) }
-
-        try insertPerson(dbURL: dbURL, volumeId: "vol1", ref: "p_kiss",
-                         name: "Kissinger, Henry A.", description: "NSA")
-
-        let results = try await store.personsMatchingName("kissinger")
-        #expect(results.count == 1)
-        #expect(results.first?.name == "Kissinger, Henry A.")
-    }
-
-    @Test("personsMatchingNamePartial — partial substring match is supported")
-    func personsMatchingNamePartial() async throws {
-        let (dir, dbURL, store) = try makeStore()
-        defer { try? FileManager.default.removeItem(at: dir) }
-
-        try insertPerson(dbURL: dbURL, volumeId: "vol1", ref: "p_kiss",
-                         name: "Kissinger, Henry A.")
-        try insertPerson(dbURL: dbURL, volumeId: "vol1", ref: "p_nixon",
-                         name: "Nixon, Richard M.")
-
-        let results = try await store.personsMatchingName("Kiss")
-        #expect(results.count == 1)
-        #expect(results.first?.ref == "p_kiss")
-    }
-
-    @Test("personsMatchingNameLimit — result count is capped at the specified limit")
-    func personsMatchingNameLimit() async throws {
-        let (dir, dbURL, store) = try makeStore()
-        defer { try? FileManager.default.removeItem(at: dir) }
-
-        for i in 1...25 {
-            try insertPerson(dbURL: dbURL, volumeId: "vol1", ref: "p_smith\(i)",
-                             name: "Smith, Person \(i)")
-        }
-
-        let results = try await store.personsMatchingName("Smith", limit: 20)
-        #expect(results.count == 20)
-    }
-
     @Test("personLookupByRefAndVolume — single person retrieved by ref and volumeId")
     func personLookupByRefAndVolume() async throws {
         let (dir, dbURL, store) = try makeStore()
@@ -360,5 +321,394 @@ struct PersonsByNameTests {
         // Wrong volume → nil
         let missing = try await store.person(forRef: "p1", volumeId: "other-vol")
         #expect(missing == nil)
+    }
+}
+
+// MARK: - PersonIndexFixture
+
+/// An index of four small volumes whose lists of persons have the series' three difficulties (#2210): a name that two
+/// people share, a person with two ids, and an id that two people share.
+///
+/// | Volume | Its list | Its documents |
+/// |---|---|---|
+/// | `volA` | Brown, George (1901–1903) `p_BG1` | d1 names him |
+/// | `volB` | Adenauer `p_AK1` | d1 and d2 name him |
+/// | `volC` | Adenauer `p_AK3`, Brown, George (1964–1966) `p_BG1` | d1 names Adenauer, d2 and d3 Brown |
+/// | `volD` | Ayub Khan `p_AK1` | d1 names him |
+///
+/// The volumes go through the pipeline, so the entries, the people and their numbers are the index's own.
+/// ``replacePeople(_:)`` then puts other people in their place, for a test of what small volumes do not give.
+struct PersonIndexFixture {
+    let directory: URL
+    let pipeline: IndexingPipeline
+    let service: SearchService
+
+    private var databaseURL: URL { directory.appendingPathComponent("test.sqlite") }
+
+    init() async throws {
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSPeople-\(UUID().uuidString)", isDirectory: true)
+        let volumes = directory.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let database = directory.appendingPathComponent("test.sqlite")
+        let fts5 = try FTS5Store(databaseURL: database)
+        pipeline = try IndexingPipeline(
+            fts5Store: fts5, databaseURL: database, volumesDirectory: volumes, concurrencyLimit: 1)
+        service = SearchService(fts5Store: fts5, pipeline: pipeline)
+
+        let lists: [(volumeId: String, persons: [(ref: String, entry: String)], named: [String])] = [
+            ("volA", [("p_BG1", "Brown, George</persName>, Minister to Siam, 1901–1903")], ["p_BG1"]),
+            ("volB", [("p_AK1", "Adenauer, Konrad</persName>, Chancellor of the Federal Republic of Germany, 1949–1963")],
+             ["p_AK1", "p_AK1"]),
+            ("volC", [("p_AK3", "Adenauer, Konrad</persName>, Chancellor of the Federal Republic of Germany, 1949–1963"),
+                      ("p_BG1", "Brown, George</persName>, British Deputy Prime Minister, 1964–1966")],
+             ["p_AK3", "p_BG1", "p_BG1"]),
+            ("volD", [("p_AK1", "Ayub Khan, Mohammad</persName>, President of Pakistan, 1958–1969")], ["p_AK1"]),
+        ]
+        for list in lists {
+            let items = list.persons.map { "<item><persName xml:id=\"\($0.ref)\">\($0.entry).</item>" }.joined()
+            let documents = list.named.enumerated().map { index, ref in
+                """
+                <div type="document" xml:id="d\(index + 1)" n="\(index + 1)"><head>Telegram \(index + 1)</head>
+                <p>The question of Berlin was put to <persName corresp="#\(ref)">him</persName>.</p></div>
+                """
+            }.joined()
+            let xml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <TEI xmlns="http://www.tei-c.org/ns/1.0" xml:id="\(list.volumeId)">
+                <teiHeader><fileDesc><titleStmt><title>\(list.volumeId)</title></titleStmt></fileDesc></teiHeader>
+                <text><front><div type="section" subtype="index" xml:id="persons"><list>\(items)</list></div></front>
+                <body>\(documents)</body></text></TEI>
+                """
+            try Data(xml.utf8).write(to: volumes.appendingPathComponent("\(list.volumeId).xml"))
+            try await pipeline.indexVolume(list.volumeId)
+        }
+        try await pipeline.consolidatePersonRollup()
+    }
+
+    /// Takes the index off the disk.
+    func remove() { try? FileManager.default.removeItem(at: directory) }
+
+    /// A new connection to the index's people.
+    func people() throws -> PersonMentionStore { try PersonMentionStore(databaseURL: databaseURL) }
+
+    /// The person one volume lists under an id.
+    func person(_ volumeId: String, _ ref: String) async throws -> PersonIndexEntry {
+        try #require(try await people().rollupEntry(forVolumeId: volumeId, ref: ref))
+    }
+
+    /// The documents a search with these filters and no words finds, as `volC/d1`.
+    func documents(_ parameters: SearchParameters) async throws -> [String] {
+        try await service.search(parameters: parameters).map { "\($0.volumeId)/\($0.documentId)" }.sorted()
+    }
+
+    /// A person to put in the index: their number, name and documents, and the volumes' entries for them.
+    struct Person {
+        var id: Int
+        var name: String
+        var documents = 0
+        var entries: [(volumeId: String, ref: String, name: String)]
+    }
+
+    /// Puts `people` in the index in place of everyone in it.
+    ///
+    /// - Parameter gathered: Whether the index has gathered them, or only its volumes list them, as while it indexes.
+    func replacePeople(_ people: [Person], gathered: Bool = true) throws {
+        func quoted(_ text: String) -> String { "'" + text.replacingOccurrences(of: "'", with: "''") + "'" }
+        var statements = ["BEGIN", "DELETE FROM persons", "DELETE FROM person_rollup", "DELETE FROM person_rollup_member"]
+        for person in people {
+            if gathered { statements.append("""
+                INSERT INTO person_rollup (rollup_id, namekey, canonical_name, mention_count, volume_count)
+                VALUES (\(person.id), \(quoted(person.name)), \(quoted(person.name)), \(person.documents), \(person.entries.count))
+                """) }
+            for entry in person.entries {
+                statements.append("""
+                    INSERT INTO persons (volume_id, ref, name)
+                    VALUES (\(quoted(entry.volumeId)), \(quoted(entry.ref)), \(quoted(entry.name)))
+                    """)
+                if gathered { statements.append("""
+                    INSERT INTO person_rollup_member (volume_id, ref, rollup_id)
+                    VALUES (\(quoted(entry.volumeId)), \(quoted(entry.ref)), \(person.id))
+                    """) }
+            }
+        }
+        var handle: OpaquePointer?
+        defer { sqlite3_close_v2(handle) }
+        let opened = sqlite3_open_v2(databaseURL.path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil)
+        try #require(opened == SQLITE_OK)
+        for statement in statements + ["COMMIT"] {
+            let code = sqlite3_exec(handle, statement, nil, nil, nil)
+            try #require(code == SQLITE_OK, "\(String(cString: sqlite3_errmsg(handle))): \(statement)")
+        }
+    }
+}
+
+// MARK: - PersonFilterIndexTests
+
+/// The people Search's Person filter offers for a typed name, and the person a stored filter names (#2210).
+///
+/// Until #2210 the filter offered each volume's own entry for the name, and filtered by that entry's id in every volume.
+///
+/// Version history:
+///   1.0 — 2026-12-12: L124 (#2210)
+@Suite("The person filter")
+struct PersonFilterIndexTests {
+
+    // MARK: - The three cases
+
+    @Test("Two people of one name are offered apart, each with a role, years and documents of their own")
+    func twoPeopleOfOneName() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let found = try await fixture.people().peopleMatchingName("brown, george")
+        #expect(found.total == 2)
+        #expect(found.people.map(\.person.entry.name) == ["Brown, George", "Brown, George"])
+        #expect(found.people.map(\.person.entry.eraText) == ["1964–1966", "1901–1903"], "the more mentioned first")
+        #expect(found.people.map { $0.person.entry.role?.prefix(8) } == ["British ", "Minister"])
+        #expect(found.people.map(\.person.mentionCount) == [2, 1])
+        #expect(found.people.map(\.anchor) == [PersonRollupAnchor(volumeId: "volC", ref: "p_BG1"),
+                                               PersonRollupAnchor(volumeId: "volA", ref: "p_BG1")])
+
+        // Each finds his own documents, where their one id finds both men's.
+        #expect(try await fixture.documents(.init(personRollupId: found.people[0].person.rollupId)) == ["volC/d2", "volC/d3"])
+        #expect(try await fixture.documents(.init(personRollupId: found.people[1].person.rollupId)) == ["volA/d1"])
+        #expect(try await fixture.documents(.init(personRef: "p_BG1")) == ["volA/d1", "volC/d2", "volC/d3"])
+    }
+
+    @Test("One person whom two volumes give two ids is offered once, and found whole")
+    func onePersonWithTwoIds() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let found = try await fixture.people().peopleMatchingName("Adenauer")
+        #expect(found.people.map(\.person.entry.name) == ["Adenauer, Konrad"])
+        #expect(found.people.first?.person.mentionCount == 3)
+        #expect(try await fixture.documents(.init(personRollupId: found.people.first?.person.rollupId))
+                == ["volB/d1", "volB/d2", "volC/d1"])
+        // What the filter found before: the documents that use the one id it took.
+        #expect(try await fixture.documents(.init(personRef: "p_AK3")) == ["volC/d1"])
+    }
+
+    @Test("An id that two people share finds only the one picked")
+    func oneIdForTwoPeople() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let shared = try await fixture.documents(.init(personRef: "p_AK1"))
+        #expect(shared == ["volB/d1", "volB/d2", "volD/d1"], "precondition: the id alone finds both men's documents")
+        let khan = try #require(try await fixture.people().peopleMatchingName("ayub").people.first)
+        #expect(try await fixture.documents(.init(personRollupId: khan.person.rollupId)) == ["volD/d1"])
+    }
+
+    // MARK: - The typed name
+
+    /// People whose names the series prints in more ways than one.
+    private static let spellings: [PersonIndexFixture.Person] = [
+        .init(id: 1, name: "Zhou Enlai", documents: 1_026,
+              entries: [("volA", "p_CEL1", "Chou En-lai"), ("volB", "p_ZE1", "Zhou Enlai"), ("volC", "p_CE1", "Chou En–lai")]),
+        .init(id: 2, name: "Schröder, Gerhard", documents: 245, entries: [("volA", "p_SG1", "Schröder, Gerhard")]),
+        .init(id: 3, name: "O’Brien, Lawrence F.", documents: 12, entries: [("volA", "p_OBL1", "O‘Brien, Lawrence F.")]),
+        .init(id: 4, name: "Wałęsa, Lech", documents: 7, entries: [("volB", "p_WL1", "Walesa, Lech")]),
+        .init(id: 5, name: "Kennedy, John F.", documents: 4_147,
+              entries: [("volA", "p_KJF1", "Kennedy, John F."), ("volB", "p_JFK1", "Kennedy, President John Fitzgerald")]),
+        .init(id: 6, name: "Kenney, W. John", documents: 29, entries: [("volA", "p_KWJ1", "Kennedy, W. John")]),
+    ]
+
+    @Test("A typed name finds its person in any order of words, letter case, accents and apostrophes", arguments: [
+        ("Kennedy, John F", "Kennedy, John F."), ("john kennedy", "Kennedy, John F."), ("KENNEDY", "Kennedy, John F."),
+        ("Schroder", "Schröder, Gerhard"), ("schröder", "Schröder, Gerhard"), ("SCHRÖDER", "Schröder, Gerhard"),
+        ("O'Brien", "O’Brien, Lawrence F."), ("o’brien", "O’Brien, Lawrence F."), ("walesa", "Wałęsa, Lech"),
+        ("Wałęsa", "Wałęsa, Lech"), ("chou en-lai", "Zhou Enlai"), ("Chou  En-lai ", "Zhou Enlai"), ("enlai", "Zhou Enlai"),
+    ])
+    func typedName(typed: String, person: String) async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        try fixture.replacePeople(Self.spellings)
+        #expect(try await fixture.people().peopleMatchingName(typed).people.first?.person.entry.name == person)
+    }
+
+    @Test("A match says which printed spelling it was found by, and only where the person's own name lacks the words")
+    func printedSpelling() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        try fixture.replacePeople(Self.spellings)
+        let people = try fixture.people()
+        #expect(try await people.peopleMatchingName("Chou").people.map(\.printedSpelling) == ["Chou En-lai"])
+        #expect(try await people.peopleMatchingName("Zhou").people.map(\.printedSpelling) == [nil])
+        #expect(try await people.peopleMatchingName("Fitzgerald").people.map(\.printedSpelling)
+                == ["Kennedy, President John Fitzgerald"])
+        // The second is William John Kenney, whose name one volume prints as Kennedy.
+        #expect(try await people.peopleMatchingName("Kennedy, John").people.map(\.printedSpelling)
+                == [nil, "Kennedy, W. John"])
+    }
+
+    @Test("Names that begin with the typed words come first, then the most mentioned, and the total counts the rest")
+    func orderAndTotal() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        var people = (1...30).map {
+            PersonIndexFixture.Person(id: $0, name: "Smith, Person \($0)", documents: $0,
+                                      entries: [("volA", "p_S\($0)", "Smith, Person \($0)")])
+        }
+        people.append(.init(id: 31, name: "Arrowsmith, Aaron", documents: 900, entries: [("volA", "p_A1", "Arrowsmith, Aaron")]))
+        try fixture.replacePeople(people)
+        let found = try await fixture.people().peopleMatchingName("smith")
+        #expect(found.people.count == 20)
+        #expect(found.total == 31)
+        #expect(found.isCut)
+        #expect(found.people.first?.person.entry.name == "Smith, Person 30")
+        #expect(!found.people.contains { $0.person.entry.name == "Arrowsmith, Aaron" })
+        let one = try await fixture.people().peopleMatchingName("arrow")
+        #expect(one.total == 1)
+        #expect(!one.isCut)
+    }
+
+    @Test("Blank text, commas and a pattern's own signs find no one", arguments: ["", "  ", " , ", "%", "_", "\\", "Ken%dy", "nobody"])
+    func findsNoOne(typed: String) async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        try fixture.replacePeople(Self.spellings)
+        let found = try await fixture.people().peopleMatchingName(typed)
+        #expect(found.people.isEmpty)
+        #expect(found.total == 0)
+    }
+
+    // MARK: - The person a stored filter names
+
+    /// Rusk and Bundy, as they were numbered when a search was saved.
+    private static let rusk = PersonIndexFixture.Person(
+        id: 12, name: "Rusk, Dean", documents: 500,
+        entries: [("volA", "p_RD1", "Rusk, Dean"), ("volB", "p_RD2", "Rusk, David Dean")])
+    private static let bundy = PersonIndexFixture.Person(
+        id: 13, name: "Bundy, McGeorge", documents: 400, entries: [("volA", "p_BM1", "Bundy, McGeorge")])
+    private static let ruskEntry = PersonRollupAnchor(volumeId: "volA", ref: "p_RD1")
+    private static let bundyEntry = PersonRollupAnchor(volumeId: "volA", ref: "p_BM1")
+
+    /// The fixture with Bundy in the number that Rusk had, as a rebuild of the people leaves them.
+    private func renumbered() async throws -> PersonIndexFixture {
+        let fixture = try await PersonIndexFixture()
+        var rusk = Self.rusk, bundy = Self.bundy
+        rusk.id = 40
+        bundy.id = 12
+        try fixture.replacePeople([rusk, bundy])
+        return fixture
+    }
+
+    @Test("A person is found by name or entry after the people are numbered afresh, not by the number")
+    func renumberedPerson() async throws {
+        let fixture = try await renumbered()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        for (name, anchor) in [("Rusk, Dean", Self.ruskEntry), ("Rusk, Dean", nil), ("Rusk, David Dean", nil),
+                               (nil, Self.ruskEntry)] as [(String?, PersonRollupAnchor?)] {
+            let found = try #require(try await people.person(rollupId: 12, name: name, anchor: anchor))
+            #expect(found.person.entry.name == "Rusk, Dean", "name \(name ?? "none"), entry \(String(describing: anchor))")
+            #expect(found.person.rollupId == 40)
+            #expect(found.anchor == Self.ruskEntry)
+        }
+    }
+
+    @Test("Where the name and the entry disagree, the name is followed: 1.0 and 1.1 could keep the wrong entry")
+    func wrongEntryUnderTheRightName() async throws {
+        let fixture = try await renumbered()
+        defer { fixture.remove() }
+        let found = try #require(
+            try await fixture.people().person(rollupId: 12, name: "Rusk, Dean", anchor: Self.bundyEntry))
+        #expect(found.person.entry.name == "Rusk, Dean")
+        #expect(found.anchor == Self.ruskEntry, "the wrong entry is not kept")
+    }
+
+    @Test("An entry finds its person where no volume here prints the name, and stays the filter's own")
+    func nameFromAnotherVolume() async throws {
+        let fixture = try await renumbered()
+        defer { fixture.remove() }
+        let second = PersonRollupAnchor(volumeId: "volB", ref: "p_RD2")
+        let found = try #require(
+            try await fixture.people().person(rollupId: 12, name: "Rusk, D.", anchor: second))
+        #expect(found.person.entry.name == "Rusk, Dean")
+        #expect(found.anchor == second)
+    }
+
+    @Test("Two people of one name are told apart by the entry, the number, whose own name it is, then the nearest number")
+    func namesakes() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        try fixture.replacePeople([
+            .init(id: 10, name: "Fish, Hamilton", documents: 475, entries: [("volA", "p_FH1", "Fish, Hamilton")]),
+            .init(id: 30, name: "Fish, Hamilton", documents: 1, entries: [("volD", "p_FH1", "Fish, Hamilton")]),
+            .init(id: 32, name: "Fish, Hamilton, Jr.", documents: 900, entries: [("volB", "p_FH2", "Fish, Hamilton")]),
+        ])
+        let people = try fixture.people()
+        func number(_ rollupId: Int, _ anchor: PersonRollupAnchor?) async throws -> Int? {
+            try await people.person(rollupId: rollupId, name: "Fish, Hamilton", anchor: anchor)?.person.rollupId
+        }
+        #expect(try await number(10, PersonRollupAnchor(volumeId: "volD", ref: "p_FH1")) == 30, "the entry decides")
+        #expect(try await number(32, nil) == 32, "then who holds the number, by whichever name")
+        #expect(try await number(33, nil) == 30, "then whose own name it is, though another is nearer")
+        #expect(try await number(12, nil) == 10, "and of those the nearer, as a volume's coming or going moves them")
+        #expect(try await number(28, nil) == 30)
+    }
+
+    @Test("A filter that names no one here finds no one, and only one with neither name nor entry goes by number")
+    func namesNoOne() async throws {
+        let fixture = try await renumbered()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let gone = PersonRollupAnchor(volumeId: "volZ", ref: "p_RD1")
+        #expect(try await people.person(rollupId: 12, name: "Acheson, Dean", anchor: gone) == nil)
+        #expect(try await people.person(rollupId: 12, name: "Acheson, Dean", anchor: nil) == nil)
+        #expect(try await people.person(rollupId: 12, name: nil, anchor: gone) == nil)
+        #expect(try await people.person(rollupId: 12, name: nil, anchor: nil)?.person.entry.name == "Bundy, McGeorge")
+        #expect(try await people.person(rollupId: 12, name: " ", anchor: nil)?.person.entry.name == "Bundy, McGeorge")
+    }
+
+    // MARK: - The people one volume's id could stand for
+
+    @Test("An id stands for everyone a volume lists under it, the most mentioned first")
+    func peopleWithOneId() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        func names(_ ref: String, in volumeId: String? = nil, named name: String? = nil) async throws -> [String] {
+            try await people.people(withEntry: ref, in: volumeId, named: name).map(\.person.entry.name)
+        }
+        #expect(try await names("p_AK1") == ["Adenauer, Konrad", "Ayub Khan, Mohammad"])
+        #expect(try await names("p_AK3") == ["Adenauer, Konrad"])
+        #expect(try await names("p_NONE").isEmpty)
+        // A name that one of them has leaves the others out, and one that none of them has leaves no one out.
+        #expect(try await names("p_AK1", named: "Ayub Khan, Mohammad") == ["Ayub Khan, Mohammad"])
+        #expect(try await names("p_AK1", named: "Kissinger, Henry A.") == ["Adenauer, Konrad", "Ayub Khan, Mohammad"])
+        // The volume the id is from says who it is, or that they are not here.
+        #expect(try await names("p_AK1", in: "volD") == ["Ayub Khan, Mohammad"])
+        #expect(try await names("p_AK1", in: "volE").isEmpty)
+        // Two people of one name are two people here too.
+        #expect(try await people.people(withEntry: "p_BG1").map(\.anchor.volumeId) == ["volC", "volA"])
+    }
+
+    @Test("An index that holds no people says so, where one that lacks the person answers that there is no one")
+    func noPeople() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        try fixture.replacePeople([])
+        let error = await #expect(throws: PersonMentionError.self) {
+            try await fixture.people().person(rollupId: 12, name: "Rusk, Dean", anchor: Self.ruskEntry)
+        }
+        #expect(Self.saysNoPeople(error))
+        #expect(try await fixture.people().peopleMatchingName("Rusk").total == 0)
+    }
+
+    @Test("While the index has yet to gather the people its volumes list, no name is said to find no one")
+    func peopleNotGathered() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        try fixture.replacePeople([.init(id: 1, name: "Rusk, Dean", entries: [("volA", "p_RD1", "Rusk, Dean")])],
+                                  gathered: false)
+        let error = await #expect(throws: PersonMentionError.self) {
+            try await fixture.people().peopleMatchingName("Rusk")
+        }
+        #expect(Self.saysNoPeople(error))
+    }
+
+    /// Whether `error` is the index's answer that it holds no people, and not a read that failed.
+    private static func saysNoPeople(_ error: PersonMentionError?) -> Bool {
+        if case .noPeople = error { true } else { false }
     }
 }

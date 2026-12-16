@@ -81,6 +81,11 @@ import XCTest
 ///   1.3 — L40 (D1, decision 179): `testAWindowClosedWithDoneIsNotBackAtTheNextLaunch`, the iPad check:
 ///         after Done, a quit and a relaunch, the app switcher holds the main window alone
 ///   1.4 — L93 (the owner's answer 146): the map's window is opened by its new name, *Series Maps*
+///   1.5 — L125 (#2214): `testADocumentWindowLeftOpenAtAQuitComesBackAsItself`: a document's own window, in
+///         front when the app quits, is in front at the next launch, where a second main window was. `tearDown`
+///         closes that window from the app switcher after the cases that open one
+///   1.6 — L125: `testALinkOpensInTheMainWindowWhileADocumentWindowIsInFront`: a link from another app, which a
+///         document's own window in front kept and did nothing with
 @MainActor
 final class AuxWindowCloseTests: XCTestCase {
 
@@ -103,9 +108,18 @@ final class AuxWindowCloseTests: XCTestCase {
     /// The first document `<head>` in the seeded fixture. Must match `UITestVolumeSeeder`.
     private static let firstDocumentTitle = "UI Test Document One"
 
+    /// The second document `<head>` in the seeded fixture. Must match `UITestVolumeSeeder`.
+    private static let secondDocumentTitle = "UI Test Document Two"
+
     /// The Research rail header's "open in a new window" button — present only while a document is
     /// open, which makes it the rail cases' mark.
     private static let openInNewWindowLabel = "Open document in a new window"
+
+    /// Whether this test opened a document's own window, which `tearDown` then closes (L125).
+    private var openedADocumentWindow = false
+
+    /// Whether that window was left behind the main window, so that `tearDown` closes the right one (L125).
+    private var documentWindowIsBehind = false
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -124,6 +138,8 @@ final class AuxWindowCloseTests: XCTestCase {
         // Close what is open, then terminate (#1279): an aux window left open is restored by the
         // next launch, and the next test would find no tab bar at all.
         UITestPresentation.dismissAnyPresentation(in: app)
+        // A document's own window has no Done, and the next launch would open on it (L125).
+        if openedADocumentWindow { closeTheDocumentWindowFromTheAppSwitcher() }
         app?.terminate()
         app = nil
     }
@@ -200,6 +216,77 @@ final class AuxWindowCloseTests: XCTestCase {
             After the relaunch the app switcher holds \(cards) of the app's windows where the main window \
             alone was open: Cross-Reference Analytics, closed with Done, is still one of them, as on the \
             iPhone Duo before L40 (D1).
+            """)
+    }
+
+    /// A document's own window, in front when the app quits, is in front at the next launch (#2214, L125).
+    ///
+    /// iPadOS opens an app on the window that was in front when it quit, and keeps the app's other windows hidden
+    /// until they are asked for.
+    ///
+    /// Until L125 the window that came back was a main window, on Browse. SwiftUI saves a window under its group's
+    /// `id:`, and under its content's type where the group has none. That type holds private ones, printed with their
+    /// addresses in memory, which a simulator changes at each launch and an iPad at each restart. A saved window that
+    /// no group claims is given to the first, the main window's.
+    func testADocumentWindowLeftOpenAtAQuitComesBackAsItself() throws {
+        launch(withFixture: true)
+        try openTheFixtureDocument()
+        let openInNewWindow = try XCTUnwrap(firstHittable(railMark),
+                                            "The Research rail offers no 'Open document in a new window'.\n\(tree())")
+        openedADocumentWindow = true
+        openInNewWindow.tap()
+        XCTAssertTrue(waitUntil(timeout: 20) { self.documentWindowIsInFront }, """
+            The standalone document window did not come to the front with its rail.\n\(tree())
+            """)
+        keepScreenshot("1 the document's own window")
+
+        quitFromTheHomeScreenAndRelaunch()
+        let cameBack = waitUntil(timeout: 30) { self.documentWindowIsInFront }
+        keepScreenshot("2 after the relaunch")
+        XCTAssertTrue(cameBack, """
+            The app was quit with a document's own window in front, and came back on \
+            \(anyHittable(browseTabItems) ? "a main window (#2214)" : "no window showing a document").\n\(tree())
+            """)
+    }
+
+    /// A link tapped in another app while a document's own window is in front opens in the main window (L125).
+    ///
+    /// iPadOS hands a link to the app's window in front, unless that window takes none, and only a main window listens
+    /// for one. Until L125 the document's window stayed in front and nothing opened, on 1.1's code as well. The app is
+    /// quit and launched again before the link, so the main window is one iPadOS remembers and has not yet drawn, as
+    /// after a restart of the iPad.
+    func testALinkOpensInTheMainWindowWhileADocumentWindowIsInFront() throws {
+        launch(withFixture: true)
+        try openTheFixtureDocument()
+        let openInNewWindow = try XCTUnwrap(firstHittable(railMark),
+                                            "The Research rail offers no 'Open document in a new window'.\n\(tree())")
+        openedADocumentWindow = true
+        openInNewWindow.tap()
+        XCTAssertTrue(waitUntil(timeout: 20) { self.documentWindowIsInFront }, """
+            The standalone document window did not come to the front with its rail.\n\(tree())
+            """)
+        quitFromTheHomeScreenAndRelaunch()
+        XCTAssertTrue(waitUntil(timeout: 30) { self.documentWindowIsInFront }, """
+            The app was quit with a document's own window in front and did not come back on it.\n\(tree())
+            """)
+
+        let link = try XCTUnwrap(URL(string: "frusexplorer://document/\(Self.seededVolumeId)/d2"))
+        XCUIDevice.shared.system.open(link)
+        let second = app.staticTexts.matching(NSPredicate(format: "label == %@", Self.secondDocumentTitle))
+        let opened = waitUntil(timeout: 30) { self.anyHittable(self.browseTabItems) && self.anyHittable(second) }
+        documentWindowIsBehind = opened
+        keepScreenshot("3 after the link")
+        XCTAssertTrue(opened, """
+            A link to the fixture's second document, opened from another app with a document's own window in front, did \
+            not bring up the main window on it. \
+            \(documentWindowIsInFront ? "The document's own window kept the link." : "Another window is in front.")\n\(tree())
+            """)
+        showTheAppSwitcher()
+        let cards = windowCards.count
+        XCUIDevice.shared.press(.home)
+        XCTAssertEqual(cards, 2, """
+            The app switcher holds \(cards) of the app's windows where the main window and the document's own were \
+            open: the link opened a window of its own rather than the main one.
             """)
     }
 
@@ -299,6 +386,7 @@ final class AuxWindowCloseTests: XCTestCase {
         let openInNewWindow = try XCTUnwrap(firstHittable(app.buttons.matching(
             NSPredicate(format: "label == %@", Self.openInNewWindowLabel))),
             "The Research rail offers no 'Open document in a new window'.\n\(tree())")
+        openedADocumentWindow = true
         openInNewWindow.tap()
         XCTAssertTrue(waitUntil { self.documentWindowIsInFront }, """
             The standalone document window did not come to the front with its rail.\n\(tree())
@@ -320,8 +408,7 @@ final class AuxWindowCloseTests: XCTestCase {
 
         // The document window stays open: it has no Done, the simulator does not close it on ⌘W,
         // and XCUI reaches no window control (measured: after ⌘W it was still in front, and
-        // SpringBoard's tree exposed no buttons). The next launch is unaffected — in every full run
-        // of this suite the test after this one found its main window in front.
+        // SpringBoard's tree exposed no buttons). `tearDown` closes it from the app switcher (L125).
     }
 
     // MARK: - Helpers
@@ -572,19 +659,58 @@ final class AuxWindowCloseTests: XCTestCase {
         add(attachment)
     }
 
-    /// Shows iPadOS's app switcher (a slow swipe up from the bottom edge, held in the middle) and
-    /// returns how many of the app's windows it holds. Each is a SpringBoard card whose identifier
-    /// is `card:<bundle identifier>:sceneID:<scene>` (measured on iOS 27.2); the tree is printed too.
-    private func appSwitcherCards() -> Int {
+    /// Leaves the app for the Home Screen, quits it with its windows open, and launches it again.
+    ///
+    /// The Home Screen comes first because iPadOS saves the app's windows as the app leaves the screen; a quit alone
+    /// does not wait for that.
+    private func quitFromTheHomeScreenAndRelaunch(file: StaticString = #filePath, line: UInt = #line) {
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 3)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "The app did not come back.", file: file, line: line)
+    }
+
+    /// Closes the document's own window, by swiping its card away in the app switcher, and leaves the main one open.
+    /// Where the app has one window, it stays.
+    ///
+    /// A document's own window has no Done. The main window is left because a launch opens on the window that was in
+    /// front, or on the one closed last: with every card swiped away and the document's last, the next test found a
+    /// document and no tab bar.
+    ///
+    /// Best effort, as `UITestPresentation.dismissAnyPresentation(in:)` is: this runs in `tearDown`.
+    private func closeTheDocumentWindowFromTheAppSwitcher() {
+        showTheAppSwitcher()
+        let cards = windowCards.allElementsBoundByIndex
+        if cards.count > 1, let card = documentWindowIsBehind ? cards.first : cards.last {
+            card.swipeUp(velocity: .fast)
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        XCUIDevice.shared.press(.home)
+    }
+
+    /// The app's windows in SpringBoard's app switcher, while it shows: one card each, the front window's last. A
+    /// card's identifier is `card:<bundle identifier>:sceneID:<scene>` (measured on iOS 27.2).
+    private var windowCards: XCUIElementQuery {
+        XCUIApplication(bundleIdentifier: "com.apple.springboard").otherElements.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@", "card:bottsywattsy.FRUS-Explorer:"))
+    }
+
+    /// Shows iPadOS's app switcher: a slow swipe up from the bottom edge, held in the middle.
+    private func showTheAppSwitcher() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let bottom = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.999))
         let middle = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
         bottom.press(forDuration: 0.05, thenDragTo: middle, withVelocity: .slow, thenHoldForDuration: 1.2)
-        let cards = springboard.otherElements.matching(NSPredicate(
-            format: "identifier BEGINSWITH %@", "card:bottsywattsy.FRUS-Explorer:"))
-        _ = cards.firstMatch.waitForExistence(timeout: 10)
+        _ = windowCards.firstMatch.waitForExistence(timeout: 10)
+    }
+
+    /// Shows the app switcher, prints SpringBoard's tree, and returns how many of the app's windows it holds.
+    private func appSwitcherCards() -> Int {
+        showTheAppSwitcher()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         print("[AuxWindowCloseTests] the app switcher's tree:\n\(springboard.debugDescription)")
-        return cards.count
+        return windowCards.count
     }
 
     /// The element tree, for a failure message that says what WAS on screen.

@@ -1045,7 +1045,6 @@ struct ResearchRailView: View {
     /// Opens the cross-reference graph window anchored on this document, bound to this
     /// rail's host window so "View Document" routes back here.
     private func openGraph() {
-        appState.currentGraphEntry = entry
         appState.bindTool(.graph, to: documentHostID)
         // M-2: per-document window (see ResearchView's twin).
         openWindow(value: GraphWindowRequest(entry: entry))

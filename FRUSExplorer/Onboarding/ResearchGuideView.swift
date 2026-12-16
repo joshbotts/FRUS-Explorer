@@ -91,7 +91,7 @@ struct ResearchGuideView: View {
 /// A deliberately **empty, always-equal** marker: the guide is a single standalone
 /// reference window, so every open resolves to the one window (SwiftUI reuses a
 /// value-based window when the presented value compares equal). Migrating the guide
-/// from a singleton `Window(id:)` to `WindowGroup(for: ResearchGuideWindowID.self)`
+/// from a singleton `Window(id:)` to a `WindowGroup` for this value (`frus.guide`)
 /// takes it **off the macOS Window menu** (value-based groups aren't auto-listed);
 /// the guide stays reachable from **Help ▸ FRUS Research Guide**, Settings, and the
 /// contextual `ResearchGuideLinkButton`s. The requested topic is **not** carried in

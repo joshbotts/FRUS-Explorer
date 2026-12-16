@@ -130,6 +130,11 @@ import Observation
 ///          dates Filters' pickers hold for them, made in `dateRangeTimeZone` at each read, so a day picked stays that day
 ///          when the device's zone changes, where the date held read as another day; `deviceTimeZoneChanged()` makes the
 ///          pickers again
+///   2.21 — 2026-12-12: #2210 (L124) — the Person filter names a person, not one volume's id for a name:
+///          `filterByPerson(_:)` is its pick and `clearPersonFilter()` its clear, and `search()` finds the person again
+///          in the index before it runs (`findFilteredPerson()`), so a recalled search cannot open on someone else. One
+///          saved with an id that several people have offers them (`peopleToChooseFrom`), and `choosePerson(_:)` is the
+///          reader's choice, which the saved search keeps
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -283,8 +288,13 @@ final class SearchViewModel {
 
     // MARK: - Person Reference Filter
 
-    /// `@ref` attribute value from `<persName>` to restrict results to documents
-    /// that mention a specific person. Empty string means no filter.
+    /// One volume's id for a person (a `<persName>`'s `ref`), which the search matches in every volume. Empty string
+    /// means no filter.
+    ///
+    /// Two volumes can use one id for two people, so this finds other people's documents too (#2210). The Person filter
+    /// set it until 1.1.1; since then it arrives from a search saved by an earlier version, whose person the search finds
+    /// or offers as it runs (``personChoices``), and from a person's name in a document when the index has not gathered
+    /// that volume's people yet.
     var personRefText: String = ""
 
     /// Cross-corpus person rollup id (the People browser's "Find all mentions" handoff). Restricts
@@ -318,8 +328,8 @@ final class SearchViewModel {
     /// from 1 on every correction and every corpus change, so a chip that holds only the integer
     /// starts filtering to a different person the moment anyone merges two identities. The anchor
     /// is a TEI key and does not move, so it survives the rebuild and re-resolves to the current
-    /// slot. Captured lazily by ``refreshPersonRollupBinding(using:)`` — the sites that *set* a
-    /// rollup id do not have it, because rollup-sourced `PersonIndexEntry`s carry an empty `ref`.
+    /// slot. A pick from the Person filter sets it (``filterByPerson(_:)``, #2210); every other site
+    /// that sets a rollup id has none to give, and a search captures it as it runs.
     var personAnchor: PersonRollupAnchor?
 
     /// Set when the last rebind dropped the person filter because its anchor no longer resolves,
@@ -1109,6 +1119,11 @@ final class SearchViewModel {
     /// Held as ``MeaningSearchRunning`` so a test can drive a Meaning run with a list of its own.
     var semanticBackend: (any MeaningSearchRunning)?
 
+    /// The index's people, among whom a search finds its person filter's person again before it runs (#2210), or `nil`
+    /// where there are none to read. `SearchView` hands it over before each run, as it does ``semanticBackend``. Weak,
+    /// because the app opens a new one after every re-index, and this must not keep the old one open.
+    @ObservationIgnored weak var personMentionStore: PersonMentionStore?
+
     /// Hits beyond the indexed library from the last Meaning search — rendered under the
     /// results list by the #262 rule, never mixed into `results` (they have no metadata rows).
     var beyondLibraryHits: [SemanticSearchBackend.BeyondLibraryHit] = []
@@ -1504,11 +1519,29 @@ final class SearchViewModel {
     /// a later search or a cleared list has replaced by the time it comes back writes nothing. See
     /// ``SearchRunLedger``.
     ///
+    /// A person filter's person is found again first (#2210), because the number it holds is the index's own and the
+    /// search can arrive with an old one. That is a wait, so a run goes on to ``search(run:)``, the search itself, only
+    /// if none replaced it meanwhile.
+    ///
     /// - Returns: `true` when this run was not replaced, so that what it wrote, rows or a refusal, is
     ///   what the screen shows. `SearchView.runSearch()` records the search only then.
     @discardableResult
     func search() async -> Bool {
         let run = startRun()
+        let found = await findFilteredPerson()
+        guard searchRuns.isLatest(run) else { return false }
+        if let found {
+            personBinding = found.binding
+            personChoices = found.choices
+        }
+        return await search(run: run)
+    }
+
+    /// Runs the search that ``search()`` numbered, filtered to the person it found.
+    ///
+    /// - Parameter run: This run's number (#1648).
+    /// - Returns: `true` when this run was not replaced, as ``search()`` returns.
+    private func search(run: Int) async -> Bool {
         // #1577 lane 4: tags given to the rows on screen go with the held list before a layer replaces
         // them, so that a ranking of it, built from its members, carries them.
         foldShownTagsIntoBase()
@@ -1965,15 +1998,17 @@ final class SearchViewModel {
     /// A hand-off that only sets a scope (Search this volume) runs nothing and leaves the picker alone:
     /// the scope applies to either engine.
     ///
-    /// - Parameter params: The hand-off's parameters.
+    /// - Parameters:
+    ///   - params: The hand-off's parameters.
+    ///   - savedSearch: The saved search they are, where the hand-off opens one.
     /// - Returns: `true` when the caller must run the search now, through `SearchView.runSearch()`.
-    func applyHandoff(_ params: SearchParameters) -> Bool {
+    func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil) -> Bool {
         let namesASearch = params.namesASearchToRun
         // A held list's own engine, which comes back with its rows when the hand-off runs nothing (#1577
         // lane 4): the picker then names the engine of the rows it sits over.
         let heldListEngine = pinnedBase?.direction.baseEngine
         if namesASearch { searchMode = .keywords }
-        applyParameters(params)
+        applyParameters(params, savedSearch: savedSearch)
         if !namesASearch, let heldListEngine { searchMode = heldListEngine }
         return namesASearch
     }
@@ -2099,10 +2134,7 @@ final class SearchViewModel {
         includeNotes = SearchDefaults.scopeNotes
         includeFrontMatter = true
         documentTypeFilter = SearchDefaults.documentTypeFilter
-        personRefText = ""
-        personRollupId = nil
-        personLabel = nil
-        personAnchor = nil
+        clearPersonFilter()
         // #308. Clear Filters must reach a facet-panel narrowing too — it is set by a single tap
         // and is exactly the kind a reader would expect this button to undo.
         subjectBucket = nil
@@ -2518,7 +2550,7 @@ final class SearchViewModel {
             selectedSubseriesIds = []
         case .person(let rollupId, let label):
             personRollupId = rollupId
-            // #1092: carry the tapped bucket's display name, or the chip reads "person #N".
+            // #1092: carry the tapped bucket's display name, or the chip can't say who it is.
             personLabel = label
             // Drop any anchor from a previous person: it names someone else, and leaving it would
             // make the next rebind silently re-point this filter back at them.
@@ -2620,25 +2652,93 @@ final class SearchViewModel {
         }
     }
 
-    /// Captures or re-resolves the person filter's durable anchor against the live rollup (#747).
+    /// The person filter's fields as one value, which the Mac's window writes too.
+    var personBinding: PersonFilterBinding {
+        get { PersonFilterBinding(rollupId: personRollupId, label: personLabel, anchor: personAnchor, ref: personRefText) }
+        set {
+            personRollupId = newValue.rollupId
+            personLabel = newValue.label
+            personAnchor = newValue.anchor
+            personRefText = newValue.ref ?? ""
+        }
+    }
+
+    /// The people the last search could have been for, where it held one volume's id that several people have (#2210).
+    /// `search()` finds them, and on the Mac the window's own search does.
+    var personChoices: PersonChoices?
+
+    /// The saved search that was opened, until another search is: it keeps the reader's choice among ``personChoices``.
+    @ObservationIgnored private var openedSavedSearch: UUID?
+
+    /// The people Filters lists to choose from, because the saved search can't tell which of them it is for, or couldn't
+    /// until the reader chose. Usually none.
+    var peopleToChooseFrom: [PersonNameMatch] { personChoices?.people(for: personBinding) ?? [] }
+
+    /// What the person filter is called, here and in Filters; `nil` where there is none.
+    var personFilterLabel: String? { personBinding.shownName(amongPeople: peopleToChooseFrom.count) }
+
+    /// Filters to the person picked from the Person filter's list (#2210), in place of whoever it named before.
     ///
-    /// Call after applying a person filter and again on every `AppState.personRollupGeneration`
-    /// change: the rollup table is renumbered from 1 on every rebuild, so an id captured before a
-    /// merge points at whoever now occupies that slot. Sets ``droppedPersonFilterNotice`` when the
-    /// anchor no longer resolves, so the view can tell the user rather than quietly returning a
-    /// wider result set.
+    /// The pick sets what Facets' *People* and Find all mentions set, the person across every volume, with the entry
+    /// they are found again by. Until #2210 it set one volume's id for the name, which the search then matched in every
+    /// volume: the first *Kennedy, John F.* it offered found 522 of the 4,147 documents that mention him, and 4 that
+    /// mention someone else.
+    func filterByPerson(_ match: PersonNameMatch) {
+        personBinding = PersonFilterBinding(match)
+        personChoices = nil
+    }
+
+    /// The saved search that a pick of `match` in Filters says whom it is for, and that is to keep them (#2210): the one
+    /// that was opened, where `match` is one of ``peopleToChooseFrom``, picked from that list or found by typing the name.
+    func savedSearch(toKeep match: PersonNameMatch) -> UUID? {
+        peopleToChooseFrom.contains { $0.anchor == match.anchor } ? personChoices?.savedSearch : nil
+    }
+
+    /// Filters to the one of ``peopleToChooseFrom`` the reader meant, who stay listed with that one marked (#2210).
+    /// `SearchFilterView`, which lists them, writes the choice into the saved search.
+    func choosePerson(_ match: PersonNameMatch) {
+        personBinding = PersonFilterBinding(match)
+        personChoices?.chosen = match.anchor
+    }
+
+    /// Takes the person filter away, in either of its forms.
+    func clearPersonFilter() {
+        personBinding = PersonFilterBinding()
+        personChoices = nil
+    }
+
+    /// Finds the person the filter names in the index as it stands, before a search runs (#2210).
+    ///
+    /// A person's number is the index's own, and a search can arrive with an old one, or with one volume's id in place
+    /// of a person: recalled from Saved Searches, or handed over by another screen. This changes how the search holds
+    /// its person, never whom the reader chose (``PersonRollupRefresh/filterToRun(_:listed:of:using:)``).
+    ///
+    /// It writes nothing: ``search()`` does, once it has asked whether a later run replaced it (#1648).
+    ///
+    /// - Returns: How the filter is to hold its person, and the people it could have been for. `nil` where it names no
+    ///   one, or where it was changed while the index was read, since that change is the newer.
+    private func findFilteredPerson() async -> (binding: PersonFilterBinding, choices: PersonChoices?)? {
+        let before = personBinding
+        guard before != PersonFilterBinding() else { return nil }
+        let found = await PersonRollupRefresh.filterToRun(
+            before, listed: personChoices, of: openedSavedSearch, using: personMentionStore)
+        return personBinding == before ? found : nil
+    }
+
+    /// Re-resolves the person filter against the live rollup after a rebuild (#747).
+    ///
+    /// Call on every `AppState.personRollupGeneration` change: the rollup table is renumbered from 1 on
+    /// every rebuild, so an id held since before a merge points at whoever now occupies that slot. Sets
+    /// ``droppedPersonFilterNotice`` when no volume names the person any more, so the view can tell the
+    /// user rather than quietly returning a wider result set.
     ///
     /// - Returns: `true` if the caller should re-run the search (the filter changed).
     @discardableResult
     func refreshPersonRollupBinding(using store: PersonMentionStore?) async -> Bool {
-        let before = PersonFilterBinding(rollupId: personRollupId,
-                                         label: personLabel,
-                                         anchor: personAnchor)
+        let before = personBinding
         let (after, dropped) = await PersonRollupRefresh.rebind(before, using: store)
         guard after != before else { return false }
-        personRollupId = after.rollupId
-        personLabel = after.label
-        personAnchor = after.anchor
+        personBinding = after
         if dropped {
             droppedPersonFilterNotice = String(
                 localized: "search.person.filterDropped",
@@ -2695,15 +2795,10 @@ final class SearchViewModel {
                 label: String(localized: "search.narrowing.subseries",
                               defaultValue: "\(selectedSubseriesIds.count) subseries")))
         }
-        if let personRollupId {
-            // #1092: prefer the stored display name — the slot number is meaningless to a
-            // reader and is renumbered on every rollup rebuild (#747). The numeric fallback
-            // survives only for a filter restored without its label.
-            out.append(ActiveNarrowing(
-                id: "person",
-                label: personLabel
-                    ?? String(localized: "search.narrowing.person",
-                              defaultValue: "person #\(personRollupId)")))
+        // Both forms of the filter, as on the Mac: a search saved before 1.1.1 can hold a volume's id in place of a
+        // person, and until #2210 that filter narrowed the list here with no chip to say so or to clear it.
+        if let personFilterLabel {
+            out.append(ActiveNarrowing(id: "person", label: personFilterLabel))
         }
         if !selectedUserTagIds.isEmpty {
             // `Set<UUID>`, not an array — so no index subscript, and a stable label needs a
@@ -2761,7 +2856,7 @@ final class SearchViewModel {
         case "years": facetYearKeys = nil
         case "volume": selectedVolumeIds = []
         case "subseries": selectedSubseriesIds = []
-        case "person": personRollupId = nil; personRefText = ""; personAnchor = nil
+        case "person": clearPersonFilter()
         case "type": documentTypeFilter = .all
         case "tag": selectedUserTagIds = []
         case "subject": subjectBucket = nil; subjectBucketKey = nil
@@ -2820,12 +2915,19 @@ final class SearchViewModel {
     /// Applies a `SearchParameters` snapshot to all filter fields.
     /// Called by `SearchView` when presented with pre-filled parameters via
     /// `AppState.pendingSearch`.
-    func applyParameters(_ params: SearchParameters) {
+    ///
+    /// - Parameters:
+    ///   - params: The snapshot.
+    ///   - savedSearch: The saved search it is, which keeps the reader's choice where it can't tell whom it is for (#2210).
+    func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil) {
         // Every hand-off and saved-search recall leaves a held base (#1577 lane 4, rule 3): the base it
         // would otherwise run inside is no part of what it hands over.
         leaveBaseForHandoff()
         // The snapshot's filters are its own, whichever screen made them (#1758).
         facetNarrowings = [:]
+        // The people listed in Filters are the last search's (#2210).
+        openedSavedSearch = savedSearch
+        personChoices = nil
         keywords          = params.keywords ?? ""
         phrase            = params.phrase ?? ""
         prefixWildcard    = params.prefixWildcard ?? ""

@@ -40,10 +40,15 @@ import SwiftUI
 ///          option; collapsible sections. Source Explorer's separate volume-count order is retired
 ///   1.4 — #1363: the `search` seam, beside `collapsed` — a host may keep the search, which Browse's
 ///          Archives axis does so the iPad two-pane's Back returns it; `nil` keeps it here
+///   1.5 — L125 (#2234): the `title` seam — the Mac's Source Explorer window gives its own title, so
+///          that it reads the same on all three of its segments; `nil` keeps *Archival Collections*
 struct CollectionBrowserView: View {
 
     /// Which host this is, and so where its choices are stored.
     private let host: ArchivesArrangement.CollectionListHost
+    /// The title a host gives the list, or `nil` for the list's own. A title set in here is its whole
+    /// window's on the Mac, so a window titled by what it is, as Source Explorer's is, passes that (#2234).
+    private let hostTitle: String?
     /// A caption the host places before the list's own — the Archives axis's statement of what the
     /// Collections lens cannot reach. `nil` for none.
     private let leadingCaption: String?
@@ -81,6 +86,7 @@ struct CollectionBrowserView: View {
     ///
     /// - Parameters:
     ///   - host: Where this list is mounted — which decides where its choices are stored.
+    ///   - title: The title to show in place of the list's own, *Archival Collections*, or `nil` for that.
     ///   - leadingCaption: A caption for the host to place before the list's own.
     ///   - collapsed: The host's closed-groups state, for a host that tears this view down and brings
     ///     it back — Browse on every lens switch, the macOS Source Explorer window on every mode switch —
@@ -90,11 +96,13 @@ struct CollectionBrowserView: View {
     ///     again on Back (#1363) — or `nil` to keep it here.
     ///   - onSelect: A row's hand-off, or `nil` to present the detail sheet.
     init(host: ArchivesArrangement.CollectionListHost,
+         title: String? = nil,
          leadingCaption: String? = nil,
          collapsed: Binding<Set<String>>? = nil,
          search: Binding<String>? = nil,
          onSelect: ((AuthorityCollectionRecord) -> Void)? = nil) {
         self.host = host
+        self.hostTitle = title
         self.leadingCaption = leadingCaption
         self.hostCollapsed = collapsed
         self.hostSearch = search
@@ -202,8 +210,8 @@ struct CollectionBrowserView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle(String(localized: "collection.browser.title",
-                                defaultValue: "Archival Collections"))
+        .navigationTitle(hostTitle ?? String(localized: "collection.browser.title",
+                                             defaultValue: "Archival Collections"))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

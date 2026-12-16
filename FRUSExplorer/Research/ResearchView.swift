@@ -1222,12 +1222,10 @@ struct ResearchView: View {
                 volumeId: entry.volumeId,
                 header: header
             )
-            appState.currentGraphEntry = browsEntry
             // The graph inherits this Research window's provenance (transitive bind).
             appState.bindTool(.graph, to: appState.provenance(of: .research))
             // M-2: keyed by the document, so a second graph is a second WINDOW rather than a
-            // retarget of this one. `currentGraphEntry` is still set above for any consumer that
-            // reads it; the window itself now prefers its own request.
+            // retarget of this one.
             openWindow(value: GraphWindowRequest(entry: browsEntry))
         } label: {
             Label(

@@ -128,7 +128,8 @@ struct SidebarShortcuts: View {
             guard !Task.isCancelled else { return }
             let id = saved.id
             let count = await SavedSearchFreshnessEvaluator.newResultCount(
-                for: saved, service: appState.searchService, context: modelContext)
+                for: saved, service: appState.searchService, people: appState.personMentionStore,
+                context: modelContext)
             guard !Task.isCancelled else { return }
             if let count {
                 freshCounts[id] = count
@@ -206,7 +207,7 @@ struct SidebarShortcuts: View {
         saved.recordRun(matchCount: nil,
                         indexedVolumeCount: appState.indexedVolumeIds.count)
         try? modelContext.save()
-        appState.openSearch(saved.searchParameters, from: sceneID)
+        appState.openSearch(saved.searchParameters, savedSearch: saved.id, from: sceneID)
         appState.openTab(.search, from: sceneID)
     }
 }

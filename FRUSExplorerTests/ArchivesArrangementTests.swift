@@ -22,6 +22,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — 2026-09-10: initial implementation
+///   1.1 — L125 (#2234): ``hostWiringIsPinned()`` reads the Mac host's call with its window's title
 @Suite("Archives — sorting both counting lenses, and grouping collections")
 struct ArchivesArrangementTests {
 
@@ -480,8 +481,10 @@ struct ArchivesArrangementTests {
         // Browse keeps past the iPad two-pane's Back.
         #expect(browse.contains("collapsed: state.collapsedCollectionGroups,"))
         #expect(browse.contains("search: state.collectionSearch,"))
+        // The Mac's window passes its title as well, since L125 (#2234).
         #expect(try code("FRUSExplorer/App/SupportingViews.swift")
-                    .contains("CollectionBrowserView(host: .sourceExplorer, collapsed: $collapsedCollectionGroups)"))
+                    .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                    .contains("CollectionBrowserView(host: .sourceExplorer, title: windowTitle, collapsed: $collapsedCollectionGroups)"))
         let list = try code("FRUSExplorer/SourceExplorer/CollectionBrowserView.swift")
         #expect(list.contains("rawValue, host.groupingKey)"))
         #expect(list.contains("Sort.standard.key.rawValue, host.sortKeyKey)"))

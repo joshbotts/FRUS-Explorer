@@ -12,11 +12,11 @@ import SwiftUI
 import AppKit
 #endif
 
-/// Typed identifier for iPadOS Stage Manager document windows.
+/// Typed identifier for a document's own window, on iPad (Stage Manager) and on the Mac.
 ///
-/// Passed to `WindowGroup(for: DocumentWindowID.self)` so SwiftUI can
-/// open and restore individual document windows on M-chip iPads running
-/// Stage Manager. Each value uniquely identifies one document in the corpus.
+/// The value of the `frus.document` `WindowGroup` on both platforms, so SwiftUI can
+/// open and restore individual document windows. Each value uniquely identifies one
+/// document in the corpus.
 ///
 /// `Codable` conformance lets SwiftUI persist and restore window state
 /// across scene lifecycle events (backgrounding, system kills, etc.).
@@ -158,6 +158,32 @@ enum DocumentOpenSource {
     case global
 }
 
+// MARK: - SceneWindowName
+
+/// Which of the app's scenes a Mac window belongs to, read from the window's name (#2214, L125).
+///
+/// SwiftUI names a window after its scene's `id:`. A `Window(id:)` has one window, named by the id alone
+/// (`frus.search`); a `WindowGroup(id:)`'s windows are named by the id, a hyphen and a suffix SwiftUI counts by
+/// (`frus.sourceExplorer-AppWindow-2`), measured on macOS 27.2. `bringMacWindowToFront(id:)` finds the window to raise
+/// by this rule.
+///
+/// Until L125 it took any window whose name began with the id, which was safe only while no scene's id began
+/// another's: a window named `frus.researchGuide-AppWindow-1` would have answered for `frus.research`. It is here,
+/// in a file both platforms compile, because the unit target runs on iOS alone.
+enum SceneWindowName {
+
+    /// Whether a window of this name belongs to the scene with this id.
+    ///
+    /// - Parameters:
+    ///   - name: The window's name, `NSWindow.identifier`'s raw value.
+    ///   - sceneID: The `id:` a scene was declared with. No id holds a hyphen, which is what ends the id in a group's
+    ///     window names (`WindowSceneNameTests` reads every pair of them through this rule).
+    /// - Returns: `true` for the id alone and for the id followed by a hyphen, and for nothing else.
+    static func isWindow(named name: String, ofScene sceneID: String) -> Bool {
+        name == sceneID || name.hasPrefix(sceneID + "-")
+    }
+}
+
 #if os(macOS)
 
 // MARK: - documentHostID environment (provenance plumbing)
@@ -256,18 +282,20 @@ struct HostWindowAccessor: NSViewRepresentable {
 
 // MARK: - SourceExplorerRequest
 
-/// Value-based request describing which document's source note the iPad Source Explorer
-/// window shows (#317).
+/// Value-based request describing which document's source note a Source Explorer window shows: the
+/// iPad's since #317, the Mac's since W-2b.
 ///
-/// Passed to `WindowGroup(for: SourceExplorerRequest.self)` so the `.ios` Source Explorer scene
-/// restores CORRECTLY after backgrounding / a system kill: the payload fully describes the
-/// content, so SwiftUI rebuilds the window from the restored value with no `AppState` hand-off.
-/// The old id-based scene read the process-global `currentSourceNote` + 5 siblings, which died
-/// with the process and left a restored window blank. Same pattern as `DocumentWindowID` and the
-/// `ArchivalNeighborsRequest` scene ported in #241.
+/// The value of the `frus.sourceExplorer` `WindowGroup` on both platforms, so a window the system
+/// brings back (after backgrounding, a system kill or a relaunch) restores CORRECTLY: the payload
+/// fully describes the content, so SwiftUI rebuilds the window from the restored value with no
+/// `AppState` hand-off. The old id-based scene read the process-global `currentSourceNote` + 5
+/// siblings, which died with the process and left a restored window blank. Same pattern as
+/// `DocumentWindowID` and the `ArchivalNeighborsRequest` scene ported in #241.
 ///
 /// Identity is the full payload (each distinct source note / document gets its own window),
 /// matching the multi-instance value-based behaviour of the Archival Neighbors window.
+///
+/// The Mac has one window more, which belongs to no document: ``noDocument``.
 struct SourceExplorerRequest: Codable, Hashable, Sendable {
     /// The raw source-note XML the Source Explorer parses.
     var rawSourceNote: String
@@ -281,18 +309,42 @@ struct SourceExplorerRequest: Codable, Hashable, Sendable {
     var documentVolumeId: String?
     /// The document's `xml:id`.
     var documentId: String?
+
+    /// The Mac's Source Explorer window that belongs to no document (#2211, L125): the one Window ▸
+    /// Source Explorer opens, on the archival collections, and Look Up in NARA, on its lookup form.
+    ///
+    /// One fixed value, as `AboutWindowID` and `ResearchGuideWindowID` are, so everything that opens
+    /// it names the same window, and the system keeps one and brings it forward, out of the Dock
+    /// included. Until L125 it was opened by the group's id alone, which makes another window each
+    /// time, and what came forward was the first one the group had: with a document's own note open,
+    /// a look-up's window stayed behind it. `SourceExplorerWindowView` gives this window, and no
+    /// other, the look-ups `AppState.pendingNARALookup` hands over.
+    static let noDocument = SourceExplorerRequest(rawSourceNote: "")
+
+    /// The document the window belongs to, or `nil` for ``noDocument``. The Mac names it beside the
+    /// window's title (#2234). It carries no printed number, which `MacDocumentTitle` then reads from
+    /// the id.
+    var document: DocumentBrowserEntry? {
+        guard let documentVolumeId, let documentId else { return nil }
+        return DocumentBrowserEntry(
+            documentId: documentId, volumeId: documentVolumeId, header: documentHeader ?? "",
+            dateline: documentDateline, sourceNote: rawSourceNote
+        )
+    }
 }
 
 // MARK: - GraphWindowRequest
 
-/// Value-based request describing which document's cross-reference graph the iPad graph window
-/// shows (#317).
+/// Value-based request describing which document's cross-reference graph a graph window shows: the
+/// iPad's since #317, the Mac's since #920.
 ///
-/// Passed to `WindowGroup(for: GraphWindowRequest.self)` so the `.ios` graph scene restores
-/// correctly — the old id-based scene read the process-global `currentGraphEntry`, which died
-/// with the process. Carries the `DocumentBrowserEntry` display fields so the graph rebuilds from
-/// the value; the cross-reference store, manifest, and download state stay read from `AppState`
+/// The value of the `frus.crossReferenceGraph` `WindowGroup` on both platforms, so a graph window
+/// restores correctly — the old id-based scene read the process-global `currentGraphEntry`, which
+/// died with the process. Carries the `DocumentBrowserEntry` display fields so the graph rebuilds
+/// from the value; the cross-reference store, manifest, and download state stay read from `AppState`
 /// inside the scene (live services, not restorable payload).
+///
+/// The Mac has one window more, which belongs to no document: ``noDocument``.
 ///
 /// ## Identity
 /// Like `DocumentWindowID`, equality/hashing key on `(volumeId, documentId)` ONLY — the display
@@ -337,6 +389,21 @@ struct GraphWindowRequest: Codable, Hashable, Sendable {
             header: header, dateline: dateline, sourceNote: sourceNote,
             isEditorialNote: isEditorialNote
         )
+    }
+
+    /// The Mac's graph window that belongs to no document (#2211, L125): the one Window ▸
+    /// Cross-Reference Graph opens, on its list of volumes, and the Corpus Browser's graph button, on
+    /// the volume it names.
+    ///
+    /// One fixed value for the reason ``SourceExplorerRequest/noDocument`` gives.
+    /// `CrossReferenceGraphWindowView` gives this window, and no other, the volumes
+    /// `AppState.pendingVolumeGraph` hands over.
+    static let noDocument = GraphWindowRequest(
+        entry: DocumentBrowserEntry(documentId: "", volumeId: "", header: ""))
+
+    /// The document the window belongs to, or `nil` for ``noDocument``, whose ``entry`` names none.
+    var document: DocumentBrowserEntry? {
+        self == .noDocument ? nil : entry
     }
 
     static func == (lhs: GraphWindowRequest, rhs: GraphWindowRequest) -> Bool {
