@@ -55,6 +55,9 @@ public struct CorpusSeriesPoint: Sendable, Equatable {
 ///         bar under the name the chart's axis gives it, so two documents of one title are two
 ///         categories
 ///   1.4 — 2026-11-11 (FRUS Explorer Light, S24a): moved into FRUSCoreKit, public
+///   1.5 — 2026-12-13 (row L126, #2216): the five tables that hold a share or a score write it for the reader's region
+///         on screen and in one fixed form in the CSV (`ChartInspectorData.csvLocale`), and the three that read the
+///         region by default take a `locale:`, as the other two did
 public enum AnalyticsChartTables {
 
     /// The Corpus Analytics series table: one row per (term, period).
@@ -77,7 +80,7 @@ public enum AnalyticsChartTables {
     ///   - totals: The corpus document totals keyed the same way as `denominatorKey`; empty when the
     ///     axis has no denominator.
     ///   - isNormalized: Whether the chart is plotting shares rather than raw counts.
-    ///   - locale: The locale that writes a share's decimal; the user's own unless a test passes one.
+    ///   - locale: The locale that writes a share's decimal on screen; the user's own unless a test passes one.
     /// - Returns: The table backing this chart. It states the numbers the chart plots
     ///   (`ChartInspectorData.audioGraph`, #1616): one series a term, a point for each period the
     ///   chart draws, and none where a share has no denominator.
@@ -102,34 +105,18 @@ public enum AnalyticsChartTables {
             String(localized: "analytics.export.column.share", defaultValue: "Share of indexed documents (%)"),
             String(localized: "analytics.export.column.plotted", defaultValue: "Plotted value"),
         ]
-        var rows: [[String]] = []
+        func share(of point: CorpusSeriesPoint) -> Double? {
+            guard let total = point.denominatorKey.flatMap({ totals[$0] }), total > 0 else { return nil }
+            return Double(point.count) / Double(total) * 100
+        }
         var graphSeries: [ChartAudioGraph.Series] = []
         for series in seriesByTerm {
             var plottedPoints: [AXChartPoint] = []
             for point in series.points {
-                let total = point.denominatorKey.flatMap { totals[$0] }
-                let share: Double? = {
-                    guard let total, total > 0 else { return nil }
-                    return Double(point.count) / Double(total) * 100
-                }()
-                let plotted: String = {
-                    guard isNormalized else { return "\(point.count)" }
-                    // Matches `normalizedValue`: no denominator ⇒ the chart plots nothing here.
-                    guard let share else { return "" }
-                    return formatShare(share, locale: locale)
-                }()
-                rows.append([
-                    series.term,
-                    point.periodLabel,
-                    "\(point.count)",
-                    total.map(String.init) ?? "",
-                    share.map { formatShare($0, locale: locale) } ?? "",
-                    plotted,
-                ])
                 // The Plotted cell as a number, and no point where the cell is empty. The x is
                 // the one the cell's reader gave: a year's label is its year, and any other
                 // label (`1960s`, a month, a subseries) is a category.
-                if let value = isNormalized ? share.map(shareValue) : Double(point.count) {
+                if let value = isNormalized ? share(of: point).map(shareValue) : Double(point.count) {
                     plottedPoints.append(AXChartPoint(
                         label: point.periodLabel,
                         x: AXChartDescriptorBuilder.numeric(point.periodLabel),
@@ -139,15 +126,32 @@ public enum AnalyticsChartTables {
             graphSeries.append(.init(name: series.term, points: plottedPoints))
         }
         return ChartInspectorData(
-            id: id, title: title, columns: columns, rowCells: rows,
-            audioGraph: ChartAudioGraph(xLabel: columns[1], yLabel: columns[5], series: graphSeries))
+            id: id, title: title, columns: columns, locale: locale,
+            audioGraph: ChartAudioGraph(xLabel: columns[1], yLabel: columns[5], series: graphSeries)
+        ) { locale in
+            seriesByTerm.flatMap { series in
+                series.points.map { point in
+                    let share = share(of: point).map { formatShare($0, locale: locale) } ?? ""
+                    return [
+                        series.term,
+                        point.periodLabel,
+                        "\(point.count)",
+                        point.denominatorKey.flatMap { totals[$0] }.map(String.init) ?? "",
+                        share,
+                        // Matches `normalizedValue`: no denominator ⇒ the chart plots nothing here.
+                        isNormalized ? share : "\(point.count)",
+                    ]
+                }
+            }
+        }
     }
 
     /// A share formatted to one decimal place, matching the chart's axis labels.
     ///
     /// The decimal is written for `locale`: `12.4` where decimals take a point, `12,4` where they
-    /// take a comma. So the cell is for reading and for the CSV, and nothing reads a number back
-    /// out of it: ``shareValue(_:)`` is the number.
+    /// take a comma, which the table on screen shows and the CSV does not
+    /// (``ChartInspectorData/csvLocale``). Nothing reads a number back out of it: ``shareValue(_:)``
+    /// is the number.
     ///
     /// - Parameters:
     ///   - share: A percentage in `0...100`.
@@ -215,7 +219,7 @@ public enum AnalyticsChartTables {
     ///   - periodColumn: `Year` or `Decade`, matching the by-decade toggle.
     ///   - series: Each compared person with their per-period values.
     ///   - isNormalized: Whether the chart plots shares rather than raw mention counts.
-    ///   - locale: The locale that writes a share's decimal; the user's own unless a test passes one.
+    ///   - locale: The locale that writes a share's decimal on screen; the user's own unless a test passes one.
     /// - Returns: The table backing the trajectory chart. It states the numbers the chart plots
     ///   (`ChartInspectorData.audioGraph`, #1616): one series a person, under that person's name
     ///   when one person is charted as when several are.
@@ -235,32 +239,34 @@ public enum AnalyticsChartTables {
             String(localized: "analytics.export.column.datedTotal", defaultValue: "Dated documents in period"),
             String(localized: "analytics.export.column.plotted", defaultValue: "Plotted value"),
         ]
-        var cells: [[String]] = []
-        var graphSeries: [ChartAudioGraph.Series] = []
-        for person in series {
-            var plottedPoints: [AXChartPoint] = []
-            for point in person.points {
-                cells.append([
-                    person.name,
-                    "\(person.rollupId)",
-                    "\(point.period)",
-                    "\(point.mentions)",
-                    point.mentioningDocs.map(String.init) ?? "",
-                    point.datedTotal.map(String.init) ?? "",
-                    isNormalized ? formatShare(point.plotted * 100, locale: locale) : "\(Int(point.plotted))",
-                ])
+        let graphSeries = series.map { person in
+            ChartAudioGraph.Series(name: person.name, points: person.points.map { point in
                 // The Plotted cell as a number: a share in percent, or a count of mentions.
-                plottedPoints.append(AXChartPoint(
+                AXChartPoint(
                     label: "\(point.period)",
                     x: Double(point.period),
-                    y: isNormalized ? shareValue(point.plotted * 100) : Double(Int(point.plotted))))
-            }
-            graphSeries.append(.init(name: person.name, points: plottedPoints))
+                    y: isNormalized ? shareValue(point.plotted * 100) : Double(Int(point.plotted)))
+            })
         }
         return ChartInspectorData(
-            id: "person.trajectory", title: title, columns: columns, rowCells: cells,
+            id: "person.trajectory", title: title, columns: columns, locale: locale,
             audioGraph: ChartAudioGraph(xLabel: columns[2], yLabel: columns[6], series: graphSeries,
-                                        namesEverySeries: true))
+                                        namesEverySeries: true)
+        ) { locale in
+            series.flatMap { person in
+                person.points.map { point in
+                    [
+                        person.name,
+                        "\(person.rollupId)",
+                        "\(point.period)",
+                        "\(point.mentions)",
+                        point.mentioningDocs.map(String.init) ?? "",
+                        point.datedTotal.map(String.init) ?? "",
+                        isNormalized ? formatShare(point.plotted * 100, locale: locale) : "\(Int(point.plotted))",
+                    ]
+                }
+            }
+        }
     }
 
     /// The two-person relationship table: documents co-mentioning both people, per period.
@@ -396,10 +402,12 @@ public enum AnalyticsChartTables {
     /// - Parameters:
     ///   - title: The chart's title.
     ///   - rows: Each landmark's volume, document id, display label, and PageRank score.
+    ///   - locale: The locale that writes a score on screen; the user's own unless a test passes one.
     /// - Returns: The table backing the landmark chart.
     public static func crossRefLandmarkTable(
         title: String,
-        rows: [(volumeId: String, documentId: String, label: String, score: Double)]
+        rows: [(volumeId: String, documentId: String, label: String, score: Double)],
+        locale: Locale = .autoupdatingCurrent
     ) -> ChartInspectorData {
         let columns = [
             String(localized: "analytics.export.column.rank", defaultValue: "Rank"),
@@ -408,11 +416,12 @@ public enum AnalyticsChartTables {
             String(localized: "analytics.export.column.documentId", defaultValue: "Document id"),
             String(localized: "analytics.export.column.pageRank", defaultValue: "PageRank influence score"),
         ]
-        let cells = rows.enumerated().map { index, row in
-            ["\(index + 1)", row.label, row.volumeId, row.documentId,
-             row.score.formatted(.number.precision(.significantDigits(1...6)))]
+        return ChartInspectorData(id: "crossref.landmarks", title: title, columns: columns, locale: locale) { locale in
+            rows.enumerated().map { index, row in
+                ["\(index + 1)", row.label, row.volumeId, row.documentId,
+                 row.score.formatted(.number.precision(.significantDigits(1...6)).locale(locale))]
+            }
         }
-        return ChartInspectorData(id: "crossref.landmarks", title: title, columns: columns, rowCells: cells)
     }
 
     // MARK: - Word Cloud
@@ -430,11 +439,13 @@ public enum AnalyticsChartTables {
     ///     removed (the omission is disclosed in the provenance, not silently absorbed here).
     ///   - totalTokens: Every non-stopword token counted in the scope, the share's denominator, or
     ///     `0` when it is unknown (the share column is then omitted rather than divided by zero).
+    ///   - locale: The locale that writes a share on screen; the user's own unless a test passes one.
     /// - Returns: The table backing the cloud.
     public static func wordCloudTable(
         title: String,
         terms: [(term: String, count: Int)],
-        totalTokens: Int
+        totalTokens: Int,
+        locale: Locale = .autoupdatingCurrent
     ) -> ChartInspectorData {
         var columns = [
             String(localized: "analytics.export.column.rank", defaultValue: "Rank"),
@@ -445,30 +456,38 @@ public enum AnalyticsChartTables {
             columns.append(String(localized: "analytics.export.column.shareOfTokens",
                                   defaultValue: "Share of counted words (%)"))
         }
-        let cells = terms.enumerated().map { index, row -> [String] in
-            var cell = ["\(index + 1)", row.term, "\(row.count)"]
-            if totalTokens > 0 {
-                let share = Double(row.count) / Double(totalTokens) * 100
-                cell.append(share.formatted(.number.precision(.fractionLength(0...4))))
+        return ChartInspectorData(id: "wordcloud.terms", title: title, columns: columns, locale: locale) { locale in
+            terms.enumerated().map { index, row -> [String] in
+                var cell = ["\(index + 1)", row.term, "\(row.count)"]
+                if totalTokens > 0 {
+                    let share = Double(row.count) / Double(totalTokens) * 100
+                    cell.append(share.formatted(.number.precision(.fractionLength(0...4)).locale(locale)))
+                }
+                return cell
             }
-            return cell
         }
-        return ChartInspectorData(id: "wordcloud.terms", title: title, columns: columns, rowCells: cells)
     }
 
     /// The word cloud's KEYNESS reading as a table.
     ///
-    /// A separate builder rather than a flag on ``wordCloudTable(title:terms:totalTokens:)``, because
+    /// A separate builder rather than a flag on ``wordCloudTable(title:terms:totalTokens:locale:)``, because
     /// every column differs. That table's "Occurrences" and "Share of counted words (%)" describe a
     /// frequency ranking; emitting a keyness ordering under those headers would produce a file that
     /// positively asserts the wrong method — and a CSV outlives the screen that explains it.
     ///
     /// Both raw counts travel with each row so a reader can recompute the statistic, and the effect
     /// size travels beside the significance because G² alone conflates effect with sample size.
+    ///
+    /// - Parameters:
+    ///   - title: The cloud's scope title.
+    ///   - scores: Each ranked term with its two statistics and the two counts they come from.
+    ///   - locale: The locale that writes the statistics on screen; the user's own unless a test passes one.
+    /// - Returns: The table backing the cloud's distinctive words.
     public static func wordCloudKeynessTable(
         title: String,
         scores: [(term: String, logLikelihood: Double, logRatio: Double,
-                  scopeCount: Int, referenceCount: Int)]
+                  scopeCount: Int, referenceCount: Int)],
+        locale: Locale = .autoupdatingCurrent
     ) -> ChartInspectorData {
         let columns = [
             String(localized: "analytics.export.column.rank", defaultValue: "Rank"),
@@ -482,15 +501,15 @@ public enum AnalyticsChartTables {
             String(localized: "analytics.export.column.corpusOccurrences",
                    defaultValue: "Occurrences in reference corpus"),
         ]
-        let cells = scores.enumerated().map { index, row -> [String] in
-            [
-                "\(index + 1)", row.term,
-                row.logLikelihood.formatted(.number.precision(.fractionLength(0...3))),
-                row.logRatio.formatted(.number.precision(.fractionLength(0...3))),
-                "\(row.scopeCount)", "\(row.referenceCount)",
-            ]
+        return ChartInspectorData(id: "wordcloud.keyness", title: title, columns: columns, locale: locale) { locale in
+            scores.enumerated().map { index, row in
+                [
+                    "\(index + 1)", row.term,
+                    row.logLikelihood.formatted(.number.precision(.fractionLength(0...3)).locale(locale)),
+                    row.logRatio.formatted(.number.precision(.fractionLength(0...3)).locale(locale)),
+                    "\(row.scopeCount)", "\(row.referenceCount)",
+                ]
+            }
         }
-        return ChartInspectorData(id: "wordcloud.keyness", title: title,
-                                  columns: columns, rowCells: cells)
     }
 }

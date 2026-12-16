@@ -40,6 +40,9 @@ import SemanticVectorsKit
 // Version history:
 //   1.0 — 2026-12-05 (row Copy-1): initial implementation
 //   1.1 — 2026-12-07 (row Copy-3): a short plate's proof says where the file's metadata holds the method
+//   1.2 — 2026-12-13 (row L126, #2213 and #2216): a proof says how a CSV's file holds a line of its method, and lists
+//          the lines only a figure's method holds; a key is found where the app sets the comma or the period that
+//          follows a name inside the name's closing quotation mark; and a string isn't named for a longer one's sentence
 
 #if canImport(Darwin)
 
@@ -236,13 +239,23 @@ enum ExportProofStrings {
 /// found in it and has at least three words of its own. A value of one short word, such as "%@ volumes", is listed only
 /// where it is a segment whole. Keys that share one value are listed together, joined with ` = `.
 ///
-/// Three rules keep a value from being listed for text it did not write. A value that lies wholly inside the words of
+/// Four rules keep a value from being listed for text it did not write. A value that lies wholly inside the words of
 /// another value found in the paragraph is that value's text: "Department of State" inside the credit, "Scope" inside
 /// a caveat that opens "Scope:". A value that opens on a text placeholder is found inside a paragraph only where the
 /// placeholder holds a short value, from a digit, a capital or a quotation mark, at the start of a sentence, a clause
 /// or an item of a list: "%@ in the series" is not the end of "the busiest day in the series". And glue, fewer than two
 /// words of its own beside one text placeholder or more ("%1$@ and %2$@", "Documents %@"), is a segment whole only
 /// where each placeholder holds a short value with no sentence break in it.
+///
+/// Nor is a value listed whose own words all stand in another's, which has more of them: "This figure only colors the
+/// %1$@." is found in "…colors the %1$@, and shows %2$@ of them.", and wrote none of it (row L126). Each place a value
+/// fits is judged by itself, and the value is listed at the first that no other explains: "%1$@ of %2$@" fits both
+/// parts of "963 of 963 documents indexed on this device · 140 of 1,000 terms drawn", and wrote the second; and "%1$@
+/// wrote the headnote to %2$@." wrote Jane Doe's sentence, after the one that opens "Apple Intelligence wrote".
+///
+/// A comma or a period that follows a text placeholder may stand inside the quotation mark that closes the
+/// placeholder's text, where the app sets it (`SemanticMapPlateScope.insideQuotes`): "the %1$@, and shows %2$@ of them"
+/// is printed "the working corpus “Berlin,” and shows 1 of them" (row L126).
 struct ExportProofKeyMatcher {
 
     /// One default value, the keys that carry it, and its patterns.
@@ -332,7 +345,7 @@ struct ExportProofKeyMatcher {
         var cursor = 0
         for match in specifier.matches(in: value, range: NSRange(location: 0, length: text.length)) {
             let literal = text.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
-            pattern += NSRegularExpression.escapedPattern(for: literal)
+            pattern += literalPattern(literal, afterText: isText.last == true)
             literals.append(literal)
             let spec = text.substring(with: match.range)
             if spec == "%%" {
@@ -350,7 +363,7 @@ struct ExportProofKeyMatcher {
             cursor = match.range.location + match.range.length
         }
         let tail = text.substring(from: cursor)
-        pattern += NSRegularExpression.escapedPattern(for: tail)
+        pattern += literalPattern(tail, afterText: isText.last == true)
         literals.append(tail)
         let words = literals.joined(separator: " ")
             .split { !$0.isLetter && $0 != "’" && $0 != "'" }
@@ -375,6 +388,16 @@ struct ExportProofKeyMatcher {
         // be any segment that opens with its word.
         return Template(keys: keys, whole: whole, part: part, firstLiteral: first, isText: isText,
                         isGlue: words < 2 && textPlaceholders >= 1)
+    }
+
+    /// A value's own text as a pattern: after a text placeholder, its opening comma or period stands as it is or inside
+    /// the quotation mark that closes the placeholder's text.
+    private static func literalPattern(_ literal: String, afterText: Bool) -> String {
+        guard afterText, let mark = literal.first, mark == "," || mark == "." else {
+            return NSRegularExpression.escapedPattern(for: literal)
+        }
+        let escaped = NSRegularExpression.escapedPattern(for: String(mark))
+        return "(?:\(escaped)”|\(escaped))" + NSRegularExpression.escapedPattern(for: String(literal.dropFirst()))
     }
 
     /// Whether each text placeholder of `match` in `text` holds a short value with no sentence break in it.
@@ -407,46 +430,63 @@ struct ExportProofKeyMatcher {
         }
         // A value may also be the paragraph whole, when the paragraph was split into segments.
         if segments != [paragraph] { placed.append((paragraph, 0)) }
+        // Every place each value fits, the surest first: the segments it is whole, then the places it is found in the
+        // paragraph.
         var found: [Hit] = []
         for template in templates {
             let label = template.keys.joined(separator: " = ")
-            var hit: Hit?
-            for entry in placed {
-                let segment = entry.segment as NSString
-                guard let match = template.whole.firstMatch(in: entry.segment,
-                                                            range: NSRange(location: 0, length: segment.length)),
-                      !template.isGlue || Self.holdsShortValues(match, in: segment, isText: template.isText)
-                else { continue }
-                let captures = (0..<template.isText.count).map { index -> NSRange in
-                    let range = match.range(at: index + 1)
-                    return range.location == NSNotFound
-                        ? range : NSRange(location: range.location + entry.offset, length: range.length)
-                }
-                hit = Hit(offset: entry.offset, label: label,
-                          range: NSRange(location: entry.offset, length: segment.length), captures: captures)
-                break
-            }
-            if hit == nil, let part = template.part,
-               let match = part.firstMatch(in: paragraph, range: NSRange(location: 0, length: text.length)) {
+            found += placed.compactMap { Self.hit(template, label: label, whole: $0.segment, at: $0.offset) }
+            guard let part = template.part else { continue }
+            found += part.matches(in: paragraph, range: NSRange(location: 0, length: text.length)).map { match in
                 let literal = template.firstLiteral.isEmpty
                     ? NSNotFound : text.range(of: template.firstLiteral, options: [], range: match.range).location
-                hit = Hit(offset: literal == NSNotFound ? match.range.location : literal, label: label,
-                          range: match.range, captures: (0..<template.isText.count).map { match.range(at: $0 + 1) })
+                return Hit(offset: literal == NSNotFound ? match.range.location : literal, label: label,
+                           range: match.range, captures: (0..<template.isText.count).map { match.range(at: $0 + 1) })
             }
-            if let hit { found.append(hit) }
         }
-        // A value that lies wholly inside another value's own words is that value's text, not a string of its own.
+        // A value that lies wholly inside another value's own words is that value's text, not a string of its own; and so
+        // is one whose own words all stand in another's, where the other has more of them.
         let ownText = found.map { (label: $0.label, stretches: $0.ownText) }
         let kept = found.filter { hit in
-            !ownText.contains { other in
-                other.label != hit.label && other.stretches.contains { stretch in
-                    stretch.location <= hit.range.location
-                        && hit.range.location + hit.range.length <= stretch.location + stretch.length
-                }
+            let own = hit.ownText
+            return !ownText.contains { other in
+                guard other.label != hit.label else { return false }
+                return other.stretches.contains { $0.holds(hit.range) }
+                    || (!own.isEmpty && own.length < other.stretches.length
+                        && own.allSatisfy { stretch in other.stretches.contains { $0.holds(stretch) } })
             }
         }
-        return kept.sorted { $0.offset == $1.offset ? $0.label < $1.label : $0.offset < $1.offset }.map(\.label)
+        // Each value once, at the surest place left to it.
+        var listed: Set<String> = []
+        return kept.filter { listed.insert($0.label).inserted }
+            .sorted { $0.offset == $1.offset ? $0.label < $1.label : $0.offset < $1.offset }.map(\.label)
     }
+
+    /// `template` as the whole of `segment`, which stands at `offset` in its paragraph, or `nil` where it is not.
+    private static func hit(_ template: Template, label: String, whole segment: String, at offset: Int) -> Hit? {
+        let text = segment as NSString
+        let all = NSRange(location: 0, length: text.length)
+        guard let match = template.whole.firstMatch(in: segment, range: all),
+              !template.isGlue || holdsShortValues(match, in: text, isText: template.isText) else { return nil }
+        let captures = (0..<template.isText.count).map { index -> NSRange in
+            let range = match.range(at: index + 1)
+            return range.location == NSNotFound ? range : NSRange(location: range.location + offset, length: range.length)
+        }
+        return Hit(offset: offset, label: label, range: NSRange(location: offset, length: text.length),
+                   captures: captures)
+    }
+}
+
+private extension NSRange {
+    /// Whether the whole of `other` lies inside this range.
+    func holds(_ other: NSRange) -> Bool {
+        location <= other.location && other.location + other.length <= location + length
+    }
+}
+
+private extension [NSRange] {
+    /// How much text these ranges cover between them, none of them overlapping.
+    var length: Int { reduce(0) { $0 + $1.length } }
 }
 
 // MARK: - ExportProofDocument
@@ -457,6 +497,8 @@ struct ExportProofDocument {
 
     /// The lines written so far.
     private(set) var lines: [String] = []
+    /// Whether the proof has printed a CSV, over the first of which it says how a file holds a method line.
+    private var hasCSV = false
     /// The matcher that names each paragraph's keys.
     private let matcher: ExportProofKeyMatcher
 
@@ -548,8 +590,9 @@ struct ExportProofDocument {
         }
     }
 
-    /// Writes a CSV's preamble: its lines verbatim, its method lines named by the plate's paragraphs where the plate
-    /// prints them, and a table of the keys of the lines the plate does not print.
+    /// Writes a CSV's preamble: the text of its lines, its method lines named by the plate's paragraphs where the plate
+    /// prints them, and a table of the keys of the lines the plate does not print. A line is printed after its `#`; in
+    /// the file it is a cell of its own after one (row L126), which the proof says over its first CSV.
     /// - Parameters:
     ///   - provenance: The CSV's statement.
     ///   - plate: The plate's paragraphs, when the export has a figure.
@@ -558,8 +601,13 @@ struct ExportProofDocument {
     mutating func csv(_ provenance: AnalyticsProvenance, plate: [String]? = nil,
                       heading: String = "The CSV's preamble") {
         lines += ["#### \(heading)", ""]
+        if !hasCSV {
+            lines += ["In a CSV's file, each line that begins with # is the #, then the line's text in a cell of its own, "
+                      + "in quotation marks. The text alone is written here, after its #.", ""]
+            hasCSV = true
+        }
         let stamped = ExportProof.stamped(provenance)
-        let preamble = stamped.csvPreambleLines(for: ExportProof.host).map(ExportProof.normalized)
+        let preamble = Self.markedLines(of: stamped)
         let caveats = stamped.allCaveats(for: ExportProof.host).map(ExportProof.normalized)
         let header = Array(preamble.dropLast(caveats.count + 2))
         let closing = Array(preamble.suffix(2))
@@ -599,6 +647,30 @@ struct ExportProofDocument {
         lines.append("")
     }
 
+    /// Writes the lines of a figure's method that its table's does not hold: the part of a map the figure shows, and
+    /// what its markers are (row L126). The figure's image holds them in its metadata.
+    /// - Parameters:
+    ///   - figure: The figure's statement.
+    ///   - table: The table's statement.
+    mutating func figureMethod(_ figure: AnalyticsProvenance, beyond table: AnalyticsProvenance) {
+        let tables = ExportProof.stamped(table).allCaveats(for: ExportProof.host)
+        let own = ExportProof.stamped(figure).allCaveats(for: ExportProof.host).filter { !tables.contains($0) }
+            .map(ExportProof.normalized)
+        guard !own.isEmpty else { return }
+        lines += ["#### Only in the figure's method", "",
+                  "The metadata's method also holds \(own.count == 1 ? "this line" : "these lines"), which no table's does.", ""]
+        for text in own {
+            let segments = text.range(of: ": ").map { [String(text[..<$0.lowerBound]), String(text[$0.upperBound...])] } ?? [text]
+            lines += ["> " + text, "", "A line of the figure's method\(keyList(text, segments: segments))", ""]
+        }
+    }
+
+    /// A statement's method as the proofs print it: each line's text after its `#`, and an empty line as the `#` alone.
+    private static func markedLines(of provenance: AnalyticsProvenance) -> [String] {
+        provenance.methodText(for: ExportProof.host).components(separatedBy: "\n")
+            .map { $0.isEmpty ? "#" : "# " + ExportProof.normalized($0) }
+    }
+
     /// Writes how a further chart of the same export differs from the one written in full before it: the paragraphs
     /// of its plate and the lines of its CSV that are not the same.
     /// - Parameters:
@@ -617,8 +689,8 @@ struct ExportProofDocument {
         let host = ExportProof.host
         let plate = ExportProof.stamped(provenance).plateLines(for: host).map { ExportProof.normalized($0.text) }
         let basePlate = ExportProof.stamped(base).plateLines(for: host).map { ExportProof.normalized($0.text) }
-        let preamble = ExportProof.stamped(provenance).csvPreambleLines(for: host).map(ExportProof.normalized)
-        let basePreamble = ExportProof.stamped(base).csvPreambleLines(for: host).map(ExportProof.normalized)
+        let preamble = Self.markedLines(of: ExportProof.stamped(provenance))
+        let basePreamble = Self.markedLines(of: ExportProof.stamped(base))
         var differences: [String] = []
         if hasFigure {
             for (index, text) in plate.enumerated() where !basePlate.contains(text) {
@@ -724,8 +796,10 @@ struct ExportProofSituations {
     let maps: SeriesBundledMaps
     /// John F. Kennedy's administration, from the bundled profiles.
     let kennedy: AdministrationProfile
-    /// The three situations, in order.
+    /// The four situations every proof of the map family takes, in order.
     let situations: [Situation]
+    /// A scope of whole volumes, as *By Subseries* makes it, which has no sentence of its own (row L126).
+    let volumes: Situation
 
     /// The situations, from the bundled files.
     init() throws {
@@ -746,14 +820,17 @@ struct ExportProofSituations {
             keys += documents.map { "\(volume)/\($0)" }
         }
         let reading = SemanticMapScopeReading(kind: .workingCorpus, documentKeys: keys, source: .record)
-        let corpusMask = SemanticMapColouring.scopeMask(documentKeys: keys, map: map.map, index: map.index)
+        let corpusMask = SemanticMapColouring.scopeMask(documentKeys: keys, map: map.map, index: map.index,
+                                                        eraForVolume: { _ in nil })
         // Row Copy-4: a collection small enough to be drawn as markers (100 documents or fewer), the first 24 of the
         // working corpus's first volume, so that the markers' plate sentences are read in place on both figures.
         let small = Array(keys.prefix(24))
-        let smallMask = SemanticMapColouring.scopeMask(documentKeys: small, map: map.map, index: map.index)
+        let smallMask = SemanticMapColouring.scopeMask(documentKeys: small, map: map.map, index: map.index,
+                                                       eraForVolume: { _ in nil })
         let smallReading = SemanticMapScopeReading(kind: .collection, documentKeys: small, source: .record)
         let term = try #require(SemanticMapTerm(profile: kennedy))
-        let termMask = SemanticMapColouring.scopeMask(term: term, dates: maps.dates, map: map.map, index: map.index)
+        let termMask = SemanticMapColouring.scopeMask(term: term, dates: maps.dates, map: map.map, index: map.index,
+                                                      eraForVolume: { _ in nil })
         situations = [
             Situation(title: "1. The whole series",
                       description: "No scope: the map as it opens, colored by region.",
@@ -783,6 +860,18 @@ struct ExportProofSituations {
                       plateScope: .set(.collection, name: Self.smallCollectionName),
                       framesTheMap: true, chronologyLens: .era),
         ]
+        // As the map's scope bar makes it: every volume of the subseries on the map, by the bar's own rule, whichever of
+        // them the device has indexed.
+        let subseries = Set(map.index.volumes.map(\.volumeID).filter {
+            CorpusAnalyticsService.subseries(fromVolumeId: $0) == "1961-63"
+        })
+        let subseriesMask = try #require(SemanticMapColouring.scopeMask(
+            volumeIDs: subseries, map: map.map, index: map.index, eraForVolume: { _ in nil }))
+        volumes = Situation(
+            title: "A scope of volumes",
+            description: "The map scoped By Subseries to 1961-63: all \(subseriesMask.volumeCount) of its volumes, whether or not the device has indexed them.",
+            scopeLabel: "1961-63", mask: subseriesMask, scopeDescription: nil,
+            plateScope: .volumes(name: "1961-63", volumeCount: subseriesMask.volumeCount), framesTheMap: false)
     }
 
     /// The bundled files the map family's proofs read, with their stamps.

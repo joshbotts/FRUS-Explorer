@@ -27,9 +27,9 @@ graph's figure names, and the reader's choices on screen.
 
 | File | What it holds |
 |---|---|
-| [semantic-map.md](semantic-map.md) | The semantic map's figure and regions CSV: the whole series, a working corpus of three volumes, a president's term |
+| [semantic-map.md](semantic-map.md) | The semantic map's figure and regions CSV: the whole series, a working corpus of three volumes, a president's term, figures of part of the map, and a scope of volumes (row L126) |
 | [series-chronology.md](series-chronology.md) | The series' chronology, figure and table, in the same three situations |
-| [series-cross-references.md](series-cross-references.md) | The series' cross-reference graph, figure and most-cited table, in the same three situations |
+| [series-cross-references.md](series-cross-references.md) | The series' cross-reference graph, figure and most-cited table, in the same three situations, with figures of part of the graph and a scope of volumes (row L126) |
 | [about-the-series.md](about-the-series.md) | About the Series' four dashboards: the whole series, a subseries and its years, a subject |
 | [archival-analytics.md](archival-analytics.md) | Archival Analytics: the ranking's figure, and the library's, the network's, the flows' and a timeline's CSVs |
 | [corpus-analytics.md](corpus-analytics.md) | Corpus Analytics: a term by year, two terms by decade, a working corpus by volume |
@@ -64,11 +64,9 @@ swift test --filter ScreenProofTests
 ```
 
 Each section is a state a reader can be in, and each quotation is what a screen shows in it, followed by its number
-in the section, what it is on the screen, and its keys, found as an export's are, but for one rule of the screens'
-own: of two keys found in one text, the one whose words all lie in the other's longer text is not named, such as
-`….one` beside `….many`, or `count.documents.many`'s “%@ documents” beside a sentence that ends in “documents”. A text
-that differs by platform is quoted once for iPhone and iPad and once for the Mac. What a view draws itself, its titles,
-buttons and menus, is not proofed, and neither is a sentence still built in an app file; a
+in the section, what it is on the screen, and its keys, found as an export's are. A text that differs by platform is
+quoted once for iPhone and iPad and once for the Mac. What a view draws itself, its titles, buttons and menus, is not
+proofed, and neither is a sentence still built in an app file; a
 proof notes one where its screen shows it, and the census of visible text, once a release, records the rest
 ([../Census/](../Census/README.md)).
 `ScreenProofTests.everyKeyIsProofed` fails when a key of the files these sentences are built from is named in no
@@ -101,9 +99,12 @@ and matches it against the paragraph. A key is listed where its value is one of 
 whose strings print the same words are listed together, joined with ` = `, since the text cannot tell them apart.
 
 A value whose words lie wholly inside the words of another value found in the same paragraph is part of that value,
-and is not listed: "Department of State" inside the credit, "Scope" inside a caveat that opens "Scope:". The suite's
-`ExportProofKeyMatcher` has the other two rules, for a value that opens on a placeholder and for glue such as
-"%1$@ and %2$@".
+and is not listed: "Department of State" inside the credit, "Scope" inside a caveat that opens "Scope:". Neither is a
+value that only fits a sentence a longer one wrote, because its placeholder took the longer one's extra words: "%@
+documents" in "Mentioned in 37 indexed documents", or "This figure only colors the %@." in a sentence that goes on to
+say how many of them it shows. Each place a value fits is judged by itself, so a value that fits two sentences is
+listed for the one it wrote (row L126). The suite's `ExportProofKeyMatcher` has the other two rules, for a value that
+opens on a placeholder and for glue such as "%1$@ and %2$@".
 
 ## Not proofed
 

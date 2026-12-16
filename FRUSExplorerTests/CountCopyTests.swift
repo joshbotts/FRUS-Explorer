@@ -22,6 +22,7 @@ import Testing
 /// Version history:
 ///   1.0 — 2026-09-25: #1374, #1382 and #1422
 ///   1.1 — 2026-09-30: #1478 — the form with a second slot, `phrase(_:one:many:then:locale:)`
+///   1.2 — 2026-12-12: L124 (#2210) — `people(_:locale:)`
 struct CountCopyTests {
 
     /// A locale that groups with a comma, so the expected phrases can be written out.
@@ -66,13 +67,15 @@ struct CountCopyTests {
         #expect(CountCopy.documents(12_067) == "\(12_067.formatted()) documents")
     }
 
-    /// The four shared nouns, each at one and past 999.
-    @Test("documents, volumes, docs and vols each say one and group many")
+    /// The five shared nouns, each at one and past 999.
+    @Test("documents, volumes, people, docs and vols each say one and group many")
     func theSharedNouns() {
         #expect(CountCopy.documents(1, locale: Self.enUS) == "1 document")
         #expect(CountCopy.documents(12_067, locale: Self.enUS) == "12,067 documents")
         #expect(CountCopy.volumes(1, locale: Self.enUS) == "1 volume")
         #expect(CountCopy.volumes(12_067, locale: Self.enUS) == "12,067 volumes")
+        #expect(CountCopy.people(1, locale: Self.enUS) == "1 person")
+        #expect(CountCopy.people(18_019, locale: Self.enUS) == "18,019 people")
         #expect(CountCopy.docs(1, locale: Self.enUS) == "1 doc")
         #expect(CountCopy.docs(17_606, locale: Self.enUS) == "17,606 docs")
         #expect(CountCopy.vols(1, locale: Self.enUS) == "1 vol")
@@ -679,8 +682,8 @@ struct CountCopyWiringTests {
              declaration: "private var cloudProvenance: AnalyticsProvenance",
              needle: "WordCloudAnalyticsExport.provenance(\n title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage,\n tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate,\n hiddenByHand: hiddenWords.union(sessionHiddenWords).count,\n globalStops: WordCloudSettings.globalStopwords.count,\n lensStops: WordCloudSettings.lensStopwords(lens).count,\n ranking: ranking, indexedVolumes: appState.indexedVolumes)"),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-             declaration: "private func cloudFigureCaption(drawnTerms: Int) -> String",
-             needle: "WordCloudAnalyticsExport.figureCaption(\n statement: cloudProvenance, result: result, lens: lens, coverage: coverage,\n drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
+             declaration: "private func cloudFigureCaption(statement: AnalyticsProvenance, drawnTerms: Int) -> String",
+             needle: "WordCloudAnalyticsExport.figureCaption(\n statement: statement, result: result, lens: lens, coverage: coverage,\n drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
         Site(path: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
              declaration: "private func dockSummary(_ graph: ArchivalNetworkGraph) -> String",
              needle: "Self.dockSummarySentence(drawn: graph.nodes.count,"),
@@ -738,7 +741,7 @@ struct CountCopyWiringTests {
              needle: ".accessibilityLabel(Self.neighborsAccessibilityLabel(count: count))"),
         Site(path: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
              declaration: "private var accessibilitySummary: String",
-             needle: "return Self.spokenSummary(regions: model.labelledClusters.count,"),
+             needle: "return Self.spokenSummary(regions: listed.count, covered: coverage.inRegions, between: coverage.between,"),
     ]
 
     /// `text` with every whitespace character removed.

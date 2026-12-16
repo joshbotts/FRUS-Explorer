@@ -946,6 +946,8 @@ struct WholeSeriesDayTests {
 ///          collection of 24 documents, drawn as markers on both figures, with the chronology under the era lens
 ///   1.7 — 2026-12-09 (row Copy-5, decision 637): proofs of two surfaces that are not figures, the trip packet and
 ///          a collection's generated blocks
+///   1.8 — 2026-12-13 (row L126, the owner's answer 567): figures of part of the map and of part of the graph, each
+///          framed as the app frames it, with the lines that only a figure's method holds
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 
@@ -1039,25 +1041,23 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the semantic map",
             intro: [
-                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens, and a slice's figure in a fifth.",
+                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens, a slice's figure in a fifth, figures of part of the map in a sixth, and a scope of volumes in a seventh.",
                 shared.filesRead,
                 "Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus and the collection, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera; and the device has indexed the working corpus's three volumes.",
             ],
             strings: ExportProofStrings.kit(in: Self.semanticMapFiles)
                 + ExportProofAppStrings.strings(in: [ExportProofAppStrings.mapView]))
-        for situation in shared.situations {
-            document.situation(situation.title, [situation.description])
-            let framed = situation.framesTheMap
-                ? situation.mask.flatMap { mask in
-                    SemanticMapFraming.camera(positions: positions, scopeFlags: mask.flags,
-                                              wholeExtent: Float(vectors.gridExtent))
-                }
-                : nil
-            let camera = framed ?? whole
+        // A situation's figure through `camera` and its regions table, as the app makes both, and what the figure shows.
+        func exports(_ situation: ExportProofSituations.Situation, through camera: SemanticMapCamera)
+            -> (figure: AnalyticsProvenance, table: AnalyticsProvenance, inView: SemanticMapFraming.InView) {
             let labels = SemanticMapLabelLayout.labels(
                 for: SemanticMapLabelLayout.labelledClusters(index.clusters, scope: situation.mask),
                 camera: camera, size: Self.figureSize)
-            let marked = SemanticMapMarkers.rows(scopeFlags: situation.mask?.flags ?? []).count
+            let frame = SemanticMapExport.FigureFrame(camera: camera, size: Self.figureSize,
+                                                      labelledRegionCount: labels.count, positions: positions,
+                                                      scopeFlags: situation.mask?.flags)
+            let marked = SemanticMapMarkers.explainedCount(
+                SemanticMapMarkers.rows(scopeFlags: situation.mask?.flags ?? []).count, in: frame)
             let table = SemanticMapExport.provenance(
                 index: index, scopeLabel: situation.scopeLabel, scopedDocumentCount: situation.mask?.documentCount,
                 lens: .cluster, indexedVolumeCount: Self.indexedVolumeCount,
@@ -1065,9 +1065,7 @@ struct ExportProofTests {
             var figure = SemanticMapExport.provenance(
                 index: index, scopeLabel: situation.scopeLabel, scopedDocumentCount: situation.mask?.documentCount,
                 lens: .cluster, indexedVolumeCount: Self.indexedVolumeCount,
-                figureTitle: ExportProofAppStrings.value("semanticMap.export.figureTitle"),
-                frame: SemanticMapExport.FigureFrame(camera: camera, size: Self.figureSize,
-                                                     labelledRegionCount: labels.count),
+                figureTitle: ExportProofAppStrings.value("semanticMap.export.figureTitle"), frame: frame,
                 scopeDescription: situation.scopeDescription, plateScope: situation.plateScope,
                 locale: ExportProof.locale)
             if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, locale: ExportProof.locale) {
@@ -1076,9 +1074,21 @@ struct ExportProofTests {
             if let markers = SemanticMapMarkers.plateSentence(markedDocumentCount: marked) {
                 figure.plate?.scope.append(markers)
             }
+            return (figure, table, frame.inView)
+        }
+        for situation in shared.situations {
+            document.situation(situation.title, [situation.description])
+            let framed = situation.framesTheMap
+                ? situation.mask.flatMap { mask in
+                    SemanticMapFraming.camera(positions: positions, scopeFlags: mask.flags,
+                                              wholeExtent: Float(vectors.gridExtent))
+                }
+                : nil
+            let (figure, table, _) = exports(situation, through: framed ?? whole)
             document.export("The figure and the regions CSV")
             let plate = document.plate(figure)
             document.csv(table, plate: plate)
+            document.figureMethod(figure, beyond: table)
         }
         // Row Copy-5 (decision 632): a slice's figure, which prints a plate of its own. Its regions CSV is the map's,
         // with no slice in it, so the proof shows the figure's method where the image's metadata holds it.
@@ -1088,17 +1098,51 @@ struct ExportProofTests {
         // The two volumes by their short citations, from the bundled manifest, as the app names them (row 1.1's copy
         // pass, answer 382).
         let manifest = Dictionary(try testManifestEntries().map { ($0.volumeId, $0) }, uniquingKeysWith: { first, _ in first })
-        let slice = SemanticMapExport.provenance(
-            index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster,
-            indexedVolumeCount: Self.indexedVolumeCount,
-            figureTitle: ExportProofAppStrings.value("semanticMap.export.figureTitle"),
-            slice: SemanticMapExport.sliceVolumeNames(negative: ("frus1961-63v05", manifest["frus1961-63v05"]),
-                                                      positive: ("frus1961-63v14", manifest["frus1961-63v14"])),
-            frame: SemanticMapExport.FigureFrame(camera: whole, size: Self.figureSize, labelledRegionCount: 0),
-            locale: ExportProof.locale)
+        let layout = try SemanticMapFixture.slice(
+            shared.map, from: "frus1961-63v05", to: "frus1961-63v14",
+            yearForVolume: { SemanticMapVolumes.coverageYear(of: manifest[$0]) })
+        func slice(through camera: SemanticMapCamera) -> AnalyticsProvenance {
+            SemanticMapExport.provenance(
+                index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster,
+                indexedVolumeCount: Self.indexedVolumeCount,
+                figureTitle: ExportProofAppStrings.value("semanticMap.export.figureTitle"),
+                slice: SemanticMapExport.sliceVolumeNames(negative: ("frus1961-63v05", manifest["frus1961-63v05"]),
+                                                          positive: ("frus1961-63v14", manifest["frus1961-63v14"])),
+                frame: SemanticMapExport.FigureFrame(camera: camera, size: Self.figureSize,
+                                                     positions: layout.positions, scopeFlags: nil),
+                locale: ExportProof.locale)
+        }
         document.export("The figure")
-        let plate = document.plate(slice)
-        document.csv(slice, plate: plate, heading: "The method, as the image's metadata holds it")
+        let plate = document.plate(slice(through: whole))
+        document.csv(slice(through: whole), plate: plate, heading: "The method, as the image's metadata holds it")
+
+        // Row L126 (the owner's answer 567): a figure follows the zoom, so it says when it shows a part.
+        let near = try #require(index.clusters.first { $0.id == 115 }), away = try #require(index.clusters.first { $0.id == 104 })
+        func reveal(_ region: SemanticMapArtifacts.Cluster) -> SemanticMapCamera {
+            SemanticMapCamera(centre: SIMD2(Float(region.centreX), Float(region.centreY)),
+                              halfExtent: SemanticMapReveal.regionHalfExtent)
+        }
+        func name(_ region: SemanticMapArtifacts.Cluster) -> String { region.terms.prefix(3).joined(separator: " ") }
+        document.situation("6. Part of the map", [
+            "The map moved to one region, as the region's list moves it, so that most documents fall outside the figure: to “\(name(near))”, with no scope and with the working corpus; to “\(name(away))”, where none of the collection's documents is; and the slice, zoomed in four times. The regions CSV is the same at any zoom.",
+        ])
+        for (title, situation, region) in [("The figure, with no scope", 0, near), ("The figure, with the working corpus", 1, near),
+                                           ("The figure, with the collection", 3, away)] {
+            let (figure, table, inView) = exports(shared.situations[situation], through: reveal(region))
+            #expect(!inView.isWhole && (situation != 3 || inView.scopedDocumentCount == 0), "\(title): \(inView)")
+            document.export(title)
+            document.plate(figure)
+            document.figureMethod(figure, beyond: table)
+        }
+        document.export("The figure of the slice")
+        document.plate(slice(through: SemanticMapCamera(centre: .zero, halfExtent: whole.halfExtent / 4)))
+        // Row L126: a scope of volumes has no sentence of its own, so each export counts it.
+        document.situation("7. \(shared.volumes.title)", [shared.volumes.description])
+        let (figure, table, _) = exports(shared.volumes, through: whole)
+        document.export("The figure and the regions CSV")
+        let volumesPlate = document.plate(figure)
+        document.csv(table, plate: volumesPlate)
+        document.figureMethod(figure, beyond: table)
         ExportProof.check(document.text, file: "semantic-map.md")
     }
 
@@ -1141,37 +1185,82 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the series' cross-references",
             intro: [
-                "What a reader gets from the cross-reference graph beside the semantic map: the figure and the table of the most-cited documents in scope, in the map's four situations, with the map colored by region.",
+                "What a reader gets from the cross-reference graph beside the semantic map: the figure and the table of the most-cited documents in scope, in the map's four situations, with the map colored by region, figures of part of the graph in a fifth, and a scope of volumes in a sixth.",
                 shared.filesRead,
-                "Taken as given: the ranks of the documents the figure names, which the app picks by measuring its labels' font. Here they are ranks 1 to 10, for the working corpus ranks 1, 2 and 5, to show the sentence a figure writes when it skips a rank, and for the collection ranks 1 to 3. The device has indexed the working corpus's three volumes.",
+                "Taken as given: the ranks of the documents the figure names, which the app picks by measuring its labels' font. Here they are ranks 1 to 10, for the working corpus ranks 1, 2 and 5, to show the sentence a figure writes when it skips a rank, and for the collection ranks 1 to 3. The figure is 1,144 by 900 points and shows the whole graph, as it opens, except for the working corpus and the collection, which the graph frames as the map does. The device has indexed the working corpus's three volumes.",
             ],
             strings: ExportProofStrings.kit(in: Self.seriesMapFiles)
                 + ExportProofAppStrings.strings(in: [ExportProofAppStrings.mapView]))
-        for (situation, labelled) in zip(shared.situations, ranks) {
-            document.situation(situation.title, [situation.description])
+        var places = [SIMD2<Int16>]()
+        places.reserveCapacity(shared.maps.layout.rowCount)
+        for row in 0..<shared.maps.layout.rowCount {
+            let place = try #require(shared.maps.layout.position(at: row))
+            places.append(SIMD2(place.x, place.y))
+        }
+        let whole = SemanticMapCamera(centre: .zero, halfExtent: Float(shared.maps.layout.gridExtent))
+        // A situation's figure through `camera`, naming `labelled`, and its table, as the app makes both, and what the
+        // figure shows.
+        func exports(_ situation: ExportProofSituations.Situation, through camera: SemanticMapCamera, labelled: [Int])
+            -> (figure: AnalyticsProvenance, table: AnalyticsProvenance, inView: SemanticMapFraming.InView) {
             let flags = situation.mask?.flags
             let mask = SeriesGraph.linkMask(links: links, scope: flags)
-            let statement = { (title: String?, labelledRanks: [Int]?) in
+            let frame = SemanticMapExport.FigureFrame(camera: camera, size: Self.figureSize, positions: places,
+                                                      scopeFlags: flags)
+            let statement = { (title: String?, labelledRanks: [Int]?, frame: SemanticMapExport.FigureFrame?) in
                 SeriesMapsExport.graphProvenance(
                     index: shared.maps.index, mask: mask, linkedDocuments: groups.linkedDocuments, links: links,
                     scopeLabel: situation.scopeLabel, scopedDocumentCount: situation.mask?.documentCount,
                     lens: SemanticMapLens.cluster.displayName, scopeDescription: situation.scopeDescription,
                     figureTitle: title, labelledRanks: labelledRanks, coloringLens: .cluster,
-                    plateScope: situation.plateScope,
+                    plateScope: situation.plateScope, frame: frame,
                     locale: ExportProof.locale)
             }
-            var figure = statement(ExportProofAppStrings.value("seriesMaps.graph.export.title"), labelled)
-            let marked = SemanticMapMarkers.rows(scopeFlags: flags ?? []).count
+            var figure = statement(ExportProofAppStrings.value("seriesMaps.graph.export.title"), labelled, frame)
+            let marked = SemanticMapMarkers.explainedCount(SemanticMapMarkers.rows(scopeFlags: flags ?? []).count, in: frame)
             if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, locale: ExportProof.locale) {
                 figure.extraCaveats.append(markers)
             }
             if let markers = SemanticMapMarkers.plateSentence(markedDocumentCount: marked) {
                 figure.plate?.scope.append(markers)
             }
+            return (figure, statement(nil, nil, nil), frame.inView)
+        }
+        for (situation, labelled) in zip(shared.situations, ranks) {
+            document.situation(situation.title, [situation.description])
+            let framed = situation.framesTheMap
+                ? situation.mask.flatMap { mask in
+                    SemanticMapFraming.camera(positions: places, scopeFlags: mask.flags, wholeExtent: whole.halfExtent)
+                }
+                : nil
+            let (figure, table, _) = exports(situation, through: framed ?? whole, labelled: labelled)
             document.export("The figure and the most-cited table")
             let plate = document.plate(figure)
-            document.csv(statement(nil, nil), plate: plate)
+            document.csv(table, plate: plate)
+            document.figureMethod(figure, beyond: table)
         }
+        // Row L126 (the owner's answer 567): a figure follows the zoom, so it says when it shows a part.
+        document.situation("5. Part of the graph", [
+            "The graph zoomed in, so that most documents fall outside the figure: with no scope, near the most cited documents of 1945, where ranks 2, 3 and 7 are named; with the working corpus, near its middle, where ranks 1 and 2 are named; and with the collection, where none of its documents is. The table is the same at any zoom.",
+        ])
+        let parts: [(title: String, situation: Int, camera: SemanticMapCamera, labelled: [Int])] = [
+            ("The figure, with no scope", 0, SemanticMapCamera(centre: SIMD2(5_555, -1_000), halfExtent: 900), [2, 3, 7]),
+            ("The figure, with the working corpus", 1, SemanticMapCamera(centre: SIMD2(-8_588, 1_351), halfExtent: 6_000), [1, 2]),
+            ("The figure, with the collection", 3, SemanticMapCamera(centre: SIMD2(-17_000, 6_600), halfExtent: 3_000), []),
+        ]
+        for (title, situation, camera, labelled) in parts {
+            let (figure, table, inView) = exports(shared.situations[situation], through: camera, labelled: labelled)
+            #expect(!inView.isWhole && (situation != 3 || inView.scopedDocumentCount == 0), "\(title): \(inView)")
+            document.export(title)
+            document.plate(figure)
+            document.figureMethod(figure, beyond: table)
+        }
+        // Row L126: a scope of volumes has no sentence of its own, so each export counts it.
+        document.situation("6. \(shared.volumes.title)", [shared.volumes.description])
+        let (figure, table, _) = exports(shared.volumes, through: whole, labelled: Array(1...10))
+        document.export("The figure and the most-cited table")
+        let plate = document.plate(figure)
+        document.csv(table, plate: plate)
+        document.figureMethod(figure, beyond: table)
         ExportProof.check(document.text, file: "series-cross-references.md")
     }
 
@@ -1642,7 +1731,7 @@ struct ExportProofTests {
             indexedVolumes: cloud.indexedVolumes, locale: ExportProof.locale)
     }
 
-    /// The caption under an exported image's title, as `WordCloudView.cloudFigureCaption(drawnTerms:)` calls the kit's
+    /// The caption under an exported image's title, as `WordCloudView.cloudFigureCaption(statement:drawnTerms:)` calls the kit's
     /// builder, for the fixed host.
     private static func cloudCaption(_ cloud: CloudState, drawn: Int) -> String {
         WordCloudAnalyticsExport.figureCaption(
@@ -1971,6 +2060,61 @@ struct ExportProofTests {
             .filter { $0.hasSuffix(".md") && $0 != "README.md" }
         #expect(Set(names).subtracting(Self.proofFiles).isEmpty,
                 "No test writes \(Set(names).subtracting(Self.proofFiles).sorted()): remove it, or add its test.")
+    }
+}
+
+// MARK: - ExportProofKeyMatcherTests
+
+/// The proofs name the strings a paragraph was built from by matching their words to it, so a string can fit a sentence
+/// that another wrote. These hold the rule for a string whose words all stand in a longer one's (row L126), in the
+/// sentences that showed it was needed.
+///
+/// Version history:
+///   1.0 — 2026-12-13 (row L126): initial implementation
+@Suite("The proofs name the strings a paragraph was built from")
+struct ExportProofKeyMatcherTests {
+
+    /// The keys found in a paragraph made of `segments`, by a matcher that knows `values` alone.
+    private static func keys(_ values: KeyValuePairs<String, String>, in segments: String...) -> [String] {
+        ExportProofKeyMatcher(strings: values.map { ExportProofString(key: $0.key, value: $0.value, file: "") })
+            .keys(in: segments.joined(separator: " · "), segments: segments)
+    }
+
+    @Test("A string is not named for a longer string's sentence")
+    func longerStringWroteTheSentence() {
+        let scope: KeyValuePairs = ["scope": "This figure only colors the %@.",
+                                    "scope.part": "This figure only colors the %1$@, and shows %2$@ of them."]
+        #expect(Self.keys(scope, in: "This figure only colors the 963 documents in the working corpus “Berlin,” and shows 874 of them.")
+            == ["scope.part"])
+        #expect(Self.keys(scope, in: "This figure only colors the 963 documents in the working corpus “Berlin.”") == ["scope"])
+    }
+
+    @Test("A string that fits two places is named for the one it wrote")
+    func eachPlaceIsJudgedByItself() {
+        let caption: KeyValuePairs = ["terms": "%1$@ of %2$@", "coverage": "%2$@ of %1$@ documents indexed on this device"]
+        #expect(Self.keys(caption, in: "963 of 963 documents indexed on this device", "140 of 1,000 terms drawn")
+            == ["coverage", "terms"])
+        #expect(Self.keys(caption, in: "963 of 963 documents indexed on this device") == ["coverage"])
+
+        // Both fit the paragraph whole, so the second sentence is found only by looking inside it.
+        let headnotes: KeyValuePairs = ["person": "%1$@ wrote the headnote to %2$@.",
+                                        "appleIntelligence": "Apple Intelligence wrote the headnote to %@."]
+        let first = "Apple Intelligence wrote the headnote to document 470."
+        #expect(Self.keys(headnotes, in: first) == ["appleIntelligence"])
+        #expect(Self.keys(headnotes, in: first + " Jane Doe wrote the headnote to document 474.")
+            == ["appleIntelligence", "person"])
+    }
+
+    /// The screens' proofs had a rule of their own for these three (row Copy-6m).
+    @Test("A count's string is not named inside a longer string's text")
+    func countInsideALongerText() {
+        let results: KeyValuePairs = ["ofTotal": "%1$@ of %2$@ results", "page": "%1$@–%2$@ of %3$@ results"]
+        #expect(Self.keys(results, in: "1–20 of 412 results") == ["page"])
+        #expect(Self.keys(results, in: "100 of 412 results") == ["ofTotal"])
+        let people: KeyValuePairs = ["documents": "%@ documents", "mentions": "Mentioned in %@ indexed documents"]
+        #expect(Self.keys(people, in: "Mentioned in 37 indexed documents") == ["mentions"])
+        let citations: KeyValuePairs = ["one": "A citation for %@ document", "many": "A citation for each of %@ documents"]
+        #expect(Self.keys(citations, in: "A citation for each of 24 documents") == ["many"])
     }
 }
 

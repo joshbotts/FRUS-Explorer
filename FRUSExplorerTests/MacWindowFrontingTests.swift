@@ -35,8 +35,9 @@ import Foundation
 /// - the Word Cloud toolbar item seeds `.corpus` scope and the window's `onChange` consumes it, so a
 ///   buried cloud configured on a volume or collection was silently reset — the researcher's scope
 ///   gone, the window never surfacing to say so;
-/// - `CrossReferenceGraphWindowView` binds `currentGraphEntry` live, so a buried graph switched to a
-///   different document and only revealed it whenever the user next brought that window forward.
+/// - `CrossReferenceGraphWindowView` bound `AppState.currentGraphEntry` live, so a buried graph switched to a
+///   different document and only revealed it whenever the user next brought that window forward. The window that
+///   belongs to no document went on doing it until L125, which removed the slot.
 ///
 /// ## Why the fix is a single call rather than a lint rule
 /// `OpenWindowAction.fronting(id:)` does both. There is no longer a second step to omit — the defect
@@ -45,6 +46,9 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #749
+///   1.1 — L125: the volume graph, the NARA look-up and the Window menu's two commands open the window that
+///          belongs to no document by its value (#2211), where the three tests below held them to the group's
+///          id; `WindowSceneNameTests` (#2214) and `MacSharedWindowTests` (#2211, #2234, #2232) added
 @Suite("macOS window fronting")
 struct MacWindowFrontingTests {
 
@@ -197,33 +201,44 @@ struct MacWindowFrontingTests {
         }
     }
 
-    @Test("Document graph openings are keyed by document, so nothing retargets")
+    @Test("Document graph openings are keyed by document, and no graph window follows a shared slot")
     func graphContextMenusOpenByValue() throws {
         // **M-13's concern is dissolved, not relaxed, and the difference matters.** That finding
-        // was: these menus retarget `currentGraphEntry`, which the window bound LIVE, so a buried
-        // graph silently became a different document's graph. #749's remedy was to make the
+        // was: these menus retarget `AppState.currentGraphEntry`, which the window bound LIVE, so a
+        // buried graph silently became a different document's graph. #749's remedy was to make the
         // retarget VISIBLE (open-and-raise) — the best available fix while one window read one
         // global.
         //
-        // M-2 removed the global from the path: a document opening is now `openWindow(value:)`
-        // with a `GraphWindowRequest`, so a second document opens a SECOND WINDOW and there is no
-        // retarget left to make visible. Asserting `fronting(id:)` here would now be asserting the
-        // absence of the fix.
+        // M-2 took the global off a document's path: a document opening is `openWindow(value:)`
+        // with a `GraphWindowRequest`, so a second document opens a SECOND WINDOW. Asserting
+        // `fronting(id:)` here would now be asserting the absence of the fix. This test then said
+        // that nothing retargets, and one window still did: the one that belongs to no document went
+        // on falling back to the global, which every Graph button wrote, so a volume's graph left
+        // open turned into a document's (L125). The last check holds that window to its own state.
         for relative in ["App/MacCorpusBrowserWindow.swift", "Research/ResearchView.swift"] {
             let source = try Self.source(relative)
             #expect(source.contains("openWindow(value: GraphWindowRequest(entry:"),
                     "\(relative) must open a document's graph BY VALUE — an id-based open would reuse one window and retarget it, which is #749 / M-13 all over again")
         }
 
-        // The volume hand-off keeps its id-based fronting deliberately: a volume graph has no
-        // document to key on, and the window consumes `pendingVolumeGraph` itself. The scene keeps
-        // an `id` precisely so this and the cold Window-menu door still have a way in.
+        // A volume graph has no document to key on, so it opens the one window that belongs to none,
+        // by that window's value. This expected `fronting(id:)` until L125, for want of a value to
+        // open by: each press then made another window, behind the first (#2211).
         let browser = try Self.source("App/MacCorpusBrowserWindow.swift")
-        #expect(browser.contains("openWindow.fronting(id: \"frus.crossReferenceGraph\")"),
-                "the VOLUME graph hand-off must still front by id — it has no request to key on")
+        #expect(browser.contains("openWindow(value: GraphWindowRequest.noDocument)"),
+                "the VOLUME graph hand-off must open the window that belongs to no document, by its value")
+
+        // What a graph window reads from the app: its services, and the volume handed to it. One that
+        // showed whatever another window's button last wrote would need one more name here.
+        let window = try Self.source("CrossReference/CrossReferenceGraphWindowView.swift")
+        let code = String(decoding: CodingStandardsAuditTests.LexedSource(window).masked, as: UTF8.self)
+        let read = Set(code.matches(of: /\bappState\.(\w+)/).map { String($0.output.1) })
+        #expect(read == ["manifestStore", "downloadManager", "crossReferenceStore", "indexingPipeline",
+                         "readOnlyStoresGeneration", "pendingVolumeGraph"],
+                "a graph window must draw its own request, or the document picked in it, and no shared slot")
     }
 
-    @Test("Source Explorer openings are keyed by document, and the NARA route keeps its id")
+    @Test("Source Explorer openings are keyed by document, and the NARA route opens the shared window")
     func sourceExplorerOpensByValue() throws {
         // M-2's second half (W-2b), the graph's rule verbatim: a document's Sources opens BY
         // VALUE, so a second document's note is a second WINDOW rather than a retarget of the
@@ -233,13 +248,13 @@ struct MacWindowFrontingTests {
         #expect(rail.contains("openWindow(value: SourceExplorerRequest("),
                 "the rail must open a document's Sources BY VALUE — an id-based open would reuse one window and retarget it")
 
-        // The NARA hand-off keeps its id-based fronting deliberately: its payload rides
-        // `pendingNARALookup`, not a document request, and the valueless tri-mode window is the
-        // one that consumes it. The scene keeps an `id` precisely so this and the cold
-        // Window-menu door still have a way in — the graph's volume hand-off rule.
+        // The NARA hand-off's payload rides `pendingNARALookup`, not a document request, and the
+        // tri-mode window that belongs to no document is the one that consumes it. It is opened by
+        // its value, the graph's volume hand-off rule: this expected `fronting(id:)` until L125,
+        // which left a second look-up's window behind the first (#2211).
         let reader = try Self.source("App/MacDocumentView.swift")
-        #expect(reader.contains("openWindow.fronting(id: \"frus.sourceExplorer\")"),
-                "the NARA lookup must still front by id — it has no document request to key on")
+        #expect(reader.contains("openWindow(value: SourceExplorerRequest.noDocument)"),
+                "the NARA lookup must open the window that belongs to no document, by its value")
     }
 
     @Test("Both value-based conversions keep a cold Window-menu door")
@@ -247,11 +262,14 @@ struct MacWindowFrontingTests {
         // A `WindowGroup(id:for:)` is not auto-listed on the Window menu the way a singleton
         // `Window` is. #920 promised "the explicit command below" for the graph and never wrote
         // it, so the cold door was silently gone from the menu — this pins the command group
-        // that finally provides both doors, and fails on the commit that removes either.
+        // that finally provides both doors, and fails on the commit that removes either. Each opens
+        // one window by its value since L125 (#2211), where `fronting(id:)` made another each time.
         let app = try Self.source("App/FRUSExplorerApp.swift")
-        for id in ["frus.crossReferenceGraph", "frus.sourceExplorer"] {
-            #expect(app.contains("openWindow.fronting(id: \"\(id)\")"),
-                    "the Window menu must offer a cold door to \(id) — a value-based group is not auto-listed")
+        let menu = try #require(app.range(of: "CommandGroup(before: .windowArrangement)"))
+        let commands = String(app[menu.lowerBound...].prefix(700))
+        for request in ["GraphWindowRequest", "SourceExplorerRequest"] {
+            #expect(commands.contains("openWindow(value: \(request).noDocument)"),
+                    "the Window menu must offer a cold door to \(request)'s window — a value-based group is not auto-listed")
         }
     }
 
@@ -377,5 +395,449 @@ struct MacWindowFrontingTests {
             """)
         #expect(source.contains("research.action.openDocument.v2"),
                 "the replacement label must use a NEW key — defaultValue is the shipped string")
+    }
+}
+
+// MARK: - DeclaredScenes
+
+/// The `WindowGroup`s and `Window`s one platform declares, read from `FRUSExplorerApp.swift` (#2214).
+///
+/// A scene is a platform's when that platform's `body` reaches it: written there, or in a `some Scene` property named
+/// there. The second half matters. The iPad's map and analytics groups are in properties declared outside every `#if`,
+/// so the Mac compiles them too, but its `body` never names them, and its own `Window`s take the same ids.
+struct DeclaredScenes {
+
+    /// One scene declaration.
+    struct Scene: Equatable, Sendable {
+        /// `WindowGroup` or `Window`.
+        let kind: String
+        /// Its `id:`, as the source spells it, or `nil` when it has none.
+        let id: String?
+        /// The 1-based line it is declared on.
+        let line: Int
+        /// What its content closure says on this platform, comments and string literals blanked (L125).
+        let content: String
+    }
+
+    /// The scenes, in the order `body` reaches them.
+    let scenes: [Scene]
+
+    /// The `WindowGroup`s.
+    var groups: [Scene] { scenes.filter { $0.kind == "WindowGroup" } }
+    /// The singleton `Window`s.
+    var windows: [Scene] { scenes.filter { $0.kind == "Window" } }
+    /// Every id declared, in order.
+    var ids: [String] { scenes.compactMap(\.id) }
+
+    /// Reads the scenes `platform` declares in `source`.
+    init(_ source: String, for platform: CompilationBranches.Platform) {
+        let lexed = CodingStandardsAuditTests.LexedSource(source)
+        let branches = CompilationBranches(masked: lexed.masked, platform: platform)
+        var code = lexed.masked
+        for (line, range) in zip(branches.lines, branches.lineRanges)
+        where line.isDirective || line.compiled == false {
+            for offset in range { code[offset] = UInt8(ascii: " ") }
+        }
+
+        /// The identifiers in `range`, each with where it starts and ends.
+        func words(in range: Range<Int>) -> [(text: String, range: Range<Int>)] {
+            var found: [(String, Range<Int>)] = []
+            var index = range.lowerBound
+            while index < range.upperBound {
+                guard Self.isName(code[index]) else { index += 1; continue }
+                var end = index
+                while end < range.upperBound, Self.isName(code[end]) { end += 1 }
+                found.append((String(decoding: code[index..<end], as: UTF8.self), index..<end))
+                index = end
+            }
+            return found
+        }
+        /// The first offset at or after `offset` that holds code.
+        func next(from offset: Int) -> Int {
+            var index = offset
+            while index < code.count, Self.isBlank(code[index]) { index += 1 }
+            return index
+        }
+        /// The offset of the bracket that closes the one at `open`.
+        func closing(_ open: Int) -> Int? {
+            var depth = 0
+            for index in open..<code.count {
+                if Self.opens.contains(code[index]) { depth += 1 }
+                if Self.closes.contains(code[index]) {
+                    depth -= 1
+                    if depth == 0 { return index }
+                }
+            }
+            return nil
+        }
+        /// The literal a top-level `id:` is given in the call whose `(` is at `open`.
+        func id(ofCallAt open: Int) -> String? {
+            guard let close = closing(open) else { return nil }
+            var depth = 0
+            for index in (open + 1)..<close {
+                if Self.opens.contains(code[index]) { depth += 1 }
+                if Self.closes.contains(code[index]) { depth -= 1 }
+                guard depth == 0, code[index] == UInt8(ascii: ":"), index >= open + 3,
+                      code[index - 2] == UInt8(ascii: "i"), code[index - 1] == UInt8(ascii: "d"),
+                      !Self.isName(code[index - 3]) else { continue }
+                return lexed.literals.first { $0.range.lowerBound > index && $0.range.lowerBound < close }?.sourceText
+            }
+            return nil
+        }
+
+        // Every `name: some Scene { … }`, by name: `body` and the properties it draws on.
+        let all = words(in: 0..<code.count)
+        var properties: [String: Range<Int>] = [:]
+        for (index, word) in all.enumerated()
+        where word.text == "Scene" && index >= 2 && all[index - 1].text == "some" {
+            let open = next(from: word.range.upperBound)
+            guard open < code.count, code[open] == UInt8(ascii: "{"), let close = closing(open) else { continue }
+            properties[all[index - 2].text] = open..<close
+        }
+
+        var found: [Scene] = []
+        var visited: Set<String> = ["body"]
+        func read(_ region: Range<Int>) {
+            for word in words(in: region) {
+                let after = next(from: word.range.upperBound)
+                if word.text == "WindowGroup" || word.text == "Window" {
+                    guard after < code.count,
+                          [UInt8(ascii: "("), UInt8(ascii: "{")].contains(code[after]) else { continue }
+                    let line = 1 + code[..<word.range.lowerBound].count(where: { $0 == UInt8(ascii: "\n") })
+                    let isCall = code[after] == UInt8(ascii: "(")
+                    let open = isCall ? closing(after).map { next(from: $0 + 1) } ?? code.count : after
+                    let end = open < code.count && code[open] == UInt8(ascii: "{") ? closing(open) : nil
+                    found.append(Scene(kind: word.text,
+                                       id: isCall ? id(ofCallAt: after) : nil,
+                                       line: line,
+                                       content: end.map { String(decoding: code[open...$0], as: UTF8.self) } ?? ""))
+                } else if let property = properties[word.text], visited.insert(word.text).inserted {
+                    read(property)
+                }
+            }
+        }
+        if let body = properties["body"] { read(body) }
+        scenes = found
+    }
+
+    private static let opens: Set<UInt8> = [UInt8(ascii: "("), UInt8(ascii: "["), UInt8(ascii: "{")]
+    private static let closes: Set<UInt8> = [UInt8(ascii: ")"), UInt8(ascii: "]"), UInt8(ascii: "}")]
+    private static func isName(_ byte: UInt8) -> Bool {
+        (0x30...0x39).contains(byte) || (0x41...0x5A).contains(byte) || (0x61...0x7A).contains(byte) || byte == 0x5F
+    }
+    private static func isBlank(_ byte: UInt8) -> Bool { [0x20, 0x09, 0x0A, 0x0D].contains(byte) }
+}
+
+// MARK: - WindowSceneNameTests
+
+/// Every window the app declares has a name of its own that lasts, and answers to it alone (#2214).
+///
+/// ## What went wrong
+/// SwiftUI saves a window, and its size and place, under its scene's name, and gives it back to the scene of that name.
+/// A `WindowGroup` with no `id:` is named by the full type of its content, where Swift prints a `private` type with
+/// its address in memory. The main group's content held one of the app's own, so its name was new at every launch, and
+/// the Mac's main window never came back where it was left. Every other unnamed group held one of SwiftUI's
+/// (`.modelContainer`'s), which moves at a restart of the device: an iPad's Chronology window then came back as the
+/// main window, on Browse.
+///
+/// ## What holds it
+/// Both apps read one file, so one scan reads each platform's scenes from it (``DeclaredScenes``). The windows
+/// themselves are the system's: what a relaunch brings back was seen in the Mac check copy and on an iPad simulator
+/// (plan of record, L125).
+///
+/// Version history:
+///   1.0 — L125 (#2214)
+@Suite("Window scene names")
+struct WindowSceneNameTests {
+
+    /// The app's scene file.
+    private static func app() throws -> String { try source("App/FRUSExplorerApp.swift") }
+
+    /// Reads a file under `FRUSExplorer/`.
+    private static func source(_ relative: String) throws -> String {
+        try String(contentsOf: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer").appendingPathComponent(relative), encoding: .utf8)
+    }
+
+    /// A platform, and the fewest scenes of each kind the scan must find on it to have read anything.
+    struct Target: Sendable, CustomTestStringConvertible {
+        let platform: CompilationBranches.Platform
+        let groups: Int
+        let windows: Int
+        var testDescription: String { "\(platform)" }
+    }
+
+    /// The iPad declares its main window and twelve tool windows; the Mac its main window, eleven other groups and
+    /// sixteen singletons.
+    static let targets = [Target(platform: .iOS, groups: 13, windows: 0),
+                          Target(platform: .macOS, groups: 12, windows: 16)]
+
+    @Test("Every window group has an id, so a saved window comes back to it (#2214)", arguments: targets)
+    func everyGroupHasAnID(_ target: Target) throws {
+        let platform = target.platform
+        let declared = DeclaredScenes(try Self.app(), for: platform)
+        #expect(declared.groups.count >= target.groups && declared.windows.count >= target.windows,
+                "\(platform): read \(declared.groups.count) groups and \(declared.windows.count) windows")
+        let unnamed = declared.scenes.filter { $0.id == nil }.map { "FRUSExplorerApp.swift:\($0.line) \($0.kind)" }
+        #expect(unnamed.isEmpty, """
+            \(platform): these scenes have no `id:`, so SwiftUI names them by their content's type and a window saved \
+            under one is lost when that name changes, at a relaunch or a restart (#2214): \(unnamed)
+            """)
+    }
+
+    @Test("No two scenes of one platform share an id", arguments: targets)
+    func idsAreDistinct(_ target: Target) throws {
+        let ids = DeclaredScenes(try Self.app(), for: target.platform).ids
+        let repeated = Dictionary(grouping: ids) { $0 }.filter { $0.value.count > 1 }.keys.sorted()
+        #expect(repeated.isEmpty,
+                "\(target.platform): \(repeated) — windows of two scenes would be saved under one name")
+    }
+
+    @Test("A window answers to its own scene's id and to no other", arguments: targets)
+    func aWindowAnswersToItsOwnScene(_ target: Target) throws {
+        let ids = DeclaredScenes(try Self.app(), for: target.platform).ids
+        for mine in ids {
+            for asked in ids {
+                // A `Window`'s one window has the id for its name; a group's first has the suffix too.
+                for name in [mine, mine + "-AppWindow-1"] {
+                    #expect(SceneWindowName.isWindow(named: name, ofScene: asked) == (mine == asked),
+                            "\(target.platform): a window named \(name) answers for \(asked)")
+                }
+            }
+            #expect(!mine.contains("-"), "\(mine): a hyphen ends the id in a window's name, so none may hold one")
+        }
+    }
+
+    /// The pair the old rule got wrong. Until L125 any name that began with the id answered, which was safe only while
+    /// no id began another: the Research Guide's, had it been named `frus.researchGuide`, would have come forward for
+    /// `frus.research`.
+    @Test("An id that begins another does not answer for it")
+    func anIdThatBeginsAnother() {
+        #expect(!SceneWindowName.isWindow(named: "frus.researchGuide-AppWindow-1", ofScene: "frus.research"))
+        #expect(!SceneWindowName.isWindow(named: "frus.researchGuide", ofScene: "frus.research"))
+        #expect(SceneWindowName.isWindow(named: "frus.research", ofScene: "frus.research"))
+        #expect(SceneWindowName.isWindow(named: "frus.sourceExplorer-AppWindow-3", ofScene: "frus.sourceExplorer"))
+        #expect(!SceneWindowName.isWindow(named: "com_apple_SwiftUI_Settings_window", ofScene: "frus.search"))
+    }
+
+    @Test("The Mac raises a window by that rule")
+    func theRaiseAsksTheRule() throws {
+        let main = try Self.source("App/MainWindowView.swift")
+        let start = try #require(main.range(of: "func bringMacWindowToFront(id: String) {"))
+        let end = try #require(main.range(of: "\n}", range: start.upperBound..<main.endIndex))
+        let body = main[start.upperBound..<end.lowerBound]
+        #expect(body.contains("SceneWindowName.isWindow(named: name, ofScene: id)"),
+                "bringMacWindowToFront(id:) must find its window by SceneWindowName")
+        #expect(!body.contains("hasPrefix("), "a name that begins with the id is not that scene's window")
+    }
+
+    /// The rule went from "begins with" to the id itself, so an abbreviated id that used to find its window would find
+    /// nothing now, and say nothing.
+    @Test("Every id a Mac launcher names is a scene the Mac declares")
+    func everyFrontedIdIsDeclared() throws {
+        let declared = Set(DeclaredScenes(try Self.app(), for: .macOS).ids)
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("FRUSExplorer")
+        let files = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
+        var calls = 0
+        for case let url as URL in files where url.pathExtension == "swift" {
+            let lexed = CodingStandardsAuditTests.LexedSource(try String(contentsOf: url, encoding: .utf8))
+            for literal in lexed.literals
+            where literal.callee?.hasSuffix("openWindow.fronting") == true
+                || literal.callee == "bringMacWindowToFront" {
+                calls += 1
+                #expect(declared.contains(literal.sourceText),
+                        "\(url.lastPathComponent):\(literal.line) raises \(literal.sourceText), which no scene is named")
+            }
+        }
+        #expect(calls >= 50, "read only \(calls) launchers — the scan has stopped finding them")
+    }
+
+    // MARK: The scan, over a fixture
+
+    /// Each shape the app file has used, and the two it must not be fooled by.
+    private static let fixture = """
+        struct Fixture: App {
+            var body: some Scene {
+                // WindowGroup(for: Prose.self) { } in a comment is not a scene.
+                mainScene
+                #if os(iOS)
+                WindowGroup(for: One.self) { $one in Text(verbatim: "Window(id: \\"prose\\")") }
+                mapScene
+                #endif
+                #if os(macOS)
+                WindowGroup(String(localized: "key", defaultValue: "Two"),
+                            id: "two", for: Two.self) { _ in EmptyView() }
+                Window("Map", id: "map") { EmptyView() }
+                Settings { EmptyView() }
+                #endif
+            }
+            private var mainScene: some Scene { WindowGroup { EmptyView() } }
+            private var mapScene: some Scene { WindowGroup(id: "map", for: Three.self) { _ in EmptyView() } }
+        }
+        """
+
+    @Test("The scan finds an unnamed group, reads an id past a title, and follows each platform's body")
+    func theScanReadsTheShapes() {
+        let iOS = DeclaredScenes(Self.fixture, for: .iOS)
+        #expect(iOS.scenes.map(\.kind) == ["WindowGroup", "WindowGroup", "WindowGroup"])
+        #expect(iOS.scenes.map(\.id) == [nil, nil, "map"], "the main scene, One's, and the map's, in body's order")
+        #expect(iOS.scenes.map(\.line) == [16, 6, 17])
+
+        let mac = DeclaredScenes(Self.fixture, for: .macOS)
+        #expect(mac.scenes.map(\.kind) == ["WindowGroup", "WindowGroup", "Window"])
+        #expect(mac.scenes.map(\.id) == [nil, "two", "map"],
+                "the Mac compiles the iPad's map scene and does not declare it")
+
+        // Each scene's content is its own closure, past a title and an id, with the literals blanked.
+        #expect(mac.scenes.map { $0.content.filter { !$0.isWhitespace } }
+                == ["{EmptyView()}", "{_inEmptyView()}", "{EmptyView()}"])
+        #expect(iOS.scenes[1].content.contains("Text(verbatim:") && !iOS.scenes[1].content.contains("prose"))
+    }
+}
+
+// MARK: - MacSharedWindowTests
+
+/// The Mac windows that belong to no document: one of each, told apart by its title, and the one a hand-off reaches.
+///
+/// ## What went wrong
+/// - **#2211.** A second Look Up in NARA, or a second volume's graph, opened one more window, behind the first: the
+///   group's id, given alone, makes a window with no value at each call, and the raise that follows takes the group's
+///   first. The window is now one value, ``SourceExplorerRequest/noDocument`` or ``GraphWindowRequest/noDocument``, so
+///   SwiftUI finds it.
+/// - **#2234.** Source Explorer's windows set no title, so the Window menu listed each as *FRUS Explorer*.
+/// - **#2232.** Opening a collection file made another main window, empty, in front of the collection.
+///
+/// Mac code has no runtime tests (the unit target is iOS's), so the values are tested here and the views read as
+/// source; what the windows do was seen in the Mac check copy (plan of record, L125).
+///
+/// Version history:
+///   1.0 — L125 (#2211, #2234, #2232)
+@Suite("Mac shared windows")
+struct MacSharedWindowTests {
+
+    /// Reads a file under `FRUSExplorer/`.
+    private static func source(_ relative: String) throws -> String {
+        try String(contentsOf: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer").appendingPathComponent(relative), encoding: .utf8)
+    }
+
+    /// The code of `source` with comments and literals masked and every run of blanks one space, so a test reads a
+    /// statement however it is wrapped.
+    private static func code(_ source: String) -> String {
+        String(decoding: CodingStandardsAuditTests.LexedSource(source).masked, as: UTF8.self)
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// A value as SwiftUI gives it back to a restored window.
+    private func restored<V: Codable>(_ value: V) throws -> V {
+        try JSONDecoder().decode(V.self, from: JSONEncoder().encode(value))
+    }
+
+    private static let note = SourceExplorerRequest(
+        rawSourceNote: "Source: Department of State, Central Files, 861.00/2–2246: Telegram", documentYear: 1946,
+        documentHeader: "The Chargé in the Soviet Union (Kennan) to the Secretary of State",
+        documentDateline: "Moscow, February 22, 1946—9 p.m.", documentVolumeId: "frus1946v06", documentId: "d475")
+
+    // MARK: #2211
+
+    @Test("The window that belongs to no document is one value, before and after a relaunch")
+    func noDocumentIsOneValue() throws {
+        #expect(SourceExplorerRequest.noDocument == SourceExplorerRequest.noDocument)
+        #expect(try restored(SourceExplorerRequest.noDocument) == .noDocument)
+        #expect(SourceExplorerRequest.noDocument.document == nil)
+
+        #expect(try restored(GraphWindowRequest.noDocument) == .noDocument)
+        #expect(GraphWindowRequest.noDocument.document == nil)
+    }
+
+    @Test("A document's own window is another value, and names its document")
+    func aDocumentsWindowNamesIt() throws {
+        #expect(Self.note != .noDocument)
+        let document = try #require(try restored(Self.note).document)
+        #expect(document.volumeId == "frus1946v06" && document.documentId == "d475")
+
+        let graph = GraphWindowRequest(entry: document)
+        #expect(graph != .noDocument)
+        #expect(graph.document == graph.entry)
+    }
+
+    @Test("Only the window that belongs to no document takes a look-up or a volume")
+    func onlyTheSharedWindowTakesHandOffs() throws {
+        let rule = "private var takesHandOffs: Bool { request == .noDocument }"
+        let explorer = try Self.code(Self.source("App/SupportingViews.swift"))
+        #expect(explorer.contains(rule))
+        #expect(explorer.contains("guard takesHandOffs, pending != nil else { return }"),
+                "a look-up that reaches an open window must be for the shared one")
+        let task = try #require(explorer.range(of: ".task(id: request) { if let request, request.document != nil {"))
+        let consume = try #require(explorer.range(of: "let consumedNARA = consumePendingNARALookup()"))
+        #expect(explorer[task.upperBound..<consume.lowerBound].contains("guard takesHandOffs else { return }"),
+                "and one waiting for a new window must be too")
+
+        let graph = try Self.code(Self.source("CrossReference/CrossReferenceGraphWindowView.swift"))
+        #expect(graph.contains(rule))
+        #expect(graph.contains("guard takesHandOffs, let volumeId = appState.pendingVolumeGraph else { return }"))
+        #expect(graph.contains("if let entry = request?.document ?? pickedDocument,"),
+                "the shared window's value names no document, so `.entry` would draw a graph of nothing")
+        #expect(graph.contains(
+            "appState.pendingVolumeGraph = nil pickedDocument = nil stage = volumeGraphStage(volumeId)"),
+                "a volume handed over must replace the document picked in the window, or its graph never shows")
+    }
+
+    // MARK: #2234
+
+    @Test("A document's Source Explorer window names the document as its own window is titled")
+    @MainActor
+    func theSubtitleIsTheDocumentsTitle() throws {
+        let volume = try #require(ManifestStore().entry(forVolumeId: "frus1946v06"),
+                                  "the bundled manifest has no frus1946v06")
+        let document = try #require(Self.note.document)
+        #expect(MacDocumentTitle.windowTitle(for: document, volume: volume) == "1946 v6 · Doc 475")
+        // The request carries no printed number, so one whose id spells none is named by its id, as its window is.
+        var unnumbered = Self.note
+        unnumbered.documentId = "persons"
+        #expect(MacDocumentTitle.windowTitle(for: try #require(unnumbered.document), volume: volume)
+                == "1946 v6 · persons")
+    }
+
+    @Test("Source Explorer titles its window, on the Collections segment too")
+    func sourceExplorerIsTitled() throws {
+        let view = try Self.source("App/SupportingViews.swift")
+        let start = try #require(view.range(of: "struct SourceExplorerWindowView: View {"))
+        let code = Self.code(String(view[start.lowerBound...]))
+        #expect(code.contains(".navigationTitle(windowTitle) .navigationSubtitle(windowSubtitle)"))
+        #expect(code.contains("CollectionBrowserView(host: .sourceExplorer, title: windowTitle,"),
+                "a title set inside the list's stack wins over the window's, so the list must be given it")
+        #expect(view[start.lowerBound...].contains(
+            "String(localized: \"source.explorer.title\", defaultValue: \"Source Explorer\")"))
+        #expect(code.contains("""
+            MacDocumentTitle.windowTitle( for: document, volume: \
+            appState.manifestStore.entry(forVolumeId: document.volumeId))
+            """))
+        let list = try Self.code(Self.source("SourceExplorer/CollectionBrowserView.swift"))
+        #expect(list.contains(".navigationTitle(hostTitle ?? String(localized:"))
+    }
+
+    // MARK: #2232
+
+    @Test("On the Mac a collection file goes to the main window already open, and Collections ends in front")
+    func aFileGoesToTheOpenWindow() throws {
+        let app = try Self.source("App/FRUSExplorerApp.swift")
+        let modifier = ".handlesExternalEvents(preferring: [\"file:\"], allowing: [\"file:\"])"
+        let line = try #require(app.components(separatedBy: "\n").firstIndex {
+            $0.trimmingCharacters(in: .whitespaces) == modifier
+        }, "without it macOS makes another main window for each file (#2232)")
+        let masked = CodingStandardsAuditTests.LexedSource(app).masked
+        #expect(CompilationBranches(masked: masked, platform: .macOS).lines[line].compiled == true)
+        #expect(CompilationBranches(masked: masked, platform: .iOS).lines[line].compiled == false)
+
+        let code = Self.code(app)
+        let surface = try #require(code.range(of: "func surfaceOpenedCollection("))
+        let end = try #require(code.range(of: "private func collectionExists(", range: surface.upperBound..<code.endIndex))
+        let raises = code[surface.upperBound..<end.lowerBound]
+        #expect(raises.contains("DispatchQueue.main.async { bringMacWindowToFront(id:"),
+                "macOS puts the main window back in front after the file is handed over, so Collections is raised again")
     }
 }

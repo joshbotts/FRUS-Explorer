@@ -262,7 +262,10 @@ enum SemanticMapFrameSequence {
         lines.append("# " + String(localized: "semanticMap.frames.spec",
             defaultValue: "\(frameCount.formatted()) frames: one volume added per frame in PUBLICATION order — the record as it was released, not as it was lived — plus a closing unscoped frame. Out-of-scope documents are ghosted, never removed."))
         lines.append("#")
-        lines.append(contentsOf: provenance.csvPreambleLines)
+        // A text file, not a CSV, so each line is whole after its mark and not a field of its own (#2216).
+        lines.append(contentsOf: provenance.methodText(for: .app).components(separatedBy: "\n").map {
+            $0.isEmpty ? "#" : "# \($0)"
+        })
         return lines.joined(separator: "\n") + "\n"
     }
 

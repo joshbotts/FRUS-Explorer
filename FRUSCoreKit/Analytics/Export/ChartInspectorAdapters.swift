@@ -18,7 +18,8 @@ import Foundation
 /// the visible chart and the editable year range. (The provenance-mix table leaves out
 /// the zero rows its chart draws only to close its bands.) Formatting is fixed here:
 /// years/decades as plain integers without comma grouping, shares as one-decimal
-/// percents, counts plain. Display-name resolution (eras, regions, provenance,
+/// percents, counts plain; a decimal is written for the reader's region on screen, and in one
+/// fixed form in the CSV. Display-name resolution (eras, regions, provenance,
 /// countries) is done by the caller and either baked into the point types or
 /// passed as a closure, keeping these functions free of SwiftUI and the tag store.
 ///
@@ -39,6 +40,9 @@ import Foundation
 ///   1.5 — 2026-10-12: #1617 — the two administration graphs name each bar by
 ///          `administrationGraphLabels(_:)`, which tells Grover Cleveland's two terms apart
 ///   1.6 — 2026-11-12 (FRUS Explorer Light, S24b): moved into FRUSCoreKit, public
+///   1.7 — 2026-12-13 (row L126, #2216): the four tables with a share or a volumes-per-year figure write it in one
+///          fixed form in the CSV, and take the `locale:` the screen's is written for; and a year or a count is
+///          written in 0 to 9 in every region, on screen as in the CSV (`plain(_:)`)
 public enum ChartInspectorAdapters {
 
     // MARK: Audio Graph
@@ -90,25 +94,26 @@ public enum ChartInspectorAdapters {
 
     // MARK: Formatting
 
-    /// A plain integer with no grouping separators (years/decades: `1950`).
-    private static let plainInt = IntegerFormatStyle<Int>.number.grouping(.never)
-
-    /// Formats an integer year/decade/count without comma grouping.
+    /// Writes an integer year, decade or count with no grouping, as the other charts' tables write theirs. The digits
+    /// are 0 to 9 in every region: a formatter writes a region's own, and a CSV with those is text to a spreadsheet
+    /// and to a script (row L126, #2216).
     ///
-    /// - Parameter value: The integer to format.
-    /// - Returns: The grouping-free string (e.g. `"1950"`).
+    /// - Parameter value: The integer to write.
+    /// - Returns: Its digits (e.g. `"1950"`).
     public static func plain(_ value: Int) -> String {
-        value.formatted(plainInt)
+        String(value)
     }
 
     /// Formats a `0.0...1.0` share as a one-decimal percent (e.g. `0.423` →
     /// `"42.3%"`).
     ///
-    /// - Parameter share: The fractional share.
+    /// - Parameters:
+    ///   - share: The fractional share.
+    ///   - locale: The locale that writes it; the reader's own by default.
     /// - Returns: The localised percent string.
-    public static func percent(_ share: Double) -> String {
+    public static func percent(_ share: Double, locale: Locale = .autoupdatingCurrent) -> String {
         share.formatted(
-            FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(1))
+            FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(1)).locale(locale)
         )
     }
 
@@ -212,9 +217,12 @@ public enum ChartInspectorAdapters {
     /// The regional-emphasis trend's table: one row per in-range (decade, region)
     /// share.
     ///
-    /// - Parameter shares: The range-filtered shares (`data.regionShareByDecade(in:)`).
+    /// - Parameters:
+    ///   - shares: The range-filtered shares (`data.regionShareByDecade(in:)`).
+    ///   - locale: The locale that writes a share on screen; the reader's own by default.
     /// - Returns: A `[Decade, Region, Share]` table.
-    public static func regionTrendTable(_ shares: [SeriesGeographyData.RegionDecadeShare]) -> ChartInspectorData {
+    public static func regionTrendTable(_ shares: [SeriesGeographyData.RegionDecadeShare],
+                                        locale: Locale = .autoupdatingCurrent) -> ChartInspectorData {
         let columns = [
             String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"),
             String(localized: "series.geography.region.legend", defaultValue: "Region"),
@@ -224,14 +232,16 @@ public enum ChartInspectorAdapters {
             id: "sa2.regionTrend",
             title: String(localized: "series.geography.trend.title", defaultValue: "Regional emphasis over time"),
             columns: columns,
-            rowCells: shares.map { share in
-                [plain(share.decade), share.region.displayName, percent(share.share)]
-            },
+            locale: locale,
             // One series per region: the chart stacks a band for each.
             audioGraph: bandedGraph(
                 xLabel: columns[0], yLabel: columns[2],
                 rows: shares.map { (band: $0.region.displayName, decade: $0.decade, share: $0.share) })
-        )
+        ) { locale in
+            shares.map { share in
+                [plain(share.decade), share.region.displayName, percent(share.share, locale: locale)]
+            }
+        }
     }
 
     /// The overall region-totals bars' table (categorical, unfiltered): one row
@@ -303,10 +313,12 @@ public enum ChartInspectorAdapters {
 
     /// A one-decimal plain number (e.g. `2.35` → `"2.3"`) for volumes-per-year.
     ///
-    /// - Parameter value: The value to format.
+    /// - Parameters:
+    ///   - value: The value to format.
+    ///   - locale: The locale that writes it; the reader's own by default.
     /// - Returns: The localised one-decimal string.
-    public static func oneDecimal(_ value: Double) -> String {
-        value.formatted(FloatingPointFormatStyle<Double>().precision(.fractionLength(1)))
+    public static func oneDecimal(_ value: Double, locale: Locale = .autoupdatingCurrent) -> String {
+        value.formatted(FloatingPointFormatStyle<Double>().precision(.fractionLength(1)).locale(locale))
     }
 
     // MARK: - SA-2b: Administration Profiles
@@ -365,9 +377,12 @@ public enum ChartInspectorAdapters {
     /// The volumes-per-administration-year bars' table: one row per populated
     /// administration.
     ///
-    /// - Parameter profiles: The derived profiles (`data.profiles`).
+    /// - Parameters:
+    ///   - profiles: The derived profiles (`data.profiles`).
+    ///   - locale: The locale that writes the figure on screen; the reader's own by default.
     /// - Returns: A `[President, Party, Volumes/term-year]` table.
-    public static func administrationVolumesPerYearTable(_ profiles: [AdministrationProfilesData.Profile]) -> ChartInspectorData {
+    public static func administrationVolumesPerYearTable(_ profiles: [AdministrationProfilesData.Profile],
+                                                         locale: Locale = .autoupdatingCurrent) -> ChartInspectorData {
         let title = String(localized: "series.admin.perYear.title", defaultValue: "Volumes per administration-year")
         let columns = [
             String(localized: "series.admin.col.president", defaultValue: "President"),
@@ -378,9 +393,7 @@ public enum ChartInspectorAdapters {
             id: "sa2b.adminVolumesPerYear",
             title: title,
             columns: columns,
-            rowCells: profiles.map { profile in
-                [profile.president, profile.party.displayName, oneDecimal(profile.volumesPerAdministrationYear)]
-            },
+            locale: locale,
             // To one decimal, as the table prints it and the bar's own VoiceOver value reads.
             audioGraph: categoricalGraph(
                 title: title,
@@ -388,7 +401,12 @@ public enum ChartInspectorAdapters {
                 points: zip(administrationGraphLabels(profiles), profiles).map {
                     (label: $0, y: ($1.volumesPerAdministrationYear * 10).rounded() / 10)
                 })
-        )
+        ) { locale in
+            profiles.map { profile in
+                [profile.president, profile.party.displayName,
+                 oneDecimal(profile.volumesPerAdministrationYear, locale: locale)]
+            }
+        }
     }
 
     // MARK: - SA-3: Archival Sourcing
@@ -401,9 +419,12 @@ public enum ChartInspectorAdapters {
     /// hands it: a category with no notes in a decade has no line, as it never had, and a decade
     /// the category filter leaves with no notes keeps its `0.0%` lines.
     ///
-    /// - Parameter shares: The chart's rows (`data.shareByDecade(in:excluding:)`).
+    /// - Parameters:
+    ///   - shares: The chart's rows (`data.shareByDecade(in:excluding:)`).
+    ///   - locale: The locale that writes a share on screen; the reader's own by default.
     /// - Returns: A `[Decade, Provenance, Share]` table.
-    public static func provenanceMixTable(_ shares: [SourceProvenanceData.CategoryDecadeShare]) -> ChartInspectorData {
+    public static func provenanceMixTable(_ shares: [SourceProvenanceData.CategoryDecadeShare],
+                                          locale: Locale = .autoupdatingCurrent) -> ChartInspectorData {
         let columns = [
             String(localized: "series.provenance.trend.x", defaultValue: "Coverage decade"),
             String(localized: "series.provenance.category.legend", defaultValue: "Provenance"),
@@ -413,24 +434,29 @@ public enum ChartInspectorAdapters {
             id: "sa3.provenanceMix",
             title: String(localized: "series.provenance.trend.title", defaultValue: "Archival provenance over time"),
             columns: columns,
-            rowCells: SourceProvenanceData.listed(shares).map { share in
-                [plain(share.decade), share.category.displayName, percent(share.share)]
-            },
+            locale: locale,
             // One series per category, from the chart's rows and not the table's: a band is at
             // zero in a decade its category has no notes in, and a series without that point
             // would sound straight across the gap.
             audioGraph: bandedGraph(
                 xLabel: columns[0], yLabel: columns[2],
                 rows: shares.map { (band: $0.category.displayName, decade: $0.decade, share: $0.share) })
-        )
+        ) { locale in
+            SourceProvenanceData.listed(shares).map { share in
+                [plain(share.decade), share.category.displayName, percent(share.share, locale: locale)]
+            }
+        }
     }
 
     /// The overall-composition bars' table (categorical): one row per provenance
     /// category with its note count and share.
     ///
-    /// - Parameter composition: The overall composition (`data.overallComposition`).
+    /// - Parameters:
+    ///   - composition: The overall composition (`data.overallComposition`).
+    ///   - locale: The locale that writes a share on screen; the reader's own by default.
     /// - Returns: A `[Provenance, Notes, Share]` table.
-    public static func compositionTable(_ composition: [SourceProvenanceData.CategoryComposition]) -> ChartInspectorData {
+    public static func compositionTable(_ composition: [SourceProvenanceData.CategoryComposition],
+                                        locale: Locale = .autoupdatingCurrent) -> ChartInspectorData {
         let title = String(localized: "series.provenance.composition.title", defaultValue: "Overall provenance composition")
         let columns = [
             String(localized: "series.provenance.composition.x", defaultValue: "Provenance"),
@@ -441,14 +467,16 @@ public enum ChartInspectorAdapters {
             id: "sa3.composition",
             title: title,
             columns: columns,
-            rowCells: composition.map { item in
-                [item.category.displayName, plain(item.noteCount), percent(item.share)]
-            },
+            locale: locale,
             audioGraph: categoricalGraph(
                 title: title,
                 xLabel: columns[0], yLabel: columns[1],
                 points: composition.map { (label: $0.category.displayName, y: Double($0.noteCount)) })
-        )
+        ) { locale in
+            composition.map { item in
+                [item.category.displayName, plain(item.noteCount), percent(item.share, locale: locale)]
+            }
+        }
     }
 
     /// The documentary-density bars' table: one row per in-range decade.

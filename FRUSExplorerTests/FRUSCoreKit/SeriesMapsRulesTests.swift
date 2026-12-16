@@ -490,6 +490,77 @@ struct SeriesMapsRulesTests {
             == "A text label identifies the most cited document that fits, ranked 4 by citations across the series.")
     }
 
+    /// A figure of the graph follows the zoom (decision 381), and its statement took no frame, so its caption opened "The
+    /// figure covers all 314,616 documents" over 444 of them and its method never said that it was a part (#2213). The
+    /// caption's words are the owner's (answer 567).
+    @Test("A zoomed figure of the cross-references says that it shows a part, and how many of the documents")
+    func zoomedGraphFigureSaysItIsAPart() throws {
+        let english = Locale(identifier: "en_US")
+        let (_, maps) = try Self.bundledMaps()
+        let index = maps.index
+        let day = try #require(AnalyticsProvenance.dayText(ofStamp: SeriesMapsExport.countedOn(index), locale: english))
+        let documents = "\(index.rowCount.formatted(.number.locale(english))) documents"
+        // Three documents within 1,000 units of the middle, and two far from it.
+        let places: [SIMD2<Int16>] = [SIMD2(0, 0), SIMD2(1_000, 500), SIMD2(-1_000, -500), SIMD2(20_000, 0),
+                                      SIMD2(-20_000, 10_000)]
+        func statement(at centre: SIMD2<Float> = .zero, halfExtent: Float?, scope: (count: Int, rows: Set<Int>)? = nil,
+                       ranks: [Int] = [2, 3, 7]) -> AnalyticsProvenance {
+            SeriesMapsExport.graphProvenance(
+                index: index, mask: nil, linkedDocuments: index.links.linkedDocuments, links: maps.links,
+                scopeLabel: scope == nil ? nil : "Berlin", scopedDocumentCount: scope?.count, lens: "Regions",
+                figureTitle: "The series’ cross-references", labelledRanks: ranks, coloringLens: .cluster,
+                plateScope: scope == nil ? nil : .set(.workingCorpus, name: "Berlin"),
+                frame: halfExtent.map { extent in
+                    SemanticMapExport.FigureFrame(
+                        camera: SemanticMapCamera(centre: centre, halfExtent: extent),
+                        size: CGSize(width: 1_144, height: 900), positions: places,
+                        scopeFlags: scope.map { scope in places.indices.map { scope.rows.contains($0) ? 0 : 1 } })
+                },
+                locale: english)
+        }
+        let lines = "Blue-gray lines show footnote references, while amber show in-text references (for example, those "
+            + "in editorial notes)."
+        let whole = "The figure covers all \(documents) FRUS Explorer counted in the series on \(day), and draws lines to "
+            + "show the cross-references between them that are established in editorial annotation. " + lines
+        func part(_ count: String) -> String {
+            "The figure shows part of the graph, with \(count) of the \(documents) FRUS Explorer counted in the series on "
+                + "\(day). It draws lines to show the cross-references that are established in editorial annotation. " + lines
+        }
+        #expect(statement(halfExtent: 30_000).plate?.paragraphs.first == whole)
+        #expect(statement(halfExtent: nil).plate?.paragraphs.first == whole)
+        let zoomed = try #require(statement(halfExtent: 2_000).plate)
+        #expect(zoomed.paragraphs == [
+            part("3"),
+            "Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, "
+                + "so that linked documents pull each other together. Text labels identify the most cited documents that "
+                + "fit, ranked 2, 3, and 7 by citations across the series.",
+        ])
+        #expect(statement(at: SIMD2(-29_000, -21_000), halfExtent: 900, ranks: []).plate?.paragraphs.first == part("none"))
+
+        // The scope's sentence: all of it in view, some of it, none of it.
+        func scope(_ rows: Set<Int>, ranks: [Int] = []) -> [String]? {
+            statement(halfExtent: 2_000, scope: (2, rows), ranks: ranks).plate?.scope
+        }
+        #expect(scope([0, 1]) == ["This figure only colors and labels the 2 documents in the working corpus “Berlin.”"])
+        #expect(scope([0, 3], ranks: [2]) == [
+            "This figure only colors and labels the 2 documents in the working corpus “Berlin,” and shows 1 of them.",
+            "A text label identifies the most cited of these documents whose label fits: the one ranked 2. Its citations are counted from the whole series, not only from these documents.",
+        ])
+        #expect(scope([3, 4])
+            == ["This figure does not show the 2 documents in the working corpus “Berlin,” so it colors and labels none."])
+
+        // The method, which an image's metadata holds in place of the plate; a table draws no part of the graph.
+        func frameLine(_ statement: AnalyticsProvenance) -> String? {
+            statement.extraCaveats.first { $0.hasPrefix("Frame:") }
+        }
+        #expect(frameLine(statement(halfExtent: 30_000)) == "Frame: the figure shows the whole graph.")
+        #expect(frameLine(statement(at: SIMD2(-500, 250), halfExtent: 2_000))
+            == "Frame: the figure shows part of the graph, with 3 of its \(documents). The figure is centered at -500 across "
+            + "and 250 up on the graph’s own grid, which runs from -30,000 to 30,000 each way. It is 5,084 units wide and "
+            + "4,000 high. These numbers only record which part of the graph is shown.")
+        #expect(frameLine(statement(halfExtent: nil)) == nil)
+    }
+
     /// The chronology's plate, the owner's one paragraph: what the figure draws of the documents counted, those dated
     /// to a single day from 1860, then how a row and a column read, what the colors show under the lens, and what each
     /// row marks. Over a scope the chronology draws the scope alone, so the scope's sentence opens the paragraph in the
@@ -560,6 +631,9 @@ struct SeriesMapsRulesTests {
 
     /// The two statements' corpus sentence names the day the semantic map counted the documents (decision 566), and
     /// says a scope's count once: a set's sentence or a term's counts it, so the statement before it does not.
+    ///
+    /// Since row L126 the chronology's alone says that every count is taken inside the scope. The graph's table says
+    /// where its citations come from, and a figure of it, whose labels' lines say that, gives the scope's count alone.
     @Test("The series maps' corpus sentence names the day the map counted the series, and a scope's count once")
     func corpusSentenceNamesTheDay() throws {
         let english = Locale(identifier: "en_US")
@@ -567,19 +641,65 @@ struct SeriesMapsRulesTests {
         let index = maps.index
         let day = try #require(AnalyticsProvenance.dayText(ofStamp: SeriesMapsExport.countedOn(index), locale: english))
         let sentence = "In scope: the tag’s 3 documents on the map, in 2 volumes."
-        let described = SeriesMapsExport.graphProvenance(
-            index: index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: "Berlin", scopedDocumentCount: 3,
-            lens: "Regions", scopeDescription: sentence, locale: english)
-        let statement = try #require(described.corpusStatement)
-        #expect(statement.hasPrefix("Corpus: the series maps cover the \(index.rowCount.formatted(.number.locale(english))) "
-            + "documents FRUS Explorer counted in the published series on \(day), as the semantic map does."))
-        #expect(statement.hasSuffix("Every count in this export is taken inside the current scope. " + sentence))
-        #expect(!statement.contains("covers 3 of them"))
-        let volumes = SeriesMapsExport.graphProvenance(
-            index: index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: "Nixon", scopedDocumentCount: 3,
-            lens: "Regions", locale: english)
-        #expect(volumes.corpusStatement?.hasSuffix(
-            "The current scope covers 3 of them; every count in this export is taken inside that scope.") == true)
+        let corpus = "Corpus: the series maps cover the \(index.rowCount.formatted(.number.locale(english))) documents FRUS "
+            + "Explorer counted in the published series on \(day), as the semantic map does. They are drawn whether or not "
+            + "a volume has been downloaded."
+        let chronology = { (description: String?) in
+            SeriesMapsExport.chronologyProvenance(
+                index: index, chronology: SeriesChronology(dates: maps.dates, colours: nil, scope: nil),
+                scopeLabel: "Berlin", scopedDocumentCount: 3, lens: "Regions", scopeDescription: description,
+                locale: english).corpusStatement
+        }
+        #expect(chronology(sentence) == corpus + " Every count in this export is taken inside the current scope. " + sentence)
+        #expect(chronology(nil)
+                == corpus + " The current scope covers 3 of them; every count in this export is taken inside that scope.")
+        let graph = { (description: String?, count: Int?, ranks: [Int]?) in
+            SeriesMapsExport.graphProvenance(
+                index: index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: "Berlin",
+                scopedDocumentCount: count, lens: "Regions", scopeDescription: description, labelledRanks: ranks,
+                locale: english).corpusStatement
+        }
+        // The table, which names no rank.
+        let citations = "Their citations are counted from the whole series, not only from these documents."
+        #expect(graph(sentence, 3, nil)
+                == corpus + " This table lists the most cited documents in the current scope. \(citations) " + sentence)
+        #expect(graph(nil, 3, nil)
+                == corpus + " The current scope covers 3 of them, and this table lists the most cited of those. " + citations)
+        #expect(graph(nil, nil, nil) == corpus)
+        // A figure, whether or not it has room for a label.
+        for ranks in [[1, 2], []] {
+            #expect(graph(sentence, 3, ranks) == corpus + " " + sentence)
+            #expect(graph(nil, 3, ranks) == corpus + " The current scope covers 3 of them.")
+            #expect(graph(nil, nil, ranks) == corpus)
+        }
+    }
+
+    /// Why the graph's table may not say that its counts are taken inside the scope: *Cited by* counts a document's
+    /// citations from anywhere in the series (``SeriesGraph/mostCited(citedBy:scope:limit:)``), and John F. Kennedy's
+    /// most cited documents are cited from outside his term as well.
+    @Test("A scoped table's Cited by counts citations from outside the scope")
+    func citedByCountsTheWholeSeries() throws {
+        let (map, maps) = try Self.bundledMaps()
+        let mask = SemanticMapColouring.scopeMask(term: Self.kennedy, dates: maps.dates, map: map.map, index: map.index,
+                                                  eraForVolume: { _ in nil })
+        var inside = [Int: Int]()
+        maps.links.forEachLink { _, source, target, _ in
+            if mask.flags[source] == 0 { inside[target, default: 0] += 1 }
+        }
+        let citedBy = SeriesGraph.citedBy(links: maps.links)
+        let table = SeriesMapsExport.mostCitedTable(
+            rows: SeriesGraph.mostCited(citedBy: citedBy, scope: mask.flags, limit: 100), citedBy: citedBy,
+            document: { row in map.index.document(at: row).map { (volumeID: $0.volumeID, documentID: $0.documentID) } },
+            volumeTitle: { _ in nil })
+        var fromOutside = 0
+        for row in table.rows.map(\.cells) {
+            let last = try #require(row.last)
+            let printed = try #require(Int(last))
+            let document = try #require(map.index.row(documentID: row[2], volumeID: row[1]), "\(row)")
+            #expect(printed >= inside[document, default: 0], "\(row)")
+            if printed > inside[document, default: 0] { fromOutside += 1 }
+        }
+        #expect(fromOutside > 0, "no row of the table is cited from outside the scope, so this term shows nothing")
     }
 
     // MARK: The headers (row L93)
@@ -716,7 +836,8 @@ struct SeriesMapsRulesTests {
     private static func presidentsScope(_ profile: AdministrationProfile, map: SemanticMapFixture.Loaded,
                                         dates: SeriesDates) throws -> SemanticMapColouring.ScopeMask {
         let term = try #require(SemanticMapTerm(profile: profile), "\(profile.id)")
-        return SemanticMapColouring.scopeMask(term: term, dates: dates, map: map.map, index: map.index)
+        return SemanticMapColouring.scopeMask(term: term, dates: dates, map: map.map, index: map.index,
+                                              eraForVolume: { _ in nil })
     }
 
     /// A president's scope is the term's documents (#2157): each document dated in the term by the rule the
@@ -816,7 +937,8 @@ struct SeriesMapsRulesTests {
     /// A mask of `documents` in `volumes`, `spans` of them dated to a span.
     private static func termMask(_ documents: Int, in volumes: Int, spans: Int) -> SemanticMapColouring.ScopeMask {
         var mask = SemanticMapColouring.ScopeMask(flags: [], documentCount: documents, volumeCount: volumes,
-                                                  regionCounts: [:], unplacedDocumentCount: 0, documentsByVolume: [:])
+                                                  regionEraCounts: [:], unplacedDocumentCount: 0,
+                                                  documentsByVolume: [:])
         mask.spanDocumentCount = spans
         return mask
     }

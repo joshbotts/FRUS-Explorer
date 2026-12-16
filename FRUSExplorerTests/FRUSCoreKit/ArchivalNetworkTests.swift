@@ -240,6 +240,8 @@ struct ArchivalNetworkBuilderTests {
         #expect(ArchivalNetworkBuilder.exportCells(for: node(nil))[4] == "")
         #expect(ArchivalNetworkBuilder.exportCells(for: node(0))[4] == "0")
         #expect(ArchivalNetworkBuilder.exportCells(for: node(139))[4] == "139")
+        // The strength is written in the file's own form, whatever the reader's region (row L126, #2216).
+        #expect(ArchivalNetworkBuilder.exportCells(for: node(139))[5] == "50%")
     }
 
     @Test("The two measures rank differently, which is why both are offered")

@@ -40,7 +40,8 @@ import AppKit
 /// separate `Window` scene that persists independently of the document stack.
 ///
 /// ## Window toggling
-/// Graph, source explorer, and corpus browser windows are opened via `openWindow(id:)`.
+/// The tool windows are opened and raised by `openWindow.fronting(id:)`, below. A document's own graph
+/// and Source Explorer windows open by value, from its Research rail.
 ///
 /// Version history:
 ///   1.0 — New UI scaffolding
@@ -71,6 +72,8 @@ import AppKit
 ///          `MacDocumentPrincipalTitle` in place of the raw `volumeId/documentId`
 ///   1.9 — L38 (F2, decision 219): the window is titled with the volume's tag and the document's
 ///          number (`MacDocumentTitle.windowTitle(for:volume:)`), and its centre is the head
+///   1.10 — L125 (#2214, #2211): `bringMacWindowToFront(id:)` raises a window of the scene with that
+///          id and no other (`SceneWindowName`), where it took any window whose name began with the id
 @MainActor
 struct MainWindowView: View {
 
@@ -616,16 +619,20 @@ struct NARACatalogLookupItem: Identifiable {
 /// window always surfaces (rather than spawning a duplicate, which singleton `Window`
 /// scenes cannot do anyway).
 ///
-/// SwiftUI assigns each `Window(id:)` scene's `NSWindow.identifier` from the scene id, so
-/// we match on that (with a prefix fallback for any suffix SwiftUI appends). It is a safe
-/// no-op when no window matches — the just-issued `openWindow(id:)` has already created or
-/// raised the window in that case.
+/// SwiftUI names a window after its scene's id, and `SceneWindowName` says which names are one scene's
+/// windows (#2214, L125: until then any name that began with the id was). It is a safe no-op when no
+/// window matches — the just-issued `openWindow(id:)` has already created or raised the window in that
+/// case.
+///
+/// **For a scene with one window only.** It raises the first window it finds, so a group that can hold
+/// several, such as Source Explorer's or the Cross-Reference Graph's, opens by value instead, and SwiftUI
+/// raises the window that value has (#2211).
 @MainActor
 func bringMacWindowToFront(id: String) {
     NSApplication.shared.activate()
     let target = NSApplication.shared.windows.first { window in
-        guard let raw = window.identifier?.rawValue else { return false }
-        return raw == id || raw.hasPrefix(id)
+        guard let name = window.identifier?.rawValue else { return false }
+        return SceneWindowName.isWindow(named: name, ofScene: id)
     }
     target?.makeKeyAndOrderFront(nil)
 }
@@ -654,13 +661,19 @@ extension OpenWindowAction {
         bringMacWindowToFront(id: id)
     }
 
-    /// Opens a value-based `WindowGroup(id:for:)` scene **and** raises it if already open (#824).
+    /// Opens a value-based `WindowGroup(id:for:)` scene **and** raises it if already open (#824), for a
+    /// scene whose value is fixed, so that it has one window: About's and New Project's.
     ///
-    /// The id-only overload above cannot serve these: `openWindow(id:)` does not match a scene that
-    /// takes a value. Without this pair, moving a window out of the macOS Window menu — which means
-    /// becoming a `WindowGroup` — would silently forfeit the #749 fronting guarantee, and choosing
-    /// the item again while its window sat buried would appear to do nothing. That is the exact
+    /// The id-only overload above cannot serve these: on a scene that takes a value, `openWindow(id:)`
+    /// makes another window, with no value, each time it is called (measured on macOS 27.2, L125; this
+    /// said it matched no such scene). Without this pair, moving a window out of the macOS Window menu —
+    /// which means becoming a `WindowGroup` — would silently forfeit the #749 fronting guarantee, and
+    /// choosing the item again while its window sat buried would appear to do nothing. That is the exact
     /// defect #749 fixed at 11 of 56 call sites, so it is not a hypothetical.
+    ///
+    /// A group with a window for each document opens by value alone, `openWindow(value:)`, and SwiftUI
+    /// raises the window that has the value. The raise here would bring the group's first window forward
+    /// instead, whichever document it is for (#2211).
     func fronting<V: Codable & Hashable>(id: String, value: V) {
         self(id: id, value: value)
         bringMacWindowToFront(id: id)

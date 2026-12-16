@@ -35,6 +35,7 @@ private let english = Locale(identifier: "en_US")
 ///
 /// Version history:
 ///   1.0 — Session 2026-10-25 (FRUS Explorer Light, S17b): initial implementation
+///   1.1 — 2026-12-12: L124 (#2210) — a count of a person's documents is compared only with another one
 @Suite("A saved search's freshness, in the kit")
 struct SavedSearchFreshnessKitTests {
 
@@ -71,14 +72,34 @@ struct SavedSearchFreshnessKitTests {
         #expect(SavedSearchFreshness.verdict(current: 9, baseline: 10) == nil)
     }
 
+    /// FRUS Explorer 1.0 and 1.1 counted a search by person by the number or the volume's id it was saved with. Since
+    /// 1.1.1 the person is found first, and the same search can find hundreds of documents more, none of them new.
+    @Test("A count of a person's documents is not compared with one taken by what the search was saved with, nor that with it")
+    func countedTwoWays() {
+        let before = SavedSearchFreshness.run(at: ran, matchCount: 154, indexedVolumeCount: 5)
+        #expect(before.countedByPerson == nil)
+        let adopted = SavedSearchFreshness(lastRunAt: ran, matchCountAtLastRun: 873, indexedVolumeCountAtLastRun: 5,
+                                           countedByPerson: true)
+        #expect(before.evaluation(currentCount: 873, byPerson: true) == .backfill(adopted),
+                "none of the 719 is new, and the next look compares with 873")
+        #expect(adopted.evaluation(currentCount: 878, byPerson: true) == .newResults(5))
+
+        // A device on 1.1 takes its mark by the id again, and so does a volume that gives the id to a second person.
+        #expect(adopted.evaluation(currentCount: 900) == .backfill(
+            SavedSearchFreshness(lastRunAt: ran, matchCountAtLastRun: 900, indexedVolumeCountAtLastRun: 5)))
+        #expect(SavedSearchFreshness.run(at: ran, matchCount: 873, indexedVolumeCount: 5, byPerson: true) == adopted)
+    }
+
     @Test("The stored blob: a plain encoder's keys, the date in seconds since 2001, read back whole")
     func blob() throws {
         let mark = SavedSearchFreshness.run(at: ran, matchCount: 3, indexedVolumeCount: nil)
         let data = try #require(mark.encoded)
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(Set(object.keys) == ["lastRunAt", "matchCountAtLastRun"])
+        #expect(Set(object.keys) == ["lastRunAt", "matchCountAtLastRun"], "a search by no person keeps the blob it had")
         #expect((object["lastRunAt"] as? NSNumber)?.doubleValue == 800_000_000)
         #expect(SavedSearchFreshness.decoded(from: data) == mark)
+        let byPerson = SavedSearchFreshness.run(at: ran, matchCount: 3, indexedVolumeCount: nil, byPerson: true)
+        #expect(SavedSearchFreshness.decoded(from: byPerson.encoded) == byPerson)
         #expect(SavedSearchFreshness.decoded(from: nil) == nil)
         #expect(SavedSearchFreshness.decoded(from: Data("not json".utf8)) == nil)
     }

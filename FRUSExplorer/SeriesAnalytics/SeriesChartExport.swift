@@ -18,8 +18,15 @@ import SwiftUI
 /// duplicating the state, the delivery functions, the sheet and the alert four times — is how the
 /// four `chartCard` helpers themselves came to be four copies of the same eleven lines.
 ///
+/// ## The time an export gives
+/// The dashboards and Archival Analytics make each chart's statement as the chart is drawn, and the reader presses
+/// Export on it later, the next day for a window left open. So both functions here give the statement the time of the
+/// press, and the file's name its date, whatever time the statement came with (#2212).
+///
 /// Version history:
 ///   1.0 — Session 2026-08-09: #790
+///   1.1 — 2026-12-13 (row L126, #2212): sets the statement's time when the file is made, and Archival Analytics hands
+///         its exports here in place of its own copy of these two functions
 @Observable
 final class SeriesExportBox {
     /// The file waiting to be shared on iOS; `nil` when nothing is pending.
@@ -37,7 +44,10 @@ final class SeriesExportBox {
     /// no app version, and none of the caveats the dashboard prints on screen.
     @MainActor
     func deliver(_ table: ChartInspectorData, _ provenance: AnalyticsProvenance) {
-        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle) + ".csv"
+        var provenance = provenance
+        provenance.exportDate = Date()
+        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle,
+                                                            date: provenance.exportDate) + ".csv"
         switch AnalyticsExportDelivery.deliver(text: table.provenancedCSV(provenance),
                                                filename: filename) {
         case .share(let item): shareItem = item
@@ -61,6 +71,8 @@ final class SeriesExportBox {
                                       provenance: AnalyticsProvenance,
                                       chartHeight: CGFloat,
                                       @ViewBuilder chart: @escaping () -> Content) {
+        var provenance = provenance
+        provenance.exportDate = Date()
         let canvas = AnalyticsFigureCanvas(provenance: provenance, chartHeight: chartHeight,
                                             content: chart)
         guard let data = AnalyticsFigureExporter.render(canvas, format: format) else {
@@ -68,7 +80,8 @@ final class SeriesExportBox {
                            defaultValue: "The figure could not be rendered.")
             return
         }
-        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle)
+        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle,
+                                                            date: provenance.exportDate)
             + "." + format.pathExtension
         switch AnalyticsExportDelivery.deliver(data: data, filename: filename,
                                                contentType: format.contentType) {
@@ -82,7 +95,7 @@ final class SeriesExportBox {
 // MARK: - Presentation
 
 extension View {
-    /// Mounts the share sheet and the failure alert for a dashboard's exports.
+    /// Mounts the share sheet and the failure alert for a dashboard's exports, or Archival Analytics'.
     ///
     /// Applied to the dashboard's outermost view, never to a `Group` — a presentation modifier on
     /// a `Group` is applied once per child.

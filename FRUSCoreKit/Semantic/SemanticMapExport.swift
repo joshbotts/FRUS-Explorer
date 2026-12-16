@@ -77,6 +77,11 @@ import SemanticVectorsKit
 ///         its method's lead sentence (``sliceCaveat(from:to:)``, rewritten to the guide), and its method leaves out
 ///         the map's position and frame lines, which are false of a slice; `sliceDescription` became `slice`. On the
 ///         owner's answer 351, a scope's second sentence reads "It names only their regions."
+///   1.10 — 2026-12-13: row L126 (#2213, the owner's answer 567) — a figure of part of the map says so, on its plate
+///         and in its method, with the documents in view (``FigureFrame/inView``); and a figure of the whole map says
+///         that the entire map is in frame, which it never did
+///   1.11 — 2026-12-13: row L126 — under a scope, the statement no longer says that every count in the export is taken
+///         inside the scope: the regions table says what it counts, and a figure gives the scope's count alone
 public enum SemanticMapExport {
 
     // MARK: - The figure's frame
@@ -93,23 +98,51 @@ public enum SemanticMapExport {
     /// regardless of what was on screen, so a frame sentence there would describe a framing the
     /// table does not depend on. The frame sequence is a moving camera; one frame's numbers would
     /// be false of the other 553.
+    ///
+    /// **It counts what the figure shows itself** (#2213), from the places the figure is drawn from, so a plate cannot
+    /// give a count that its picture does not hold. Until then a plate opened "The figure covers all 314,616 documents"
+    /// at any zoom. The series' cross-reference graph is framed the same way
+    /// (``SeriesMapsExport/graphProvenance(index:mask:linkedDocuments:links:scopeLabel:scopedDocumentCount:lens:scopeDescription:figureTitle:labelledDocumentCount:labelledRanks:coloringLens:plateScope:frame:locale:)``).
     public struct FigureFrame: Equatable, Sendable {
         /// The camera the plate was rendered through.
         public let camera: SemanticMapCamera
         /// The plate rectangle, in points.
         public let size: CGSize
-        /// How many regions this figure actually names.
+        /// How many regions this figure actually names; 0 for the graph, which names documents.
         public let labelledRegionCount: Int
+        /// What the figure shows of its layout, and of the scope.
+        public let inView: SemanticMapFraming.InView
 
         /// Creates a figure's frame.
         /// - Parameters:
         ///   - camera: The camera the plate was rendered through.
         ///   - size: The plate rectangle, in points.
         ///   - labelledRegionCount: How many regions the figure names.
-        public init(camera: SemanticMapCamera, size: CGSize, labelledRegionCount: Int) {
+        ///   - positions: Each row's place in the layout the figure draws: the map's plane, a slice or the graph's.
+        ///   - scopeFlags: The scope's mask, one byte per row, `0` in scope, or `nil` with none.
+        public init(camera: SemanticMapCamera, size: CGSize, labelledRegionCount: Int = 0,
+                    positions: [SIMD2<Int16>], scopeFlags: [UInt8]?) {
             self.camera = camera
             self.size = size
             self.labelledRegionCount = labelledRegionCount
+            inView = SemanticMapFraming.inView(positions: positions, scopeFlags: scopeFlags, camera: camera,
+                                               aspect: Self.aspect(of: size))
+        }
+
+        /// The plate's width divided by its height, or 1 for a plate with no height.
+        static func aspect(of size: CGSize) -> Float {
+            size.height > 0 ? Float(size.width / size.height) : 1
+        }
+
+        /// The documents in view, as a sentence says them before "of the 314,616 documents".
+        ///
+        /// - Parameter locale: The locale that groups the count.
+        /// - Returns: The count, or "none".
+        func documentsShown(locale: Locale) -> String {
+            guard inView.documentCount > 0 else {
+                return String(localized: "semanticMap.plate.coverage.none", defaultValue: "none")
+            }
+            return inView.documentCount.formatted(.number.locale(locale))
         }
     }
 
@@ -146,8 +179,8 @@ public enum SemanticMapExport {
     ///     slice figure omits its region names (a region's centre belongs to the map's plane, not the slice) and
     ///     without it the reader has no way to know why; the method then leaves out the two lines that are false of a
     ///     slice, how to read the map's position and the map's frame. The figure prints a slice's own short plate.
-    ///   - frame: Non-nil for a FIGURE. Adds the frame and label-selection caveats — see
-    ///     ``FigureFrame``.
+    ///   - frame: Non-nil for a FIGURE. Adds the frame and label-selection caveats, and a plate of part of the map says
+    ///     so (#2213) — see ``FigureFrame``.
     ///   - scopeDescription: Non-nil for a scope of the reader's own documents (L77): the sentence under the map,
     ///     ``SemanticMapColouring/scopeSummary(reading:mask:indexedVolumeIDs:locale:)``, which says the scope is a set's own documents
     ///     and not whole volumes, how many of them have no point on the map, and, for a search, the volumes it ran
@@ -187,6 +220,8 @@ public enum SemanticMapExport {
                                              scopedDocumentCount: scopedDocumentCount,
                                              indexedVolumeCount: indexedVolumeCount,
                                              scopeDescription: scopeDescription,
+                                             // A frame is a figure's; the regions table has none.
+                                             isTable: frame == nil,
                                              locale: locale),
             extraCaveats: (slice.map { [sliceCaveat(from: $0.from, to: $0.to)] } ?? [])
                 + caveats(index: index, lens: lens, isSlice: slice != nil, locale: locale)
@@ -201,9 +236,11 @@ public enum SemanticMapExport {
             plate: { () -> AnalyticsProvenance.Plate in
                 let scope = SemanticMapPlateScope.counted(plateScope, scopeLabel: scopeLabel,
                                                           documents: scopedDocumentCount)
-                guard let slice else { return plate(index: index, scope: scope, lens: lens, locale: locale) }
+                guard let slice else {
+                    return plate(index: index, scope: scope, lens: lens, frame: frame, locale: locale)
+                }
                 return slicePlate(index: index, from: slice.from, to: slice.to, scope: scope, lens: lens,
-                                  locale: locale)
+                                  frame: frame, locale: locale)
             }())
     }
 
@@ -259,9 +296,9 @@ public enum SemanticMapExport {
     /// not which regions it names. The volumes are named by ``sliceVolumeNames(negative:positive:)``.
     private static func slicePlate(index: SemanticMapArtifacts.MapIndex, from negative: String, to positive: String,
                                    scope: (SemanticMapPlateScope, Int)?, lens: SemanticMapLens,
-                                   locale: Locale) -> AnalyticsProvenance.Plate {
+                                   frame: FigureFrame?, locale: Locale) -> AnalyticsProvenance.Plate {
         let reading = [
-            coverageSentence(index: index, locale: locale),
+            coverageSentence(index: index, frame: frame, isSlice: true, locale: locale),
             String(format: String(
                 localized: "semanticMap.plate.slice.across %@ %@",
                 defaultValue: "Left to right is how far each document leans in meaning from %1$@ toward %2$@."),
@@ -280,30 +317,51 @@ public enum SemanticMapExport {
         // The scope's sentence alone: a slice names no region, so the map's "It names only their regions" is not said.
         return AnalyticsProvenance.Plate(
             paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")],
-            scope: scopeSentences(scope, namesRegions: false, locale: locale),
+            scope: scopeSentences(scope, namesRegions: false, frame: frame, locale: locale),
             coloring: lens.plateColoring)
     }
 
-    /// What every plate of the map's figure opens with (row Copy-3): the documents the map counted, and the day.
-    private static func coverageSentence(index: SemanticMapArtifacts.MapIndex, locale: Locale) -> String {
+    /// What every plate of the map's figure opens with (row Copy-3): the documents the map counted, and the day; and,
+    /// for a figure of part of the map, that it is a part, and how many of them it shows (#2213, the owner's answer
+    /// 567).
+    ///
+    /// - Parameters:
+    ///   - index: The map's index.
+    ///   - frame: The figure's frame, or `nil` for a host that gives none, whose figure is taken to show the whole map.
+    ///   - isSlice: Whether the figure shows a slice, which is a layout of its own and not the map.
+    ///   - locale: The locale that groups the counts and writes the day.
+    /// - Returns: The sentence.
+    private static func coverageSentence(index: SemanticMapArtifacts.MapIndex, frame: FigureFrame?,
+                                         isSlice: Bool = false, locale: Locale) -> String {
         let counted = AnalyticsProvenance.dayText(ofStamp: index.generated, locale: locale) ?? index.generated
-        return String(format: String(
-            localized: "semanticMap.plate.coverage.whole %@ %@",
-            defaultValue: "The figure covers all %1$@ FRUS Explorer counted in the series on %2$@."),
-            CountCopy.documents(index.documentCount, locale: locale), counted)
+        let documents = CountCopy.documents(index.documentCount, locale: locale)
+        guard let frame, !frame.inView.isWhole else {
+            return String(format: String(
+                localized: "semanticMap.plate.coverage.whole %@ %@",
+                defaultValue: "The figure covers all %1$@ FRUS Explorer counted in the series on %2$@."),
+                documents, counted)
+        }
+        let part = isSlice
+            ? String(localized: "semanticMap.plate.coverage.part.slice %@ %@ %@",
+                     defaultValue: "The figure shows part of the layout, with %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@.")
+            : String(localized: "semanticMap.plate.coverage.part %@ %@ %@",
+                     defaultValue: "The figure shows part of the map, with %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@.")
+        return String(format: part, frame.documentsShown(locale: locale), documents, counted)
     }
 
     /// The scope's sentences on a plate of the map's figure (row Copy-3): what the figure colors of the scope, and,
     /// where the figure names regions and the scope holds enough documents for one to be named, that it names only
-    /// theirs.
+    /// theirs. Where part of the scope lies outside the figure, the first sentence says how much of it is shown, and
+    /// where all of it does, that the figure does not show it (#2213, the owner's answer 567).
     ///
     /// - Parameters:
     ///   - scope: The scope and its count, or `nil` for none.
     ///   - namesRegions: Whether the figure names regions at all; a slice's does not.
+    ///   - frame: The figure's frame, or `nil` for a host that gives none.
     ///   - locale: The locale that writes the scope's count and days.
     /// - Returns: The sentences, or none without a scope.
     private static func scopeSentences(_ scope: (SemanticMapPlateScope, Int)?, namesRegions: Bool,
-                                       locale: Locale) -> [String] {
+                                       frame: FigureFrame?, locale: Locale) -> [String] {
         guard case let (scope, count)? = scope else { return [] }
         if count == 0 {
             return [SemanticMapPlateScope.insideQuotes(String(format: String(
@@ -311,13 +369,25 @@ public enum SemanticMapExport {
                 defaultValue: "None of the documents is %@, so this figure colors none."),
                 scope.phrase(locale: locale)))]
         }
-        var sentences = [SemanticMapPlateScope.insideQuotes(String(format: String(
-            localized: "semanticMap.plate.scope %@",
-            defaultValue: "This figure only colors the %@."),
-            scope.documents(count, locale: locale)))]
+        let documents = scope.documents(count, locale: locale)
+        let shown = frame?.inView.scopedDocumentCount ?? count
+        guard shown > 0 else {
+            return [SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "semanticMap.plate.scope.outside %@",
+                defaultValue: "This figure does not show the %@, so it colors none."), documents))]
+        }
+        let colors = shown < count
+            ? String(format: String(localized: "semanticMap.plate.scope.part %@ %@",
+                                    defaultValue: "This figure only colors the %1$@, and shows %2$@ of them."),
+                     documents, shown.formatted(.number.locale(locale)))
+            : String(format: String(localized: "semanticMap.plate.scope %@",
+                                    defaultValue: "This figure only colors the %@."), documents)
+        var sentences = [SemanticMapPlateScope.insideQuotes(colors)]
         // A region is named under a scope only where it holds five of the scope's documents (the labels' rule), so a
-        // smaller scope's figure names none and the sentence would mislead.
-        if namesRegions && count >= SemanticMapLabelLayout.minimumLabelledInScope {
+        // smaller scope's figure names none and the sentence would mislead; and so would it on a figure zoomed in to
+        // where no region is named (#2213).
+        if namesRegions && count >= SemanticMapLabelLayout.minimumLabelledInScope
+            && (frame?.labelledRegionCount ?? 1) > 0 {
             sentences.append(String(localized: "semanticMap.plate.scope.regions",
                                     defaultValue: "It names only their regions."))
         }
@@ -332,9 +402,10 @@ public enum SemanticMapExport {
     /// The method block's sentence that the map is experimental is not here (decision 597, kept by the owner's answer
     /// 287), and the CSV keeps it.
     private static func plate(index: SemanticMapArtifacts.MapIndex, scope: (SemanticMapPlateScope, Int)?,
-                              lens: SemanticMapLens, locale: Locale) -> AnalyticsProvenance.Plate {
+                              lens: SemanticMapLens, frame: FigureFrame?,
+                              locale: Locale) -> AnalyticsProvenance.Plate {
         let clustered = CountCopy.documents(index.documentCount - index.layout.unclusteredCount, locale: locale)
-        let covers = coverageSentence(index: index, locale: locale)
+        let covers = coverageSentence(index: index, frame: frame, locale: locale)
         let regions = lens == .cluster
             ? String(format: String(
                 localized: "semanticMap.plate.regions %@",
@@ -358,17 +429,24 @@ public enum SemanticMapExport {
                         defaultValue: "FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents."),
                 ].joined(separator: " "),
             ],
-            scope: scopeSentences(scope, namesRegions: true, locale: locale),
+            scope: scopeSentences(scope, namesRegions: true, frame: frame, locale: locale),
             coloring: lens.plateColoring)
     }
 
     /// The corpus sentence, which has to say two different numbers that are easy to conflate: what
     /// the map draws (the whole series, from the bundle) and what this device could open (the
     /// volumes actually indexed here).
+    ///
+    /// **Under a scope it claims no more than is true** (row L126). Until L126 it said that every count in the export was
+    /// taken inside the scope, over a line that counts the whole map's regions and, on a figure, one that gives the
+    /// documents in view out of the map's. The regions table's own counts are the scope's
+    /// (``SemanticMapLabelLayout/listedClusters(_:scope:)``), so a table says that of itself; a figure gives the scope's
+    /// count, or the scope's own sentence, and nothing more.
     private static func corpusStatement(index: SemanticMapArtifacts.MapIndex,
                                         scopedDocumentCount: Int?,
                                         indexedVolumeCount: Int?,
                                         scopeDescription: String?,
+                                        isTable: Bool,
                                         locale: Locale) -> String {
         // Row Copy-3: the day the map counted its documents (decision 566), and the count grouped, where the sentence
         // said "a bundled artifact covering all 314616 documents in the published series".
@@ -389,15 +467,27 @@ public enum SemanticMapExport {
         // A scope of the reader's own documents says what the screen said of it (L77): the set's documents and not
         // whole volumes, those with no point, and a search's reach; and so does a president's term (L97). Each of those
         // sentences counts the scope's documents, so the statement before it no longer does (row Copy-3).
-        if let scopeDescription { return base + " " + scopedDescribedSentence + " " + scopeDescription }
+        if let scopeDescription {
+            let sentences = isTable
+                ? [base, String(localized: "semanticMap.export.caveat.scoped.table.described",
+                                defaultValue: "This table counts only documents inside the current scope."), scopeDescription]
+                : [base, scopeDescription]
+            return sentences.joined(separator: " ")
+        }
+        let count = scopedDocumentCount.formatted(.number.locale(locale))
+        guard isTable else {
+            return base + " " + String(format: String(
+                localized: "semanticMap.export.caveat.scoped.figure %@",
+                defaultValue: "The current scope covers %@ of those documents."), count)
+        }
         return base + " " + String(format: String(
-            localized: "semanticMap.export.caveat.scoped.v2 %@",
-            defaultValue: "The current scope covers %@ of those documents; every count in this export is taken inside that scope."),
-            scopedDocumentCount.formatted(.number.locale(locale)))
+            localized: "semanticMap.export.caveat.scoped.table %@",
+            defaultValue: "The current scope covers %@ of those documents, and this table counts only documents inside it."),
+            count)
     }
 
-    /// What the corpus statement says of a scope whose own sentence follows it and counts its documents (row Copy-3), so
-    /// that the count is said once; the series maps' statement says it too.
+    /// What the series' chronology says of a scope whose own sentence follows it and counts its documents (row Copy-3), so
+    /// that the count is said once. The map's statement said it too until row L126, when it was not true of the map.
     static var scopedDescribedSentence: String {
         String(localized: "semanticMap.export.caveat.scoped.described",
                defaultValue: "Every count in this export is taken inside the current scope.")
@@ -546,21 +636,25 @@ public enum SemanticMapExport {
     /// they are the parameters that restore this exact view in the app, which is what a methods
     /// statement is for. Suppressing them because they could be misread would leave a figure whose
     /// framing is unreproducible.
+    ///
+    /// **"The entire map is in frame" is said where every document is in view** (#2213). It was said where the camera
+    /// reached 32,768 grid units each way, the whole of the grid's int16 plane, but the map is laid out to 30,000 and the
+    /// app frames it at that (`frameAll`), so no figure the app made ever said it. A part gives its count of documents
+    /// too, since an image's metadata holds this line and not the plate.
     private static func frameCaveats(index: SemanticMapArtifacts.MapIndex,
                                      frame: FigureFrame?, locale: Locale) -> [String] {
         guard let frame else { return [] }
-        let aspect = frame.size.height > 0 ? Float(frame.size.width / frame.size.height) : 1
-        let visible = frame.camera.scale(aspect: aspect)
-        // The artifact's grid is int16, so ±32,768 on each axis is the whole plane.
-        let containsWholeMap = visible.x >= 32_768 && visible.y >= 32_768
-        let span = containsWholeMap
+        let visible = frame.camera.scale(aspect: FigureFrame.aspect(of: frame.size))
+        let span = frame.inView.isWhole
             ? String(localized: "semanticMap.export.caveat.frame.whole",
                      defaultValue: "the entire map is in frame")
             // Row Copy-3: grouped, where a narrow frame read "12000 × 9000 grid units in view".
-            : String(format: String(localized: "semanticMap.export.caveat.frame.span.v2 %@ %@",
-                                    defaultValue: "%1$@ × %2$@ grid units in view"),
+            : String(format: String(localized: "semanticMap.export.caveat.frame.span.v3 %@ %@ %@ %@",
+                                    defaultValue: "%1$@ × %2$@ grid units in view, with %3$@ of the map’s %4$@"),
                      Int(visible.x * 2).formatted(.number.locale(locale)),
-                     Int(visible.y * 2).formatted(.number.locale(locale)))
+                     Int(visible.y * 2).formatted(.number.locale(locale)),
+                     frame.documentsShown(locale: locale),
+                     CountCopy.documents(index.documentCount, locale: locale))
         var lines = [String(format: String(
             localized: "semanticMap.export.caveat.frame %lld %lld %lld %lld %@",
             defaultValue: "Frame: rendered at %1$lld × %2$lld points, centered on grid (%3$lld, %4$lld) — %5$@. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin."),
@@ -586,9 +680,12 @@ public enum SemanticMapExport {
     /// canvas has room for: the drawing cap is a space compromise, not a fact about the data, and
     /// the cross-reference graph's accessibility list sets the same precedent.
     ///
+    /// Under a scope, every region with a document in scope, its documents and their four eras both counted in the
+    /// scope (row L126).
+    ///
     /// - Parameters:
-    ///   - clusters: The regions to list — the scope-aware `labelledClusters` when a scope is on,
-    ///     so counts agree with what the map drew.
+    ///   - clusters: The regions to list: ``SemanticMapLabelLayout/listedClusters(_:scope:)``, which counts them in the
+    ///     scope when one is on.
     ///   - termCount: How many of each region's terms to name.
     /// - Returns: The table, ready for `provenancedCSV`.
     public static func regionsTable(clusters: [SemanticMapArtifacts.Cluster],
@@ -810,7 +907,23 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
 ///   1.2 — 2026-09-30: #1478 — the era rows' counts are grouped ("3,803"), like the headline
 ///         above them, where `String(Int)` printed them bare
 ///   1.3 — 2026-11-24: FRUS Explorer Light's S28a — moved into FRUSCoreKit with the export, public
+///   1.4 — 2026-12-13: row L126 — ``eraOfMost(_:)``, out of `SemanticMapSpikeView`'s VoiceOver list
 public enum SemanticMapRegionRows {
+
+    /// The era that more than half of a region's documents fall in, by their volumes, for a line that says "mostly"
+    /// (row L126).
+    ///
+    /// `nil` where no era holds more than half, and for one document, which is not "mostly" anything. The list took the
+    /// largest count until L126, and between two equal counts the answer was the dictionary's order, which changes from
+    /// one launch to the next. Over the whole series every region has such an era; under a scope a region may hold two
+    /// documents of two eras.
+    ///
+    /// - Parameter cluster: The region, counted in the scope when one is on.
+    /// - Returns: The era, or `nil`.
+    public static func eraOfMost(_ cluster: SemanticMapArtifacts.Cluster) -> CoverageEra? {
+        guard cluster.documentCount > 1 else { return nil }
+        return CoverageEra.allCases.first { (cluster.eraCounts[String($0.rawValue)] ?? 0) * 2 > cluster.documentCount }
+    }
 
     /// The region card's headline: "3,803 documents in the series · 1,204 in scope".
     ///

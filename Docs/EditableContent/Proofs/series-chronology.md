@@ -28,7 +28,7 @@ No scope: the map as it opens, colored by region.
 
 > Of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026, the figure draws the 303,031 dated to a single day from 1860 on. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. The colors come from similarity clusters measured by an AI model. Each row marks its densest month and busiest day.
 
-¶3 · caveat · `seriesMaps.chronology.plate.coverage %@ %@ %@ %@` · `seriesMaps.chronology.plate.scope %@ %@ %@` · `semanticMap.region.count %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
+¶3 · caveat · `seriesMaps.chronology.plate.coverage %@ %@ %@ %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -41,6 +41,8 @@ No scope: the map as it opens, colored by region.
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
+
+In a CSV's file, each line that begins with # is the #, then the line's text in a cell of its own, in quotation marks. The text alone is written here, after its #.
 
 ```text
 # FRUS Explorer — analytics export
@@ -103,7 +105,7 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 > Of the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963,” the figure draws the 784 dated to a single day from 1860 on. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. The colors come from similarity clusters measured by an AI model. Each row marks its densest month and busiest day.
 
-¶3 · caveat · `semanticMap.plate.scope.workingCorpus %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
+¶3 · caveat · `seriesMaps.chronology.plate.scope %@ %@ %@` · `semanticMap.plate.scope.workingCorpus %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -152,7 +154,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.set.workingCorpus %@ %@` |
-| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.summary.whole %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
@@ -178,7 +180,7 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 > Of the 10,374 documents dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office, the figure draws the 9,428 dated to a single day. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. The colors come from similarity clusters measured by an AI model. Each row marks its densest month and busiest day.
 
-¶3 · caveat · `seriesMaps.chronology.plate.scope.term %@ %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `semanticMap.plate.scope.term.days %@ %@ %@` · `semanticMap.plate.scope.term.sitting %@ %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
+¶3 · caveat · `seriesMaps.chronology.plate.scope.term %@ %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -227,7 +229,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.term %@ %@ %@ %@` · `semanticMap.scope.term.spans.many %@` |
-| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.summary.whole %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
@@ -253,7 +255,7 @@ The map scoped to a collection named “Reading list”, which holds the first 2
 
 > Of the 24 documents in the collection “Reading list,” the figure draws the 20 dated to a single day from 1860 on. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. Each document takes the color of the era its volume covers: before 1900, 1900 to 1944, 1945 to 1990, or from 1991. Each row marks its densest month and busiest day.
 
-¶3 · caveat · `semanticMap.plate.scope.collection %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.era.plateSentence` · `seriesMaps.chronology.plate.marks`
+¶3 · caveat · `seriesMaps.chronology.plate.scope %@ %@ %@` · `semanticMap.plate.scope.collection %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.era.plateSentence` · `seriesMaps.chronology.plate.marks`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -302,7 +304,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.set.collection %@ %@` |
-| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.summary.whole %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |

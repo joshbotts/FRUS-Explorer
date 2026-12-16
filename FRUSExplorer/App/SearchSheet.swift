@@ -174,6 +174,8 @@ import SwiftUI
 ///          `MacResultCountCopy`, word for word
 ///   1.36 — 2026-12-09: row L122 — the zero-result view is shown the decomposition of the search on screen alone
 ///          (`QueryInspectorController.zeroResultDecomposition(for:)`), and nothing about its terms before their count
+///   1.37 — 2026-12-12: #2210 (L124) — each run is handed the index's people, among whom a person filter's person is
+///          found again (`MacSearchViewModel.personMentionStore`)
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -604,6 +606,7 @@ struct MacSearchWindowView: View {
         }
         .task(id: searchVM.searchTrigger) {
             searchVM.semanticBackend = makeSemanticBackend()
+            searchVM.personMentionStore = appState.personMentionStore
             // A run a later one replaced records nothing and leaves the facets alone: nothing it
             // found reached the window (#1648). This task is the window's only search: every change
             // that runs one changes the trigger.
@@ -674,8 +677,8 @@ struct MacSearchWindowView: View {
             // `.onChange` only fires on subsequent value changes — it misses the
             // initial `pendingSearch` that was already set when the Window scene
             // created a fresh `MacSearchWindowView` instance.
-            if let params = appState.consumeHandoff(\.pendingSearch, for: .macSearch) {
-                searchVM.applyHandoff(params)
+            if let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) {
+                searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch)
             }
             // #1299: Find ▸ Search Tips… usually opens this window as well, so its request is read here too.
             if appState.consumeHandoff(\.pendingSearchTips, for: .macSearch) != nil {
@@ -709,8 +712,8 @@ struct MacSearchWindowView: View {
             await rebuildCollocation()
         }
         .onChange(of: appState.pendingSearch) { _, _ in
-            guard let params = appState.consumeHandoff(\.pendingSearch, for: .macSearch) else { return }
-            searchVM.applyHandoff(params)
+            guard let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) else { return }
+            searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch)
         }
         .onChange(of: appState.pendingSearchTips) { _, _ in
             guard appState.consumeHandoff(\.pendingSearchTips, for: .macSearch) != nil else { return }
@@ -761,14 +764,14 @@ struct MacSearchWindowView: View {
                 searchVM.searchMode = .keywords
                 // The search task runs it: `applyParameters` changes the trigger. This closure ran a
                 // second search of its own until #1648, which raced the task's.
-                searchVM.applyParameters(saved.searchParameters)
+                searchVM.applyParameters(saved.searchParameters, savedSearch: saved.id)
                 Task {
                     // W-5 (#266): stamp the run watermark from the saved search's own count, the
                     // baseline the freshness badge is computed against. Synced, so running it here
                     // clears every device's badge. Not the total on screen: inside a working corpus
                     // that is the corpus's (#1646).
                     await SavedSearchFreshnessEvaluator.recordRun(
-                        of: saved, service: appState.searchService,
+                        of: saved, service: appState.searchService, people: appState.personMentionStore,
                         indexedVolumeCount: appState.indexedVolumeIds.count,
                         context: modelContext)
                 }

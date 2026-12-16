@@ -921,7 +921,7 @@ struct AnalyticsView: View {
                                  defaultValue: "The figure could not be rendered.")
             return
         }
-        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle)
+        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle, date: provenance.exportDate)
             + "." + format.pathExtension
         switch AnalyticsExportDelivery.deliver(data: data, filename: filename, contentType: format.contentType) {
         case .share(let item): exportShareItem = item
@@ -933,8 +933,9 @@ struct AnalyticsView: View {
     /// Writes the active chart's provenance-stamped CSV, then shares (iOS) or saves (macOS).
     private func exportCSV() {
         guard let table = exportTable else { return }
-        let filename = AnalyticsExportDelivery.filenameStem(title: exportFigureTitle) + ".csv"
-        switch AnalyticsExportDelivery.deliver(text: table.provenancedCSV(exportProvenance), filename: filename) {
+        let provenance = exportProvenance
+        let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle, date: provenance.exportDate) + ".csv"
+        switch AnalyticsExportDelivery.deliver(text: table.provenancedCSV(provenance), filename: filename) {
         case .share(let item): exportShareItem = item
         case .saved, .cancelled: break
         case .failed(let reason): exportError = reason

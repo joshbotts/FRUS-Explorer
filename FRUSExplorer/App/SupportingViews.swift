@@ -1996,17 +1996,24 @@ struct GlossDetailSheet: View {
     }
 }
 
-/// Content for the macOS **Source Explorer window** (`frus.sourceExplorer`) — the
+/// Content for the macOS **Source Explorer windows** (`frus.sourceExplorer`) — the
 /// app's home for NARA integration, in three segments:
-/// - **Source Note**: the current document's parsed source note
-///   (`MacSourceExplorerView`), targeted by the `appState.currentSourceNote*`
-///   pending-state hand-off.
+/// - **Source Note**: a document's parsed source note (`MacSourceExplorerView`): the
+///   window's own document's, or, in the window that belongs to none, the one the
+///   `appState.currentSourceNote*` hand-off names.
 /// - **Collections**: the corpus-wide browse-by-collection authority list
 ///   (Source Explorer Phase 4).
 /// - **NARA Lookup**: the live catalog query form (`NARACatalogLookupView`),
 ///   targeted by the `appState.pendingNARALookup` hand-off — a window segment, not
 ///   a modal, so the researcher can read the document text they are checking the
 ///   citation against while querying (UI audit B3).
+///
+/// ## Whose window it is, and its title (L125)
+/// Each document's Sources opens a window of its own, and one window belongs to no document:
+/// Window ▸ Source Explorer's and Look Up in NARA's (`SourceExplorerRequest.noDocument`, #2211).
+/// Every one is titled *Source Explorer*, whichever segment it shows, and a document's own names the
+/// document beside it, by the rule a document window is titled by: *1946 v6 · Doc 475* (#2234). The
+/// Window menu lists the two together, "Source Explorer (1946 v6 · Doc 475)".
 ///
 /// Version history:
 ///   1.0 — New UI scaffolding: source-note window content
@@ -2019,15 +2026,23 @@ struct GlossDetailSheet: View {
 ///          repopulates the query field (the NARACatalogLookupItem rationale)
 ///   1.3 — #1380: the empty state says "click", and names the control Sources really is on the
 ///          Mac — a tile in the document's Research rail, not a toolbar item
+///   1.4 — L125: the window that belongs to no document is one window, brought forward for a second
+///          look-up (#2211); each window is titled, and a document's own names the document (#2234); a
+///          document's own window brought back by macOS shows its note again, where it showed the
+///          collections (#2214)
 struct SourceExplorerWindowView: View {
-    /// The document whose source note this window shows, when opened by value (M-2 / W-2b).
+    /// Which window this is: a document's own, or the one that belongs to none (M-2 / W-2b, #2211).
     ///
-    /// **Additive by design**, the graph window's rule: `nil` reproduces the tri-mode singleton
-    /// exactly — cold Collections default, NARA hand-off, note-focus signal — so the Window-menu
-    /// door and the NARA route are preserved by construction. A request-backed window is that
-    /// document's OWN note and is deliberately DEAF to the global signals (the `.onChange`
-    /// guards below): reacting to `sourceNoteFocusID` or `pendingNARALookup` here would retarget
-    /// this window to whatever document fired last, which is exactly the cross-wiring M-2 names.
+    /// A document's window shows that document's OWN note and is deliberately DEAF to the global
+    /// signals (the `.onChange` guards below): reacting to `sourceNoteFocusID` or
+    /// `pendingNARALookup` here would retarget this window to whatever document fired last, which is
+    /// exactly the cross-wiring M-2 names. `SourceExplorerRequest.noDocument` is the tri-mode window
+    /// that takes them.
+    ///
+    /// **`nil` is a window macOS is bringing back.** It builds a saved window first and gives it its
+    /// value a moment later (measured on macOS 27.2, L125), so what the window shows is set when the
+    /// value arrives (`.task(id:)` below). A window saved by 1.1 from the Window menu has no value to
+    /// come: it stays on Collections, and is deaf too, so that one window answers a look-up.
     var request: SourceExplorerRequest? = nil
 
     @Environment(AppState.self) private var appState
@@ -2062,6 +2077,24 @@ struct SourceExplorerWindowView: View {
     /// its own the same way, across a lens switch.
     @State private var collapsedCollectionGroups: Set<String> = []
 
+    /// Whether the look-up and note-focus signals are addressed to this window: the one that belongs to
+    /// no document takes them, and no other does (#2211).
+    private var takesHandOffs: Bool { request == .noDocument }
+
+    /// Every Source Explorer window's title (#2234). Until L125 none was set, so the bar and the Window
+    /// menu read the app's name on two segments and *Archival Collections*, the list's, on the third.
+    private var windowTitle: String {
+        String(localized: "source.explorer.title", defaultValue: "Source Explorer")
+    }
+
+    /// The document a document's own window names beside its title, "1946 v6 · Doc 475", by the rule the
+    /// document's own window is titled by; empty in the window that belongs to no document.
+    private var windowSubtitle: String {
+        guard let document = request?.document else { return "" }
+        return MacDocumentTitle.windowTitle(
+            for: document, volume: appState.manifestStore.entry(forVolumeId: document.volumeId))
+    }
+
     /// Immutable copy of the Source Explorer note context, snapshotted on focus (see `noteSnapshot`).
     private struct SourceNoteSnapshot: Equatable {
         let note: String
@@ -2095,8 +2128,11 @@ struct SourceExplorerWindowView: View {
                 // The searchable authority list, with the same Group, Sort and Expand/Collapse
                 // controls as the Corpus Browser's Archives axis — stored separately, so arranging
                 // one does not rearrange the other. Rows open the shared Collection detail.
+                // The list is given the window's title, since one set inside a stack wins over the
+                // window's own (#2234).
                 NavigationStack {
-                    CollectionBrowserView(host: .sourceExplorer, collapsed: $collapsedCollectionGroups)
+                    CollectionBrowserView(host: .sourceExplorer, title: windowTitle,
+                                          collapsed: $collapsedCollectionGroups)
                 }
             case .naraLookup:
                 // Live catalog query form. `.id` re-keys the view per hand-off so a
@@ -2106,16 +2142,20 @@ struct SourceExplorerWindowView: View {
                     .id(naraLookupItem?.id)
             }
         }
+        .navigationTitle(windowTitle)
+        .navigationSubtitle(windowSubtitle)
         // Presentation is driven by TWO DISJOINT signals, each with its own handler — deliberately
         // not merged into one, because the earlier single-handler consolidation (#363) broke the
         // already-open NARA path (a NARA hand-off arriving at a backgrounded window failed to switch
         // segments). The producers never fire both signals at once (see below), so there is no race.
         //
-        // Fresh window: `.task` runs once and applies the same precedence (NARA > note > collections).
-        .task {
-            // A value-opened window's subject is its request — never the shared globals, and
-            // never the NARA hand-off, which belongs to the valueless window (W-2b).
-            if let request {
+        // Fresh window: `.task` applies the same precedence (NARA > note > collections). It is keyed on
+        // the request, which a window brought back by macOS gets a moment after it is built: unkeyed, it
+        // had already run, and a document's note came back as the collections (L125).
+        .task(id: request) {
+            // A document's window's subject is its request — never the shared globals, and
+            // never the NARA hand-off, which belongs to the window without one (W-2b).
+            if let request, request.document != nil {
                 noteSnapshot = SourceNoteSnapshot(
                     note: request.rawSourceNote,
                     year: request.documentYear,
@@ -2126,6 +2166,7 @@ struct SourceExplorerWindowView: View {
                 mode = .note
                 return
             }
+            guard takesHandOffs else { return }
             // Presentation precedence on a freshly created window (#363): a NARA hand-off wins;
             // otherwise a present source note shows the note segment; otherwise the cold default
             // (`.collections`) stands — never the note segment's "No Document Selected" placeholder.
@@ -2138,9 +2179,9 @@ struct SourceExplorerWindowView: View {
         // `sourceNoteFocusID`, so ONLY this handler fires for a NARA lookup — no race with the note
         // handler below. Snapshot first so flipping the picker to "Source Note" shows THIS document.
         .onChange(of: appState.pendingNARALookup) { _, pending in
-            // A request-backed window is one document's note; the NARA hand-off is the
-            // valueless window's to consume (W-2b — see `request`).
-            guard request == nil, pending != nil else { return }
+            // A document's window is that document's note; the NARA hand-off is for the
+            // window that belongs to no document (W-2b, #2211 — see `request`).
+            guard takesHandOffs, pending != nil else { return }
             snapshotSourceNote()
             consumePendingNARALookup()   // → mode = .naraLookup
         }
@@ -2152,7 +2193,7 @@ struct SourceExplorerWindowView: View {
         .onChange(of: appState.sourceNoteFocusID) { _, _ in
             // Same deafness rule: retargeting a per-document window on the global focus
             // signal is the M-2 cross-wiring this conversion exists to end.
-            guard request == nil else { return }
+            guard takesHandOffs else { return }
             snapshotSourceNote()
             if appState.pendingNARALookup == nil, noteSnapshot != nil { mode = .note }
         }

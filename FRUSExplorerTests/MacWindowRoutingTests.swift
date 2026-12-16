@@ -134,9 +134,10 @@ struct MacWindowRoutingTests {
         return found
     }
 
-    /// Every `openWindow(value: SomeType(` call, with the file it appears in.
+    /// Every `openWindow(value: SomeType(` and `openWindow(value: SomeType.member` call, with the file
+    /// it appears in. The second is how a window that belongs to no document is opened (#2211).
     private static func valueOpenCalls(_ files: [(URL, String)]) -> [(type: String, file: String)] {
-        guard let pattern = try? Regex(#"openWindow\(\s*value:\s*([A-Za-z_][A-Za-z0-9_.]*)\s*\("#)
+        guard let pattern = try? Regex(#"openWindow\(\s*value:\s*([A-Z][A-Za-z0-9_]*)\s*[.(]"#)
         else { return [] }
         var calls: [(String, String)] = []
         for (url, source) in files {

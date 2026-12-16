@@ -63,7 +63,7 @@ extension AnalyticsProvenance {
     /// Everything an exported plate prints beneath its chart, for the app's host.
     var plateLines: [AnalyticsPlateLine] { plateLines(for: .app) }
 
-    /// The complete method block as `#`-prefixed CSV comment lines, for the app's host.
+    /// The complete method block as the rows that open a CSV, `#` in each one's first cell, for the app's host.
     var csvPreambleLines: [String] { csvPreambleLines(for: .app) }
 }
 
@@ -106,7 +106,7 @@ extension AppState {
 
 extension ChartInspectorData {
 
-    /// The table's CSV preceded by `provenance` as `#` comment lines (D3), for the app's host.
+    /// The table's CSV preceded by `provenance`, a row marked `#` for each line (D3), for the app's host.
     ///
     /// - Parameter provenance: The methods statement to stamp above the header row.
     /// - Returns: The provenance-stamped CSV text, newline-terminated.

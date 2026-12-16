@@ -66,6 +66,8 @@ import FTS5Store
 ///          names a subject from the host's `IndexingResources` where it read the app's subject store, and
 ///          formats for `locale`; `layered(_:parameters:basePart:)` takes the held base's `base=` part,
 ///          which the app's `layered(_:parameters:base:)` passes. The quoting rule is ``QueryQuoting``
+///   1.7 — 2026-12-13: L124 (#2210) — `describe(_:)` says both faults of a filter by one volume's code for a person,
+///          where it called the code a spelling of the name
 public enum SearchScopeSignature {
 
     /// The signature for `parameters`.
@@ -210,8 +212,9 @@ public enum SearchScopeSignature {
         return "\(range.earliest ?? "")..\(range.latest ?? "")"
     }
 
-    /// A person filter has two forms and they are not interchangeable — a rollup spans the corpus,
-    /// a raw ref is one volume's spelling.
+    /// A person filter has two forms and they are not interchangeable: a rollup is the person in every volume, and a
+    /// raw ref is one volume's code for them, which the search looks for in every volume. It misses the person where
+    /// another volume has another code for them, and finds whoever else has this one (#2210).
     ///
     /// The rollup form keys on the durable `(volumeId, ref)` **anchor** rather than `rollup_id`
     /// (#747 / audit L-38). `rollup_id` is a slot number reassigned from 1 on every rollup rebuild,
@@ -375,7 +378,7 @@ public enum SearchScopeSignature {
                            ? String(localized: "appendix.scope.person.rollup",
                                     defaultValue: "filtered to one person")
                            : String(localized: "appendix.scope.person.ref",
-                                    defaultValue: "filtered to one person, as one volume spells the name"))
+                                    defaultValue: "filtered by one volume’s code for a person, which can miss that person in other volumes and include other people"))
         }
         if pairs["phrase"] == "1" {
             phrases.append(String(localized: "appendix.scope.phrase", defaultValue: "phrase search"))
