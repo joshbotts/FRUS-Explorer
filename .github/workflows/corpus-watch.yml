@@ -1,0 +1,113 @@
+# The watch on the Office of the Historian's corpus (decision 853). Once a day it compares the
+# corpus's master with the commit the app's bundled files were made from, and keeps one issue here
+# up to date, assigned to this repository's owner. It comments there only when the Office publishes
+# a volume or documents, takes them out again, or changes something the app has to answer at once.
+# tools/corpus-watch/README.md says what it looks for, and how to see what it would post.
+#
+#   read   Clones the corpus without signing in, and writes a report of what changed. It also reads
+#          the Office's open pull requests, whose list comes from GitHub's API. Its token can read
+#          this repository and its issues, and can write nothing.
+#   post   Writes the report to the issue. It is the only job whose token can write, and issues are
+#          all it can write to. It never opens a file from the corpus.
+#
+# Nothing is written to the Office's repository. Its pull requests and commits are named in code
+# spans alone, so that GitHub puts no notice on its pages (decision 706). selftest.py fails on a
+# text that breaks this, and so does the run, before it posts anything.
+#
+# What tells the owner that the watch has stopped: a run that fails sends GitHub's email to whoever
+# last changed the schedule below. A run that never starts sends nothing, so the issue says when it
+# was last written. GitHub starts scheduled runs late, often by hours, can drop one when it is busy,
+# and turns a schedule off after 60 days without activity in the repository.
+name: corpus-watch
+
+on:
+  schedule:
+    - cron: "43 22 * * *"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Print what it would post, and post nothing
+        type: boolean
+        default: false
+  # A change to the watch itself is read through and posts nothing.
+  pull_request:
+    branches: [v2]
+    paths:
+      - .github/workflows/corpus-watch.yml
+      - tools/corpus-watch/**
+
+# One reading at a time. A second run waits for the first, so that no news is told twice.
+concurrency:
+  group: corpus-watch-${{ github.event.pull_request.number || github.ref }}
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  read:
+    name: Read the corpus
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: The watch's own checks
+        run: python3 tools/corpus-watch/selftest.py
+      - name: Clone the Office's corpus and its people registry, without signing in
+        run: |
+          again() { "$@" || { sleep 30; "$@"; } || { sleep 120; "$@"; }; }
+          again git clone --quiet --bare --filter=blob:none \
+            https://github.com/HistoryAtState/frus.git "$RUNNER_TEMP/frus.git"
+          again git clone --quiet --bare --depth 1 --filter=tree:0 \
+            https://github.com/HistoryAtState/people.git "$RUNNER_TEMP/people.git"
+      - name: Read what changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/corpus-watch/corpus_watch.py read report.json --corpus "$RUNNER_TEMP/frus.git" \
+            --people "$RUNNER_TEMP/people.git" --repository "$GITHUB_REPOSITORY"
+      # Anybody can open a pull request there. One that can't be read, or takes too long, costs the
+      # issue its list of them and nothing else.
+      - name: Read the Office's open pull requests
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/corpus-watch/corpus_watch.py pulls report.json --corpus "$RUNNER_TEMP/frus.git"
+      - name: What it would post
+        run: python3 tools/corpus-watch/corpus_watch.py post report.json --dry-run
+      - uses: actions/upload-artifact@v7
+        with:
+          name: report
+          path: report.json
+          retention-days: 14
+
+  post:
+    name: Keep the issue
+    needs: read
+    if: >-
+      github.repository == 'joshbotts/FRUS-Explorer' && github.ref == 'refs/heads/v2' &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry-run))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: report
+      - name: Bring the issue up to date
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/corpus-watch/corpus_watch.py post report.json --repository "$GITHUB_REPOSITORY"

@@ -24,6 +24,9 @@ Each check prints PASS or FAIL with what it found, and the exit status is 1 when
    body inside an async function (a top-level `return` is legal there and nowhere else). Node
    checks it where there is one, as on CI; a Mac without Node uses JavaScriptCore's `jsc`.
 6. No tracked text file holds a merge-conflict marker at the start of a line.
+7. The corpus watch passes its own selftest (`tools/corpus-watch/selftest.py`): what it would post
+   names nothing of the Office's outside a code span, its workflow's commands are ones it takes, and
+   its list of known markup is from the corpus the app's bundled files were made from (2026-12-13).
 
 Written 2026-11-26 with the CI it serves, on the owner's word ("Yes, all three"). Each of these
 had a gate only in a session's memory or a runbook's checklist; the rules a test can hold (the
@@ -125,6 +128,12 @@ def check_conflict_markers():
     return False, "git grep failed: " + output
 
 
+def check_corpus_watch():
+    status, output = run([sys.executable, "tools/corpus-watch/selftest.py"])
+    lines = output.splitlines() or ["(no output)"]
+    return status == 0, next((line for line in lines if line.startswith("FAILED")), lines[-1])
+
+
 CHECKS = [
     ("the website's pages", lambda: check_script("Scripts/build_website_pages.py")),
     ("the paste kit", lambda: check_script("Planning/website-drafts/build_paste.py")),
@@ -132,6 +141,7 @@ CHECKS = [
     ("TestFlight notes", check_testflight_notes),
     ("workflow scripts", check_workflow_scripts),
     ("conflict markers", check_conflict_markers),
+    ("the corpus watch", check_corpus_watch),
 ]
 
 

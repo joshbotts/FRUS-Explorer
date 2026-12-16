@@ -43,6 +43,7 @@ measured failure).
 | `CrossRefValidationGenerator` | `Planning/cross-ref-validation/`; copy `broken-refs-index.json` into Resources | the manifest |
 | `CorpusStructureSweepGenerator` | `Planning/corpus-structure-sweep/` | `CORPUS_COMMIT` (required) |
 | `tools/oh-report/build_oh_report.py` | `Planning/OH-Report-<date>/` | `CORPUS_COMMIT` (required), the cross-ref CSV |
+| `tools/corpus-watch/corpus_watch.py` (decision 853: what the Office has changed since the app's copy, and what it means; `corpus-watch.yml` runs it daily) | one issue on GitHub; `tools/corpus-watch/vocabulary.json`, after each `volume-annotations-index.json` made at a newer corpus | a clone of `HistoryAtState/frus`, read with git; the commit `volume-annotations-index.json` names |
 | `SourceExplorerExportGenerator` | `Planning/source-explorer-export/` | the bundled indexes |
 | `LotClaimantsIndexGenerator` | `lot-claimants-index.json` | the record-group harvest |
 | `AccessionSeriesIndexGenerator` | `accession-series-index.json` | the record-group harvest |
@@ -82,6 +83,12 @@ Rules that span entries:
   four files `SeriesMapsGenerator` packs from that run's data, are one run's too: DrL lays the graph
   out again on another machine, so a layout from another run is not the one the images show, and
   `SeriesMapsCommittedTests` fails when `figures.json` and `series-maps-index.json` name two runs.
+- **`volume-annotations-index.json`'s `corpusCommit` says which corpus the app has.** The watch on
+  the Office's corpus reads it, and nothing else does (`tools/corpus-watch/`, row L127). So a change
+  that takes in any newer file of the Office's makes that index again, even when its counts stand,
+  and then runs `python3 tools/corpus-watch/corpus_watch.py vocabulary` and commits
+  `tools/corpus-watch/vocabulary.json` with it. The watch's selftest, which
+  `Scripts/check_repo_hygiene.py` and CI's job A run, fails while the two name different commits.
 - **A keyed NARA harvest spends a metered quota**: confirm the invocation first. A
   `CloudVectorsGenerator` run takes about 21 minutes on the M5 MacBook, and about 52 of processor
   time with `VERIFY_PRINTED_WALK=1` (measured 2026-10-12; a run was 50 to 60 on the Mac it was
