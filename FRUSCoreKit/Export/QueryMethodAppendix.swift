@@ -58,6 +58,8 @@ import Foundation
 ///          made from recorded searches as values (``make(recordedSearches:corpusNames:projectName:researchQuestion:generatedAt:corpusCoverage:)``).
 ///          What it read from the app's bundle and the reader's locale is passed in, as a ``Host``
 ///          (``markdown(for:)``, ``csv(for:)``, ``plainTextLines(for:)``); the app's renderings pass its own
+///   1.3 — 2026-12-13 (row L126, #2216): the CSV's method lines are each in one cell after a `#`, as an analytics
+///          export's are (`ChartInspectorData.csvMethodLines(_:)`); a spreadsheet split them at their commas
 public struct QueryMethodAppendix: Sendable, Equatable {
 
     /// One recorded search, already resolved against the models it points at.
@@ -516,7 +518,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
 
     // MARK: - CSV
 
-    /// The appendix as RFC-4180 CSV, preceded by the same preamble as `#` comment lines.
+    /// The appendix as RFC-4180 CSV, preceded by the same preamble, each line in one cell after a `#`.
     ///
     /// Carries four columns the Markdown table does not — the raw scope key, the compiled FTS5
     /// expression, the separate loaded/limit numbers, and `count_basis`. The Markdown is for a
@@ -526,7 +528,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     /// - Parameter host: What the rendering reads from its host; the app's `csv` passes its own.
     /// - Returns: The CSV file.
     public func csv(for host: Host) -> String {
-        var lines = preambleLines(for: host).map { $0.isEmpty ? "#" : "# \($0)" }
+        var lines = ChartInspectorData.csvMethodLines(preambleLines(for: host))
         lines.append([
             "executed_at", "query", "count_basis", "match_count", "loaded_count", "fetch_limit",
             "reported_count", "indexed_volume_count", "working_corpus", "project_id",
@@ -551,7 +553,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
 
     // MARK: - Shared prose
 
-    /// The CSV's header facts, written as its `#` comment lines. (Markdown and plain text build their own headers,
+    /// The CSV's header facts, the lines above its table. (Markdown and plain text build their own headers,
     /// and share only `sourceLines` and the caveats with it.)
     private func preambleLines(for host: Host) -> [String] {
         var lines: [String] = []
@@ -711,9 +713,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
 
     /// RFC-4180: always quote, and double any embedded quote. Unconditional quoting because query
     /// text is arbitrary and a conditional rule is one missed character from a shifted column.
-    private static func escapeCSV(_ text: String) -> String {
-        "\"\(text.replacingOccurrences(of: "\"", with: "\"\""))\""
-    }
+    private static func escapeCSV(_ text: String) -> String { ChartInspectorData.quoteCSV(text) }
 }
 
 // MARK: - QueryMethodAppendix.Row + scope

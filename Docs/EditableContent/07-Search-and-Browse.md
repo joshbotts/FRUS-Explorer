@@ -1424,13 +1424,13 @@ Of these searches, %@ found nothing. No document in the volumes downloaded at th
 <!-- The Meaning route's own caveat (#1127): its counts are a ranked top-K, not a match total, and
      its zeros are not term absence — different claims than the keyword rows make. Both sentences
      are the caveat; neither may be dropped for brevity. -->
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 629–630 | key: appendix.caveat.semantic.one -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 631–632 | key: appendix.caveat.semantic.one -->
 
 One search ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match the search, so its count is the length of that ranked list, not a number of matches. A zero there does not mean that any term is absent.
 
 <!-- END SOURCE: appendix.caveat.semantic.one -->
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 631–632 | key: appendix.caveat.semantic.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 633–634 | key: appendix.caveat.semantic.many %@ -->
 
 *`%@` is the count, grouped; it printed through `%lld` until 1.1's copy pass, which put it after “Of these searches,” so that the sentence doesn't open on a count (the owner's answer 400).*
 
@@ -1544,7 +1544,7 @@ Every search you ran, in a Markdown table and a CSV. Each row gives the scope th
 
 *Source: `FRUSCoreKit/Analytics/OccurrenceAvailability.swift, FRUSExplorer/Analytics/AnalyticsView.swift`*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3001–3002 | key: analytics.measure.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3002–3003 | key: analytics.measure.help -->
 
 Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences — the two can move in opposite directions.
 

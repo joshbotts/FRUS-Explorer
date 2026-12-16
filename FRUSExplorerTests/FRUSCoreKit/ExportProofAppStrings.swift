@@ -61,6 +61,10 @@ import CryptoKit
 //   1.8 — 2026-12-10 (row 1.1's copy pass, the owner's answer 382): `exportMapFigure`'s digest re-taken. It names a
 //          slice's two volumes by their short citations (`SemanticMapExport.sliceVolumeNames`), as ExportProofTests'
 //          copy already does
+//   1.9 — 2026-12-13 (row L126, #2213): three digests re-taken. `exportMapFigure` and `exportGraphFigure` measure how
+//          much of the map or the graph the figure shows, and explain a small scope's markers only where one is in
+//          view (`SemanticMapMarkers.explainedCount`), and `graphProvenance` passes that frame on. ExportProofTests'
+//          copy does the same, and prints a figure of a part for each
 
 #if canImport(Darwin)
 
@@ -339,16 +343,16 @@ enum ExportProofAppStrings {
                            lines: 3, digest: "8732ec50f1f7aab91cbdabe8caf968200dd64f819ff108672b6ccf6ae220b2ea"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportRegionsCSV() {",
-                           lines: 14, digest: "62cc6decdead4281bc4b8c1276cf0fa5c5897179bee336a0990bbf5aba37bf75"),
+                           lines: 14, digest: "e65130865358eccc19246cee6bdcdb0c51f6b4356d3add844cb282aad5f329ae"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportMapFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 51, digest: "9595cc9999de2b915c9397173e42b016f7256894cd2042f5693695f814c4c446"),
+                           lines: 54, digest: "896c6030b58be47c01b8a67fe0f9590efe2f38f232635dc46e62537c4807b0ae"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func chronologyProvenance(_ chronology: SeriesChronology, index: SeriesMapArtifacts.Index,",
                            lines: 7, digest: "8228ea80f0cf51272f4e09f6a215465bde466880735a014f0aa02d071e7783b0"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func graphProvenance(_ maps: SeriesBundledMaps, figureTitle: String? = nil,",
-                           lines: 9, digest: "f36aafbd8c6a8dbe3ba7d3383eaa0807efedd04fadae4a37e2e6d1313fb0f419"),
+                           lines: 9, digest: "e6db34db21f9204f3b1d22d9d79b1bd8903f0ee25a297b3cfcbfb18c227229e4"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportChronologyCSV() {",
                            lines: 5, digest: "73e024b4f051614e55ff0bf33ccb1ab133de7a04a76816eb0adac3bb694c3ce1"),
@@ -360,7 +364,7 @@ enum ExportProofAppStrings {
                            lines: 9, digest: "0e1deaf7bbc403d7a26049774715dbe3eed48529a45ba7a29320d521c343e660"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportGraphFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 30, digest: "71794f5ec072d3988bc34d72a8f17a55cca7e1ab910be863377029d65f20243c"),
+                           lines: 34, digest: "3736bba9985d5d7d8112053d3d9edf8e5be6bf00f8a42dde7a4fb6d688f96921"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Series/SeriesViewsModel.swift",
                            opening: "    func update(colours: [UInt8], lens: SemanticMapLens, scope: [UInt8]?) {",
                            lines: 10, digest: "bb5bf56fb0d5b6a3896364ec95e66748537986d1027ff47c8802885d7bce3fe4"),
@@ -558,7 +562,7 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
                               text: "title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage, tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate, hiddenByHand: hiddenWords.union(sessionHiddenWords).count, globalStops: WordCloudSettings.globalStopwords.count, lensStops: WordCloudSettings.lensStopwords(lens).count, ranking: ranking, indexedVolumes: appState.indexedVolumes)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                              text: "statement: cloudProvenance, result: result, lens: lens, coverage: coverage, drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
+                              text: "statement: statement, result: result, lens: lens, coverage: coverage, drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
                               text: "private static let termLimit = WordCloudLoader.standardTermLimit"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudLoader.swift",
@@ -576,9 +580,9 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift",
                               text: "return Resolved(scope: scope, title: CorporaAxis.displayName(record),"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                              text: "report(AnalyticsExportDelivery.deliver(text: table.provenancedCSV(cloudProvenance),"),
+                              text: "report(AnalyticsExportDelivery.deliver(text: table.provenancedCSV(statement),"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                              text: "provenanceLine: { cloudFigureCaption(drawnTerms: $0) },")
+                              text: "provenanceLine: { cloudFigureCaption(statement: statement, drawnTerms: $0) },")
     ]
 }
 

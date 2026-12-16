@@ -61,6 +61,8 @@ enum AnalyticsExportOutcome {
 /// Version history:
 ///   1.0 — D3 Phase 0: initial implementation
 ///   1.1 — the 2026-09-28 audit, beside #1498: `filenameStem` cuts a title too long for a file name
+///   1.2 — 2026-12-13 (row L126): a file is named for the reader's own day, at the moment its statement prints, not
+///         for the day in UTC
 @MainActor
 enum AnalyticsExportDelivery {
 
@@ -120,6 +122,10 @@ enum AnalyticsExportDelivery {
     /// A filesystem-safe filename stem built from a chart title, with a date stamp so repeat exports
     /// of the same chart are distinguishable in a download folder.
     ///
+    /// The date is the day on the reader's own clock, as the file's plate and its method give it, written year first so
+    /// names sort. Until row L126 it was the day in UTC, so a chart exported in the evening in Washington was named for
+    /// the next day. `date` has no default, so that a caller passes the moment its statement prints.
+    ///
     /// The title's part is cut, on a whole character, so the prefix, the date and an extension of up
     /// to 8 characters fit the file system (`ExportFileName`; every caller appends 4, `.csv`, `.png` or
     /// `.pdf`). Uncut, a word cloud of the manifest's longest volume title (`frus1865p4`) made a
@@ -128,18 +134,20 @@ enum AnalyticsExportDelivery {
     /// - Parameters:
     ///   - title: The chart's title.
     ///   - prefix: The filename family, so a word cloud is not filed as a chart.
-    ///   - date: The export date (injected for testability).
+    ///   - date: The moment the file's statement prints (`AnalyticsProvenance.exportDate`).
+    ///   - timeZone: The zone the day is read in: the reader's own, unless a test names one.
     /// - Returns: A sanitized stem, e.g. `FRUS-Analytics-sovereignty-by-Year-2026-07-24`.
     nonisolated static func filenameStem(title: String,
                                          prefix: String = "FRUS-Analytics",
-                                         date: Date = Date()) -> String {
+                                         date: Date,
+                                         timeZone: TimeZone = .current) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_ "))
         let cleaned = title.unicodeScalars.map { allowed.contains($0) ? Character($0) : " " }
         var stem = String(cleaned)
             .trimmingCharacters(in: .whitespaces)
             .replacingOccurrences(of: " +", with: " ", options: .regularExpression)
             .replacingOccurrences(of: " ", with: "-")
-        let stamp = date.formatted(.iso8601.year().month().day().dateSeparator(.dash))
+        let stamp = date.formatted(Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day().dateSeparator(.dash))
         // The prefix, the date, the two hyphens joining them, and the extension a caller appends.
         let extensionAllowance = 8
         let fitted = ExportFileName.fitting(

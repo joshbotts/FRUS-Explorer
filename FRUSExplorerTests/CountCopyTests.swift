@@ -682,8 +682,8 @@ struct CountCopyWiringTests {
              declaration: "private var cloudProvenance: AnalyticsProvenance",
              needle: "WordCloudAnalyticsExport.provenance(\n title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage,\n tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate,\n hiddenByHand: hiddenWords.union(sessionHiddenWords).count,\n globalStops: WordCloudSettings.globalStopwords.count,\n lensStops: WordCloudSettings.lensStopwords(lens).count,\n ranking: ranking, indexedVolumes: appState.indexedVolumes)"),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-             declaration: "private func cloudFigureCaption(drawnTerms: Int) -> String",
-             needle: "WordCloudAnalyticsExport.figureCaption(\n statement: cloudProvenance, result: result, lens: lens, coverage: coverage,\n drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
+             declaration: "private func cloudFigureCaption(statement: AnalyticsProvenance, drawnTerms: Int) -> String",
+             needle: "WordCloudAnalyticsExport.figureCaption(\n statement: statement, result: result, lens: lens, coverage: coverage,\n drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
         Site(path: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
              declaration: "private func dockSummary(_ graph: ArchivalNetworkGraph) -> String",
              needle: "Self.dockSummarySentence(drawn: graph.nodes.count,"),
@@ -741,7 +741,7 @@ struct CountCopyWiringTests {
              needle: ".accessibilityLabel(Self.neighborsAccessibilityLabel(count: count))"),
         Site(path: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
              declaration: "private var accessibilitySummary: String",
-             needle: "return Self.spokenSummary(regions: model.labelledClusters.count,"),
+             needle: "return Self.spokenSummary(regions: listed.count, covered: coverage.inRegions, between: coverage.between,"),
     ]
 
     /// `text` with every whitespace character removed.

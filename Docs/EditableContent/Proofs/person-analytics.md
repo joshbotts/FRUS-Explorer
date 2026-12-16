@@ -32,7 +32,7 @@ By year, in raw counts.
 
 > FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people. A document with no date is left out, so these counts differ from Corpus Analytics’.
 
-¶4 · caveat · `analytics.export.credit %@` · `personAnalytics.plate.identity` · `personAnalytics.plate.undated`
+¶4 · caveat · `personAnalytics.plate.identity` · `personAnalytics.plate.undated`
 
 > Sources: Foreign Relations of the United States (public domain) and records of people, both from the Office of the Historian, U.S. Department of State.
 
@@ -45,6 +45,8 @@ By year, in raw counts.
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
+
+In a CSV's file, each line that begins with # is the #, then the line's text in a cell of its own, in quotation marks. The text alone is written here, after its #.
 
 ```text
 # FRUS Explorer — analytics export
@@ -78,7 +80,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 11 | `personAnalytics.export.caveat.dated` |
 | 12 | `personAnalytics.export.caveat.identity` |
 | 13 | `provenance.method.frusText` |
-| 14 | `analytics.export.credit %@` · `provenance.method.joined %@` · `provenance.partner.ohPeople` |
+| 14 | `provenance.method.joined %@` · `provenance.partner.ohPeople` |
 | 16 | `analytics.export.attribution` |
 
 ### Mention Trajectories
@@ -173,7 +175,7 @@ The trajectories by decade, as a percentage of documents. The CSV carries a cave
 
 > FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people. A document with no date is left out, so these counts differ from Corpus Analytics’.
 
-¶4 · caveat · `analytics.export.credit %@` · `personAnalytics.plate.identity` · `personAnalytics.plate.undated`
+¶4 · caveat · `personAnalytics.plate.identity` · `personAnalytics.plate.undated`
 
 > Sources: Foreign Relations of the United States (public domain) and records of people, both from the Office of the Historian, U.S. Department of State.
 
@@ -225,5 +227,5 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 14 | `personAnalytics.export.caveat.identity` |
 | 15 | `personAnalytics.export.caveat.decadeShare` |
 | 16 | `provenance.method.frusText` |
-| 17 | `analytics.export.credit %@` · `provenance.method.joined %@` · `provenance.partner.ohPeople` |
+| 17 | `provenance.method.joined %@` · `provenance.partner.ohPeople` |
 | 19 | `analytics.export.attribution` |

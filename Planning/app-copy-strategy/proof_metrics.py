@@ -41,6 +41,8 @@ Version history:
   1.1 — 2026-12-08 (row Copy-4): the readability report — the plate's paragraphs alone against 100 words, or 125 with
         a scope's sentence (decision 608); numbers counted as words; a sentence ends at `.”` (decision 625); words
         per sentence and the longest sentence on each plate
+  1.2 — 2026-12-13 (row L126): a plate ends at the proof's next heading, so the lines only a figure's method holds
+        are not counted as its plate
 """
 import json
 import os
@@ -191,6 +193,8 @@ def read_proof(path):
             mode = "csv"
         elif line == "#### The image's caption":
             mode = "caption"
+        elif line.startswith("#### "):
+            mode = None  # another part of the export, such as the lines only a figure's method holds
         elif mode == "caption" and line.startswith("> "):
             current.caption = line[2:]
             mode = None

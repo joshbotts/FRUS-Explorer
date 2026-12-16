@@ -591,7 +591,7 @@ struct SemanticMapRevealTests {
         // corpus, as a tap on its name gives it (`select(at:)`'s note says why): a region whose two
         // counts differ tells the two records apart.
         model.setScope(volumeIDs: Set(index.volumes.prefix(200).map(\.volumeID)))
-        let region = try #require(model.labelledClusters.first { listed in
+        let region = try #require(model.listedClusters.first { listed in
             model.clusters.first { $0.id == listed.id }?.documentCount != listed.documentCount
         }, "no listed region's count differs from its whole-corpus count under the scope")
         let whole = try #require(model.clusters.first { $0.id == region.id })
@@ -608,15 +608,24 @@ struct SemanticMapRevealTests {
         #expect(model.camera == camera, "a region has no place on a slice, so the camera stays")
     }
 
+    /// Whether a tap or a list's row selected a region's own: its card, or a document in it.
+    @MainActor
+    private func selectsItsOwn(_ region: Int, _ selection: SemanticMapPicking.Selection?, card: Int?) throws -> Bool {
+        guard let selection else { return card == region }
+        return try #require(BundledSemanticMap.vectors?.placement(at: selection.row)).cluster == UInt16(region)
+    }
+
     /// The plane's half of the list's rule is the view's old one, moved: a test that a slice's rule
-    /// did not change what a row does on the map's own plane.
+    /// did not change what a row does on the map's own plane. Since row L126 a row whose tap finds
+    /// another region's name or document opens its own region's card (the next test), so this one
+    /// holds the rows whose tap finds their own.
     @MainActor
     @Test("On the map's plane, the regions list resolves a region as a tap at its framed centre does",
           .enabled(if: revealTestsHaveMetal))
     func regionsListOnThePlaneIsAsBefore() async throws {
         let (model, _) = try await loadedModel()
         let size = CGSize(width: 600, height: 600)
-        let regions = Array(model.labelledClusters.prefix(8))
+        let regions = Array(model.listedClusters.prefix(8))
         try #require(regions.count == 8)
         var resolved = 0
         for region in regions {
@@ -629,18 +638,84 @@ struct SemanticMapRevealTests {
                 SIMD2(Float(region.centreX), Float(region.centreY)), camera: model.camera, size: size)
             model.select(at: point, size: size, isReadable: { _ in true })
             let tapped = (selection: model.selection, region: model.selectedRegion?.id)
+            let itsOwn = try selectsItsOwn(region.id, tapped.selection, card: tapped.region)
             model.clearSelection()
             model.clearRegion()
             model.zoom(by: 4)
             model.selectRegionFromList(region, size: size, isReadable: { _ in true })
-            #expect(model.selection == tapped.selection && model.selectedRegion?.id == tapped.region,
-                    "region \(region.id)")
+            if itsOwn {
+                #expect(model.selection == tapped.selection && model.selectedRegion?.id == tapped.region,
+                        "region \(region.id)")
+                resolved += 1
+            }
             #expect(model.camera == framed, "region \(region.id): the row did not frame the map first")
-            if tapped.selection != nil || tapped.region != nil { resolved += 1 }
             model.clearSelection()
             model.clearRegion()
         }
         #expect(resolved > 0, "no row of the list resolved a region on the plane")
+    }
+
+    /// **The rows the list gained** (row L126): under a scope it names every region that holds one of the scope's
+    /// documents, where the map names those with five or more, and a tap at such a region's centre finds no name of
+    /// its own. The row says it selects this region, so it does.
+    ///
+    /// Both lists hold rows whose tap finds nothing, or another region's, so that the rule is what is tested: the last
+    /// line fails if a list holds none.
+    @MainActor
+    @Test("Every row of the regions list selects its own region, whatever a tap at its centre finds",
+          .enabled(if: revealTestsHaveMetal), arguments: [["frus1946v06"], nil])
+    func everyRowSelectsItsRegion(scope: [String]?) async throws {
+        let (model, _) = try await loadedModel()
+        model.setScope(volumeIDs: scope.map(Set.init))
+        let size = CGSize(width: 1_000, height: 900)
+        var others = 0
+        try #require(!model.listedClusters.isEmpty)
+        for region in model.listedClusters {
+            model.clearSelection()
+            model.clearRegion()
+            model.frameAll()
+            let point = SemanticMapLabelLayout.project(
+                SIMD2(Float(region.centreX), Float(region.centreY)), camera: model.camera, size: size)
+            model.select(at: point, size: size, isReadable: { _ in true })
+            if try !selectsItsOwn(region.id, model.selection, card: model.selectedRegion?.id) { others += 1 }
+            model.clearSelection()
+            model.clearRegion()
+            model.selectRegionFromList(region, size: size, isReadable: { _ in true })
+            #expect(try selectsItsOwn(region.id, model.selection, card: model.selectedRegion?.id),
+                    "region \(region.id): its row selected another region's, or nothing")
+            if model.selection == nil {
+                #expect(model.selectedRegion?.documentCount
+                            == model.clusters.first { $0.id == region.id }?.documentCount,
+                        "region \(region.id): its card counts the scope, where a card counts the series")
+            }
+        }
+        #expect(others > 0, "a tap at every region's centre finds its own, so the rule was not tried")
+    }
+
+    /// The map counts a scope's regions by the eras it was given when it loaded (row L126), which must be there for a
+    /// scope the reader chose while it was still loading.
+    @MainActor
+    @Test("The map's list counts a scope's eras, whether the scope was chosen before the map loaded or after",
+          .enabled(if: revealTestsHaveMetal), arguments: [true, false])
+    func theListCountsTheScopesEras(chosenFirst: Bool) async throws {
+        await BundledSemanticMap.prepare()
+        let index = try #require(BundledSemanticVectors.index)
+        let catalogue = Dictionary(try testManifestEntries().map { ($0.volumeId, $0) },
+                                   uniquingKeysWith: { first, _ in first })
+        // Volumes of one era, some of whose regions are mostly of an earlier one in the series.
+        let volumes = Set(index.volumes.map(\.volumeID).filter { $0.hasPrefix("frus1946v") })
+        try #require(!volumes.isEmpty)
+        let model = SemanticMapModel()
+        if chosenFirst { model.setScope(volumeIDs: volumes) }
+        await model.prepare(eraForVolume: { SemanticMapVolumes.era(of: catalogue[$0]) }, isDownloaded: { _ in false })
+        try #require(model.unavailable == nil, "prepare reported: \(model.unavailable ?? "")")
+        if !chosenFirst { model.setScope(volumeIDs: volumes) }
+        try #require(!model.listedClusters.isEmpty)
+        for region in model.listedClusters {
+            #expect(region.eraCounts == ["\(CoverageEra.coldWar.rawValue)": region.documentCount],
+                    "region \(region.id): its eras are not the scope's")
+        }
+        #expect(model.listedClusters.count > model.labelledClusters.count)
     }
 
     /// **A twin the row found** (the owner's answer of 2026-11-27): a selection carries its

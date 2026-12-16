@@ -28,7 +28,7 @@ Collections and Documents, in the 1948–1960 era, with Central Files hidden.
 
 > The figure covers the 120 volumes whose middle year falls in 1948–1960, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of documents whose source note names its collection. A bar’s color marks its collection’s custodian, as the legend shows. The ranking leaves out the Central Files cited without years, since a bar of 12,076 documents would flatten the scale.
 
-¶3 · caveat · `archival.plate.ranking.covers %@ %@` · `archival.plate.ranking.covers.series %@ %@ %@ %@` · `archival.plate.ranking.length.documents %@` · `archival.plate.ranking.color` · `archival.plate.ranking.umbrella %@`
+¶3 · caveat · `archival.plate.ranking.covers.series %@ %@ %@ %@` · `archival.plate.ranking.length.documents %@` · `archival.plate.ranking.color` · `archival.plate.ranking.umbrella %@`
 
 > These counts show where the editors drew documents from, not what an archive holds. FRUS Explorer matches collections by name, so two spellings can make two bars.
 
@@ -45,6 +45,8 @@ Collections and Documents, in the 1948–1960 era, with Central Files hidden.
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
+
+In a CSV's file, each line that begins with # is the #, then the line's text in a cell of its own, in quotation marks. The text alone is written here, after its #.
 
 ```text
 # FRUS Explorer — analytics export
@@ -73,7 +75,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `archival.export.title.ranking %@ %@` |
-| 4 | `analytics.export.field.groupedBy` · `archival.export.axis.ranking %@ %@` · `count.volumes.many` |
+| 4 | `analytics.export.field.groupedBy` · `archival.export.axis.ranking %@ %@` |
 | 5 | `analytics.export.field.scope` · `analytics.export.range %lld %lld` |
 | 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 7 | `analytics.export.field.counting` · `archival.weight.documents` |
@@ -107,7 +109,7 @@ The same, in the 1961–1968 era.
 
 > The figure covers the 64 volumes whose middle year falls in 1961–1968, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of documents whose source note names its collection. A bar’s color marks its collection’s custodian, as the legend shows. The ranking leaves out the Central Files cited without years, since a bar of 6,571 documents would flatten the scale.
 
-¶3 · caveat · `archival.plate.ranking.covers %@ %@` · `archival.plate.ranking.covers.series %@ %@ %@ %@` · `archival.plate.ranking.length.documents %@` · `archival.plate.ranking.color` · `archival.plate.ranking.umbrella %@`
+¶3 · caveat · `archival.plate.ranking.covers.series %@ %@ %@ %@` · `archival.plate.ranking.length.documents %@` · `archival.plate.ranking.color` · `archival.plate.ranking.umbrella %@`
 
 > These counts show where the editors drew documents from, not what an archive holds. FRUS Explorer matches collections by name, so two spellings can make two bars.
 
@@ -152,7 +154,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `archival.export.title.ranking %@ %@` |
-| 4 | `analytics.export.field.groupedBy` · `archival.export.axis.ranking %@ %@` · `count.volumes.many` |
+| 4 | `analytics.export.field.groupedBy` · `archival.export.axis.ranking %@ %@` |
 | 5 | `analytics.export.field.scope` · `analytics.export.range %lld %lld` |
 | 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 7 | `analytics.export.field.counting` · `archival.weight.documents` |
@@ -186,7 +188,7 @@ Central-file classes weighted by volumes, in the 1961–1968 era.
 
 > The figure covers the 64 volumes whose middle year falls in 1961–1968, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of these volumes that name its central-file class.
 
-¶3 · caveat · `archival.plate.ranking.covers %@ %@` · `archival.plate.ranking.covers.series %@ %@ %@ %@` · `archival.plate.ranking.length.volumes %@` · `archival.network.kind.class = archival.plate.unit.class`
+¶3 · caveat · `archival.plate.ranking.covers.series %@ %@ %@ %@` · `archival.plate.ranking.length.volumes %@` · `archival.network.kind.class = archival.plate.unit.class`
 
 > These counts show where the editors drew documents from, not what an archive holds. FRUS Explorer counts a subject-numeric file under its category and number, so POL 27 VIET S counts as POL 27.
 
@@ -230,7 +232,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `archival.export.title.ranking %@ %@` · `archival.lens.centralFileClasses` |
-| 4 | `analytics.export.field.groupedBy` · `archival.export.axis.ranking %@ %@` · `count.volumes.many` |
+| 4 | `analytics.export.field.groupedBy` · `archival.export.axis.ranking %@ %@` |
 | 5 | `analytics.export.field.scope` · `analytics.export.range %lld %lld` |
 | 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 7 | `analytics.export.field.counting` · `archival.weight.volumes` |

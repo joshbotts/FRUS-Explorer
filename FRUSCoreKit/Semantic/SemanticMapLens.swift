@@ -210,10 +210,12 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
 ///          ``scopeSummary(documents:volumes:ofVolumes:)``, the scope's sentence, out of
 ///          `SemanticMapSpikeView`
 ///   1.2 — 2026-11-30: row L77 of the plan of record from 2026-11-25 (#2120) — a scope of the reader's own documents:
-///          ``scopeMask(documentKeys:map:index:)``, ``ScopeMask/unplacedDocumentCount``, ``ScopeMask/documentsByVolume``
-///          and ``scopeSummary(reading:mask:indexedVolumeIDs:locale:)``
-///   1.3 — 2026-12-04: row L97 (#2157) — a president's term: ``scopeMask(term:dates:map:index:)``,
+///          ``scopeMask(documentKeys:map:index:eraForVolume:)``, ``ScopeMask/unplacedDocumentCount``,
+///          ``ScopeMask/documentsByVolume`` and ``scopeSummary(reading:mask:indexedVolumeIDs:locale:)``
+///   1.3 — 2026-12-04: row L97 (#2157) — a president's term: ``scopeMask(term:dates:map:index:eraForVolume:)``,
 ///          ``ScopeMask/spanDocumentCount`` and ``scopeSummary(term:mask:locale:)``
+///   1.4 — 2026-12-13: row L126 — a scope counts its regions' documents by era (``ScopeMask/regionEraCounts``), so
+///          every mask takes a volume's era
 public enum SemanticMapColouring {
 
     /// How many palette slots the renderer holds.
@@ -307,6 +309,13 @@ public enum SemanticMapColouring {
         /// the region the scope actually fills goes unnamed. A region with nothing in scope is absent
         /// entirely rather than present with zero.
         public let regionCounts: [UInt16: Int]
+        /// The same documents by their volumes' eras (row L126), keyed as the artifact keys a region's own
+        /// (`SemanticMapArtifacts.Cluster.eraCounts`). A region's entry sums to its ``regionCounts``.
+        ///
+        /// **A region re-counted for a scope needs both.** Until L126 it took its count from the scope and kept the
+        /// whole series' eras beside it, which the regions table printed and VoiceOver's list read: scoped to 1946, a
+        /// region whose 1,848 documents are all of 1945–1990 was "1,848 documents, mostly 1900–1944".
+        public let regionEraCounts: [UInt16: [String: Int]]
         /// The scope's documents that have no point on the map (L77, #2120): for a scope of documents, each distinct
         /// key with no row — a chapter's division, front matter or an appendix, which carry no vector, a document of a
         /// volume the artifact does not place, or a key that names no document. **Counted so the scope's sentence can
@@ -322,6 +331,28 @@ public enum SemanticMapColouring {
         /// each is in scope because its span meets the term, and may begin before the term or end after it, which the
         /// line says. 0 for every other scope; a default, so that every mask built before L97 is built as it was.
         public var spanDocumentCount = 0
+
+        /// Creates a mask. A region's count is the sum of its eras' counts, so that the two cannot disagree (row L126).
+        ///
+        /// - Parameters:
+        ///   - flags: One byte per document, `0` in scope.
+        ///   - documentCount: Documents in scope.
+        ///   - volumeCount: Volumes in scope.
+        ///   - regionEraCounts: The documents in scope in each region, by their volumes' eras.
+        ///   - unplacedDocumentCount: The scope's documents with no point on the map.
+        ///   - documentsByVolume: For a scope of documents, how many fall in each volume.
+        ///   - spanDocumentCount: For a term, how many of its documents are dated to a span.
+        init(flags: [UInt8], documentCount: Int, volumeCount: Int, regionEraCounts: [UInt16: [String: Int]],
+             unplacedDocumentCount: Int, documentsByVolume: [String: Int], spanDocumentCount: Int = 0) {
+            self.flags = flags
+            self.documentCount = documentCount
+            self.volumeCount = volumeCount
+            self.regionEraCounts = regionEraCounts
+            regionCounts = regionEraCounts.mapValues { $0.values.reduce(0, +) }
+            self.unplacedDocumentCount = unplacedDocumentCount
+            self.documentsByVolume = documentsByVolume
+            self.spanDocumentCount = spanDocumentCount
+        }
     }
 
     /// Builds the scope mask for a set of volumes.
@@ -330,13 +361,15 @@ public enum SemanticMapColouring {
     ///   - volumeIDs: The volumes in scope, or `nil` for the whole series.
     ///   - map: The mapped placements, for cluster membership.
     ///   - index: The vector index, for volume row ranges.
+    ///   - eraForVolume: A volume's coverage era, by which each region's documents in scope are counted (row L126).
     /// - Returns: The mask, or `nil` for an unscoped map — `nil` rather than an all-zero mask so
     ///   every caller can tell "no scope" from "a scope that happens to include everything", and so
     ///   the unscoped path allocates nothing.
     public static func scopeMask(
         volumeIDs: Set<String>?,
         map: SemanticMapVectors,
-        index: SemanticVectorIndex
+        index: SemanticVectorIndex,
+        eraForVolume: (String) -> CoverageEra?
     ) -> ScopeMask? {
         guard let volumeIDs else { return nil }
         // Out by default: a row whose volume is not named is not in scope, and a volume the artifact
@@ -353,8 +386,9 @@ public enum SemanticMapColouring {
             }
         }
         return ScopeMask(flags: flags, documentCount: documents, volumeCount: volumes,
-                         regionCounts: regionCounts(inScope: flags, map: map), unplacedDocumentCount: 0,
-                         documentsByVolume: [:])
+                         regionEraCounts: regionEraCounts(inScope: flags, map: map, index: index,
+                                                          eraForVolume: eraForVolume),
+                         unplacedDocumentCount: 0, documentsByVolume: [:])
     }
 
     /// Builds the scope mask for a set of documents (L77, #2120): one of the reader's own sets — a tag, a collection,
@@ -377,11 +411,13 @@ public enum SemanticMapColouring {
     ///   - documentKeys: The documents in scope, as `"volumeId/documentId"` keys.
     ///   - map: The mapped placements, for cluster membership.
     ///   - index: The vector index that keys the rows.
+    ///   - eraForVolume: A volume's coverage era, by which each region's documents in scope are counted (row L126).
     /// - Returns: The mask.
     public static func scopeMask(
         documentKeys: [String],
         map: SemanticMapVectors,
-        index: SemanticVectorIndex
+        index: SemanticVectorIndex,
+        eraForVolume: (String) -> CoverageEra?
     ) -> ScopeMask {
         var flags = [UInt8](repeating: 1, count: map.documentCount)
         var documents = 0
@@ -408,8 +444,9 @@ public enum SemanticMapColouring {
             }
         }
         return ScopeMask(flags: flags, documentCount: documents, volumeCount: byVolume.count,
-                         regionCounts: regionCounts(inScope: flags, map: map), unplacedDocumentCount: unplaced,
-                         documentsByVolume: byVolume)
+                         regionEraCounts: regionEraCounts(inScope: flags, map: map, index: index,
+                                                          eraForVolume: eraForVolume),
+                         unplacedDocumentCount: unplaced, documentsByVolume: byVolume)
     }
 
     /// Builds the scope mask for a president's term (row L97, #2157): the documents the series' dates put in the term,
@@ -427,12 +464,14 @@ public enum SemanticMapColouring {
     ///     rows when they load.
     ///   - map: The mapped placements, for cluster membership.
     ///   - index: The vector index, for the volumes' rows.
+    ///   - eraForVolume: A volume's coverage era, by which each region's documents in scope are counted (row L126).
     /// - Returns: The mask, never `nil`: a term with no document on the map is a scope of none, never the whole series.
     public static func scopeMask(
         term: SemanticMapTerm,
         dates: SeriesDates,
         map: SemanticMapVectors,
-        index: SemanticVectorIndex
+        index: SemanticVectorIndex,
+        eraForVolume: (String) -> CoverageEra?
     ) -> ScopeMask {
         var flags = [UInt8](repeating: 1, count: map.documentCount)
         var documents = 0
@@ -450,30 +489,55 @@ public enum SemanticMapColouring {
             if inScope > 0 { byVolume[volume.volumeID, default: 0] += inScope }
         }
         return ScopeMask(flags: flags, documentCount: documents, volumeCount: byVolume.count,
-                         regionCounts: regionCounts(inScope: flags, map: map), unplacedDocumentCount: 0,
-                         documentsByVolume: byVolume, spanDocumentCount: spans)
+                         regionEraCounts: regionEraCounts(inScope: flags, map: map, index: index,
+                                                          eraForVolume: eraForVolume),
+                         unplacedDocumentCount: 0, documentsByVolume: byVolume, spanDocumentCount: spans)
     }
 
-    /// The documents in scope in each region, from the flags: one pass over the placements, which both masks share.
+    /// The documents in scope in each region, by their volumes' eras, from the flags: one pass over the volumes' rows,
+    /// which every mask shares (row L126; until then the regions' counts alone).
+    ///
+    /// A volume has one era, as the artifact's own counts take it (`SemanticMapPacker`), so it is asked for once, and
+    /// only for a volume with a document in scope in a region.
     ///
     /// - Parameters:
     ///   - flags: One byte per document, `0` in scope.
     ///   - map: The mapped placements, for cluster membership.
-    /// - Returns: Each region with anything in scope, and how much.
-    private static func regionCounts(inScope flags: [UInt8], map: SemanticMapVectors) -> [UInt16: Int] {
-        var regionCounts: [UInt16: Int] = [:]
+    ///   - index: The vector index, for the volumes' rows.
+    ///   - eraForVolume: A volume's coverage era, or `nil` for a volume with no usable coverage range.
+    /// - Returns: Each region with anything in scope, and how much of it falls in each era.
+    private static func regionEraCounts(
+        inScope flags: [UInt8],
+        map: SemanticMapVectors,
+        index: SemanticVectorIndex,
+        eraForVolume: (String) -> CoverageEra?
+    ) -> [UInt16: [String: Int]] {
+        var counts: [UInt16: [String: Int]] = [:]
         map.withPlacements { base, count in
-            for row in 0..<min(count, flags.count) where flags[row] == 0 {
-                let cluster = base.loadUnaligned(
-                    fromByteOffset: row * SemanticMapArtifacts.bytesPerDocument + 4,
-                    as: UInt16.self).littleEndian
-                if cluster != SemanticMapArtifacts.unclustered {
-                    regionCounts[cluster, default: 0] += 1
+            let placed = min(count, flags.count)
+            for volume in index.volumes {
+                guard let rows = index.rows(forVolume: volume.volumeID) else { continue }
+                var byRegion: [UInt16: Int] = [:]
+                for row in rows where row < placed && flags[row] == 0 {
+                    let cluster = base.loadUnaligned(
+                        fromByteOffset: row * SemanticMapArtifacts.bytesPerDocument + 4,
+                        as: UInt16.self).littleEndian
+                    if cluster != SemanticMapArtifacts.unclustered { byRegion[cluster, default: 0] += 1 }
                 }
+                guard !byRegion.isEmpty else { continue }
+                let era = eraKey(eraForVolume(volume.volumeID))
+                for (region, documents) in byRegion { counts[region, default: [:]][era, default: 0] += documents }
             }
         }
-        return regionCounts
+        return counts
     }
+
+    /// An era's key in a region's counts, as the artifact writes it: the era's raw value, or "unknown" for a volume
+    /// with no usable coverage range (`SemanticVectorsRunner`).
+    ///
+    /// - Parameter era: The era, or `nil`.
+    /// - Returns: The key.
+    static func eraKey(_ era: CoverageEra?) -> String { era.map { String($0.rawValue) } ?? "unknown" }
 
     /// How much of the corpus a scope holds, and at what grain.
     ///
@@ -518,7 +582,7 @@ public enum SemanticMapColouring {
     ///
     /// - Parameters:
     ///   - term: The term.
-    ///   - mask: The mask its documents made (``scopeMask(term:dates:map:index:)``).
+    ///   - mask: The mask its documents made (``scopeMask(term:dates:map:index:eraForVolume:)``).
     ///   - locale: The locale that groups the counts and names the days; the reader's own unless a test passes one.
     /// - Returns: The sentence, or the sentences, one after another.
     public static func scopeSummary(term: SemanticMapTerm, mask: ScopeMask,
@@ -572,7 +636,7 @@ public enum SemanticMapColouring {
     ///
     /// - Parameters:
     ///   - reading: What the set came to when it was read.
-    ///   - mask: The mask its documents made (``scopeMask(documentKeys:map:index:)``).
+    ///   - mask: The mask its documents made (``scopeMask(documentKeys:map:index:eraForVolume:)``).
     ///   - indexedVolumeIDs: The volumes the device has indexed, which a word cloud counts, or `nil` for a host that
     ///     counts no word cloud, whose line then says nothing of them.
     ///   - locale: The locale that groups the counts; the reader's own unless a test passes one.
@@ -836,7 +900,7 @@ public enum SemanticMapColouring {
 /// 2026-11-25, #2120): its documents' keys, and how they were read, which the scope's sentence says.
 ///
 /// A host reads the set from its own records and hands the map this value: the keys go to
-/// ``SemanticMapColouring/scopeMask(documentKeys:map:index:)``, and the reading with the mask to
+/// ``SemanticMapColouring/scopeMask(documentKeys:map:index:eraForVolume:)``, and the reading with the mask to
 /// ``SemanticMapColouring/scopeSummary(reading:mask:indexedVolumeIDs:locale:)``. The map reads no text, so a set's keys are every
 /// document its record names, those of volumes the device does not hold among them; only a search is bounded by the
 /// device, since it runs over the volumes indexed there.

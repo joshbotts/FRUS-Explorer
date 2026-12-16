@@ -49,6 +49,10 @@ import SemanticVectorsKit
 ///   1.5 — 2026-12-08 (row Copy-4, the owner's answer 304): under a scope, the labels sentence says the ranks are
 ///          among the scope's documents and that their citations are counted from the whole series, on the plate
 ///          and in the CSV's forms for a skipped rank
+///   1.6 — 2026-12-13 (row L126, #2213; the owner's answer 567): the graph's statement takes its figure's frame, so a
+///          figure of part of the graph says so, on its plate and in its method, with the documents in view
+///   1.7 — 2026-12-13 (row L126): under a scope, the graph's statement no longer says that every count is taken inside
+///          the scope; its table says that its citations are counted from the whole series, as a figure's labels do
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
@@ -329,8 +333,8 @@ public enum SeriesMapsExport {
                 localized: "seriesMaps.chronology.export.dating %@",
                 defaultValue: "Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, %@. A document dated earlier, or to a span of days, months, or years, is counted but not drawn."),
                 String(SeriesChronology.firstDecade)),
-            corpusStatement: corpusStatement(index: index, scopedDocumentCount: scopedDocumentCount,
-                                             scopeDescription: scopeDescription, locale: locale),
+            corpusStatement: chronologyCorpusStatement(index: index, scopedDocumentCount: scopedDocumentCount,
+                                                       scopeDescription: scopeDescription, locale: locale),
             extraCaveats: [
                 chronologySummary(chronology, isScoped: scopedDocumentCount != nil, locale: locale),
                 // The owner's wording (row 1.1's copy pass, answer 389), the plate's split of the same sentence
@@ -460,6 +464,8 @@ public enum SeriesMapsExport {
     ///     or `nil`.
     ///   - plateScope: Under a scope, what a figure's short plate calls it (``SemanticMapPlateScope``), or `nil`, which
     ///     states a scope by its label as a scope of volumes.
+    ///   - frame: For a figure, its frame over the graph's layout, by which its plate and its method say whether it shows
+    ///     the whole graph or a part (#2213); `nil` for a table.
     ///   - locale: The locale that groups the counts.
     /// - Returns: The statement.
     public static func graphProvenance(index: SeriesMapArtifacts.Index,
@@ -475,13 +481,13 @@ public enum SeriesMapsExport {
                                        labelledRanks: [Int]? = nil,
                                        coloringLens: SemanticMapLens? = nil,
                                        plateScope: SemanticMapPlateScope? = nil,
+                                       frame: SemanticMapExport.FigureFrame? = nil,
                                        locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [
             graphSummary(links: links, linkedDocuments: linkedDocuments, mask: mask, locale: locale),
             // The owner dropped its first sentence, "139,285 of the 146,699 links stand in footnotes." (row 1.1's copy
-            // pass, answer 390): over the whole series the line before says it; under a scope the line before gives the
-            // scope's own count, and the series' would sit beside "every count in this export is taken inside the
-            // current scope".
+            // pass, answer 390): over the whole series the line before says it, and under a scope the line before gives
+            // the scope's own count, which the series' would only compete with.
             String(localized: "seriesMaps.graph.export.footnotes.v2",
                    defaultValue: "These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described."),
             // L93 (the sitting's A1): the layout in words of its own. Until L93 this pasted the index's
@@ -498,7 +504,7 @@ public enum SeriesMapsExport {
                    defaultValue: "Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it."),
             lensSentence(lens),
             artifactSentence(index, locale: locale),
-        ]
+        ] + (frame.map { [frameSentence($0, index: index, locale: locale)] } ?? [])
         // The ranks a figure names, which its plate states as its CSV does (row Copy-3).
         let namedRanks = labelledRanks.flatMap { $0.isEmpty ? nil : $0 }
             ?? labelledDocumentCount.flatMap { $0 > 0 ? Array(1...$0) : nil }
@@ -519,18 +525,53 @@ public enum SeriesMapsExport {
             indexedVolumeCount: 0,
             appliesDocumentDating: false,
             countingUnit: String(localized: "seriesMaps.graph.export.unit", defaultValue: "Links"),
-            corpusStatement: corpusStatement(index: index, scopedDocumentCount: scopedDocumentCount,
-                                             scopeDescription: scopeDescription, locale: locale),
+            // Each of the three is a figure's, and `nil` for a table.
+            corpusStatement: graphCorpusStatement(
+                index: index, scopedDocumentCount: scopedDocumentCount, scopeDescription: scopeDescription,
+                isTable: labelledRanks == nil && labelledDocumentCount == nil && frame == nil, locale: locale),
             extraCaveats: caveats,
             sources: [.frusText, .appModel],
             plate: graphPlate(index: index, namedRanks: namedRanks,
                               scope: SemanticMapPlateScope.counted(plateScope, scopeLabel: scopeLabel,
                                                                    documents: scopedDocumentCount),
-                              coloringLens: coloringLens, locale: locale))
+                              coloringLens: coloringLens, frame: frame, locale: locale))
+    }
+
+    /// The method's line on how much of the graph a figure shows (row L126, #2213), as the map's figure has one
+    /// (``SemanticMapExport``'s frame line) in words of its own: the map's says the projection has no axis, which is
+    /// false of the graph, whose documents stand by their dates. A part gives its count of documents and its place on
+    /// the layout's grid, by which two figures can be told to show the same part, and says the numbers do no more.
+    ///
+    /// - Parameters:
+    ///   - frame: The figure's frame over the graph's layout.
+    ///   - index: The bundled series maps' index.
+    ///   - locale: The locale that groups the numbers.
+    /// - Returns: The line.
+    private static func frameSentence(_ frame: SemanticMapExport.FigureFrame, index: SeriesMapArtifacts.Index,
+                                      locale: Locale) -> String {
+        func number(_ value: Int) -> String { value.formatted(.number.locale(locale)) }
+        guard !frame.inView.isWhole else {
+            return String(localized: "seriesMaps.graph.export.frame.whole",
+                          defaultValue: "Frame: the figure shows the whole graph.")
+        }
+        let visible = frame.camera.scale(aspect: SemanticMapExport.FigureFrame.aspect(of: frame.size))
+        let shows = String(format: String(
+            localized: "seriesMaps.graph.export.frame.part %@ %@",
+            defaultValue: "Frame: the figure shows part of the graph, with %1$@ of its %2$@."),
+            frame.documentsShown(locale: locale), CountCopy.documents(index.rowCount, locale: locale))
+        // Three sentences after the first, joined into one line of the method.
+        let place = String(format: String(
+            localized: "seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@",
+            defaultValue: "The figure is centered at %1$@ across and %2$@ up on the graph’s own grid, which runs from %3$@ to %4$@ each way. It is %5$@ units wide and %6$@ high. These numbers only record which part of the graph is shown."),
+            number(Int(frame.camera.centre.x)), number(Int(frame.camera.centre.y)),
+            number(-index.layout.gridExtent), number(index.layout.gridExtent),
+            number(Int(visible.x * 2)), number(Int(visible.y * 2)))
+        return shows + " " + place
     }
 
     /// The cross-references' short plate (row Copy-3; D1 and the owner's answer 287, whose text it is): what the figure
-    /// covers and what its lines show, then how its documents are placed and what its labels name.
+    /// covers and what its lines show, then how its documents are placed and what its labels name. A figure of part of
+    /// the graph opens on that, with how many documents it shows (#2213, the owner's answer 567).
     ///
     /// **Under a scope the labels name the scope's most cited documents**, not the series', so their sentence leaves
     /// the second paragraph and follows the scope's own sentence, which says what the figure colors and labels.
@@ -540,16 +581,30 @@ public enum SeriesMapsExport {
     ///   - namedRanks: The ranks of the documents the figure labels, or `nil` for a figure that labels none.
     ///   - scope: The scope and its documents on the map, or `nil` for the whole series.
     ///   - coloringLens: The lens the figure is colored by, or `nil`.
+    ///   - frame: The figure's frame, or `nil` for a host that gives none, whose figure is taken to show the whole graph.
     ///   - locale: The locale that groups the counts and writes the day.
     /// - Returns: The plate.
     static func graphPlate(index: SeriesMapArtifacts.Index, namedRanks: [Int]?, scope: (SemanticMapPlateScope, Int)?,
-                           coloringLens: SemanticMapLens?, locale: Locale) -> AnalyticsProvenance.Plate {
-        let counted = countedOn(index)
-        let covers = String(format: String(
-            localized: "seriesMaps.graph.plate.covers %@ %@",
-            defaultValue: "The figure covers all %1$@ FRUS Explorer counted in the series on %2$@, and draws lines to show the cross-references between them that are established in editorial annotation."),
-            CountCopy.documents(index.rowCount, locale: locale),
-            AnalyticsProvenance.dayText(ofStamp: counted, locale: locale) ?? counted)
+                           coloringLens: SemanticMapLens?, frame: SemanticMapExport.FigureFrame?,
+                           locale: Locale) -> AnalyticsProvenance.Plate {
+        let counted = AnalyticsProvenance.dayText(ofStamp: countedOn(index), locale: locale) ?? countedOn(index)
+        let documents = CountCopy.documents(index.rowCount, locale: locale)
+        let covers: String
+        if let frame, !frame.inView.isWhole {
+            covers = [
+                String(format: String(
+                    localized: "seriesMaps.graph.plate.covers.part %@ %@ %@",
+                    defaultValue: "The figure shows part of the graph, with %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@."),
+                    frame.documentsShown(locale: locale), documents, counted),
+                String(localized: "seriesMaps.graph.plate.lines",
+                       defaultValue: "It draws lines to show the cross-references that are established in editorial annotation."),
+            ].joined(separator: " ")
+        } else {
+            covers = String(format: String(
+                localized: "seriesMaps.graph.plate.covers %@ %@",
+                defaultValue: "The figure covers all %1$@ FRUS Explorer counted in the series on %2$@, and draws lines to show the cross-references between them that are established in editorial annotation."),
+                documents, counted)
+        }
         let labels = namedRanks.flatMap { ranks in
             ranks.isEmpty ? nil : plateLabelsSentence(ranks: ranks, isScoped: scope != nil, locale: locale)
         }
@@ -563,10 +618,9 @@ public enum SeriesMapsExport {
                     defaultValue: "None of the documents is %@, so this figure colors and labels none."),
                     scope.phrase(locale: locale)))]
             } else {
-                scopeSentences = [SemanticMapPlateScope.insideQuotes(String(format: String(
-                    localized: "seriesMaps.graph.plate.scope %@",
-                    defaultValue: "This figure only colors and labels the %@."),
-                    scope.documents(count, locale: locale)))] + (labels.map { [$0] } ?? [])
+                scopeSentences = [graphScopeSentence(scope, count: count,
+                                                     shown: frame?.inView.scopedDocumentCount ?? count, locale: locale)]
+                    + (labels.map { [$0] } ?? [])
             }
         } else if let labels {
             placement.append(labels)
@@ -581,6 +635,34 @@ public enum SeriesMapsExport {
             ],
             scope: scopeSentences,
             coloring: coloringLens?.plateColoring)
+    }
+
+    /// The scope's sentence on the graph's plate: what the figure colors and labels; and, where part of the scope lies
+    /// outside the figure, how much of it is shown, or that none of it is (#2213, the owner's answer 567).
+    ///
+    /// - Parameters:
+    ///   - scope: The scope.
+    ///   - count: Its documents on the graph, at least one.
+    ///   - shown: How many of them the figure shows.
+    ///   - locale: The locale that writes the scope's counts and days.
+    /// - Returns: The sentence.
+    private static func graphScopeSentence(_ scope: SemanticMapPlateScope, count: Int, shown: Int,
+                                           locale: Locale) -> String {
+        let documents = scope.documents(count, locale: locale)
+        guard shown > 0 else {
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "seriesMaps.graph.plate.scope.outside %@",
+                defaultValue: "This figure does not show the %@, so it colors and labels none."), documents))
+        }
+        guard shown < count else {
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "seriesMaps.graph.plate.scope %@",
+                defaultValue: "This figure only colors and labels the %@."), documents))
+        }
+        return SemanticMapPlateScope.insideQuotes(String(format: String(
+            localized: "seriesMaps.graph.plate.scope.part %@ %@",
+            defaultValue: "This figure only colors and labels the %1$@, and shows %2$@ of them."),
+            documents, shown.formatted(.number.locale(locale))))
     }
 
     /// What a figure's labels name, in the plate's words (row Copy-3, the owner's answer 287): the most cited across the
@@ -712,16 +794,24 @@ public enum SeriesMapsExport {
             index.links.total.formatted(.number.locale(locale)))
     }
 
-    /// The corpus sentence both exports share: the whole series from the bundle, on the day the semantic map counted it
-    /// (row Copy-3; decision 566), and the scope, whose count is said once.
-    private static func corpusStatement(index: SeriesMapArtifacts.Index, scopedDocumentCount: Int?,
-                                        scopeDescription: String?, locale: Locale) -> String {
+    /// The corpus sentence both exports open with: the whole series from the bundle, on the day the semantic map counted
+    /// it (row Copy-3; decision 566).
+    private static func corpusSentence(index: SeriesMapArtifacts.Index, locale: Locale) -> String {
         let counted = countedOn(index)
-        let whole = String(format: String(
+        return String(format: String(
             localized: "seriesMaps.export.corpus.counted %@ %@",
             defaultValue: "Corpus: the series maps cover the %1$@ FRUS Explorer counted in the published series on %2$@, as the semantic map does. They are drawn whether or not a volume has been downloaded."),
             CountCopy.documents(index.rowCount, locale: locale),
             AnalyticsProvenance.dayText(ofStamp: counted, locale: locale) ?? counted)
+    }
+
+    /// The chronology's corpus statement: the corpus, and the scope, whose count is said once.
+    ///
+    /// It may say that every count is taken inside the scope, because every count is: the chronology over a scope places,
+    /// counts and leaves out the scope's documents alone (``SeriesChronology``).
+    private static func chronologyCorpusStatement(index: SeriesMapArtifacts.Index, scopedDocumentCount: Int?,
+                                                  scopeDescription: String?, locale: Locale) -> String {
+        let whole = corpusSentence(index: index, locale: locale)
         guard let scopedDocumentCount else { return whole }
         // A scope's own sentence counts its documents (L77, L97), so the statement before it does not (row Copy-3).
         if let scopeDescription {
@@ -731,6 +821,45 @@ public enum SeriesMapsExport {
             localized: "seriesMaps.export.scoped %@",
             defaultValue: "The current scope covers %@ of them; every count in this export is taken inside that scope."),
             scopedDocumentCount.formatted(.number.locale(locale)))
+    }
+
+    /// The graph's corpus statement: the corpus, and the scope, whose count is said once (row L126).
+    ///
+    /// **It says no count is inside the scope that isn't.** A document's citations are counted from the whole series,
+    /// under a scope too: the table's *Cited by*, and the number under a figure's label. Until L126 the table and the
+    /// figure both said that every count was taken inside the scope. A table, whose rows are those counts, says where they
+    /// come from, in the owner's words for a figure's labels (answer 304, decision 627). A figure says it in its lines on
+    /// its labels (``labelsSentence(ranks:locale:)``), so its scope's count stands alone here, and where the scope's own
+    /// sentence counts the documents (L77, L97) nothing is left to say before it.
+    ///
+    /// - Parameters:
+    ///   - index: The bundled series maps' index.
+    ///   - scopedDocumentCount: Documents in the scope, or `nil` with no scope.
+    ///   - scopeDescription: The scope's own sentence, or `nil` for a scope of volumes.
+    ///   - isTable: Whether the statement is the most-cited table's, or a figure's.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The statement.
+    private static func graphCorpusStatement(index: SeriesMapArtifacts.Index, scopedDocumentCount: Int?,
+                                             scopeDescription: String?, isTable: Bool, locale: Locale) -> String {
+        let whole = corpusSentence(index: index, locale: locale)
+        guard let scopedDocumentCount else { return whole }
+        if let scopeDescription {
+            let sentences = isTable ? [whole, String(
+                localized: "seriesMaps.graph.export.scoped.table.described",
+                defaultValue: "This table lists the most cited documents in the current scope. Their citations are counted from the whole series, not only from these documents."),
+                scopeDescription] : [whole, scopeDescription]
+            return sentences.joined(separator: " ")
+        }
+        let count = scopedDocumentCount.formatted(.number.locale(locale))
+        guard isTable else {
+            return whole + " " + String(format: String(
+                localized: "seriesMaps.graph.export.scoped %@",
+                defaultValue: "The current scope covers %@ of them."), count)
+        }
+        return whole + " " + String(format: String(
+            localized: "seriesMaps.graph.export.scoped.table %@",
+            defaultValue: "The current scope covers %@ of them, and this table lists the most cited of those. Their citations are counted from the whole series, not only from these documents."),
+            count)
     }
 
     /// The colour lens's sentence.

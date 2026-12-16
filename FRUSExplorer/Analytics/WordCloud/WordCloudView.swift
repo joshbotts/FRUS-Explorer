@@ -547,6 +547,7 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///          exported image; *Compare with…* lists the corpora; *Analyze within…* is not offered, as for a collection
 ///   1.15 — 2026-12-05 (row Copy-1b): the CSV's statement and the image's caption are the kit's
 ///          (`WordCloudAnalyticsExport`), over what this screen holds and the settings it reads
+///   1.16 — 2026-12-13 (row L126): an exported image's caption, metadata and file name give one time
 
 struct WordCloudView: View {
 
@@ -1157,32 +1158,38 @@ struct WordCloudView: View {
                 terms: visibleTerms.map { (term: $0.term, count: $0.count) },
                 totalTokens: result.totalTokenCount)
         }
-        let filename = AnalyticsExportDelivery.filenameStem(title: title, prefix: Self.filenamePrefix) + ".csv"
-        report(AnalyticsExportDelivery.deliver(text: table.provenancedCSV(cloudProvenance),
+        let statement = cloudProvenance
+        let filename = AnalyticsExportDelivery.filenameStem(title: title, prefix: Self.filenamePrefix,
+                                                            date: statement.exportDate) + ".csv"
+        report(AnalyticsExportDelivery.deliver(text: table.provenancedCSV(statement),
                                                filename: filename))
     }
 
     /// The identifying facts printed under the cloud's title in an exported image: the kit's
     /// (`WordCloudAnalyticsExport.figureCaption`, row Copy-1b), for the app's host.
     ///
-    /// - Parameter drawnTerms: How many words the layout actually placed. The cloud can rank many
-    ///   more than the plate draws, so this is counted from the placements — a caption built from
-    ///   `visibleTerms.count` would claim words the reader cannot find.
+    /// - Parameters:
+    ///   - statement: The export's statement, whose time the caption prints.
+    ///   - drawnTerms: How many words the layout actually placed. The cloud can rank many
+    ///     more than the plate draws, so this is counted from the placements — a caption built from
+    ///     `visibleTerms.count` would claim words the reader cannot find.
     /// - Returns: The caption line.
-    private func cloudFigureCaption(drawnTerms: Int) -> String {
+    private func cloudFigureCaption(statement: AnalyticsProvenance, drawnTerms: Int) -> String {
         WordCloudAnalyticsExport.figureCaption(
-            statement: cloudProvenance, result: result, lens: lens, coverage: coverage,
+            statement: statement, result: result, lens: lens, coverage: coverage,
             drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)
     }
 
     /// Exports the cloud artwork as a PNG or PDF.
     private func exportImage(_ format: AnalyticsFigureFormat) {
+        // One statement, so the caption, the metadata and the file's name all give one time (row L126).
+        let statement = cloudProvenance
         guard let data = WordCloudExporter.imageData(
             terms: layoutInputTerms, title: title,
-            provenanceLine: { cloudFigureCaption(drawnTerms: $0) },
+            provenanceLine: { cloudFigureCaption(statement: statement, drawnTerms: $0) },
             // Row Copy-5 (decision 633): the CSV's statement goes into the file's own metadata, as every other
             // analytics figure's does.
-            metadata: AnalyticsFigureMetadata(provenance: cloudProvenance),
+            metadata: AnalyticsFigureMetadata(provenance: statement),
             format: format, palette: Self.palette,
             sentimentColors: lens.colorsBySentiment, sentimentMarks: useSentimentMarks
         ) else {
@@ -1190,7 +1197,8 @@ struct WordCloudView: View {
                                  defaultValue: "The figure could not be rendered.")
             return
         }
-        let filename = AnalyticsExportDelivery.filenameStem(title: title, prefix: Self.filenamePrefix)
+        let filename = AnalyticsExportDelivery.filenameStem(title: title, prefix: Self.filenamePrefix,
+                                                            date: statement.exportDate)
             + "." + format.pathExtension
         report(AnalyticsExportDelivery.deliver(data: data, filename: filename,
                                                contentType: format.contentType))

@@ -39,6 +39,7 @@ import SemanticVectorsKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-01: row L80 of the plan of record from 2026-11-25: initial implementation
+///   1.1 — 2026-12-13: row L126 (#2213) — what a camera shows of a layout, which a figure's plate counts by
 @Suite("Semantic map — framing a set")
 struct SemanticMapFramingTests {
 
@@ -188,6 +189,31 @@ struct SemanticMapFramingTests {
         #expect(SemanticMapFraming.bounds(positions: set.positions, scopeFlags: Array(set.flags.prefix(1))) == nil)
     }
 
+    // MARK: What a camera shows (row L126, #2213)
+
+    /// A figure says by this count how much of the map it shows, so the count is worked by hand here: a view twice as
+    /// wide as it is high, centred on (100, 0), reaches 200 units to either side and 100 up and down.
+    @Test("A camera shows what is inside its view or on its edge, and counts the scope's documents among them")
+    func aCameraCountsWhatItShows() {
+        // In the middle; at a corner; a unit past the right edge; a unit below the bottom one; at the far corner; far.
+        let places = layout([(100, 0), (300, 100), (301, 0), (0, -101), (-100, -100), (29_000, 21_000)],
+                            inScope: [0, 2, 4])
+        let camera = SemanticMapCamera(centre: SIMD2(100, 0), halfExtent: 100)
+        func shown(_ flags: [UInt8]?, _ camera: SemanticMapCamera, aspect: Float) -> SemanticMapFraming.InView {
+            SemanticMapFraming.inView(positions: places.positions, scopeFlags: flags, camera: camera, aspect: aspect)
+        }
+        let wide = shown(places.flags, camera, aspect: 2)
+        #expect(wide == SemanticMapFraming.InView(documentCount: 3, placedDocumentCount: 6, scopedDocumentCount: 2))
+        #expect(!wide.isWhole)
+        // The same camera in a view twice as high as it is wide reaches 100 to either side and 200 up and down.
+        #expect(shown(nil, camera, aspect: 0.5)
+                == SemanticMapFraming.InView(documentCount: 2, placedDocumentCount: 6, scopedDocumentCount: nil))
+        // Moved, but with every document still in view: the whole layout.
+        #expect(shown(nil, SemanticMapCamera(centre: SIMD2(1_000, -500), halfExtent: 30_000), aspect: 1).isWhole)
+        // A mask made for other rows names other documents, so it counts none of these.
+        #expect(shown([0], camera, aspect: 2).scopedDocumentCount == nil)
+    }
+
     // MARK: Over the bundled files
 
     /// A set of one document of the bundled map is framed where the reveal lands (`SemanticMapReveal.reveal`): the
@@ -199,7 +225,7 @@ struct SemanticMapFramingTests {
         let volume = try #require(loaded.index.volumes.first { $0.volumeID == "frus1961-63v06" })
         let documentID = try #require(loaded.index.documentIDs(forVolume: volume.volumeID)?.dropFirst(10).first)
         let mask = SemanticMapColouring.scopeMask(documentKeys: ["\(volume.volumeID)/\(documentID)"],
-                                                  map: loaded.map, index: loaded.index)
+                                                  map: loaded.map, index: loaded.index, eraForVolume: { _ in nil })
         try #require(mask.documentCount == 1)
         let framed = try #require(SemanticMapFraming.camera(positions: positions, scopeFlags: mask.flags,
                                                             wholeExtent: Float(loaded.map.gridExtent)))
@@ -217,7 +243,8 @@ struct SemanticMapFramingTests {
     func aBundledSetKeepsAllItsDocumentsInView() throws {
         let loaded = try SemanticMapFixture.load()
         let keys = ["frus1961-63v06/d1", "frus1961-63v06/d2", "frus1969-76v12/d5", "frus-uitest-absent/d1"]
-        let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index)
+        let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index,
+                                                  eraForVolume: { _ in nil })
         try #require(mask.documentCount == 3 && mask.unplacedDocumentCount == 1)
 
         let plane = Self.planePositions(loaded.map)
@@ -248,5 +275,38 @@ struct SemanticMapFramingTests {
             #expect(holds(graph, mask.flags, camera: onGraph, aspect: aspect,
                           room: onGraph.halfExtent < Float(maps.layout.gridExtent) ? SemanticMapFraming.margin : 0))
         }
+        // L126 (#2213): the whole graph, as the app frames it, is whole on a figure's plate, documents on the rim and all.
+        #expect(SemanticMapFraming.inView(
+            positions: graph, scopeFlags: mask.flags,
+            camera: SemanticMapCamera(centre: .zero, halfExtent: Float(maps.layout.gridExtent)), aspect: 1_144 / 900)
+            == SemanticMapFraming.InView(documentCount: graph.count, placedDocumentCount: graph.count,
+                                         scopedDocumentCount: 3))
+    }
+
+    /// The map as the app frames it is whole on a figure's plate, though its frame stops at 30,000 units and the grid's
+    /// plane at 32,768; and a zoomed plate's count is of the points drawn on it: the documents that the label layer's own
+    /// projection, which mirrors the points' shader, puts on the plate.
+    @Test("A figure of the bundled map counts the documents whose points fall on its plate")
+    func aBundledFigureCountsThePointsOnItsPlate() throws {
+        let loaded = try SemanticMapFixture.load()
+        let positions = Self.planePositions(loaded.map)
+        let size = CGSize(width: 1_144, height: 900)
+        func shown(_ camera: SemanticMapCamera) -> SemanticMapFraming.InView {
+            SemanticMapFraming.inView(positions: positions, scopeFlags: nil, camera: camera,
+                                      aspect: Float(size.width / size.height))
+        }
+        let whole = shown(SemanticMapCamera(centre: .zero, halfExtent: Float(loaded.map.gridExtent)))
+        #expect(whole.isWhole && whole.documentCount == loaded.mapIndex.documentCount)
+
+        let region = try #require(loaded.mapIndex.clusters.max { $0.documentCount < $1.documentCount })
+        let camera = SemanticMapCamera(centre: SIMD2(Float(region.centreX), Float(region.centreY)), halfExtent: 3_600)
+        // A hundredth of a point of rounding: a document stands on whole units, eight of them to a point here.
+        let onPlate = positions.count { place in
+            let point = SemanticMapLabelLayout.project(SIMD2(Float(place.x), Float(place.y)), camera: camera, size: size)
+            return point.x >= -0.01 && point.x <= size.width + 0.01 && point.y >= -0.01 && point.y <= size.height + 0.01
+        }
+        let zoomed = shown(camera)
+        #expect(zoomed.documentCount == onPlate && !zoomed.isWhole)
+        #expect(onPlate >= region.documentCount / 2, "the largest region should be in view, and \(onPlate) documents are")
     }
 }
