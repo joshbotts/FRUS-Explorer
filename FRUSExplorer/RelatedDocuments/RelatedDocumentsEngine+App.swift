@@ -26,6 +26,8 @@ import Foundation
 ///          reach moved into FRUSCoreKit, over a ``SemanticSimilarityHost``; the app's host, the shard
 ///          store's conformance, and the generation's and the reach's calls with `AppState`, by the
 ///          names the app's callers use, are below
+///   1.4 — L125: a ranking asked for while the app is starting waits for the launch's work, which opens the
+///          match files the meaning axis reads
 extension RelatedDocumentsEngine {
 
     /// Computes the ranked related documents for an anchor over the app's own index and stores: the
@@ -54,7 +56,11 @@ extension RelatedDocumentsEngine {
         includeOffIndexLeads: Bool = true,
         appState: AppState
     ) async -> RelatedDocumentsResult {
-        await rank(
+        // A window left open at a quit asks as soon as there is an index, and the match files are opened after it.
+        // Ranked then, the list had no meaning axis: 6 rows where the reader had left 44, and a project's
+        // suggestions, which are kept, were the poorer ones until the next refresh (L125).
+        await appState.launchWork?.value
+        return await rank(
             anchor: anchor, anchorYear: anchorYear, weights: weights,
             scopeVolumeIds: scopeVolumeIds, limit: limit,
             includeSnippets: includeSnippets, includeOffIndexLeads: includeOffIndexLeads,

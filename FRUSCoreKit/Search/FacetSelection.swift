@@ -155,9 +155,8 @@ public struct FacetSelection: Sendable, Equatable {
 ///
 /// One implementation, both platforms. The single-tap narrowing has two — `FacetNarrowing.apply`
 /// for macOS and `SearchViewModel.applyFacetNarrowing` for iOS, over different storage — and they
-/// have already drifted once (the macOS one still does not clear `personAnchor`). A second pair
-/// would drift the same way, so the multi-select path has exactly one applier and iOS routes
-/// through it.
+/// drifted once (the macOS one did not clear `personAnchor`). A second pair would drift the same way,
+/// so the multi-select path has exactly one applier and iOS routes through it.
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-10: #775

@@ -36,6 +36,7 @@ import Foundation
 ///   1.1 — 2026-11-23: FRUS Explorer Light's S26a — the pair's load is SemanticVectorsKit's
 ///          ``SemanticBundledTiers``, by URL, and this loads it from the bundle, with the same
 ///          refusals and the same lines in a debug build's console
+///   1.2 — L125: a second caller of ``prepare()`` waits for the load in flight
 @MainActor
 public enum BundledSemanticVectors {
 
@@ -53,6 +54,8 @@ public enum BundledSemanticVectors {
     private static var loadedVectors: SemanticCorpusVectors?
     /// Set before the first load so a failed load is not retried on every access.
     private static var loadStarted = false
+    /// The load in flight, which a second caller waits for.
+    private static var inFlight: Task<Void, Never>?
     /// Why the load failed, when it did.
     private static var failure: SemanticUnavailable?
 
@@ -78,8 +81,24 @@ public enum BundledSemanticVectors {
     ///
     /// Idempotent on `loadStarted` rather than on `loadedIndex == nil`, so a device that genuinely
     /// lacks the artifacts does not re-attempt the decode on every Related Documents view.
+    ///
+    /// **A second caller waits for a load in flight** (L125), as `BundledKeynessBaseline`'s does (#1608). It returned
+    /// at once until then, to a loader that still held nothing. The launch makes Search by Meaning of what it finds
+    /// here, once, and a map's window that came back asks at about the same time; whichever asked second went without.
     public static func prepare() async {
+        if let inFlight {
+            await inFlight.value
+            return
+        }
         guard !loadStarted else { return }
+        let task = Task { await load() }
+        inFlight = task
+        await task.value
+        inFlight = nil
+    }
+
+    /// The load itself, which ``prepare()`` runs one at a time.
+    private static func load() async {
         loadStarted = true
         let loaded = await Task.detached(priority: .utility) {
             () -> Result<(SemanticVectorIndex, SemanticCorpusVectors), SemanticUnavailable> in
@@ -141,6 +160,7 @@ public enum BundledSemanticVectors {
         loadedVectors = nil
         loadStarted = false
         failure = nil
+        inFlight = nil
     }
     #endif
 }

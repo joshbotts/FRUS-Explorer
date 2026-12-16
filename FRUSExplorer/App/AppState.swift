@@ -203,6 +203,10 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          Collections… chosen while the Collections window was closed or behind
 ///   4.32 — L116 (#2106): `accountStatusDescription(_:)`'s line for `.noAccount` names both causes
 ///          CloudKit gives it for, no iCloud account and iCloud turned off for FRUS Explorer (a new key)
+///   4.33 — L125: `currentGraphEntry` is gone. Every Graph button wrote it and the Mac's volume graph window
+///          followed it, so a volume's graph left open turned into a document's
+///   4.34 — L125: `launchWork`, the launch's work after the boot, which only a main window used to do
+///   4.35 — L125: the iPad's document and tool windows leave links, files, Spotlight and Handoff to a main window
 
 // MARK: - CloudKitSyncState
 
@@ -678,7 +682,7 @@ final class AppState {
     /// when it did — so a surface acquired its cloud only when some unrelated change happened to
     /// re-render its host. `CloudSurfaceArbiter.resolve(appState:)` and `PendingCloudBackdrop` read
     /// this; the store stays the single source of the DATA and this is the single source of the
-    /// EVENT. Set once, in the root scene's `.task`, immediately after `prepareCore()` returns.
+    /// EVENT. Set once, by `FRUSExplorerApp.finishLaunch()`, immediately after `prepareCore()` returns.
     var areCloudVectorsReady = false
 
     /// Debounce handle for the settings pull that follows a successful CloudKit event (#665).
@@ -1614,6 +1618,14 @@ final class AppState {
     /// main window does — so the boot cannot belong to one of them.
     var searchInfrastructureBoot: Task<Void, Never>?
 
+    /// The launch's work after that boot, held the same way and for the same reason
+    /// (`FRUSExplorerApp.finishLaunch()`, L125).
+    ///
+    /// What needs the meaning vectors at once awaits it: `RelatedDocumentsEngine.rank` does, since a window
+    /// left open at a quit asks for its ranking as soon as the index is there. `nil` where no window has
+    /// started the app, as in a test, where there is nothing to wait for.
+    var launchWork: Task<Void, Never>?
+
     /// The `frus.db` URL, set at boot alongside the read-only stores. Retained so any in-session
     /// index rebuild (Settings "Reindex All" / "Rebuild Index", boot reindex) can reopen the stores
     /// against it via `refreshReadOnlyStores()` (#275).
@@ -1733,7 +1745,7 @@ final class AppState {
     /// Scene-addressed (#338 step 5): the iOS `SearchView` / macOS `SearchSheet` consume it through
     /// ``consumeHandoff(_:for:)`` so the query runs in the producing window (paired with `openTab`),
     /// fixing the BUG-6 nondeterministic winner + the tab/query decoupling.
-    var pendingSearch: Handoff<SearchParameters>? = nil
+    var pendingSearch: Handoff<SearchHandoff>? = nil
 
     /// A request to show Search Tips, from the Find menu on either platform (#1299).
     ///
@@ -2249,33 +2261,24 @@ final class AppState {
     /// visit to the volume by another way names no page.
     var followedPageLink: FollowedPageLink? = nil
 
-    /// The document currently targeted by the Cross-Reference Graph window.
-    ///
-    /// Set by the Research rail's Graph tile (`ResearchRailView.openGraph`) immediately before
-    /// `openWindow(id: "frus.crossReferenceGraph")` (the titlebar Graph button retired in C2a).
-    /// `CrossReferenceGraphWindowView` observes this property to load the correct ego graph. On
-    /// macOS the "View Document" button in the graph info panel sets `pendingBrowseDocument`
-    /// (routed to the active document window) rather than navigating inline.
-    var currentGraphEntry: DocumentBrowserEntry? = nil
-
     /// Cross-window hand-off into the Cross-Reference Graph window's **volume
     /// connections** mode (UI audit B6): the id of the volume whose corpus-wide
     /// connection graph should be shown.
     ///
-    /// `currentGraphEntry` is document-scoped (targeted ego-graph mode); this is its
-    /// volume-grain sibling. Set by the Corpus Browser's per-volume graph buttons
-    /// immediately before `openWindow(id: "frus.crossReferenceGraph")`.
-    /// `CrossReferenceGraphWindowView` consumes it (`.task` for a freshly created
-    /// window, `.onChange` for one already open), clears `currentGraphEntry`, jumps
+    /// A document's graph opens by its value (`GraphWindowRequest`) and needs no hand-off; this is
+    /// the volume's. Set by the Corpus Browser's per-volume graph buttons
+    /// immediately before they open `GraphWindowRequest.noDocument`'s window (#2211), and that
+    /// window alone consumes it (`.task` when freshly created, `.onChange` when already
+    /// open), drops the document picked there, if any, jumps
     /// its picker straight to the volume-connections stage, and clears this —
     /// mirroring the `pendingSearch` / `pendingNARALookup` pattern. macOS-only in
     /// practice; iOS shows `VolumeConnectionGraphView` inline in the Browse tab.
     var pendingVolumeGraph: String? = nil
 
-    /// The raw source note of the document currently targeted by the Source Explorer window.
+    /// The raw source note of the document the Source Explorer window that belongs to none shows.
     ///
-    /// Set by `MainWindowView` immediately before `openWindow(id: "frus.sourceExplorer")`
-    /// is called. `SourceExplorerWindowView` passes this to `MacSourceExplorerView`.
+    /// Written as each document loads (`MacDocumentView`), and again by a look-up immediately before
+    /// it opens that window. `SourceExplorerWindowView` passes it to `MacSourceExplorerView`.
     var currentSourceNote: String? = nil
     /// Year of the FRUS document whose source note is currently displayed in Source Explorer.
     /// Used to route decimal-file citations to the correct NARA period finding-aid page.
@@ -2302,9 +2305,9 @@ final class AppState {
     /// catalog query.
     ///
     /// The **sole** producer is `MacDocumentView.lookUpSelectionInNARA` (the floating
-    /// selection bar's "Look Up in NARA" action), which sets this immediately before
-    /// `openWindow(id: "frus.sourceExplorer")`. `SourceExplorerWindowView` consumes it
-    /// (`.task` for a freshly created window, `.onChange(of: pendingNARALookup)` for one
+    /// selection bar's "Look Up in NARA" action), which sets this immediately before it opens
+    /// `SourceExplorerRequest.noDocument`'s window (#2211). That window alone consumes it
+    /// (`.task` when freshly created, `.onChange(of: pendingNARALookup)` when
     /// already open), switches to the NARA Lookup segment with a fresh view identity so
     /// the query field shows the new text, and clears it — mirroring the `pendingSearch` /
     /// `pendingCollectionSelection` pattern. macOS-only in practice; iOS presents
@@ -3807,6 +3810,18 @@ struct Handoff<Payload: Equatable & Sendable>: Equatable, Sendable, Identifiable
     }
 }
 
+/// A search another screen opens in Search (``AppState/openSearch(_:savedSearch:from:)``).
+///
+/// Version history:
+///   1.0 — 2026-12-12: #2210 (L124) — until then a hand-off carried its parameters alone, so a saved search opened from
+///          the iPad's sidebar could not keep the person the reader then chose for it
+struct SearchHandoff: Equatable, Sendable {
+    /// The search.
+    let parameters: SearchParameters
+    /// The saved search it is, where it is one (`SavedSearch.id`).
+    let savedSearch: UUID?
+}
+
 /// A cluster on Browse's Semantic Clusters axis, as the semantic map's card hands it over (row L79):
 /// the bundled map's cluster id, which the axis's drill is keyed by, and the label its breadcrumb shows.
 ///
@@ -4104,18 +4119,20 @@ extension AppState {
     /// producing window's own `\.sceneID` (so the SAME window switches to Search and runs the query — no
     /// more decoupled winners; nil scene-less producers route to `.anyWindow` first-wins). On macOS it
     /// targets the singleton `frus.search` window (`.macSearch`). On iOS, pair with `openTab(.search, from:)`.
-    func openSearch(_ params: SearchParameters, from sceneID: SceneID?) {
+    /// `savedSearch` is the id of the saved search that `params` are, where it opens one.
+    func openSearch(_ params: SearchParameters, savedSearch: UUID? = nil, from sceneID: SceneID?) {
+        let search = SearchHandoff(parameters: params, savedSearch: savedSearch)
         #if os(macOS)
-        pendingSearch = Handoff(target: .macSearch, payload: params)
+        pendingSearch = Handoff(target: .macSearch, payload: search)
         #else
-        pendingSearch = Handoff(target: sceneID ?? .anyWindow, payload: params)
+        pendingSearch = Handoff(target: sceneID ?? .anyWindow, payload: search)
         #endif
     }
 
     /// Asks Search to show its tips (#1299): the Search Tips sheet in the addressed window's Search tab on iPad and
     /// iPhone, the Tips panel in the singleton `frus.search` window on macOS.
     ///
-    /// Addressed exactly as ``openSearch(_:from:)`` addresses a query, so a request and a search cannot disagree about
+    /// Addressed exactly as ``openSearch(_:savedSearch:from:)`` addresses a query, so a request and a search cannot disagree about
     /// which window they reach. On iOS, pair with `openTab(.search, from:)`; on macOS, front the Search window. A
     /// `.commands` producer has no `\.sceneID` and passes `nil`, which on an iPad with two windows is the first-wins
     /// behaviour `openTab(_:from:)` documents for a nil scene.
@@ -4383,6 +4400,12 @@ struct AuxWindowGate: DynamicProperty {
 /// passes it on inside the borrowed `\.sceneID` (``SceneID/borrowingWindow``), which is what
 /// ``AppState/recordAuxWindowLaunch(from:)`` parks for the next window as its launcher. It captures
 /// that launcher (``AppState/pendingAuxWindowLauncherRaw``) beside its origin, once, the same way.
+///
+/// ## What comes from outside the app is left to a main window (L125)
+/// Only a main window listens for a link, a collection file, a Spotlight result or Handoff
+/// (`ContinuationHost`), and iPadOS hands each to the window in front, unless that window takes none.
+/// So with a document's own window in front a link did nothing (measured under iPadOS 27.2, on 1.1's
+/// code too). These windows take none, and iPadOS brings a main window forward with the link.
 struct AuxWindowOriginModifier: ViewModifier {
     /// The app state the origin is drained from and resolved against.
     let appState: AppState
@@ -4405,6 +4428,8 @@ struct AuxWindowOriginModifier: ViewModifier {
             }
         }
         .environment(\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw))
+        // An empty set matches nothing: what comes from outside the app is a main window's to open (L125).
+        .handlesExternalEvents(preferring: [], allowing: [])
         // The session a window launched from here asks iPadOS for when it closes (round 1).
         .background {
             SceneSessionReader { appState.registerAuxWindowSession($0, for: windowToken) }

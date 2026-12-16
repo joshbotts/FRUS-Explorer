@@ -43,6 +43,7 @@ import Foundation
 ///   1.2 — 2026-11-14 (FRUS Explorer Light, S21g's follow-up): public, unchanged, for a host that prints
 ///         the analytics, archival and word cloud surfaces' counts as the app does; `StatusBarCopy`
 ///         stays internal
+///   1.3 — 2026-12-12: L124 (#2210) — `people(_:locale:)`, for the Person filter's sentences
 public enum CountCopy {
 
     /// "1 document" / "12,067 documents": `count` formatted for `locale` and placed in `one` when it
@@ -103,6 +104,19 @@ public enum CountCopy {
         phrase(count,
                one: String(localized: "count.volumes.one", defaultValue: "%@ volume"),
                many: String(localized: "count.volumes.many", defaultValue: "%@ volumes"),
+               locale: locale)
+    }
+
+    /// "1 person" / "N people".
+    ///
+    /// - Parameters:
+    ///   - count: How many people.
+    ///   - locale: The locale that groups the number.
+    /// - Returns: The phrase.
+    static func people(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        phrase(count,
+               one: String(localized: "count.people.one", defaultValue: "%@ person"),
+               many: String(localized: "count.people.many", defaultValue: "%@ people"),
                locale: locale)
     }
 

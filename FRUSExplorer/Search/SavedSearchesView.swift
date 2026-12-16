@@ -290,7 +290,8 @@ struct SavedSearchesView: View {
             guard !Task.isCancelled else { return }
             let id = search.id
             let count = await SavedSearchFreshnessEvaluator.newResultCount(
-                for: search, service: appState.searchService, context: modelContext)
+                for: search, service: appState.searchService, people: appState.personMentionStore,
+                context: modelContext)
             guard !Task.isCancelled else { return }
             if let count {
                 freshCounts[id] = count

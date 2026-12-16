@@ -4,13 +4,13 @@
 
 **Status: LIVE — the plan of record from 2026-12-12.** The owner asked for it that day, once the findings kept for after 1.1 were filed (decision 845). It covers the next version, probably 1.1.1: the open issues, a watch on the Office's corpus, the web edition's place in it, and a release timed for just after the Office next publishes.
 
-The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked superseded in its head. It is the record of decisions 499 to 844, of 1.1's rows from R10c to R13, and of build 1865. R13, the submission, is its last row and is still open (§9).
+The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked superseded in its head. It is the record of decisions 499 to 844, of 1.1's rows from R10c to R13, and of build 1865. R13, the submission, is its last row. Its record from Apple's review on is in §9.
 
 §7 struck: 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 14, 15. (These are the Visual Marketing Plan's §7 steps that are done, unchanged since 2026-10-21. `CodingStandardsAuditTests.planOfRecordMatchesTheVisualMarketingPlan` checks the list. The line names that plan's §7; this file has no §7 of its own.)
 
 **In brief:**
-- **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133). It holds nothing more, unless a new issue needs a re-index or the Office's next publication slips into 2027 (decision 850). So whatever has merged can go out at short notice when the Office publishes.
-- **55 of the 61 open issues have a row** (§1). Two were done, and are closed (decision 854). Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6).
+- **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133). It holds nothing more, with three exceptions: a new issue that needs a re-index; the Office's next publication slipping into 2027 (decision 850); and the rest of the copy strategy, if Wave 6 is finished before the Office publishes and the owner adds it (decision 859). So whatever has merged can go out at short notice when the Office publishes.
+- **55 of the 61 open issues have a row** (§1). Two were done, and are closed (decision 854). Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6). Five more, filed on 2026-12-13, wait past it too.
 - **What needs a re-index comes last, as one batch** (Wave 6). Once everything else has landed, if 1.1.1 isn't out, the owner decides whether to take it.
 - **The owner's five come first:**
   - the Person filter (#2210);
@@ -36,7 +36,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 
 Code comments and `CLAUDE.md` cite decisions by number across plans, so this plan continues at 845 and never restarts the numbering. A row drafts its decisions after `v2`'s last and renumbers them at its head.
 
-The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md`, and from 555 in `P-answers.md`, both in the orchestrator's side-session notes.
+The owner's answers are numbered apart: 1 to 554, and from 564, in `Owner-answers-2026-11-29.md`, and 555 to 563 in `P-answers.md`, both in the side-session notes of 1.1's orchestrator. 1.1.1's orchestrator (decision 858) continues the first in its own.
 
 ### The owner's word of 2026-12-12
 
@@ -64,6 +64,7 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
     - What needs a re-index is Wave 6: two rows, after all the others.
     - The orchestrator puts that decision to the owner at the first of three things: every other row has merged and the Office hasn't published; January 1, 2027 comes and it hasn't; or a new issue needs a re-index.
     - On January 1 the limit on features lifts too, so the question then names them (§6).
+    - **Since answer 566** (859): there is a fourth occasion, with a question of its own. If Wave 6 is finished before the Office's next release, the orchestrator asks whether all, some or none of the rest of the copy strategy goes into 1.1.1 too.
 
 851. **Whether a finished 1.1.1 waits for the Office is decided when it is done** (answer 558, 23:40:49 UTC): "I will decide when 1.1.1 is done, including re-index rows, if it should wait or not." The recommendation was four weeks from the day its candidate is checked.
     - Wave 6's question still comes first (decision 850). If the owner takes it, 1.1.1 is done once those rows are in and checked.
@@ -84,6 +85,22 @@ The owner's answers are numbered apart: 1 to 554 in `Owner-answers-2026-11-29.md
     - It lands in R13's pull request, once 1.1 is released (§9).
 
 856. **This plan lands at once, before 1.1 is released** (answer 563, 00:08:56 UTC on 2026-12-13): "Merge it now", as recommended. It changes documents under `Planning/` alone, and `1.1-release` stays on `a07411b7`. Nothing else lands until then (decision 510).
+
+### The owner's word since this plan was written
+
+Recorded by R13, whose pull request is the first to land after this plan's own.
+
+857. **1.1's mandate holds for this queue** (answer 564, 00:18:47 UTC on 2026-12-13): "Same as 1.1", over going through its six parts one at a time.
+    - The six are answers 200 to 205: merging on green, what a merged row's cleanup may delete, what may be posted unasked, how many sessions run at once, usage, and decisions one at a time.
+    - So the orchestrator doesn't ask for it again before the first row starts (*The queue*, below, and §8).
+
+858. **A fresh session runs 1.1.1's queue, and the owner opens it** (answer 565, 00:35:34 UTC): "New session that i will open." A fresh session was the recommendation, over going on in 1.1's.
+    - The mandate (857) passes to it, through `Handover-2026-12-13.md` in the side-session notes of 1.1's orchestrator.
+
+859. **The rest of the copy strategy stays after 1.1.1, with one way in** (answer 566, 01:12:48 UTC): "I think current placement is ok. If we finish the reindexing wave 6 before the next office of the historian release, I can choose to fold some or all of that work into 1.1.1 at that time." The recommendation was to add Copy-6 beyond the main paths to 1.1.1, as a wave after Wave 5.
+    - So no row of this plan is a Copy row, and Copy-6 beyond the main paths and Copy-7 stay in §6.
+    - Once Wave 6 is finished, if the Office still hasn't published, the orchestrator asks the owner whether all, some or none of that work goes into 1.1.1. It is a fourth occasion, beside decision 850's three.
+    - Copy-7 waits on the owner's choice D4 either way (`App-Copy-Strategy-2026-12-04.md`, §6).
 
 ### Put to the owner with this plan
 
@@ -116,7 +133,7 @@ They are the planning session's, and the owner can change any of them.
 ### Rules that still bind
 
 **The queue**
-- One pull request lands at a time. The orchestrator squash-merges once A and B pass, the branch holds `v2`'s head, and its session recorded its Mac runs. That was the last mandate (answers 200 to 205), and it doesn't carry over by itself: the orchestrator asks the owner for it again before the first row starts. GitHub's auto-merge stays off. `v2` is merged into a branch normally, never `-s ours`.
+- One pull request lands at a time. The orchestrator squash-merges once A and B pass, the branch holds `v2`'s head, and its session recorded its Mac runs. That was 1.1's mandate (answers 200 to 205), and the owner has renewed it for this queue (decision 857). GitHub's auto-merge stays off. `v2` is merged into a branch normally, never `-s ours`.
 - One fresh session for each row, started from its brief here and its issues, and ended at the merge.
 - **`v2` could be released at every merge.** A row lands whole, or it waits.
 - **Nothing lands until 1.1 is released** (decision 510), but this plan (decision 856). A row can be developed before then, on its branch.
@@ -139,6 +156,92 @@ They are the planning session's, and the owner can change any of them.
 - Archives, uploads, tags and shard pushes are the owner's. Never deploy or reset the CloudKit schema. Never run CI by hand.
 - Don't touch the owner's main checkout without their word.
 - The website never mentions the web edition (decision 844).
+
+### L124's, 2026-12-13
+
+*The owner kept them all on 2026-12-13: 868 with the rows' other extra fixes (answer 579, "Keep all six", at 22:36:14 UTC, over going through them one at a time), and L124's own choices with the other rows' (answer 582, "Keep them all", at 22:39:42). 863, 866 and 867 are the owner's own (answers 569, 574 and 575).*
+
+860. **Search's Person filter offers people, and filters to the one picked** (#2210, the plan's brief).
+    - **A name finds a person by any spelling their volumes print,** in any word order, with or without its accents: *chou en-lai* finds Zhou Enlai, and the row says *Also printed as “Chou En-lai”*. Of the index's 63,661 entries, 29,930 print a name other than their person's main one.
+    - **The rows** are those whose main name matches and those a spelling finds, the most mentioned first, 20 at most. Each gives the person's role, years and documents, since 22 people share their main name with someone else. A line says when there are more, when no name matches, and when the app hasn't gathered the people yet.
+    - **A pick sets what Facets' *People* sets:** the person, their name and one of their entries in a volume. The chip, the Mac's token and Filters show the name, and never a code or a number.
+    - The kit's `personsMatchingName(_:limit:)`, which listed one volume's entries, is gone.
+
+861. **A search finds its person again each time it runs: by the name it keeps, then by the entry, and by the number last.**
+    - **Why:** the index numbers its people again whenever a volume is added, removed or corrected, and differently on each device. One volume moves a median of 5,989 of the 18,019 numbers. A saved search kept the number, and from its second run on it could open on someone else under the right name. 1.0 and 1.1 both do it.
+    - **The name comes first** because an entry was kept only after such a move, so it can be someone else's. A name that fits one person settles it. Where two have it, the entry decides between them.
+    - **Where no volume on the device names the person,** the search keeps its chip and finds nothing. Dropping the filter would widen the search under a name that promises one person. A filter on screen when the index changes is still dropped with the alert that says so (#747).
+    - **The same rule for everything that runs a saved search:** Search, the count of new results, smart collections, the Word Cloud, the map's sets and summarization runs.
+
+862. **Two people of one name are told apart without asking the reader.** The orchestrator's note had asked for both to be offered.
+    - It concerns 22 people, with 11 names between them. A search that keeps an entry is settled by it.
+    - One that keeps none, or whose entry isn't on the device, takes the one of that name whose number is nearest to the number it kept. In a trial on the whole index, with one volume added or removed, that was right 12,672 times and wrong 12. Taking the most mentioned would have been right 9,361 times and wrong 3,323.
+
+863. **Picking the person for an old saved search updates that saved search** (the owner's answer 569, at 02:38:56 UTC on 2026-12-13: "For L124, remember it", the orchestrator's recommendation, over the row's, which was to leave the saved search alone).
+    - **What it is for:** a search saved in 1.0 or 1.1 by typing a name holds one volume's code for the person, and 4,309 of the index's 16,421 codes stand for more than one. It runs by the code as it did, its chip reads *One of 8 people*, and Filters ▸ Person lists them.
+    - **It writes the person and nothing else,** into every copy stored under the search's id (#1791). Words or filters changed on screen since it was opened stay out of it.
+    - **The count of new results is taken again at once,** so a change of filter never reads as new documents.
+    - **Anyone in that list is the choice, picked there or found by typing their name** in the field above it. The first build kept only a pick from the list, and the orchestrator found that a typed one was lost, under a sentence that promises it. Typing the name of someone who isn't listed, and a pick in Facets' *People*, where the reader is exploring results, change the search on screen alone.
+    - **A wrong pick is put right in the same place:** the list stays, with the chosen person checked, until another search is opened or the filter is cleared or set for someone who isn't in it. Choosing again updates the saved search again.
+    - **A device still on 1.1** could open that search on someone else until it is updated. The owner was told so.
+
+864. **Where a code means one person, the search finds them each time, and nothing is written.** No one has asked for a change to the saved search, and a device still on 1.1 would be put at risk for nothing.
+    - **The mark a count leaves says which way it was counted** (`SavedSearchFreshness.countedByPerson`, in the mark's own JSON, so no stored property is added). A mark from 1.0 or 1.1 says nothing, which means by the code. Where the two ways differ, the mark is taken again and no badge shows. *berlin* with the code under *Adenauer, Conrad* goes from 154 documents to 873, and without this it would read *+719 since last run*.
+    - **A device that can't find the person takes no count:** one whose index hasn't gathered its people yet, as while it indexes its first volumes, or with no volume that names them. The reader's devices share a mark, and a zero kept there would read on the others as every document of the person being new.
+
+865. **My Volume Scopes says how many scopes it holds, *5 saved*,** and nothing of what is applied (#2242). Applying one fills the volume picker, whose own row then counts the volumes.
+
+866. **The filter's new sentences stand as drafted** (the owner's answer 574, at 03:32:18 UTC on 2026-12-13: "Yes, as drafted"). They are a row's three lines, the three lines that can stand under a typed name's matches, the two over the people a saved search can't tell apart, and *5 saved*.
+
+867. **The method appendix says both faults of the old filter:** *filtered by one volume’s code for a person, which can miss that person in other volumes and include other people* (the owner's answer 575, at 03:43:11 UTC on 2026-12-13: "Say both", which was the orchestrator's phrase. This row's named only the people it let in).
+    - It replaces *filtered to one person, as one volume spells the name* (decision 724, answer 377). The owner chose that from what they had been told the filter did, and it did something else: it never looked for a spelling. It looked for a code, which other volumes give to other people, and which many volumes don't use for this person. By the code it offered first for *Kennedy, John F.*, it finds 522 of his 4,147 documents, and 4 of other people's.
+    - It prints for a search recorded by 1.0 or 1.1 with that filter, and for a saved search until its person is chosen. A person picked in 1.1.1 reads *filtered to one person*, as a pick in Facets does.
+
+868. **On iPhone and iPad, Filters brings the Person field to the top of the form when a typed name has been looked up** (on the orchestrator's word, at 04:35 UTC on 2026-12-13; kept by the owner, answer 579).
+    - **Why:** the form brought the field up only as far as the keyboard, so everyone it found was behind the keyboard until the reader dragged the form up, and so was the line that says no name matches. This row's walk on an iPhone found it. 1.1's form is laid out the same way.
+    - **Once for a name typed:** the letters after its first change the list, and leave the form where the reader has it. The Mac's form is as it was.
+    - **In a commit of its own,** `1f09c1b7`, so that it could be dropped.
+
+### L125's, 2026-12-13
+
+*L125's own choices, where the issues and the brief left them to the row. The owner keeps them all, by two answers of 2026-12-13: 873 to 875 by 579 ("Keep all six", at 22:36:14 UTC), and the rest by 582 ("Keep them all", at 22:39:42), with what 869 changes once, the first time the update opens.*
+
+869. **Every window group has an id of its own, and no id begins another** (#2214; the row's own choice of names).
+    - **The names:** `frus.main` for the main window, `frus.document` for a document's own, and `frus.` with what it shows for the rest. The Research Guide's is `frus.guide`, since `frus.researchGuide` would begin with the Research window's `frus.research`. The four groups that had an id keep it, so their windows aren't lost at the update.
+    - **Both guards the brief named, not one.** The helper that raises a window (`bringMacWindowToFront`) asks for the whole id now, by a rule of its own (`SceneWindowName`), and a test holds every pair of declared ids to that rule, on each platform.
+    - **An id is for good.** It is the name a reader's windows are saved under, so changing one loses their places, as this update does once.
+
+870. **The window that belongs to no document is one value, and only it takes a look-up or a volume** (#2211, on the issue's own suggestion).
+    - **One window each:** `SourceExplorerRequest.noDocument` for Window ▸ Source Explorer and **Look Up in NARA**, and `GraphWindowRequest.noDocument` for Window ▸ Cross-Reference Graph and a volume's graph button. macOS keeps one and brings it forward.
+    - **A window 1.1 left open from the Window menu has no value.** After the update it comes back on its list and takes no look-up, so that one window answers each.
+
+871. **Every Source Explorer window is titled *Source Explorer*, and a document's own names the document beside it** (#2234, on the issue's own rule).
+    - The document is the window's subtitle, by `MacDocumentTitle`'s rule: *1946 v6 · Doc 475*. The Window menu lists the two together, *Source Explorer (1946 v6 · Doc 475)*.
+    - The title is the same on all three segments, so **Collections** no longer reads *Archival Collections* there. Browse's own list of collections keeps that title.
+
+872. **A collection file goes to the main window already open, by a line on that window's view and not by the app's delegate** (#2232; the brief expected the delegate's).
+    - **Why:** the issue offered both. The view's line was measured first, in small test windows, and is enough: macOS gives the file to the open window and makes no other. Links, Handoff and Spotlight go where they went.
+    - **Collections is raised twice.** macOS puts the main window back in front just after the app has the file, so the app raises Collections again once that has passed.
+    - **With no main window open,** macOS still makes one, since something has to take the file.
+
+873. **A volume's graph stays that volume's** (the fault this row found; the orchestrator's answer of 02:28 UTC on 2026-12-13, then the owner's 579).
+    - **What it changes:** a graph window draws its own document, or the document or volume picked in it. Until now an open window with neither took whichever document last opened a graph, anywhere in the app.
+    - **What a reader also sees:** Window ▸ **Cross-Reference Graph** opens on its list of volumes, as the Mac manual says, where it opened on the last document graphed.
+    - It is a commit of its own, `71aa918c`.
+
+874. **A window that comes back before the app has started fills once it has** (the second fault this row found; the orchestrator's answers of 07:01 and 07:23 UTC on 2026-12-13, then the owner's 579).
+    - **Why it belongs here:** a window left open is drawn at the next launch before the app has opened its index. 1.1 has the fault too, but #2214 brings more windows back, and on an iPad it brings them back with no main window beside them, where the fault is at its worst.
+    - **The launch's work belongs to no window.** The observer that dates each change, the word cloud's reference, the meaning vectors and Search by Meaning were started by a main window alone. Any window starts them now, once, the observer first (`finishLaunch()`).
+    - **A window that looks for its data once waits for the index,** behind the page the app already has for it, *Preparing your index…*: Cross-Reference Graph on the Mac, and Chronology, Corpus Analytics and Word Cloud on both. Chosen over teaching each view to look again: one line on each window, and a view made after the index is open finds what it looks for.
+    - **A ranking waits for the meaning vectors:** Related Documents', and Project Home's suggestions, which are saved, so that a poor ranking stayed until the next refresh.
+    - **Whoever asks for the meaning vectors while they load waits for them,** as for the word cloud's reference (#1608) and the series maps (the orchestrator's answer of 10:50 UTC). The launch and a **Series Maps** window that comes back ask at about the same time, and the second was told there was nothing.
+    - It is two commits, `7d4867b0` and, for that last wait, `5be5fe5b`.
+
+875. **On an iPad, what comes from outside the app opens in a main window** (the third fault this row found; the orchestrator's answer of 09:17 UTC on 2026-12-13, then the owner's 579).
+    - **Why it belongs here:** iPadOS hands a link to the app's window in front, and only a main window listens for one. So a link tapped in another app did nothing while a document's own window was in front, in 1.0 and 1.1 too. #2214 brings such a window back in front after a restart, where 1.1 made it a main one.
+    - **The iPad's twelve document and tool windows take nothing from outside the app,** by one line in the modifier they all carry (`AuxWindowOriginModifier`), and iPadOS brings a main window forward, or makes one. Chosen over a listener in each: a link would then open a document over the work in that window, and a collection file has no place there.
+    - **The same line covers** a collection file opened from Files, a Spotlight result and Handoff. A link was tried; those were read, not tried.
+    - It is a commit of its own, `02bc03e9`, with `f4ce9351` for its test's entry in the runbook and `9889c2e4` for a sentence of the iPad manual.
 
 ### L127's, 2026-12-13
 
@@ -241,6 +344,63 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Asks the owner:** what becomes of a search saved with a code alone. `SavedSearch.parametersData` keeps it whole, so it would go on running as it did, and 4,309 of the index's 16,421 codes stand for more than one person.
 - **Shows:** two people of one name told apart in the list; one person found whole under two codes; and a code that stands for two people finding only the one picked. In the kept index, Kennedy has 4,147 documents in 58 volumes, and Adenauer 2,022 in 55.
 - **With it:** #2242's *5 selected*, in the same view, and both manuals' sentence on the filter.
+- **Record (2026-12-13, `claude/l124-person-filter`).** From `v2` at `914354a5`, in the worktree `cranky-wright-7b65e3`. Commits: `ac74945f` (the change, with its tests), `058d81f1` (a choice of person drops the count taken for whoever the saved search had before), `d0b4b7ce` (both manuals, EditableContent and the kit's runbook), `bf4982e4` (a listed person picked by typing their name is kept too), `e43a6af4` (a search waits for its person before it begins), `3691c9f2` (answer 575), `9e08114a` (no count on a device that can't find the person), `8b8f7386` (that count, in the shape a wiring test guards), `1f09c1b7` (the people found, above the keyboard), then the records.
+  - **The defect, shown first** (decision 183), on a clone of R12's index (553 volumes, version 78), by the statements 1.1 (1865) runs:
+    - **The list:** typing *Kennedy* offered 20 rows, none of them John F. Kennedy, since it took the first 20 entries by name. Typing *Chou En-lai* offered one volume's entry.
+    - **The search:** a pick was matched as a code in every volume. Kennedy's five commonest codes find 93 to 2,040 of his 4,147 documents, and up to 16 that don't mention him. Adenauer's `p_AK1` finds 1,405, of which 1,331 are his, of 2,022: eight people have that code. `p_AK3`, printed beside *Adenauer, Conrad* in one volume and *Adenauer, Konrad* in eight, finds 207, all his. Of the index's 16,421 codes, 4,309 stand for more than one person, and one for 30.
+    - **The chip:** on the Mac, the code. On iPhone and iPad, none at all for a filter set by name.
+    - **#2242:** *5 selected* with five scopes saved and none applied, in the code and in R12's capture.
+  - **Found here, taken on the orchestrator's word of 02:03 UTC, and kept by the owner (answer 582): a search saved by person can open on someone else,** in 1.0 and 1.1. It keeps `personRollupId`, a place in the index's list of people. The list is numbered again whenever a volume is added, removed or corrected, and each device has its own. With one volume added or removed, a median of 5,989 of the 18,019 numbers move. The app kept the person's entry only after the first such move, so by then it took the entry of whoever had the number. The half of #747 that was to find a stored search's person was written and tested in August, and nothing called it.
+  - **The change** (decisions 860 to 868):
+    - **The kit:** `PersonMentionStore` finds people by any printed spelling, finds a stored filter's person, and lists whom a code could stand for. `SavedSearchFreshness` marks a count taken by person, and the app takes none on a device that can't find the person. `CountCopy` counts people.
+    - **The app's one rule,** `PersonRollupRefresh.filterToRun(_:listed:of:using:)`, which both Search view models run by at each run and `SearchParameters.findingPerson(using:)` applies for a saved search that runs without being opened.
+    - **A search waits for its person before it begins** (#1648's rule, which the row's first whole run of the suites caught it breaking): a run is numbered, finds the person, asks whether a later run replaced it, and goes on to the search itself, now a function of its own (`SearchViewModel.search(run:)`, `MacSearchViewModel.performSearch(run:service:)`). Finding the person writes nothing, and takes under 1 ms over the whole index in Release on this Mac. A typed name takes about 20 ms, and 305 ms the first time.
+    - **Filters** lists people, and for a code several people have, those people, with the one chosen checked. A pick of one of them, from that list or by typing their name, is the choice: `SavedSearchFreshnessEvaluator.keepPerson` writes it and takes the count again.
+    - **A hand-off** says which saved search it opens (`SearchHandoff`), so one opened from the iPad's sidebar keeps the choice too.
+    - **On iPhone and iPad** the Person field comes to the top of the form once a typed name has been looked up (`PersonFieldAboveItsPeople`), where the keyboard covered everyone it found.
+  - **Followed to everything that reads the filter** (#756 was a recalled search that dropped it):
+    - the chip and its clear button on iPhone and iPad, the Mac's token, and the line in Filters: one text, `PersonFilterBinding.shownName(amongPeople:)`;
+    - a saved search and its recall, from both Saved Searches lists and the iPad's sidebar; its count of new results; an export and import, whose format is unchanged;
+    - smart collections, the Word Cloud, the map's sets and summarization runs;
+    - Facets' *People* and *Search Within These Results*, whose members and *Reviewed* marks are keyed by the entry and stay as they were; a search recorded before this change still matches its marks;
+    - the Query Inspector, the method appendix and the recorded search, unchanged but for the appendix's phrase for a search by a code (decision 867);
+    - Corpus Analytics' hand-offs, which carry no person; Person Analytics' and the People window's, which carry the number and the name, so the run finds the entry.
+  - **Files:**
+    - the kit: `Models/PersonMentionStore.swift`, `Models/CountCopy.swift`, `Search/SavedSearchFreshness.swift` and `Search/SearchScopeSignature.swift`, with the comments of `SearchParameters.swift`, `FacetSelection.swift` and `FacetNarrowing.swift`;
+    - the app: `Models/PersonRollupRefresh.swift` and `SavedSearch.swift`; `Search/SearchFilterView.swift`, `SearchViewModel.swift`, `SearchView.swift`, `SavedSearchesView.swift` and `SavedSearchFreshnessEvaluator.swift`; `App/MacSearchViewModel.swift`, `SearchSheet.swift`, `AppState.swift`, `SidebarShortcuts.swift` and `MacDocumentView.swift`; `DocumentView/DocumentView.swift`; and, for a saved search that runs without being opened, `CollectionContentResolver.swift`, `SmartCollectionSnapshot+App.swift`, `WordCloudScopeResolver.swift`, `WordCloudLoader.swift`, `SemanticMapSpikeView.swift` and `BackgroundSummarizationSettingsView.swift`;
+    - the tests: `PersonMentionStoreTests`, `PersonLookupTests` and `PersonFilterIndexTests` (one file), `PersonRollupIdentityTests`, `SavedSearchFreshnessTests`, `CountCopyTests`, `ResearchLayerRulesTests`, `QueryMethodAppendixFixtureTests` and `FilterPersonFieldTests` (in `FilterPanelCollapseTests.swift`), which types into the real panel; `HandoffVisibilityTests`, brought to the hand-off's new text; and `HybridSearchModeTests`, `MacSearchWithinResultsWiringTests`, `ResultSelectionSessionTests`, `ReviewedMarksTests` and `SearchRefusalMessageTests`, which read the two search functions and now read the search where it went, by the same rules.
+  - **EditableContent:** nine blocks in `07-Search-and-Browse.md`, with a note on when each shows, and 60 ranges re-pointed: 10 in `05-Analytics.md`, 28 in `07-Search-and-Browse.md`, 13 in `08-Reading-Research-Collections.md` and 9 in `09-Settings-and-App.md`. The proof `Proofs/method-appendix.md` is written again by its suite, for answer 575.
+  - **The manuals:** `Docs/iOS-User-Manual.md` and `Docs/macOS-User-Manual.md`, §7.4's *Person* and §7.8's paragraph on a search saved in 1.0 or 1.1.
+  - **The kit's runbook,** `Planning/FRUSCoreKit-Runbook.md`: whom a person filter is for, and the saved search's count by person.
+  - **Captures it makes stale:** none. No capture under `Docs/screenshots/` shows Filters, a person's chip or *My Volume Scopes*.
+  - **Checks:**
+    - **The kit:** `swift build --target FRUSCoreKit`, and 81 tests in ten of its suites, at `9e08114a`. No kit file changed after it.
+    - **The app:** 1,552 tests in 162 suites on the iPhone 17 under iOS 27.0, at `1f09c1b7`, from a build with the two known warnings alone. The row's first whole run, 2,522 tests in 260 suites at `bf4982e4`, failed two: #1648's rule that a replaced run writes nothing, and the Mac's held list, read after the run's first wait. Both were right. The row's wait for the person had gone into the two search functions, and it moved out of them (`e43a6af4`).
+    - **`FilterPersonFieldTests`** fails on the form without its fix.
+    - **On an iPhone 17 (iOS 27.0), over a clone of R12's index and its 553 volumes,** with three saved searches as 1.1 keeps them, all for *berlin*:
+        - the code eight people have opened as *One of 8 people*, with 633 results. Filters listed the eight. Ayub Khan was chosen from the list, as a wrong pick, and then Adenauer by typing his name: 873 results, and the saved search opened on him when it was opened again;
+        - the code only he has opened on him, with 873 results, and Kennedy's old number, which is Keating's now, on Kennedy, with 620;
+        - no *+N since last run* showed after it;
+        - *chou en-lai*, *smith* and a name no one has read as designed, and *My Volume Scopes* read *5 saved*;
+        - the people found stood above the keyboard, four of them at the usual text size and one at the largest.
+    - **On an iPad Pro 13-inch (M5, iOS 27.2), over the same:**
+        - the same three searches gave the same three counts, from the Saved Searches list, and no *+N since last run* showed after them. Adenauer, chosen for the code eight people have, was kept: the search opened on him again;
+        - the first of them, opened from the sidebar, read *One of 8 people* with 633 results. Adenauer, chosen there, made 873, and Filters said that the saved search was updated. It wasn't opened again from there;
+        - *chou en-lai*, *smith* and a name no one has read as designed, with four of the people *smith* finds above the keyboard. At the largest text size the first of them stands whole above it, and so does the line for a name no one has.
+    - **In the Mac check copy, over the same,** driven from inside the app:
+        - the three searches gave the same three counts. The code eight people have took the same two picks, Ayub Khan and then Adenauer by name, and opened on Adenauer again. No *+N since last run* showed after them;
+        - the filter row's token named the person, or *One of 8 people*, each time;
+        - under *Advanced…*, *chou en-lai*, *smith* and a name no one has read as designed, and *My Volume Scopes* read *5 saved*.
+    - **The landing set,** at `8837e0de`, this row's merge of #2263's head, which numbers the decisions, in one `Scripts/heavy.sh` call: the kit alone; `swift test`, 5,976 tests in 712 suites; the whole unit target on the iPhone 17 under iOS 27.0, 9,427 tests in 1,188 suites, none failed and the usual 17 skipped; the Mac build; and hygiene. No warning but the two known ones. The unit target has 34 tests more than 1.1's: 46 new, and 12 gone with the list and the lookup they covered. Only records changed after it.
+    - **Not checked:** VoiceOver, which a simulator can't run. The test shows that the field stays the same view and keeps the keyboard when the form moves.
+  - **What this row found, and left:**
+    - The People window and Person Analytics' picker match a person's main name alone, and not without its accents: *Chou En-lai* finds no one there. The kit's new search would serve both.
+    - John F. Kennedy's row reads *Democratic Senator from Massachusetts*: the index takes one volume's description for a person. Changing that needs a re-index.
+    - `SavedSearch.copies(of:in:)`'s comment says a run's mark is written to every copy. Opening a search from the list writes it to the copy listed.
+    - A saved search's count of new results can be wrong between two devices, in 1.0 and 1.1, by the code. The count at the last run goes to the reader's other devices, and each device counts only its own volumes. So after a run on an iPhone with ten volumes, a Mac with all of them shows the difference as *+N since last run*. `SavedSearchFreshness.verdict` leaves the stored number of volumes out. Not seen on two devices. Filed as #2264 on the owner's word (answer 583), for after 1.1.1.
+  - **For the TestFlight notes:** *Search's Person filter finds the person, in every volume that names them. A search you saved by typing a name there may ask once which person you meant.*
+  - **Owed after the merge:** the web edition's note, since shared code changed, and the memory hub's record.
+  - **Merged** as #2269, `7b52db9d`, a squash onto `4386c547` (#2263, R13's) at 00:03:36 UTC on 2026-12-14, from its head `bdbb4292`, whose tree, `c1ced370`, it keeps; it closed #2210 and #2242. A and B passed on the pull request (B in 57 min 45 s), and C is skipped on pull requests; the landing set ran at `8837e0de` (tree `31167cfa`), after which only records changed, nine files under `Planning/` and `Docs/Website/`. On `v2`, #2263's push run 49175640096 had passed A and B (B in 59 min 19 s), with C still running at 00:05 UTC; #2269's is 49182480559. Recorded by L125, at its head.
 
 **L125. The Mac's windows keep their places, names and contents** (#2211, #2214, #2234, #2232). Medium.
 - **One trap the issues don't name.** `MainWindowView.bringMacWindowToFront` raises the first window whose identifier equals an id or begins with it (`:624–668`). So once all 22 window groups have ids, asking for one could raise another whose id merely starts the same way: the Research window is `frus.research`, and `frus.researchGuide` would answer to it. Either no id begins another, held by a test over the declared ids, or the helper stops matching beginnings.
@@ -248,6 +408,85 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **#2232 last.** Its likely fix is the app delegate's, as for Handoff (decision 471). If it isn't small, the row offers it on.
 - **Shows:** a second look-up with the first window open, and each window after a quit and reopen, in the check copy. The iPad's half is a restart with a tool window open, the owner's, in R14's pass.
 - **A record that didn't hold:** #754's M-21 says a Mac relaunch reopens windows in place. The main window doesn't.
+- **Record (2026-12-13, `claude/l125-mac-windows`).** From `v2` at `914354a5` (#2262), in the worktree `l106-cloud-chronology-5b9899`. Commits: `7ebc0200`, the four issues, with their tests and the EditableContent ranges they move; `7faa4191` and `2a8b4ab7`, both manuals; `71aa918c`, the volume graph's fix, alone (decision 873); `7d4867b0`, the windows that came back too early, and `5be5fe5b`, the wait for the meaning vectors' load, each alone (both decision 874); `02bc03e9`, `f4ce9351` and `9889c2e4`, the iPad's lost link, its test's runbook entry and a sentence of the iPad manual, alone (decision 875); `fe723f0b` and `390dfad5`, the iPad suite's relaunch test and the message for a run stopped partway; `29bd80c8`, a line of the Mac manual; `e2afc4e2`, the suite's index and EditableContent's log; then this record, and `2e5c3c77`, which merges L124's tested head and numbers the decisions. `9bd055e9` to `657207ec` hold throwaway walks, which `671fb2a4` takes out. No shared code and no bundled file changed.
+    - **The faults, shown first** (decision 183), in 1865 itself, in a Mac check copy under macOS 27.2.1 walked from inside by a driver of the row's own, and in the unchanged app on an iPad Pro 13-inch (M5) simulator under iPadOS 27.2:
+        - **#2214, the Mac.** The main window, moved to 120, 90 at 1040 × 720, came back at 255, 136 at 1200 × 800. With macOS told to keep windows over a quit, 29 windows of every kind were left open and 27 came back: not the main window, and not Settings. A document's Source Explorer window came back on the list of collections, without its source note. With the main window alone left open, the app opened with no window at all, at every launch.
+        - **#2214, the iPad.** Chronology, left open on April 22, 1962 to April 22, 1963, was gone after a relaunch. In its place was a second main window, on Browse. The saved name held an address, and the new launch's name held another. The suite's new relaunch test, driving the unchanged app, fails with *came back on a main window (#2214)*.
+        - **#2211.** A second **Look Up in NARA**, a second volume's graph, and Window ▸ **Source Explorer** or **Cross-Reference Graph** chosen twice each opened one more window, behind the first. With a document's graph open, the document's came forward instead.
+        - **#2234.** Source Explorer's windows read *FRUS Explorer* on **Source Note** and **NARA Lookup**, and *Archival Collections* on **Collections**.
+        - **#2232.** Each collection file opened left an empty main window in front of Collections, in every state tried: with one main window, with two, with none, with only a tool window, with the main window in the Dock, with Collections already behind, and where the file itself opened the app. A file that couldn't be read left one too.
+    - **A fifth, found on the way, and fixed here on the orchestrator's answer** (decision 873): a volume's graph left open turned into a document's graph when that document's own **Graph** was pressed. The window with no document of its own drew `AppState.currentGraphEntry`, which every **Graph** button writes.
+    - **The reverse the orchestrator asked about doesn't show in 1865:** with a document's graph open, four volumes' graph buttons in turn each made a new window, which took its volume. It would have shown once #2211 stopped making new windows, so the guard is part of #2211's fix.
+    - **A sixth, found by walking #2214's fix, and fixed here on the orchestrator's answer** (decision 874): a window that came back was drawn before the app had opened its index, and some never filled. In 1865, each left open by itself over a quit:
+        - Cross-Reference Graph's list of volumes said *No Indexed Volumes*, over 298;
+        - Chronology's **Show** did nothing;
+        - Related Documents listed 6 documents where it had listed 44, and Project Home's suggestions were ranked again without their meaning;
+        - Search had no choice of **Keywords** or **Meaning**, until a main window was opened;
+        - an edit kept its old date. With Project Home the only window open, a new research question was saved and the project was still dated October 17; with a main window open too, the same edit was dated the moment it was made. A research import replaces what the device holds only with a newer copy, by that date, and the lists of collections and notes are in its order.
+
+      **Two causes.** The first two looked once, too early. The others needed work that only a main window started, the dates among them. With many windows open the fault hides, because the app has started before the last of them is drawn: a first walk of 28 windows showed none of it, and each kind had to be left open alone.
+
+      **A gap beside it, found by reading:** the launch asks for the meaning vectors' file, and so does a **Series Maps** window that comes back, at about the same time. Whichever asked second was answered at once, with nothing: Search without **Meaning** until the app was opened again, or a map that stayed on *Loading the map…* until its window was. No walk met it, and 1.0 and 1.1 have it too. The second now waits, as for the word cloud's reference (#1608).
+    - **A seventh, found by the walks on the iPad, and fixed here on the orchestrator's answer** (decision 875): with a document's own window in front, a link tapped in another app did nothing. The document stayed, and the main window behind it didn't move. Measured on 1.1's code and on this branch's, in an iPad Pro 13-inch (M5) simulator under iPadOS 27.2; 1.0's code has the same gap.
+    - **What was built:**
+        - every window group has an id (decision 869), and `SceneWindowName`, in a file both platforms compile, says which windows are a scene's;
+        - the window that belongs to no document is one value, and the only one to take a hand-off (decision 870);
+        - Source Explorer's title and subtitle (decision 871); the list of collections takes its host's title;
+        - `.handlesExternalEvents(preferring: ["file:"], allowing: ["file:"])` on the Mac's main window, and Collections raised again (decision 872);
+        - a document's Source Explorer window brought back by macOS shows its note again: it is given its value a moment after it is built, and the view had already looked;
+        - a graph window's own pick, and `AppState.currentGraphEntry` removed with its writers (decision 873);
+        - `finishLaunch()`, the launch's work done once by whichever window comes first; `waitsForBoot()` on the windows that look once; and a ranking that waits for that work (decision 874);
+        - `BundledSemanticVectors.prepare()`, which makes whoever asks during the load wait for it (decision 874);
+        - `.handlesExternalEvents(preferring: [], allowing: [])` on the iPad's twelve document and tool windows, in `AuxWindowOriginModifier` (decision 875).
+    - **Files beyond the issues' own:** `CollectionBrowserView.swift` (the title), `ResearchGuideView.swift` (a comment); for decision 873, `AppState.swift`, and one line each in `ResearchRailView.swift`, `ResearchView.swift` and `SemanticMapSpikeView.swift`; for decision 874, `AppState.swift`, `BootPlaceholderView.swift`, `RelatedDocumentsEngine+App.swift`, `BundledSemanticVectors.swift` and a comment in `ClustersBrowseView.swift`; for decision 875, `AppState.swift`.
+    - **Taking one out:** `02bc03e9`, `f4ce9351` and `9889c2e4` come out together with nothing to settle, and so does `5be5fe5b` alone. `7d4867b0`, with `5be5fe5b` taken out first, or `71aa918c` alone leaves the same two places to settle by hand, a version-history line in `AppState.swift` and three ranges in `09-Settings-and-App.md`. With `7d4867b0` out, its change to `MacWindowFrontingTests.swift` stays, since `WindowTargetingTests`' check of the link reads each scene's content by it; and the iPad manual's *or the days you sent to Chronology* (section 4.5) goes, with Chronology's step in R14's pass below, since that window then comes back on *Choose a Date Range*.
+    - **What macOS and iPadOS do, measured in small test windows,** and true of any later window here:
+        - `WindowGroup(id:for:content:defaultValue:)` crashes at launch when macOS brings back a window saved without a value. So no group here gives a default.
+        - A window brought back is built with no value, and gets it a moment later.
+        - A window brought back is drawn before the app has an index. A new kind of window is checked by leaving it open alone, quitting and opening the app; `WindowBootTests` fails until it is listed.
+        - A window comes back on the value it was opened with. What a reader changes in it afterward isn't kept.
+        - A title set inside a `NavigationStack` wins over one set outside it.
+        - iPadOS gives a link to the app's window in front without asking whether anything there listens. A window that should leave links alone has to say so, with two empty sets. They don't keep SwiftUI from finding that window when the app asks for it again.
+    - **After the update, once:**
+        - **On a Mac that closes windows at a quit,** which is how macOS is set unless a reader changes it, the main window opens at its usual size and place the first time.
+        - **On a Mac that keeps them,** the windows whose group gained an id don't come back the first time: the main window, a document's own, Archival Neighbors, Related Documents, Cross-Volume Provenance, Project Home, a research note and the Research Guide. The other 21 of 29 did, in place. Where the main window was the only one left open, the app opens with none, as 1.1 does at every launch; one click on its Dock icon opens it. From then on all of them come back.
+        - **On an iPad,** a window left open comes back once more as a main window, on Browse (the app's own saved windows from 1865's code, opened by the fixed app).
+    - **For the TestFlight notes and *What's New*:** "On the Mac, windows come back where you left them, and on an iPad a window you left open comes back as itself. The first time you open this version, some may not come back, or may open at their usual size and place."
+    - **The manuals.** Both said that windows come back with everything as it was. They now say which windows come back, where, and on what. The Mac's names the setting that decides it (System Settings ▸ Desktop & Dock ▸ **Close windows when quitting an application**), and the iPad's says that the app opens on the window that was in front, and that a link opens in a main window.
+    - **A record that didn't hold:** #754's M-21 says a Mac relaunch reopens windows in place. The main window didn't, until this row.
+    - **Checks,** 2026-12-13:
+        - **The Mac check copy,** over 298 volumes, built from `7d4867b0`'s code before two comment lines in it were corrected, and walked by the same steps as 1865:
+            - a second look-up, and a second volume's graph, with the first left open: one window, in front, on the second. A volume's graph left open stays that volume's when a document's **Graph** is pressed;
+            - a collection file with a document open, with the main window alone, with no window, with the main window in the Dock, with Collections behind, and with the app not running: Collections in front, and nothing added but the one main window macOS makes where there was none. A file that can't be read adds none;
+            - 29 windows of every kind left open over a quit: 28 came back, each in its place and on what it was opened for. Source Explorer's from the Window menu had shown the open document's note, and comes back on its collections. The one missing is Settings, which didn't come back in 1865 either;
+            - 23 kinds, each left open alone over a quit: every one came back with what it had;
+            - with macOS closing windows at a quit, the main window came back at 120, 90 at 1040 × 720, where it had been moved. Search and Source Explorer kept their places when they were closed and opened again, and after the quit;
+            - the update, over the windows 1865 had left open: as above, with a document's own window walked by itself;
+            - the Window menu and File ▸ New list what they list in 1865.
+        - **The iPad,** an iPad Pro 13-inch (M5) simulator under iPadOS 27.2. `AuxWindowCloseTests` passed whole on the fixed app, its 14 cases in two runs, and so did five walks beside it:
+            - a document's own window, left in front at a quit, comes back in front as itself (a kept test; it fails over the unchanged app);
+            - Chronology, opened on January 1, 1962 with its 6 documents, comes back with both, left in front at the quit or left behind the main window and brought forward later. Before decision 874 it came back on *Choose a Date Range*, with no documents;
+            - a link from another app with a document's own window in front opens in a main window: after a relaunch (kept), with no relaunch, and with no main window left, before a relaunch and after one, where iPadOS makes one. Over the app built just before the line, the kept test fails, with the document's window still in front;
+            - a window asked for twice is one window, with the line in. A document's own window, and then its graph, each asked for again from the main window, came forward, and the app switcher held no more cards than before;
+            - the suite's other twelve cases, most of which close a window with **Done**, as before.
+        - **Suites:** 1,943 tests in 183 suites on an iPhone 17 simulator under iOS 27.0 (Xcode 27), every suite that reads a file this row changed or a window, passed with 6 known issues. Each new test was also run over the code it guards as it was: 10 of 85 tests in the five window suites fail over `914354a5`'s sources, 2 over the sources before decision 873, `WindowBootTests` over those before decision 874 (8 issues in 2 of the 5 tests it had then), and the link's check over `AppState.swift` before its line (that test alone, of `WindowTargetingTests`' 55; with the line all 55 pass). For the vectors' wait, every suite that reaches the loaders of the vectors, the map or the series maps passed at its commit, with the source scans: 819 tests in 75 suites, of which 803 passed and 16 were skipped, the same 16 as in the longer run, since each needs something this simulator lacks, such as the query encoder's model. Over the loader as it was, the new test fails: the first of four who ask at once finds the vectors, and the other three don't. `swift test` wasn't owed, since no shared code changed; the whole unit target and the Mac build are the landing set's.
+        - **The landing set,** at `2e5c3c77`, this branch with L124's tested head (`8837e0de`) merged in, from 22:35 to 22:55 UTC on 2026-12-13: build-for-testing; the whole unit target on the iPhone 17 under iOS 27.0, 9,447 tests in 1,191 suites, none failed, with 6 known issues and 17 skipped, the same 17 as in L124's set; the Mac build; and hygiene's 6 checks. The builds warn of nothing but the two things `CLAUDE.md` names.
+    - **Captures made stale,** the owner's to retake: the Mac's Source Explorer, whose title bar reads *FRUS Explorer* (`Docs/screenshots/macos/source-explorer.png`). The Mac manual, the Mac Quick Start, the website's Quick Start page (which loads it from `v2`) and the store's frame `source-explorer` use it, and the draft `Planning/marketing-drafts/04-editors-source-explorer-mac@0.5x.png` is made from it.
+    - **For R14's device pass:** on an iPad, open Chronology from Analysis Tools on a range of days and leave its window open; restart the iPad; open the app. Chronology's window is still one of the app's, in front or in the app switcher, on the same days and with its documents listed. Then, with a document's own window in front, go to the Home Screen, find another document in Spotlight and tap it: it opens in a main window. Do the same with a `frusexplorer://` link in Notes, and with a collection file in Files. On the Mac, move the main window, quit and reopen: it is where it was left.
+    - **Found and left** (offered, decision 183; the owner had two issues filed from these, answer 583):
+        - every document's graph window is titled *Cross-References*, with no document named, so two open at once read alike in the Window menu (#2267);
+        - a collection file that can't be read shows *Couldn’t Open Collection* twice, once on the main window with no reason given (#2268);
+        - File ▸ New lists the app's window groups by their titles, *New New Project Window* and *New About FRUS Explorer Window* among them (#2267);
+        - days picked in a Chronology window opened from a menu, and a scope or weights changed in Related Documents, aren't kept over a relaunch; the manuals say so now;
+        - by reading only: downloads pause and resume with the network through the main window alone, which an iPad that comes back on another window hasn't drawn; and on the Mac a document handed over from another device, or opened from Spotlight, is taken by the main window alone;
+        - by reading only: the semantic map's own loader (`BundledSemanticMap.prepare()`) still answers at once whoever asks while the map's two files are being read, about a millisecond in the simulator. Browse's Semantic Clusters asks again until the map is there. **Series Maps** asks once, so it would stay on *Loading the map…* if another view had begun that read in the millisecond before;
+        - `AppState.sourceNoteFocusID` has had no writer since W-2b.
+    - **Asked by the orchestrator, and settled by reading,** with nothing to do:
+        - Project Home's finding beyond the reader's library isn't missed. It's asked for after the project's documents are ranked, and each ranking waits for the launch's work (decision 874). Left open alone, it named the same 5,364 documents before the quit and after it.
+        - Indexing in the background can start the app with no window, and so without the observer that dates each change. It needs none: a summary it makes is dated when it's made, and nothing else it saves is a reader's change.
+        - Which of two summaries is newer goes by when each was made. The date of change decides only where those are the same, as in two copies of one.
+        - Two views that both wait for the vectors now both go on to read the map's two files, where the second used to go without. It's harmless: the second reading gives the same values and takes the first one's place, and nothing counts the readings or compares them. It can happen only when both asked before the vectors had loaded, so once in a launch at most, off the main thread.
+    - **Owed after the merge:** nothing for the web edition, since no shared code changed; the memory hub's record.
 
 **L126. An export says when it was made and what it covers** (#2212, #2213, #2216). Small to medium; shared code.
 - **Asks the owner:** the sentence for a zoomed figure, which answer 550 put off to this version's copy.
@@ -402,6 +641,8 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 
 **While it is built,** both rows stay on their branches until both are ready, so that `v2` can still go out without a re-index. If the Office publishes meanwhile, the owner says whether 1.1.1 waits for them.
 
+**Once it is finished,** if the Office still hasn't published, the orchestrator puts one more question to the owner: whether all, some or none of the rest of the copy strategy goes into 1.1.1 too (decision 859).
+
 **L143. A whole-library re-index takes less time** (#2145, #2250). Medium; shared code. It changes no stored row, so it owes no index version.
 - **#2250 first,** since its cause isn't known: the app's work counted over one re-index on the Mac, with each document donated to Spotlight and without, and with the hold on App Nap kept through the passes that follow.
 - **#2145:** two parsers in place of one where a device has the memory, about 6 GB or more. At iOS's settings on the Mac, that took 41% off the time and wrote the same rows.
@@ -483,7 +724,7 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 
 ### Made ready ahead
 
-**R14. The candidate, 1.1.1.** It starts when every row before Wave 6 has merged and the owner has decided about Wave 6, or when the owner says. If they take it, R14 follows L144, and the notes and *What's New* say that the first launch re-indexes and how long that takes.
+**R14. The candidate, 1.1.1.** It starts when every row before Wave 6 has merged and the owner has decided about Wave 6, or when the owner says. If they take it, R14 follows L144, or the last copy row they then add (decision 859), and the notes and *What's New* say that the first launch re-indexes and how long that takes.
 - **The version number is put to the owner then:** "probably" 1.1.1, in their words. The build takes the next free number, 1866 unless 1.1 needs one first.
 - **The bump,** by `CLAUDE.md`'s list: the build and version, the README and its mirror, both TestFlight notes (what changed since 1.1, with the fixes in one line), the debug symbols and the CloudKit schema's stamp.
 - **The checks R11 made:** the unit target on iOS 27.0 and 27.2, `swift test`, clean builds with no warning, and every UI suite on the devices its index names (182 runs on 13 simulators, in about 27 hours). R11's scripts are in `~/Library/Caches/FRUS-Explorer/r11/`, uncommitted, so that folder stays until R14 has used it.
@@ -558,7 +799,7 @@ FRUS Explorer Light compiles this repository's shared kits at a pinned commit. I
 
 ## 5. Where every open issue goes
 
-All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854), so 59 are open. **Wrong**: the app states something that isn't so. **Broken**: something doesn't work, or can't be reached. **Looks**: it reads or looks wrong, and nothing is lost. **Ours**: no reader meets it. **New**: a feature, or speed.
+All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854). The rows' own work found five more faults, filed on 2026-12-13 on the owner's word (answer 583, "File all five"): #2264 to #2268, last in the table. That made 64 open. **Wrong**: the app states something that isn't so. **Broken**: something doesn't work, or can't be reached. **Looks**: it reads or looks wrong, and nothing is lost. **Ours**: no reader meets it. **New**: a feature, or speed.
 
 | Issue | What a reader meets | Kind | Goes to |
 |---|---|---|---|
@@ -621,6 +862,11 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 | #1723 | Siri and App Intents | New | §6: a feature |
 | #1696 | 47 documents have no subject tags | Wrong | §6: waits for the Office's export |
 | #234 | People in the series' first decades | New | §6: deferred (decision 92) |
+| #2264 | A saved search's *+N since last run* is wrong between two devices with different volumes | Wrong | §6: after 1.1.1 |
+| #2265 | In a Cross-References figure made on an iPhone, a label runs into the ring around its document | Looks | §6: after 1.1.1 |
+| #2266 | Nothing. The tool that makes the search-by-meaning files skips its safety check when it is given only new volumes | Ours | §6: after 1.1.1 |
+| #2267 | On the Mac, two documents' graphs have the same name, and File ▸ New lists odd ones | Looks | §6: after 1.1.1 |
+| #2268 | A collection file that can't be read shows its message twice, once with no reason | Looks | §6: after 1.1.1 |
 
 ---
 
@@ -630,9 +876,11 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 **Waiting on someone else:** #1696 (the Office's subject export).
 
+**Found by 1.1.1's rows and left:** #2264 to #2268, filed on 2026-12-13 (answer 583). #2264 needs a little design: how a device is named, and what becomes of the count of a device no longer used.
+
 **Features, when the owner wants them.** If the Office hasn't published by January 1, 2027, they are named in Wave 6's question (decision 850): #1723; the iCloud switch (decision 264, `iCloud-Sync-Switch-Assessment-2026-11-28.md`); what Waves 7 and 8 and the Collections design offered and did not take; Accessibility Nutrition Labels, which the owner left unpublished for 1.1 (decision 842); and A14, A15, A18b and A19.
 
-**Studies:** the days two presidents share (decision 617, the owner's words); the accessibility sweep (the 2026-11-25 plan's §5, P2); and the rest of the copy strategy, Copy-6 beyond the main paths and Copy-7 (decision 503).
+**Studies:** the days two presidents share (decision 617, the owner's words); the accessibility sweep (the 2026-11-25 plan's §5, P2); and the rest of the copy strategy, Copy-6 beyond the main paths and Copy-7 (decision 503). The last can come sooner: if Wave 6 is finished before the Office's next release, the owner can fold some or all of it into 1.1.1 (decision 859).
 
 **The unfiled findings,** about 80 of them, in the 2026-11-25 plan's §5 (its lines 4015 to 4372). They include the 2026-11-15 review's 35 smaller ones. This plan's briefs take those that sit in a row's files. For the rest, one reading row after 1.1.1 checks each against the code and brings the owner a list to file or drop, as was done on 2026-12-12 for 1.1's.
 
@@ -640,10 +888,11 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 ## 8. What only the owner does
 
-- **Before the first row starts:** the orchestrator's mandate, asked again (§0, *The queue*).
-- **For 1.1:** releasing each platform once Apple approves it, then the website's six pastes, with R13.
+- **Before the first row starts:** the orchestrator's mandate. Renewed on 2026-12-13 (decision 857).
+- **For 1.1:** releasing each platform once Apple approves it, done on 2026-12-13; then the website's six pastes, done the same day (§9).
 - **As rows reach them:** the sentences and choices in §1's fourth column, one at a time, each read with real values.
 - **Once every row before Wave 6 has merged, or on January 1:** whether 1.1.1 takes Wave 6 (decision 850).
+- **Once Wave 6 is finished, if the Office hasn't published:** whether all, some or none of the rest of the copy strategy goes into 1.1.1 (decision 859).
 - **On or after January 1, 2027, whichever version is out:** the promotional text on both version pages, and Home's paste. First a session changes "165 years" to "166 years" in the repository's copies: Home's headline and lead, and the listing (answer 512). The app doesn't say it.
 - **Once 1.1.1 is done and checked, if the Office hasn't published:** whether it waits (decision 851).
 - **For 1.1.1:** the version number; TestFlight's archives, uploads and tags; the device pass; the map's region names; the shard push; and App Store Connect.
@@ -654,17 +903,29 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 ## 9. Records
 
+- **Merged** as #2262, `914354a5`, a squash onto `906b6915` (#2209, R12's device pass of 1865) at 01:00:51 UTC on 2026-12-13, from its head `42ca41cc`, whose tree, `abb07f75`, it keeps; it closed no issue. A and B passed on the pull request (B in 47 minutes), and C is skipped on pull requests. It changes documents under `Planning/` alone, so no landing set ran: the two conditions of the one test that reads the plan were checked by a script at `42ca41cc`, and C runs that test in `v2`'s push run 49048764913. It landed during the freeze on the owner's "Merge it now" (answer 563, decision 856). Merged with the skill's `bin/merge-on-green.sh`. Recorded by R13, at its head.
+- **`v2`'s CI passed at `914354a5`:** run 49048764913, on the merge's push, finished at 02:06:50 UTC on 2026-12-13 with no rerun, A in 16 s, B in 49 min 27 s and C in 1 h 5 min 52 s. C passed all 9,392 tests in 1,186 suites, the plan-of-record test among them.
+
 **In this plan's pull request:**
 - **New:** this plan.
 - **Moved to `Completed/`:** `Plan-Of-Record-2026-12-05.md`. Its head is marked superseded in one paragraph. Before the move it took R12's Merged line, `v2`'s CI on `906b6915`, R12's cleanup, R13's record as far as it goes with decisions 832 to 844, and the issue each finding became. So its lines after decision 831 have moved down.
 - **Pointers updated:** `Completed/README.md`, with the move's entry; the head of `Completed/Plan-Of-Record-2026-11-25.md`; `App-Copy-Strategy-2026-12-04.md`; `Cross-Platform-UI-Adversarial-Review/STATUS.md`; and the status line of `UI-UX-Adversarial-Review-2026-11-15.md`. Dated records are left as they were written.
 - **The session log:** an entry at the end of `DEVELOPMENT-PLAN.md`.
 
-**In R13's own pull request,** after 1.1's release:
-- `Planning/Store-Listing-Draft.md`, `Planning/app-store-connect/paste/` and the entry sheet brought to what was submitted. That means two App Review notes where `build_paste.py` writes one, the second category, the age rating's answers, and §4.1's screenshots.
-- Home's new question: `R13-paste/home-faq.patch`, made at `906b6915`.
-- `LICENSE`, with Apache's own text (decision 855): apache.org's copy, with the appendix's one copyright line reading `Copyright 2026 The FRUS Explorer Contributors`. The file is ready beside R13's notes, as `P-LICENSE-for-R13.txt`.
-- R13's record from here to the release. Any decision it drafts after 844 is renumbered at its head, after this plan's last.
+**R13's record, from the submission to the release.** The submission itself is in `Completed/Plan-Of-Record-2026-12-05.md`, under R13.
+- **Approved by Apple** within about a day of the submission, on both platforms.
+- **Released by the owner on 2026-12-13,** by hand and to everyone at once. Apple's public page dates iOS at 21:48:59 UTC and macOS at 21:49:14, and the owner told R13 at 21:49:50 ("1.1 is released"). Apple's lookup still gave 1.0 at 21:51:11. By 21:54:54 it gave 1.1 in all 21 countries asked. So `v2`'s freeze (decision 510) is over, and this pull request is the first after it.
+- **The public page holds what the owner approved,** read at 21:55 UTC for iPhone, iPad and Mac: the name, the subtitle, the promotional text, the description and What's New, character for character, and the 25 screenshots in their order, pixel for pixel.
+- **Its iPhone screenshots are the 6.3-inch set the owner uploaded,** not the 6.9-inch one scaled. So the next version needs both, which the entry sheet's §4.1 couldn't tell.
+- **The website's six pastes** went up on 2026-12-13, after the release. R13's session made them in the Claude app's Browser pane, on the owner's word ("Yes, paste them", 22:08:52 UTC) and with the owner signed in. Each box was checked whole against its file before it was saved, and each public page was read back whole by 22:27 UTC: Support `3b6e41a5`, the quick starts `30390e2f` and `5fb73ee8`, Home `25a52140`, and the tour's two blocks `df39873c` and `b3025a02`. With Privacy's of 12 December, every page is 1.1's. Nothing on the site loads `Planning/website-drafts/tour/img/` now, so it can go in a later change.
+- **The shard push:** nothing waited.
+- **The web edition's pin:** its own sessions move it to `1.1-release`. Nothing was posted.
+- **The owner's answers since this plan was written,** 564 to 566, are decisions 857 to 859. The lines they change: *In brief*, where the answers are kept, *The queue*, decision 850, Wave 6, R14, §6 and §8, and the head of `App-Copy-Strategy-2026-12-04.md`. R13 took no decision of its own, so the next is 860.
+- **Its pull request** also brings three things to the repository:
+  - the App Store kit as it was submitted: `Planning/Store-Listing-Draft.md`, `Planning/app-store-connect/paste/` and the entry sheet, with two App Review notes where there was one;
+  - Home's new question (843);
+  - `LICENSE`, with Apache's own text (855): apache.org's copy, with the appendix's one copyright line reading `Copyright 2026 The FRUS Explorer Contributors`.
+- **Merged** as #2263, `4386c547`, a squash onto `914354a5` (#2262, this plan) at 22:57:20 UTC on 2026-12-13, from its head `307bbc2f`, whose tree, `40f6f9ec`, it keeps; it closed no issue. A and B passed on the pull request (B in 50 min 34 s), and C is skipped on pull requests. It changes documents, `LICENSE` and `Planning/app-store-connect/build_paste.py`, and no app code, test or bundled file, so no landing set ran. Recorded by L124, at its head.
 
 ---
 

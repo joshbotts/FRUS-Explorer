@@ -95,9 +95,9 @@ public enum FacetNarrowing: Sendable, Equatable {
             parameters.volumeIds = [volumeId]
         case .person(let rollupId, let label):
             parameters.personRollupId = rollupId
-            // #1092: the tapped bucket's display name IS the chip's label; without it every
-            // person-filter surface falls back to "person #N", a slot number that means
-            // nothing and stops being the same person on the next rollup rebuild.
+            // #1092: the tapped bucket's display name IS the chip's label, and what the person is
+            // found again by after the next rollup rebuild; without it no surface could say whom
+            // the search is filtered to.
             parameters.personLabel = label
             // A rollup and a single ref are alternative expressions of the same filter;
             // leaving a stale ref set would AND them and silently return fewer documents

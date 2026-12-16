@@ -29,6 +29,8 @@ import Foundation
 ///          ``verdict(current:baseline:)``), the mark a run writes (``run(at:matchCount:indexedVolumeCount:)``)
 ///          and its blob (``encoded``, ``decoded(from:)``), for the web edition's saved searches;
 ///          the count and the store stay the host's
+///   1.2 — 2026-12-12: L124 (#2210) — ``countedByPerson``, so that a count of a person's documents is never compared
+///          with one taken by the number or the id the search was saved with. The blob of a search by no person is as before
 public struct SavedSearchFreshness: Codable, Equatable, Sendable {
     /// When the search was last recalled and run. `nil` never happens in a freshly-recorded
     /// mark, but survives decoding a partial blob.
@@ -39,15 +41,24 @@ public struct SavedSearchFreshness: Codable, Equatable, Sendable {
     public var matchCountAtLastRun: Int?
     /// How many volumes were indexed on the device at that run.
     public var indexedVolumeCountAtLastRun: Int?
+    /// Whether ``matchCountAtLastRun`` counts the documents of a person whom the host found among the index's people
+    /// (`PersonMentionStore.person(rollupId:name:anchor:)`, #2210).
+    ///
+    /// `nil` where it doesn't, and in every mark that FRUS Explorer 1.0 and 1.1 wrote, whose count was taken by the
+    /// number or the id the search was saved with, and can be someone else's. The two ways of counting can be hundreds of
+    /// documents apart with nothing new, so a count taken one way is no baseline for the other.
+    public var countedByPerson: Bool?
 
-    public init(lastRunAt: Date?, matchCountAtLastRun: Int?, indexedVolumeCountAtLastRun: Int?) {
+    public init(lastRunAt: Date?, matchCountAtLastRun: Int?, indexedVolumeCountAtLastRun: Int?,
+                countedByPerson: Bool? = nil) {
         self.lastRunAt = lastRunAt
         self.matchCountAtLastRun = matchCountAtLastRun
         self.indexedVolumeCountAtLastRun = indexedVolumeCountAtLastRun
+        self.countedByPerson = countedByPerson
     }
 
     private enum CodingKeys: String, CodingKey {
-        case lastRunAt, matchCountAtLastRun, indexedVolumeCountAtLastRun
+        case lastRunAt, matchCountAtLastRun, indexedVolumeCountAtLastRun, countedByPerson
     }
 
     public init(from decoder: Decoder) throws {
@@ -56,6 +67,7 @@ public struct SavedSearchFreshness: Codable, Equatable, Sendable {
         matchCountAtLastRun = try? container.decodeIfPresent(Int.self, forKey: .matchCountAtLastRun)
         indexedVolumeCountAtLastRun = try? container.decodeIfPresent(
             Int.self, forKey: .indexedVolumeCountAtLastRun)
+        countedByPerson = try? container.decodeIfPresent(Bool.self, forKey: .countedByPerson)
     }
 }
 
@@ -69,19 +81,21 @@ extension SavedSearchFreshness {
     /// A `nil` count, from a hand-off site that never learns it (the sidebar shortcuts), still
     /// advances `lastRunAt`, and the baseline is CLEARED, not kept: the user just saw the current
     /// results, so the old baseline would keep claiming "+N" about results already seen.
-    /// ``evaluation(currentCount:)`` backfills a nil baseline with the current count (showing no
+    /// ``evaluation(currentCount:byPerson:)`` backfills a nil baseline with the current count (showing no
     /// badge for that cycle).
     ///
     /// - Parameters:
     ///   - date: When the search ran.
     ///   - matchCount: The exact count the run reported, or `nil` when the site never learns it.
     ///   - indexedVolumeCount: How many volumes the device had indexed.
+    ///   - byPerson: Whether the count is of a person found among the index's people (``countedByPerson``).
     /// - Returns: The mark to store.
-    public static func run(at date: Date, matchCount: Int?,
-                           indexedVolumeCount: Int?) -> SavedSearchFreshness {
+    public static func run(at date: Date, matchCount: Int?, indexedVolumeCount: Int?,
+                           byPerson: Bool = false) -> SavedSearchFreshness {
         SavedSearchFreshness(lastRunAt: date,
                              matchCountAtLastRun: matchCount,
-                             indexedVolumeCountAtLastRun: indexedVolumeCount)
+                             indexedVolumeCountAtLastRun: indexedVolumeCount,
+                             countedByPerson: byPerson ? true : nil)
     }
 
     /// The mark as the record stores it (`SavedSearch.freshnessData`): JSON from a plain
@@ -137,17 +151,22 @@ extension SavedSearchFreshness {
     /// - **Run without a count** (a sidebar hand-off stamped `lastRunAt` with a nil baseline): the
     ///   evaluation BACKFILLS the baseline with the current count and shows no badge this cycle.
     ///   The next evaluation has a baseline to compare against.
+    /// - **Counted the other way** (``countedByPerson``): backfilled in the same way. A search for Adenauer saved by one
+    ///   volume's id found 154 documents in 1.1 and finds 873 by the person, and none of the other 719 is new.
     /// - **A negative delta** (results went away — a volume was removed, the index rebuilt
     ///   smaller): results the user has already seen disappearing is not news the NEW capsule
     ///   should claim. No badge; the baseline stays until the search is actually re-run.
     ///
-    /// - Parameter currentCount: The saved search's exact count now, or `nil` when there is none.
+    /// - Parameters:
+    ///   - currentCount: The saved search's exact count now, or `nil` when there is none.
+    ///   - byPerson: Whether that count is of a person found among the index's people.
     /// - Returns: The evaluation.
-    public func evaluation(currentCount: Int?) -> Evaluation {
+    public func evaluation(currentCount: Int?, byPerson: Bool = false) -> Evaluation {
         guard hasRun, let current = currentCount else { return .noBadge }
-        guard let baseline = matchCountAtLastRun else {
+        guard let baseline = matchCountAtLastRun, (countedByPerson ?? false) == byPerson else {
             var mark = self
             mark.matchCountAtLastRun = current
+            mark.countedByPerson = byPerson ? true : nil
             return .backfill(mark)
         }
         return Self.verdict(current: current, baseline: baseline).map(Evaluation.newResults) ?? .noBadge

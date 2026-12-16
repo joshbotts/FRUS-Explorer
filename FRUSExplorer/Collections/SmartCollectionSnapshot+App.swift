@@ -78,8 +78,10 @@ extension SmartCollectionSnapshot {
         guard let savedSearch = try? context.fetch(descriptor).first else {
             throw CollectionResolveError.savedSearchMissing
         }
-        // The saved search's run is FRUSCoreKit's (FRUS Explorer Light, S18b), at the iOS search's ceiling.
-        let refs = try await documentRefs(parameters: savedSearch.searchParameters, searchService: searchService,
+        // The saved search's run is FRUSCoreKit's (FRUS Explorer Light, S18b), at the iOS search's ceiling. Its person
+        // is found in the index as it stands, as Search finds them (#2210).
+        let parameters = await savedSearch.searchParameters.findingPerson(using: appState.personMentionStore)
+        let refs = try await documentRefs(parameters: parameters, searchService: searchService,
                                           limit: SearchViewModel.searchHardLimit)
             .map { (documentId: $0.documentId, volumeId: $0.volumeId) }
         let snapshot = create(from: smart, results: refs, into: context)

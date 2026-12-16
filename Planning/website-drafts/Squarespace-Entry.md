@@ -16,11 +16,11 @@
 
 # Entering the website into Squarespace
 
-Six pages go on frusexplorer.app. The site holds their **1.0 (1861)** versions: they were read
-against 1.0 (1812), TestFlight build 53, on 2026-11-10, and against 1.0 (1861) itself, the build
-submitted to App Review, on 2026-11-20, and every figure on them was recounted from its bundle. The
-kit holds their **1.1** versions since 2026-12-03, read against 1.1 (1864), which go up at 1.1's
-release (the next section).
+Six pages go on frusexplorer.app. The site holds their **1.1** versions since 2026-12-13, the day 1.1
+(1865) was released (the next section). They were read against 1.1 (1864) on 2026-12-03, and you
+reviewed them on 2026-12-11. Their 1.0 (1861) versions were read against 1.0 (1812), TestFlight build
+53, on 2026-11-10, and against 1.0 (1861) itself, the build submitted to App Review, on 2026-11-20.
+Every figure on them was recounted from each build's bundle.
 
 | Page | Address | How it goes in | From |
 |---|---|---|---|
@@ -34,43 +34,44 @@ release (the next section).
 Work in that order. App Store Connect needs the first two addresses, Support links to the two
 quick starts, and Home links to all of the others.
 
-## 1.1, read against 1864 on 3 December and reviewed on 11 December: Privacy now, the rest at 1.1's release
+## 1.1, read against 1864 on 3 December and reviewed on 11 December: on the site since 13 December
 
 On your word of 3 December ("update the website and app store marketing assets for build 1864"),
 every page was read against 1.1 (1864) and brought to it, and every figure recounted the same. You
 chose "Text now, screens at T3". Sitting T3 re-cut six of the tour's screens from its captures of
 the release candidate, build 1865: steps 8, 10, 12, 13, 16 and 17 (`browse.jpg`, `analytics.jpg`,
 `graph.jpg`, `map.jpg`, `reader.jpg` and `table.jpg`), each at its build-1861 crop's box, and their
-captions name build 1865. **There is no image to upload.** The pasted blocks load their screens from
-`Docs/Website/tour/img/` on GitHub, so the six show when the two blocks are pasted at 1.1's release.
-Until then the site's tour keeps 1.0's, from `Planning/website-drafts/tour/img/`. The quick starts
-load theirs from `Docs/screenshots/` on GitHub, so from T3's merge until you paste them at the
-release, the live ones show 1.1's screens beside 1.0's words, as you chose (answer 533). You
+captions name build 1865. **There was no image to upload.** The pasted blocks load their screens from
+`Docs/Website/tour/img/` on GitHub, so the six have shown since the two blocks went up at 1.1's
+release. Until then the site's tour kept 1.0's, from `Planning/website-drafts/tour/img/`. The quick
+starts load theirs from `Docs/screenshots/` on GitHub, so from T3's merge until 13 December, the live
+ones showed 1.1's screens beside 1.0's words, as you chose (answer 533). You
 reviewed every page's 1.1 text on 11 December, element by element (answers 505 to 513), and T3's
 captions and alt text after them (answers 530 to 532), and the kit holds them as you approved them.
 
-What the site held when it was read on 3 December, and what the kit holds now:
+**The last six went up on 13 December, the day 1.1 was released.** On your word, R13's session pasted
+them in the Claude app's Browser pane, with you signed in to Squarespace. Each was read back whole
+from the live page by 22:27 UTC. What each block held before, and what it holds now:
 
-| Page | Block | On the site | In the kit | When to paste |
+| Page | Block | Before | On the site now | Since |
 |---|---|---|---|---|
-| Privacy | its one Code Block | `f310ad0f` | `b14b21cf` | **Any time now**, before 1.1: you reviewed it on 11 December (answer 511), and on 3 December chose to paste it after that review ("After my review"). The site's page is 20 November's, without the paragraph of 28 November on turning iCloud off for the app (#2094), which holds for 1.0 too. The kit also lists the collection templates 1.1 saves among your research, which harms nothing before 1.1 |
-| Support | its one Code Block | `a6b818f5` | `3b6e41a5` | At 1.1's release: its example of a version reads *Version 1.1 (1865)* |
-| Quick start, iPad and iPhone | its one Code Block | `bb9f168e` | `30390e2f` | At 1.1's release: its notice names 1.1 (build 1865) |
-| Quick start, Mac | its one Code Block | `42253095` | `5fb73ee8` | At 1.1's release: the window's title (L38), *Series Maps* (L93) and its notice, 1.1 (build 1865) |
-| Home | its one Code Block | `52c56bf9` | `d68f48db` | At 1.1's release |
-| Tour | the first large block, section 2 | `d39128dd` | `df39873c` | At 1.1's release |
-| Tour | the second large block, section 4 | `e40ae6ae` | `b3025a02` | At 1.1's release |
+| Privacy | its one Code Block | `f310ad0f` | `b14b21cf` | 12 December, before 1.1 was submitted. You reviewed it on 11 December (answer 511). It gained the paragraph of 28 November on turning iCloud off for the app (#2094), and the collection templates 1.1 saves among your research |
+| Support | its one Code Block | `a6b818f5` | `3b6e41a5` | 13 December: its example of a version reads *Version 1.1 (1865)* |
+| Quick start, iPad and iPhone | its one Code Block | `bb9f168e` | `30390e2f` | 13 December: its notice names 1.1 (build 1865) |
+| Quick start, Mac | its one Code Block | `42253095` | `5fb73ee8` | 13 December: the window's title (L38), *Series Maps* (L93) and its notice, 1.1 (build 1865) |
+| Home | its one Code Block | `52c56bf9` | `25a52140` | 13 December, with the question you added on 12 December, *Is there an Android or Windows version?* (decision 843) |
+| Tour | the first large block, section 2 | `d39128dd` | `df39873c` | 13 December |
+| Tour | the second large block, section 4 | `e40ae6ae` | `b3025a02` | 13 December |
 
-The footer (`6a78a398`) and the tour's closing (`5fa9945b`) stay as they are. The quick starts'
-notices and Support's example name 1.1 (1865), the build that ships, written with R11's bump
-(answer 513); the pages were read against 1864. Once the tour's two blocks are up, their
-images load from `Docs/Website/tour/img/`, and `Planning/website-drafts/tour/img/` can go in a later
-change.
+The footer (`6a78a398`) and the tour's closing (`5fa9945b`) stayed as they were. The quick starts'
+notices and Support's example name 1.1 (1865), the build that shipped, written with R11's bump
+(answer 513); the pages were read against 1864. The tour's images load from
+`Docs/Website/tour/img/` now, so `Planning/website-drafts/tour/img/` can go in a later change.
 
 ## Home and the tour, copies of record since 29 November (superseded on 3 December)
 
 *The section above replaces this one's table: since 3 December, Home and the tour's first block carry
-1.1's text too, so they wait for 1.1's release with the rest.*
+1.1's text too, so they went up at 1.1's release with the rest.*
 
 On your word of 29 November ("Fold them into Docs/"), Home and the tour became copies of record in
 `Docs/Website/`, as the Privacy Policy and Support are, and the tour's screens were copied there with
@@ -158,6 +159,10 @@ Those four changed once more on 10 November, to underline their links, and you p
 that day: [the next section](#what-the-site-holds) has what the site holds now.
 
 ## What the site holds
+
+**Since 13 December, read at 22:27 UTC, every block holds its current file:** the fingerprints in the
+1.1 section's table, at the top of this guide, with the footer's `6a78a398` and the tour's closing,
+`5fa9945b`. What follows is how it stood before.
 
 **On 18 November, at 23:18 UTC, every block on the site held its current file.** After R5 (#1953) merged, R5's session pasted again, at your word, the three blocks that had fallen behind. It worked in the Claude app's browser pane under your sign-in. Each file was typed into its Code Block, and the editor's text was read back and matched by SHA-256 to the file, less its final newline, before Save:
 - the iPad and iPhone quick start, from `e487f964` to `bb9f168e`: T2's alt text;
@@ -430,7 +435,7 @@ What to expect:
 - **The coming-soon version** opens with the *In review* line in a tinted box, then *Free ·
   iPhone, iPad and Mac* over the headline, *Research 165 years of U.S. diplomatic history.*
 - Four columns under *What it does*, which become two and then one as the page narrows.
-- Nine questions under *Questions*, each with its answer showing.
+- Ten questions under *Questions*, nine in the launch version, each with its answer showing.
 - Its links go to `/tour`, the two quick starts, `/privacy` and `/support`, so they work as those
   pages go up.
 - Type and colour are the draft's own, as in the preview: Source Serif 4 where your site loads it,
@@ -531,8 +536,8 @@ this table:
 | [paste/quick-start-ios.txt](paste/quick-start-ios.txt) | `/quick-start-ios` | 26,609 bytes | `30390e2f` |
 | [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,212 bytes | `5fb73ee8` |
 | [paste/footer.txt](paste/footer.txt) | the footer of every page | 1,253 bytes | `6a78a398` |
-| [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,338 bytes | `129aa11a` |
-| [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,179 bytes | `d68f48db` |
+| [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,709 bytes | `a2aec05a` |
+| [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,550 bytes | `25a52140` |
 | [paste/tour-coming-soon-line.txt](paste/tour-coming-soon-line.txt) | `/tour`, section 1, until release day | 1,042 bytes | `1f4f80f1` |
 | [paste/tour-block-1.txt](paste/tour-block-1.txt) | `/tour`, section 2 | 68,959 bytes | `df39873c` |
 | [paste/tour-block-2.txt](paste/tour-block-2.txt) | `/tour`, section 4 | 37,913 bytes | `b3025a02` |
@@ -650,13 +655,14 @@ The first line is **Heading 2**, the rest **Paragraph 2**.
 | When can I get it? | It is in App Store review. This page will link to the App Store as soon as the app is there. |
 | What does it cost? | It will be free. |
 | What do I need? | An iPhone or iPad with iOS or iPadOS 26 or later, or a Mac with macOS 26 or later. Document summaries also need Apple Intelligence. |
+| Is there an Android or Windows version? | No. FRUS Explorer is a personal-capacity project, built in the developer's spare time with the devices on hand. The source code is freely available under a permissive license, and most of the app's functionality could be ported to other platforms. |
 | Does it need the internet? | Only to download volumes and a few optional extras. After that, reading and searching work offline. If you add NARA Catalog and/or Zotero API keys, those connections also require internet connectivity. |
 | How much space does it take? | The whole series is about 3.3 GB. The search index the app builds takes about as much again, about 7 GB on the device in all. You can download only the volumes you need, and remove them later. |
 | Does it use AI? | Two optional features use a model on your device. Apple Intelligence writes document summaries, and each one is labeled as generated. Search by meaning relies on a downloaded embedding model to encode your queries. Nothing you type leaves your device for either of these features. |
 | Where do I start? | The quick start for iPad and iPhone or for the Mac takes you through a first session, from the first download to a cited document. |
 | Which languages does it support? | English only, just like the FRUS series itself. |
 
-*After pasting* — link: “iPad and iPhone” → `/quick-start-ios`; link: “the Mac” → `/quick-start-mac`.
+*After pasting* — link: “source code” → `https://github.com/joshbotts/FRUS-Explorer`; link: “iPad and iPhone” → `/quick-start-ios`; link: “the Mac” → `/quick-start-mac`.
 
 - **Add Block ▸ Accordion**, then the block's pencil: each item takes a **Title** (the question) and a **Description** (the answer).
 
