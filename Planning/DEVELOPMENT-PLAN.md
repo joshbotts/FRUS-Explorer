@@ -9087,12 +9087,12 @@ Row L125 of the plan of record from 2026-12-12 (Wave 1; #2214, #2211, #2234 and 
 
 ## Session 2026-12-13 — L127, the watch on the Office's corpus: what the Office has changed, volume by volume, and what each change means, read on GitHub every day and kept in one issue
 
-Row L127 of the plan of record from 2026-12-12 (Wave 1; decision 853), one session from `v2` at `914354a5` (#2262), in the worktree `agitated-wing-4b583f`, on `claude/l127-corpus-watch`. Tools, a workflow and records: no app code, no shared code and no bundled file, so no build and no app run. Nothing was posted. The text it would post went to the owner first, who said "Yes, turn it on" (answer 573).
+Row L127 of the plan of record from 2026-12-12 (Wave 1; decision 853), one session from `v2` at `914354a5` (#2262), in the worktree `agitated-wing-4b583f`, on `claude/l127-corpus-watch`. Tools, a workflow and records: no app code, no shared code and no bundled file, so no build and no app run. Nothing was posted. The text it would post went to the owner first, who said "Yes, turn it on" (answer 573), and of the rest of its sentences, "Yes, as they stand" (576).
 
 **What it does.**
 - **`tools/corpus-watch/`,** Python's standard library and git: `classify BASE HEAD` says what the Office changed between two commits of its corpus, in each volume, with what that means for a reader of the app and what the app owes (§2's table). It names the chapter, the new documents' numbers and dates, and what is still to come, and gives both the day a file landed and the Office's own date.
 - **`.github/workflows/corpus-watch.yml`,** daily: reads the corpus against the commit the app's bundled files name, and keeps one issue, assigned to the owner. A correction goes into its description. A comment comes only with a new volume, documents added or renumbered, something taken out again, or a file the app may misread.
-- **The choices** are D-L127-1 to D-L127-7 in the plan's §0, and the owner's two answers are D-L127-8 and D-L127-9.
+- **The choices** are decisions 876 to 882 in the plan's §0, which the owner kept with the other rows' (answer 582), and the owner's two answers are 883 and 884.
 
 **What reading the Office's history with it showed.**
 - **It would write to the owner about once in two months:** taken through July 2024 to December 4, 2026 an evening at a time, it comments on 13 of the 40 days when a volume changed.
