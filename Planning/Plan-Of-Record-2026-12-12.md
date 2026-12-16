@@ -9,8 +9,8 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 §7 struck: 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 14, 15. (These are the Visual Marketing Plan's §7 steps that are done, unchanged since 2026-10-21. `CodingStandardsAuditTests.planOfRecordMatchesTheVisualMarketingPlan` checks the list. The line names that plan's §7; this file has no §7 of its own.)
 
 **In brief:**
-- **1.1.1 is the fixes, the Office's documents, and one addition of the owner's:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133). It holds nothing more, with three exceptions: a new issue that needs a re-index; the Office's next publication slipping into 2027 (decision 850); and the rest of the copy strategy, if Wave 6 is finished before the Office publishes and the owner adds it (decision 859). So whatever has merged can go out at short notice when the Office publishes.
-- **55 of the 61 open issues have a row** (§1). Two were done, and are closed (decision 854). Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6). Five more, filed on 2026-12-13, wait past it too.
+- **1.1.1 is the fixes, the Office's documents, and the owner's additions:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133); and, since 2026-12-16, a research rail that opens the three Series Maps and a week of Chronology (L147), and links for the documents a collection cites (L134) (decision 886). It holds nothing more, with three exceptions: a new issue that needs a re-index; the Office's next publication slipping into 2027 (decision 850); and the rest of the copy strategy, if Wave 6 is finished before the Office publishes and the owner adds it (decision 859). So whatever has merged can go out at short notice when the Office publishes.
+- **55 of the 61 open issues have a row** (§1). Two were done, and are closed (decision 854). Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6). Of the twelve filed from 2026-12-13 to 2026-12-16, ten have a row and two are the web edition's (decisions 885 to 887).
 - **What needs a re-index comes last, as one batch** (Wave 6). Once everything else has landed, if 1.1.1 isn't out, the owner decides whether to take it.
 - **The owner's five come first:**
   - the Person filter (#2210);
@@ -20,7 +20,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 - **Nothing changes for the web edition** (§4, decision 852). Its own sessions write what it needs, as pull requests for the owner to merge.
 - **The calendar is arithmetic, not a promise.**
   - The last sprint merged 35 pull requests in eight days, 18 of them in the first two.
-  - At half that pace, the 18 rows before Wave 6 land in about eight days from 1.1's release. The owner's wordings are what could stretch it.
+  - At half that pace, the 21 rows before Wave 6 (18 when this plan was written) land in about nine days from 1.1's release. The owner's wordings are what could stretch it.
   - The candidate's checks take about three days more. So 1.1.1 could stand ready in the first half of January, if 1.1 is out by about December 20, and Wave 6 would come to the owner at about the turn of the year.
 
 ---
@@ -102,6 +102,22 @@ Recorded by R13, whose pull request is the first to land after this plan's own.
     - Once Wave 6 is finished, if the Office still hasn't published, the orchestrator asks the owner whether all, some or none of that work goes into 1.1.1. It is a fourth occasion, beside decision 850's three.
     - Copy-7 waits on the owner's choice D4 either way (`App-Copy-Strategy-2026-12-04.md`, §6).
 
+Recorded by L126's pull request, from the orchestrator's reading of the twelve issues filed from 2026-12-13 to 2026-12-16.
+
+885. **The seven fixes filed since 2026-12-13 go into 1.1.1** (answers 586 and 587, 21:12:15 and 21:21:04 UTC on 2026-12-16). The owner asked the orchestrator to "read the issues filed since Sunday to determine whether they should be added to the plan of record for 1.1.1", and answered its placements "Yes, add all seven", over keeping them after 1.1.1.
+    - #2264 to #2268 had gone after 1.1.1 in L124's records (#2269). The owner had been asked only whether to file them (answer 583).
+    - **#2264** is a new row, L145, in Wave 2. #2265 goes to L137, #2266 to L142, and #2267 and #2268 to L135.
+    - **#2274 and #2275** are a new row, L146, in Wave 4. The web edition's accessibility audit found both in pages the app draws too.
+
+886. **Three features join 1.1.1** (answer 588, 21:37:35 UTC): "Yes, add all three", over adding only #2277's links, and over keeping all three for later.
+    - **#2272 and #2276,** the owner's, are a new row, L147, in Wave 4, after L131. The reader's rail opens the three Series Maps, and a tile opens Chronology on the week either side of the document's date.
+    - **#2277,** the owner's idea, filed by a web session, goes to L134. *Documents Cited, Not Included* links each document to its page on history.state.gov.
+    - The costs were put with the question: L147 asks the owner for a tile's words and how the three maps are offered, and the owner retakes the iPad's and the Mac's captures of the rail.
+    - *In brief* changes with it. What hasn't merged when the Office publishes still waits for the next version.
+
+887. **The web edition's two stay with its own sessions** (answer 589, 21:38:47 UTC): "Yes, leave them", over giving #2273's one keyword to L134.
+    - #2271 (the app calls the web edition *FRUS Explorer for Teams*, once it ships under that name) and #2273 (`CollectionExportTally.init(documents:options:)` made public) have no row here, by decision 852.
+
 ### Put to the owner with this plan
 
 Put one at a time on the evening of 2026-12-12. All nine are answered, and the plan is written to the answers.
@@ -129,62 +145,6 @@ They are the planning session's, and the owner can change any of them.
 - **R13's debts to the repository land as a pull request of R13's own,** the first after 1.1 is released: the paste kit, the entry sheet, the listing draft and Home's new question. R13's session made those texts and is open until then, so a second session would only re-read them.
 - **If the Office publishes early, its documents don't wait for the fixes** (§3).
 - **1.1.1 is released no earlier than the Office's own date** for what it brings (§2, R17).
-
-### L126's, 2026-12-13
-
-*The owner's answers 567 and 571, then the row's own choices, which the owner can change.*
-
-D-L126-1. **A zoomed map figure's caption opens with the part it shows** (answer 567, "Use the first", at 01:53:32 UTC on 2026-12-13, the recommendation, over the *Timeline* caption's pattern and over the old opening with a sentence added). It settles what answer 550 put off.
-    - ***Meaning*:** "The figure shows part of the map, with 21,085 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026."
-    - ***Cross-References*:** "The figure shows part of the graph, with …", then "It draws lines to show the cross-references that are established in editorial annotation."
-    - **Under a scope with documents outside the figure,** the scope's sentence ends "…, and shows 874 of them." With all of them outside, it is "This figure does not show the 963 documents in …, so it colors none." The owner saw both with the question and changed neither. The graph's say "colors and labels".
-    - **A figure of everything keeps its caption.**
-
-D-L126-2. **Three more lines of a zoomed figure go in as drafted for now, and a future Copy row revisits them** (answer 571, at 02:58:14 UTC on 2026-12-13, in the owner's words: "Use L126's three lines for now. A future Copy row should revisit these revisions in the context of other updates to how the app handles user-facing text on screen or exported outputs.").
-    - **A slice's caption:** "The figure shows part of the layout, with 61,935 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026."
-    - **The map's frame line,** in the method kept inside the image's file, gives the documents in view beside the size of the view: "… grid units in view, with 21,085 of the map’s 314,616 documents".
-    - **The graph's frame line,** which its method didn't have: "Frame: the figure shows part of the graph, with …", and where that part is on the graph's own grid. Of everything, it is "Frame: the figure shows the whole graph."
-    - **The map's frame line still says that its numbers are recorded "so this exact view can be restored",** and the app has no place to enter them. The recommendation was to correct it now. It wasn't one of the three lines, so it stays, and goes to the same Copy row.
-
-D-L126-3. **An export's time is set where its file is made** (#2212; the row's own choice). `SeriesExportBox` sets it as it writes the CSV or draws the figure, whatever time the statement came with, and the file's name takes its date. *Archival Analytics* had its own copy of the box's two functions, so it hands its exports to the box now, and one test drives the one place all fifteen charts pass through.
-
-D-L126-4. **A CSV's method line is a row of two cells, `#` in the first and the line in the second, quoted** (#2216; the row's own choice).
-    - **The mark isn't inside the quotation marks,** because R, pandas and DuckDB skip a line only where the mark is its first character. `"# the line"` in one cell would have mended the spreadsheet and broken the script.
-    - **An empty line stays `#`.** A line break inside a line, which a research question can hold, is written as a space: what followed it would begin a line with no mark.
-    - **A cell of the table that holds a `#` is quoted,** so that a script told to skip comments doesn't cut its row short.
-    - **One function writes them for both files,** the charts' and the query log's method appendix.
-
-D-L126-5. **A CSV writes its numbers one way in every region** (#2216; the row's own choice, from the issue's *Expected*, which is wider than Keyness): 0 to 9, a point for the decimal, nothing between the thousands, and a percent with its sign (`42.3%`).
-    - **On screen** a decimal and a percent keep the reader's region. A year or a count in *About the Series*' tables is written in 0 to 9 there too, as every other chart's table writes it; only a region with digits of its own sees a difference.
-    - **The trade-off:** where a region writes decimals with a comma, a spreadsheet may have to be told that the file uses a point. Both manuals say so.
-
-D-L126-6. **A figure shows the whole map or graph where every document is in view** (#2213; the row's own choice). It is counted from the places the picture is drawn from, and not read off the camera.
-    - **So a small zoom that leaves nothing out is still the whole,** and the words can't give a count the picture doesn't hold. `SemanticMapExport.FigureFrame` does the counting, so every host must give it the places.
-    - **It mends a sentence that could never print.** The map's method says "the entire map is in frame" for a view 32,768 grid units each way, and the app frames the map at 30,000.
-    - **What else follows it:** "It names only their regions." is left out where the figure names none, and a small set's markers are explained only where the figure shows one.
-
-D-L126-7. **An exported file is named for the reader's own day** (found in this row; the orchestrator's yes at 02:51 UTC on 2026-12-13, provisional until the owner says otherwise). No issue was filed.
-    - **The day was UTC's,** in 1.0 and 1.1, so a chart, a map or a word cloud exported after 7 PM in Washington in winter carried the next day's date in its name. What the file says inside was right.
-    - **The name keeps its form,** `FRUS-Analytics-…-2026-12-12.csv`, whatever calendar or digits the reader's region uses, so that names sort.
-    - **It names the moment the plate prints.** `filenameStem` has no default date any more, so each caller passes its own statement's, and a word cloud's caption, metadata and name come from one statement.
-
-D-L126-8. **Under a scope, a region's documents and eras are both counted in the scope, and every region that holds one of its documents is listed** (found in this row; the orchestrator's yes at 06:39 and 06:43 UTC on 2026-12-13, provisional until the owner says otherwise). No issue was filed.
-    - **What was wrong, in 1.0 and 1.1.** The regions' CSV gave a region's documents in the scope beside its eras' counts for the whole series, and VoiceOver's list named the era that held most of the whole region: in Truman's term it said "8,735 documents, mostly 1900–1944" of a region where 8,684 of them are from volumes of 1945–1990. Over the 107 subseries it named the wrong era for 244 of 1,736 regions, and over the 26 presidents' terms with documents on the map for 104 of 704. Both also left out every region with one to four of the scope's documents, without a word.
-    - **Five documents are still what a name on the map needs.** The table and VoiceOver's list take every region with one.
-    - **The list's opening line counts the scope:** its documents in the regions listed, and its documents that stand between regions. It gave the whole series' two counts.
-    - **"Mostly" needs more than half.** A region whose eras are tied, or that has one document, is given no era.
-    - **A row of the list selects its own region, or a document in it.** It selected whatever the map draws at the region's center, which under a scope is often nothing, and can be another region's name or document. Where it is either, the row opens its own region's card.
-    - **Choosing a region on the map still gives the region as the series has it,** on purpose: its card says "in the series", and gives the scope's count beside it.
-
-D-L126-9. **The cross-references' export says where its citations are counted from** (found in this row; the same yes, provisional, and its wording is the owner's to decide). Under a scope, the table of the most-cited documents and the graph's figure said that "every count in this export is taken inside that scope". A document's citations are counted from the whole series, as the owner decided in answer 304 and the figure's own lines say.
-    - **The table, for a scope of volumes:** "The current scope covers 10,476 of them, and this table lists the most cited of those. Their citations are counted from the whole series, not only from these documents."
-    - **The table, for a tag, a set or a president's term:** "This table lists the most cited documents in the current scope. Their citations are counted from the whole series, not only from these documents.", and then the scope's own sentence.
-    - **The figure** gives the scope's count, "The current scope covers 10,476 of them.", or the scope's own sentence.
-
-D-L126-10. **The semantic map's exports claim no more of a scope than is true of them** (found in this row; the orchestrator's yes at 06:53 UTC on 2026-12-13, provisional, and its wording is the owner's to decide). The regions' CSV and the figures of the map and of a slice said the same of every count, over a line that counts the whole map's 140 regions.
-    - **The CSV,** whose own rows are the scope's now: "The current scope covers 10,476 of those documents, and this table counts only documents inside it.", or "This table counts only documents inside the current scope.", and then the scope's own sentence.
-    - **A figure** gives the scope's count, "The current scope covers 10,476 of those documents.", or the scope's own sentence.
-    - **The *Timeline*'s export keeps the old sentence,** which is true of every count in it.
 
 ### Rules that still bind
 
@@ -341,6 +301,63 @@ D-L126-10. **The semantic map's exports claim no more of a scope than is true of
     - **They read** every sentence the first text left out: the comment for documents taken out again, which was written after their first answer; the lines for cases that no day in its examples brought up; and the issue's other lines and titles.
     - **From here on,** a new sentence of the watch's, or a change to one, goes to them before it can be posted.
 
+
+### L126's, 2026-12-13
+
+*The owner's answers 567 and 571, then the row's own choices and what it found. The owner kept every one put to them on 2026-12-13: answers 579, 580 and 582.*
+
+888. **A zoomed map figure's caption opens with the part it shows** (answer 567, "Use the first", at 01:53:32 UTC on 2026-12-13, the recommendation, over the *Timeline* caption's pattern and over the old opening with a sentence added). It settles what answer 550 put off.
+    - ***Meaning*:** "The figure shows part of the map, with 21,085 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026."
+    - ***Cross-References*:** "The figure shows part of the graph, with …", then "It draws lines to show the cross-references that are established in editorial annotation."
+    - **Under a scope with documents outside the figure,** the scope's sentence ends "…, and shows 874 of them." With all of them outside, it is "This figure does not show the 963 documents in …, so it colors none." The owner saw both with the question and changed neither. The graph's say "colors and labels".
+    - **A figure of everything keeps its caption.**
+
+889. **Three more lines of a zoomed figure go in as drafted for now, and a future Copy row revisits them** (answer 571, at 02:58:14 UTC on 2026-12-13, in the owner's words: "Use L126's three lines for now. A future Copy row should revisit these revisions in the context of other updates to how the app handles user-facing text on screen or exported outputs.").
+    - **A slice's caption:** "The figure shows part of the layout, with 61,935 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026."
+    - **The map's frame line,** in the method kept inside the image's file, gives the documents in view beside the size of the view: "… grid units in view, with 21,085 of the map’s 314,616 documents".
+    - **The graph's frame line,** which its method didn't have: "Frame: the figure shows part of the graph, with …", and where that part is on the graph's own grid. Of everything, it is "Frame: the figure shows the whole graph."
+    - **The map's frame line still says that its numbers are recorded "so this exact view can be restored",** and the app has no place to enter them. The recommendation was to correct it now. It wasn't one of the three lines, so it stays, and goes to the same Copy row.
+
+890. **An export's time is set where its file is made** (#2212; the row's own choice). `SeriesExportBox` sets it as it writes the CSV or draws the figure, whatever time the statement came with, and the file's name takes its date. *Archival Analytics* had its own copy of the box's two functions, so it hands its exports to the box now, and one test drives the one place all fifteen charts pass through.
+
+891. **A CSV's method line is a row of two cells, `#` in the first and the line in the second, quoted** (#2216; the row's own choice, which the owner kept in answer 582).
+    - **The mark isn't inside the quotation marks,** because R, pandas and DuckDB skip a line only where the mark is its first character. `"# the line"` in one cell would have mended the spreadsheet and broken the script.
+    - **An empty line stays `#`.** A line break inside a line, which a research question can hold, is written as a space: what followed it would begin a line with no mark.
+    - **A cell of the table that holds a `#` is quoted,** so that a script told to skip comments doesn't cut its row short.
+    - **One function writes them for both files,** the charts' and the query log's method appendix.
+
+892. **A CSV writes its numbers one way in every region** (#2216; the row's own choice, from the issue's *Expected*, which is wider than Keyness; the owner kept it in answer 582): 0 to 9, a point for the decimal, nothing between the thousands, and a percent with its sign (`42.3%`).
+    - **On screen** a decimal and a percent keep the reader's region. A year or a count in *About the Series*' tables is written in 0 to 9 there too, as every other chart's table writes it; only a region with digits of its own sees a difference.
+    - **The trade-off:** where a region writes decimals with a comma, a spreadsheet may have to be told that the file uses a point. Both manuals say so.
+
+893. **A figure shows the whole map or graph where every document is in view** (#2213; the row's own choice, which the owner kept in answer 582). It is counted from the places the picture is drawn from, and not read off the camera.
+    - **So a small zoom that leaves nothing out is still the whole,** and the words can't give a count the picture doesn't hold. `SemanticMapExport.FigureFrame` does the counting, so every host must give it the places.
+    - **It mends a sentence that could never print.** The map's method says "the entire map is in frame" for a view 32,768 grid units each way, and the app frames the map at 30,000.
+    - **What else follows it:** "It names only their regions." is left out where the figure names none, and a small set's markers are explained only where the figure shows one.
+
+894. **An exported file is named for the reader's own day** (found in this row; the orchestrator's yes at 02:51 UTC on 2026-12-13, and the owner's answer 579, "Keep all six", at 22:36:14 UTC). No issue was filed.
+    - **The day was UTC's,** in 1.0 and 1.1, so a chart, a map or a word cloud exported after 7 PM in Washington in winter carried the next day's date in its name. What the file says inside was right.
+    - **The name keeps its form,** `FRUS-Analytics-…-2026-12-12.csv`, whatever calendar or digits the reader's region uses, so that names sort.
+    - **It names the moment the plate prints.** `filenameStem` has no default date any more, so each caller passes its own statement's, and a word cloud's caption, metadata and name come from one statement.
+
+895. **Under a scope, a region's documents and eras are both counted in the scope, and every region that holds one of its documents is listed** (found in this row; the orchestrator's yes at 06:39 and 06:43 UTC on 2026-12-13, and the owner's answer 579, "Keep all six", at 22:36:14 UTC). No issue was filed.
+    - **What was wrong, in 1.0 and 1.1.** The regions' CSV gave a region's documents in the scope beside its eras' counts for the whole series, and VoiceOver's list named the era that held most of the whole region: in Truman's term it said "8,735 documents, mostly 1900–1944" of a region where 8,684 of them are from volumes of 1945–1990. Over the 107 subseries it named the wrong era for 244 of 1,736 regions, and over the 26 presidents' terms with documents on the map for 104 of 704. Both also left out every region with one to four of the scope's documents, without a word.
+    - **Five documents are still what a name on the map needs.** The table and VoiceOver's list take every region with one.
+    - **The list's opening line counts the scope:** its documents in the regions listed, and its documents that stand between regions. It gave the whole series' two counts.
+    - **"Mostly" needs more than half.** A region whose eras are tied, or that has one document, is given no era. The owner kept that in answer 582, over new words such as "1 document, 1945–1990".
+    - **A row of the list selects its own region, or a document in it.** It selected whatever the map draws at the region's center, which under a scope is often nothing, and can be another region's name or document. Where it is either, the row opens its own region's card.
+    - **Choosing a region on the map still gives the region as the series has it,** on purpose: its card says "in the series", and gives the scope's count beside it.
+
+896. **The cross-references' export says where its citations are counted from** (found in this row; the same yes, and the owner's answer 580, "Use new words", at 22:37:15 UTC on 2026-12-13, over keeping the old sentence until the Copy row that revisits these exports). Under a scope, the table of the most-cited documents and the graph's figure said that "every count in this export is taken inside that scope". A document's citations are counted from the whole series, as the owner decided in answer 304 and the figure's own lines say.
+    - **The table, for a scope of volumes:** "The current scope covers 10,476 of them, and this table lists the most cited of those. Their citations are counted from the whole series, not only from these documents."
+    - **The table, for a tag, a set or a president's term:** "This table lists the most cited documents in the current scope. Their citations are counted from the whole series, not only from these documents.", and then the scope's own sentence.
+    - **The figure** gives the scope's count, "The current scope covers 10,476 of them.", or the scope's own sentence.
+
+897. **The semantic map's exports claim no more of a scope than is true of them** (found in this row; the orchestrator's yes at 06:53 UTC on 2026-12-13, and the owner's answer 580, "Use new words"). The regions' CSV and the figures of the map and of a slice said the same of every count, over a line that counts the whole map's 140 regions.
+    - **The CSV,** whose own rows are the scope's now: "The current scope covers 10,476 of those documents, and this table counts only documents inside it.", or "This table counts only documents inside the current scope.", and then the scope's own sentence.
+    - **A figure** gives the scope's count, "The current scope covers 10,476 of those documents.", or the scope's own sentence.
+    - **The *Timeline*'s export keeps the old sentence,** which is true of every count in it.
+
 ---
 
 ## 1. The rows, in landing order
@@ -368,13 +385,16 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L130 | #2218, #2224, #2225 | Collocates, Facets and the Concordance | Where a note goes | L124 |
 | L131 | #2222, #2236, #2237, #2235 | Chronology on the Mac, and counts without commas | — | — |
 | L132 | #2230, #2231 | The Corpus Browser shows a volume as it is now | — | L125 |
+| L145 | #2264 | A saved search counts what's new on each device | Two choices | L124 |
 | **Wave 3** | | **Collections and the first run** | | |
-| L134 | #2217, #2219, #2221, #2228, #2249, #2241, #2254 | What a collection prints, and a send to Zotero | Two sentences and a choice | — |
-| L135 | #2220, #2233, #2238, #2240 | The Mac's Collections window, and the first run | A sentence | — |
+| L134 | #2217, #2219, #2221, #2228, #2249, #2241, #2254, #2277 | What a collection prints and links, and a send to Zotero | Two sentences and three choices | — |
+| L135 | #2220, #2233, #2238, #2240, #2267, #2268 | The Mac's Collections window, and the first run | A sentence | — |
 | **Wave 4** | | **iPhone and iPad, figures, Source Explorer** | | |
 | L136 | #2215, #2243, #2244, #2259, #2261 | Bars and titles on iPhone and iPad | A line, and two details | — |
-| L137 | #2239, #2245, #2246 | Three figures that don't say what they show | A choice and a sentence | — |
+| L137 | #2239, #2245, #2246, #2265 | Figures that don't say what they show, and a label in its ring | A choice and a sentence | — |
 | L138 | #2255, #2258 | Source Explorer's two letters and a despatch | — | — |
+| L146 | #2274, #2275 | Two faults the web's accessibility audit found in pages the app draws | — | L134 |
+| L147 | #2272, #2276 | The reader's rail opens the three Series Maps and a week of Chronology | A line and a choice | L131 |
 | **Wave 5** | | **Sweeps, last because they open many files** | | |
 | L139 | #2229 | Counts of one | — | L124, L132, L136 |
 | L140 | #2260 | The warning color | The color | L139 |
@@ -382,7 +402,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L143 | #2145, #2250 | A whole-library re-index takes less time | An iPhone and an iPad, for a run each | The owner's decision |
 | L144 | #2257 | Ten dates, and the central files footnotes cite | — | L143 |
 | **Beside the waves** | | | | |
-| L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253 | The UI tests and their runbook | — | Before R14 |
+| L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253, #2266 | The UI tests and their runbook, and the harvest tool's check | — | Before R14 |
 
 **Where rows meet.** By the files the issues cite, most rows change files no other row does, so a wave's rows can be developed side by side. The exceptions set the last column:
 - `MainWindowView.swift`: L125, L133.
@@ -392,6 +412,9 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - `SearchFilterView.swift`: L124, L139.
 - `ResearchView.swift`: L136, L139.
 - `QueryMethodAppendix.swift`: L126, L139.
+- `SavedSearchFreshness.swift`: L124, L145.
+- `CollectionItemHTMLRenderer.swift`: L134, L146.
+- `ChronologyView.swift`: L131, and L147, whose tile opens it.
 
 ### Wave 1
 
@@ -549,12 +572,12 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Asks the owner:** the sentence for a zoomed figure, which answer 550 put off to this version's copy.
 - **Also meets:** the method appendix's CSV splits across a spreadsheet's columns as #2216's does, since its `#` lines hold unquoted commas (found in W2, never filed). It is the same fault in a second writer.
 - **Shows:** a date read from a file exported after its chart was drawn, and the proofs under `Docs/EditableContent/Proofs/`, written again by `ExportProofTests`.
-- **Record (2026-12-13, `claude/l126-export-statements`).** From `v2` at `914354a5` (#2262), in the worktree `quizzical-elbakyan-8ea54e`, on the owner's answers 567 (D-L126-1) and 571 (D-L126-2). Commits: `aec04fed` and `f88fe841`, the gaps shown first; `8a9b1807`, the time; `563f5b42`, the CSV; `beab466c`, the zoomed figure; `bac4e3ba`, the tests and the proofs' builders; `bed3e18f`, EditableContent and the manuals; `e8331658` and `9f7472bc`, the proofs; `21eba2ff`, the graph's frame line and the proofs' copy of the app; `fc9ca92d`, the proofs' word count; `95a65d68`, `60c25ede` and `5c88489d`, the proofs' key names; `06e68f93`, the file name's gap; `ce444b2a`, its mend; `ea787255`, the time tests made steady against another suite's change of time zone; `70c445e3`, the proofs' README; `da832ed0`, the proofs again; then three that can each be dropped, `c3974c09`, a scope's regions, `e716eec0`, the cross-references' sentence, and `73c09b98`, the semantic map's; then this record. Nothing is pushed.
-    - **The time** (#2212): `SeriesExportBox` sets the statement's time as it makes the file, and *Archival Analytics* uses the box, whose two functions it had copied (D-L126-3). **There is no sixteenth chart.** The fifteen are eleven in *About the Series*' four dashboards and four in *Archival Analytics*. Every other export makes its statement when it is pressed.
-    - **The CSV** (#2216): a method line is a row of two cells, and one function writes the charts' and the query log's (D-L126-4). Every number has one form in every region, not Keyness alone (D-L126-5).
-    - **The zoomed figure** (#2213): a figure counts what it shows, and its plate and method say when it is a part (D-L126-1, D-L126-6).
-    - **A file's name** (found here, D-L126-7): the day in it was the day in UTC. No other export has the fault: the two that write a day with no time, a Zotero item's access date and an untitled collection's name there, read it in the reader's zone.
-    - **What an export says of a scope** (found here, D-L126-8 to D-L126-10, each provisional). A scope's mask counts its regions' documents by era, and the regions' CSV, VoiceOver's list and its opening line all read that count. Five exports had said that every count in them is inside the scope; each says what is true of it now. The *Timeline*'s figure and CSV keep those words, since they are true of both. The owner has the five texts as one question.
+- **Record (2026-12-13, `claude/l126-export-statements`).** From `v2` at `914354a5` (#2262), in the worktree `quizzical-elbakyan-8ea54e`, on the owner's answers 567 (decision 888) and 571 (decision 889); answers 579, 580 and 582 kept every commit and choice put to them after it. Commits: `aec04fed` and `f88fe841`, the gaps shown first; `8a9b1807`, the time; `563f5b42`, the CSV; `beab466c`, the zoomed figure; `bac4e3ba`, the tests and the proofs' builders; `bed3e18f`, EditableContent and the manuals; `e8331658` and `9f7472bc`, the proofs; `21eba2ff`, the graph's frame line and the proofs' copy of the app; `fc9ca92d`, the proofs' word count; `95a65d68`, `60c25ede` and `5c88489d`, the proofs' key names; `06e68f93`, the file name's gap; `ce444b2a`, its mend; `ea787255`, the time tests made steady against another suite's change of time zone; `70c445e3`, the proofs' README; `da832ed0`, the proofs again; then three that can each be dropped, `c3974c09`, a scope's regions, `e716eec0`, the cross-references' sentence, and `73c09b98`, the semantic map's; then this record. Nothing is pushed.
+    - **The time** (#2212): `SeriesExportBox` sets the statement's time as it makes the file, and *Archival Analytics* uses the box, whose two functions it had copied (decision 890). **There is no sixteenth chart.** The fifteen are eleven in *About the Series*' four dashboards and four in *Archival Analytics*. Every other export makes its statement when it is pressed.
+    - **The CSV** (#2216): a method line is a row of two cells, and one function writes the charts' and the query log's (decision 891). Every number has one form in every region, not Keyness alone (decision 892).
+    - **The zoomed figure** (#2213): a figure counts what it shows, and its plate and method say when it is a part (decisions 888 and 893).
+    - **A file's name** (found here, decision 894): the day in it was the day in UTC. No other export has the fault: the two that write a day with no time, a Zotero item's access date and an untitled collection's name there, read it in the reader's zone.
+    - **What an export says of a scope** (found here, decisions 895 to 897, which the owner kept in answers 579 and 580). A scope's mask counts its regions' documents by era, and the regions' CSV, VoiceOver's list and its opening line all read that count. Five exports had said that every count in them is inside the scope; each says what is true of it now. The *Timeline*'s figure and CSV keep those words, since they are true of both. The owner has the five texts as one question.
     - **On a Mac:** no changed line sits in a platform's own branch, so the iPhone's files speak for the Mac's, and the Mac build compiles the same code.
     - **The gaps, shown first** (decision 183):
       - the kit, to 01:55:56 UTC: 37 tests in 5 suites, 5 issues in 4 tests: the method lines of the charts' file and of the query log's split, a Keyness with a comma, and the map's figure "covering all" from inside a zoom, with a method that doesn't say the entire map is in frame when it is. The graph's statement took no frame, so it could say nothing else at any zoom;
@@ -576,12 +599,12 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - **Captures:** none stale. No capture shows a map's or a graph's figure, an exported CSV or a file's name.
     - **Files beyond the issues' own,** told to the orchestrator: in the kit, `ChartInspectorData`, `ChartInspectorAdapters`, `ArchivalNetworkData`, `SemanticMapFraming` and `SemanticMapMarkers`, `QueryMethodAppendix`, which the go message named, and for a scope's counts `SemanticMapLens` and `SemanticMapLabels`. In the app, `SemanticMapFrameSequence` and `SemanticMapSpikeView`, and for the file's name `AnalyticsExportDelivery`, `AnalyticsView`, `PersonAnalyticsView`, `CrossReferenceAnalyticsView` and `WordCloudView`.
     - **What this row found:**
-      - the map's method could never say that the entire map is in frame, since it tested for 32,768 grid units where the app frames the map at 30,000; mended (D-L126-6);
+      - the map's method could never say that the entire map is in frame, since it tested for 32,768 grid units where the app frames the map at 30,000; mended (decision 893);
       - a small set's markers were explained on a figure that shows none of them; mended;
       - a proof named a string for a sentence that a longer string wrote: the zoomed figure's sentence opens as the whole figure's does, so its proof named both. Mended in the proofs' matcher, which takes 35 such names out of seven proofs, five of which this row's text doesn't touch. The screens' proofs had a rule of their own for it (Copy-6m); their 313 texts read the same by the shared one, so the copy is gone;
-      - the map's method says its numbers can restore the view, and the app has no place to enter them (the orchestrator's); it goes to a Copy row (D-L126-2);
-      - with a scope on, seven exports said that "every count in this export is taken inside the current scope", and it is true of the *Timeline*'s two alone; mended, provisionally (D-L126-9 and D-L126-10);
-      - behind one of them, a fault in the numbers and not the words, in 1.0 and 1.1: a region's documents in the scope stood beside its eras' counts for the whole series. VoiceOver's list read the same pair, and named an era that most of a region's documents in the scope are not from for 244 of the 1,736 regions over the 107 subseries, and for 104 of the 704 over the 26 presidents' terms with documents on the map; mended (D-L126-8);
+      - the map's method says its numbers can restore the view, and the app has no place to enter them (the orchestrator's); it goes to a Copy row (decision 889);
+      - with a scope on, seven exports said that "every count in this export is taken inside the current scope", and it is true of the *Timeline*'s two alone; mended (decisions 896 and 897);
+      - behind one of them, a fault in the numbers and not the words, in 1.0 and 1.1: a region's documents in the scope stood beside its eras' counts for the whole series. VoiceOver's list read the same pair, and named an era that most of a region's documents in the scope are not from for 244 of the 1,736 regions over the 107 subseries, and for 104 of the 704 over the 26 presidents' terms with documents on the map; mended (decision 895);
       - a row of that list could select another region's document or name, or nothing, under a scope; mended with it;
       - the app's own files showed a mistake in this row's proofs: their scope of volumes held the three volumes of 1961–63 that the proofs' device has indexed, and gave the caption no count of volumes. The map's *By Subseries* takes every volume of the subseries, 27 here, whatever the device has indexed, and its caption counts them. The proofs' scope is made by the scope bar's own rule now;
       - left alone, and in 1.1 as well: a figure of the cross-references under a scope says that it "colors and labels" the scope's documents where it is zoomed to a part that holds none of its labels;
@@ -593,10 +616,12 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
       - the Mac build at `5c88489d`, 03:40:18 to 03:41:32: exit 0, 779 compile steps, the two known warnings alone;
       - at `5c88489d`, 04:39:33 to 04:50:22: the kit's whole suite, 3,841 tests in 473 suites, 7 issues, each a proof it wrote again, whose 54 tests then passed; and 123 unit suites on the iPhone 17 under iOS 27.0, 1,224 tests, 1,223 passed and one skipped, the film's frames, which run only on request;
       - the app's own exports at `5c88489d`, 06:12:00 to 06:30:15, and at `da832ed0`, 07:06:23 to 07:17:00, of which the query log's two files and the whole graph's figure are used here;
-      - the three provisional commits' code, 07:23:42 to 07:26:42: the kit's whole suite, 3,848 tests in 474 suites, 2 issues, each a proof it wrote again, whose 54 tests then passed; and the Mac build, exit 0, with the two known warnings alone;
+      - the code of the three commits on a scope, 07:23:42 to 07:26:42: the kit's whole suite, 3,848 tests in 474 suites, 2 issues, each a proof it wrote again, whose 54 tests then passed; and the Mac build, exit 0, with the two known warnings alone;
       - the same code, with the two proofs' new sections in the others' form, 07:45:45 to 07:56:05: both proofs written once more, after which the kit's suites for the proofs and the maps' statements passed, 200 tests in 19 suites; and 124 unit suites on the iPhone 17 under iOS 27.0, 1,233 tests, 1,232 passed and one skipped, the film's frames;
       - the app's own exports on the same code, 08:16:43 to 08:33:40: three UI tests that are not committed, all passed, for the 15 files above;
       - the proofs' scope of volumes put right, 09:15:14 to 09:16:23: both proofs written again, after which the same 200 tests in 19 suites passed.
+    - **At the head (2026-12-16):** `v2` at `4289f5db` (#2278) merged in. Five files conflicted, and took `v2`'s entries first: the Amendment Log, the session log, the kit's runbook, EditableContent's README, whose sizes were measured again from the merged files, and `05-Analytics.md`, whose sixteen conflicts were line ranges in `SemanticMapSpikeView.swift`, which both sides had moved. Each of those sixteen now starts on its key's line. Against `v2` at `4289f5db` the row still adds 20 blocks and re-points 209 ranges. This row's decisions are 888 to 897, after L127's.
+    - **The owner's answers 586 to 589** are decisions 885 to 887, put in by the orchestrator's script. They change *In brief*, *The owner's word since this plan was written*, §1's table, *Where rows meet*, the briefs of L134, L135, L137 and L142, §5's table and §6, and add the briefs of L145, L146 and L147.
     - **Owed after the merge:** the web edition's note, on this row's pull request.
 
 **L127. The watch on the Office's corpus.** Small to medium; no app code. §2 says what it must report.
@@ -627,6 +652,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
         - **The landing set,** at `4cbe0b32` (tree `461ec055`), this branch with `v2` at `28f70bdc` (#2270) merged in, from 21:19 to 21:29 UTC on 2026-12-16, under Xcode 27.3 on macOS 27.3: `Scripts/check_repo_hygiene.py`, seven of seven; the selftest, 4,047 checks with warnings as errors, and 6,390 over the Office's history, the clone unmoved; build-for-testing from empty on the iPhone 17 under iOS 27.0, with no warning but the two known ones; and there `CodingStandardsAuditTests`, `FRUSCoreKitBoundaryTests` and `SharedKitsBoundaryTests`, 91 tests in 3 suites, all passed. No package input and no app code changed, so no `swift test`, no unit target and no Mac build. Only records changed after it.
     - **Not seen yet:** a run on GitHub, whose Python is 3.12. The pull request starts the first, which posts nothing.
     - **Owed:** the first run by hand, once this has landed, and the owner's word that its email came. Until then the orchestrator goes on reading `master` (§2). The comments point at the release runbook's paths A and B, the names L128 gives them.
+    - **Merged** as #2278, `4289f5db`, a squash onto `28f70bdc` (#2270, L125's) at 22:28:40 UTC on 2026-12-16, from its head `9cc9e7e5`, whose tree, `50e025c2`, it keeps; it closed no issue. A and B passed on the pull request (B in 56 min 9 s), and C is skipped on pull requests; the watch's own dry run, *Read the corpus* (run 49909799250), passed in 1 min 2 s, and *Keep the issue* is skipped on pull requests. The landing set ran at `4cbe0b32` (tree `461ec055`), after which only records changed: the plan and the session log. On `v2`, #2270's push run 49906130482 passed all three checks with no rerun, at 22:23:21 UTC (B in 45 min 27 s, C in 1 h 10 min 37 s, all 9,446 tests in 1,191 suites); #2278's, 49921069212, was queued at 22:28:43 UTC. Recorded by L126, at its head.
 
 **L128. The Office's release, rehearsed** (#2256). Medium; documents, one Python tool, and about two hours of the lock.
 - **The runbook brought to today.** `New-Volume-Release-Plan.md` was last rehearsed on 2026-11-26, at index version 76 (L28). Since then the index is at 78, and the series maps joined the chain (its step 12a). Its §3 also gives the person roll-up's version as 10, where it is 15. Its D-c0 says five volumes' vectors lag the corpus, and none has since the store was made again on 2026-10-15. Its D-c3 says an earlier version scores a volume whose shard it refuses "from the bundled tier alone", but the code drops that volume from search by meaning and from Related Documents' semantic axis (*dropped, not scored*, in `SemanticQuerySearcher` and `SemanticSimilarityGenerator`). Several line numbers have moved.
@@ -691,9 +717,15 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 **L132. The Corpus Browser shows a volume as it is now** (#2230, #2231). Medium.
 - It comes this early because updating a volume is what the Office's release makes a reader do. On the Mac the window then goes on showing the old state.
 
+**L145. A saved search counts what's new on each device** (#2264). Medium; shared code.
+- **The stored field stays:** one count for each device, inside `SavedSearch.freshnessData`, so iCloud's schema doesn't change. A device with no count of its own takes one, and shows nothing new that time.
+- **Asks the owner:** how a device is named, and what becomes of the count of a device no longer used.
+- **After L124,** which changed `SavedSearchFreshness` and has merged. **Tested** with two devices' runs over one stored field, since no simulator here signs into iCloud.
+
 ### Wave 3
 
-**L134. What a collection prints, and a send to Zotero** (#2217, #2219, #2221, #2228, #2249, #2241, #2254). Medium to large; shared code.
+**L134. What a collection prints and links, and a send to Zotero** (#2217, #2219, #2221, #2228, #2249, #2241, #2254, #2277). Medium to large; shared code.
+- **#2277 (decision 886):** a cited document's row in *Documents Cited, Not Included* links to its page, and a row of one page to the page's scan. The issue recommends leaving a row of several pages plain, and printing each address in the PDF. Both go to the owner with the rest.
 - One row, so that the exports' pins (`CollectionRenderingTests`) are taken again once. The Zotero fixes and the change line are apart from the pins, and can be its first commits.
 - **Asks the owner:**
   - for #2217, better words, or the kept passages printed again (an exception to decision 281);
@@ -701,7 +733,8 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
   - how a block whose name holds a comma reads in a list (#2249).
 - **Shows:** the same collection printed from Chrome's engine and Safari's, as R12 did.
 
-**L135. The Mac's Collections window, and the first run** (#2220, #2233, #2238, #2240). Small to medium.
+**L135. The Mac's Collections window, and the first run** (#2220, #2233, #2238, #2240, #2267, #2268). Small to medium.
+- **#2267 and #2268 (decision 885):** each graph window names its document, File ▸ New loses its two odd entries, and a damaged collection file's message shows once. `.commandsRemoved()` is untried.
 - Walked in the check copy, with the first run in its last launch.
 - **Asks the owner:** the first run's closing sentence on a device that already holds volumes (#2240).
 - **Also meets:** the inspector column's *Done* closes the whole Collections window (L84's walk, twice in two; the 2026-11-15 review's MAC-11).
@@ -714,13 +747,26 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Asks the owner:** the account banner's shorter line (#2259); and for #2215, whether the name shows once or twice with the sidebar, and which way the iPad was held.
 - **Also meets,** in the same banner and the room kept for it: at accessibility sizes on a small iPhone it leaves 10 to 22 points for Search's results (the review's IPH-6); and an annotation layer's page ends under its top edge (L103).
 
-**L137. Three figures that don't say what they show** (#2239, #2245, #2246). Small to medium.
+**L137. Figures that don't say what they show, and a label in its ring** (#2239, #2245, #2246, #2265). Small to medium.
+- **#2265 (decision 885):** in a Cross-References figure made on an iPhone, a document's label starts above its ring. The label's layout learns how large the ring is drawn.
 - **Asks the owner:** for #2239, whether *Distinctive* leaves front matter out on the device, or the bundled reference counts it too. The second changes `CloudVectorsGenerator`, whose run the Office's release makes anyway, so that change lands before R15. It also asks for #2245's sentence.
 - **#2246 starts from its cause,** on macOS 27.2.1, with a small chart that has a trailing annotation.
 
 **L138. Source Explorer's two letters and a despatch** (#2255, #2258). Small.
 - **#2258 spends no National Archives quota:** the offline `REPARSE_COUNTRY_ROLLS` is taught to read a roll's place as well as its dates. The file it writes, `central-files-index.json`, owes `swift test` and the unit target.
 - **Also meets:** 31 of the index's 6,654 country-series rolls still carry one date (9) or two in the wrong order (22), and so answer for days outside their span. L105 brought them down from 561.
+
+**L146. Two faults the web's accessibility audit found** (#2274, #2275). Small to medium; shared code.
+- **In pages the app draws too:** the live preview's *Untitled section* at 3.5:1, under WCAG's 4.5:1; and the reader's classification chip, whose `aria-label` sits on a plain span, at 85% of its note's size, never wrapping. At Medium on an iPhone 17, 50 documents' pages scroll sideways.
+- **Reproduced in the app first:** neither issue was.
+- **Pins:** the reader's eight heads, and the collection's `everything`, `plain` and `preview`. **After L134,** which takes the collection's pins again too.
+- **Owes:** VoiceOver on the chip, by hand in R14's device pass; and after the merge, a hand-over to the web edition, which each issue drafts.
+
+**L147. The reader's rail opens the three Series Maps and a week of Chronology** (#2272, #2276). Medium; both platforms.
+- **The owner's two features** (decision 886). *On the Map* offers the Timeline and Cross-References maps as well as Meaning. A new tile opens Chronology on the week either side of the document's date: "what else was happening", in the owner's words, "or similar".
+- **Asks the owner:** the tile's words, and whether the three maps are one tile with a choice or more tiles.
+- **Owes:** both manuals' §4.2 and their mentions of On the Map; the EditableContent blocks of its strings; and the owner's retake of `ipad/research-rail.png` and `macos/research-strip.png`.
+- **After L131,** whose Chronology the tile opens.
 
 ### Wave 5
 
@@ -766,7 +812,8 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 
 ### Beside the waves
 
-**L142. The UI tests and their runbook** (#2091, #2193, #2247, #2248, #2251, #2252, #2253). Medium; test code and documents.
+**L142. The UI tests and their runbook, and the harvest tool's check** (#2091, #2193, #2247, #2248, #2251, #2252, #2253, #2266). Medium; test code and documents.
+- **#2266 (decision 885):** `harvest_embeddings.py` counts the volumes the store already holds before it skips its check, and its README gives EmbeddingGemma 2's settings. Until then, R15 leaves `VOLUMES` unset (`New-Volume-Release-Plan.md` §4.2).
 - **Before R14,** which runs every UI suite. It can be developed at any time, and needs simulators more than the lock.
 - **#2193** takes the guard the other zone-setting suite has had since S24a: `#if !SWIFT_PACKAGE`.
 - **#2247 and #2248 may be the app's.** The row makes a test that can tell, and brings back what it learns.
@@ -906,7 +953,7 @@ FRUS Explorer Light compiles this repository's shared kits at a pinned commit. I
 
 ## 5. Where every open issue goes
 
-All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854). The rows' own work found five more faults, filed on 2026-12-13 on the owner's word (answer 583, "File all five"): #2264 to #2268, last in the table. That made 64 open. **Wrong**: the app states something that isn't so. **Broken**: something doesn't work, or can't be reached. **Looks**: it reads or looks wrong, and nothing is lost. **Ours**: no reader meets it. **New**: a feature, or speed.
+All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854). The rows' own work found five more faults, filed on 2026-12-13 on the owner's word (answer 583, "File all five"): #2264 to #2268. That made 64 open. Seven more were filed from 2026-12-14 to 2026-12-16, five by the web edition's sessions at the owner's request and two by the owner: #2271 to #2277. The owner placed all twelve on 2026-12-16 (decisions 885 to 887). They are last in the table. **Wrong**: the app states something that isn't so. **Broken**: something doesn't work, or can't be reached. **Looks**: it reads or looks wrong, and nothing is lost. **Ours**: no reader meets it. **New**: a feature, or speed.
 
 | Issue | What a reader meets | Kind | Goes to |
 |---|---|---|---|
@@ -969,11 +1016,18 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 | #1723 | Siri and App Intents | New | §6: a feature |
 | #1696 | 47 documents have no subject tags | Wrong | §6: waits for the Office's export |
 | #234 | People in the series' first decades | New | §6: deferred (decision 92) |
-| #2264 | A saved search's *+N since last run* is wrong between two devices with different volumes | Wrong | §6: after 1.1.1 |
-| #2265 | In a Cross-References figure made on an iPhone, a label runs into the ring around its document | Looks | §6: after 1.1.1 |
-| #2266 | Nothing. The tool that makes the search-by-meaning files skips its safety check when it is given only new volumes | Ours | §6: after 1.1.1 |
-| #2267 | On the Mac, two documents' graphs have the same name, and File ▸ New lists odd ones | Looks | §6: after 1.1.1 |
-| #2268 | A collection file that can't be read shows its message twice, once with no reason | Looks | §6: after 1.1.1 |
+| #2264 | A saved search's *+N since last run* is wrong between two devices with different volumes | Wrong | L145 |
+| #2265 | In a Cross-References figure made on an iPhone, a label runs into the ring around its document | Looks | L137 |
+| #2266 | Nothing. The tool that makes the search-by-meaning files skips its safety check when it is given only new volumes | Ours | L142 |
+| #2267 | On the Mac, two documents' graphs have the same name, and File ▸ New lists odd ones | Looks | L135 |
+| #2268 | A collection file that can't be read shows its message twice, once with no reason | Looks | L135 |
+| #2271 | Nothing yet. Once the web edition ships as *FRUS Explorer for Teams*, the app's import screen, the manuals and the guide should call it that | Web | The web edition's own sessions (§4) |
+| #2272 | *On the Map* in the reader's rail opens only the Meaning map | New | L147 |
+| #2273 | Nothing in the app. The web edition can't make the export sheet's tally | Web | The web edition's own sessions (§4) |
+| #2274 | In Collections' live preview, *Untitled section* is too faint to read easily (3.5:1) | Looks | L146 |
+| #2275 | A screen reader may skip the classification chip's label, and a long marking runs off an iPhone | Looks | L146 |
+| #2276 | Nothing leads from a document to what else happened that week | New | L147 |
+| #2277 | *Documents Cited, Not Included* lists documents with no link to them | New | L134 |
 
 ---
 
@@ -982,8 +1036,6 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 **Wave 6, the re-index batch,** if the owner leaves it out of 1.1.1. It goes to the next version whole, since a re-index should be spent once.
 
 **Waiting on someone else:** #1696 (the Office's subject export).
-
-**Found by 1.1.1's rows and left:** #2264 to #2268, filed on 2026-12-13 (answer 583). #2264 needs a little design: how a device is named, and what becomes of the count of a device no longer used.
 
 **Features, when the owner wants them.** If the Office hasn't published by January 1, 2027, they are named in Wave 6's question (decision 850): #1723; the iCloud switch (decision 264, `iCloud-Sync-Switch-Assessment-2026-11-28.md`); what Waves 7 and 8 and the Collections design offered and did not take; Accessibility Nutrition Labels, which the owner left unpublished for 1.1 (decision 842); and A14, A15, A18b and A19.
 
