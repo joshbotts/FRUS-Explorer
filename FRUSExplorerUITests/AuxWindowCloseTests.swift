@@ -214,6 +214,10 @@ final class AuxWindowCloseTests: XCTestCase {
     /// cause: a pass here, on a fresh iPad, says a floated window closes for good too. A window
     /// floats only in Windowed Apps: where it stays the screen's width, the case closes it with Done
     /// and skips, naming the setting.
+    ///
+    /// It failed on 1.1.1's base, 4 of 4 (L142 and L153), and passes since L153 (#2247): iPadOS declined the close that
+    /// followed the main window's activation, so the window stayed open in the background, and a window narrower than
+    /// the screen now closes first (the owner's answer 664).
     func testAFloatingWindowClosedWithDoneIsNotBackAtTheNextLaunch() throws {
         var before: Set<String> = []
         var floated: (window: CGRect, screen: CGRect)?
@@ -645,14 +649,20 @@ final class AuxWindowCloseTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2.5)
     }
 
-    /// Asserts the app is still in front once the window has gone, after waiting out the transition.
+    /// Asserts the app is in front once the window has gone, waiting for it after the transition rather than reading
+    /// once (#2247, the owner's answer 664): a window narrower than the screen closes before the main window comes
+    /// forward, and iPadOS shows the Home Screen for about 0.3 s between the two. #1368's defect left the Home Screen
+    /// up until the reader tapped the app's icon, which a wait of 10 s still finds.
     private func assertInTheForeground(after action: String,
                                        file: StaticString = #filePath, line: UInt = #line) {
         waitForTheTransition()
-        XCTAssertEqual(app.state, .runningForeground, """
-            After \(action) the app is not in the foreground (state \(app.state.rawValue)) — iPadOS \
-            is showing the Home Screen, the #1368 defect: closing the app's only foreground window \
-            without bringing another forward.
+        let inFront = waitUntil(timeout: 10) { self.app.state == .runningForeground }
+        print("[AuxWindowCloseTests] after \(action): state \(app.state.rawValue), a Browse tab "
+              + (anyHittable(browseTabItems) ? "hittable" : "not hittable"))
+        XCTAssertTrue(inFront, """
+            After \(action) the app is not in the foreground 10 s after the transition (state \(app.state.rawValue)) — \
+            iPadOS is showing the Home Screen, the #1368 defect: closing the app's only foreground window without \
+            bringing another forward.
             """, file: file, line: line)
     }
 
