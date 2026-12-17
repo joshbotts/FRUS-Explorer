@@ -32,6 +32,7 @@ import Testing
 ///          prints each note once, in its list, and its call (#2015), and the bundled print stylesheet is the page's own
 ///   1.2 — L112: the printed page's rules read the print layer's break, now before whatever follows a document's section,
 ///          which run on undoes and a new page keeps
+///   1.3 — L134 (#2219): printed, a section's heading and a block of the reader's own text stay with what follows them
 @Suite("The page: Letter or A4, a new page for each document or run on, page numbers in Word (L48)")
 struct CollectionPageRuleTests {
 
@@ -306,6 +307,29 @@ struct CollectionPageRuleTests {
         }
         // The page writes the notes' list and their calls that print.
         #expect(html.contains("<section class=\"footnotes-section\">") && html.contains("<button class=\"fn-marker"))
+    }
+
+    /// A section's heading and a block of the reader's own text stay with what follows them on paper (#2219, L134), by the
+    /// rule the list of notes' heading has. The break after a document falls before whatever follows it, and a heading or
+    /// a text block that leads into the next document was left alone on its page when that document, kept whole, moved
+    /// to the next: Chrome printed R12's *Tables* alone on a page, and five text blocks of a larger collection. Chromium
+    /// honours the rule and WebKit does not (`CollectionItemHTMLRenderer.printCSS`'s comment has the counts). The page's
+    /// own elements are read for the two classes, as attributes, so a renamed class fails here.
+    @Test("Printed, a section's heading and a block of your own text stay with what follows them (#2219)")
+    func webPageKeepsHeadingsAndBlocksWithWhatFollows() async throws {
+        let fixture = try await F.everything()
+        let html = CollectionItemHTMLRenderer(options: fixture.options).pageHTML(metadata: fixture.metadata,
+                                                                                 items: fixture.items)
+        let css = String(try Self.part(html, from: "<style>", through: "</style>"))
+        for selector in [".section-heading", ".prose-block"] {
+            let paper = ReaderPageTests.declarations(of: selector, in: css, onPaper: true)
+            let screen = ReaderPageTests.declarations(of: selector, in: css)
+            #expect(paper["break-after"] == "avoid" && paper["page-break-after"] == "avoid",
+                    "\(selector) is not kept with what follows it on paper: \(paper)")
+            #expect(screen["break-after"] == nil, "\(selector) has a break rule on screen: \(screen)")
+        }
+        #expect(html.contains("<h2 class=\"section-heading\""), "the page's section headings carry the class")
+        #expect(html.contains("<div class=\"prose-block\""), "the page's text blocks carry the class")
     }
 
     /// The app bundles the page's print rules as `frus-print.css`, written alike in Session 146 and read by nothing since;

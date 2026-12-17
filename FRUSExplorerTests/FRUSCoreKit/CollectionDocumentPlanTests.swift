@@ -1264,6 +1264,7 @@ struct CollectionFrontMatterPartTests {
 ///
 /// Version history:
 ///   1.0 — L44: initial implementation
+///   1.1 — 2026-12-16: L134 (#2249), shown first: the line after **All** and after **None** reads as the blocks it names
 @Suite("The two steps' rules")
 struct CollectionTemplateStepRulesTests {
 
@@ -1304,8 +1305,9 @@ struct CollectionTemplateStepRulesTests {
         let state = CollectionDocumentsState(Self.newCollection)
         #expect(state == .like(.fullTextAsPrinted, differences: [.sourceNote, .notes]))
         #expect(state.summary == "Like Full text as printed · 2 differ")
+        // Each item holds a comma, so semicolons join them (#2249, L134).
         #expect(state.differencesSentence(Self.newCollection)
-                == "Like Full text as printed, except Archival source note, Off and Research notes, On.")
+                == "Like Full text as printed, except Archival source note, Off; and Research notes, On.")
         #expect(CollectionPreset.suggestionOrder(for: Self.newCollection).first == .fullTextAsPrinted)
     }
 
@@ -1352,6 +1354,58 @@ struct CollectionTemplateStepRulesTests {
                 + "Contents list from Header & Dateline to Citation.")
         #expect(CollectionApparatusChange(from: current, to: current).sentence
                 == "Nothing changed: this collection already had this apparatus.")
+    }
+
+    /// L134 (#2249), shown first: after **All** the line names the nine blocks it added, and after **None** the nine it
+    /// removed. *Documents Cited, Not Included* holds a comma of its own, so a list joined by commas alone read as ten
+    /// blocks. The list is read as a reader reads one (``itemsAsRead(_:)``), and each item must be one block's name.
+    @Test("L134 (#2249): after All, and after None, the line reads as the blocks it names", arguments: [true, false])
+    func theLineReadsAsItsBlocks(_ all: Bool) throws {
+        let none = CollectionApparatusSettings(contentsStyle: .citation, wordCloud: false, blocks: [])
+        let every = CollectionApparatusShortcut.all.applied(to: none)
+        let change = all ? CollectionApparatusChange(from: none, to: every) : CollectionApparatusChange(from: every, to: none)
+        let names = (all ? change.added : change.removed).map(\.displayName)
+        #expect(names.count == CollectionGeneratedBlockType.allCases.count)
+        #expect(names.contains { $0.contains(",") }, "no block's name holds a comma: this test reads nothing")
+        let sentence = change.sentence
+        let verb = try #require(sentence.range(of: all ? "Added " : "Removed "), "\(sentence)")
+        let end = try #require(sentence.range(of: ".", range: verb.upperBound..<sentence.endIndex), "\(sentence)")
+        #expect(Self.itemsAsRead(String(sentence[verb.upperBound..<end.lowerBound])) == names, "\(sentence)")
+    }
+
+    /// A list as a reader reads one: at its semicolons where it has any, else at its commas, and at its last *and*.
+    static func itemsAsRead(_ list: String) -> [String] {
+        let separator: Character = list.contains(";") ? ";" : ","
+        var items = list.split(separator: separator).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard let last = items.popLast() else { return [] }
+        if last.hasPrefix("and ") {
+            items.append(String(last.dropFirst(4)))
+        } else if let and = last.range(of: " and ", options: .backwards) {
+            items += [String(last[..<and.lowerBound]), String(last[and.upperBound...])]
+        } else {
+            items.append(last)
+        }
+        return items
+    }
+
+    /// L134 (#2249): the joiner itself. Commas join a list whose items hold none, as before; where any item holds one,
+    /// semicolons join them all, with one before the last *and*, so a block's name with a comma stays one item. The
+    /// owner's answer 592, "Use semicolons".
+    @Test("L134 (#2249): a list joins with commas, or with semicolons where an item holds a comma",
+          arguments: [
+            ([], ""),
+            (["Bibliography"], "Bibliography"),
+            (["Documents Cited, Not Included"], "Documents Cited, Not Included"),
+            (["Bibliography", "Chronology"], "Bibliography and Chronology"),
+            (["Bibliography", "Sources & Archives", "Note on the Text"],
+             "Bibliography, Sources & Archives and Note on the Text"),
+            (["Documents Cited, Not Included", "Note on the Text"], "Documents Cited, Not Included; and Note on the Text"),
+            (["Bibliography", "Documents Cited, Not Included", "Note on the Text"],
+             "Bibliography; Documents Cited, Not Included; and Note on the Text"),
+          ] as [([String], String)])
+    func aListWithACommaTakesSemicolons(_ items: [String], _ joined: String) {
+        #expect(CollectionTemplateWords.joined(items) == joined)
+        if items.count > 1 { #expect(Self.itemsAsRead(joined) == items, "\(joined) reads as other items") }
     }
 
     /// The third review's J14: the one tap on step 2's row only adds, so it takes away nothing the author placed; it

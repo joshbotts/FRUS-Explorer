@@ -48,6 +48,9 @@ import Foundation
 ///   1.2 — L74: the cut prints with the head a call to a source note after the heading or inside an opener, so the note
 ///          prints as at Full depth
 ///   1.3 — L113 (#2090): ``Resolution/leftOut``, the passages left out, so a document's settings mark which
+///   1.4 — L134 (#2217): "none chosen" in an entry that keeps a collection file's passages prints those, as an empty
+///          selection does (``choosesNoHighlight(_:)``), and unchecking the last highlight there writes the empty
+///          selection (``selection(afterSetting:included:in:highlightIds:keepsFilePassages:)``)
 public enum CollectionSelectedPassages {
 
     // MARK: The sign (answer 1)
@@ -358,6 +361,10 @@ public enum CollectionSelectedPassages {
     /// The passages a document entry prints from, before any is placed: the highlights chosen for it; else, where none is
     /// chosen, the passages a collection file brought (answer 8); else every highlight it has (answer 6).
     ///
+    /// "None chosen" (``noneChosen``) chooses none (decision 281), unless the entry keeps a file's passages, which print
+    /// then as they do for an empty selection (#2217, L134): the document's settings say the file's passages print again
+    /// when no passage of the reader's is selected, and 1.1 wrote "none chosen" when the last was unchecked.
+    ///
     /// - Parameters:
     ///   - highlights: The document's highlights.
     ///   - selectedHighlightIds: The entry's selection: empty for every highlight, ``noneChosen`` for none.
@@ -366,12 +373,52 @@ public enum CollectionSelectedPassages {
     public static func candidates(highlights: [DocumentHighlightExport], selectedHighlightIds: [UUID],
                                   imported: [Passage]?) -> (passages: [Passage], origin: Origin) {
         let ordered = highlights.sorted { ($0.startOffset, $0.endOffset) < ($1.startOffset, $1.endOffset) }
-        if !selectedHighlightIds.isEmpty {
+        if !choosesNoHighlight(selectedHighlightIds) {
             let chosen = Set(selectedHighlightIds)
             return (ordered.filter { chosen.contains($0.id) }.map(Passage.init), .chosenHighlights)
         }
         if let imported, !imported.isEmpty { return (imported, .collectionFile) }
+        if !selectedHighlightIds.isEmpty { return ([], .chosenHighlights) }
         return (ordered.map(Passage.init), .allHighlights)
+    }
+
+    /// Whether a selection names none of the document's highlights: it is empty, which means every highlight (answer 6),
+    /// or it is ``noneChosen``. Where the entry keeps a collection file's passages, those print for either (answer 8;
+    /// #2217, L134).
+    ///
+    /// - Parameter selectedHighlightIds: An entry's selection.
+    /// - Returns: Whether it names no highlight.
+    public static func choosesNoHighlight(_ selectedHighlightIds: [UUID]) -> Bool {
+        selectedHighlightIds.allSatisfy { $0 == noneChosen }
+    }
+
+    /// The selection a document's settings write at this depth when one of its highlights is checked or unchecked (L46),
+    /// the highlights chosen in the order they were checked:
+    /// - **None of the reader's chosen** is ``noneChosen``, and the document prints its heading only (decision 281); in an
+    ///   entry that keeps a collection file's passages it is the empty selection, and those print again, as the settings
+    ///   say they do (#2217, L134). *Index / outline* still prints such a document's heading alone.
+    /// - **Every highlight chosen** is the empty selection, so that one made later is chosen too (A8); in an entry that
+    ///   keeps a file's passages it stays a list, since the empty selection prints those (answer 8).
+    ///
+    /// - Parameters:
+    ///   - id: The highlight checked or unchecked.
+    ///   - included: Whether it is checked now.
+    ///   - stored: The entry's selection before.
+    ///   - highlightIds: The document's highlights, every one its settings list.
+    ///   - keepsFilePassages: Whether the entry keeps passages a collection file brought.
+    /// - Returns: The entry's selection after.
+    public static func selection(afterSetting id: UUID, included: Bool, in stored: [UUID], highlightIds: [UUID],
+                                 keepsFilePassages: Bool) -> [UUID] {
+        let current = stored.isEmpty && !keepsFilePassages ? highlightIds : stored
+        var selected = current.filter { $0 != noneChosen }
+        if included {
+            if !selected.contains(id) { selected.append(id) }
+        } else {
+            selected.removeAll { $0 == id }
+        }
+        if selected.isEmpty { return keepsFilePassages ? [] : [noneChosen] }
+        if !keepsFilePassages, Set(selected).isSuperset(of: highlightIds) { return [] }
+        return selected
     }
 
     // MARK: Where each prints (answer 4)
