@@ -1105,6 +1105,26 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **The stored field stays:** one count for each device, inside `SavedSearch.freshnessData`, so iCloud's schema doesn't change. A device with no count of its own takes one, and shows nothing new that time.
 - **Asks the owner:** how a device is named, and what becomes of the count of a device no longer used.
 - **After L124,** which changed `SavedSearchFreshness` and has merged. **Tested** with two devices' runs over one stored field, since no simulator here signs into iCloud.
+- **Record (2026-12-17, `claude/l145-saved-search-new`).** From `v2` at `941e2062` (#2287), in the worktree `cranky-wright-7b65e3`. Commits: `0173bcfe`, the change with its tests.
+    - **The gap, shown first** (decision 183), in the kit's own suite over `941e2062`, from 12:14 to 12:16 UTC on 2026-12-17. `SavedSearchFreshnessDeviceTests.eachDeviceCountsItsOwn` plays a Mac with the whole series and an iPhone with fewer volumes over one stored field, as iCloud gives it to both. Ported to `v2`, which names no device, 3 of its checks failed:
+        - the iPhone's look after it downloaded two volumes read nothing, where 80 documents were new there;
+        - after the iPhone's run, the Mac's look read 3,620 new, where nothing was;
+        - after the Mac's own download, its look read 3,645 new, where 25 were.
+    - **The example,** counted on a clone of R12's index (version 78, 553 volumes) for a saved search for *Berlin*: the whole series finds 16,273 documents, and ten volumes on the Berlin crises from 1952 to 1972 find 2,584. 1948, Volume II and 1949, Volume III add 915 (535 and 380). In 1.1 a run on an iPhone with the ten makes a Mac with the series show *NEW +13,689 since last run*, and after a run on the Mac, that iPhone shows nothing for the 915 once it downloads the two.
+    - **Built:** each device's own count since the last run, kept in the mark iCloud already syncs (`deviceCounts`), with no stored property, so `CloudKitSchemaInventoryTests` stands. A device compares with its own count. Where it has none, it takes one, and shows nothing new that time. A host that names no device, as the web edition, writes and reads the mark as before, byte for byte.
+    - **Devices still on 1.0 or 1.1** (read at `1.0-release` and `1.1-release`, whose freshness code is the same):
+        - **Reading the new form:** their decoder takes each known key with `try? decodeIfPresent` and ignores the rest. They read the run's three values, which keep their meaning, skip the devices' counts and don't crash, so they compare as 1.1 did, fault and all, until they're updated (`aDeviceStillOn11`).
+        - **Writing:** a run there writes the field afresh with its three values, which drops the devices' counts, as a run on any device does. A look there backfills only a run's count that is empty, and a 1.1.1 device's look fills that in first, so it finds no device's count to drop (`aRunWithoutACountOn11`).
+        - **A 1.1.1 device reading the old form** finds no count of its own, takes one, and shows nothing new that time: once for each saved search, after the update.
+    - **The research export and its import:** the export writes the run's three values alone (`ResearchDataExporter.swift`:714–716), and the import rebuilds a mark of those three (`ResearchDataImporter.swift`:945–951). So the format stays at version 8: an export made before this change reads in 1.1.1 as it did, and one made by 1.1.1 reads in 1.1 as it did. After an import, each device takes its own count the first time it shows the search, and shows nothing new that time. A device's count never leaves the app.
+    - **Pins:** none moved. Two tests changed, each with its reason where it is: `newResultsBadge` names the device in its run and its look, since a run that names none is one the looking device didn't count; and `findingThePersonIsNotNews` reads the iPad's own count, 3 by person, while the run's count stays 1 for a device on 1.1, which counts by the id.
+    - **EditableContent:** no block describes the count, and none cites the lines of a changed file.
+    - **Checks:**
+        - **The kit:** `swift build --target FRUSCoreKit`, in 3.09 s, and `swift test --filter SavedSearchFreshness`, 15 tests in 2 suites, all passed, at 12:24 UTC.
+        - **The touched suites,** on the iPhone 17 under iOS 27.0, at `0173bcfe` (tree `4203dc68`): the build for testing, from empty, 1,323 compile steps, from 12:29 to 12:33 UTC, with no warning but the two known ones; then 205 tests in 13 suites, all passed, from 12:33 to 12:37 UTC. They were the five freshness suites (34 tests, 9 of them new), `CloudKitSchemaInventoryTests`, the two boundary suites, the research export's and import's four, and `CodingStandardsAuditTests`.
+        - **Hygiene:** 7 of 7.
+    - **Captures:** none stale. Each device's badge is drawn as before.
+    - **TestFlight:** "A saved search's *+N since last run* counts what's new on each of your devices. A device with other volumes showed matches as new that weren't, or missed ones that were."
 
 **L148. Chronology's headline counts what its list counts, and the card follows the pointer after typing in another window** (no issue yet). Medium; shared code. The owner's answers 601 and 607 (decisions 938 and 940).
 - **The finding, L131's:**
