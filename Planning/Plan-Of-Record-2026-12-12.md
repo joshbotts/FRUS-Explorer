@@ -530,6 +530,35 @@ They are the planning session's, and the owner can change any of them.
     - **The finding:** 1.0's refusal sentence, `search.error.refusedQuery`, now shows only for the rarer refusals, such as groups nested too deeply or a lone quotation mark, since a query of exclusions alone gets the owner's sentence (decisions 753 and 926). Its first example, "it only excludes words", names a case that no longer leads to it. §6 quotes it.
     - Its new wording goes to the owner with the copy work. Nothing L129 tested changes.
 
+### L130's, 2026-12-17
+
+*D-L130-1 to D-L130-4 are the row's own choices, where its brief left them to it, provisional until the owner keeps them. D-L130-5 is the owner's, on the question the brief asked (question 618): «answer».*
+
+D-L130-1. **Facets' Archival provenance lists the categories Browse ▸ Archives names, each a stored citation form read with its repository** (#2224; the row's own choice of grain).
+    - **What a reader sees:** over *berlin*, in a library of 298 volumes, the rows read Central Decimal File, Presidential Libraries, Lot Files, Subject-Numeric File, Other / Unclassified, Other NARA Collections, Named File Series, Intelligence Records, Central Foreign Policy File, Previously Published and Foreign Archives, where they read `decimal`, `structured`, `lot_file`, `subject_numeric`, `unrecognized`, `named_series`, `cfpf`, `published` and `foreign`.
+    - **Chosen over** naming the nine stored forms. One of them, `structured`, holds the notes of the presidential libraries, the CIA and the National Archives, which only the repository tells apart, so it would have stayed one row under no one name. And over Archival Analytics' collections, hundreds of names where the section shows at most eleven rows.
+    - **How:** the kit counts the match's notes by stored form and repository and folds the pairs by `SourceProvenanceCategory.from(citationEra:repository:)`, the rule Your Library's cards and the Archives Visit packet read. A form the rule doesn't know is *Other / Unclassified*, as it is there, so no note drops out of the count. Rows go most documents first, and a tie in the order the series' charts give the categories.
+    - **Only the rows' names and grain change:** a row still narrows nothing, and the coverage line above the rows is the same.
+
+D-L130-2. **Facets' Volumes rows name each volume by its topic, then its years and number** (#2224; the row's own choice of name).
+    - **What a reader sees:** *Germany and Austria · 1948 v2* where the row read `frus1948v02`, the years and number alone where the title is the series' own (*1864 pt.1*), and the id for a volume the catalogue doesn't hold. In a narrow panel the topic gives way at its end, and the years and number never do, since they tell one volume from another. The filter field matches the name, and *A–Z* sorts by it, so one topic's volumes sit together.
+    - **Chosen over** the full title, which runs to two lines and more in the panel, and the years and number alone, which say nothing of the topic. The name is the one Chronology's magnifier gives a volume (`VolumeLabels`).
+    - **Where:** in the app's panel, on iPhone, iPad and the Mac, from the catalogue entry its host passes. The kit's rows stay keyed and labelled by the id, which a staged selection applies.
+
+D-L130-3. **On the Mac, a row in Years or Volumes stands at least 24 points tall; on iPhone and iPad, 44, as before** (#2224; the row's own choice of height).
+    - **What a reader sees:** in the Mac's inspector, Years' and Volumes' rows stood 48 points apart, so a page of 25 ran about 1,200 points, where People's and Subjects' rows stand 17 apart. They now stand 28 apart, so 24 rows of Volumes show where 14 did.
+    - **Chosen over** People's spacing: a row in Years or Volumes is a check box the reader stages, and 24 points is the least target WCAG 2.2 sets (2.5.8), which the reader's boxes for a list of links keep to as well. iPhone and iPad keep 44, a finger's target.
+
+D-L130-4. **The Mac's Concordance draws its lines as one scrolling table at every width, and its header draws *Align by* and the segments at their own size** (#2225; the row's own choice of mend).
+    - **What was found:** the app kept running through 20 drags and moves of the check copy's window, from 960 to 1,330 points, and none of the 12 pictures taken after them shows the cut row the owner saw. Narrowing the window across 1,004 points in a live resize, with the Concordance open, stopped the app instead, three times in three: from 1,206 points toward 906, from 1,060 toward 965, and from 1,009 toward 914. Below 1,004 points the Concordance swapped its `List` for a table that scrolls sideways, and a `List` taken away during a live resize is asked for a row when the resize ends. Setting the frame across the line didn't stop it, and neither did widening across it. The orchestrator read two of the three crash reports: no frame of the app's is on the stack (`destroyTableView`, `removeFromSuperview`, `_endLiveResize`, `viewDidEndLiveResize`, the table's automatic row heights, `rowViewForItem`, then `ViewListTree.visitItem`'s assertion), and 1.1 shipped `ConcordanceView.swift` and `ConcordanceMetrics.swift` unchanged since the `1.1-release` tag.
+    - **The change:** on the Mac the lines are that table at every width, scrolling sideways only where they don't fit, so a resize never takes a list away. iPhone and iPad keep the `List` where the lines fit: the stop is in AppKit's end of a live resize, and the row didn't walk an iPad.
+    - **The header:** *Align by* is a text of its own beside the segments, both at their own size. Until now a labelled picker capped at 380 points left the label 34, so it broke after *Align* at every width. The picker keeps *Align by* as its name for VoiceOver. Where the window is too narrow for the control and the count side by side, the count goes under the control.
+    - **What a reader sees at a wide width:** the table puts the lines 33 points apart, where 1.1's `List` put them 40, so 15 show at 1,206 points where 11 did at 1,200, each over a divider (`L130-concordance-wide-before.png` and `-after.png`, beside question 618). 1.1's `List` had no selection, menu or keys of its own, so nothing else changes.
+    - **Searched, at the orchestrator's word:** no other view the Mac compiles takes a drawn `List` away by width, through an `if` on a width or a `ViewThatFits`. Three rebuild part of themselves at a width, none with a drawn `List`: the word cloud comparison's two columns at 700 points, whose `List` is only each cloud's accessibility representation; the document's Research rail, beside the page or over it at 900, a scroll view; and the co-mention graph's dock at 640, a scroll view. So whether L115's `measuresLastRows()` takes part in the stop wasn't measured: with the Concordance's swap gone, it would matter only for another swap.
+    - **Chosen over** keeping the `List` at wide widths and holding the swap until a resize ends, which would still rebuild the list under the reader's pointer; and over the issue's other try, no width cap, which alone left the swap.
+
+D-L130-5. **«The owner's answer on Collocates' definition of *unpriced*»** (#2218).
+
 ---
 
 ## 1. The rows, in landing order
@@ -940,6 +969,27 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - #2225's cause isn't known. It is seen first, by resizing the Search window in the check copy.
 - **Asks the owner:** where Collocates' definition of *unpriced* goes, of #2218's three ways.
 - **Also meets:** Facets is disabled in Meaning mode on iPhone and iPad, where the Mac offers it (the 2026-09-27 audit, never filed).
+- **Record (2026-12-17, `claude/l130-collocates`).** From `v2` at `9d23b6a7`, in the worktree `elegant-morse-e918c6`. Commits: «…».
+  - **The defects, shown first** (decision 183):
+    - **#2224,** by a failing test and in the Mac check copy. `ResultSetFacetsTests.provenanceRowsAreNamedCategories` failed on 1.1's kit: its rows were the stored forms. In the check copy, on a library of 298 volumes, *berlin*'s Archival provenance rows read `decimal` 5,037, `structured` 1,058, `lot_file` 341, `subject_numeric` 162, `unrecognized` 115, `named_series` 100, `cfpf` 74, `published` 58 and `foreign` 4. Its Volumes rows were ids (`frus1961-63v14`, `frus1939v01`, …), 273 volumes over 11 pages. Years' and Volumes' rows stood 44 points tall and 48 apart, where Archival provenance's stood 17 apart.
+    - **#2225,** in the Mac check copy, on 1.1's code: through 20 drags and moves of the window, from 960 to 1,330 points, the label broke after *Align* in each of the 12 pictures taken after them, since the picker's 380-point cap left it 34 points, and none shows the owner's cut row. Narrowing the window across 1,004 points in a live resize stopped the app three times in three (D-L130-4).
+    - **#2218,** in the check copy and by Core Text: over *missile* at ±10 words, the note runs seven lines on an iPhone 17 at the default text size, with the iPhone's words for a search that loaded 1,000 results, and the cut at four falls in its second sentence, at "…in 1,000 documents that had indexed tex…", as in the owner's screenshot. Of the 2,107 words Collocates lists in the Mac check copy, 201 are unpriced: under *Evidence* the first is the 81st, *komar*, and under *Concentration* they're the last 201.
+    - **The also-meets:** Facets stays closed over a Meaning list on iPhone and iPad by design, since #1577, as both manuals say. Offered to the owner as question 616, as a change of design rather than a fault, with the orchestrator's recommendation to keep it for after 1.1.1 as an issue: «…».
+  - **The change** (D-L130-1 to D-L130-5):
+    - **The kit:** the facets' provenance section folds the match's notes by stored form and repository into `SourceProvenanceCategory`, keyed by its raw value and labelled by its name.
+    - **The app:** the facet panel names a volume's row from the catalogue entry its host passes, both hosts passing it; the Mac's staged rows stand 24 points tall; the Mac's Concordance draws its table at every width, and its header the label and the segments at their own size; «#2218».
+    - **No index version and no new stored property.** The search's statements are the same.
+  - **Files:**
+    - the kit: `Search/IndexingPipeline.swift` and `Search/ResultSetFacets.swift` (comments);
+    - the app: `Search/FacetPanelView.swift`, `SearchView.swift`, `ConcordanceView.swift`, `ConcordanceMetrics.swift` (comments) «and `CollocationView.swift`»; `App/SearchSheet.swift`;
+    - the tests: `ResultSetFacetsTests` (the provenance rows, on a fixture of six notes), `FacetPanelControllerTests` (volumes' names from the bundled catalogue), `MacListLastRowsSourceTests` (the census reads a file as either platform compiles it, and the Mac's Concordance compiles no `List`) «, and #2218's».
+  - **EditableContent:** 15 ranges re-pointed in `07-Search-and-Browse.md` «and #2218's».
+  - **The manuals:** both §7.5, the provenance types and the volumes' names «, and #2218's».
+  - **Captures it makes stale:** none. `ios/search-facets` shows Years, whose rows keep 44 points on iPhone, and `macos/search` shows Subjects, with the other sections closed; no capture shows Archival provenance, Volumes, the Concordance or Collocates.
+  - **Asked of the owner:** where Collocates' definition of *unpriced* goes, read in place with pictures (`L130-unpriced-question.md`, question 618, with the wide Concordance before and after for D-L130-4): «…».
+  - **Checks:** «…».
+  - **TestFlight:** Facets names the kinds of archive and the volumes it lists, where it showed codes, and on the Mac its Years and Volumes rows sit closer; resizing the Mac's Search window with the Concordance open no longer stops the app, and *Align by* stays on one line; «and Collocates' note …».
+  - **Owed after the merge:** the web edition's note, on this row's pull request, and the memory hub's record.
 
 **L131. Chronology on the Mac, and counts without commas** (#2222, #2236, #2237, #2235). Medium.
 - The first three are one window's (decision 829). #2235 joins because most of its lines are in the same file. The copy scan gains a check for a bare count in `Text(verbatim:)`.

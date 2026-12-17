@@ -3756,6 +3756,8 @@ extension MaskedSwift {
 /// `everyMacListMeasuresItsLastRows` reads every Swift file under `FRUSExplorer/` as the Mac compiles it and fails on a
 /// `List` call whose modifier chain does not open with it; `theCensusReadsAList` pins the census's rules on fixtures,
 /// and `theModifierMeasuresOnTheMacAlone` that the modifier draws that view on the Mac and changes nothing on iOS.
+/// `theMacConcordanceDrawsNoList` holds the Concordance to its table on the Mac at every width (#2225): swapping its
+/// `List` for the table in a live resize stopped the app.
 ///
 /// ## Where it can fail
 /// Source scans, so the same answer on every destination, and no scan can see a list end short. Whether a list's
@@ -3765,6 +3767,7 @@ extension MaskedSwift {
 ///
 /// Version history:
 ///   1.0 — L115 (#2088): initial implementation
+///   1.1 — L130 (#2225): `theMacConcordanceDrawsNoList`, and the census reads a file as either platform compiles it
 struct MacListLastRowsSourceTests {
 
     /// Where `measuresLastRows()` is declared.
@@ -3776,9 +3779,10 @@ struct MacListLastRowsSourceTests {
         .deletingLastPathComponent()
         .appendingPathComponent("FRUSExplorer")
 
-    /// How many `List` calls the Mac compiles: 109 when L115 applied the modifier to every one. A floor, so a census
-    /// that found nothing cannot pass.
-    static let macListFloor = 109
+    /// How many `List` calls the Mac compiles: 109 when L115 applied the modifier to every one, and 108 since #2225 took
+    /// the Concordance's `List` off the Mac, which draws its lines as a table at every width
+    /// (`theMacConcordanceDrawsNoList`). A floor, so a census that found nothing cannot pass.
+    static let macListFloor = 108
 
     /// The words that declare a type, after which `List` is the name being declared and not a call.
     static let declaringWords: Set<String> = ["struct", "class", "enum", "actor", "protocol", "extension", "typealias"]
@@ -3797,11 +3801,13 @@ struct MacListLastRowsSourceTests {
         var description: String { "\(path):\(line) (first modifier: \(firstModifier ?? "none"))" }
     }
 
-    /// Every `List` call in `source` as the Mac compiles it, in file order. A `List` after a `.` is a member of
-    /// another type (`ListOrderPreferences.List`) unless it is `SwiftUI.List`; one after a declaring word is a type
-    /// being declared; and one with neither arguments nor a trailing closure is a type named, not a call.
-    static func lists(in source: String, path: String) -> [MacList] {
-        let code = MaskedSwift(source).compiled(for: .macOS).code
+    /// Every `List` call in `source` as the Mac compiles it, in file order, or as `platform` does. A `List` after a
+    /// `.` is a member of another type (`ListOrderPreferences.List`) unless it is `SwiftUI.List`; one after a
+    /// declaring word is a type being declared; and one with neither arguments nor a trailing closure is a type
+    /// named, not a call.
+    static func lists(in source: String, path: String,
+                      for platform: SegmentedPickerAccessibilityAuditTests.Platform = .macOS) -> [MacList] {
+        let code = MaskedSwift(source).compiled(for: platform).code
         return code.wordOffsets("List").compactMap { offset in
             if offset > 0, code.bytes[offset - 1] == ASCII.dot {
                 guard word(before: offset - 1, in: code) == "SwiftUI" else { return nil }
@@ -3845,6 +3851,25 @@ struct MacListLastRowsSourceTests {
             first scroll to the end of one stops short of its last rows (#2088). Write `}.measuresLastRows()` on each \
             List's closing line: \(unmeasured.map(\.description).joined(separator: ", "))
             """)
+    }
+
+    /// The Concordance draws its lines as its table at every width on the Mac, and never as a `List` (#2225).
+    @Test("#2225: the Mac compiles no List in the Concordance, and iOS one")
+    func theMacConcordanceDrawsNoList() throws {
+        let path = MacLazyStackSourceTests.concordancePath
+        let source = try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8)
+        let mac = Self.lists(in: source, path: path)
+        #expect(mac.isEmpty, """
+            the Mac compiles \(mac.count) List call(s) in the Concordance: \(mac.map(\.description).joined(separator: ", ")). \
+            A Mac List is an NSTableView, and the Concordance swapped one for its table when a resize took its width \
+            under the table's natural width. A drag of the window's corner across that width stopped the app, on each \
+            of three drags in the check copy: the swap took the table out of a window in a live resize, and SwiftUI \
+            asserted on a row the list no longer held (#2225). On the Mac, draw the table at every width.
+            """)
+        // The census reads this file: iOS keeps its List where the lines fit, since the stop is in AppKit's end of a
+        // live resize, which UIKit's lists don't go through.
+        let iOS = Self.lists(in: source, path: path, for: .iOS)
+        #expect(iOS.count == 1, "iOS compiles \(iOS.count) List calls in \(path), not one: the census is not reading it")
     }
 
     /// One census fixture: a Swift file, and the first modifier the census should read on each `List` in it.

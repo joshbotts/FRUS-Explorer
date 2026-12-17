@@ -442,6 +442,8 @@ struct SearchView: View {
             isChecklistHiding: vm.checklistMode
                 && vm.displayedResults.count < vm.results.count,
             isMeaningSearch: vm.resultsAreSemantic,
+            // #2224: Volumes' rows are named from the catalogue, which the panel doesn't reach into.
+            volumeEntry: { appState.manifestStore.entry(forVolumeId: $0) },
             onNarrow: { narrowing in
                 facetController.recordNarrowing(from: vm.totalMatchCountForFacets)
                 vm.applyFacetNarrowing(narrowing)
