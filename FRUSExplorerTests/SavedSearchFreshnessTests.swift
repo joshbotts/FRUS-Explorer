@@ -533,3 +533,87 @@ struct SavedSearchFreshnessEvaluatorTests {
         #expect(search.freshness?.count(of: "iPhone")?.matchCount == 3)
     }
 }
+
+// MARK: - A device's name (#2264)
+
+/// The name a device goes by in a saved search's counts: a random one each device makes for itself and keeps in its own
+/// settings, which don't sync (#2264, the owner's answer 626). Each test reads a settings store of its own, standing in
+/// for one install's, so none touches the name the test host's own runs go by.
+@Suite("A device's name in a saved search's counts")
+@MainActor
+struct SavedSearchDeviceNameTests {
+
+    private let iPhone = "B83A61D2-7F0C-4E19-8D5A-2C9E4B1F6A07"
+    private let mac = "4E5F0C8A-2D41-4C67-9B0E-6A1D3F7C2B90"
+
+    /// Settings that start empty, as an install's do, under a name no other test uses.
+    private func freshSettings() throws -> (defaults: UserDefaults, suite: String) {
+        let suite = "L145-device-name-\(UUID().uuidString)"
+        return (try #require(UserDefaults(suiteName: suite)), suite)
+    }
+
+    @Test("A device makes its name once, at random, and keeps it in its own settings")
+    func madeOnceAndKept() throws {
+        let (defaults, suite) = try freshSettings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        #expect(defaults.string(forKey: SavedSearchFreshnessEvaluator.thisDeviceKey) == nil, "precondition: no name yet")
+        let name = SavedSearchFreshnessEvaluator.deviceName(in: defaults)
+        #expect(UUID(uuidString: name) != nil, "a random identifier, which says nothing about the device")
+        #expect(defaults.string(forKey: SavedSearchFreshnessEvaluator.thisDeviceKey) == name)
+        #expect(SavedSearchFreshnessEvaluator.deviceName(in: defaults) == name, "asked again, the same name")
+    }
+
+    /// A reinstall deletes the app's settings with it. The device's old count stays in the search's record, under a name
+    /// nothing goes by any more, until the search is next run.
+    @Test("A reinstall, whose settings start empty, gives the device a new name, which takes a count of its own")
+    func aReinstallIsANewDevice() throws {
+        let (before, first) = try freshSettings()
+        let (after, second) = try freshSettings()
+        defer {
+            before.removePersistentDomain(forName: first)
+            after.removePersistentDomain(forName: second)
+        }
+        let old = SavedSearchFreshnessEvaluator.deviceName(in: before)
+        let new = SavedSearchFreshnessEvaluator.deviceName(in: after)
+        #expect(old != new)
+
+        let mark = SavedSearchFreshness.run(at: .now, matchCount: 2_584, indexedVolumeCount: 10, device: old)
+        #expect(mark.evaluation(currentCount: 3_499, device: old) == .newResults(915), "precondition: under the old name")
+        guard case .backfill(let kept) = mark.evaluation(currentCount: 3_499, device: new) else {
+            Issue.record("the reinstalled device compared with a count it never took")
+            return
+        }
+        #expect(kept.count(of: new)?.matchCount == 3_499, "it takes its own, and shows nothing new that time")
+        #expect(kept.count(of: old)?.matchCount == 2_584)
+    }
+
+    @Test("The research export carries no device's name or count, only the run's three values")
+    func theExportNamesNoDevice() throws {
+        let container = try ModelContainer(
+            for: Schema(ModelContainer.frusModelTypes),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let context = container.mainContext
+        let search = SavedSearch(name: "Berlin", parameters: SearchParameters(keywords: "berlin"))
+        context.insert(search)
+        // Run on the iPhone; the Mac then takes its own count, as its first look does.
+        search.recordRun(matchCount: 2_584, indexedVolumeCount: 10, device: iPhone)
+        let ran = try #require(search.freshness)
+        guard case .backfill(let kept) = ran.evaluation(currentCount: 16_273, device: mac) else {
+            Issue.record("precondition: the Mac takes its own count")
+            return
+        }
+        search.freshnessData = kept.encoded
+        try context.save()
+        let stored = String(decoding: try #require(search.freshnessData), as: UTF8.self)
+        #expect(stored.contains(iPhone) && stored.contains(mac), "precondition: the stored mark holds both names")
+
+        let envelope = try ResearchDataExporter.makeEnvelope(modelContext: context, includeGeneratedSummaries: false)
+        let exported = String(decoding: try ResearchDataExporter.exportJSONData(envelope), as: UTF8.self)
+        #expect(!exported.contains(iPhone) && !exported.contains(mac), "no device's name")
+        #expect(!exported.contains("deviceCounts"), "no device's count")
+        let record = try #require(envelope.savedSearches.first)
+        #expect(record.matchCountAtLastRun == 2_584, "the run's count, as an export before #2264 wrote it")
+        #expect(record.indexedVolumeCountAtLastRun == 10)
+        #expect(record.lastRunAt != nil)
+    }
+}

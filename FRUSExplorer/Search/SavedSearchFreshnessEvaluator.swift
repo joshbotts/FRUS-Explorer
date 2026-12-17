@@ -58,21 +58,29 @@ import SwiftData
 ///   1.3 — 2026-12-12: #2210 (L124) — both counts find the saved search's person in the index as it stands, as the
 ///          search does when it is opened; and `keepPerson(_:in:service:people:indexedVolumeCount:context:)`, for a
 ///          search that could be for several people, once the reader has chosen
-///   1.4 — 2026-12-17: #2264 (L145) — each device compares with its own count (``thisDevice``), and a run keeps the
-///          count of the device that ran it
+///   1.4 — 2026-12-17: #2264 (L145) — each device compares with its own count (``thisDevice``, made by
+///          ``deviceName(in:)``), and a run keeps the count of the device that ran it
 @MainActor
 enum SavedSearchFreshnessEvaluator {
 
     /// The settings key that holds ``thisDevice``.
     static let thisDeviceKey = "savedSearch.freshness.device"
 
-    /// The name this device goes by in a saved search's counts (#2264): a random one, made the first time it is asked
-    /// for and kept in this device's own settings, which don't sync. Nothing shows it, and it says nothing about the
-    /// device. Deleting the app takes it away, and the device then counts afresh.
-    static var thisDevice: String {
-        if let name = UserDefaults.standard.string(forKey: thisDeviceKey), !name.isEmpty { return name }
+    /// The name this device goes by in a saved search's counts (#2264, the owner's answer 626): a random one, made the
+    /// first time it is asked for and kept in this device's own settings (`UserDefaults.standard`), which don't sync.
+    /// Nothing shows it, the research export doesn't carry it, and it says nothing about the device. Deleting the app
+    /// takes it away, and the device then counts afresh; a device restored from another's backup keeps that one's.
+    static var thisDevice: String { deviceName(in: .standard) }
+
+    /// The name a device goes by, as `defaults` keeps it under ``thisDeviceKey``: a random UUID, made and kept there the
+    /// first time it is asked for. Settings that start empty, as a reinstall's do, make a new one.
+    ///
+    /// - Parameter defaults: The device's own settings.
+    /// - Returns: The device's name.
+    static func deviceName(in defaults: UserDefaults) -> String {
+        if let name = defaults.string(forKey: thisDeviceKey), !name.isEmpty { return name }
         let name = UUID().uuidString
-        UserDefaults.standard.set(name, forKey: thisDeviceKey)
+        defaults.set(name, forKey: thisDeviceKey)
         return name
     }
 
