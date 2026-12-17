@@ -9,6 +9,7 @@
 import Testing
 import Foundation
 import CloudKit
+import SwiftUI
 @testable import FRUSExplorer
 
 // MARK: - SyncStatusBannerTests
@@ -294,3 +295,71 @@ struct SyncStatusBannerTests {
                 "the debounce does not wait, so it collapses nothing")
     }
 }
+
+// MARK: - SyncStatusBannerLineFitTests (L136, #2259)
+
+#if os(iOS)
+/// Every line the iCloud banner can show fits its two lines on the narrowest iPhone (#2259).
+///
+/// ## The defect
+/// The banner sets its line in 12-pt caption beside its glyph and **Details**, two lines at most. On
+/// an iPhone SE (3rd generation), 375 pt wide, an account whose status CloudKit couldn't determine was
+/// told *Could not determine iCloud account status. Check your network connection and try again.*,
+/// which needs three, so the app cut it off before its instruction. It now reads *The app couldn’t check your
+/// iCloud account. Make sure you’re online.*, the owner's words (answer 597). L116 measured the same limit on a
+/// replica of the banner (W − 130 pt for the line); this suite measures the banner itself.
+///
+/// ## Oracle
+/// The banner drawn 375 pt wide with its line limit lifted (`detailLineLimit = nil`) must be no taller
+/// than the banner the app draws, whose limit is two. Taller means the line wants a third, which the app
+/// cuts off. Measured at the default text size, where the lines were written to fit.
+///
+/// Version history:
+///   1.0 — L136 (#2259): initial implementation
+@Suite("The iCloud banner's lines fit two lines on the narrowest iPhone")
+@MainActor
+struct SyncStatusBannerLineFitTests {
+
+    /// The narrowest iPhone the app runs on, 375 pt: the iPhone SE (3rd generation).
+    private static let narrowestWidth: CGFloat = 375
+
+    /// Every state the banner draws a line for: local only, each unavailable account, a missing zone, a
+    /// stopped sync and a failure. Healthy and in-flight states draw nothing.
+    private static let everyDrawnState: [ICloudStatusSummary] = [
+        .localOnly(diagnostic: nil),
+        .accountUnavailable(.noAccount), .accountUnavailable(.restricted),
+        .accountUnavailable(.couldNotDetermine), .accountUnavailable(.temporarilyUnavailable),
+        .zoneMissing,
+        .stopped(UnrecoveredExport(firstFailedAt: .now, lastFailedAt: .now, firstLaunchID: UUID(),
+                                   message: nil, schemaIdentifiers: nil)),
+        .failed(message: "x"),
+    ]
+
+    /// Draws each state's banner twice at 375 pt, as the app does and with its line limit lifted, and
+    /// requires the two to be the same height.
+    @Test("Every line the banner shows fits its two lines at 375 points")
+    func everyLineFitsTwoLines() throws {
+        for summary in Self.everyDrawnState {
+            let content = try #require(SyncStatusBanner.content(for: summary),
+                                       "the banner draws nothing for \(summary), which this list says it draws")
+            let drawn = height(of: SyncStatusBanner(summary: summary, onOpenSettings: {}))
+            let unlimited = height(of: SyncStatusBanner(summary: summary, onOpenSettings: {},
+                                                        detailLineLimit: nil))
+            #expect(drawn > 0, "the banner measured no height for \(summary)")
+            #expect(unlimited <= drawn + 0.5, """
+                LINE CUT OFF: at 375 pt the banner for \(summary) is \(unlimited) pt tall with its line \
+                limit lifted and \(drawn) pt as the app draws it, so its line wants more than two lines \
+                and the app cuts it off: "\(content.detail)" (\(content.detail.count) characters). Shorten \
+                the line until it fits two lines on an iPhone SE.
+                """)
+        }
+    }
+
+    /// The height the banner takes at the narrowest width, laid out by SwiftUI as it is on screen.
+    private func height(of banner: SyncStatusBanner) -> CGFloat {
+        UIHostingController(rootView: banner)
+            .sizeThatFits(in: CGSize(width: Self.narrowestWidth, height: .greatestFiniteMagnitude))
+            .height
+    }
+}
+#endif

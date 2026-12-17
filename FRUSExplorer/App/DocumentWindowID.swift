@@ -278,6 +278,37 @@ struct HostWindowAccessor: NSViewRepresentable {
     }
 }
 
+// MARK: - Window tabbing (L149, the owner's answer 629)
+
+/// Keeps the window that shows it out of macOS window tabbing: it shows no tab bar, so no tab bar "+", and doesn't
+/// join another window's tabs. SwiftUI's window controller answers that "+" (`newWindowForTab:`) with a new window of
+/// the same group and no value, so a window that needs a value, such as a project or a document's note, opened empty
+/// from it. `NSWindow.allowsAutomaticWindowTabbing` would turn tabs off for every window in the app, so this sets one
+/// window's `tabbingMode` instead, as the view moves into the window, before the window is shown, as AppKit asks of
+/// that property. Mount it with `windowTabbingDisallowed()`, on the window's root view.
+struct WindowTabbingDisallower: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { TabbingDisallowingView() }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    /// The view that sets its window's `tabbingMode` to `.disallowed` each time it moves into a window.
+    final class TabbingDisallowingView: NSView {
+        override func viewWillMove(toWindow newWindow: NSWindow?) {
+            super.viewWillMove(toWindow: newWindow)
+            newWindow?.tabbingMode = .disallowed
+        }
+    }
+}
+
+extension View {
+    /// Keeps this view's window out of window tabbing: no tab bar, no tab bar "+", and no joining another window's
+    /// tabs. For a window that opens on a value, which the tab bar's "+" opened without one (L149, the owner's answer
+    /// 629). Apply it to the window's root view, so it's in place before the window is shown.
+    func windowTabbingDisallowed() -> some View {
+        background(WindowTabbingDisallower())
+    }
+}
+
 #endif // os(macOS)
 
 // MARK: - SourceExplorerRequest

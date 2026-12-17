@@ -3418,6 +3418,8 @@ extension CodingStandardsAuditTests {
 ///   1.5 — L131 (#2235): a fourth check, `verbatimTextGroupsItsCounts`, for a count interpolated bare into
 ///         `Text(verbatim:)`, with no baseline; and the Word Cloud's *Distinctive* note groups its candidates under a new
 ///         key, so `numberBaseline`'s ceiling goes 63 → 62, and with a block for the new key, `coverageBaseline`'s 596 → 595
+///   1.6 — L136 (#2259): the iCloud line for an account the app couldn't check is under a new key with a block, so
+///         `coverageBaseline` loses `cloudkit.account.couldNotDetermine`, and its ceiling goes 595 → 594
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3962,7 +3964,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 595
+    static let coverageBaselineCeiling = 594
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4128,7 +4130,6 @@ extension CodingStandardsAuditTests {
         #"citation.popover.copyCitation.help"#,
         #"citation.popover.copyURL.help"#,
         #"citation.result.download.help"#,
-        #"cloudkit.account.couldNotDetermine"#,
         #"cloudkit.account.restricted"#,
         #"cloudkit.account.temporarilyUnavailable"#,
         #"cloudkit.initError.skipped"#,

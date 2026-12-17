@@ -145,6 +145,9 @@ enum CorpusSidebarItem: Hashable {
 ///          Subseries section says so, with Download Volumes… and Show All Volumes, where it stood empty
 ///   1.15 — L79: consumes `AppState.pendingBrowseCluster` (`consumePendingBrowseCluster`): the semantic map's card
 ///          selects the Semantic Clusters axis and pushes its document's cluster once the split view shows it
+///   1.16 — L132 (#2230): the Subseries counts, Show downloaded only and the All Volumes catalogue's marks read
+///          `AppState.isVolumeDownloaded(_:)` and `AppState.isVolumeIndexed(_:)`, so they follow a volume
+///          downloaded, indexed or removed in another window
 struct CorpusBrowserWindowView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
@@ -188,10 +191,11 @@ struct CorpusBrowserWindowView: View {
             seen.insert(e.subseries).inserted ? e.subseries : nil
         }
         if filterDownloaded {
-            let dm = appState.downloadManager
+            // L132 (#2230): asked through AppState, so the list is drawn again when a volume's file
+            // arrives or goes in any window.
             all = all.filter { sub in
                 allEntries.filter { $0.subseries == sub }
-                    .contains { dm?.isVolumeDownloaded($0.volumeId) ?? false }
+                    .contains { appState.isVolumeDownloaded($0.volumeId) }
             }
         }
         return all.sorted {
@@ -648,9 +652,9 @@ struct CorpusBrowserWindowView: View {
 
     private func subseriesRow(_ sub: String) -> some View {
         let vols = volumes(for: sub)
-        let dlCount = vols.filter {
-            appState.downloadManager?.isVolumeDownloaded($0.volumeId) ?? false
-        }.count
+        // L132 (#2230): "27/27 downloaded" went on reading 27 after a removal in Settings, since the
+        // disk was asked directly and nothing the row read changed.
+        let dlCount = vols.filter { appState.isVolumeDownloaded($0.volumeId) }.count
         return HStack {
             VStack(alignment: .leading, spacing: 1) {
                 Text(sub).font(.system(size: 13))
@@ -719,8 +723,8 @@ struct CorpusBrowserWindowView: View {
             },
             status: { [appState] id in
                 VolumeCatalogueStatus(
-                    isDownloaded: appState.downloadManager?.isVolumeDownloaded(id) ?? false,
-                    isIndexed: (try? appState.indexingPipeline?.isVolumeIndexed(id)) == true,
+                    isDownloaded: appState.isVolumeDownloaded(id),
+                    isIndexed: appState.isVolumeIndexed(id),
                     isDownloading: appState.downloadQueue.contains(id)
                 )
             },
@@ -890,6 +894,9 @@ private struct DetailStackRootReporter: NSViewRepresentable {
 ///          name was the only subseries-specific thing left); adopts the unified
 ///          `VolumeRowLabel`, ending the hand-rolled twin row (#777); gains the R-1
 ///          caption and trailing-accessory slots the axis lists arrive with
+///   1.6 — L132 (#2230): a row's marks and its VoiceOver value read `AppState.isVolumeDownloaded(_:)` and
+///          `AppState.isVolumeIndexed(_:)`, so they follow a volume downloaded, indexed or removed in another
+///          window
 struct SubseriesVolumeListView: View {
     /// The navigation title — a subseries string today, an axis entity's name from B-2 on.
     let title: String
@@ -986,8 +993,8 @@ struct SubseriesVolumeListView: View {
                         // this row used to be (#777).
                         VolumeRowLabel(
                             volume: vol,
-                            isDownloaded: appState.downloadManager?.isVolumeDownloaded(vol.volumeId) ?? false,
-                            isIndexed: (try? appState.indexingPipeline?.isVolumeIndexed(vol.volumeId)) == true,
+                            isDownloaded: appState.isVolumeDownloaded(vol.volumeId),
+                            isIndexed: appState.isVolumeIndexed(vol.volumeId),
                             isDownloading: appState.downloadQueue.contains(vol.volumeId),
                             documentCount: appState.administrationProfilesStore
                                 .documentCount(forVolumeId: vol.volumeId),
@@ -1080,8 +1087,8 @@ struct SubseriesVolumeListView: View {
     /// therefore replaced by its explicit `accessibilityLabel`). Empty when the volume is
     /// not downloaded and not downloading.
     private func volumeStatusA11yValue(_ vol: VolumeManifestEntry) -> String {
-        if appState.downloadManager?.isVolumeDownloaded(vol.volumeId) == true {
-            if (try? appState.indexingPipeline?.isVolumeIndexed(vol.volumeId)) == true {
+        if appState.isVolumeDownloaded(vol.volumeId) {
+            if appState.isVolumeIndexed(vol.volumeId) {
                 return String(localized: "corpus.volume.row.status.downloadedIndexed",
                               defaultValue: "Downloaded and indexed")
             }
@@ -1285,6 +1292,12 @@ private struct BoundedSubjectsBlock: View {
 ///          height first (`layoutPriority(1)`), so the subject caption wraps whole
 ///   1.14 — L113 (#2107): under the line a page link brought, a button opens the page on history.state.gov in the
 ///          in-app browser (`FollowedPrintedPageButton`), where the site has it, as on iOS
+///   1.15 — L132 (#2230): follows what other windows do to its volume (`CorpusVolumePresence`,
+///          `CorpusVolumePageFollow`). A removal there returns it to the download prompt; a download there
+///          draws "Downloading…" and leads to the contents; a file put back and indexed there opens them; and
+///          the banner over them follows the index, after the page's own download too. Download Volume opens
+///          a volume whose file is already here, where it waited on "Downloading…" for good, and tells the
+///          window, whose counts and marks then agree
 private struct CorpusVolumeDetailView: View {
     let volume: VolumeManifestEntry
     /// The window's detail-column path; opening a section pushes onto it.
@@ -1395,14 +1408,13 @@ private struct CorpusVolumeDetailView: View {
             .onDisappear {
                 if appState.followedPageLink?.volumeId == volume.volumeId { appState.followedPageLink = nil }
             }
-        // Download completion: queue no longer contains volumeId AND file now exists → auto-index begins
-        .onChange(of: appState.downloadQueue) { _, queue in
-            if case .downloading = phase,
-               !queue.contains(volume.volumeId),
-               appState.downloadManager?.isVolumeDownloaded(volume.volumeId) == true {
-                phase = .indexing
-                liveProgress = nil
-            }
+        // L132 (#2230): where the volume stands, whichever window changed it. A download that lands
+        // leads to its indexing, and a removal, a download or an indexing pass in another window moves
+        // the page as its own would (`CorpusVolumePageFollow`). Until L132 the page heard only its own
+        // download, by the queue, and the end of a pass, so a volume removed in Settings kept its
+        // contents here, and one put back and indexed there stayed Volume Not Downloaded.
+        .onChange(of: presence) { old, new in
+            follow(from: old, to: new)
         }
         // L20 (#1920, HCD-3): a download that failed with its retries spent returns the page to the
         // download prompt, which shows the failure with Retry, and is said. Until L20 the page stayed
@@ -1415,34 +1427,11 @@ private struct CorpusVolumeDetailView: View {
             AccessibilityNotification.Announcement(DownloadFailureNotice.announcement(for: failure)).post()
         }
         // Indexing progress: update display; when complete → show summary card.
-        // Also handle external indexing: when a batch operation running outside this
-        // sheet indexes our volume, progress transitions through our volumeId and
-        // eventually becomes nil. We re-evaluate the phase so the sheet doesn't remain
-        // stuck on `.notIndexed` after external indexing completes.
+        // A pass another window runs over this volume is heard by the presence observer above, which
+        // redraws the banner and reloads the contents when the volume has just been indexed (L132; this
+        // branch read the index at the end of every pass to the same end until then).
         .onChange(of: appState.currentIndexingProgress) { _, progress in
-            guard case .indexing = phase else {
-                // External indexing finished. Only react when THIS volume's index/interrupt state
-                // actually changed — so an unrelated volume completing doesn't trigger a spurious
-                // re-parse + "Loading contents…" flash of this (possibly large) volume. Reload the
-                // structure only when we just became indexed (to populate section document lists);
-                // a bare interrupt-flag change just refreshes the banner.
-                if progress == nil {
-                    let nowIndexed: Bool = {
-                        guard let pipeline = appState.indexingPipeline else { return false }
-                        return (try? pipeline.isVolumeIndexed(volume.volumeId)) == true
-                    }()
-                    let nowInterrupted = appState.interruptedVolumeIds.contains(volume.volumeId)
-                    if nowIndexed != isVolumeIndexed || nowInterrupted != isInterrupted {
-                        let becameIndexed = nowIndexed && !isVolumeIndexed
-                        isVolumeIndexed = nowIndexed
-                        isInterrupted = nowInterrupted
-                        if becameIndexed, case .ready = phase {
-                            Task { await loadStructure() }
-                        }
-                    }
-                }
-                return
-            }
+            guard case .indexing = phase else { return }
             if let progress, progress.volumeId == volume.volumeId {
                 liveProgress = progress
             } else if progress == nil {
@@ -1459,7 +1448,10 @@ private struct CorpusVolumeDetailView: View {
     @ViewBuilder
     private var phaseContent: some View {
         switch phase {
-        case .notDownloaded:    notDownloadedView
+        case .notDownloaded:
+            // L132 (#2230): a download another window started is drawn as the page's own is, as iOS's
+            // page draws it, and the presence observer opens the volume when it lands.
+            if appState.downloadQueue.contains(volume.volumeId) { downloadingView } else { notDownloadedView }
         case .downloading:      downloadingView
         case .indexing:
             if showingSummaryCard, let meta = appState.completedIndexingMetadata {
@@ -1504,6 +1496,70 @@ private struct CorpusVolumeDetailView: View {
             isVolumeIndexed = false
         }
         await loadStructure()
+    }
+
+    /// Where this page's volume stands, as the app's state says it in every window (L132, #2230).
+    private var presence: CorpusVolumePresence {
+        CorpusVolumePresence(
+            isQueued: appState.downloadQueue.contains(volume.volumeId),
+            isDownloaded: appState.isVolumeDownloaded(volume.volumeId),
+            isIndexed: appState.isVolumeIndexed(volume.volumeId),
+            isInterrupted: appState.interruptedVolumeIds.contains(volume.volumeId))
+    }
+
+    /// The page's phase, as ``CorpusVolumePageFollow`` reads it.
+    private var pagePhase: CorpusVolumePagePhase {
+        switch phase {
+        case .notDownloaded: .notDownloaded
+        case .downloading: .downloading
+        case .indexing: .indexing
+        case .loadingStructure: .loadingStructure
+        case .ready: .ready
+        case .error: .error
+        }
+    }
+
+    /// Moves the page as ``CorpusVolumePageFollow/follow(from:to:in:)`` says when where its volume
+    /// stands changes, and records the index's state for the banner in every phase (L132, #2230).
+    private func follow(from old: CorpusVolumePresence, to new: CorpusVolumePresence) {
+        let step = CorpusVolumePageFollow.follow(from: old, to: new, in: pagePhase)
+        if old.isIndexed != new.isIndexed || old.isInterrupted != new.isInterrupted {
+            isVolumeIndexed = new.isIndexed
+            isInterrupted = new.isInterrupted
+        }
+        switch step {
+        case .nothing:
+            break
+        case .awaitIndexing:
+            phase = .indexing
+            liveProgress = nil
+            showingSummaryCard = false
+        case .reopen:
+            liveProgress = nil
+            showingSummaryCard = false
+            Task { await determinePhase() }
+        case .reloadContents:
+            Task { await loadStructure() }
+        }
+    }
+
+    /// Asks for this volume's download, from Download Volume or a failed download's Retry, and opens the
+    /// volume again when no download is coming (L132, #2230): its file is already here, put there from
+    /// another window, or the volume has no address to download from.
+    private func requestDownload() {
+        guard let dm = appState.downloadManager else { return }
+        phase = .downloading
+        Task {
+            let outcome = await dm.enqueueDownload(volume)
+            if outcome == .alreadyDownloaded {
+                // No download brought this file, so nothing has said it's here: say so, and the window's
+                // counts and marks agree with this page.
+                appState.volumeFilesDidChange()
+            }
+            if CorpusVolumePageFollow.reopensAfter(outcome) {
+                await determinePhase()
+            }
+        }
     }
 
     /// Kicks off (or restarts) indexing for this volume from the status banner, then reloads
@@ -1578,16 +1634,12 @@ private struct CorpusVolumeDetailView: View {
             if let failure = appState.downloadFailures[volume.volumeId] {
                 // L20 (#1920, HCD-3): the last download failed with its retries spent.
                 DownloadFailureNotice(failure: failure) {
-                    guard let dm = appState.downloadManager else { return }
-                    phase = .downloading
-                    Task { await dm.enqueueDownload(volume) }
+                    requestDownload()
                 }
                 .frame(maxWidth: 320)
             } else {
                 Button {
-                    guard let dm = appState.downloadManager else { return }
-                    phase = .downloading
-                    Task { await dm.enqueueDownload(volume) }
+                    requestDownload()
                 } label: {
                     Label("Download Volume", systemImage: "arrow.down.circle")
                 }
