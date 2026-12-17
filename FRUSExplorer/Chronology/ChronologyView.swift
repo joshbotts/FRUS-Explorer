@@ -66,8 +66,11 @@ import Combine
 ///          change of the device's zone makes again, and drawn at the unit of the last load (`chartUnit`, answer 214)
 ///   1.13 — L117: a point over the chart picks its bar, and the magnifier card is placed, by the view model's rules
 ///          (`ChronologyViewModel.chartBucket(at:)`, `magnifierAnchor(for:)`, answer 242), each moved there unchanged
-///   1.14 — L131 (#2237): the Mac's magnifier colours a bar by the view model's rule
-///          (`ChronologyViewModel.magnifierSeriesKey(for:)`), moved there unchanged
+///   1.14 — L131 (#2222, #2235, #2237): a bar takes the list to its day at once on the Mac
+///          (`ScrollViewProxy.scrollList(to:anchor:)`), and a chip to its section once the section is in the list; the
+///          chart pane is drawn over what follows it, so that the Mac's magnifier card reads to its foot; the card colours
+///          a bar by the view model's rule (`ChronologyViewModel.magnifierSeriesKey(for:)`), so a volume the chart folds
+///          into Other volumes is gray on it; and the legend, the card and each day's count group their digits
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -517,18 +520,29 @@ struct ChronologyView: View {
         ScrollViewReader { proxy in
             VStack(spacing: 0) {
                 if showChart && !vm.chartBuckets.isEmpty {
+                    // Drawn over what follows it, so that the Mac's magnifier card reads to its foot over the chips
+                    // and the list, where the list drew over the card's lower part (L131, #2237).
                     chartPane(scrollProxy: proxy)
+                        .zIndex(1)
                     Divider()
                 }
                 if !displayedSpanningRows.isEmpty {
-                    spanningChip(scrollProxy: proxy)
+                    spanningChip()
                     Divider()
                 }
                 if !displayedOverflowRows.isEmpty {
-                    overflowChip(scrollProxy: proxy)
+                    overflowChip()
                     Divider()
                 }
                 sectionList
+            }
+            // A chip's section is in the list only once the chip's action has run, so the list goes to it from
+            // here; asked in the action, the scroll found no section and the list stayed where it was (L131, #2222).
+            .onChange(of: showSpanning) { _, shown in
+                if shown { proxy.scrollList(to: Self.spanningSectionID, anchor: .top) }
+            }
+            .onChange(of: showOverflow) { _, shown in
+                if shown { proxy.scrollList(to: Self.overflowSectionID, anchor: .top) }
             }
         }
     }
@@ -669,7 +683,7 @@ struct ChronologyView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
-                        Text(verbatim: "\(series.total)")
+                        Text(verbatim: series.total.formatted())
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.tertiary)
                         Spacer(minLength: 0)
@@ -756,7 +770,8 @@ struct ChronologyView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { location in
                         if let nearest = bucket(near: location, proxy: proxy, geo: geo) {
-                            withAnimation { scrollProxy.scrollTo(nearest.bucketKey, anchor: .top) }
+                            // At once on the Mac, where an animated scroll stopped short of the day (L131, #2222).
+                            scrollProxy.scrollList(to: nearest.bucketKey, anchor: .top)
                         }
                     }
                     #if os(macOS)
@@ -839,7 +854,7 @@ struct ChronologyView: View {
             HStack(spacing: 6) {
                 Text(title).font(.caption.weight(.semibold))
                 Spacer(minLength: 8)
-                Text(verbatim: "\(total)")
+                Text(verbatim: total.formatted())
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -854,7 +869,7 @@ struct ChronologyView: View {
                             Capsule()
                                 .fill(magnifierBarColor(bar))
                                 .frame(width: max(3, 150 * CGFloat(bar.count) / CGFloat(maxCount)), height: 6)
-                            Text(verbatim: "\(bar.count)")
+                            Text(verbatim: bar.count.formatted())
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(.tertiary)
                             Spacer(minLength: 0)
@@ -870,7 +885,7 @@ struct ChronologyView: View {
                         Capsule()
                             .fill(magnifierBarColor(bar))
                             .frame(width: max(3, 70 * CGFloat(bar.count) / CGFloat(maxCount)), height: 6)
-                        Text(verbatim: "\(bar.count)")
+                        Text(verbatim: bar.count.formatted())
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.tertiary)
                         Spacer(minLength: 0)
@@ -957,13 +972,11 @@ struct ChronologyView: View {
 
     /// Chip beneath the chart summarising the wide-span documents excluded from the
     /// day-level list, and toggling their dedicated section. Its headline and VoiceOver label come
-    /// from `ChronologyViewModel`, singular at one and grouped like the overflow chip beneath it.
-    private func spanningChip(scrollProxy: ScrollViewProxy) -> some View {
+    /// from `ChronologyViewModel`, singular at one and grouped like the overflow chip beneath it. The list goes to the
+    /// section from `loadedContent`, once the section is in it (L131, #2222).
+    private func spanningChip() -> some View {
         Button {
             withAnimation { showSpanning.toggle() }
-            if showSpanning {
-                withAnimation { scrollProxy.scrollTo(Self.spanningSectionID, anchor: .top) }
-            }
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "arrow.left.and.right")
@@ -1020,15 +1033,13 @@ struct ChronologyView: View {
     /// range boundary, and toggling their dedicated section. Its headline, breakdown and VoiceOver
     /// label all come from one `ChronologyOverflowCounts`, whose three parts do not overlap, so the
     /// breakdown adds up to the headline (#1387). The breakdown sits on its own line under the
-    /// headline: at three parts it no longer fits beside it on a phone.
-    private func overflowChip(scrollProxy: ScrollViewProxy) -> some View {
+    /// headline: at three parts it no longer fits beside it on a phone. The list goes to the section from
+    /// `loadedContent`, once the section is in it (L131, #2222).
+    private func overflowChip() -> some View {
         let counts = ChronologyViewModel.overflowCounts(
             displayedOverflowRows, startISO: vm.loadedStartISO, endISO: vm.loadedEndISO)
         return Button {
             withAnimation { showOverflow.toggle() }
-            if showOverflow {
-                withAnimation { scrollProxy.scrollTo(Self.overflowSectionID, anchor: .top) }
-            }
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "arrow.left.and.right")
@@ -1100,7 +1111,7 @@ struct ChronologyView: View {
             HStack(spacing: 8) {
                 Text(group.displayLabel)
                     .font(.headline)
-                Text(verbatim: "\(group.count)")
+                Text(verbatim: group.count.formatted())
                     .font(.caption.monospacedDigit())
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)

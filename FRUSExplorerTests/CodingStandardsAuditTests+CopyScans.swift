@@ -3376,9 +3376,10 @@ extension CodingStandardsAuditTests {
 /// is interpolated (`\(n.formatted())`, `\(n, format: .number)`) is not a bare path and is not read. Nor is a number
 /// named otherwise: a year, a document's number and a rank stay ungrouped, and are not counts by these names. A
 /// literal the count scan flags is left to it, as the number scan leaves it: its entry in `countCopyBaseline` is the
-/// debt, and `CountCopy` groups as it singularises. It holds no baseline: L131 grouped every count it found when it was
-/// written. What it cannot see: a count under another name, a count passed through a call, and a count interpolated
-/// into a plain `String` that a `Text` shows later.
+/// debt, and `CountCopy` groups as it singularises. It holds no baseline. When it was written it read 59 such literals
+/// and found 14 counts in 13 of them: Chronology's five and Corpus Analytics' four, which #2235 names, and five more in
+/// four other views; L131 grouped all of them. What it cannot see: a count under another name, a count passed through a
+/// call, and a count interpolated into a plain `String` that a `Text` shows later.
 ///
 /// ## Coverage (`proseHasABlockOrAProof`)
 /// **Prose length**, which the strategy leaves undefined: a `defaultValue:` whose text, its placeholders taken out, holds
@@ -3488,7 +3489,7 @@ extension CodingStandardsAuditTests {
                 }
             }
         }
-        // A floor well under the literals read when the check was written catches a lexer that stopped reading them.
+        // A floor well under the 59 literals read when the check was written (L131) catches a lexer that stopped reading them.
         #expect(verbatim >= 40, "Only \(verbatim) Text(verbatim:) literal(s) read: the check is broken, not the tree clean.")
         #expect(flagged.isEmpty, """
             Of the \(verbatim) Text(verbatim:) literals read, \(flagged.count) interpolate a count bare, which prints \
@@ -3844,7 +3845,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 63
+    static let numberBaselineCeiling = 62
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3909,7 +3910,6 @@ extension CodingStandardsAuditTests {
         #"Analytics/AnalyticsChartChrome.swift | analytics.scope.subject.indexed %@ %lld %lld"#,
         #"Analytics/ArchivalAnalyticsView.swift | archival.families.count %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | analytics.scope.customScope %@ %lld %lld"#,
-        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.caveat.truncated %lld"#,
         #"App/AppState.swift | settings.model.error.length %lld %lld"#,
         #"App/MacCorpusBrowserWindow.swift | corpus.section.documents %lld"#,
         #"Browser/VolumeSourcesView.swift | browser.sources.lotFile.divided %lld"#,
@@ -3962,7 +3962,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 596
+    static let coverageBaselineCeiling = 595
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4538,7 +4538,6 @@ extension CodingStandardsAuditTests {
         #"volumeGraph.resetView.help"#,
         #"wordCloudWindow.empty.detail"#,
         #"wordcloud.keyness.caveat.complete %lld"#,
-        #"wordcloud.keyness.caveat.truncated %lld"#,
         #"wordcloud.keyness.mismatch.boilerplate"#,
         #"wordcloud.keyness.mismatch.length"#,
         #"wordcloud.keyness.mismatch.payload"#,
