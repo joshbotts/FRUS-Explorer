@@ -605,6 +605,10 @@ struct CollectionListView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
+            // The column's width, before the gray: with no Show All after the words (nothing hidden), the line
+            // was only as wide as its words, a gray patch centered above the list on iPhone and iPad (L149), as
+            // the Mac's banner was until #2220.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.secondary.opacity(0.1))
         }
     }
