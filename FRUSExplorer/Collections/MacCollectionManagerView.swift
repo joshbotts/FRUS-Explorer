@@ -189,6 +189,8 @@ import UniformTypeIdentifiers
 ///   1.38 — L135 (#2220): with a collection open, the project banner is drawn inside the pane, above its columns
 ///          (`CollectionDetailPane.banner`), where above the view that carries `.inspector` it left a blank strip the
 ///          toolbar's height over the Contents label and the first row; and the banner spans the column
+///   1.39 — L149: the live preview keeps a floor beside Contents (`previewMinWidth`), so the window stops narrowing
+///          before the preview gives way with the inspector open
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -274,6 +276,16 @@ struct MacCollectionManagerView: View {
     /// and from 1,102 and 854 pt with a 1,234-document count; uncapped, below 884 pt the picker itself went behind the
     /// chevron. A 13- or 33-character name, under the cap, fits from 656 or 790 pt either way. The window opens at 1,180.
     static let collectionNameMaxWidth: CGFloat = 260
+
+    /// The narrowest the live preview is drawn beside Contents (L149). Without a floor the preview was the column that
+    /// gave way when the window narrowed with the Document inspector open: at the window's narrowest, 829 points, it
+    /// was 68 points wide, with *Render All* squeezed to 10 and the notice beside it to 2 (L149's walk, read from the
+    /// window's accessibility frames). At 263 points, the owner's floor (answer 630), the notice keeps to two lines,
+    /// *Render All* keeps its name, the collection's own paragraphs hold about 26 characters a line and the boxed
+    /// contents list about 20; at 239 the notice takes three lines and the list about 17 (L149's measure, in the web
+    /// view). The window's minimum grows to keep the floor: with the inspector open at its 420 and Contents at its
+    /// 340, it's 1,024 points, which fits a 13-inch MacBook Air at its largest text setting, where 280 made it 1,041.
+    static let previewMinWidth: CGFloat = 263
 
     /// Composer v2 (§B): the toolbar collection PICKER — the everyday switcher that replaces the
     /// permanent sidebar. Its label shows the current collection + document count; the menu body is
@@ -1038,7 +1050,8 @@ private struct CollectionDetailPane<Banner: View>: View {
                                               showsParts: $showParts,
                                               onPoint: { point(at: $0, part: $1) },
                                               onPointAtFrontMatter: { point(atFrontMatter: $0) }))
-                        .frame(maxWidth: .infinity)
+                        // L149: a floor, so the window stops narrowing before the preview gives way.
+                        .frame(minWidth: MacCollectionManagerView.previewMinWidth, maxWidth: .infinity)
                 }
             }
         }
