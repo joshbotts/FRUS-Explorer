@@ -165,6 +165,10 @@ private enum CompactGraphContent {
 ///          where its one form read "1 documents in 1 volumes"
 ///   2.16 — L114 (#2081): the timeline's axis line ends where the layout says (`axisEndX`), short of
 ///          the Undated band however many columns it takes, where it ended 64 pt from the edge
+///   2.17 — L135 (#2267): on the Mac the window names the document the graph is centred on, under its title, as that
+///          document's own window is titled (`MacDocumentTitle`), *1961-63 v5 · Doc 10*, and a re-centre or Back
+///          renames it (`windowSubtitle(centralDocumentId:centralVolumeId:openingEntry:volume:)`). Every document's
+///          graph window was *Cross-References* alone, so two read alike in the Window menu
 struct CrossReferenceGraphView: View {
 
     @Environment(AppState.self) private var appState
@@ -194,6 +198,11 @@ struct CrossReferenceGraphView: View {
     #endif
 
     @State private var vm: CrossReferenceGraphViewModel
+    #if os(macOS)
+    /// The document the graph opened on (#2267). While the graph is centred there, the window is named by this entry,
+    /// whose stored number the document's own window title reads too (`centreSubtitle`).
+    private let openingEntry: DocumentBrowserEntry
+    #endif
     @State private var showInfoPopover = false
     #if os(iOS)
     /// When set, presents the "Archival Neighbors" discovery sheet for a node's document
@@ -243,7 +252,40 @@ struct CrossReferenceGraphView: View {
             indexingPipeline: indexingPipeline,
             downloadedVolumeIds: downloadedVolumeIds
         ))
+        #if os(macOS)
+        openingEntry = entry
+        #endif
     }
+
+    /// What the Mac's graph window says under its title (#2267, L135): the document the graph is centred on, named as
+    /// that document's own window is (`MacDocumentTitle`), *1961-63 v5 · Doc 10*. So two graphs open at once read apart
+    /// in the Window menu, as Source Explorer's windows do (decision 871), and a re-centre or *Back* renames the window
+    /// with its graph. Centred where it opened, the window is named by the entry it opened with, whose stored number
+    /// wins; centred elsewhere, by the centre's ids, whose number `MacDocumentTitle` reads from the id.
+    ///
+    /// - Parameters:
+    ///   - centralDocumentId: The document the graph is centred on.
+    ///   - centralVolumeId: Its volume.
+    ///   - openingEntry: The document the graph opened on.
+    ///   - volume: The manifest's entry for a volume id, or `nil` when the manifest holds none.
+    /// - Returns: The subtitle.
+    static func windowSubtitle(centralDocumentId: String, centralVolumeId: String,
+                               openingEntry: DocumentBrowserEntry,
+                               volume: (String) -> VolumeManifestEntry?) -> String {
+        let centre = centralDocumentId == openingEntry.documentId && centralVolumeId == openingEntry.volumeId
+            ? openingEntry
+            : DocumentBrowserEntry(documentId: centralDocumentId, volumeId: centralVolumeId, header: "")
+        return MacDocumentTitle.windowTitle(for: centre, volume: volume(centre.volumeId))
+    }
+
+    #if os(macOS)
+    /// ``windowSubtitle(centralDocumentId:centralVolumeId:openingEntry:volume:)`` for where the graph is centred now.
+    private var centreSubtitle: String {
+        Self.windowSubtitle(centralDocumentId: vm.centralDocumentId, centralVolumeId: vm.centralVolumeId,
+                            openingEntry: openingEntry,
+                            volume: { appState.manifestStore.entry(forVolumeId: $0) })
+    }
+    #endif
 
     /// Pushes a cross-reference / page-turn target onto **this sheet's** stack (#750).
     ///
@@ -295,6 +337,10 @@ struct CrossReferenceGraphView: View {
             )
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #elseif os(macOS)
+            // #2267 (L135): the window names the document the graph is centred on, under its title. On the Mac only
+            // its graph window constructs this view; the other three constructions are iOS's, which skip this branch.
+            .navigationSubtitle(centreSubtitle)
             #endif
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {

@@ -86,9 +86,6 @@ import SwiftUI
 ///   1.7 — L125: the window that belongs to no document keeps the document picked in it as its own
 ///          (`pickedDocument`). It followed an app-wide slot that every Graph button wrote, so a volume's graph
 ///          left open turned into the graph of whichever document's was opened next
-///   1.8 — L135 (#2267): a window showing a document names it beside its title, by the rule a document's own window is
-///          titled by (`MacDocumentTitle`), *1961-63 v5 · Doc 10*, as Source Explorer's do (decision 871), where every
-///          document's graph was *Cross-References* alone and two read alike in the Window menu
 struct CrossReferenceGraphWindowView: View {
 
     /// Which window this is: a document's own, or the one that belongs to none (UI review M-2, #2211).
@@ -163,16 +160,6 @@ struct CrossReferenceGraphWindowView: View {
         })
     }
 
-    /// The document the window shows, named beside the graph's title by the rule a document's own window is titled by,
-    /// "1961-63 v5 · Doc 10" (#2267, L135), as Source Explorer's windows name theirs (decision 871): every document's
-    /// graph was titled *Cross-References* alone, so two open at once read alike in the bar and the Window menu. Empty
-    /// while the window shows no document's graph: the picker, and a volume's connections, which name the volume.
-    private var windowSubtitle: String {
-        guard let entry = request?.document ?? pickedDocument, appState.crossReferenceStore != nil else { return "" }
-        return MacDocumentTitle.windowTitle(
-            for: entry, volume: appState.manifestStore.entry(forVolumeId: entry.volumeId))
-    }
-
     // MARK: - Body
 
     var body: some View {
@@ -198,7 +185,6 @@ struct CrossReferenceGraphWindowView: View {
                     .task { await loadIndexedVolumes() }
             }
         }
-        .navigationSubtitle(windowSubtitle)
         // Consume a volume hand-off (Corpus Browser graph buttons, UI audit B6):
         // `.task` covers a window freshly created by the hand-off (`.onChange`
         // misses a value that was already set), `.onChange` covers one already
