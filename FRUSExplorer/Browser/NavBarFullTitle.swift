@@ -40,6 +40,7 @@ import SwiftUI
 ///   1.0 — Session 1 / #237: initial implementation
 ///   1.1 — CW-10 (UI review F-17): optional `parent` line, following `ArchivalNeighborsSheet`'s
 ///         stacked principal item
+///   1.2 — L136 (#2261): the title asks for the height of its lines, which iOS 27's bar held to one
 struct TwoLineNavTitleView: View {
     /// The complete title; shown wrapped to two lines and exposed in full to VoiceOver.
     let title: String
@@ -58,6 +59,11 @@ struct TwoLineNavTitleView: View {
                 .lineLimit(parent == nil ? 2 : 1)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.8)
+                // #2261: the height its lines need. Under iOS 27 the bar offers a principal item about
+                // one line's height and draws the height the item takes, and a line limit is a ceiling,
+                // not a request: without this a volume's title took one line, *Foreign Relations of the
+                // United States, 19…* on an iPhone 17 (`VolumeBarTitleTests`).
+                .fixedSize(horizontal: false, vertical: true)
             if let parent {
                 Text(parent)
                     .font(.caption)
