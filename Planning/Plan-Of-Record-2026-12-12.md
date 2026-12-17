@@ -628,13 +628,25 @@ They are the planning session's, and the owner can change any of them.
 
 ### L145's, 2026-12-17
 
-*D-L145-1 is the owner's answer 625, which kept L145's own choice as built.*
+*D-L145-1 to D-L145-3 are the owner's answers 625 to 627. 625 kept L145's own choice as built, and 626 and 627 answer its brief's two questions.*
 
 D-L145-1. **A run of a saved search on any device clears its badge on every device, as both manuals say** (#2264; the owner's answer 625, at 12:43:05 UTC on 2026-12-17: "Yes, clear everywhere").
     - **What a reader sees:** run a saved search on one device, and its badge goes on every device. Each other device takes a new count the next time it shows the search, and shows nothing new that time. So matches in volumes a device indexes between a run elsewhere and its next look aren't counted as new: run *Berlin* on a Mac with the whole series, then download 1948, Volume II and 1949, Volume III on an iPhone with ten volumes before opening Saved Searches there, and the iPhone shows nothing for their 915 documents.
     - **How:** a run's mark keeps only the count of the device that ran it (`SavedSearchFreshness.run(at:matchCount:indexedVolumeCount:byPerson:device:)`). The run's three values keep their meaning for devices still on 1.0 or 1.1, which read them alone, and a device's look fills in the run's count only where it's empty.
     - **Alternative, not taken:** each device keeps its count until the search is run on that device. The iPhone would then show the 915, but a run on the Mac would no longer clear the iPhone's badge, and both manuals' sentence would change.
     - **Kept by a test:** `SavedSearchFreshnessDeviceTests.aRunClearsEveryCount`, and the evaluator's `twoDevicesOverOneRecord`.
+
+D-L145-2. **A device goes by a random name it gives itself, kept in its own settings, which never sync** (#2264; the owner's answer 626, at 12:44:13 UTC on 2026-12-17: "A random name").
+    - **What a reader sees:** nothing. The name is never shown on screen, and the research export never carries it. iCloud holds each device's count beside its name, inside the saved search's record, about 70 bytes a device, and the name says nothing about the device: not its model, and not the name it was given. Reinstalling the app gives a device a new name, so it takes a new count and shows nothing new that time.
+    - **How:** `SavedSearchFreshnessEvaluator.thisDevice` reads `deviceName(in: .standard)`, which makes a random UUID the first time it's asked for and keeps it under `savedSearch.freshness.device` in `UserDefaults.standard`. Those are the device's own settings, not `SyncedPreferences`, and they never sync. They travel in the device's backup, so a device restored from it keeps the name. Reset Local Data leaves them, as it leaves every setting.
+    - **Alternatives, not taken:** the name given to the device, which iOS gives an app only as "iPhone" unless Apple grants a special permission, so two iPhones would share one count, and a rename would start a device's count afresh; or the identifier iPhone and iPad give each app maker, which the Mac doesn't have.
+    - **Kept by a test:** `SavedSearchDeviceNameTests`: a name is made once and kept; a reinstall's empty settings make a new one, which takes its own count; and the research export carries no device's name or count.
+
+D-L145-3. **A saved search keeps at most 10 devices' counts, and when an eleventh device takes one, the one taken longest ago goes** (#2264; the owner's answer 627, at 12:46:17 UTC on 2026-12-17: "Keep at most 10").
+    - **What a reader sees:** nothing, unless more than 10 devices, counting each reinstall as a new one, look at one search between two runs of it. Then the device whose count was taken longest ago, if it comes back, takes a new count and shows nothing new that time. Every device's count also goes at the next run of the search on any device (D-L145-1).
+    - **How:** `SavedSearchFreshness.keep(_:byPerson:of:)` keeps the last 10 of the list (`deviceCountLimit`), which runs from the count taken longest ago, since a device that takes a count again moves to its end. The run's three values stay, for a device on 1.1.
+    - **Alternatives, not taken:** no limit, so a search never run again keeps a count for every device and reinstall that ever looked at it; or a count its device hasn't renewed for six months goes as well, which needs each count's date and shows a reader the same.
+    - **Kept by a test:** `SavedSearchFreshnessDeviceTests.atMostTenDevices`.
 
 ---
 
@@ -663,7 +675,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L130 | #2218, #2224, #2225 | Collocates, Facets and the Concordance | Where a note goes | L124 |
 | L131 | #2222, #2236, #2237, #2235 | Chronology on the Mac, and counts without commas | — | — |
 | L132 | #2230, #2231 | The Corpus Browser shows a volume as it is now | — | L125 |
-| L145 | #2264 | A saved search counts what's new on each device | Two choices | L124 |
+| L145 | #2264 | A saved search counts what's new on each device | Two choices, and one of its own (answers 625 to 627) | L124 |
 | L148 | — | Chronology's headline counts what its list counts, and the card follows the pointer after typing in another window | — | L131 |
 | **Wave 3** | | **Collections and the first run** | | |
 | L134 | #2217, #2219, #2221, #2228, #2249, #2241, #2254, #2277 | What a collection prints and links, and a send to Zotero | Two sentences and three choices | — |
@@ -1115,13 +1127,16 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **The stored field stays:** one count for each device, inside `SavedSearch.freshnessData`, so iCloud's schema doesn't change. A device with no count of its own takes one, and shows nothing new that time.
 - **Asks the owner:** how a device is named, and what becomes of the count of a device no longer used.
 - **After L124,** which changed `SavedSearchFreshness` and has merged. **Tested** with two devices' runs over one stored field, since no simulator here signs into iCloud.
-- **Record (2026-12-17, `claude/l145-saved-search-new`).** From `v2` at `941e2062` (#2287), in the worktree `cranky-wright-7b65e3`. Commits: `0173bcfe`, the change with its tests.
+- **Record (2026-12-17, `claude/l145-saved-search-new`).** From `v2` at `941e2062` (#2287), in the worktree `cranky-wright-7b65e3`. Commits: `0173bcfe`, the change with its tests; `ec68892a`, the runbook and this record; `e8b2239e`, answer 625 and both manuals; `83cef284`, a device's name (626) with its tests; `485f57a5`, the limit (627) with its test; and the records.
     - **The gap, shown first** (decision 183), in the kit's own suite over `941e2062`, from 12:14 to 12:16 UTC on 2026-12-17. `SavedSearchFreshnessDeviceTests.eachDeviceCountsItsOwn` plays a Mac with the whole series and an iPhone with fewer volumes over one stored field, as iCloud gives it to both. Ported to `v2`, which names no device, 3 of its checks failed:
         - the iPhone's look after it downloaded two volumes read nothing, where 80 documents were new there;
         - after the iPhone's run, the Mac's look read 3,620 new, where nothing was;
         - after the Mac's own download, its look read 3,645 new, where 25 were.
     - **The example,** counted on a clone of R12's index (version 78, 553 volumes) for a saved search for *Berlin*: the whole series finds 16,273 documents, and ten volumes on the Berlin crises from 1952 to 1972 find 2,584. 1948, Volume II and 1949, Volume III add 915 (535 and 380). In 1.1 a run on an iPhone with the ten makes a Mac with the series show *NEW +13,689 since last run*, and after a run on the Mac, that iPhone shows nothing for the 915 once it downloads the two.
-    - **Built:** each device's own count since the last run, kept in the mark iCloud already syncs (`deviceCounts`), with no stored property, so `CloudKitSchemaInventoryTests` stands. A device compares with its own count. Where it has none, it takes one, and shows nothing new that time. A run on any device clears every device's count, as both manuals say (the owner's answer 625, D-L145-1). A host that names no device, as the web edition, writes and reads the mark as before, byte for byte.
+    - **Built:** each device's own count since the last run, kept in the mark iCloud already syncs (`deviceCounts`), with no stored property, so `CloudKitSchemaInventoryTests` stands. A device compares with its own count. Where it has none, it takes one, and shows nothing new that time. A host that names no device, as the web edition, writes and reads the mark as before, byte for byte. With the owner's answers:
+        - **A run** on any device clears every device's count, as both manuals say (answer 625, D-L145-1).
+        - **A device's name** is a random UUID it makes the first time it's asked for, kept under `savedSearch.freshness.device` in its own settings, `UserDefaults.standard` (answer 626, D-L145-2). Those never sync, and they travel in the device's backup, so a device restored from it keeps the name. A reinstall empties them, so the device makes a new name and takes a new count. The name is never shown, and the research export never carries it.
+        - **A search keeps at most 10 devices' counts.** When an eleventh device takes one, the one taken longest ago goes, and that device, if it comes back, takes a new one and shows nothing new that time (answer 627, D-L145-3).
     - **Devices still on 1.0 or 1.1** (read at `1.0-release` and `1.1-release`, whose freshness code is the same):
         - **Reading the new form:** their decoder takes each known key with `try? decodeIfPresent` and ignores the rest. They read the run's three values, which keep their meaning, skip the devices' counts and don't crash, so they compare as 1.1 did, fault and all, until they're updated (`aDeviceStillOn11`).
         - **Writing:** a run there writes the field afresh with its three values, which drops the devices' counts, as a run on any device does. A look there backfills only a run's count that is empty, and a 1.1.1 device's look fills that in first, so it finds no device's count to drop (`aRunWithoutACountOn11`).
@@ -1133,6 +1148,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - **Checks:**
         - **The kit:** `swift build --target FRUSCoreKit`, in 3.09 s, and `swift test --filter SavedSearchFreshness`, 15 tests in 2 suites, all passed, at 12:24 UTC.
         - **The touched suites,** on the iPhone 17 under iOS 27.0, at `0173bcfe` (tree `4203dc68`): the build for testing, from empty, 1,323 compile steps, from 12:29 to 12:33 UTC, with no warning but the two known ones; then 205 tests in 13 suites, all passed, from 12:33 to 12:37 UTC. They were the five freshness suites (34 tests, 9 of them new), `CloudKitSchemaInventoryTests`, the two boundary suites, the research export's and import's four, and `CodingStandardsAuditTests`.
+        - **With the three answers built,** at `485f57a5` (tree `7882e775`), from 13:10 to 13:14 UTC: the kit's build, in 3.18 s, and its two freshness suites, 16 tests, all passed. Then, on the iPhone 17 under iOS 27.0, the build for testing, 24 compile steps, with no warning but the two known ones, and 117 tests in 8 suites, all passed: the six freshness suites, 38 tests, 13 of them new; `ResearchGuideCoverageTests`, which reads the manuals; and `CodingStandardsAuditTests`.
         - **Hygiene:** 7 of 7.
     - **Captures:** none stale. Each device's badge is drawn as before.
     - **TestFlight:** "A saved search's *+N since last run* counts what's new on each of your devices. A device with other volumes showed matches as new that weren't, or missed ones that were."
