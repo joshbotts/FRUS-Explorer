@@ -2883,6 +2883,13 @@ struct MacToolbarWindowFitTests {
 ///   copies over a description, subtitle, author line or flag another writer had changed — iCloud bringing an edit from
 ///   another device — and following a rename from the Manage Collections sheet wrote the other six back.
 ///
+/// - **#2220 (L135).** With a project active, the project banner was drawn above the pane, in the window's own stack,
+///   over the view that carries `.inspector`. That view then laid out as though it began under the toolbar: while the
+///   inspector was closed, a blank strip the toolbar's height covered the Contents label and the top of the first row,
+///   and the banner's gray rose under the toolbar. With nothing hidden, the gray was only as wide as the banner's words.
+/// - **#2233 (L135).** Beside a row's text in a narrow column, with the inspector open, the Configure pill was the view
+///   that gave way: it read *Con-fig-ure*, and at the window's narrowest a letter to a line.
+///
 /// ## How it reads
 /// `MacCollectionManagerView.swift` as the Mac compiles it, through `MaskedSwift`, comments and string literals
 /// blanked; every match is a whole call with its balanced parentheses and braces, never a window of lines.
@@ -2900,6 +2907,8 @@ struct MacToolbarWindowFitTests {
 ///   1.0 — MACCOL (#1446, #1449, and the detail pane's per-field commit): initial implementation
 ///   1.1 — MACCOL review, round 1: the pane's setter and `commitNote` save what they wrote, the Note's editor opens on
 ///         the pane's copy of the note, and Manage Collections' rows group their counts
+///   1.2 — L135: the project banner is drawn inside the pane, above its columns, at the column's width (#2220), and the
+///         Configure pill's label keeps to one line (#2233)
 struct MacCollectionsWindowSourceTests {
 
     /// The Collections window, from the app's source root.
@@ -3106,6 +3115,84 @@ struct MacCollectionsWindowSourceTests {
         }
         let collection = code.topLevelArgument("collection", in: arguments).map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) }
         #expect(collection == "collection", "FrontMatterModelSync follows «\(collection ?? "nothing")», not the pane's collection")
+    }
+
+    // MARK: - #2220 and #2233 (L135)
+
+    /// With a collection open, the window hands its project banner to the pane, which draws it above its columns,
+    /// inside the stack that carries `.inspector`; the window draws it itself only where no collection is open, and
+    /// there is no inspector. Drawn above the pane, the banner left a blank strip the toolbar's height over the Contents
+    /// label while the inspector was closed (L135's walk of 1.1 (1865)'s code, and a harness at 1,140 and 849 points
+    /// wide, where the inner placement drew no strip with the inspector open or closed).
+    @Test("#2220: with a collection open, the project banner is drawn inside the pane that carries the inspector")
+    func theBannerIsDrawnInsideThePane() throws {
+        let manager = try Self.read("MacCollectionManagerView")
+        let code = manager.code
+        let body = try #require(manager.members["body"], "MacCollectionManagerView has no body")
+        let panes = code.wordOffsets("CollectionDetailPane", in: body)
+            .compactMap { code.call(named: "CollectionDetailPane", at: $0) }
+        try #require(panes.count == 1, "the window's body makes \(panes.count) CollectionDetailPanes, expected one")
+        let arguments = try #require(panes[0].arguments, "the window's CollectionDetailPane has no arguments")
+        let banner = code.topLevelArgument("banner", in: arguments).map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) }
+        #expect(banner == "projectFilterBanner", "the pane is handed «\(banner ?? "no banner")», not the window's projectFilterBanner")
+        let drawnByTheWindow = code.wordOffsets("projectFilterBanner", in: body).filter { !arguments.contains($0) }
+        #expect(drawnByTheWindow.count == 1 && drawnByTheWindow.allSatisfy { $0 > panes[0].end }, """
+            The window's body draws projectFilterBanner \(drawnByTheWindow.count) times outside the pane's call; expected \
+            once, after it, where no collection is open. Drawn above the pane, the banner leaves a blank strip over the \
+            Contents label while the inspector is closed (#2220).
+            """)
+
+        let pane = try Self.read("CollectionDetailPane")
+        let paneCode = pane.code
+        let paneBody = try #require(pane.members["body"], "CollectionDetailPane has no body")
+        let stack = try #require(paneCode.call(named: "VStack", at: paneCode.skipBlanks(from: paneBody.lowerBound + 1)),
+                                 "the pane's body does not open on a VStack")
+        let rows = try #require(stack.trailingClosure, "the pane's VStack has no content")
+        let first = paneCode.text(paneCode.skipBlanks(from: rows.lowerBound + 1)..<rows.upperBound)
+            .split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == "_") }).first.map(String.init)
+        #expect(first == "banner", "the pane's stack opens on «\(first ?? "nothing")», not the banner above its columns")
+        let modifiers = paneCode.modifierChain(after: stack.end).map(\.name)
+        #expect(modifiers.contains("inspector"),
+                "the stack that draws the banner does not carry the inspector, so the banner is above it: \(modifiers)")
+    }
+
+    /// The banner takes the column's width before its gray is drawn, so with nothing hidden (no Show All after its
+    /// words) the gray spans the column rather than sitting behind the words alone.
+    @Test("#2220: the project banner spans the column before its gray is drawn")
+    func theBannerSpansTheColumn() throws {
+        let manager = try Self.read("MacCollectionManagerView")
+        let code = manager.code
+        let banner = try #require(manager.members["projectFilterBanner"], "MacCollectionManagerView has no projectFilterBanner")
+        let stack = try #require(code.wordOffsets("HStack", in: banner).first.flatMap { code.call(named: "HStack", at: $0) },
+                                 "projectFilterBanner draws no HStack")
+        let modifiers = code.modifierChain(after: stack.end)
+            .map { "\($0.name)\($0.arguments.map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) } ?? "")" }
+        let frame = modifiers.firstIndex(of: "frame(maxWidth: .infinity, alignment: .leading)")
+        let background = modifiers.firstIndex { $0.hasPrefix("background(") }
+        #expect(frame != nil && background != nil && frame! < background!, """
+            The banner's modifiers are \(modifiers): it needs .frame(maxWidth: .infinity, alignment: .leading) before \
+            its .background, or the gray is only as wide as the words (#2220).
+            """)
+    }
+
+    /// The Configure pill's label keeps to one line, at its own width, so beside a row's text in a narrow column the
+    /// row's text gives way: in the Collections window with the inspector open the pill read *Con-fig-ure* at 1,140
+    /// points, and a letter to a line at the window's narrowest, 849 (L135's walk; a harness at 849 points drew the
+    /// label on one line with these two modifiers). iPhone and iPad compile the pill too, so it is read as each does.
+    @Test("#2233: the Configure pill's label keeps to one line, at its own width",
+          arguments: SegmentedPickerAccessibilityAuditTests.Platform.allCases)
+    func theConfigurePillKeepsToOneLine(_ platform: SegmentedPickerAccessibilityAuditTests.Platform) throws {
+        let path = CollectionRowChipContrastSourceTests.rowsPath
+        let code = MaskedSwift(try ArchiveVisitMacToolbarFitTests.source(path)).compiled(for: platform).code
+        let declarations = code.typeDeclarations(file: 0).filter { $0.name == "ConfigurePill" && !$0.isExtension }
+        try #require(declarations.count == 1, "found \(declarations.count) ConfigurePill declarations in \(path)")
+        let labels = code.wordOffsets("Label", in: declarations[0].body).compactMap { code.call(named: "Label", at: $0) }
+        try #require(labels.count == 1, "ConfigurePill draws \(labels.count) Labels, expected one")
+        let modifiers = code.modifierChain(after: labels[0].end)
+            .map { "\($0.name)\($0.arguments.map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) } ?? "")" }
+        #expect(modifiers.contains("lineLimit(1)"), "the pill's label has no .lineLimit(1): its modifiers are \(modifiers)")
+        #expect(modifiers.contains("fixedSize(horizontal: true, vertical: false)"),
+                "the pill's label is not held at its own width: its modifiers are \(modifiers)")
     }
 }
 

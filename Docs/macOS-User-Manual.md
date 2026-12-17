@@ -79,9 +79,9 @@ Install from the **Mac App Store**.
 | **A Subseries** | One publication era — e.g., *1969–1976* (Nixon/Ford) or *1977–1980* (Carter) |
 | **A Single Volume** | One specific volume, chosen from a list of every volume by title and volume ID |
 
-The panel sits over a **word cloud drawn from the series itself**, counted from the FRUS text at build time and shipped inside the app, cycling between its **Concepts** and **Topics** vocabularies. Pick a subseries and the cloud becomes that era's vocabulary before you commit. The line under the question changes with your choice — *553+ volumes · about 3.5 GB to download and 7 GB once indexed* for the whole series, *typically a few MB* for a single volume — and the subseries picker shows how many volumes each era holds; exact per-volume sizes appear later in **Settings → Library → Volumes & Storage**. Click **Continue**, or **Skip** to download nothing now. **Back** from the next step returns here and stops every download **Continue** queued. If you are offline, the picker shows the bundled catalog only; what you choose is still queued, and the downloads start by themselves once you are back online.
+The panel sits over a **word cloud drawn from the series itself**, counted from the FRUS text at build time and shipped inside the app, cycling between its **Concepts** and **Topics** vocabularies. Pick a subseries and the cloud becomes that era's vocabulary before you commit. The line under the three choices changes with the one you pick — *553+ volumes · about 3.5 GB to download and 7 GB once indexed* for the whole series, *typically a few MB* for a single volume — and the subseries picker shows how many volumes each era holds; exact per-volume sizes appear later in **Settings → Library → Volumes & Storage**. Click **Continue**, or **Skip** to download nothing now. **Back** from the next step returns here and stops every download **Continue** queued. If you are offline, the picker shows the bundled catalog only; what you choose is still queued, and the downloads start by themselves once you are back online.
 
-**Step 3 — Ready.** A confirmation — *You're all set* — telling you that volumes are downloading, or, if you skipped, that nothing is downloading yet. If you have no project, the app creates one named **My Research** and makes it active; projects organize notes, tags, and collections around one research effort (Section 10), and you can rename it or add others later. Click **Finish** — the main window opens and downloading and indexing continue in the background.
+**Step 3 — Ready.** A confirmation — *You're all set* — telling you that volumes are downloading, or, if you skipped, that nothing is downloading yet. On a Mac that already holds volumes, as after **Fix iCloud Sync** (Section 17.5) brings these steps back, a skip says instead that nothing new is downloading and that you can search the volumes already there. If you have no project, the app creates one named **My Research** and makes it active; projects organize notes, tags, and collections around one research effort (Section 10), and you can rename it or add others later. Click **Finish** — the main window opens and downloading and indexing continue in the background.
 
 > **How much should you download?** The choice isn't binding — volumes add and remove freely later. A reasonable start: the **subseries covering your research period**, adding neighboring eras as your chronology firms up. If you have about **7 GB** of storage to spare, downloading the whole corpus is the most powerful configuration — corpus-wide search and analytics sharpen with every volume you index. And a fair amount of the app works before you download anything: the About the Series dashboards, the archival collection authority, and the volume-level Top Subjects all ship inside the app.
 
@@ -139,7 +139,7 @@ Five of the app's menus are its own, and most windows and commands in this manua
 
 | Menu | What it holds |
 |------|---------------|
-| **File** | **New Window** (⌘N), **Open Document in New Window**, **Print…** (⌘P) |
+| **File** | **New Window** (⌘N), **New Project…**, **Open Document in New Window**, **Print…** (⌘P) |
 | **Document** | **Previous Document** (⌥⌘↑), **Next Document** (⌥⌘↓), **Add Note…** (⌘⇧N), **Highlight Selection ▸** (the four colors; Yellow on ⌘⇧H), **Show Research Panel** (⌘⇧R) |
 | **Find** | **Find in Document…** (⌘F), **Find Next** (⌘G), **Find Previous** (⌘⇧G), **Search…** (⌥⌘F), **Search Tips…**, **Corpus Browser…** (⇧⌘B), **Citation Lookup…** (⇧⌘F) |
 | **Collection** | The open collection's commands (Section 12); **New Collection…** and **Manage Collections…** also work from any other window, opening the Collections window |
@@ -647,7 +647,7 @@ Below the ranked list, **Beyond your library** counts the documents in volumes y
 
 ### 8.5 The Cross-Reference Graph
 
-FRUS documents constantly reference one another — a memo responds to a cable; a meeting record cites an earlier policy paper. The app indexes these relationships and draws them as an interactive network in the **Cross-Reference Graph** window, opened from the rail's **Graph** tile.
+FRUS documents constantly reference one another — a memo responds to a cable; a meeting record cites an earlier policy paper. The app indexes these relationships and draws them as an interactive network in the **Cross-Reference Graph** window, opened from the rail's **Graph** tile. A document's graph window names the document beside its title, as its own window is titled (*1961-63 v5 · Doc 10*), so two graphs open at once read apart in the Window menu.
 
 ![The cross-reference graph — the focus document and its references along a date axis, teal nodes for the archival material its footnotes cite, and the reference list panel with Save As in the bar beneath it.](screenshots/macos/cross-reference-graph.png)
 
