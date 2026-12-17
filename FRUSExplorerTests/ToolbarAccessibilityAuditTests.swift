@@ -2883,6 +2883,13 @@ struct MacToolbarWindowFitTests {
 ///   copies over a description, subtitle, author line or flag another writer had changed — iCloud bringing an edit from
 ///   another device — and following a rename from the Manage Collections sheet wrote the other six back.
 ///
+/// - **#2220 (L135).** With a project active, the project banner was drawn above the pane, in the window's own stack,
+///   over the view that carries `.inspector`. That view then laid out as though it began under the toolbar: while the
+///   inspector was closed, a blank strip the toolbar's height covered the Contents label and the top of the first row,
+///   and the banner's gray rose under the toolbar. With nothing hidden, the gray was only as wide as the banner's words.
+/// - **#2233 (L135).** Beside a row's text in a narrow column, with the inspector open, the Configure pill was the view
+///   that gave way: it read *Con-fig-ure*, and at the window's narrowest a letter to a line.
+///
 /// ## How it reads
 /// `MacCollectionManagerView.swift` as the Mac compiles it, through `MaskedSwift`, comments and string literals
 /// blanked; every match is a whole call with its balanced parentheses and braces, never a window of lines.
@@ -2900,6 +2907,8 @@ struct MacToolbarWindowFitTests {
 ///   1.0 — MACCOL (#1446, #1449, and the detail pane's per-field commit): initial implementation
 ///   1.1 — MACCOL review, round 1: the pane's setter and `commitNote` save what they wrote, the Note's editor opens on
 ///         the pane's copy of the note, and Manage Collections' rows group their counts
+///   1.2 — L135: the project banner is drawn inside the pane, above its columns, at the column's width (#2220), and the
+///         Configure pill's label keeps to one line (#2233)
 struct MacCollectionsWindowSourceTests {
 
     /// The Collections window, from the app's source root.
@@ -3106,6 +3115,246 @@ struct MacCollectionsWindowSourceTests {
         }
         let collection = code.topLevelArgument("collection", in: arguments).map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) }
         #expect(collection == "collection", "FrontMatterModelSync follows «\(collection ?? "nothing")», not the pane's collection")
+    }
+
+    // MARK: - #2220 and #2233 (L135)
+
+    /// With a collection open, the window hands its project banner to the pane, which draws it above its columns,
+    /// inside the stack that carries `.inspector`; the window draws it itself only where no collection is open, and
+    /// there is no inspector. Drawn above the pane, the banner left a blank strip the toolbar's height over the Contents
+    /// label while the inspector was closed (L135's walk of 1.1 (1865)'s code, and a harness at 1,140 and 849 points
+    /// wide, where the inner placement drew no strip with the inspector open or closed).
+    @Test("#2220: with a collection open, the project banner is drawn inside the pane that carries the inspector")
+    func theBannerIsDrawnInsideThePane() throws {
+        let manager = try Self.read("MacCollectionManagerView")
+        let code = manager.code
+        let body = try #require(manager.members["body"], "MacCollectionManagerView has no body")
+        let panes = code.wordOffsets("CollectionDetailPane", in: body)
+            .compactMap { code.call(named: "CollectionDetailPane", at: $0) }
+        try #require(panes.count == 1, "the window's body makes \(panes.count) CollectionDetailPanes, expected one")
+        let arguments = try #require(panes[0].arguments, "the window's CollectionDetailPane has no arguments")
+        let banner = code.topLevelArgument("banner", in: arguments).map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) }
+        #expect(banner == "projectFilterBanner", "the pane is handed «\(banner ?? "no banner")», not the window's projectFilterBanner")
+        let drawnByTheWindow = code.wordOffsets("projectFilterBanner", in: body).filter { !arguments.contains($0) }
+        #expect(drawnByTheWindow.count == 1 && drawnByTheWindow.allSatisfy { $0 > panes[0].end }, """
+            The window's body draws projectFilterBanner \(drawnByTheWindow.count) times outside the pane's call; expected \
+            once, after it, where no collection is open. Drawn above the pane, the banner leaves a blank strip over the \
+            Contents label while the inspector is closed (#2220).
+            """)
+
+        let pane = try Self.read("CollectionDetailPane")
+        let paneCode = pane.code
+        let paneBody = try #require(pane.members["body"], "CollectionDetailPane has no body")
+        let stack = try #require(paneCode.call(named: "VStack", at: paneCode.skipBlanks(from: paneBody.lowerBound + 1)),
+                                 "the pane's body does not open on a VStack")
+        let rows = try #require(stack.trailingClosure, "the pane's VStack has no content")
+        let first = paneCode.text(paneCode.skipBlanks(from: rows.lowerBound + 1)..<rows.upperBound)
+            .split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == "_") }).first.map(String.init)
+        #expect(first == "banner", "the pane's stack opens on «\(first ?? "nothing")», not the banner above its columns")
+        let modifiers = paneCode.modifierChain(after: stack.end).map(\.name)
+        #expect(modifiers.contains("inspector"),
+                "the stack that draws the banner does not carry the inspector, so the banner is above it: \(modifiers)")
+    }
+
+    /// The banner takes the column's width before its gray is drawn, so with nothing hidden (no Show All after its
+    /// words) the gray spans the column rather than sitting behind the words alone.
+    @Test("#2220: the project banner spans the column before its gray is drawn")
+    func theBannerSpansTheColumn() throws {
+        let manager = try Self.read("MacCollectionManagerView")
+        let code = manager.code
+        let banner = try #require(manager.members["projectFilterBanner"], "MacCollectionManagerView has no projectFilterBanner")
+        let stack = try #require(code.wordOffsets("HStack", in: banner).first.flatMap { code.call(named: "HStack", at: $0) },
+                                 "projectFilterBanner draws no HStack")
+        let modifiers = code.modifierChain(after: stack.end)
+            .map { "\($0.name)\($0.arguments.map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) } ?? "")" }
+        let frame = modifiers.firstIndex(of: "frame(maxWidth: .infinity, alignment: .leading)")
+        let background = modifiers.firstIndex { $0.hasPrefix("background(") }
+        #expect(frame != nil && background != nil && frame! < background!, """
+            The banner's modifiers are \(modifiers): it needs .frame(maxWidth: .infinity, alignment: .leading) before \
+            its .background, or the gray is only as wide as the words (#2220).
+            """)
+    }
+
+    /// The Configure pill's label keeps to one line, at its own width, so beside a row's text in a narrow column the
+    /// row's text gives way: in the Collections window with the inspector open the pill read *Con-fig-ure* at 1,140
+    /// points, and a letter to a line at the window's narrowest, 849 (L135's walk; a harness at 849 points drew the
+    /// label on one line with these two modifiers). iPhone and iPad compile the pill too, so it is read as each does.
+    @Test("#2233: the Configure pill's label keeps to one line, at its own width",
+          arguments: SegmentedPickerAccessibilityAuditTests.Platform.allCases)
+    func theConfigurePillKeepsToOneLine(_ platform: SegmentedPickerAccessibilityAuditTests.Platform) throws {
+        let path = CollectionRowChipContrastSourceTests.rowsPath
+        let code = MaskedSwift(try ArchiveVisitMacToolbarFitTests.source(path)).compiled(for: platform).code
+        let declarations = code.typeDeclarations(file: 0).filter { $0.name == "ConfigurePill" && !$0.isExtension }
+        try #require(declarations.count == 1, "found \(declarations.count) ConfigurePill declarations in \(path)")
+        let labels = code.wordOffsets("Label", in: declarations[0].body).compactMap { code.call(named: "Label", at: $0) }
+        try #require(labels.count == 1, "ConfigurePill draws \(labels.count) Labels, expected one")
+        let modifiers = code.modifierChain(after: labels[0].end)
+            .map { "\($0.name)\($0.arguments.map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) } ?? "")" }
+        #expect(modifiers.contains("lineLimit(1)"), "the pill's label has no .lineLimit(1): its modifiers are \(modifiers)")
+        #expect(modifiers.contains("fixedSize(horizontal: true, vertical: false)"),
+                "the pill's label is not held at its own width: its modifiers are \(modifiers)")
+    }
+}
+
+// MARK: - OnboardingDockSourceTests
+
+/// Source gate for two first-run defects L135 fixed. No test target runs on macOS, so these read `OnboardingView.swift`
+/// as each platform compiles it, comments and string literals blanked; what the Mac draws was seen in the Mac check
+/// copy, with the first run in its last launch.
+///
+/// - **#2238.** On the Mac the choice of what to download sat beside the question, in a 320-point frame it drew past
+///   (326 points on macOS 27.3, 368 where the issue was found), out of line with Continue, and the question broke onto
+///   two lines. It now sits under the question, as on iPhone and iPad, at its own width.
+/// - **#2240.** The Ready step chose its sentence from one flag, whether Finish would leave the reader with nothing to
+///   read, so a Skip on a device that holds volumes was told they would download. It now reads the two facts that flag
+///   was made of, the ones `completeOnboarding()` stores its outcome from; `OnboardingCopyTests` drives the choice.
+///
+/// Version history:
+///   1.0 — L135 (#2238, #2240): initial implementation
+@Suite("Onboarding — the choice of what to download, and the Ready sentence")
+struct OnboardingDockSourceTests {
+
+    /// The first run's view, under the app's source root.
+    static let path = "Onboarding/OnboardingView.swift"
+
+    /// The view as `platform` compiles it, with the body of its member `name`.
+    private static func member(_ name: String, for platform: SegmentedPickerAccessibilityAuditTests.Platform)
+        throws -> (code: MaskedSwift, body: Range<Int>) {
+        let code = MaskedSwift(try ArchiveVisitMacToolbarFitTests.source(path)).compiled(for: platform).code
+        let declarations = code.typeDeclarations(file: 0).filter { $0.name == "OnboardingView" && !$0.isExtension }
+        try #require(declarations.count == 1, "found \(declarations.count) OnboardingView declarations in \(path)")
+        let found = code.members(in: declarations[0].body).filter { $0.name == name }
+        try #require(found.count == 1, "OnboardingView has \(found.count) members named \(name), expected one")
+        return (code, found[0].body)
+    }
+
+    /// The control is drawn once, in the dock's content under the question, and the dock's actions hold nothing; its own
+    /// modifiers set no maximum width, which a segmented control draws past, and on the Mac hold it at its own width.
+    @Test("#2238: the choice of what to download sits under the question, at its own width",
+          arguments: SegmentedPickerAccessibilityAuditTests.Platform.allCases)
+    func theChoiceSitsUnderTheQuestion(_ platform: SegmentedPickerAccessibilityAuditTests.Platform) throws {
+        let (code, dock) = try Self.member("scopeDock", for: platform)
+        let controls = code.wordOffsets("scopeSegmentedControl", in: dock)
+        try #require(controls.count == 1, "\(platform): the scope step draws its choice \(controls.count) times, expected once")
+        let layouts = code.wordOffsets("dockLayout", in: dock).compactMap { code.call(named: "dockLayout", at: $0) }
+            .filter { $0.arguments?.contains(controls[0]) == true }
+        try #require(layouts.count == 1, "\(platform): the choice is in \(layouts.count) dockLayout calls, expected one")
+        let arguments = try #require(layouts[0].arguments)
+        let content = try #require(code.topLevelArgument("content", in: arguments), "the dock's layout has no content")
+        #expect(content.contains(controls[0]), "\(platform): the choice is not in the dock's content, under the question")
+        let title = code.wordOffsets("scopeTitle", in: content)
+        #expect(title.count == 1 && title.allSatisfy { $0 < controls[0] }, "\(platform): the choice is not under the question")
+        let actions = try #require(code.topLevelArgument("actions", in: arguments), "the dock's layout has no actions")
+        #expect(ArchiveVisitMacToolbarFitTests.collapse(code.text(actions)) == "{ EmptyView() }",
+                "\(platform): the dock's actions are «\(ArchiveVisitMacToolbarFitTests.collapse(code.text(actions)))», not empty")
+
+        let (controlCode, control) = try Self.member("scopeSegmentedControl", for: platform)
+        let picker = try #require(controlCode.call(named: "Picker", at: controlCode.skipBlanks(from: control.lowerBound + 1)),
+                                  "scopeSegmentedControl does not open on a Picker")
+        let modifiers = controlCode.modifierChain(after: picker.end)
+        let caps = modifiers.filter { $0.name == "frame" }
+            .compactMap { $0.arguments.flatMap { controlCode.topLevelArgument("maxWidth", in: $0) } }
+        #expect(caps.isEmpty, "\(platform): the choice carries a maximum width, which a segmented control draws past (#2238)")
+        if platform == .macOS {
+            #expect(modifiers.contains { $0.name == "fixedSize" }, "the Mac's choice is not held at its own width")
+        }
+    }
+
+    /// The Ready step's sentence reads both facts, by the names `completeOnboarding()` reads them, and the step shows it.
+    @Test("#2240: the Ready step's sentence reads what the device holds and what the finish queued")
+    func theReadySentenceReadsBothFacts() throws {
+        let facts = """
+            hasVolumes: OnboardingViewModel.hasDownloadedVolumes( in: appState.downloadManager?.volumesDirectory), \
+            hasQueuedDownloads: !appState.downloadQueue.isEmpty)
+            """
+        let (code, sentence) = try Self.member("readySentence", for: .iOS)
+        #expect(ArchiveVisitMacToolbarFitTests.collapse(code.text(sentence)).contains("OnboardingCopy.readyBody( \(facts)"),
+                "the Ready step's sentence does not read what the device holds and what the finish queued")
+        let (_, dock) = try Self.member("readyDock", for: .iOS)
+        #expect(code.wordOffsets("readySentence", in: dock).count == 1, "the Ready step does not show readySentence")
+        let (_, complete) = try Self.member("completeOnboarding", for: .iOS)
+        #expect(ArchiveVisitMacToolbarFitTests.collapse(code.text(complete)).contains("OnboardingCompletion.finishedEmpty( \(facts)"),
+                "completeOnboarding() no longer stores its outcome from the facts the sentence reads")
+    }
+}
+
+// MARK: - AppSceneSourceTests
+
+/// Source gate for two defects of the app's scene file that L135 fixed. The unit target runs on iOS, so the Mac's half
+/// is read as the Mac compiles `FRUSExplorerApp.swift`, comments and string literals blanked; what the menus and the
+/// alert do was seen in the Mac check copy (plan of record, L135). In this file because `MaskedSwift` is private to it.
+///
+/// - **#2267.** File ▸ New listed *New New Project Window* and *New About FRUS Explorer Window*, since macOS puts
+///   *New* and *Window* around each titled window group's title. `.commandsRemoved()` takes each group's entry out,
+///   and File ▸ New Project… opens the New Project window, in the Research menu's words. The same issue's graph
+///   window is `MacSharedWindowTests`'.
+/// - **#2268.** A collection file that couldn't be opened showed two alerts, one with no reason in front of the one
+///   that gives it, and one OK closed both. Every platform declares one now.
+///
+/// Version history:
+///   1.0 — L135 (#2267, #2268): initial implementation
+@Suite("The app's scenes: File ▸ New on the Mac, and one alert for a collection file (#2267, #2268)")
+struct AppSceneSourceTests {
+
+    /// The app's scene file, under the app's source root.
+    static let path = "App/FRUSExplorerApp.swift"
+
+    /// The scene file as the Mac compiles it, comments and literals blanked, for reading a call's modifiers.
+    private static func macScenes() throws -> MaskedSwift {
+        MaskedSwift(try ArchiveVisitMacToolbarFitTests.source(path)).compiled(for: .macOS).code
+    }
+
+    // MARK: #2267
+
+    /// `.commandsRemoved()` on each of the two groups takes its entry out of File ▸ New; the group still opens by
+    /// `openWindow`, which ``WindowTargetingTests`` pins (`bothStillFront`).
+    @Test("About and New Project add nothing to File ▸ New", arguments: ["AboutWindowID", "NewProjectWindowID"])
+    func aboutAndNewProjectLeaveFileNew(_ marker: String) throws {
+        let code = try Self.macScenes()
+        let groups = code.wordOffsets("WindowGroup").compactMap { code.call(named: "WindowGroup", at: $0) }
+            .filter { group in group.arguments.map { code.text($0).contains("\(marker).self") } == true }
+        try #require(groups.count == 1, "the Mac declares \(groups.count) window groups for \(marker), expected one")
+        let modifiers = code.modifierChain(after: groups[0].end).map(\.name)
+        #expect(modifiers.contains("commandsRemoved"),
+                "the \(marker) group's modifiers are \(modifiers): without .commandsRemoved(), File ▸ New lists it")
+    }
+
+    @Test("File ▸ New Project… opens the New Project window, as Research ▸ New Project… does")
+    func fileNewProjectOpensTheWindow() throws {
+        let app = try ArchiveVisitMacToolbarFitTests.source(Self.path)
+        let code = try Self.macScenes()
+        let groups = code.wordOffsets("CommandGroup").compactMap { code.call(named: "CommandGroup", at: $0) }
+            .filter { $0.arguments.map { code.text($0).split(whereSeparator: \.isWhitespace).joined() } == "(after:.newItem)" }
+        try #require(groups.count == 1, "the Mac's commands hold \(groups.count) CommandGroup(after: .newItem), expected one")
+        let content = try #require(groups[0].trailingClosure, "CommandGroup(after: .newItem) holds nothing")
+        let items = String(decoding: Array(app.utf8)[content], as: UTF8.self)
+        #expect(items.contains("""
+            Button(String(localized: "menu.research.newProject", defaultValue: "New Project…")) {
+            """), "File ▸ New has no New Project…, in the Research menu's words")
+        #expect(items.contains("openWindow.fronting(id: \"frus.newProject\", value: NewProjectWindowID())"),
+                "File ▸ New Project… does not open the New Project window through the fronting call")
+    }
+
+    // MARK: #2268
+
+    /// The main window declares one alert for a collection file it couldn't open, with the reason as its message; a
+    /// second, with no message and bound to the same error, stood in front of it, and one OK closed both.
+    @Test("A collection file that can't be opened shows one alert, with its reason",
+          arguments: SegmentedPickerAccessibilityAuditTests.Platform.allCases)
+    func oneAlertForACollectionFile(_ platform: SegmentedPickerAccessibilityAuditTests.Platform) throws {
+        let app = try ArchiveVisitMacToolbarFitTests.source(Self.path)
+        let raw = Array(app.utf8)
+        let code = MaskedSwift(app).compiled(for: platform).code
+        let alerts = code.wordOffsets("alert").compactMap { code.call(named: "alert", at: $0) }
+            .filter { alert in
+                alert.arguments.map { String(decoding: raw[$0], as: UTF8.self).contains("\"collections.open.error.title\"") } == true
+            }
+        try #require(alerts.count == 1, "\(platform) compiles \(alerts.count) alerts titled Couldn’t Open Collection, expected one")
+        #expect(alerts[0].labelledClosures.map(\.label) == ["message"], "the alert gives no reason")
+        let message = try #require(alerts[0].labelledClosures.first?.range)
+        #expect(ArchiveVisitMacToolbarFitTests.collapse(String(decoding: raw[message], as: UTF8.self))
+                    == "{ Text(collectionOpenError ?? \"\") }",
+                "the alert's message is not the error that stopped the file")
     }
 }
 

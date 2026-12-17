@@ -9201,6 +9201,67 @@ Row L128 of the plan of record from 2026-12-12, started by the orchestrator from
 
 **The landing set,** at `12815c1b` (tree `b195fb54`), from 00:04 to 00:25 UTC on 2026-12-17 under Xcode 27.3: `swift test`, 6,001 tests in 715 suites, all passed, with no proof written again; on the iPhone 17 under iOS 27.0, the unit target, 9,479 tests in 1,195 suites, 9,462 passed and 17 skipped, none failed; build-for-testing and the Mac build, with the two known warnings alone; the shard check's own rules; and hygiene, seven of seven. Only records changed after it.
 
+## Session 2026-12-17 — L135, the Mac's Collections window and the first run: no blank band under the line about other projects, *Configure* on one line, a graph window named by the document it's centered on, File ▸ New without its two odd entries, one message for a damaged collection file, and a first run that fits the Mac and tells a device with volumes the truth
+
+Row L135 of the plan of record from 2026-12-12 (Wave 3; #2220, #2233, #2238, #2240, #2267 and #2268, the last two added by the owner's answer 587, decision 885), one session from `v2` at `fafe77b3` (#2281), in the worktree `sleepy-volhard-141af8`, on `claude/l135-mac-collections`. Its choices are decisions 907 to 912 in the plan's §0, and 913 to 915 are the owner's answers 602 to 604. The first run's new sentence is the owner's, as L135 wrote it (answer 598).
+
+**What it does.**
+- **The Collections window's line about other projects is drawn inside the collection's pane** (#2220), above its two columns, and takes the column's width before its gray. On the Mac, `.inspector` wraps its view in a split container, and the line stacked above that container left a blank band the toolbar's height over the first row.
+- ***Configure* keeps one line at its own width** (#2233), and the row's text gives way, on the Mac and on an iPad.
+- **A document's graph window names the document the graph is centered on** (#2267), under its title, by decision 871's rule, so two graphs read apart in the Window menu. Recentering the graph, or *Back*, renames it.
+- **File ▸ New loses *New New Project Window* and *New About FRUS Explorer Window*** by `.commandsRemoved()`, which the brief called untried, and the File menu gains *New Project…* (#2267).
+- **A collection file that can't be read gives one message, with its reason** (#2268): the main window had declared two on one error.
+- **The Mac's first run puts its choice of what to download under its question, at its own width** (#2238), where it had run past the panel.
+- **The Ready step reads two facts** (#2240), and a *Skip* on a device that already holds volumes, as after *Fix iCloud Sync*, no longer hears that its volumes will download. The new sentence is the kit's, so the web edition's note is owed.
+- **Both manuals** say what the Ready step says then; the Mac's lists *New Project…* under File, puts the choice under its question, and says a graph window names its document.
+
+**What it found in SwiftUI and AppKit on the Mac:**
+- **A view stacked above a view that carries `.inspector` leaves the split container laid out as though it began under the toolbar.** Inside it, the same view is laid out where it's drawn.
+- **`.commandsRemoved()` on a window group takes its entry from File ▸ New, and `openWindow` still opens it.**
+- **Two `.alert`s on one optional value show one sheet:** AppKit attaches one at a time, and the first's *OK* sets the value to nothing.
+- **An accessibility walk lists an attached sheet twice,** as the window's child and among its sheets. `NSWindow.sheets` counted one, in both copies.
+
+**How it was walked.** L125's driver, loaded into the Mac check copy, ran each step file in a copy of `v2` and then in one of this branch: the Collections window with a project and without, at three widths with the inspector open; File ▸ New and the two windows it no longer lists; two documents' graphs, recentering and *Back*; a damaged collection file; and the first run, in the copy's last launch. The iPad's half was the iPad mini under iOS 27.0, in the simulator.
+
+**Checks,** each in the plan's record with its numbers:
+- **The kit:** its build, and its suites, 3,864 tests in 476, passed.
+- **Suites on the iPhone 17 under iOS 27.0:** 421 tests in 25 suites, every suite that reads a file the row changed, passed, and 268 tests in 15 suites after the subtitle's move. `ConfigurePillSizeTests` fails in all four cases over the button without its two modifiers.
+
+**What it found and left:** the iPhone and iPad line about other projects, whose gray would hug its text when scoped to a project with no collection hidden (read, not seen); File ▸ New's *New Project Home Window* and *New Research Note Window*, which open on empty windows; and the collection's preview column at the Mac's narrowest with the inspector open. The plan's record has each. The owner made the three a row of their own, L149, by answers 602 to 604 (decisions 913 to 915).
+
+**Records.** The plan's §0, the row's record, and L149's row and brief; this entry; EditableContent's new block, its ranges and its log; the first run's proof.
+
+**Owed by the owner:** the stale captures, `macos/collections`, `macos/cross-reference-graph` and its two save captures, and the store's frames made from the first two.
+
+**At the head, 2026-12-17.** `v2` at `fafe77b3`, which this branch already held, so nothing was merged in, and the decisions stay 907 to 915.
+
+**The landing set,** at `306d4f19` (tree `b37a93fc`), from 03:06 to 03:25 UTC on 2026-12-17 under Xcode 27.3: `swift test`, 6,004 tests in 716 suites, all passed, with no proof written again; on the iPhone 17 under iOS 27.0, the unit target, 9,493 tests in 1,199 suites, 9,476 passed and 17 skipped, none failed; build-for-testing, which reused development's build of the same Swift, and the Mac build, with the two known warnings alone; and hygiene, seven of seven. Only records changed after it.
+
+## Session 2026-12-17 — L134, what a collection prints and links: Documents Cited links its documents, the Persons Index says its rule, a file's kept passages print again, a list whose item holds a comma takes semicolons, and printed headings keep with what follows; two volumes' short names whole, and two mends to the Zotero send (#2217, #2219, #2221, #2228, #2241, #2249, #2254, #2277)
+
+Plan-of-record row L134, from `v2` at `fafe77b3` (#2281), on `claude/l134-collection-prints`. Eight issues, one row, so that the collection exports' pins are taken again once. Five of them turned on the owner's word: answers 592 (#2249), 593 (#2228), 594 (#2217), and 595 and 596 (#2277).
+
+**What a researcher meets.**
+- **Documents Cited, Not Included links what it lists** (#2277, the owner's idea, decision 886): a document's row to its page on history.state.gov, a row of one page to the site's page for it. A row of several pages links to their volume's page, on the owner's answer 595 ("Link the volume"), and a row of one page of a volume that numbers its pages afresh in each document stays plain. In the PDF each linked row prints its address under it.
+- **The Persons Index says its rule where the rule leaves no one** (#2228): "In a collection of four or more documents, FRUS Explorer lists only the people the editors tagged in at least two of them. No one in this collection is tagged in more than one." It said that the documents named no one, which was untrue in R12's collection. *Tagged* is the owner's word (answer 593), over *named*, which read false where a document names people its editors did not tag.
+- **A list whose item holds a comma takes semicolons** (#2249), so step 2's line after **All** reads as the nine blocks it added, and not as ten.
+- **A collection file's kept passages print again, as the settings say** (#2217): unchecking the last highlight of an entry that keeps them returns it to them, and "none chosen", which 1.1 stored there, prints them too. The caption over that entry's highlights says so. Elsewhere decision 281 stands.
+- **Printed from Chrome, a section's heading and a block of your own text keep with what follows** (#2219). WebKit prints as before.
+- **Two volumes' short names are whole** (#2221): 1955–1957 vols. XV and XVI, *Arab-Israeli Dispute* and *Suez Crisis*.
+- **A Zotero send clears the sheet's last error as it starts** (#2241), and **the key check honours Zotero's `Backoff`** (#2254).
+
+**Shown first** (decision 183): the kit at `fafe77b3` with the row's tests, 70 tests in 5 suites and 10 issues: #2277 1, #2249 2, #2221 3, #2228 1 and #2254 3. #2217's was the kit's own test of 1.1's rule, which held that "none chosen" with a file's passages prints nothing, and #2241's a port of the app's source test over `fafe77b3`'s file, where both routes failed its first check. #2219's was printed: R12's two collections from Chrome, where a heading sat at the foot of two pages and a heading or a block of the reader's text stood alone on six; and from WebKit, where none stood alone, before or after, and one heading stays at a page's foot (decision 920).
+
+**Checks.** In development, each one `Scripts/heavy.sh` call: on `bfc025a9`, with nothing uncommitted, the package's whole `swift test`, 6,011 tests in 716 suites, passed with no proof written again; build-for-testing on the iPhone 17 under iOS 27.0, with the two known warnings alone; the unit suites the row reaches, 291 tests in 13 suites, passed, none skipped; `CollectionTemplateStepsTests`' step 2 test, passed; and the Mac build. After the owner's answers, the kit's collection and proof suites, twice under one lock: 585 tests, the first pass writing `collection-blocks.md` again with *tagged*, and the second passing. By hand: the print, in Chrome 159 headless and in WebKit by `WKWebView.printOperation(with:)`, before and after; every short name of the 553 manifest volumes, dumped before and after; and HEAD requests to history.state.gov for each kind of address the block writes. Hygiene, 7 of 7.
+
+**Records.** The plan: decisions 916 to 925, and this row's record. EditableContent: 2 blocks, 3 notes, 216 ranges, the Amendment Log and the proof `collection-blocks.md`. Both manuals.
+
+**Before the landing set.** L135's head `8bbc2df7` (#2282) was merged in, since L134 lands after it. The three records files where both rows appended keep both rows' entries, and the decisions were numbered 916 to 925.
+
+**The landing set,** at `7e5f385b` (tree `aa64cfc7`), from 04:00 to 04:21 UTC on 2026-12-17 under Xcode 27.3: `swift test`, 6,014 tests in 717 suites, all passed, with no proof written again; on the iPhone 17 under iOS 27.0, the unit target, 9,505 tests in 1,201 suites, 9,488 passed and 17 skipped, none failed; build-for-testing and the Mac build, with the two known warnings alone; and hygiene, 7 of 7. Only records changed after it.
+
+**At the head.** `v2` at `0ef3cb79` (#2282, L135's squash) merged in as `acef0c13`. Its tree is L135's head's, which the landing set's tree already held, so the merge changed no file.
+
 ## Session 2026-12-17 — L131, Chronology on the Mac: a bar or a chip takes the list where it says, and the card reads whole, grays a folded volume and keeps following the pointer after a typed date; and counts are grouped (#2222, #2236, #2237, #2235)
 
 Row L131 of the plan of record from 2026-12-12, started by the orchestrator from `v2` at `fafe77b3`, on `claude/l131-chronology-mac`. App code in Chronology and four other views, a helper in the theme, tests, the Mac manual and EditableContent; no shared code, no index version, and no stored property.

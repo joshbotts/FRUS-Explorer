@@ -708,12 +708,17 @@ struct WindowSceneNameTests {
 ///   SwiftUI finds it.
 /// - **#2234.** Source Explorer's windows set no title, so the Window menu listed each as *FRUS Explorer*.
 /// - **#2232.** Opening a collection file made another main window, empty, in front of the collection.
+/// - **#2267 (L135).** Every document's graph window was titled *Cross-References* alone, so the Window menu listed
+///   two graphs alike. The graph now names the document it is centred on, and a re-centre renames its window. The same
+///   issue's File ▸ New, and #2268's alert, are `AppSceneSourceTests`', in the file that keeps the scanner they read
+///   the scene file with.
 ///
 /// Mac code has no runtime tests (the unit target is iOS's), so the values are tested here and the views read as
-/// source; what the windows do was seen in the Mac check copy (plan of record, L125).
+/// source; what the windows do was seen in the Mac check copy (plan of record, L125 and L135).
 ///
 /// Version history:
 ///   1.0 — L125 (#2211, #2234, #2232)
+///   1.1 — L135 (#2267): a document's graph window names the document it is centred on
 @Suite("Mac shared windows")
 struct MacSharedWindowTests {
 
@@ -839,5 +844,50 @@ struct MacSharedWindowTests {
         let raises = code[surface.upperBound..<end.lowerBound]
         #expect(raises.contains("DispatchQueue.main.async { bringMacWindowToFront(id:"),
                 "macOS puts the main window back in front after the file is handed over, so Collections is raised again")
+    }
+
+    // MARK: #2267
+
+    /// `frus1961-63v05` as the manifest gives it, so the titles read as the check copy's Window menu did (L135's walk).
+    private static let sovietUnion = VolumeManifestEntry(
+        volumeId: "frus1961-63v05", filename: "frus1961-63v05.xml", subseries: "1961-63",
+        title: "Foreign Relations of the United States, 1961–1963, Volume V, Soviet Union",
+        dateRange: DateRange(earliest: nil, latest: nil),
+        publicationDate: "1998", status: .published,
+        editors: [], generalEditor: nil,
+        sizeBytes: 0, tags: []
+    )
+
+    @Test("A document's graph window names the document it is centred on, as that document's own window is titled")
+    @MainActor
+    func theGraphWindowNamesItsCentre() {
+        let opening = DocumentBrowserEntry(documentId: "d10", volumeId: "frus1961-63v05", documentNumber: "10",
+                                           header: "Memorandum of Conversation")
+        func subtitle(_ documentId: String, in volumeId: String = "frus1961-63v05") -> String {
+            CrossReferenceGraphView.windowSubtitle(
+                centralDocumentId: documentId, centralVolumeId: volumeId, openingEntry: opening,
+                volume: { $0 == Self.sovietUnion.volumeId ? Self.sovietUnion : nil })
+        }
+        // Where it opened, the window is named as the document's own window is.
+        #expect(subtitle("d10") == MacDocumentTitle.windowTitle(for: opening, volume: Self.sovietUnion))
+        #expect(subtitle("d10") == "1961-63 v5 · Doc 10")
+        // Re-centred on another document, by a double-click or the node's menu, the window names that one, where the
+        // first build of this fix kept the document it opened on.
+        #expect(subtitle("d11") == "1961-63 v5 · Doc 11")
+        // A volume the manifest doesn't hold leaves the id alone, as a document's own window does.
+        #expect(subtitle("d3", in: "frus1969-76v99") == "d3")
+    }
+
+    @Test("The subtitle is the graph's own, beside its title on the Mac, and the window sets none")
+    func theSubtitleIsTheGraphs() throws {
+        let graph = try Self.code(Self.source("CrossReference/CrossReferenceGraphView.swift"))
+        #expect(graph.contains("#elseif os(macOS) .navigationSubtitle(centreSubtitle) #endif"),
+                "the graph view does not set its subtitle on the Mac")
+        #expect(graph.contains(
+            "Self.windowSubtitle(centralDocumentId: vm.centralDocumentId, centralVolumeId: vm.centralVolumeId,"),
+                "the subtitle must follow the graph's centre, which a re-centre and Back move")
+        let window = try Self.code(Self.source("CrossReference/CrossReferenceGraphWindowView.swift"))
+        #expect(!window.contains(".navigationSubtitle("),
+                "a second subtitle, on the window, would compete with the graph's")
     }
 }

@@ -191,6 +191,8 @@ struct ZoteroResponseTests {
 ///          the suite's limit sized for a slow runner
 ///   1.2 — 2026-12-05: L108 of the plan of record from 2026-12-05 (#2044, #2045), each defect shown first: a 503
 ///          during maintenance is waited, and a `Backoff` on a refusal holds the account's next request
+///   1.3 — 2026-12-16: L134 of the plan of record from 2026-12-12 (#2254), shown first: a `Backoff` on the key check's
+///          answer holds the account's first send; the stub answers a key check as a key to the id's own library
 @Suite("Zotero client — waits on Zotero's word", .timeLimit(.minutes(5)))
 struct ZoteroRetryWaitTests {
 
@@ -239,10 +241,16 @@ struct ZoteroRetryWaitTests {
             }()
             var headers = answer.headers
             headers["Content-Type"] = "application/json"
-            // A 2xx is a write that created the one item sent.
-            let body = (200..<300).contains(answer.status)
-                ? #"{"successful": {"0": {"key": "ITEMKEY1", "version": 1}}, "success": {"0": "ITEMKEY1"}, "unchanged": {}, "failed": {}}"#
-                : "{}"
+            // A 2xx is a write that created the one item sent, or, to `keys/<id>`, a key that writes to the library of
+            // the user whose id it is, so that a test's key check and its sends name one account (L134, #2254).
+            let body: String
+            if !(200..<300).contains(answer.status) {
+                body = "{}"
+            } else if parts.contains("keys") {
+                body = #"{"userID": \#(id), "username": "placeholder", "access": {"user": {"library": true, "write": true, "notes": true}}}"#
+            } else {
+                body = #"{"successful": {"0": {"key": "ITEMKEY1", "version": 1}}, "success": {"0": "ITEMKEY1"}, "unchanged": {}, "failed": {}}"#
+            }
             let response = HTTPURLResponse(url: request.url!, statusCode: answer.status, httpVersion: "HTTP/1.1",
                                            headerFields: headers)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -892,6 +900,39 @@ struct ZoteroRetryWaitTests {
                                                    userID: user, username: nil, status: clock.status)
         #expect(clock.waits == [ZoteroAPIClient.longestWait])
         #expect(result.addedItems == 1)
+    }
+
+    // MARK: L134 — a Backoff on the key check (#2254)
+
+    /// Connecting an account checks its key (`GET /keys/<key>`), and Zotero may ask for a pause on that answer too: the
+    /// account's first send, by a new client, as the export sheet makes, waits what is left of it. Before L134 the key
+    /// check read no `Backoff`, and the send went at once (#2254). Each wait is held to the longest wait, as a send's own
+    /// is, and a `Backoff` of none or 0 holds nothing.
+    @Test("L134 (#2254): a Backoff on the key check holds the account's first send, by a new client, for what is left of it",
+          arguments: [("5", [3.0]), ("3600", [58.0]), ("0", []), (nil, [])] as [(String?, [Double])])
+    func backoffOnTheKeyCheck(_ backoff: String?, _ waits: [Double]) async throws {
+        let clock = TestClock()
+        let user = StubURLProtocol.register([Answer(status: 200, headers: backoff.map { ["Backoff": $0] } ?? [:]),
+                                             Self.created(backoff: nil)])
+        let info = try await clock.client().resolveAccount(key: String(user))
+        #expect(info.userID == user, "the key check names the account the send writes to")
+        clock.advance(by: 2)
+        let result = try await clock.client().send(items: [Self.item], collectionName: nil, apiKey: "placeholder",
+                                                   userID: user, username: nil, status: clock.status)
+        #expect(clock.waits == waits, "Backoff \(backoff ?? "none")")
+        #expect(result.addedItems == 1)
+        #expect(StubURLProtocol.requests(for: user) == 2)
+    }
+
+    @Test("L134 (#2254): the first send says it waits on Zotero's word before it waits, and its step again after")
+    func backoffOnTheKeyCheckIsReported() async throws {
+        let clock = TestClock()
+        let user = StubURLProtocol.register([Answer(status: 200, headers: ["Backoff": "5"]), Self.created(backoff: nil)])
+        _ = try await clock.client().resolveAccount(key: String(user))
+        _ = try await clock.client().send(items: [Self.item], collectionName: nil, apiKey: "placeholder",
+                                          userID: user, username: nil, status: clock.status)
+        #expect(clock.events == [.status(Self.itemStep), .status(ZoteroAPIClient.backoffStatus(seconds: 5)), .wait(5),
+                                 .status(Self.itemStep)])
     }
 
     // MARK: The public client

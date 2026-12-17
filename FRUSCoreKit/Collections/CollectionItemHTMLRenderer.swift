@@ -163,6 +163,8 @@ import Foundation
 ///          fragment carries none. Printed with no break chosen, the new page falls after each document's section, its
 ///          notes with it, where it fell after its text, and the list of notes may break across pages, its heading kept
 ///          with its first note (L107's finding (a), answer 222; `printCSS`)
+///   1.29 — L134 (#2219): printed, a section's heading and a block of your own text are kept with what follows them, so
+///          neither stands alone at the foot of a page or on a page of its own where the browser honours it (`printCSS`)
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -1590,6 +1592,22 @@ public struct CollectionItemHTMLRenderer {
     /// documents' notes still began the next page in Chromium for 3 of 3 and in WebKit for 1; with the list free to
     /// break, neither engine moved one. Its heading is kept with its first note, which Chromium honours and WebKit does
     /// not: in WebKit a list whose heading lands at the foot of a page still begins the next (L112, measured).
+    ///
+    /// **A section's heading and a block of the reader's own text are kept with what follows them (#2219, L134)**, by the
+    /// rule the list of notes' heading has, which Chromium honours and WebKit does not. The break after each document
+    /// falls before whatever follows it, and when that is a section's heading or a text block that leads into the next
+    /// document, the next document's own `break-inside: avoid` left it alone on its page. Measured on R12's two collections,
+    /// printed to US Letter from each engine before and after the rule, counting the pages whose text is a heading or a
+    /// block alone and the pages that end in a heading:
+    /// - Chrome (159): *R12 L112* kept its 50 pages, with "Tables" alone on page 23 and a heading at the foot of pages 10
+    ///   and 23 before, and none after; a collection of 52 documents went from 236 pages to 237, with a text block alone on
+    ///   five pages before (6, 20, 109, 161 and 232) and on none after.
+    /// - WebKit (macOS 27.3): the same pages before and after, 51 and 295, with no heading or block alone on a page; one
+    ///   heading stands at a page's foot in *R12 L112* both times ("1946", under the word cloud, on page 10).
+    ///
+    /// The rule is on every text block, not only one before a document: in the larger collection the blocks alone on
+    /// pages 6 and 232 stand before generated blocks. A spacer under each heading that makes WebKit move it was tried and
+    /// not taken: it moved the heading in WebKit, and in Chrome pulled a section's notes onto the word cloud's last page.
     static let printCSS = """
     @media print {
       section[id^="doc-"] + * { page-break-before: always; break-before: page; }
@@ -1600,6 +1618,7 @@ public struct CollectionItemHTMLRenderer {
       section { break-inside: avoid; }
       section.footnotes-section { break-inside: auto; }
       .fn-section-heading { page-break-after: avoid; break-after: avoid; }
+      .section-heading, .prose-block { page-break-after: avoid; break-after: avoid; }
     }
     """
 

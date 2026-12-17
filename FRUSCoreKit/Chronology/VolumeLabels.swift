@@ -41,6 +41,7 @@ public struct VolumeLabelParts: Equatable, Sendable {
 /// Version history:
 ///   1.0 — 2026-11-10 (FRUS Explorer Light, S23b): moved out of `ChronologyViewModel`, line for line,
 ///          when `CrossReferenceStore` moved into FRUSCoreKit and could no longer name the view model
+///   1.1 — 2026-12-16 (L134, #2221): a trailing range of days goes whole, its first date and dash with it
 public enum VolumeLabels {
 
     /// Maximum characters `distilledVolumeLabel` keeps from a volume's topic before eliding (the
@@ -220,6 +221,13 @@ public enum VolumeLabels {
     /// "Volume E–13, Documents on China" — and every label said it twice, once there and once in
     /// the tag ("… · 1969-76 vE-13"). The topic now begins "Documents on China".
     ///
+    /// A trailing range of days goes whole, its first date and dash with it (#2221, L134). The trailing date's
+    /// removal matched from the first date a year follows, which in a range is the second, so two topics kept the
+    /// first date and its dash: "Arab-Israeli Dispute, January 1–" (frus1955-57v15, "January 1–July 26, 1956") and
+    /// "Suez Crisis, July 26–" (frus1955-57v16). Over the bundled manifest those two are the only topics it changes.
+    /// A range of months keeps its place: six Vietnam volumes' topics end in one ("Vietnam, January–August"), which
+    /// tells them apart, and frus1977-80v09Ed2's holds one before its edition.
+    ///
     /// A colon left at either end is trimmed with the spaces and commas (#1761): frus1961-63v23 prints
     /// "Volume XXIII: Southeast Asia", so once the number and the years were removed its topic began
     /// ": Southeast Asia". Over the bundled manifest that title is the only one the colon changes.
@@ -250,7 +258,7 @@ public enum VolumeLabels {
             ",?\\s*\\bPart\\s+([IVXLCDM]+|[0-9]+)\\b",
             "to the .*?Congress",
             "^[0-9]{4}(?:[–-][0-9]{2,4})?\\s*,?\\s*",
-            ",?\\s*[A-Z][a-z]+ [0-9]{1,2},?\\s*[0-9]{4}.*$",
+            ",?\\s*(?:[A-Z][a-z]+ [0-9]{1,2}\\s*[–-]\\s*)?[A-Z][a-z]+ [0-9]{1,2},?\\s*[0-9]{4}.*$",
             ",?\\s*[A-Z][a-z]+ [0-9]{4}\\s*[–-]\\s*[A-Z][a-z]+ [0-9]{4}\\s*$",
             ",?\\s*[0-9]{4}(?:[–-][0-9]{2,4})?\\s*$"
         ]
