@@ -271,6 +271,7 @@ struct VolumeRangeLabelSkippedMidnightTests {
     }
 }
 
+#if !SWIFT_PACKAGE // the suite sets the process's time zone, which the package's parallel run shares with every other suite: ChronologyQueryTests' locale tests read it there and failed at random (#2193)
 // MARK: - LegacyDatelineZoneTests
 
 /// Indexing's legacy dateline read in the zone of a device whose clocks skip the dateline's midnight (#2046).
@@ -286,8 +287,14 @@ struct VolumeRangeLabelSkippedMidnightTests {
 /// The read takes no zone: it is the device's zone that changed what it stored, so each test sets the process's zone,
 /// as `ByDayTimeZoneTests` does, checks it is the one in force, and restores it. Serialized for that reason.
 ///
+/// Xcode's unit target alone runs it, as it runs `ByDayTimeZoneTests` (#2193). `.serialized` orders the tests inside
+/// the suite and not across suites, so in `swift test` a suite that read the current zone while this one had set it
+/// saw the borrowed zone: at L113's landing the sections of `ChronologyQueryTests`' two locale tests fell at
+/// São Paulo's midnight and New York's, and one label, "March 1969", was read back as "February 1969".
+///
 /// Version history:
 ///   1.0 — #2046 (L72): initial implementation
+///   1.1 — L142 (#2193): Xcode's alone, as `ByDayTimeZoneTests` has been since S24a
 @Suite("Indexing's legacy dateline read, in a zone whose clocks skip the day's midnight (#2046)", .serialized)
 struct LegacyDatelineZoneTests {
 
@@ -329,3 +336,4 @@ struct LegacyDatelineZoneTests {
                 == "1914-01-01")
     }
 }
+#endif

@@ -1619,6 +1619,8 @@ final class SelectionEditMenuTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — L19 (#1919, IPA-2): initial implementation
+///   1.1 — L142 (#2251): a dialog is closed by the dismiss region whose frame is the window's, and the tap
+///          beside the sheet is placed from the sheet's frame
 @MainActor
 final class NoteEditorUnsavedChangesTests: XCTestCase {
     /// Resolves tab destinations across every representation.
@@ -1674,11 +1676,11 @@ final class NoteEditorUnsavedChangesTests: XCTestCase {
         XCTAssertTrue(bodyHoldsTheTypedWords(), "Closing the dialog lost the typed words: \(bodyText())")
 
         if UIDevice.current.userInterfaceIdiom == .pad {
-            // Beside the form sheet: the window's left edge, which the centred sheet does not reach. UIKit ignores a
-            // touch outside a sheet it holds modal and reports no attempt, so the tap asks nothing and the editor stays
-            // with the typed words (measured on the iPad Pro 13-inch (M5), iOS 27.0). A dialog, should a later iOS
-            // report the tap, is closed without choosing.
-            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)).tap()
+            // Beside the form sheet: halfway from the window's left edge to the sheet's, which the centred sheet does
+            // not reach. UIKit ignores a touch outside a sheet it holds modal and reports no attempt, so the tap asks
+            // nothing and the editor stays with the typed words (measured on the iPad Pro 13-inch (M5), iOS 27.0). A
+            // dialog, should a later iOS report the tap, is closed without choosing.
+            tapBesideTheSheet()
             Thread.sleep(forTimeInterval: 2)
             attachScreenshot("The editor after a tap beside the sheet")
             if app.staticTexts[Self.discardTitle].exists { try closeTheDialogWithoutChoosing(Self.discardTitle) }
@@ -1789,13 +1791,13 @@ final class NoteEditorUnsavedChangesTests: XCTestCase {
         if cancelButton.waitForExistence(timeout: 3) {
             cancelButton.tap()
         } else {
-            let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
-            XCTAssertGreaterThan(regions.count, 0, "The dialog has no \(cancel) and no popover to tap outside")
             // The region spans the window. At its left edge and 45% down, the tap falls below a popover
             // hanging from a bar button and above a keyboard the swipe left up: at the foot of the
             // window it met the iPhone 17's keyboard in one run of three (iOS 27.0) and closed nothing.
-            regions.element(boundBy: regions.count - 1)
-                .coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45)).tap()
+            // The region is the window's, not the last by index, which under iPadOS 27.2 is three times
+            // the window and put this tap off the screen (#2251).
+            XCTAssertTrue(UITestPresentation.tapOutsidePopover(in: app, at: CGVector(dx: 0.03, dy: 0.45)),
+                          "The dialog has no \(cancel) and no popover to tap outside")
         }
         XCTAssertTrue(title.waitForNonExistence(timeout: Self.patience), "The dialog did not close")
         Thread.sleep(forTimeInterval: 1)
@@ -1805,6 +1807,23 @@ final class NoteEditorUnsavedChangesTests: XCTestCase {
 
     /// The editor's navigation bar.
     private var editorBar: XCUIElement { app.navigationBars[Self.editorTitle] }
+
+    /// Taps beside the editor's form sheet: halfway from the left edge of the window that holds it to the sheet's, at
+    /// the window's middle height, placed from the sheet's own bar (#2251, L142). The window's left edge, taken from
+    /// `app.windows.firstMatch` until L142, put the tap at (944, 951) under iPadOS 27.2 (R11, iPad Pro 13-inch (M5),
+    /// in Windowed Apps), where the 899-point window gives (18, 688), and the checks after it passed whatever it met.
+    private func tapBesideTheSheet() {
+        let sheet = editorBar.frame
+        let window = app.windows.allElementsBoundByIndex.map(\.frame)
+            .filter { $0.contains(CGPoint(x: sheet.midX, y: sheet.midY)) }
+            .min { $0.width * $0.height < $1.width * $1.height } ?? app.frame
+        let gap = sheet.minX - window.minX
+        print("[NoteEditorUnsavedChangesTests] beside the sheet: sheet \(sheet), window \(window), "
+              + "tap at (\(window.minX + gap / 2), \(window.midY))")
+        XCTAssertGreaterThan(gap, 20, "The window leaves no room beside the sheet: sheet \(sheet), window \(window)")
+        editorBar.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: -gap / 2, dy: window.midY - sheet.minY)).tap()
+    }
 
     /// The note's body: a rich-text view named for VoiceOver, and the editor's one text view.
     private var noteBody: XCUIElement {

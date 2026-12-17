@@ -34,6 +34,8 @@ import XCTest
 ///   1.0 — #1299: initial implementation
 ///   1.1 — #1299 follow-up: the pre-search link at AX5 under the Local Only banner — the one entry point the first
 ///         round measured as unreachable and left unchecked
+///   1.2 — L142 (#2251): a fast drag from the bar raises the sheet before its list scrolls, and the refused query's
+///         link is found as a button, waited on for 30 s
 @MainActor
 final class SearchTipsSheetTests: XCTestCase {
 
@@ -96,8 +98,11 @@ final class SearchTipsSheetTests: XCTestCase {
         field.tap()
         field.typeText("-korea")
 
-        let link = element("search.tips.link.inspector")
-        XCTAssertTrue(link.waitForExistence(timeout: 10),
+        // A button, found as one, and waited on for 30 s (#2251, L142). On the 13-inch iPad under iPadOS 27.2 a query
+        // over every element took 4 to 9 s, so a 10-s wait made three checks, and the link, in the tree at 41 s,
+        // was drawn by 46 s, 24 s after the typing ended (R11). Run alone, the test passed there and under 27.0.
+        let link = app.buttons["search.tips.link.inspector"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 30),
                       "A refused query (-korea) shows no Search tips link below the Query Inspector. "
                       + "Buttons: \(visibleButtonLabels())")
         let window = app.windows.firstMatch.frame
@@ -261,9 +266,10 @@ final class SearchTipsSheetTests: XCTestCase {
         element.exists && container.contains(CGPoint(x: element.frame.midX, y: element.frame.midY))
     }
 
-    /// Swipes the sheet's list up until `target`'s centre is inside the list's frame. At the medium detent the first
-    /// swipe raises the sheet to large.
+    /// Swipes the sheet's list up until `target`'s centre is inside the list's frame, once the sheet is raised to its
+    /// large detent (`raiseTheSheet()`).
     private func scrollTips(until target: XCUIElement, maxSwipes: Int = 15) -> Bool {
+        raiseTheSheet()
         for _ in 0..<maxSwipes {
             let list = tipsList()
             guard list.exists else { return false }
@@ -272,6 +278,27 @@ final class SearchTipsSheetTests: XCTestCase {
         }
         let list = tipsList()
         return list.exists && centre(of: target, isInside: list.frame)
+    }
+
+    /// Raises the sheet to its large detent where it stands at its medium one, by a fast drag from its navigation bar,
+    /// under the grabber, to the window's top (#2251, L142).
+    ///
+    /// Until L142 the list's first swipe raised it, as it does on an iPhone. On the iPad Pro 13-inch (M5) under iPadOS
+    /// 27.2 each of fifteen swipes, 200 points up the list at about 16 s apart, lifted the sheet a little, it settled
+    /// back, and the list never scrolled (R11, 2026-12-11). Where the bar already stands in the window's top quarter,
+    /// the sheet is taken as raised and nothing is dragged.
+    private func raiseTheSheet() {
+        let bar = app.navigationBars[Self.title]
+        guard bar.waitForExistence(timeout: 5) else { return }
+        let window = app.windows.firstMatch.frame
+        let before = bar.frame
+        guard before.minY > window.minY + window.height / 4 else { return }
+        let grip = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        grip.press(forDuration: 0.05,
+                   thenDragTo: grip.withOffset(CGVector(dx: 0, dy: window.minY + 24 - before.minY)),
+                   withVelocity: .fast, thenHoldForDuration: 0)
+        Thread.sleep(forTimeInterval: 1)
+        print("[#2251] Search Tips' bar before the drag \(before), after \(bar.frame), in \(window)")
     }
 
     /// Swipes the open More menu up until `item`'s centre is on screen.

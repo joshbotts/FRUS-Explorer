@@ -34,9 +34,11 @@ Contract guard (R-2 of the release plan):
   costs every installed device a 162 MB re-fetch of shards that are now two prompts mixed.
   The store cannot catch it: head.json (before this change) recorded only model and dim.
   So the harvester now (a) refuses to resume when model / model_file_sha256 / prefix /
-  chunk_chars / overlap_chars differ from the store's manifest and at least one volume is
-  already complete, and (b) writes the contract into every new head.json so the packer can
-  check it per volume from now on.
+  chunk_chars / overlap_chars differ from the store's manifest and the store already holds
+  at least one complete volume, and (b) writes the contract into every new head.json so the
+  packer can check it per volume from now on. The store's volumes are counted, not the ones
+  this run asks for (#2266): VOLUMES naming only a new volume, which is how one adds a
+  single volume, found none of its own complete and skipped the check.
 
 Design notes (why the store looks like this):
   * CHUNK vectors are stored, not document vectors. Pooling/normalisation/Matryoshka
@@ -219,7 +221,8 @@ def refuse_if_contract_changed(out_dir, current, completed_count):
     Only a resume is refused — a run-manifest.json left behind in a directory with no
     completed volume describes nothing this run will mix with. ALLOW_CONTRACT_CHANGE=1
     is the override, for the case where the operator really is starting a new family in
-    an old directory and knows the packed digest will change.
+    an old directory and knows the packed digest will change. completed_count is how many
+    volumes the STORE holds complete (completed_in_store), whichever this run asks for.
     """
     if completed_count == 0:
         return
@@ -261,6 +264,24 @@ def volume_done(vol, dim_holder):
     if ok and dim_holder[0] is None:
         dim_holder[0] = head["dim"]
     return ok
+
+
+def completed_in_store():
+    """How many volumes the store already holds complete, whichever volumes this run asks for.
+
+    The contract guard counts these (#2266). It counted the completed volumes among those
+    asked for, so a run whose VOLUMES named only a new volume found none, skipped the
+    guard, embedded the volume under another prompt and rewrote the whole store's
+    run-manifest.json. A volume cut short (its .bin shorter than its head.json says) is not
+    complete, as volume_done has it. Its own dim holder, so the run's is set as before.
+    """
+    vectors = os.path.join(OUT, "vectors")
+    if not os.path.isdir(vectors):
+        return 0
+    holder = [None]
+    suffix = ".head.json"
+    return sum(1 for name in os.listdir(vectors)
+               if name.endswith(suffix) and volume_done(name[:-len(suffix)], holder))
 
 
 def harvest_volume(vol, model, dim_holder, stats):
@@ -389,9 +410,10 @@ def main():
     stats = {"docs": 0, "chunks": 0, "chars": 0, "secs": 0.0, "missing": []}
     remaining_chars_estimate = None
     todo = [v for v in volumes if not volume_done(v, dim_holder)]
-    print("%d already complete, %d to do" % (len(volumes) - len(todo), len(todo)))
-    refuse_if_contract_changed(OUT, current_contract(model, model_file_sha),
-                               completed_count=len(volumes) - len(todo))
+    held = completed_in_store()
+    print("%d already complete, %d to do; the store holds %d complete volume(s)"
+          % (len(volumes) - len(todo), len(todo), held))
+    refuse_if_contract_changed(OUT, current_contract(model, model_file_sha), completed_count=held)
 
     for index, vol in enumerate(todo):
         result = harvest_volume(vol, model, dim_holder, stats)

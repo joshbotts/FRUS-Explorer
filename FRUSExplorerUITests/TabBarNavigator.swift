@@ -131,6 +131,8 @@ enum TabDestination: String, CaseIterable {
 ///   1.3 — 2026-10-11: a selection that fails over the onboarding wizard says so, and why
 ///   1.4 — L125: a failed selection names the window a stopped run leaves open. Since #2214 an iPad
 ///         opens the app on it, where a simulator had opened a main window in its place
+///   1.5 — L142 (#2251): a mis-landed tap's popover is closed by the dismiss region whose frame is the
+///         window's, where a subscript failed on two regions
 @MainActor
 final class TabBarNavigator {
 
@@ -327,10 +329,12 @@ final class TabBarNavigator {
     ///
     /// The dismiss region first — UIKit publishes one for a popover — then a tap in the status-bar
     /// corner, which is outside both the pill and any content row, so it cannot navigate anywhere.
+    /// The region is the window's, tapped at its middle (`UITestPresentation.tapOutsidePopover`): a
+    /// subscript, as here before L142, fails the test where a sheet's region and a popover's are both
+    /// up (#2251).
     private func dismissAnyTransientPresentation() {
-        let region = app.otherElements["PopoverDismissRegion"]
-        if region.exists {
-            region.tap()
+        if UITestPresentation.tapOutsidePopover(in: app, at: CGVector(dx: 0.5, dy: 0.5)) {
+            // Closed by its region.
         } else if app.popovers.firstMatch.exists || app.sheets.firstMatch.exists {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.02)).tap()
         }

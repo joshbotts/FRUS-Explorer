@@ -286,6 +286,7 @@ final class CustomScopeSaveTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — R6a (F10's sweep): initial implementation
+///   1.1 — L142 (#2251): the question is closed by the dismiss region whose frame is the window's
 @MainActor
 final class VolumeScopeSwipeDeleteTests: XCTestCase {
 
@@ -377,10 +378,8 @@ final class VolumeScopeSwipeDeleteTests: XCTestCase {
         if cancel.exists {
             cancel.tap()
         } else {
-            let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
-            XCTAssertGreaterThan(regions.count, 0, "The question has no Cancel and no popover to tap outside")
-            regions.element(boundBy: regions.count - 1)
-                .coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.97)).tap()
+            XCTAssertTrue(UITestPresentation.tapOutsidePopover(in: app),
+                          "The question has no Cancel and no popover to tap outside")
         }
         XCTAssertTrue(app.staticTexts[Self.title].firstMatch.waitForNonExistence(timeout: Self.patience),
                       "The question did not close")

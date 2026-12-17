@@ -426,3 +426,57 @@ struct KeynessBaselineArtifactTests {
                 "re-encoding the decoded artifact did not reproduce it — the app's model and the generator's output have diverged")
     }
 }
+
+// MARK: - KeynessFixtureCleanupTests (#2091)
+
+#if !SWIFT_PACKAGE // the app's loader, which reads the app's bundle; the package has no loader for a case to leave anything in
+/// What a keyness case leaves in the app's loader when it ends (#2091, L142).
+///
+/// Each ``BundledKeynessBaselineTests`` case ended by injecting no file with its fixture's word lists' digests
+/// (`inject(nil)`), and the loader kept those digests. The next suite to load the bundled reference then compared
+/// the bundled file's own digests with the fixture's, and refused the file as counted under other settings: in L55's
+/// landing run the eight telegrams' distinctive reading (`WordCloudEightTelegramsTests`) was refused with the
+/// export's sentence for settings that differ, and in a run where another keyness suite cleared the loader between
+/// the two, it ranked 390 words. Since L142 an injection of no file clears the loader as
+/// `KeynessFixtureReferences.clear()` does, digests included.
+///
+/// The case replays that cleanup and a later suite's load with no suspension between them, as the loader's other
+/// suites do, since every suite beside it shares the loader's one static. Its first half is the control: the bundled
+/// reference is usable after a clear, so the second half can fail only on what the cleanup left behind.
+///
+/// Version history:
+///   1.0 — L142 (#2091): initial implementation
+@Suite("Bundled keyness baseline — what a case leaves behind (#2091)", .serialized)
+@MainActor
+struct KeynessFixtureCleanupTests {
+
+    @Test("A case that ends by injecting no file leaves no fixture digests behind, so the bundled reference loaded next is usable")
+    func anEmptyInjectionLeavesTheBundledReferenceUsable() throws {
+        defer { KeynessFixtureReferences.clear() }
+        let bundled = BundledKeynessBaseline.loadBundled()
+        let bundledTotal = try #require(bundled[.dictionary]?.lenses["allTerms"]?.totalTokens,
+                                        "the bundle holds no dictionary-form reference to load")
+        // The reference a later suite's ranking reads: `prepare()`'s adoption, without its suspension.
+        func loadAndAsk() -> BundledKeynessBaseline.Availability {
+            BundledKeynessBaseline.adopt(bundled)
+            return BundledKeynessBaseline.baseline(for: .allTerms, tuning: .standard, includeDiplomatic: true,
+                                                   languageAnalysis: .fullyWorking)
+        }
+        // The control: after a clear, the bundled reference is usable.
+        KeynessFixtureReferences.clear()
+        let afterAClear = loadAndAsk()
+        guard case .available(let reference) = afterAClear else {
+            Issue.record("the bundled reference is refused even after a clear: \(afterAClear)")
+            return
+        }
+        #expect(reference.totalTokens == bundledTotal)
+        // The cleanup each `BundledKeynessBaselineTests` case ran until L142: no file, with its fixture's digests.
+        KeynessFixtureReferences.inject(nil, digests: (lexicons: "aaa111", stopwords: "bbb222"))
+        let afterTheCleanup = loadAndAsk()
+        #expect(afterTheCleanup == afterAClear, """
+            After a case injected no file with its fixture's digests, the bundled reference loaded next is refused: \
+            \(afterTheCleanup). The loader kept the fixture's digests and held the bundled file to them (#2091).
+            """)
+    }
+}
+#endif

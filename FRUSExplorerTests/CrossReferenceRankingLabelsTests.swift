@@ -681,6 +681,8 @@ struct HeatMatrixRowAxisTests {
 ///   1.3 — R5 (1.0 (1823)): `everyTitleSitsBesideItsBar`. Under iOS 27.2 Swift Charts drew each
 ///          title on its band's top edge, half a row above its bar, and the first one cut, which
 ///          `everyTitleIsDrawn` caught only by that cut; the chart now draws its titles itself.
+///   1.4 — L142 (#2251): `uiSuiteSpellsTheVolumeNamesTheReaderGives`, the UI suite's volume names read from its
+///          source and held to the reader's
 @Suite("Ranking chart axis")
 @MainActor
 struct RankingChartAxisTests {
@@ -845,6 +847,35 @@ struct RankingChartAxisTests {
                                encoding: .utf8)
         #expect(suite.contains("private static let barIdentifierPrefix = \"\(CrossReferenceRankingChart.barIdentifierPrefix)\""),
                 "the UI suite must spell the bars' identifier prefix as the chart does")
+    }
+
+    /// The UI suite `CrossReferenceRankingChartTests` finds the document a bar opens by the *Volume Not Downloaded*
+    /// page's sentence, which names the volume as a reader cites it (`ReaderCopy.volumeName`). It cannot import the
+    /// app, so it spells each fixture volume's name (`volumeNames`, decision 812); this reads that spelling, as
+    /// `uiSuiteFloorIsThePlotMinimum` reads its floor, so a change to the name the reader gives a volume cannot leave
+    /// the UI suite looking for the old one (#2251, L142).
+    @Test("The UI suite names each fixture volume as the reader's Volume Not Downloaded page does")
+    func uiSuiteSpellsTheVolumeNamesTheReaderGives() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let suite = try String(contentsOf: root.appending(path: "FRUSExplorerUITests/AnalyticsRotationTests.swift"),
+                               encoding: .utf8)
+        let declaration = "private static let volumeNames = ["
+        let start = try #require(suite.range(of: declaration),
+                                 "the UI suite no longer declares volumeNames — did it move?")
+        let end = try #require(suite[start.upperBound...].firstIndex(of: "]"))
+        let literal = String(suite[start.upperBound..<end])
+        // Each `"volumeId": "name"` pair the dictionary spells.
+        let spelled = literal.matches(of: /"([^"]+)"\s*:\s*"([^"]+)"/).map { (String($0.output.1), String($0.output.2)) }
+        try #require(!spelled.isEmpty, "the UI suite's volumeNames spells no name: [\(literal)]")
+        let entries = ManifestStore().bundledEntries
+        try #require(entries.count > 500, "the bundled manifest must load — an empty one makes this vacuous")
+        for (volumeId, name) in spelled {
+            let entry = try #require(entries.first { $0.volumeId == volumeId }, "\(volumeId) is not bundled")
+            #expect(ReaderCopy.volumeName(volumeId, entry: entry) == name, """
+                The UI suite spells \(volumeId) as "\(name)", and the reader names it \
+                "\(ReaderCopy.volumeName(volumeId, entry: entry))".
+                """)
+        }
     }
 
     @Test("At 720 pt every row's title is drawn, on up to two lines, with no row left blank")
