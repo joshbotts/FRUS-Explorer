@@ -205,7 +205,7 @@ FRUS Explorer adds two menus to the iPadOS menu bar, and with a keyboard attache
 
 Everything in this manual works on iPhone; the presentation differs in a few consistent ways, gathered here so the rest of the manual can stay iPad-first:
 
-- The five tabs sit in a **bottom tab bar**; Browse adds a **breadcrumb trail** at the top of the screen showing your position in the hierarchy, with a tap jumping to any earlier level. (On iPad, the sidebar and the back button cover the same navigation, so there is no breadcrumb bar.)
+- The five tabs sit in a **bottom tab bar**; Browse adds a **breadcrumb trail** at the top of the screen showing your position in the hierarchy, with a tap jumping to any earlier level. (On iPad, the sidebar and the back button cover the same navigation, so the breadcrumb trail appears only in a window narrow enough to put the tabs at the bottom, as on iPhone.)
 - The **Research rail** is a bottom sheet with medium and large heights rather than a side panel.
 - Tools that open as their own windows on iPad — the graph, Related Documents, Archival Neighbors — open as **sheets**, each with a Back button so you can still step through a work list without the sheet closing on every open.
 - The **Collections** editor uses a segmented Outline / Preview control instead of two side-by-side columns (Section 12.1).
