@@ -351,6 +351,7 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///   4.48 — L135: File ▸ New lists no About window and no *New New Project Window* (`.commandsRemoved()` on the two
 ///          groups), and File ▸ New Project… opens the New Project window (#2267); a collection file that can't be
 ///          opened shows one alert, with its reason, where a second with none stood in front of it (#2268)
+///   4.49 — L132 (#2230): `onVolumeDeleted` says that a volume's file has gone (`AppState.volumeFilesDidChange()`)
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -3380,6 +3381,9 @@ struct FRUSExplorerApp: App {
                         // R-5 P3b-1: the unreviewed read now excludes volumes with no cache rows,
                         // so a removal changes its answer — tell the three readers.
                         appState.revisionReviewToken += 1
+                        // L132 (#2230): the file has gone, so a view that asks
+                        // `isVolumeDownloaded(_:)` (the Mac Corpus Browser's) is drawn again.
+                        appState.volumeFilesDidChange()
                         #if os(iOS)
                         // Both inputs to the Browse-tab badge just changed: the volume left
                         // the indexed set AND left the disk.
