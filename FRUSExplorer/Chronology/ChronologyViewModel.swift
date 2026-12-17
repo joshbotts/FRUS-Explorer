@@ -76,6 +76,8 @@ import Observation
 ///          unchanged from `ChronologyView.magnifierOffsetX(forBucketKey:proxy:geo:)`, so that a test reaches it
 ///   1.21 — L117 (answer 242): the card is centred on the middle of its bar's slot, where it was centred on the slot's
 ///          first moment, the bar's left edge
+///   1.22 — L131 (#2237): `magnifierSeriesKey(for:)`, the series whose colour a bar of the Mac's magnifier card takes,
+///          moved here unchanged from `ChronologyView.magnifierBarColor(_:)`, so that a test reaches it
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -210,6 +212,31 @@ final class ChronologyViewModel {
     static func magnifierAnchor(for date: Date, unit: Calendar.Component, calendar: Calendar) -> Date {
         guard let slot = calendar.dateInterval(of: unit, for: date) else { return date }
         return slot.start.addingTimeInterval(slot.duration / 2)
+    }
+
+    /// The series of ``chartSeries`` whose colour a bar of the Mac's magnifier card takes, or `nil` for the accent
+    /// colour: ``magnifierSeriesKey(for:among:)`` over the chart's series. `ChronologyView.magnifierBarColor(_:)` colours
+    /// the bar by it (L131, #2237).
+    ///
+    /// - Parameter bar: A bar of the card.
+    /// - Returns: The key of the series whose colour the bar takes, or `nil` for the accent colour.
+    func magnifierSeriesKey(for bar: ChronologyMagnifierBar) -> String? {
+        Self.magnifierSeriesKey(for: bar, among: chartSeries)
+    }
+
+    /// The series whose colour a bar of the Mac's magnifier card takes (L131, #2237), moved here unchanged from
+    /// `ChronologyView.magnifierBarColor(_:)` so that a test reaches it: a volume's bar takes the colour of its own
+    /// series, and every other bar the accent colour.
+    ///
+    /// - Parameters:
+    ///   - bar: A bar of the card: a volume's, which carries the volume as its series key, or a month's or a day's,
+    ///     which carries none.
+    ///   - series: The chart's series (``chartSeries``).
+    /// - Returns: The key of the series whose colour the bar takes, or `nil` for the accent colour.
+    nonisolated static func magnifierSeriesKey(for bar: ChronologyMagnifierBar,
+                                               among series: [ChronologyChartSeries]) -> String? {
+        guard let key = bar.seriesKey, series.contains(where: { $0.key == key }) else { return nil }
+        return key
     }
 
     /// Sort oldest-first when `true`.

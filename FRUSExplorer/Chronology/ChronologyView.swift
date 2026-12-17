@@ -66,6 +66,8 @@ import Combine
 ///          change of the device's zone makes again, and drawn at the unit of the last load (`chartUnit`, answer 214)
 ///   1.13 — L117: a point over the chart picks its bar, and the magnifier card is placed, by the view model's rules
 ///          (`ChronologyViewModel.chartBucket(at:)`, `magnifierAnchor(for:)`, answer 242), each moved there unchanged
+///   1.14 — L131 (#2237): the Mac's magnifier colours a bar by the view model's rule
+///          (`ChronologyViewModel.magnifierSeriesKey(for:)`), moved there unchanged
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -931,13 +933,12 @@ struct ChronologyView: View {
         )
     }
 
-    /// Colour for a magnifier bar — the matching series colour for per-volume bars, else accent.
+    /// Colour for a magnifier bar: the colour of the series the view model gives for it
+    /// (`ChronologyViewModel.magnifierSeriesKey(for:)`), as the chart and the legend draw that series, or the accent
+    /// colour for a month's or a day's bar (L131, #2237).
     private func magnifierBarColor(_ bar: ChronologyMagnifierBar) -> Color {
-        guard let key = bar.seriesKey,
-              let idx = vm.chartSeries.firstIndex(where: { $0.key == key }) else {
-            return Color.accentColor
-        }
-        return seriesColor(key, index: idx)
+        guard let key = vm.magnifierSeriesKey(for: bar) else { return Color.accentColor }
+        return seriesColor(key, index: vm.chartSeries.firstIndex { $0.key == key } ?? 0)
     }
 
     /// Horizontal offset that centres the magnifier card on the date the view model gives for the hovered bar

@@ -3710,6 +3710,50 @@ struct MacListLastRowsSourceTests {
     }
 }
 
+// MARK: - MacListScrollSourceTests
+
+/// Source pin for #2222: **`ScrollViewProxy.scrollList(to:anchor:)` scrolls a Mac `List` at once, and an iOS one with
+/// the default animation.**
+///
+/// ## The defect it stops
+/// A macOS `List` counts each row it hasn't drawn as 24 pt (#2088). An animated scroll to a row sets out for the place
+/// that count gives and draws the rows it passes, which take their real height as they come, so it stops short. L131
+/// measured it in a self-driving harness with Chronology's rows, about 62 pt, on macOS 27.3: a bar for October 24, 1962
+/// stopped with that day's heading 444 pt below the list's top, and October 31's took three clicks. A scroll at once
+/// landed on the day at the first click, in either direction, at the top or the middle.
+///
+/// ## What it pins
+/// The helper's body as each platform compiles it. Chronology's bars and the Cross-Reference graph's reference list
+/// scroll through it (`ChronologyMacListAndCardTests`). It is not a gate over the app's other scrolls to a row: L131
+/// listed the animated ones for a later row.
+///
+/// Version history:
+///   1.0 — L131 (#2222): initial implementation
+struct MacListScrollSourceTests {
+
+    /// On the Mac the helper scrolls at once; on iOS within `withAnimation`, as the app's scrolls to a row ran before.
+    @Test("#2222: scrollList(to:anchor:) scrolls a Mac list at once, and an iOS one with the default animation")
+    func theHelperScrollsAtOnceOnTheMac() throws {
+        let raw = try ArchiveVisitMacToolbarFitTests.source(MacListLastRowsSourceTests.declarationPath)
+        for platform in [ArchiveVisitMacToolbarFitTests.Platform.macOS, .iOS] {
+            let code = MaskedSwift(raw).compiled(for: platform).code
+            let bodies = code.typeDeclarations(file: 0)
+                .filter { $0.name == "ScrollViewProxy" && $0.isExtension }
+                .flatMap { code.members(in: $0.body) }
+                .filter { $0.name == "scrollList" }
+            try #require(bodies.count == 1, "\(platform): \(bodies.count) scrollList(to:anchor:) in extensions of ScrollViewProxy")
+            let body = ArchiveVisitMacToolbarFitTests.collapse(code.text(bodies[0].body))
+            switch platform {
+            case .macOS:
+                #expect(body == "{ scrollTo(id, anchor: anchor) }", "macOS: scrollList(to:anchor:) reads «\(body)»")
+            case .iOS:
+                #expect(body == "{ withAnimation { scrollTo(id, anchor: anchor) } }",
+                        "iOS: scrollList(to:anchor:) reads «\(body)»")
+            }
+        }
+    }
+}
+
 // MARK: - MacLazyStackSourceTests
 
 /// Source gate for row L120: **every lazy stack or grid the Mac compiles is one L120 measured, and the one kept lazy
