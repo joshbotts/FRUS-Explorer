@@ -138,19 +138,30 @@ enum ChronologyRangeFixture {
 /// Version history:
 ///   1.0 — #2012 (L56): initial implementation
 ///   1.1 — L148: after each hand-off the main window is on screen and Chronology is not
+///   1.2 — L148: the teardown closes Chronology only for a test that stopped before its hand-off
 @MainActor
 final class ChronologyRangeHandOffTests: XCTestCase {
 
     private var app: XCUIApplication!
     private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+    /// Whether the test tapped its hand-off, after which an iPad keeps Chronology's window behind the main window with
+    /// its Done in the element tree.
+    private var handedOff = false
 
     override func setUp() async throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// Closes Chronology for a test that stopped before its hand-off, and quits.
+    ///
+    /// `UITestPresentation.dismissAnyPresentation(in:)` taps a navigation bar's Done that is in the element tree, and
+    /// after a hand-off on an iPad that Done is Chronology's, in the window behind the main one: XCTest finds no
+    /// point for it on screen ("Computed hit point {-1, -1}") and taps all the same. So the dismissal runs only
+    /// before a hand-off, when Chronology may be on screen, and the teardown asks nothing of the screen, where a
+    /// failed query would replace the test's own failure (the helper's doc).
     override func tearDown() async throws {
-        UITestPresentation.dismissAnyPresentation(in: app)
+        if !handedOff { UITestPresentation.dismissAnyPresentation(in: app) }
         app?.terminate()
         app = nil
     }
@@ -214,6 +225,7 @@ final class ChronologyRangeHandOffTests: XCTestCase {
             Chronology shows no Search in this range. Buttons on screen: \(ChronologyRangeFixture.buttonLabels(in: app))
             """, file: file, line: line)
         button.tap()
+        handedOff = true
     }
 
     /// Opens the toolbar's This Range menu, in the bar or in its overflow menu, which UIKit labels More, and taps *Word
@@ -241,6 +253,7 @@ final class ChronologyRangeHandOffTests: XCTestCase {
             \(ChronologyRangeFixture.buttonLabels(in: app))
             """, file: file, line: line)
         item.tap()
+        handedOff = true
     }
 
     /// Requires `element` on screen after `handOff`: it can be tapped. Being in the tree is not enough, since on an
