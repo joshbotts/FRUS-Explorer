@@ -396,6 +396,37 @@ struct ChronologyQueryTests {
             }
         }
     }
+
+    /// Over the list's cap Chronology reads each of the two kinds the list sets apart by a query of its own (L148,
+    /// answer 623), so that each chip counts, and its section lists, every document of its kind in the range, where
+    /// they had held what of their kinds the 5,000 rows the list loads held. A read of one kind takes exactly the
+    /// documents of that kind that the list's own rule (`ChronologyGrouping.kind`) finds among the range's rows, in the
+    /// same order, in either direction.
+    @Test("documentsInDateRange reads one kind of a range's documents: those the list's rule finds of that kind",
+          arguments: ChronologyRangeKind.allCases)
+    func readsOneKindOfTheRangesDocuments(kind: ChronologyRangeKind) async throws {
+        try await withChronTempDir { dir in
+            let pipeline = try await seedEveryKind(dir)
+            var read = 0
+            for (start, end) in [("1945-06-01", "1945-08-31"), ("1944-11-01", "1945-11-30")] {
+                let range = DateRange(earliest: start, latest: end)
+                for ascending in [true, false] {
+                    let rows = try await pipeline.documentsInDateRange(range, scopeVolumeIds: nil, ascending: ascending,
+                                                                       limit: 1000)
+                    let ofTheKind = rows.filter {
+                        ChronologyGrouping.kind(dateISO: $0.dateISO, dateISOMax: $0.dateISOMax,
+                                                startISO: start, endISO: end) == kind
+                    }
+                    let kindRead = try await pipeline.documentsInDateRange(
+                        range, scopeVolumeIds: nil, ascending: ascending, limit: .max, kind: kind)
+                    #expect(kindRead.map(\.id) == ofTheKind.map(\.id),
+                            "\(start) to \(end), \(ascending ? "oldest" : "newest") first")
+                    read += kindRead.count
+                }
+            }
+            #expect(read > 0, "the fixture holds documents of the kind")
+        }
+    }
 }
 
 // MARK: - ChronologyUserSourceTests
