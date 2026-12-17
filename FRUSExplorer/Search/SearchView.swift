@@ -290,6 +290,7 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///          (`QueryInspectorController.zeroResultDecomposition(for:)`), and nothing about its terms before their count
 ///   1.46 — 2026-12-12: #2210 (L124) — each run is handed the index's people, among whom a person filter's person is
 ///          found again (`SearchViewModel.personMentionStore`)
+///   1.47 — L129 (#2223): the zero-result view's last line names what the search was narrowed to (`ZeroResultScope`)
 
 
 
@@ -2143,6 +2144,11 @@ struct SearchView: View {
                             ?? QueryInspection(expression: nil, operands: [],
                                                indexedVolumeCount: appState.indexedVolumeIds.count,
                                                isFilterOnly: false),
+                        // #2223: the last line names what the search that ran was narrowed to.
+                        scope: ZeroResultScope(parameters: vm.submittedSearchParameters,
+                                               indexedVolumeIds: appState.indexedVolumeIds,
+                                               workingCorpusName: vm.workingCorpusNameAlone),
+                        hasTextTerms: vm.submittedSearchParameters.hasTextTerms,
                         decomposition: inspectorController.zeroResultDecomposition(
                             for: vm.submittedSearchParameters))
                         .frame(maxWidth: .infinity)

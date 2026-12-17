@@ -36,6 +36,7 @@ import Testing
 ///   1.1 — #1577 lane 6: a list cut at its ceiling is ranked whole, and the trail signs the set it ranked inside
 ///   1.2 — 2026-12-09 (row Copy-6m): the count line's sentences moved into FRUSCoreKit's `MacResultCountCopy`, so the
 ///         window is read for the call, and `MacResultCountLabelAuditTests` calls the layer's branch
+///   1.3 — L129 (#2227): the sort bar's count asks whether a search ran, so its pin is re-taken
 @Suite("Search within results on the Mac, the wiring (#1577 lane 5)")
 struct MacSearchWithinResultsWiringTests {
 
@@ -452,7 +453,9 @@ struct MacSearchWithinResultsWiringTests {
                 Text(SearchLayerCopy.unrankedHeader(count))
             """)))
         let bar = Self.squeezedCode(try Self.declaration("private var sortBar: some View {", in: Self.window))
-        #expect(bar.contains(Self.squeezed("} else if !searchVM.queryText.isEmpty || searchVM.pinnedBase != nil {")),
+        // Re-taken at L129 (#2227): the count asks whether a search ran, where it asked for words in the field; a held
+        // list's rows are still counted with the field empty.
+        #expect(bar.contains(Self.squeezed("} else if searchVM.hasSearched || searchVM.pinnedBase != nil {")),
                 "a held list's rows are not counted while the field is empty")
         let empty = Self.squeezedCode(try Self.declaration("private func layerEmptyState(_ base: PinnedResultBase) -> some View {",
                                                            in: Self.window))

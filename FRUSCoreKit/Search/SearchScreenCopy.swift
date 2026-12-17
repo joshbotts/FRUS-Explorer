@@ -290,11 +290,24 @@ public enum SearchScopeCopy {
 ///         whose empty list meant both "not yet counted" and "every term matches on its own"; it says nothing about the
 ///         terms before the count finishes, gives a one-term search its blame alone (`search.empty.onlyTerm`) and never
 ///         the combination sentence, and says nothing a failed count would have had to measure
+///   1.4 — L129: ``exclusionsOnly`` is a property of its own, which the refusal of a query of exclusions alone shows
+///         too (#2226); and ``denominator(for:hasTextTerms:indexedVolumeCount:locale:)`` gives the last line for the
+///         scope a search ran over, naming what a filter or a working corpus left to search, or giving no line where the
+///         sentence above already says it (#2223). Until then the last line counted every indexed volume whatever
+///         narrowed the search
 public enum ZeroResultCopy {
 
     /// The view's heading.
     public static var title: String {
         String(localized: "search.empty.title", defaultValue: "No Results")
+    }
+
+    /// The sentence for a search of exclusions alone, the owner's (decision 753, answer 406): shown under the heading for
+    /// a decomposition that holds nothing else, and by the refusal of such a query, which the search refuses before it
+    /// runs (`SearchQueryRefusal.exclusionsOnly`, L129, #2226).
+    public static var exclusionsOnly: String {
+        String(localized: "search.empty.exclusionsOnly",
+               defaultValue: "A search can’t run on exclusions alone. Add a term to search for.")
     }
 
     /// The sentence under the heading, from what the decomposition of the search on screen counted, or `nil` for none.
@@ -305,8 +318,9 @@ public enum ZeroResultCopy {
     /// - Before that decomposition finishes (`nil`): no sentence. Nothing has counted the terms yet, and until L122 the
     ///   view said that each of them matches on its own (Copy-6m's census).
     /// - A search of filters alone: that no document passes all of them, and what the reader can change.
-    /// - A search of exclusions alone: that a search needs a term to search for. The search refuses such a query before
-    ///   it runs (`SearchQueryRefusal.nothingToSearch`), so this is for a decomposition that holds nothing else.
+    /// - A search of exclusions alone: that a search needs a term to search for (``exclusionsOnly``). The search refuses
+    ///   such a query before it runs, with the same sentence (`SearchQueryRefusal.exclusionsOnly`, L129), so this is for
+    ///   a decomposition that holds nothing else.
     /// - One term that matches nothing on its own: that term, and, where the reader searched for another term and every
     ///   count came back, that each of the others matches documents on its own. Several: each of them.
     /// - Every term counted and none empty: in a search for two terms or more, that each matches documents on its own
@@ -326,10 +340,7 @@ public enum ZeroResultCopy {
                           defaultValue: "No document passes all of your filters. Try changing or removing one.")
         }
         let searchedFor = decomposition.terms.filter { !$0.operand.isNegated }
-        guard let onlyTerm = searchedFor.first else {
-            return String(localized: "search.empty.exclusionsOnly",
-                          defaultValue: "A search can’t run on exclusions alone. Add a term to search for.")
-        }
+        guard let onlyTerm = searchedFor.first else { return exclusionsOnly }
         let emptyTerms = decomposition.emptyOperands.map { quoted($0.text) }
         if let first = emptyTerms.first {
             if emptyTerms.count > 1 {
@@ -360,8 +371,10 @@ public enum ZeroResultCopy {
         "\u{201C}\(term)\u{201D}"
     }
 
-    /// The last line, which says what the zero counts. A search with no volume indexed shows the empty-library
-    /// notice (``EmptyLibraryCopy``) instead, so it never reads "0 volumes" here.
+    /// The last line for a search of everything indexed, which says what the zero counts (decision 754). A search with
+    /// no volume indexed shows the empty-library notice (``EmptyLibraryCopy``) instead, so it never reads "0 volumes"
+    /// here. A search that a filter or a working corpus narrowed reads
+    /// ``denominator(for:hasTextTerms:indexedVolumeCount:locale:)``.
     ///
     /// - Parameters:
     ///   - indexedVolumeCount: How many volumes the index holds.
@@ -371,6 +384,128 @@ public enum ZeroResultCopy {
         String(format: String(localized: "search.empty.denominator %@",
                               defaultValue: "No results here means none in what you’ve indexed: the %@ on this device."),
                CountCopy.volumes(indexedVolumeCount, locale: locale))
+    }
+
+    /// The last line for the scope a search ran over, which says what the zero counts, or `nil` for no line (L129, #2223).
+    ///
+    /// Until L129 every search was given ``denominator(indexedVolumeCount:locale:)``, whose words decision 754 gave a
+    /// search of everything indexed: *zog* limited to the 27 volumes of 1961 to 1963 read "No results here means none in
+    /// what you’ve indexed: the 553 volumes on this device.", while 50 documents in the other volumes hold the word.
+    ///
+    /// - ``ZeroResultScope/everything``: decision 754's sentence, unchanged.
+    /// - ``ZeroResultScope/volumes(searched:indexed:)``: the volumes searched, of those indexed.
+    /// - ``ZeroResultScope/workingCorpus(name:)``: the working corpus, by its name.
+    /// - ``ZeroResultScope/filters``: the documents that pass the reader's filters; and no line for a search of filters
+    ///   alone, with no words, whose sentence above already says that no document passes all of them (decision 753).
+    ///
+    /// The three sentences for a narrowed search are L129's drafts, which the owner kept (answer 599).
+    ///
+    /// - Parameters:
+    ///   - scope: What the search ran over (``ZeroResultScope/init(parameters:indexedVolumeIds:workingCorpusName:)``).
+    ///   - hasTextTerms: Whether the search held text to match: a keyword, a phrase, a prefix or an exclusion
+    ///     (`SearchParameters.hasTextTerms`). Without any, the search ran on its filters alone.
+    ///   - indexedVolumeCount: How many volumes the index holds, for a search of everything.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The line, or `nil` for none.
+    public static func denominator(for scope: ZeroResultScope, hasTextTerms: Bool, indexedVolumeCount: Int,
+                                   locale: Locale = .autoupdatingCurrent) -> String? {
+        switch scope {
+        case .everything:
+            return denominator(indexedVolumeCount: indexedVolumeCount, locale: locale)
+        case .volumes(let searched, let indexed):
+            return String(format: String(localized: "search.empty.denominator.volumes %@ %@",
+                                         defaultValue: "No results here means none in what you searched: %1$@ of the %2$@ on this device."),
+                          searched.formatted(.number.locale(locale)), CountCopy.volumes(indexed, locale: locale))
+        case .workingCorpus(let name):
+            // The name is the reader's, quoted; a period goes inside the closing mark, and none follows a name that ends
+            // in a period, a question mark or an exclamation point (“Berlin, the blockade, etc.”, “Who Lost China?”).
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "search.empty.denominator.workingCorpus %@",
+                defaultValue: "No results here means none in what you searched: the working corpus “%@”."), name))
+        case .filters:
+            guard hasTextTerms else { return nil }
+            return String(localized: "search.empty.denominator.filters",
+                          defaultValue: "No results here means none in what you searched: the documents that pass all of your filters.")
+        }
+    }
+}
+
+// MARK: - ZeroResultScope
+
+/// What a keyword search that found nothing ran over, which the last line under *No Results* names (L129, #2223).
+///
+/// Read from the parameters that ran, never from the controls on screen, with the indexed volumes and the applied working
+/// corpus's name, which no parameter holds:
+/// - ``everything``: nothing narrowed which documents were searched;
+/// - ``volumes(searched:indexed:)``: a volume selection alone (volumes, a subseries, a volume scope, or a project's Focus
+///   volumes) that holds some of the indexed volumes and not all of them;
+/// - ``workingCorpus(name:)``: an applied working corpus alone;
+/// - ``filters``: anything else, or two of these at once. That is a date range, a set of years, a person, a subject area
+///   or a subject, tags, the kind of document, front matter left out, a project's History scope or the documents its
+///   Focus leaves out, and a volume selection that holds no indexed volume.
+///
+/// Not read, because each leaves which documents were searched as it was:
+/// - the content scope (document text, summaries, research notes), which says where in a document the words are looked
+///   for;
+/// - `subjectTagIds`, inert since Session 09, and `projectId`, which chooses the tags a tag filter offers;
+/// - the query's own exclusions, phrase and prefix, which are terms of the search.
+///
+/// A held list's documents gate the search as a working corpus does, but a search inside one that finds nothing shows the
+/// held list's own empty state on both platforms (`SearchLayerEmptyState`), never *No Results*; a host passes no corpus
+/// name then, so the scope is ``filters``.
+///
+/// Version history:
+///   1.0 — L129 (#2223): initial implementation
+public enum ZeroResultScope: Equatable, Sendable {
+    /// Every indexed volume, with nothing narrowing which documents were searched.
+    case everything
+    /// Some of the indexed volumes and not all: `searched` of the `indexed`.
+    case volumes(searched: Int, indexed: Int)
+    /// The applied working corpus, by the name the reader gave it.
+    case workingCorpus(name: String)
+    /// The documents that pass the reader's filters: any other narrowing, or several at once.
+    case filters
+
+    /// The scope a search ran over.
+    ///
+    /// - Parameters:
+    ///   - parameters: The parameters that ran: the host's submitted parameters, never the live ones.
+    ///   - indexedVolumeIds: The volumes the index holds.
+    ///   - workingCorpusName: The applied working corpus's name, only where the corpus is the one thing that gates the
+    ///     search's documents: `nil` when none is applied, and when a project's History or Focus scope or a held list
+    ///     gates them as well. A name with no document gate in `parameters` is not read.
+    public init(parameters: SearchParameters, indexedVolumeIds: Set<String>, workingCorpusName: String?) {
+        // Every narrowing of which documents were searched, but for volumes and a document gate.
+        let otherFilters = parameters.dateRange != nil
+            || parameters.yearKeys != nil
+            || !parameters.userTagIds.isEmpty
+            || parameters.personRef != nil || parameters.personRollupId != nil
+            || parameters.subjectBucket != nil || parameters.subjectBucketKey != nil || parameters.subjectRef != nil
+            || parameters.documentTypeFilter != .all
+            || !parameters.includeFrontMatter
+            || !(parameters.excludeDocumentIds ?? []).isEmpty
+        // The indexed volumes a volume selection holds, or `nil` for none: an empty selection is no filter
+        // (`SearchParameters.volumeIds`), and one that holds every indexed volume narrows nothing.
+        let searchedVolumes: Int? = parameters.volumeIds.flatMap { ids in
+            guard !ids.isEmpty else { return nil }
+            let held = Set(ids).intersection(indexedVolumeIds).count
+            return held == indexedVolumeIds.count ? nil : held
+        }
+        let corpusName = workingCorpusName.flatMap { $0.isEmpty ? nil : $0 }
+        guard !otherFilters else {
+            self = .filters
+            return
+        }
+        switch (searchedVolumes, parameters.documentIds, corpusName) {
+        case (nil, nil, _):
+            self = .everything
+        case (let searched?, nil, _) where searched > 0:
+            self = .volumes(searched: searched, indexed: indexedVolumeIds.count)
+        case (nil, _?, let name?):
+            self = .workingCorpus(name: name)
+        default:
+            self = .filters
+        }
     }
 }
 

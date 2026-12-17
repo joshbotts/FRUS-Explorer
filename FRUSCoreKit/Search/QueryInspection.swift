@@ -441,6 +441,8 @@ public struct ZeroResultDecomposition: Sendable, Equatable {
 ///   1.8 — L122: `zeroResultDecomposition(parameters:)`, the pass both hosts now run for a search that found nothing,
 ///         keeps every term's count and the search it counted (`ZeroResultDecomposition`); `emptyConjuncts(parameters:)`
 ///         and `emptyConjuncts(parsed:parameters:)` read its empty operands
+///   1.9 — L129 (#2226): `refusesExclusionsAlone(_:)`, which tells a refused query of exclusions alone from the other
+///         refusals, through the probe `refusesSomethingSearchable(_:)` reads
 public struct QueryInspector: Sendable {
 
     /// The service every lookup runs through — counts, stems and vocabulary alike.
@@ -584,6 +586,38 @@ public struct QueryInspector: Sendable {
         guard let probe = FTS5InlineQueryParser.parseDetailed(parameters.keywords ?? "", structured: beside).expression
         else { return true }
         return probe != refusalProbeAlone
+    }
+
+    /// Whether `parameters` holds terms and every one of them is excluded: a query of exclusions alone, such as `-Berlin`,
+    /// `-"Berlin Wall"`, `-Berlin -Moscow`, `NOT korea` or `-(korea OR vietnam)` (L129, #2226). Meaningful only once
+    /// the combined parse is `nil`.
+    ///
+    /// The search refuses such a query before it runs. Until L129 its refusal gave the sentence every refusal gave, that
+    /// the query has nothing it can search for, "for example" because it only excludes words; the owner's sentence for
+    /// the case (decision 753) never showed. `SearchQueryRefusal.readable(_:for:)` asks this, to give that sentence.
+    ///
+    /// It reads the probe ``refusesSomethingSearchable(_:)`` reads: beside the stand-in phrase, the parse renders
+    /// everything searchable the query holds, and its operands say which terms are excluded, by the parser's own rule
+    /// (`ParsedOperand.isNegated`: in `-(cold -korea)` the two negations above `korea` cancel, and it is searched for). A
+    /// query of exclusions alone probes to the stand-in, which is searched for, beside excluded operands and nothing
+    /// else. An operator word the parser demotes to a search word has no operand, so `-(or)`, which excludes the word
+    /// or, counts as exclusions alone.
+    ///
+    /// Not exclusions alone, so the refusal keeps its own sentence:
+    /// - groups nested past the parser's limit, which no probe renders;
+    /// - text with nothing searchable in it, such as a lone `"` or `(`, which probes to the stand-in alone;
+    /// - a query that searches for a term and is refused all the same, such as `-(war -korea) -korea`, whose `korea`
+    ///   inside the group is searched for.
+    static func refusesExclusionsAlone(_ parameters: SearchParameters) -> Bool {
+        let beside = StructuredQueryParts(phrase: refusalProbeAnchor, prefixWildcard: nil,
+                                          excludedTerms: parameters.excludedTerms)
+        let probe = FTS5InlineQueryParser.parseDetailed(parameters.keywords ?? "", structured: beside)
+        guard let expression = probe.expression, expression != refusalProbeAlone else { return false }
+        // The stand-in is the probe's one structured operand searched for: it takes the place of the reader's phrase and
+        // prefix, and their excluded terms are excluded.
+        let standIn = probe.operands.firstIndex { $0.source == .structured && !$0.isNegated }
+        let theirs = probe.operands.indices.filter { $0 != standIn }.map { probe.operands[$0] }
+        return theirs.allSatisfy(\.isNegated)
     }
 
     // MARK: - What the passes read

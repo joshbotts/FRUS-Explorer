@@ -228,10 +228,32 @@ struct FTS5InlineQueryParserTests {
         #expect(FTS5InlineQueryParser.parse("negoti.*") == "\"negoti\"*")
         // A mark inside a word stays: the tokenizer reads the word as a phrase of its parts.
         #expect(FTS5InlineQueryParser.parse("co-operate? U.S.S.R.") == "\"co-operate\" AND \"u.s.s.r\"")
-        // Which words run is decided as before, on the word as typed: a number with a mark runs nothing.
-        #expect(FTS5InlineQueryParser.parse("cold 1945.") == "\"cold\"")
+        // A number with a mark runs as the number, as a word with one does. Re-taken at L129: until then which words ran
+        // was decided on the word as typed, and `cold 1945.` searched cold alone, with nothing to say so.
+        #expect(FTS5InlineQueryParser.parse("cold 1945.") == "\"cold\" AND \"1945\"")
         // A phrase of nothing but marks is rendered as typed, as it was.
         #expect(FTS5InlineQueryParser.parse("cold \"?!\"") == "\"cold\" AND \"?!\"")
+    }
+
+    /// A number typed with a mark, as at the end of a sentence, ran nothing until L129: a word with no letter ran only
+    /// when it was digits alone. `1945.` alone was refused, and `Berlin 1945.` searched Berlin and said nothing of 1945.
+    @Test("A number typed with a mark searches the number, and a word of marks alone still runs nothing")
+    func numberWithAMarkRuns() throws {
+        for (typed, expression) in [("1945.", "\"1945\""), ("1945,", "\"1945\""), ("(1945.)", "(\"1945\")"),
+                                    ("Berlin 1945.", "\"berlin\" AND \"1945\""), ("=1945.", "\"1945\""),
+                                    ("cold -1945.", "\"cold\" NOT \"1945\""),
+                                    // A mark inside a number stays, as one inside a word does: a phrase of its parts.
+                                    ("1,000", "\"1,000\""), ("3.5", "\"3.5\""), ("1945", "\"1945\""),
+                                    ("cold ---", "\"cold\""), ("cold ?!", "\"cold\"")] {
+            #expect(FTS5InlineQueryParser.parse(typed) == expression, "\(typed)")
+        }
+        #expect(FTS5InlineQueryParser.parse("?!") == nil)
+        let corpus = ["Signed at Potsdam, 2 August 1945.", "In 1945, the war ended.", "It cost 1,000 dollars.",
+                      "The rate rose to 3.5 percent.", "Nothing here."]
+        #expect(try runMatch("1945.", corpus: corpus) == 2)
+        #expect(try runMatch("1945.", corpus: corpus) == runMatch("1945", corpus: corpus))
+        #expect(try runMatch("1,000", corpus: corpus) == 1)
+        #expect(try runMatch("3.5", corpus: corpus) == 1)
     }
 
     @Test("The tokenizer's reading of a term's ends, letter by letter")
@@ -1179,11 +1201,12 @@ extension FTS5InlineQueryParserTests {
 
     @Test("Double primes and single marks are not quotation marks: 12″, don’t, Kennedy’s, ‹cold› and ‘cold’ stay words")
     func primesAndSingleMarksAreNotFolded() throws {
-        // A double prime is a unit mark. `12″` sanitises to nothing, where `12"` keeps the number, and inside a NEAR it
-        // opens no phrase, so the distance survives.
-        #expect(FTS5InlineQueryParser.parse("12\u{2033} guns") == "\"guns\"")
+        // A double prime is a unit mark. `12″` keeps the number, as `12"` does, and inside a NEAR it opens no phrase, so
+        // the distance survives. Re-taken at L129: until then a word with no letter ran only when it was digits alone,
+        // so `12″` sanitised to nothing and `12″ guns` searched guns.
+        #expect(FTS5InlineQueryParser.parse("12\u{2033} guns") == "\"12\" AND \"guns\"")
         #expect(FTS5InlineQueryParser.parse("12\" guns") == "\"12\" AND \"guns\"")
-        #expect(FTS5InlineQueryParser.parse("NEAR(12\u{2033} guns, 5)") == "NEAR(\"guns\", 5)")
+        #expect(FTS5InlineQueryParser.parse("NEAR(12\u{2033} guns, 5)") == "NEAR(\"12\" \"guns\", 5)")
         // Two words, each quoted as the tokenizer reads it, without the prime (parser 6.8, #1760).
         #expect(FTS5InlineQueryParser.parse("\u{2033}cold war\u{2033}") == "\"cold\" AND \"war\"")
 

@@ -77,6 +77,9 @@ import SwiftUI
 ///   1.12 — L122: the zero-result decomposition keeps every term's count and the search it counted, which it describes
 ///          and no other; the sentence under the zero-result heading waits for that count, and says nothing the count
 ///          did not measure; both hosts show a decomposition only for the search they decomposed
+///   1.13 — L129: a refused query of exclusions alone is told from the other refusals (#2226); the zero-result view's
+///          last line names what the search ran over, placing every stored parameter field, with its sentences read with
+///          real values; and both hosts build that scope from the parameters that ran (#2223)
 @Suite("Query inspection")
 struct QueryInspectionTests {
 
@@ -1705,6 +1708,83 @@ struct QueryInspectionTests {
         #expect(source.components(separatedBy: "inspectorController.refresh(").count == 2,
                 "and there must be no second refresh keyed on something narrower")
     }
+
+    /// L129 (#2223): what the zero-result view's last line names, read from the iOS view model as `SearchView` reads it,
+    /// over a real index: a search limited to volumes names them, one inside an applied working corpus names the corpus,
+    /// and one inside a project's History scope as well, which gates the corpus's documents again, the filters.
+    @Test("The iOS host names the scope of the search that ran, from the parameters that ran (#2223)")
+    @MainActor
+    func iOSZeroResultScopeIsTheSearchThatRan() async throws {
+        let (dir, inspector) = try await makeFixture()
+        defer { cleanUp(dir) }
+        let vm = SearchViewModel(searchService: inspector.searchService)
+        // The host passes the indexed volumes; two more than the fixture holds, so that one volume is some of them.
+        let indexed: Set<String> = ["vol1", "vol2", "vol3"]
+        func scope() -> ZeroResultScope {
+            ZeroResultScope(parameters: vm.submittedSearchParameters, indexedVolumeIds: indexed,
+                            workingCorpusName: vm.workingCorpusNameAlone)
+        }
+
+        vm.keywords = "formosa"
+        await vm.search()
+        #expect(vm.hasSearched && vm.searchError == nil && vm.results.isEmpty,
+                "precondition: the search ran and came back empty")
+        #expect(scope() == .everything)
+
+        vm.selectedVolumeIds = ["vol1"]
+        await vm.search()
+        #expect(vm.results.isEmpty, "precondition: still empty")
+        #expect(scope() == .volumes(searched: 1, indexed: 3))
+
+        vm.selectedVolumeIds = []
+        vm.appliedWorkingCorpusKeys = ["vol1/d1", "vol1/d3"]
+        vm.appliedWorkingCorpusName = "Who Lost China?"
+        await vm.search()
+        #expect(vm.results.isEmpty, "precondition: still empty")
+        #expect(vm.workingCorpusNameAlone == "Who Lost China?")
+        #expect(scope() == .workingCorpus(name: "Who Lost China?"))
+        #expect(ZeroResultCopy.denominator(for: scope(), hasTextTerms: vm.submittedSearchParameters.hasTextTerms,
+                                           indexedVolumeCount: indexed.count, locale: Locale(identifier: "en_US"))
+                == "No results here means none in what you searched: the working corpus “Who Lost China?”")
+
+        vm.projectEngagedDocumentKeys = ["vol1/d1"]
+        vm.projectScope = .history
+        await vm.search()
+        #expect(vm.results.isEmpty, "precondition: still empty")
+        #expect(vm.workingCorpusNameAlone == nil, "the corpus is not all that gated the search")
+        #expect(scope() == .filters)
+    }
+
+    /// L129 (#2223): both hosts build the last line's scope from the parameters of the search on screen, as they build
+    /// its decomposition (`hostsDecomposeTheSubmittedQuery`), and name a working corpus only where nothing else gates its
+    /// documents. `SearchView` is driven above; the Mac's window is compiled for the Mac alone, so it is read.
+    @Test("Both hosts name the scope of the search that ran, and a working corpus only where it alone gated the search")
+    func hostsNameTheScopeOfTheSubmittedSearch() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        for (host, model, corpus) in [
+            ("FRUSExplorer/Search/SearchView.swift", "vm", "vm.workingCorpusNameAlone"),
+            ("FRUSExplorer/App/SearchSheet.swift", "searchVM", "searchVM.workingCorpusNameAlone"),
+        ] {
+            let source = try String(contentsOf: root.appendingPathComponent(host), encoding: .utf8)
+            let squeezed = source.components(separatedBy: .whitespacesAndNewlines).joined()
+            #expect(squeezed.contains(
+                "scope:ZeroResultScope(parameters:\(model).submittedSearchParameters,indexedVolumeIds:"
+                    + "appState.indexedVolumeIds,workingCorpusName:\(corpus)),"
+                    + "hasTextTerms:\(model).submittedSearchParameters.hasTextTerms,"),
+                    "\(host) must name the scope of the search that ran")
+            #expect(source.components(separatedBy: "ZeroResultScope(").count == 2, "\(host): and build it once")
+        }
+        let model = try String(contentsOf: root.appendingPathComponent("FRUSExplorer/Search/SearchViewModel.swift"),
+                               encoding: .utf8)
+        #expect(model.contains("projectScope == .off && pinnedBase == nil ? appliedWorkingCorpusName : nil"),
+                "the corpus is named only while no project scope and no held list gate the documents as well")
+        // The Mac holds its list on its own view model, and its project scope on the filter view model, so it asks both.
+        let mac = try String(contentsOf: root.appendingPathComponent("FRUSExplorer/App/MacSearchViewModel.swift"),
+                             encoding: .utf8)
+        #expect(mac.contains("pinnedBase == nil ? filterVM?.workingCorpusNameAlone : nil"),
+                "the Mac names the corpus only while it holds no list, and as the filter view model does")
+    }
     #endif
 
     // MARK: - The denominator
@@ -1718,6 +1798,191 @@ struct QueryInspectionTests {
             parameters: SearchParameters(keywords: "europe"), indexedVolumeCount: 37)
         #expect(inspection.indexedVolumeCount == 37,
                 "the denominator is per-device, never the manifest's 552")
+    }
+
+    // MARK: - L129: a query of exclusions alone (#2226)
+
+    /// `QueryInspector.refusesExclusionsAlone(_:)` tells a refused query of exclusions alone from the other refusals, so
+    /// that its refusal gives the owner's sentence for it (decision 753) and every other refusal 1.0's. Each case is one
+    /// the parse refuses, checked first, as `SearchQueryRefusal.readable(_:for:)` asks only of a refused parse.
+    @Test("A refused query of exclusions alone is told from the other refusals, however it is spelled (#2226)")
+    func exclusionsAloneAreToldFromOtherRefusals() {
+        let limit = FTS5InlineQueryParser.maximumGroupDepth
+        func nested(_ inner: String, _ levels: Int) -> String {
+            String(repeating: "(", count: levels) + inner + String(repeating: ")", count: levels)
+        }
+        let exclusionsAlone: [(label: String, params: SearchParameters)] = [
+            ("a word", SearchParameters(keywords: "-Berlin")),
+            ("a phrase", SearchParameters(keywords: "-\"Berlin Wall\"")),
+            ("a phrase in typographic marks", SearchParameters(keywords: "-“Berlin Wall”")),
+            ("several words", SearchParameters(keywords: "-Berlin -Moscow")),
+            ("NOT", SearchParameters(keywords: "NOT korea")),
+            ("an excluded group", SearchParameters(keywords: "-(korea OR vietnam)")),
+            ("an excluded prefix", SearchParameters(keywords: "-negoti*")),
+            ("an excluded operator word, which has no operand", SearchParameters(keywords: "-(or)")),
+            ("a restored exclusion alone", SearchParameters(excludedTerms: ["korea"])),
+            ("a typed exclusion beside a restored one", SearchParameters(keywords: "-Berlin", excludedTerms: ["korea"])),
+            ("punctuation beside a restored exclusion, which is all it holds",
+             SearchParameters(keywords: "(", excludedTerms: ["europe"])),
+            ("exclusions nested to the limit", SearchParameters(keywords: nested("-europe", limit))),
+        ]
+        for (label, params) in exclusionsAlone {
+            #expect(SearchService.parsedQuery(for: params).expression == nil, "\(label): precondition, the parse is nil")
+            #expect(QueryInspector.refusesExclusionsAlone(params), "\(label) is exclusions alone")
+        }
+        let others: [(label: String, params: SearchParameters)] = [
+            ("groups nested past the limit", SearchParameters(keywords: nested("europe", limit + 1))),
+            ("exclusions nested past the limit", SearchParameters(keywords: nested("-europe", limit + 1))),
+            ("a lone quotation mark", SearchParameters(keywords: "\"")),
+            ("a lone parenthesis", SearchParameters(keywords: "(")),
+            ("an approximation that matches nothing, whose inner europe is searched for",
+             SearchParameters(keywords: "-(containment -europe) -europe")),
+        ]
+        for (label, params) in others {
+            #expect(SearchService.parsedQuery(for: params).expression == nil, "\(label): precondition, the parse is nil")
+            #expect(!QueryInspector.refusesExclusionsAlone(params), "\(label) is not exclusions alone")
+        }
+    }
+
+    // MARK: - L129: what a search that found nothing ran over (#2223)
+
+    /// `ZeroResultScope` places every stored field of `SearchParameters`: those that narrow which documents a search ran
+    /// over, and those that leave them as they were. The fields are enumerated, so one added to the parameters fails here
+    /// until it is placed; and each is changed on its own from a search of everything, so the side it is on is what the
+    /// scope does with it, not only what this list says.
+    @Test("The zero-result scope places every stored parameter field, as narrowing or as leaving the documents alone")
+    func zeroResultScopePlacesEveryField() {
+        let indexed: Set<String> = ["vol1", "vol2", "vol3"]
+        let plain = SearchParameters(keywords: "zog")
+        func scope(_ parameters: SearchParameters) -> ZeroResultScope {
+            ZeroResultScope(parameters: parameters, indexedVolumeIds: indexed, workingCorpusName: nil)
+        }
+        #expect(scope(plain) == .everything, "precondition: a search of words alone ran over everything")
+
+        let narrowing: [String: (change: (inout SearchParameters) -> Void, scope: ZeroResultScope)] = [
+            "volumeIds": ({ $0.volumeIds = ["vol1"] }, .volumes(searched: 1, indexed: 3)),
+            "documentIds": ({ $0.documentIds = ["vol1/d1"] }, .filters),
+            "dateRange": ({ $0.dateRange = DateRange(earliest: "1961-01-01", latest: "1963-12-31") }, .filters),
+            "yearKeys": ({ $0.yearKeys = ["1962"] }, .filters),
+            "userTagIds": ({ $0.userTagIds = ["u"] }, .filters),
+            "subjectBucket": ({ $0.subjectBucket = 3 }, .filters),
+            "subjectBucketKey": ({ $0.subjectBucketKey = "A\u{1F}B" }, .filters),
+            "subjectRef": ({ $0.subjectRef = "rec00812a40defabcb" }, .filters),
+            "excludeDocumentIds": ({ $0.excludeDocumentIds = ["vol1/d1"] }, .filters),
+            "documentTypeFilter": ({ $0.documentTypeFilter = .documentsOnly }, .filters),
+            "personRef": ({ $0.personRef = "p1" }, .filters),
+            "personRollupId": ({ $0.personRollupId = 1 }, .filters),
+            "includeFrontMatter": ({ $0.includeFrontMatter = false }, .filters),
+        ]
+        let leavesAlone: [String: (inout SearchParameters) -> Void] = [
+            // The search's own terms and how they combine.
+            "keywords": { $0.keywords = "zog -berlin" },
+            "phrase": { $0.phrase = "cold war" },
+            "excludedTerms": { $0.excludedTerms = ["korea"] },
+            "prefixWildcard": { $0.prefixWildcard = "negoti" },
+            "booleanMode": { $0.booleanMode = .or },
+            // Where in a document the words are looked for.
+            "includeDocumentText": { $0.includeDocumentText = false },
+            "includeSummaries": { $0.includeSummaries = false },
+            "includeNotes": { $0.includeNotes = false },
+            // No filter of their own: retired, a subject filter's fallback, a person filter's name and handle, and the
+            // project whose tags a tag filter offers.
+            "subjectTagIds": { $0.subjectTagIds = ["t"] },
+            "subjectName": { $0.subjectName = "Containment" },
+            "personLabel": { $0.personLabel = "Kennan, George F." },
+            "personAnchor": { $0.personAnchor = PersonRollupAnchor(volumeId: "vol1", ref: "p_kennan") },
+            "projectId": { $0.projectId = UUID() },
+        ]
+        let stored = Set(Mirror(reflecting: plain).children.compactMap(\.label))
+        #expect(stored.count == 26, "precondition: SearchParameters' stored fields, as enumerated")
+        #expect(stored == Set(narrowing.keys).union(leavesAlone.keys), "every stored field is on one side, and says which")
+        #expect(Set(narrowing.keys).isDisjoint(with: leavesAlone.keys))
+        for (field, entry) in narrowing {
+            var changed = plain
+            entry.change(&changed)
+            #expect(scope(changed) == entry.scope, "\(field) narrows the search: \(scope(changed))")
+        }
+        for (field, change) in leavesAlone {
+            var changed = plain
+            change(&changed)
+            #expect(changed != plain, "\(field): precondition, the change is a change")
+            #expect(scope(changed) == .everything, "\(field) leaves the documents searched as they were")
+        }
+    }
+
+    /// The scope as a researcher meets it: volumes count only where they leave some of the indexed volumes out, a working
+    /// corpus is named only where nothing else gates its documents, and anything else, or two at once, is the filters.
+    @Test("The zero-result scope: the volumes searched of those indexed, a working corpus by name, or the filters")
+    func zeroResultScopeCases() {
+        let indexed: Set<String> = ["vol1", "vol2", "vol3"]
+        func scope(corpus: String? = nil, _ change: (inout SearchParameters) -> Void) -> ZeroResultScope {
+            var parameters = SearchParameters(keywords: "zog")
+            change(&parameters)
+            return ZeroResultScope(parameters: parameters, indexedVolumeIds: indexed, workingCorpusName: corpus)
+        }
+        let early1960s = DateRange(earliest: "1961-01-01", latest: "1963-12-31")
+
+        // Volumes, counted against the indexed ones.
+        #expect(scope { $0.volumeIds = ["vol1", "vol2"] } == .volumes(searched: 2, indexed: 3))
+        #expect(scope { $0.volumeIds = ["vol1", "vol9"] } == .volumes(searched: 1, indexed: 3),
+                "a volume that isn't indexed held nothing to search")
+        #expect(scope { $0.volumeIds = ["vol3", "vol1", "vol2"] } == .everything, "every indexed volume is everything")
+        #expect(scope { $0.volumeIds = [] } == .everything, "an empty selection is no filter")
+        #expect(scope { $0.volumeIds = ["vol9"] } == .filters, "a selection that holds no indexed volume")
+        #expect(scope { $0.volumeIds = ["vol1"]; $0.includeNotes = false; $0.includeSummaries = false }
+                == .volumes(searched: 1, indexed: 3), "where the words are looked for is not which documents were searched")
+
+        // A working corpus, by name, where it alone gates the documents.
+        #expect(scope(corpus: "Who Lost China?") { $0.documentIds = ["vol1/d1"] } == .workingCorpus(name: "Who Lost China?"))
+        #expect(scope(corpus: "Nothing indexed") { $0.documentIds = [] } == .workingCorpus(name: "Nothing indexed"),
+                "a corpus that holds nothing indexed searched nothing, and is still the corpus")
+        #expect(scope(corpus: "") { $0.documentIds = ["vol1/d1"] } == .filters, "an empty name names nothing")
+        #expect(scope { $0.documentIds = ["vol1/d1"] } == .filters,
+                "documents gated with no corpus named: a project's History scope, or a corpus beside one")
+        #expect(scope(corpus: "Who Lost China?") { _ in } == .everything, "a name with no gate: nothing narrowed the search")
+
+        // Two at once.
+        #expect(scope(corpus: "Who Lost China?") { $0.volumeIds = ["vol1"]; $0.documentIds = ["vol1/d1"] } == .filters)
+        #expect(scope(corpus: "Who Lost China?") { $0.documentIds = ["vol1/d1"]; $0.dateRange = early1960s } == .filters)
+        #expect(scope { $0.volumeIds = ["vol1"]; $0.personRollupId = 7 } == .filters)
+        #expect(scope { $0.dateRange = early1960s; $0.yearKeys = ["1962"] } == .filters)
+    }
+
+    /// The last line under No Results, read with real values, the issue's own case among them (#2223). The sentences for a
+    /// narrowed search are L129's drafts, which the owner kept (answer 599); decision 754's stands for a search of
+    /// everything indexed.
+    @Test("The zero-result last line names what the search ran over, or says nothing the sentence above it says")
+    func zeroResultLastLineNamesTheScope() {
+        let english = Locale(identifier: "en_US")
+        func line(_ scope: ZeroResultScope, hasTextTerms: Bool = true) -> String? {
+            ZeroResultCopy.denominator(for: scope, hasTextTerms: hasTextTerms, indexedVolumeCount: 553, locale: english)
+        }
+        #expect(line(.everything) == "No results here means none in what you’ve indexed: the 553 volumes on this device.",
+                "decision 754's sentence, unchanged")
+        #expect(line(.everything) == ZeroResultCopy.denominator(indexedVolumeCount: 553, locale: english))
+
+        // zog, limited to the 27 volumes of 1961 to 1963, where it finds 50 documents in the others.
+        #expect(line(.volumes(searched: 27, indexed: 553))
+                == "No results here means none in what you searched: 27 of the 553 volumes on this device.")
+        #expect(line(.volumes(searched: 1, indexed: 2))
+                == "No results here means none in what you searched: 1 of the 2 volumes on this device.")
+        #expect(line(.volumes(searched: 1_204, indexed: 2_000))
+                == "No results here means none in what you searched: 1,204 of the 2,000 volumes on this device.",
+                "both counts grouped")
+
+        // A working corpus, by the name the reader gave it: the period inside the closing mark, and none after a name that
+        // ends in a period or a question mark.
+        #expect(line(.workingCorpus(name: "Berlin and the Soviet Union, 1961–1963"))
+                == "No results here means none in what you searched: the working corpus “Berlin and the Soviet Union, 1961–1963.”")
+        #expect(line(.workingCorpus(name: "Berlin, the blockade, etc."))
+                == "No results here means none in what you searched: the working corpus “Berlin, the blockade, etc.”")
+        #expect(line(.workingCorpus(name: "Who Lost China?"))
+                == "No results here means none in what you searched: the working corpus “Who Lost China?”")
+
+        // Anything else, and a search of filters alone, whose sentence above already says no document passes them.
+        #expect(line(.filters)
+                == "No results here means none in what you searched: the documents that pass all of your filters.")
+        #expect(line(.filters, hasTextTerms: false) == nil)
     }
 
     // MARK: - #1304: the refused-NEAR line
