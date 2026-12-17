@@ -626,6 +626,39 @@ They are the planning session's, and the owner can change any of them.
     - **How:** one observer of where the volume stands (`CorpusVolumePresence`: queued, downloaded, indexed, cut short, all from AppState) and one rule over values (`CorpusVolumePageFollow`) that the unit target runs, since nothing on the Mac does. They take the place of the page's observer of the queue, which heard only its own download, and of its progress observer's read of the index at the end of every pass, so the page and its rows read the same set. The page waits for an indexing only after a download the queue held, since the app indexes each download by itself. A file that arrives any other way opens the volume, which shows a pass over it if one is under way.
     - **Kept by a test:** `CorpusVolumePageFollowTests`, and the wiring suite above.
 
+### L145's, 2026-12-17
+
+*947 to 949 are the owner's answers 625 to 627. 625 kept L145's own choice as built, and 626 and 627 answer its brief's two questions. 950 is the owner's answer 624, on L132's findings, and 951 the owner's answers 611 and 633, on L136's #2215: L145 records them as the row that writes #2287's Merged line.*
+
+947. **A run of a saved search on any device clears its badge on every device, as both manuals say** (#2264; the owner's answer 625, at 12:43:05 UTC on 2026-12-17: "Yes, clear everywhere").
+    - **What a reader sees:** run a saved search on one device, and its badge goes on every device. Each other device takes a new count the next time it shows the search, and shows nothing new that time. So matches in volumes a device indexes between a run elsewhere and its next look aren't counted as new: run *Berlin* on a Mac with the whole series, then download 1948, Volume II and 1949, Volume III on an iPhone with ten volumes before opening Saved Searches there, and the iPhone shows nothing for their 915 documents.
+    - **How:** a run's mark keeps only the count of the device that ran it (`SavedSearchFreshness.run(at:matchCount:indexedVolumeCount:byPerson:device:)`). The run's three values keep their meaning for devices still on 1.0 or 1.1, which read them alone, and a device's look fills in the run's count only where it's empty.
+    - **Alternative, not taken:** each device keeps its count until the search is run on that device. The iPhone would then show the 915, but a run on the Mac would no longer clear the iPhone's badge, and both manuals' sentence would change.
+    - **Kept by a test:** `SavedSearchFreshnessDeviceTests.aRunClearsEveryCount`, and the evaluator's `twoDevicesOverOneRecord`.
+
+948. **A device goes by a random name it gives itself, kept in its own settings, which never sync** (#2264; the owner's answer 626, at 12:44:13 UTC on 2026-12-17: "A random name").
+    - **What a reader sees:** nothing. The name is never shown on screen, and the research export never carries it. iCloud holds each device's count beside its name, inside the saved search's record, about 70 bytes a device, and the name says nothing about the device: not its model, and not the name it was given. Reinstalling the app gives a device a new name, so it takes a new count and shows nothing new that time.
+    - **How:** `SavedSearchFreshnessEvaluator.thisDevice` reads `deviceName(in: .standard)`, which makes a random UUID the first time it's asked for and keeps it under `savedSearch.freshness.device` in `UserDefaults.standard`. Those are the device's own settings, not `SyncedPreferences`, and they never sync. They travel in the device's backup, so a device restored from it keeps the name. Reset Local Data leaves them, as it leaves every setting.
+    - **Alternatives, not taken:** the name given to the device, which iOS gives an app only as "iPhone" unless Apple grants a special permission, so two iPhones would share one count, and a rename would start a device's count afresh; or the identifier iPhone and iPad give each app maker, which the Mac doesn't have.
+    - **Kept by a test:** `SavedSearchDeviceNameTests`: a name is made once and kept; a reinstall's empty settings make a new one, which takes its own count; and the research export carries no device's name or count.
+
+949. **A saved search keeps at most 10 devices' counts, and when an eleventh device takes one, the one taken longest ago goes** (#2264; the owner's answer 627, at 12:46:17 UTC on 2026-12-17: "Keep at most 10").
+    - **What a reader sees:** nothing, unless more than 10 devices, counting each reinstall as a new one, look at one search between two runs of it. Then the device whose count was taken longest ago, if it comes back, takes a new count and shows nothing new that time. Every device's count also goes at the next run of the search on any device (decision 947).
+    - **How:** `SavedSearchFreshness.keep(_:byPerson:of:)` keeps the last 10 of the list (`deviceCountLimit`), which runs from the count taken longest ago, since a device that takes a count again moves to its end. The run's three values stay, for a device on 1.1.
+    - **Alternatives, not taken:** no limit, so a search never run again keeps a count for every device and reinstall that ever looked at it; or a count its device hasn't renewed for six months goes as well, which needs each count's date and shows a reader the same.
+    - **Kept by a test:** `SavedSearchFreshnessDeviceTests.atMostTenDevices`.
+
+950. **No short row takes L132's findings (c) to (f): each is filed as an issue after 1.1.1's submission** (the owner's answer 624, at 12:50:06 UTC on 2026-12-17: "File all four").
+    - **Chosen over** a short row after L132, in its session, taking (c) and (d), with (e) and (f) filed after the release, which L132 recommended; and a short row taking (c) alone.
+    - **The findings, L132's:** four more places that show a volume's old state, which #2230's fix in the Mac's Corpus Browser didn't reach. (c) The Mac's volume page keeps its old contents after Keeping Current updates the volume. (d) The same page stays on *Downloading…* after Cancel All stops its download. (e) Edit Scope's **Add Volumes…** list keeps a volume's old download and index state, on the Mac, the iPhone and the iPad. (f) The iPad's Browse may keep that state too. All four were in 1.1. (c), (d) and (e) are read from the code, and (f) isn't checked on a device.
+    - **Where they are:** §3, each as *Found by L132*, with what an issue needs. Each is filed after 1.1.1's submission, with the owner's word on its text (answers 538 to 540).
+
+951. **#2215, Browse's pages showing no name on the iPad with the tab bar, is closed as not reproduced** (#2215; the owner's answers 611, given from 13:27:58 to 13:36:05 UTC on 2026-12-17, and 633, at 13:38:14 UTC: "Close it").
+    - **What the owner saw** (answer 611), on the iPad that reported it, an iPad Pro 12.9-inch with 1.1 (1865), held in landscape with the app full screen. With the sidebar showing, a page's name shows twice. With the tab bar showing, a subseries's volumes page names itself, in the owner's words: "Name shows as top row of the main column, above the number of published volumes and the year range of the documents they contain". L136 found the same on a simulator of that iPad under iPadOS 27.2, in 24 window shapes (#2286).
+    - **Chosen over** keeping #2215 open with the same comment; checking the other three pages first (a scope's volumes from My Scopes, a working corpus's documents, an annotation layer's page), and portrait, with the tab bar; and hearing more.
+    - **Done:** the orchestrator closed #2215 at 13:39:03 UTC as not planned, GitHub's category for an issue that can't be reproduced, with the comment the owner approved, word for word. If a page shows no name again, the issue is reopened with the page, the way the iPad was held, and whether the app filled the screen or sat in a window.
+    - **It settles** question 611, which L136's record lists as owed.
+
 ### L149's, 2026-12-17
 
 *L149's own choices, where the findings left them to the row, with the owner's answers to them: the owner kept D-L149-1 (answer 631) and lowered D-L149-2's width to 263 points (answer 630). D-L149-3 is the owner's answer 615, and D-L149-4 answer 629.*
@@ -686,7 +719,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L130 | #2218, #2224, #2225 | Collocates, Facets and the Concordance | Where a note goes | L124 |
 | L131 | #2222, #2236, #2237, #2235 | Chronology on the Mac, and counts without commas | — | — |
 | L132 | #2230, #2231 | The Corpus Browser shows a volume as it is now | — | L125 |
-| L145 | #2264 | A saved search counts what's new on each device | Two choices | L124 |
+| L145 | #2264 | A saved search counts what's new on each device | Two choices, and one of its own (answers 625 to 627) | L124 |
 | L148 | — | Chronology's headline counts what its list counts, and the card follows the pointer after typing in another window | — | L131 |
 | **Wave 3** | | **Collections and the first run** | | |
 | L134 | #2217, #2219, #2221, #2228, #2249, #2241, #2254, #2277 | What a collection prints and links, and a send to Zotero | Two sentences and three choices | — |
@@ -1133,11 +1166,40 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - **TestFlight:** "On the Mac, the Corpus Browser follows downloads, indexing and removals made in other windows, and *Open Page N on history.state.gov* is drawn as a link."
     - **At the head (2026-12-17):** `v2` was still at `89395e4d`, the branch's base, so nothing was merged in. The decisions are numbered 945 and 946, and #2286's Merged line is in L136's record.
     - **Owed:** the owner's answer to question 624: if they take (c) or (d), a short row after this one takes them, in L132's session. After the merge, the memory hub's record. No web edition's note is owed, since the row changes no shared code.
+    - **Merged** as #2287, `941e2062`, a squash onto `89395e4d` (#2286, L136's) at 12:03:09 UTC on 2026-12-17, from its head `39a534ec`, whose tree, `5d58a271`, it keeps; auto-merge was off, and it closed #2230 and #2231. Recorded by L145, at its head.
 
 **L145. A saved search counts what's new on each device** (#2264). Medium; shared code.
 - **The stored field stays:** one count for each device, inside `SavedSearch.freshnessData`, so iCloud's schema doesn't change. A device with no count of its own takes one, and shows nothing new that time.
 - **Asks the owner:** how a device is named, and what becomes of the count of a device no longer used.
 - **After L124,** which changed `SavedSearchFreshness` and has merged. **Tested** with two devices' runs over one stored field, since no simulator here signs into iCloud.
+- **Record (2026-12-17, `claude/l145-saved-search-new`).** From `v2` at `941e2062` (#2287), in the worktree `cranky-wright-7b65e3`. Commits: `0173bcfe`, the change with its tests; `ec68892a`, the runbook and this record; `e8b2239e`, answer 625 and both manuals; `83cef284`, a device's name (626) with its tests; `485f57a5`, the limit (627) with its test; and the records.
+    - **The gap, shown first** (decision 183), in the kit's own suite over `941e2062`, from 12:14 to 12:16 UTC on 2026-12-17. `SavedSearchFreshnessDeviceTests.eachDeviceCountsItsOwn` plays a Mac with the whole series and an iPhone with fewer volumes over one stored field, as iCloud gives it to both. Ported to `v2`, which names no device, 3 of its checks failed:
+        - the iPhone's look after it downloaded two volumes read nothing, where 80 documents were new there;
+        - after the iPhone's run, the Mac's look read 3,620 new, where nothing was;
+        - after the Mac's own download, its look read 3,645 new, where 25 were.
+    - **The example,** counted on a clone of R12's index (version 78, 553 volumes) for a saved search for *Berlin*: the whole series finds 16,273 documents, and ten volumes on the Berlin crises from 1952 to 1972 find 2,584. 1948, Volume II and 1949, Volume III add 915 (535 and 380). In 1.1 a run on an iPhone with the ten makes a Mac with the series show *NEW +13,689 since last run*, and after a run on the Mac, that iPhone shows nothing for the 915 once it downloads the two.
+    - **Built:** each device's own count since the last run, kept in the mark iCloud already syncs (`deviceCounts`), with no stored property, so `CloudKitSchemaInventoryTests` stands. A device compares with its own count. Where it has none, it takes one, and shows nothing new that time. A host that names no device, as the web edition, writes and reads the mark as before, byte for byte. With the owner's answers:
+        - **A run** on any device clears every device's count, as both manuals say (answer 625, decision 947).
+        - **A device's name** is a random UUID it makes the first time it's asked for, kept under `savedSearch.freshness.device` in its own settings, `UserDefaults.standard` (answer 626, decision 948). Those never sync, and they travel in the device's backup, so a device restored from it keeps the name. A reinstall empties them, so the device makes a new name and takes a new count. The name is never shown, and the research export never carries it.
+        - **A search keeps at most 10 devices' counts.** When an eleventh device takes one, the one taken longest ago goes, and that device, if it comes back, takes a new one and shows nothing new that time (answer 627, decision 949).
+    - **Devices still on 1.0 or 1.1** (read at `1.0-release` and `1.1-release`, whose freshness code is the same):
+        - **Reading the new form:** their decoder takes each known key with `try? decodeIfPresent` and ignores the rest. They read the run's three values, which keep their meaning, skip the devices' counts and don't crash, so they compare as 1.1 did, fault and all, until they're updated (`aDeviceStillOn11`).
+        - **Writing:** a run there writes the field afresh with its three values, which drops the devices' counts, as a run on any device does. A look there backfills only a run's count that is empty, and a 1.1.1 device's look fills that in first, so it finds no device's count to drop (`aRunWithoutACountOn11`).
+        - **A 1.1.1 device reading the old form** finds no count of its own, takes one, and shows nothing new that time: once for each saved search, after the update.
+    - **The research export and its import:** the export writes the run's three values alone (`ResearchDataExporter.swift`:714–716), and the import rebuilds a mark of those three (`ResearchDataImporter.swift`:945–951). So the format stays at version 8: an export made before this change reads in 1.1.1 as it did, and one made by 1.1.1 reads in 1.1 as it did. After an import, each device takes its own count the first time it shows the search, and shows nothing new that time. A device's count never leaves the app.
+    - **Pins:** none moved. Two tests changed, each with its reason where it is: `newResultsBadge` names the device in its run and its look, since a run that names none is one the looking device didn't count; and `findingThePersonIsNotNews` reads the iPad's own count, 3 by person, while the run's count stays 1 for a device on 1.1, which counts by the id.
+    - **The manuals** (§7.8 of each): the sentence that a run clears the badge on every device stays, as answer 625 keeps it. Before it, each gains three: each device searches only the volumes it has indexed and compares with its own count; a device the search wasn't run on takes its count the first time it shows the search after the run, and shows nothing new that time; and matches in volumes it indexes before then count as already seen.
+    - **EditableContent:** no block describes the count, and none cites the lines of a changed file.
+    - **Checks:**
+        - **The kit:** `swift build --target FRUSCoreKit`, in 3.09 s, and `swift test --filter SavedSearchFreshness`, 15 tests in 2 suites, all passed, at 12:24 UTC.
+        - **The touched suites,** on the iPhone 17 under iOS 27.0, at `0173bcfe` (tree `4203dc68`): the build for testing, from empty, 1,323 compile steps, from 12:29 to 12:33 UTC, with no warning but the two known ones; then 205 tests in 13 suites, all passed, from 12:33 to 12:37 UTC. They were the five freshness suites (34 tests, 9 of them new), `CloudKitSchemaInventoryTests`, the two boundary suites, the research export's and import's four, and `CodingStandardsAuditTests`.
+        - **With the three answers built,** at `485f57a5` (tree `7882e775`), from 13:10 to 13:14 UTC: the kit's build, in 3.18 s, and its two freshness suites, 16 tests, all passed. Then, on the iPhone 17 under iOS 27.0, the build for testing, 24 compile steps, with no warning but the two known ones, and 117 tests in 8 suites, all passed: the six freshness suites, 38 tests, 13 of them new; `ResearchGuideCoverageTests`, which reads the manuals; and `CodingStandardsAuditTests`.
+        - **Hygiene:** 7 of 7.
+        - **The landing set,** at `ab7a8229` (tree `81a1d6db`), on its own base, `v2` at `941e2062`, from 13:24 to 13:44 UTC: the kit's build, and `swift test`, 6,029 tests in 718 suites, all passed; on the iPhone 17 under iOS 27.0, the build for testing, up to date, then the unit target, 9,559 tests in 1,209 suites, 9,542 passed, 17 skipped and none failed, 13 more than L132's landing set, the 13 this row adds; the Mac build, with the two known warnings alone; and hygiene, 7 of 7.
+    - **Captures:** none stale. Each device's badge is drawn as before.
+    - **TestFlight:** "A saved search's *+N since last run* counts what's new on each of your devices. A device with other volumes showed matches as new that weren't, or missed ones that were."
+    - **At the head (2026-12-17):** `v2` was still at `941e2062`, the branch's base, so nothing was merged in. The decisions are numbered 947 to 949. The owner's answer 624 is 950, and answers 611 and 633 are 951. #2287's Merged line is in L132's record, and L132's four findings are at the end of §3, each to be filed as an issue after 1.1.1's submission. L136's question 611, which its record lists as owed, is settled by 951.
+    - **Owed:** after the merge, the web edition's note, which the orchestrator posts, and the memory hub's record.
 
 **L148. Chronology's headline counts what its list counts, and the card follows the pointer after typing in another window** (no issue yet). Medium; shared code. The owner's answers 601 and 607 (decisions 938 and 940).
 - **The finding, L131's:**
@@ -1496,6 +1558,85 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the plan by answer 553: "A future row should answer how the app would handle a situation where a user has downloaded all the volumes available and then another volume is released that the app has not been updated to include."
 - **Before the app is updated,** nothing tells them, and that stays so (decision 849). Their exports already stop short of claiming the whole series, once the app has read the Office's list (decision 564).
 - **After it is updated,** they hold 553 volumes of 554. L133's notice names the new one, and offers it.
+
+### Found by L132, to be filed as an issue after 1.1.1's submission: (c)
+
+- **Title:** On the Mac, a volume's page keeps its old contents after Keeping Current updates the volume
+- **Found:** by L132, reading the code at `v2` `941e2062` on 2026-12-17. Not seen in the app. The Mac, under macOS 26.0 or later; L132's check copies ran under macOS 27.3.
+- **Steps:**
+  1. On the Mac, open a volume in the Corpus Browser that is downloaded and indexed, and that the Office has corrected since.
+  2. In Settings ▸ Library ▸ Volumes & Storage, under Keeping Current, click **Check for Corrections**, then the volume's **Update**.
+  3. Look at the page once the update's download and indexing end.
+
+  Without a correction upstream, a stand-in in a check copy ends the same way: open the page, put another revision of the volume's file in place by hand, then click the volume's **Re-index** in Volumes & Storage. `frus1952-54v09p1` from before 2026-10-09 lacks the 47 documents the Office restored that day, so its two revisions differ.
+- **Expected:** once the update's indexing ends, the page reads its contents again: *Loading contents…*, then the updated contents.
+- **Actual:** the page keeps the contents it read before the update until it's opened again.
+- **In 1.1?** Yes. 1.1's page read its contents again only when its volume became indexed, and L132 kept that rule.
+- **Cause:**
+  - An update downloads the file again and indexes it again (`enqueueDownload(entry, force: true)`, `FRUSExplorer/Settings/KeepingCurrentModel.swift:243`). The transfer writes over the file in place, so the file never goes away. The Mac's **Re-index** runs the same pass (`FRUSExplorer/Settings/MacVolumesStorageHub.swift:1046`).
+  - A finished pass adds the volume to `AppState.indexedVolumeIds`, which already holds it (`markVolumeIndexed`, `FRUSExplorer/App/AppState.swift:3017–3020`). A volume leaves that set only when it's removed. So nothing the page reads changes.
+  - While it shows the contents, the page acts only when the file comes or goes, or when the volume becomes indexed (`FRUSExplorer/Browser/CorpusVolumePresence.swift:108–110`). It applies that rule in `follow(from:to:)` (`FRUSExplorer/App/MacCorpusBrowserWindow.swift:1524`), called from its observer at `:1416`.
+  - L132's test `anUpdateInPlaceKeepsTheContents` pins today's behaviour (`FRUSExplorerTests/CorpusBrowserFollowsTheLibraryTests.swift:146–152`).
+- **Fix:** `AppState` counts the finished indexing passes over each volume, in `markVolumeIndexed`. The page's presence carries its volume's count, and the rule reads the contents again when the count moves. About 40 lines and 2 tests; `anUpdateInPlaceKeepsTheContents` then expects a reload.
+- **Why it matters for 1.1.1's timing:** it matters most when the Office adds documents to a published volume, as §3 expects for `frus1981-88v16`'s Argentina chapter. A reader who updates the volume with its page open doesn't see the new chapter there until the page is opened again.
+- **Timing:** after 1.1.1's submission (answer 624).
+- **Records:** answer 624 ("File all four", 12:50:06 UTC on 2026-12-17); L132's #2287 (`941e2062`), which fixed #2230 in the Corpus Browser. No earlier issue among the 36 open on 2026-12-17 at 13:04 UTC. Related: #2243, the iPad's reader during an update in place from Keeping Current, a different point.
+
+### Found by L132, to be filed as an issue after 1.1.1's submission: (d)
+
+- **Title:** On the Mac, a volume's page stays on *Downloading…* after Cancel All stops its download
+- **Found:** by L132, reading the code at `v2` `941e2062` on 2026-12-17. Not seen in the app: seeing it needs a real download. The Mac, under macOS 26.0 or later. The iPhone's and iPad's page isn't affected: it leaves *Downloading…* when the volume leaves the queue (`FRUSExplorer/Browser/VolumeView.swift:218–222`).
+- **Steps:**
+  1. On the Mac, open a volume in the Corpus Browser that isn't on the Mac, and click **Download Volume**.
+  2. While it downloads, in Settings ▸ Library ▸ Volumes & Storage, click **Cancel All**, then **Cancel All Downloads**.
+  3. Look at the volume's page.
+- **Expected:** the page goes back to **Download Volume**, as it does when a download fails, and as the iPhone's and iPad's page does.
+- **Actual:** the page reads *Downloading… Indexing will begin automatically when the download completes.*, with nothing downloading, until it's opened again.
+- **In 1.1?** Yes, since L20 (#1920) added Cancel All. 1.1's page left *Downloading…* only when the file arrived or a failure was recorded.
+- **Cause:**
+  - **Download Volume** puts the page on *Downloading…* (`phase = .downloading`, `FRUSExplorer/App/MacCorpusBrowserWindow.swift:1549–1551`; the view at `:1654–1662`).
+  - The page leaves it when the file is in place and out of the queue (`FRUSExplorer/Browser/CorpusVolumePresence.swift:103–104`), or when a failure is recorded (`MacCorpusBrowserWindow.swift:1424–1428`). A cancel is neither.
+  - `cancelAll()` reports each volume it takes out of the queue as cancelled (`FRUSExplorer/Downloads/DownloadManager.swift:478–495`). `AppState` hears that and does nothing with it (`case .cancelled: break`, `FRUSExplorer/App/AppState.swift:1460–1461`).
+  - Leaving the queue can't be the signal: a failed attempt leaves the queue while it waits for its retry (L20's note, `MacCorpusBrowserWindow.swift:1419–1423`).
+- **Fix:** `AppState` counts the cancels for each volume, in `recordDownloadOutcome`'s `.cancelled`. A page on *Downloading…* goes back to **Download Volume** when its volume's count moves. About 25 lines and 2 tests. Only the tests show it, unless the owner allows a real download.
+- **Timing:** after 1.1.1's submission (answer 624).
+- **Records:** answer 624 ("File all four", 12:50:06 UTC on 2026-12-17); L132's #2287 (`941e2062`), which fixed #2230 in the Corpus Browser; L20's #1920, which added Cancel All. No earlier issue among the 36 open on 2026-12-17 at 13:04 UTC.
+
+### Found by L132, to be filed as an issue after 1.1.1's submission: (e)
+
+- **Title:** In Edit Scope, the Add Volumes… list keeps showing a volume's old download and index state
+- **Found:** by L132, reading the code at `v2` `941e2062` on 2026-12-17. Not seen in the app. The Mac, the iPhone and the iPad, under macOS or iOS 26.0 or later: the file is shared. The Mac opens Edit Scope in the Corpus Browser (`FRUSExplorer/App/MacCorpusBrowserWindow.swift:380`), and the iPhone and iPad from a scope in Browse (`FRUSExplorer/Browser/ScopeBrowseView.swift:696`).
+- **Steps:**
+  1. Start a volume's download, for example from its page.
+  2. Open a scope's **Edit Scope**, then click **Add Volumes…**.
+  3. Leave the list open until the volume's download and indexing end.
+
+  On the Mac, or on an iPad with two windows, removing a volume in Settings while the list is open shows it too.
+- **Expected:** the volume's row shows it downloaded, then indexed. The Corpus Browser's All Volumes list does so since L132.
+- **Actual:** the row shows the download, since the rows also read the queue. It doesn't show the index once indexing ends, until the list is opened again. A volume removed elsewhere keeps its marks.
+- **In 1.1?** Yes: `ScopeEditorView.swift` is unchanged since `1.1-release`.
+- **Cause:** the list's rows ask the disk and the index themselves (`FRUSExplorer/Browser/ScopeEditorView.swift:226–227`). Nothing the list observes changes when a volume is indexed or removed: it observes only the queue (`:228`).
+- **Fix:** ask `AppState.isVolumeDownloaded(_:)` and `AppState.isVolumeIndexed(_:)` (`FRUSExplorer/App/AppState.swift:1501`, `:1512`), as L132 made the Corpus Browser's list do (`MacCorpusBrowserWindow.swift:726–727`). Small, by L132's estimate, since 624 gave no size: two lines, and a pin beside L132's in `CorpusBrowserFollowsTheLibraryWiringTests`.
+- **Timing:** after 1.1.1's submission (answer 624).
+- **Records:** answer 624 ("File all four", 12:50:06 UTC on 2026-12-17); L132's #2287 (`941e2062`), which fixed #2230 in the Corpus Browser. No earlier issue among the 36 open on 2026-12-17 at 13:04 UTC.
+
+### Found by L132, to be filed as an issue after 1.1.1's submission: (f)
+
+- **Title:** On the iPad, Browse may keep showing a volume's old download and index state
+- **Found:** by L132, reading the code at `v2` `941e2062` on 2026-12-17. **Not checked on a device**, as #2230 says of its first two faults on an iPad with two windows. The iPad with two windows, under iPadOS 26.0 or later. The same reading says an iPhone moving between the Settings and Browse tabs may show it too, also not checked. The Mac has no Browse (`FRUSExplorer/Browser/BrowserView.swift` is iOS only), and its Corpus Browser is #2230's, which L132 fixed.
+- **Steps:**
+  1. On an iPad, open the app in two windows. In one, open Browse at a subseries that lists a downloaded, indexed volume.
+  2. In the other, remove that volume in Settings ▸ Library ▸ Volumes & Storage.
+  3. Look at the first window's row. Then put the volume back, index it, and look again.
+- **Expected:** the row loses its download and index marks when the volume is removed, and gains them again when it comes back. The Mac's Corpus Browser does so since L132.
+- **Actual, by reading:** the row keeps the marks it had until it's drawn again, by scrolling it away and back or opening the list again. A finished download is drawn, since the rows also read the queue. With Browse showing downloaded volumes only (**Show downloaded volumes only**), a removed volume would stay listed.
+- **In 1.1?** Yes: `BrowserViewModel.swift`, `CorpusView.swift` and `SubseriesView.swift` are unchanged since `1.1-release`.
+- **Cause:**
+  - Browse's rows ask the disk and the index through the view model (`FRUSExplorer/Browser/BrowserViewModel.swift:701–703` and `:859–862`), at `FRUSExplorer/Browser/CorpusView.swift:275–276` and `FRUSExplorer/Browser/SubseriesView.swift:93–94`. The downloaded-only filter does too (`BrowserViewModel.swift:605`, `:638`).
+  - Nothing in Browse observes `AppState.indexedVolumeIds` or L132's `volumeFilesGeneration`. The rows observe only the queue (`SubseriesView.swift:95`).
+- **Fix:** first see it on an iPad with two windows. Then the reads ask `AppState.isVolumeDownloaded(_:)` and `AppState.isVolumeIndexed(_:)`, as L132's did. The view model holds the download manager and the pipeline, not `AppState` (`BrowserViewModel.swift:525`, `:546`), so its two reads would be handed `AppState`'s. Small once seen, by L132's estimate, since 624 gave no size.
+- **Timing:** after 1.1.1's submission (answer 624).
+- **Records:** answer 624 ("File all four", 12:50:06 UTC on 2026-12-17); L132's #2287 (`941e2062`), which fixed #2230 in the Corpus Browser; #2230's line on the iPhone and iPad. No earlier issue among the 36 open on 2026-12-17 at 13:04 UTC.
 
 ---
 
