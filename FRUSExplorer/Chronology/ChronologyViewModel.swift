@@ -79,6 +79,9 @@ import Observation
 ///   1.22 — L131 (#2237): `magnifierSeriesKey(for:)`, the series whose colour a bar of the Mac's magnifier card takes,
 ///          moved here from `ChronologyView.magnifierBarColor(_:)` so that a test reaches it; a volume the chart folds
 ///          into Other volumes takes Other's gray on the card, where it took the accent colour
+///   1.23 — L148 (answer 623): over the cap, `reload()` reads the two sections the list sets apart, `spanningRows` and
+///          `overflowRows`, each whole by a query of its own (`IndexingPipeline.documentsInDateRange`'s `kind`), where
+///          they held what of their kinds the 5,000 rows loaded held; under the cap nothing changes
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -254,13 +257,15 @@ final class ChronologyViewModel {
     /// Documents whose date interval is too wide to place on a specific day — chiefly
     /// editorial notes that FRUS stamps with the whole span of dates they discuss
     /// (often years). Surfaced in a separate "Spans more than a year" section rather than
-    /// smeared across the day-level list and chart. Sorted by start date.
+    /// smeared across the day-level list and chart. Sorted by start date. Every one in the range, over the
+    /// list's cap too, where `reload()` reads them by a query of their own (L148, answer 623).
     var spanningRows: [ChronologyRow] = []
 
     /// Day-placeable documents whose date interval is **not fully contained** in the
     /// picked range — their uncertainty extends before (`leading`) or after (`trailing`)
     /// the range. Kept off the range-anchored chart and reported in a dedicated list
-    /// section instead. Sorted by start date.
+    /// section instead. Sorted by start date. Every one in the range, over the list's cap too, where `reload()`
+    /// reads them by a query of their own (L148, answer 623).
     var overflowRows: [ChronologyRow] = []
 
     /// Inclusive chart x-domain, the picked range rounded **out** to whole buckets at the
@@ -483,13 +488,24 @@ final class ChronologyViewModel {
             // day-placeable set before grouping, so they neither pollute the date
             // sections nor the distribution chart.
             let (placed, spanning) = Self.partition(rows)
-            spanningRows = spanning.sorted { $0.dateISO < $1.dateISO }
 
             // Among the day-placeable documents, peel off those whose interval pokes
             // outside the picked range (uncertain dates). They are reported in a list
             // section rather than stretching the range-anchored chart.
             let (inRange, overflow) = Self.splitOverflow(placed, startISO: startISO, endISO: endISO)
-            overflowRows = overflow.sorted { $0.dateISO < $1.dateISO }
+            if isCapped {
+                // Over the cap the rows are the range's first or last `loadLimit` by date, and the two sections held
+                // only what of their kinds those rows held: newest first, 53 of the 760 documents that span more than a
+                // year from March 15, 1961, to June 15, 1963, over a 553-volume index. Each is read whole, by the
+                // list's own rules, in the order the sort below puts a load's in (L148, answer 623).
+                spanningRows = try await pipeline.documentsInDateRange(range, scopeVolumeIds: nil, ascending: true,
+                                                                       limit: .max, kind: .spansMoreThanAYear)
+                overflowRows = try await pipeline.documentsInDateRange(range, scopeVolumeIds: nil, ascending: true,
+                                                                       limit: .max, kind: .extendsBeyond)
+            } else {
+                spanningRows = spanning.sorted { $0.dateISO < $1.dateISO }
+                overflowRows = overflow.sorted { $0.dateISO < $1.dateISO }
+            }
             loadedStartISO = startISO
             loadedEndISO = endISO
             totalShown = inRange.count

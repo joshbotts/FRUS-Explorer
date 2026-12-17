@@ -2112,6 +2112,8 @@ What it expects is a fact about the bundled artifacts, held by `UITestMeaningSee
 A row's score is read from its accessibility value ("Semantic match 65 percent"), which lane 3 gave it: on iPhone and iPad a result row is one accessibility element whose label was its heading, and since #1684 is the row as drawn, heading first ("UI Test Document Two, Washington, January 2, 1962, frus1961-63v06"), so the suite reads the heading as the label up to its first comma. The order is read from the rows' frames.
 
 Measured on 2026-10-11 under iOS 27.0, each after one test run first: **iPhone 17: 3 tests, 3 passed (214 s); iPad Pro 13-inch (M5): 3 tests, 3 passed (211 s).** **On 2026-10-15 (B4's second pull request, the Mac loaded by builds):** iPad Pro 13-inch (M5), 3 of 3 passed with the new figures; iPhone 17 (`80CF0F18…`), the first two passed, and `testAFarQuestionInsideAWorkingCorpusRanksEveryMemberWithAVector` failed twice before its Meaning search, "Filters has no My Working Corpora group after 8 swipes", **and the same at `v2` `28dd78a0` without that change**, on the same simulator with the same `-only-testing`. **The cause was Search's, found the same day:** Search read Filters' volume list once, when the tab appeared, and Filters draws My Working Corpora, My Volume Scopes, By Subject and Limit to Volumes only while that list has a volume in it. Boot publishes the search service and reads which volumes the index holds afterwards, in a task of its own, so a Search tab the app opens on can read the set before boot has. Which tab a run opens on is the simulator's: the window's saved scene (`frus.selectedTab` in the app's `Library/Saved Application State`) opens on the tab the last saved state held, and `-frus.activeTab` seeds only a window with none. That iPhone's opens on Search: the app's log put the tab's `.task` on an empty set a second before boot's read began, and Filters saw the saved corpus and no volume. The iPad Pro 13-inch's opens on Collections, so Search appeared when the test tapped it, six seconds after the read had landed. The tree at #1634 (`9d247985`) failed the same way on the same iPhone that day, so the runs of 2026-10-11 passed on that day's saved scene, not on that day's code. `SearchView.reloadAvailableVolumes` now reads the list when the tab appears, when the panel opens and whenever the indexed set changes; `FilterVolumeListTests`, below, is the guard. An iPhone 17 under iOS 26.5, whose window opens on Browse, got past Filters with build 50's model and failed later: `ask` read the rows while the Meaning search that choosing Meaning runs on the field's text was being replaced (Three, Two, One, which is neither list), and the delete keys had left `content"` after the question. `submit` now empties the field with its Clear text button and waits for the list to empty. **With both, after B4's merge: iPhone 17 (`80CF0F18…`), 3 tests, 3 passed; iPad Pro 13-inch (M5) (`9AB3A0C9…`), 3 tests, 3 passed (each beside `FilterVolumeListTests`, 2026-10-15).** In an earlier run that day on the iPad, the one test run first, on the simulator just booted and with a build loading this Mac (load average 172), failed waiting thirty seconds for the Keywords | Meaning picker, which the launch draws only once it has loaded the bundled vectors; that wait is ninety seconds now. Run one test first on a simulator just booted, as for the suites above.
+
+**`testFacetsOpensOverAMeaningList` (L151, 2026-12-17)** asks the near question, waits for its three rows, and opens Facets from the binoculars menu. On the way it requires the menu on, Facets on and naming no whole match (its label and value read together), and *Read as* off, read at Timeline; then it reads the panel's heading, *Describing the 3 closest matches*, which says the panel describes the list. It keeps three screenshots: the list's actions bar, the open menu and the panel. **On the code before L151 it failed at the menu,** off over a Meaning list ("The Examine menu is off over a Meaning list, and Facets in it"), on the iPhone 17 (`80CF0F18…`, iOS 27.0) and on the iPad Pro 13-inch (M5) under 27.0 (`9AB3A0C9…`) and 27.2 (`6F46E6FA…`). **With L151 the suite passed whole,** 4 tests, on the iPhone 17 under 27.0 (85 s) and the iPad under 27.2 (88 s), each after the gap's test alone on the boot. On the iPad under 27.2, just booted, a run on `v2`'s code stopped earlier: the Meaning segment existed, but the tap on it computed no hit point (`{-1, -1}`), so the question went out in Keywords, listed nothing, and the test failed at its count. With a test of the suite run first on that boot, the gap's test reached the menu and failed there, as on the other two. It is a second reason to run one test first, after the picker's wait above.
 ```bash
 xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.0" \
@@ -2202,6 +2204,13 @@ this range*, which is in the tree at every text size, where the list's first row
   and requires Search's *Narrowed by* chip, *Remove the 1962-01-01 to 1962-03-31 filter*, after *Search in this range*.
   `testSearchInThisRangeNamesTheLoadedRangeAfterThePickersMove` runs it in New York's, moves From to the 5th through its
   calendar without Show (L57's route: a tap fixed at the picker's place closes the calendar), and requires the same chip.
+- *What is on screen after a hand-off* (L148). `testSearchInThisRangeBringsTheMainWindowToTheFront` and
+  `testWordCloudForThisRangeBringsTheMainWindowToTheFront` run each hand-off and require its mark to be tappable,
+  Search's chip for the range or the word cloud's title (`wordcloud.header.title`), and Chronology's *Search in this
+  range* not. On an iPad, iPadOS refuses the close that follows the main window's activation, so Chronology's window
+  stays in the element tree behind it, and the tests read `isHittable`, as `AuxWindowCloseTests` does. The class's
+  teardown closes Chronology only for a test that stopped before its hand-off: after one, the shared dismissal tapped
+  the Done of the window behind, which XCTest gave no point on screen ("Computed hit point {-1, -1}"), to no effect.
 - *The save.* `testTheRangeTheScreenShowsIsSavedAsAWorkingCorpus` requires Done in the bar at the default size, opens the
   toolbar's This Range menu and its *Save as Working Corpus…*, reads the question (the range, the coverage line, the kinds
   adding up to it), saves, reads the toast, waits for it to go, closes Chronology, and finds the corpus in Browse ▸
@@ -2219,13 +2228,23 @@ this range*, which is in the tree at every text size, where the list's first row
   in Metal (`-[MTLTextureDescriptorInternal validateWithDevice:]` under `CA::OGL::FlattenNode::retain_surface`, #1620's
   frames) as Done closed Chronology's window after the save, and the test "crashed"; waiting for the toast to go first
   changed nothing. The window closes cleanly with no save, by Done or by a hand-off, so the other three pass under 27.0.
-  Under 27.2 all four pass. Run each test alone on a fresh boot, as L57 found. The toast is matched by its words and never
-  read, since it goes by itself after 2.6 s: on the iPad it had gone before its label was read.
+  Under 27.2 all four pass. Run each test alone on a fresh boot with the app uninstalled first: L57 found the boot, and
+  L148 the uninstall (below). The toast is matched by its words and never read, since it goes by itself after 2.6 s: on
+  the iPad it had gone before its label was read.
+- **On the iPad, uninstall the app before each test** (L148, 2026-12-17). With the app left installed and the hand-off
+  class's four tests run each alone on a fresh boot, in the class's order, the third launch opened on Chronology's
+  window, its Done in the tree and no tab bar, and the test could not reach the Browse tab. The old teardown and the
+  new met it alike, and the fourth test passed; L131's runs met it first. By hand on the same build, a quit and a
+  reboot after each of two hand-offs, with or without an install over the app, left the third launch on the main
+  window, so it comes from the runs. The cause was not found.
 
 **The control** (the code before the fix, this row's own iPhone 17, `2D57EC59`, iOS 27.0, 2026-11-27): the pickers' test
 failed at the chip, *Remove the 1962-01-05 to 1962-03-31 filter* (164 s); the Tokyo test failed first at Analysis Tools on
 the fresh install (the guide), and alone on the same build at the chip, *Remove the 1961-12-31 to 1962-03-30 filter*
-(135 s): #2012 seen in the app for the first time.
+(135 s): #2012 seen in the app for the first time. L148's control (iPad Pro 13-inch (M5) under 27.2, `6F46E6FA`, on
+2026-12-17): with the hand-offs' two `closeWindow(frontingHandOffTo:)` removed, each of its tests alone on a fresh boot
+with the app uninstalled first failed at its check: Search's chip was not in the tree (69 s), and the word cloud's title
+was in the tree but could not be tapped (79 s).
 
 Measured on 2026-11-27 under iOS 27.0, with the fix, on this row's own simulators (iPhone 17 `2D57EC59`, iPad Pro
 13-inch (M5) `63364553`, Windowed Apps, and `5CFBEB26` under 27.2): **iPhone 17: 4 tests, 4 passed** (the hand-offs 76
@@ -2233,7 +2252,11 @@ and 119 s, the save 124 s, AX5 59 s; the save again after its last steps changed
 fresh boot: under 27.2, 4 passed** (Tokyo 337 s, the pickers 201 s, AX5 151 s, the save 184 s; the save's first run on
 the fresh simulator stopped in the runner, "crashed while preparing to run tests" in `XCTWaiter`'s stall handling, and
 passed alone after); **under 27.0, 3 passed** (Tokyo 99 s, the pickers 133 s, AX5 119 s) **and the save test aborted
-`backboardd` at Done in five runs of five**.
+`backboardd` at Done in five runs of five**. Measured again for the hand-off class on 2026-12-17 (L148): **iPhone 17
+(`80CF0F18`) under 27.0 at `4629f655`, the class in one run: 4 passed** (Tokyo 21 s, the pickers 25 s, the main
+window 31 s, the word cloud 21 s); **iPad Pro 13-inch (M5) (`6F46E6FA`) under 27.2 at `bde61eb0`, each alone on a
+fresh boot with the app uninstalled first: 4 passed** (Tokyo 59 s, the pickers 54 s, the main window 49 s, the word
+cloud 45 s).
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \

@@ -120,26 +120,50 @@ enum ChronologyRangeFixture {
 /// Both read the *Narrowed by* chip Search draws for the hand-off's filter, whose accessibility label names its two days
 /// as they were handed (`SearchView.narrowedByRow`).
 ///
+/// ## What is on screen after a hand-off (L148)
+/// On an iPad each hand-off brings the main window to the front, and iPadOS refuses the close that follows (#1368 asks
+/// for the main window first, then closes), so Chronology's window stays alive behind the main window until the app
+/// quits, as Done's does. Measured in L148 on the iPad Pro 13-inch (M5) under iOS 27.2: closing first does close it,
+/// but shows the Home Screen for about a quarter second before the main window, and the owner kept the crossfade. The
+/// element tree keeps the window behind, so `testSearchInThisRangeBringsTheMainWindowToTheFront` and
+/// `testWordCloudForThisRangeBringsTheMainWindowToTheFront` read what can be tapped, as `AuxWindowCloseTests` does:
+/// the hand-off's mark can be, and Chronology's *Search in this range* cannot. On an iPhone the hand-off closes the
+/// sheet.
+///
 /// ## Devices
-/// iPhone 17 and iPad Pro 13-inch (M5), `OS=27.0`; nothing skips. On an iPhone Chronology is a sheet over Browse, and on
-/// an iPad a window, which the hand-off closes to bring the main window forward (#1368). The runbook's entry has the
-/// measurements.
+/// iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2`; nothing skips. On an iPhone Chronology is a sheet over
+/// Browse, and on an iPad a window, which the hand-off leaves behind the main window it brings forward (#1368). On the
+/// iPad run each test alone on a fresh boot with the app uninstalled first: left installed, a run's third launch opened
+/// on Chronology's window under this teardown and the one before it alike, where a reader's quit and relaunch, after a
+/// reboot or an install over the app, opened on the main window (L148). The runbook's entry has the measurements.
 ///
 /// Version history:
 ///   1.0 — #2012 (L56): initial implementation
+///   1.1 — L148: after each hand-off the main window is on screen and Chronology is not
+///   1.2 — L148: the teardown closes Chronology only for a test that stopped before its hand-off
 @MainActor
 final class ChronologyRangeHandOffTests: XCTestCase {
 
     private var app: XCUIApplication!
     private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+    /// Whether the test tapped its hand-off, after which an iPad keeps Chronology's window behind the main window with
+    /// its Done in the element tree.
+    private var handedOff = false
 
     override func setUp() async throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// Closes Chronology for a test that stopped before its hand-off, and quits.
+    ///
+    /// `UITestPresentation.dismissAnyPresentation(in:)` taps a navigation bar's Done that is in the element tree, and
+    /// after a hand-off on an iPad that Done is Chronology's, in the window behind the main one: XCTest finds no
+    /// point for it on screen ("Computed hit point {-1, -1}") and taps all the same. So the dismissal runs only
+    /// before a hand-off, when Chronology may be on screen, and the teardown asks nothing of the screen, where a
+    /// failed query would replace the test's own failure (the helper's doc).
     override func tearDown() async throws {
-        UITestPresentation.dismissAnyPresentation(in: app)
+        if !handedOff { UITestPresentation.dismissAnyPresentation(in: app) }
         app?.terminate()
         app = nil
     }
@@ -171,6 +195,29 @@ final class ChronologyRangeHandOffTests: XCTestCase {
             """)
     }
 
+    /// *Search in this range* brings the main window to the front on Search, and Chronology goes from the screen: on an
+    /// iPad behind the main window, and on an iPhone with its sheet.
+    func testSearchInThisRangeBringsTheMainWindowToTheFront() throws {
+        app = ChronologyRangeFixture.launch(zone: nil)
+        try ChronologyRangeFixture.openChronology(in: app, through: navigator)
+        searchInThisRange()
+        let range = "\(ChronologyRangeFixture.firstDay) to \(ChronologyRangeFixture.lastDay)"
+        let chip = app.buttons["Remove the \(range) filter"]
+        assertOnScreen(chip, "Search's chip for the range", after: "Search in this range")
+        assertChronologyIsOffScreen(after: "Search in this range")
+    }
+
+    /// *Word Cloud for this range*, in the toolbar's This Range menu, brings the main window to the front with the
+    /// range's cloud, and Chronology goes from the screen.
+    func testWordCloudForThisRangeBringsTheMainWindowToTheFront() throws {
+        app = ChronologyRangeFixture.launch(zone: nil)
+        try ChronologyRangeFixture.openChronology(in: app, through: navigator)
+        try wordCloudForThisRange()
+        let title = app.staticTexts["wordcloud.header.title"].firstMatch
+        assertOnScreen(title, "the word cloud's title", after: "Word Cloud for this range")
+        assertChronologyIsOffScreen(after: "Word Cloud for this range")
+    }
+
     // MARK: Steps
 
     /// Taps *Search in this range*, in the range bar's summary row.
@@ -180,6 +227,67 @@ final class ChronologyRangeHandOffTests: XCTestCase {
             Chronology shows no Search in this range. Buttons on screen: \(ChronologyRangeFixture.buttonLabels(in: app))
             """, file: file, line: line)
         button.tap()
+        handedOff = true
+    }
+
+    /// Opens the toolbar's This Range menu, in the bar or in its overflow menu, which UIKit labels More, and taps *Word
+    /// Cloud for this range* (`ChronologyRangeSaveTests.tapSave` reaches the menu the same way).
+    private func wordCloudForThisRange(file: StaticString = #filePath, line: UInt = #line) throws {
+        let inBar = app.buttons["This Range"].firstMatch
+        if inBar.waitForExistence(timeout: 10), inBar.isHittable {
+            inBar.tap()
+        } else {
+            let overflow = ["More", "Show More", "More Actions"].lazy
+                .map { self.app.navigationBars.buttons[$0].firstMatch }
+                .first { $0.exists }
+            try XCTUnwrap(overflow, """
+                Chronology's toolbar shows no This Range and no overflow control. Buttons on screen: \
+                \(ChronologyRangeFixture.buttonLabels(in: app))
+                """, file: file, line: line).tap()
+            let inOverflow = app.buttons["This Range"].firstMatch
+            XCTAssertTrue(inOverflow.waitForExistence(timeout: 10), "The toolbar's overflow holds no This Range",
+                          file: file, line: line)
+            inOverflow.tap()
+        }
+        let item = app.buttons["Word Cloud for this range"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: ChronologyRangeFixture.patience), """
+            The This Range menu holds no Word Cloud for this range. Buttons on screen: \
+            \(ChronologyRangeFixture.buttonLabels(in: app))
+            """, file: file, line: line)
+        item.tap()
+        handedOff = true
+    }
+
+    /// Requires `element` on screen after `handOff`: it can be tapped. Being in the tree is not enough, since on an
+    /// iPad the tree keeps the elements of a window behind the one in front (`AuxWindowCloseTests` measured it).
+    private func assertOnScreen(_ element: XCUIElement, _ name: String, after handOff: String,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        let onScreen = Self.waitUntil { element.exists && element.isHittable }
+        let state = element.exists ? "is in the tree but cannot be tapped" : "is not in the tree"
+        XCTAssertTrue(onScreen, """
+            After \(handOff), \(name) \(state): the main window did not come forward. Buttons on screen: \
+            \(ChronologyRangeFixture.buttonLabels(in: app))
+            """, file: file, line: line)
+    }
+
+    /// Requires Chronology off the screen after `handOff`: its *Search in this range* cannot be tapped. On an iPad the
+    /// window stays in the tree behind the main window, and on an iPhone its sheet leaves the tree.
+    private func assertChronologyIsOffScreen(after handOff: String,
+                                             file: StaticString = #filePath, line: UInt = #line) {
+        let bar = app.buttons["Search in this range"].firstMatch
+        XCTAssertTrue(Self.waitUntil { !(bar.exists && bar.isHittable) }, """
+            After \(handOff), Chronology is still on screen: its Search in this range can be tapped
+            """, file: file, line: line)
+    }
+
+    /// Polls `condition` every quarter second for up to `ChronologyRangeFixture.patience` seconds.
+    private static func waitUntil(_ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(ChronologyRangeFixture.patience)
+        repeat {
+            if condition() { return true }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < deadline
+        return false
     }
 
     /// Requires Search's *Narrowed by* row to show the hand-off's chip for `first` to `last`, naming the chip it shows

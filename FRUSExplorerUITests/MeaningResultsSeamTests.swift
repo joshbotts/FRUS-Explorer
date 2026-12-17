@@ -69,6 +69,8 @@ import notify
 ///          empty, so `ask` reads the new question's rows and not the last search's. The third test's
 ///          Filters step failed on iPhone 17 (iOS 27.0) from a defect in Search, not here:
 ///          `FilterVolumeListTests`, below, is its guard.
+///   1.3 — 2026-12-17: L151 (the owner's answers 616, 643 and 644): `testFacetsOpensOverAMeaningList`, Facets from the
+///          binoculars menu over the near question's three rows, naming no whole match, with *Read as* off.
 @MainActor
 final class MeaningResultsSeamTests: XCTestCase {
 
@@ -186,7 +188,54 @@ final class MeaningResultsSeamTests: XCTestCase {
                        ["Semantic match 0 percent", "Semantic match 0 percent", "Semantic match 0 percent"])
     }
 
+    /// Facets opens over a Meaning list, on iPhone and iPad as on the Mac (L151, the owner's answers 616 and 643).
+    ///
+    /// The binoculars menu holds the readings and Facets. Until L151 one gate offered the whole menu over a keyword
+    /// match's rows alone (`examineOffered`, which read the readings' door), so over a Meaning list Facets was out of
+    /// reach, though the panel already counted a Meaning list's own rows. Now the menu opens over any rows, *Read as*
+    /// stays off by its own door, as the Mac's Reading picker is, and Facets opens. The panel's heading is the proof that
+    /// it describes the list and not a match in the index: the list's three rows, in the Meaning wording.
+    func testFacetsOpensOverAMeaningList() throws {
+        chooseMeaning()
+        _ = ask(Self.nearQuestion, expecting: 3)
+        keepScreenshot("The Meaning list and its actions bar")
+
+        let examine = app.descendants(matching: .any).matching(identifier: "search.actions.examine").firstMatch
+        XCTAssertTrue(examine.waitForExistence(timeout: Self.patience), "The actions bar has no Examine menu")
+        XCTAssertTrue(examine.isEnabled, "The Examine menu is off over a Meaning list, and Facets in it")
+        examine.tap()
+        // Its label is the item's title and the set it counts, so it is found by its start.
+        let facets = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Facets")).firstMatch
+        XCTAssertTrue(facets.waitForExistence(timeout: Self.patience), "The Examine menu has no Facets")
+        XCTAssertTrue(facets.isEnabled, "Facets is off in the Examine menu over a Meaning list")
+        // Over a list Facets names no whole match, which is a keyword match's (the owner's answer 644).
+        let facetsRead = "\(facets.label) \(facets.value.map { "\($0)" } ?? "")"
+        XCTAssertFalse(facetsRead.contains("whole match"), "Facets names the whole match over a Meaning list: \(facetsRead)")
+        // Read as stays off: every reading in it reads the words a keyword match found (`offersReadings`).
+        let timeline = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Timeline")).firstMatch
+        XCTAssertTrue(timeline.waitForExistence(timeout: Self.patience), "The Examine menu has no Timeline")
+        XCTAssertFalse(timeline.isEnabled, "Read as is on over a Meaning list, whose rows no reading can read")
+        keepScreenshot("The Examine menu over the Meaning list")
+        facets.tap()
+
+        let heading = app.staticTexts["Describing the 3 closest matches"].firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: Self.patience), """
+            Facets did not open on the Meaning list's three rows. Texts on screen: \
+            \(app.staticTexts.allElementsBoundByIndex.prefix(30).map { "\"\($0.label)\"" }.joined(separator: ", "))
+            """)
+        keepScreenshot("Facets over the Meaning list")
+    }
+
     // MARK: Steps
+
+    /// Keeps a picture of the screen in the result bundle, for the pull request's pictures before and after.
+    private func keepScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
 
     /// The result rows that are the fixture's documents with vectors.
     private var fixtureRows: XCUIElementQuery {
