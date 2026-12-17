@@ -2909,7 +2909,7 @@ struct MacToolbarWindowFitTests {
 ///         the pane's copy of the note, and Manage Collections' rows group their counts
 ///   1.2 — L135: the project banner is drawn inside the pane, above its columns, at the column's width (#2220), and the
 ///         Configure pill's label keeps to one line (#2233)
-///   1.3 — L149: the live preview keeps a floor beside Contents
+///   1.3 — L149: the live preview keeps a floor beside Contents, 263 points (the owner's answer 630)
 struct MacCollectionsWindowSourceTests {
 
     /// The Collections window, from the app's source root.
@@ -3198,8 +3198,10 @@ struct MacCollectionsWindowSourceTests {
 
     /// The live preview keeps a floor beside Contents, so the window stops narrowing before the preview gives way with
     /// the inspector open (L149). Without one it was 68 points wide at the window's narrowest, 829, with *Render All*
-    /// squeezed to 10 points. The floor is held at 280 or more, the width at which L149's walk saw the page still read
-    /// (289 points did; 239 left the page's boxed lists at about 20 characters a line).
+    /// squeezed to 10 points. The floor is the owner's 263 points (answer 630, over 280), held from both sides: at least
+    /// 263, the width the owner chose for the preview (at 239, L149's walk saw the page's boxed lists fall to about 20
+    /// characters a line), and at most 263, so the window with the inspector open fits 1,024 points, a 13-inch MacBook
+    /// Air at its largest text setting.
     @Test("L149: the live preview keeps a usable width when the window narrows with the inspector open")
     func thePreviewKeepsAFloor() throws {
         let pane = try Self.read("CollectionDetailPane")
@@ -3219,7 +3221,11 @@ struct MacCollectionsWindowSourceTests {
         let start = try #require(body.range(of: declaration), "MacCollectionManagerView declares no previewMinWidth")
         let floor = try #require(Int(String(body[start.upperBound...].prefix { $0.isNumber })),
                                  "previewMinWidth's value doesn't read as a whole number of points")
-        #expect(floor >= 280, "previewMinWidth is \(floor) points; below 280 the preview stops reading as a page (L149)")
+        #expect(floor >= 263, "previewMinWidth is \(floor) points; the owner chose 263 for the preview (answer 630), and at 239 the page's boxed lists fall to about 20 characters a line (L149)")
+        #expect(floor <= 263, """
+            previewMinWidth is \(floor) points; above 263, the Collections window with the inspector open is wider than \
+            1,024 points, a 13-inch MacBook Air at its largest text setting (the owner's answer 630)
+            """)
     }
 }
 
@@ -3359,11 +3365,13 @@ struct OnboardingDockSourceTests {
 ///
 /// - **L149.** *New Project Home Window* and *New Research Note Window* opened on *No Project Selected* and *No Note
 ///   Being Composed*, with or without a project active, since each group's window needs a value File ▸ New can't
-///   give. `.commandsRemoved()` takes both out too (the owner's answer 615).
+///   give. `.commandsRemoved()` takes both out too (the owner's answer 615). A tab bar's "+" opened them the same way,
+///   since SwiftUI's window controller answers it with a new window of the group and no value, so neither window takes
+///   tabs now (`.windowTabbingDisallowed()`, the owner's answer 629).
 ///
 /// Version history:
 ///   1.0 — L135 (#2267, #2268): initial implementation
-///   1.1 — L149: Project Home and Research Note add nothing to File ▸ New
+///   1.1 — L149: Project Home and Research Note add nothing to File ▸ New, and take no tabs
 @Suite("The app's scenes: File ▸ New on the Mac, and one alert for a collection file (#2267, #2268)")
 struct AppSceneSourceTests {
 
@@ -3394,12 +3402,58 @@ struct AppSceneSourceTests {
     /// The one Mac window group whose arguments name `marker`'s type carries `.commandsRemoved()`.
     private static func expectNoFileNewEntry(_ marker: String) throws {
         let code = try Self.macScenes()
+        let group = try Self.macGroup(marker, in: code)
+        let modifiers = code.modifierChain(after: group.end).map(\.name)
+        #expect(modifiers.contains("commandsRemoved"),
+                "the \(marker) group's modifiers are \(modifiers): without .commandsRemoved(), File ▸ New lists it")
+    }
+
+    /// The one Mac window group whose arguments name `marker`'s type.
+    private static func macGroup(_ marker: String, in code: MaskedSwift) throws -> MaskedSwift.Call {
         let groups = code.wordOffsets("WindowGroup").compactMap { code.call(named: "WindowGroup", at: $0) }
             .filter { group in group.arguments.map { code.text($0).contains("\(marker).self") } == true }
         try #require(groups.count == 1, "the Mac declares \(groups.count) window groups for \(marker), expected one")
-        let modifiers = code.modifierChain(after: groups[0].end).map(\.name)
-        #expect(modifiers.contains("commandsRemoved"),
-                "the \(marker) group's modifiers are \(modifiers): without .commandsRemoved(), File ▸ New lists it")
+        return groups[0]
+    }
+
+    /// L149 (the owner's answer 629): the window's root view, the first view in its group's content, carries
+    /// `.windowTabbingDisallowed()`. Without it, View ▸ Show Tab Bar, or Prefer tabs: Always with a second window of
+    /// the group, gives the window a tab bar, whose "+" opened it on its hint (seen in the Mac check copy, plan of
+    /// record, L149).
+    @Test("L149: Project Home and Research Note windows take no tabs",
+          arguments: ["ProjectHomeRequest", "NoteComposerRequest"])
+    func projectHomeAndResearchNoteTakeNoTabs(_ marker: String) throws {
+        let code = try Self.macScenes()
+        let content = try #require(try Self.macGroup(marker, in: code).trailingClosure, "the \(marker) group draws nothing")
+        let parameters = try #require(code.wordOffsets("in", in: content).first, "the \(marker) group's content takes no value")
+        let root = code.skipBlanks(from: parameters + 2)
+        var nameEnd = root
+        while nameEnd < content.upperBound, MaskedSwift.isIdentifier(code.bytes[nameEnd]) { nameEnd += 1 }
+        let view = try #require(code.call(named: code.text(root..<nameEnd), at: root),
+                                "the \(marker) group's content doesn't open on a view")
+        let modifiers = code.modifierChain(after: view.end).map(\.name)
+        #expect(modifiers.contains("windowTabbingDisallowed"),
+                "the \(marker) window's root view carries \(modifiers): without .windowTabbingDisallowed(), a tab bar's + opens it empty")
+    }
+
+    /// L149: the hook sets the window's mode as its view moves into the window, before AppKit shows the window and,
+    /// with Prefer tabs: Always, adds it to another window's tabs. Set later, as `HostWindowAccessor` attaches, a second
+    /// Project Home would already be a tab of the first.
+    @Test("L149: the no-tabs hook sets the window's mode before the window is shown")
+    func theNoTabsHookActsBeforeTheWindowShows() throws {
+        let code = MaskedSwift(try ArchiveVisitMacToolbarFitTests.source("App/DocumentWindowID.swift")).compiled(for: .macOS).code
+        let declared = code.wordOffsets("windowTabbingDisallowed").filter { $0 >= 5 && code.text($0 - 5..<$0) == "func " }
+        try #require(declared.count == 1, "DocumentWindowID.swift declares \(declared.count) windowTabbingDisallowed(), expected one")
+        let open = try #require(code.bytes[declared[0]...].firstIndex(of: UInt8(ascii: "{")), "windowTabbingDisallowed() has no body")
+        let close = try #require(code.closing(open), "windowTabbingDisallowed()'s body doesn't close")
+        #expect(code.wordOffsets("WindowTabbingDisallower", in: open..<close).count == 1,
+                "windowTabbingDisallowed() doesn't mount WindowTabbingDisallower")
+        let hooks = code.wordOffsets("viewWillMove").compactMap { code.call(named: "viewWillMove", at: $0) }
+            .filter { hook in hook.trailingClosure != nil && hook.arguments.map { code.text($0).contains("toWindow") } == true }
+        try #require(hooks.count == 1, "DocumentWindowID.swift overrides viewWillMove(toWindow:) \(hooks.count) times, expected once")
+        let body = try #require(hooks[0].trailingClosure, "viewWillMove(toWindow:) has no body")
+        #expect(ArchiveVisitMacToolbarFitTests.collapse(code.text(body)).contains("newWindow?.tabbingMode = .disallowed"),
+                "viewWillMove(toWindow:) doesn't set the window's tabbingMode to .disallowed")
     }
 
     @Test("File ▸ New Project… opens the New Project window, as Research ▸ New Project… does")

@@ -281,9 +281,11 @@ struct MacCollectionManagerView: View {
     /// gave way when the window narrowed with the Document inspector open: at the window's narrowest, 829 points, it
     /// was 68 points wide, with *Render All* squeezed to 10 and the notice beside it to 2 (L149's walk, read from the
     /// window's accessibility frames). At 289 points the notice keeps to two lines, *Render All* keeps its name and
-    /// the page reads; at 239 the page's boxed lists fall to about 20 characters a line. The window's minimum grows
-    /// to keep the floor: 1,041 points with the inspector open at its 420 and Contents at its 340.
-    static let previewMinWidth: CGFloat = 280
+    /// the page reads; at 239 the notice takes three lines and the page's boxed lists fall to about 20 characters a
+    /// line. The window's minimum grows to keep the floor. At 263, with the inspector open at its 420 and Contents at
+    /// its 340, it's 1,024 points, which fits a 13-inch MacBook Air at its largest text setting, where 280 made it
+    /// 1,041 (the owner's answer 630). At the window's narrowest, the notice may take three lines.
+    static let previewMinWidth: CGFloat = 263
 
     /// Composer v2 (§B): the toolbar collection PICKER — the everyday switcher that replaces the
     /// permanent sidebar. Its label shows the current collection + document count; the menu body is

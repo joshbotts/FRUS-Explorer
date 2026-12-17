@@ -353,7 +353,8 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          opened shows one alert, with its reason, where a second with none stood in front of it (#2268)
 ///   4.49 — L132 (#2230): `onVolumeDeleted` says that a volume's file has gone (`AppState.volumeFilesDidChange()`)
 ///   4.50 — L149: File ▸ New lists no *New Project Home Window* and no *New Research Note Window*, which opened on
-///          *No Project Selected* and *No Note Being Composed* (`.commandsRemoved()` on the two groups)
+///          *No Project Selected* and *No Note Being Composed* (`.commandsRemoved()` on the two groups); and neither
+///          window takes tabs, since a tab bar's "+" opened it on the same hint (`.windowTabbingDisallowed()`)
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -1641,6 +1642,8 @@ struct FRUSExplorerApp: App {
             .environment(appState)
             .modelContainer(modelContainer)
             .task { await bootSearchInfrastructureOnce() }
+            // No tabs (L149, the owner's answer 629): a tab bar's "+" opened this window on the hint above.
+            .windowTabbingDisallowed()
         }
         .defaultSize(width: 720, height: 720)
         // Out of File ▸ New (L149, the owner's answer 615), where it read *New Project Home Window* and opened on the
@@ -1736,6 +1739,8 @@ struct FRUSExplorerApp: App {
             .environment(appState)
             .modelContainer(modelContainer)
             .task { await bootSearchInfrastructureOnce() }
+            // No tabs (L149, the owner's answer 629): a tab bar's "+" opened this window on *No Note Being Composed*.
+            .windowTabbingDisallowed()
         }
         .defaultSize(width: 560, height: 620)
         // Out of File ▸ New as well (L149, the owner's answer 615), where it read *New Research Note Window* and
