@@ -735,7 +735,8 @@ enum UndownloadedVolumeWalk {
 
 /// A volume's page draws the volume's title in its navigation bar on the two lines its title view asks for,
 /// wherever one line can't hold it (#2261), and without the series' name (L150, the owner's answers 614, 634 and
-/// 636), on an iPhone and on an iPad at every width (answer 635). VoiceOver still reads the whole title.
+/// 636), on an iPhone and on an iPad at every width (answer 635). VoiceOver still reads the whole title. Its crumb in
+/// Browse's breadcrumb bar draws the same words (answer 649).
 ///
 /// ## The defects
 /// - **One line (L136, #2261).** `TwoLineNavTitleView` gives a title with no parent line two lines and lets it
@@ -749,6 +750,9 @@ enum UndownloadedVolumeWalk {
 ///   and the words that tell this volume apart ran out on the second. Measured in Core Text, 407 of the 553 titles
 ///   were cut there, and 5 fit whole. In an iPad window at its least width, 375 points, the title view is 175 points
 ///   wide, and it drew *Foreign Relations of the / United States, 1961–1963,…*, none of the volume's own words.
+/// - **The crumb (L150, answer 649).** Under the bar, on an iPhone and in an iPad window at a compact width, Browse's
+///   breadcrumb draws the volume's crumb in one line cut at 220 points, which the series' name alone fills: it drew
+///   *Foreign Relations of the United State…*, and none of the 553 crumbs showed a word of the volume's own.
 ///
 /// ## Oracles
 /// The title view is one accessibility element in the bar whose label is the whole title. Each test finds it by
@@ -764,8 +768,15 @@ enum UndownloadedVolumeWalk {
 ///   too.
 /// - **The narrow window:** the same, in an iPad window narrowed by its corner grip to its least width, 375 points,
 ///   but for the title's end: the title view there is 175 points wide, where this title needs three lines even
-///   shrunk. The test logs the element's frame. It skips on an iPhone, and where the window does not narrow. Its
-///   name sorts it last, so the suite's other two read the window as it opened.
+///   shrunk. The test logs the element's frame. It skips on an iPhone, and where the window doesn't come to 100
+///   points narrower than the screen. `tearDown` widens the window after each test that narrows it, since iPadOS
+///   opens a window at its last size. The bar's two tests sort first and read the window as it opened, and the two
+///   that narrow it measure against the screen's width, so neither depends on the other's widening.
+/// - **The crumb:** found by the whole title VoiceOver reads, as the static text below the bar's title view and no
+///   wider than a crumb's 220 points; the page's heading, by the same name, is wider. Vision reads the crumb's own
+///   picture, which must hold none of the series' name and open with *1961–1963, Volume VI, Kennedy*. An iPad draws
+///   no breadcrumb at a regular width (#238), so there the test narrows the window first, as the narrow window's
+///   does.
 ///
 /// Devices: iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2`, in portrait and in Windowed Apps
 /// (`Planning/UI-Test-Destinations-Runbook.md`, `VolumeBarTitleTests`).
@@ -773,6 +784,7 @@ enum UndownloadedVolumeWalk {
 /// Version history:
 ///   1.0 — L136 (#2261): initial implementation
 ///   1.1 — L150 (answers 614, 634, 635 and 636): the words the bar draws, at full width and in a narrow iPad window
+///   1.2 — L150 (answer 649): the volume's crumb
 @MainActor
 final class VolumeBarTitleTests: XCTestCase {
 
@@ -860,23 +872,70 @@ final class VolumeBarTitleTests: XCTestCase {
         guard UIDevice.current.userInterfaceIdiom == .pad else {
             throw XCTSkip("An iPhone's window does not narrow: testTheBarLeavesOffTheSeriesName reads its bar.")
         }
-        let wide = app.windows.firstMatch.frame
+        let narrow = try narrowTheWindow()
+        let title = openTheSeededVolumesBarTitle()
+        let drawn = try wordsDrawn(by: title, named: "L150 the bar's title in a \(narrow.width)-point window")
+        attachScreen(named: "L150 the volume's page in a \(narrow.width)-point window")
+        requireTheShortTitle(drawn, in: title, whole: false, where: narrow.place)
+    }
+
+    /// L150 (answer 649): the volume's crumb, in Browse's breadcrumb bar under the navigation bar, draws the volume's
+    /// title without the series' name too, the volume's own words first. An iPad draws the breadcrumb only at a
+    /// compact width (#238), so there the test narrows the window first.
+    func testTheCrumbLeavesOffTheSeriesName() throws {
+        let place = try UIDevice.current.userInterfaceIdiom == .pad ? narrowTheWindow().place : ""
+        _ = openTheSeededVolumesBarTitle()
+        let crumb = try XCTUnwrap(theVolumesCrumb(), """
+            No crumb named "\(Self.volumeTitle)" under the bar: the breadcrumb bar is not drawn, or the volume's crumb \
+            lost the whole title VoiceOver reads.
+            """)
+        guard let image = crumb.screenshot().image.cgImage else {
+            XCTFail("The crumb's screenshot has no bitmap.")
+            return
+        }
+        let drawn = try wordsRead(in: image, named: "L150 the volume's crumb as drawn")
+        attachScreen(named: "L150 the volume's page and its crumb")
+        requireTheShortCrumb(drawn, in: crumb, where: place)
+    }
+
+    /// Narrows the app's window by its corner grip to its least width, for `tearDown` to widen again. Returns the
+    /// window's new width and where it was read, for the log; skips where the window doesn't come to 100 points
+    /// narrower than the screen, naming Windowed Apps. It measures against the screen, not the window as it opened,
+    /// so a test that follows one whose widening failed still narrows the window and reads it.
+    private func narrowTheWindow() throws -> (width: Int, place: String) {
+        let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame
         narrowedWindow = true
         WindowedAppsGrip.narrow(app, speed: 900)
         Thread.sleep(forTimeInterval: 1.5)
         let narrow = app.windows.firstMatch.frame
-        guard narrow.width < wide.width - 100 else {
+        guard narrow.width < screen.width - 100 else {
             narrowedWindow = false
             throw XCTSkip("""
-                The window did not narrow from \(Int(wide.width)) points: run the iPad in Windowed Apps \
-                (Settings ▸ Multitasking & Gestures).
+                The window is \(Int(narrow.width)) points wide on a screen of \(Int(screen.width)): run the iPad in \
+                Windowed Apps (Settings ▸ Multitasking & Gestures).
                 """)
         }
-        let title = openTheSeededVolumesBarTitle()
-        let drawn = try wordsDrawn(by: title, named: "L150 the bar's title in a \(Int(narrow.width))-point window")
-        attachScreen(named: "L150 the volume's page in a \(Int(narrow.width))-point window")
-        requireTheShortTitle(drawn, in: title, whole: false,
-                             where: "in a window narrowed from \(Int(wide.width)) to \(Int(narrow.width)) points")
+        let place = "in a window narrowed to \(Int(narrow.width)) points on a screen of \(Int(screen.width))"
+        return (Int(narrow.width), place)
+    }
+
+    /// The volume's crumb in Browse's breadcrumb bar, found by the whole title VoiceOver reads: of the static texts by
+    /// that name, the one below the bar's title view and no wider than a crumb's 220 points
+    /// (`BrowserBreadcrumbBar.maxCrumbWidth`). The page's own heading, by the same name, is wider. Waits up to 20 s.
+    private func theVolumesCrumb() -> XCUIElement? {
+        let title = app.navigationBars.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", Self.volumeTitle)).firstMatch
+        let named = app.staticTexts.matching(NSPredicate(format: "label == %@", Self.volumeTitle))
+        let deadline = Date().addingTimeInterval(20)
+        repeat {
+            let below = title.frame.maxY
+            let crumbs = named.allElementsBoundByIndex.filter {
+                $0.frame.minY >= below && $0.frame.width > 0 && $0.frame.width <= 220.5
+            }
+            if let crumb = crumbs.min(by: { $0.frame.minY < $1.frame.minY }) { return crumb }
+            Thread.sleep(forTimeInterval: 0.5)
+        } while Date() < deadline
+        return nil
     }
 
     /// Opens the seeded volume's page and returns the bar's title view, found by the whole title VoiceOver reads.
@@ -918,6 +977,24 @@ final class VolumeBarTitleTests: XCTestCase {
         XCTAssertTrue(words.contains(Self.letters("Kennedy-Khrushchev Exchanges")), """
             The bar leaves off the series' name but not all of the words that tell the volume apart, which two lines \
             hold here: \(reading).
+            """)
+    }
+
+    /// Logs what the crumb draws, and requires none of the series' name in it and the seeded volume's own words first.
+    /// The crumb ends this title in an ellipsis: 220 points hold *1961–1963, Volume VI, Kennedy-Khr…*.
+    private func requireTheShortCrumb(_ drawn: String, in crumb: XCUIElement, where place: String) {
+        let reading = """
+            \(place.isEmpty ? "" : "\(place), ")the volume's crumb is \(Int(crumb.frame.width)) × \
+            \(String(format: "%.1f", crumb.frame.height)) pt, and Vision reads “\(drawn)” there
+            """
+        print("[L150] \(reading)")
+        let words = Self.letters(drawn)
+        XCTAssertFalse(words.contains(Self.letters("Foreign Relations")), """
+            \(Self.seriesNameDrawn) in the crumb: \(reading). No volume differs by the series' name, and the crumb \
+            leaves it off as the bar does (L150, answer 649).
+            """)
+        XCTAssertTrue(words.hasPrefix(Self.letters("1961–1963, Volume VI, Kennedy")), """
+            The crumb leaves off the series' name but doesn't open with the volume's own words: \(reading).
             """)
     }
 
@@ -964,6 +1041,12 @@ final class VolumeBarTitleTests: XCTestCase {
             XCTFail("The bar's picture, \(barImage.width) × \(barImage.height) pixels, holds no part of \(span).")
             return ""
         }
+        return try wordsRead(in: image, named: name)
+    }
+
+    /// The words Vision reads in `image`, its lines from the top down joined by spaces. The picture is attached as
+    /// `name`.
+    private func wordsRead(in image: CGImage, named name: String) throws -> String {
         let attachment = XCTAttachment(image: UIImage(cgImage: image))
         attachment.name = name
         attachment.lifetime = .keepAlways

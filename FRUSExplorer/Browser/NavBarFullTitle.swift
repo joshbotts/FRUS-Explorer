@@ -115,11 +115,16 @@ struct TwoLineNavTitleView: View {
 /// iPad window at its least width the view is 175 points, where no whole title fit and 220 of these words do.
 /// VoiceOver still reads the whole title (`TwoLineNavTitleView.title`), and the page's heading prints it.
 ///
+/// The volume's crumb in Browse's breadcrumb bar draws the same words (`BrowserLevel.breadcrumbDrawnLabel`, the
+/// owner's answer 649), in one line of 220 points at 12 points: none of the 553 crumbs showed a word of the volume's
+/// own, and with these words 474 open with them, 139 whole.
+///
 /// `openings` is the rule, in one place. The titles before 1870, under other names, begin with none of them and are
 /// drawn whole.
 ///
 /// Version history:
 ///   1.0 — L150 (answers 614, 634, 635 and 636): initial implementation
+///   1.1 — L150 (answer 649): the volume's crumb draws the same words
 enum VolumeBarTitle {
     /// The openings the bar weighs, each with whether it leaves the opening off. Of those a title begins with, the
     /// longest decides, and a title that begins with none is drawn whole.

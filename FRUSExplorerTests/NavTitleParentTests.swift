@@ -85,10 +85,11 @@ struct NavTitleParentTests {
 
 /// The words a volume's page draws in its bar (L150, the owner's answers 614, 634 and 636): the volume's title
 /// without the series' name. `VolumeBarTitleTests` reads the bar itself on an iPhone and an iPad (answer 635), and
-/// the whole title VoiceOver reads there.
+/// the whole title VoiceOver reads there. Its crumb in Browse's breadcrumb bar draws the same words (answer 649).
 ///
 /// Version history:
 ///   1.0 — L150 (answers 614, 634, 635 and 636)
+///   1.1 — L150 (answer 649): the crumb, and no two volumes drawn alike
 @Suite("A volume's bar title")
 struct VolumeBarTitleRuleTests {
     /// The series' name since 1932.
@@ -175,11 +176,28 @@ struct VolumeBarTitleRuleTests {
         // manifest with new volumes moves them.
         #expect(leftOff == [Self.name: 325, Self.name + "Diplomatic Papers, ": 85, Self.olderName: 64], "\(leftOff)")
         #expect(whole == 79)
+        // No two volumes draw the same words, in the bar or in their crumb (answer 649): the page's heading and
+        // VoiceOver give the whole title, but the bar and the crumb are where a reader tells volumes apart.
+        let drawn = entries.map { VolumeBarTitle.drawnTitle(for: $0.displayTitle) }
+        #expect(Set(drawn).count == entries.count, "\(entries.count - Set(drawn).count) titles are drawn alike")
         // The two the owner was shown as reading oddly, and kept (answer 636).
         let year1918 = try #require(entries.first { $0.volumeId == "frus1918" }?.displayTitle)
         #expect(VolumeBarTitle.drawnTitle(for: year1918) == "1918")
         let year1894 = try #require(entries.first { $0.volumeId == "frus1894" }?.displayTitle)
         #expect(VolumeBarTitle.drawnTitle(for: year1894)
                 == "1894, With the Annual Message of the President, Transmitted to Congress, December 3, 1894")
+    }
+
+    @MainActor
+    @Test("a volume's crumb draws the words its bar draws, VoiceOver reads the whole title, and other crumbs draw theirs")
+    func theCrumbDrawsTheBarsWords() throws {
+        let url = try #require(Bundle.main.url(forResource: "manifest", withExtension: "json"))
+        let entries = try JSONDecoder().decode([VolumeManifestEntry].self, from: Data(contentsOf: url))
+        let entry = try #require(entries.first { $0.volumeId == "frus1961-63v06" })
+        let crumb = BrowserViewModel.BrowserLevel.volume(entry)
+        #expect(crumb.breadcrumbDrawnLabel == "1961–1963, Volume VI, Kennedy-Khrushchev Exchanges")
+        #expect(crumb.breadcrumbLabel == entry.displayTitle)
+        let corpus = BrowserViewModel.BrowserLevel.corpus
+        #expect(corpus.breadcrumbDrawnLabel == corpus.breadcrumbLabel)
     }
 }
