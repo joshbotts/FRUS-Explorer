@@ -9256,6 +9256,12 @@ Plan-of-record row L134, from `v2` at `fafe77b3` (#2281), on `claude/l134-collec
 
 **Records.** The plan: decisions 916 to 925, and this row's record. EditableContent: 2 blocks, 3 notes, 216 ranges, the Amendment Log and the proof `collection-blocks.md`. Both manuals.
 
+**Before the landing set.** L135's head `8bbc2df7` (#2282) was merged in, since L134 lands after it. The three records files where both rows appended keep both rows' entries, and the decisions were numbered 916 to 925.
+
+**The landing set,** at `7e5f385b` (tree `aa64cfc7`), from 04:00 to 04:21 UTC on 2026-12-17 under Xcode 27.3: `swift test`, 6,014 tests in 717 suites, all passed, with no proof written again; on the iPhone 17 under iOS 27.0, the unit target, 9,505 tests in 1,201 suites, 9,488 passed and 17 skipped, none failed; build-for-testing and the Mac build, with the two known warnings alone; and hygiene, 7 of 7. Only records changed after it.
+
+**At the head.** `v2` at `0ef3cb79` (#2282, L135's squash) merged in as `acef0c13`. Its tree is L135's head's, which the landing set's tree already held, so the merge changed no file.
+
 ## Session 2026-12-17 — L129, Search says what it looked for, and where: the last line under No Results names what a narrowed search ran over (#2223), a search of exclusions alone gets the owner's sentence for it (#2226), and the Mac counts a search with no words (#2227)
 
 Row L129 of the plan of record from 2026-12-12, started by the orchestrator from `v2` at `fafe77b3`, on `claude/l129-search-empty`. iPhone and iPad share one view model and the Mac has its own, so each fix was checked against both.
