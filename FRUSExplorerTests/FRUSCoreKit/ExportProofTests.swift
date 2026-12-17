@@ -2048,7 +2048,7 @@ struct ExportProofTests {
 
         // 8. The Persons Index's rule, where it leaves no one (L134, #2228): R12's collection *R12 L112*.
         document.situation("8. The Persons Index's rule, where it leaves no one",
-                           ["Four documents: three of 1946, vol. VI, whose editors tagged no one, and document 19 of 1955–1957, vol. VI, which names ten people, each of them once."])
+                           ["Four documents: three of 1946, vol. VI, whose editors tagged no one, and document 19 of 1955–1957, vol. VI, in which the editors tagged ten people, each of them once."])
         document.export("The block")
         document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
             type: .personsIndex, documents: CollectionBlocksPrintAndLinkGapTests.r12Documents,

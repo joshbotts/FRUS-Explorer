@@ -185,7 +185,7 @@ Four telegrams as their author set them: two retitled, one summarized, one liste
 
 ## 8. The Persons Index's rule, where it leaves no one
 
-Four documents: three of 1946, vol. VI, whose editors tagged no one, and document 19 of 1955–1957, vol. VI, which names ten people, each of them once.
+Four documents: three of 1946, vol. VI, whose editors tagged no one, and document 19 of 1955–1957, vol. VI, in which the editors tagged ten people, each of them once.
 
 ### The block
 
@@ -197,6 +197,6 @@ Four documents: three of 1946, vol. VI, whose editors tagged no one, and documen
 
 ¶2 · `collection.coverage.people.some.one`
 
-> - In a collection of four or more documents, FRUS Explorer lists only the people named in at least two of them. No one in this collection is named in more than one.
+> - In a collection of four or more documents, FRUS Explorer lists only the people the editors tagged in at least two of them. No one in this collection is tagged in more than one.
 
 ¶3 · `collection.generated.personsIndex.belowThreshold`

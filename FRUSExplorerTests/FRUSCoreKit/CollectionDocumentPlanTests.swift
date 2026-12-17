@@ -1390,7 +1390,7 @@ struct CollectionTemplateStepRulesTests {
 
     /// L134 (#2249): the joiner itself. Commas join a list whose items hold none, as before; where any item holds one,
     /// semicolons join them all, with one before the last *and*, so a block's name with a comma stays one item. The
-    /// recommendation put to the owner as question 592.
+    /// owner's answer 592, "Use semicolons".
     @Test("L134 (#2249): a list joins with commas, or with semicolons where an item holds a comma",
           arguments: [
             ([], ""),

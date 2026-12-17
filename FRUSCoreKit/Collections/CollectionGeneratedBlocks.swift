@@ -317,8 +317,8 @@ extension CollectionGeneratedBlockDataSource {
 ///          (the voice guide's rules 12 and 17: no dash, and not "block", the app's own word), and a page's several
 ///          documents are named in two sentences, split at the owner's semicolon (rule 11, decision 615)
 ///   1.16 — L134 (#2277, decision 886): a row of *Documents Cited, Not Included* that names one document, or one page,
-///          leads to it on history.state.gov
-///   1.17 — L134 (#2228): where the Persons Index's rule leaves no one, its row says the rule
+///          leads to it on history.state.gov, and a row of several pages to their volume's (the owner's answer 595)
+///   1.17 — L134 (#2228, the owner's answer 593): where the Persons Index's rule leaves no one, its row says the rule
 ///          (`personsIndexBelowThresholdText`), where it said the documents had nothing to list
 public enum CollectionGeneratedBlocks {
 
@@ -422,12 +422,12 @@ public enum CollectionGeneratedBlocks {
                defaultValue: "None of this collection’s documents has anything to list here.")
     }
 
-    /// The Persons Index's row where its rule leaves no one (#2228, L134): a collection of four or more documents lists
-    /// only the people named in at least two of them (`personsIndexRows`), and nobody is. Its numbers are the rule's, in
-    /// words, so a change to the threshold changes this text.
+    /// The Persons Index's row where its rule leaves no one (#2228, L134, the owner's answer 593): a collection of
+    /// four or more documents lists only the people the editors tagged in at least two of them (`personsIndexRows`),
+    /// and nobody is. Its numbers are the rule's, in words, so a change to the threshold changes this text.
     public static var personsIndexBelowThresholdText: String {
         String(localized: "collection.generated.personsIndex.belowThreshold",
-               defaultValue: "In a collection of four or more documents, FRUS Explorer lists only the people named in at least two of them. No one in this collection is named in more than one.")
+               defaultValue: "In a collection of four or more documents, FRUS Explorer lists only the people the editors tagged in at least two of them. No one in this collection is tagged in more than one.")
     }
 
     // MARK: - Data records
@@ -1267,8 +1267,8 @@ public enum CollectionGeneratedBlocks {
     ///
     /// **Where the rule leaves no one, the block says the rule** (#2228, L134): its one row is
     /// ``personsIndexBelowThresholdText``. It said "None of this collection’s documents has anything to list here.", which
-    /// is untrue of a collection whose documents name people, each in one of them: *R12 L112*'s four documents, one of which
-    /// names ten.
+    /// is untrue where the editors tagged people, each in one document: *R12 L112*'s four documents, in one of which
+    /// they tagged ten.
     @MainActor
     private static func personsIndexRows(
         documents: [(volumeId: String, documentId: String)],
@@ -1371,16 +1371,18 @@ public enum CollectionGeneratedBlocks {
     ///   range's end page names the document after the one cited.
     /// - **What the collection holds is left out:** a document it holds, and a page that names one, which its *See also*
     ///   line names.
-    /// - **A row of one document or one page leads to it on history.state.gov** (#2277, L134; decision 886): a document's
-    ///   row to the document's page (`FRUSCanonicalURL.url(volumeId:documentId:)`), and a page's to the page's own, the
-    ///   scan with the documents on it (`pageURL(volumeId:page:)`). A row of several pages leads nowhere, since no one
-    ///   of its pages is the row. Nor does a page of a volume that numbers its pages afresh in each document, where the
-    ///   page map says so (``PageSpanResolver/Claim/numberedPerDocument``): the site names a page by its break's id, and
-    ///   those volumes' breaks carry none of that form (the E-volumes' `d1-01`, `frus1981-88v16`'s none), so its
-    ///   address would lead nowhere. The index leaves a broken reference out (`citedReferences(forDocuments:)`), so a
-    ///   row's address is one the site answers for: a microfiche supplement's documents are on the site where a
-    ///   reference to one is not broken (`frus1961-63v07-09mSupp/d300` answered 200 on 2026-12-17, and the one broken
-    ///   reference's, `frus1958-60v05mSupp/d302`, 404). The documents citing a row lead nowhere, as before.
+    /// - **A row leads to what it cites on history.state.gov** (#2277, L134; decision 886): a document's row to the
+    ///   document's page (`FRUSCanonicalURL.url(volumeId:documentId:)`), a page's to the page's own, the scan with the
+    ///   documents on it (`pageURL(volumeId:page:)`), and a row of several pages, no one of which is the row, to their
+    ///   volume's page (`volumeURL(volumeId:)`, the owner's answer 595). A row of one page of a volume that numbers its
+    ///   pages afresh in each document leads nowhere, where the page map says so
+    ///   (``PageSpanResolver/Claim/numberedPerDocument``): the site names a page by its break's id, and those volumes'
+    ///   breaks carry none of that form (the E-volumes' `d1-01`, `frus1981-88v16`'s none), so its address would lead
+    ///   nowhere. The index leaves a broken reference out (`citedReferences(forDocuments:)`), so a row's address is one
+    ///   the site answers for: a microfiche supplement's documents are on the site where a reference to one is not
+    ///   broken (`frus1961-63v07-09mSupp/d300` answered 200 on 2026-12-17, and the one broken reference's,
+    ///   `frus1958-60v05mSupp/d302`, 404), and no reference in R12's index cites a supplement's page, whose address
+    ///   answers 404. The documents citing a row lead nowhere, as before.
     ///
     /// Rows run most cited first, by the number of the collection's documents citing them, then in series order: by
     /// volume, and in a volume its documents by number before its pages by page. Under each, at indent 1, the documents
@@ -1473,13 +1475,15 @@ public enum CollectionGeneratedBlocks {
                         volumeId: item.volumeId, documentId: documentId, printedNumber: citedNumbers[key]),
                     url: FRUSCanonicalURL.url(volumeId: item.volumeId, documentId: documentId)?.absoluteString))
             } else {
-                let page = item.pages.count == 1 && !item.isNumberedPerDocument ? item.pages.first : nil
+                // Several pages lead to their volume's page (the owner's answer 595), and one to its own, but for a
+                // volume that numbers its pages afresh in each document, whose page the site names by no number.
+                let url: URL? = item.pages.count > 1 ? FRUSCanonicalURL.volumeURL(volumeId: item.volumeId)
+                    : item.isNumberedPerDocument ? nil
+                    : item.pages.first.flatMap { FRUSCanonicalURL.pageURL(volumeId: item.volumeId, page: String($0)) }
                 rows.append(CollectionGeneratedRow(
                     text: pageCitation(volume: dataSource.shortVolumeCitation(volumeId: item.volumeId), pages: item.pages),
                     secondaryText: item.onPage.map { pageDocumentsText($0, volumeId: item.volumeId, numbers: citedNumbers) },
-                    url: page.flatMap {
-                        FRUSCanonicalURL.pageURL(volumeId: item.volumeId, page: String($0))?.absoluteString
-                    }))
+                    url: url?.absoluteString))
             }
             // The documents citing it, in collection order, each by its short form.
             let citers = item.citers.sorted { (position[$0] ?? .max) < (position[$1] ?? .max) }
@@ -1508,7 +1512,7 @@ public enum CollectionGeneratedBlocks {
         /// What a page several documents share names, where the note named none of them (`first`).
         var onPage: CitedPageMap.Entry? = nil
         /// Whether the page map says the volume numbers its pages afresh in each document, whose pages the site names by
-        /// no page number, so the row leads nowhere (#2277).
+        /// no page number, so a row of one such page leads nowhere (#2277).
         var isNumberedPerDocument = false
         /// The citing documents' keys.
         var citers: Set<String> = []

@@ -150,7 +150,7 @@ struct CollectionSelectedPassagesPlacementTests {
     typealias P = CollectionSelectedPassages
 
     /// "None chosen" chooses none (decision 281), unless the entry keeps a collection file's passages, which print then as
-    /// for an empty selection (#2217, L134, on the recommendation put to the owner as question 594). Until L134 it chose
+    /// for an empty selection (#2217, L134, the owner's answer 594). Until L134 it chose
     /// none there too, while the document's settings said the file's passages would print again.
     @Test("The chosen highlights, else the file's passages, else every highlight; none chosen is none, or the file's passages where the entry keeps them")
     func candidates() throws {

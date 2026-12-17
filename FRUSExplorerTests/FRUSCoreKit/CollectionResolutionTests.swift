@@ -4920,14 +4920,16 @@ struct NumericalFileCaseSourcesTests {
 ///   full index on 2026-12-16.
 /// - **Documents Cited, Not Included links nothing** (#2277, the owner's idea of 2026-12-16): a document's row is to
 ///   lead to the document's page on history.state.gov, and a row of one page to the page's, where the site offers
-///   *Show Documents on this Page*. A row of several pages stays plain, the issue's recommendation: here 1943 vol. III's
-///   pp. 529 and 531, which d669 leaves on their pages. So does a page of a volume that numbers its pages afresh in
-///   each document: the site names a page by its break's `xml:id`, and `frus1981-88v16`'s breaks carry none (the
+///   *Show Documents on this Page*. A row of several pages is to lead to its volume's page, the owner's answer 595,
+///   where the issue recommended leaving it plain: here 1943 vol. III's pp. 529 and 531, which d669 leaves on their
+///   pages, and two pages of an E-volume. A row of one page of a volume that numbers its pages afresh in each document
+///   stays plain: the site names a page by its break's `xml:id`, and `frus1981-88v16`'s breaks carry none (the
 ///   E-volumes' are `d1-01`). No reference in that index cites such a page. The site answered 200 for
 ///   `frus1961-63v06/pg_315` (#2277), and the other pages are pages their volumes print.
 ///
 /// Version history:
 ///   1.0 — 2026-12-16 (L134): initial implementation
+///   1.1 — 2026-12-17 (L134): a row of several pages leads to its volume's page, the owner's answer 595
 @Suite("L134: the Persons Index's rule and Documents Cited's links, shown first")
 @MainActor
 struct CollectionBlocksPrintAndLinkGapTests {
@@ -4970,7 +4972,7 @@ struct CollectionBlocksPrintAndLinkGapTests {
                 == "The editors tagged people in 1 of this collection’s 2 volumes, and only that volume’s people are listed.")
         #expect(block.rows.map(\.text) != [CollectionGeneratedBlocks.emptyRowText],
                 "the block says the collection's documents named no one, and d19 names ten")
-        // It says the rule instead (#2228, on the recommendation put to the owner as question 593).
+        // It says the rule instead (#2228, the owner's answer 593).
         #expect(block.rows.map(\.text) == [CollectionGeneratedBlocks.personsIndexBelowThresholdText])
         #expect(block.rows.allSatisfy { $0.secondaryText == nil && $0.url == nil && $0.linkTargets.isEmpty })
 
@@ -4999,7 +5001,7 @@ struct CollectionBlocksPrintAndLinkGapTests {
                        targetDocumentId: target, citedPageId: page, pageResolution: resolution, pageDocuments: onPage)
     }
 
-    @Test("L134 (#2277): a document's row leads to its page, a row of one page to the page's, and no other row leads anywhere")
+    @Test("L134 (#2277): a document's row leads to its page, a row of one page to the page's, and a row of several to the volume's")
     func documentsCitedRowsLink() async {
         let block = await CollectionGeneratedBlocks.resolve(
             type: .documentsCited, documents: [("frus1946v06", "d669")],
@@ -5010,15 +5012,20 @@ struct CollectionBlocksPrintAndLinkGapTests {
                 Self.reference("frus1943v03", "pg_529", onPage: CitedPageMap.Entry(claim: .begins, documentIds: ["d397"])),
                 Self.reference("frus1943v03", "pg_531"),
                 Self.reference("frus1961-63v06", "pg_315"),
+                Self.reference("frus1969-76ve05p1", "pg_3",
+                               onPage: CitedPageMap.Entry(claim: .numberedPerDocument, documentIds: ["d12", "d13"])),
+                Self.reference("frus1969-76ve05p1", "pg_7",
+                               onPage: CitedPageMap.Entry(claim: .numberedPerDocument, documentIds: ["d20"])),
                 Self.reference("frus1981-88v16", "pg_2",
                                onPage: CitedPageMap.Entry(claim: .numberedPerDocument, documentIds: ["d160", "d161"])),
             ]))
         let site = "https://history.state.gov/historicaldocuments/"
         #expect(block.rows.map { String(repeating: "  ", count: $0.indentLevel) + $0.text + " → " + ($0.url ?? "none") } == [
-            "Vol frus1943v03, pp. 529 and 531. → none", "  Short frus1946v06 d669. → none",
+            "Vol frus1943v03, pp. 529 and 531. → \(site)frus1943v03", "  Short frus1946v06 d669. → none",
             "Full frus1946v06 d640. → \(site)frus1946v06/d640", "  Short frus1946v06 d669. → none",
             "Vol frus1946v06, p. 931. → \(site)frus1946v06/pg_931", "  Short frus1946v06 d669. → none",
             "Vol frus1961-63v06, p. 315. → \(site)frus1961-63v06/pg_315", "  Short frus1946v06 d669. → none",
+            "Vol frus1969-76ve05p1, pp. 3 and 7. → \(site)frus1969-76ve05p1", "  Short frus1946v06 d669. → none",
             "Vol frus1981-88v16, p. 2. → none", "  Short frus1946v06 d669. → none",
         ])
     }
