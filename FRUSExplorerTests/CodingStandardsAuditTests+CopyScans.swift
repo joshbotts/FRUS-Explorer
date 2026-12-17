@@ -3875,7 +3875,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 596
+    static let coverageBaselineCeiling = 595
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4041,7 +4041,6 @@ extension CodingStandardsAuditTests {
         #"citation.popover.copyCitation.help"#,
         #"citation.popover.copyURL.help"#,
         #"citation.result.download.help"#,
-        #"cloudkit.account.couldNotDetermine"#,
         #"cloudkit.account.restricted"#,
         #"cloudkit.account.temporarilyUnavailable"#,
         #"cloudkit.initError.skipped"#,

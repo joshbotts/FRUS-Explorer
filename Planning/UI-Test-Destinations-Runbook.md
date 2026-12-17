@@ -837,6 +837,20 @@ xcodebuild test \
   -only-testing FRUSExplorerUITests/ResearchSidebarSelectionTests
 ```
 
+**`ResearchColumnTitleTests` (row L136 of the plan of record from 2026-12-12, #2244, in `ResearchReadingStaysInTabTests.swift`) needs an iPad whose Research tab is two-pane in both tab-bar representations: the iPad Pro 13-inch (M5) under `OS=27.2`, which the suite turns to landscape.** It seeds a note, a tag and the export collection (`FRUS_UI_TEST_SEED_NOTE`, `FRUS_UI_TEST_SEED_TAG`, `FRUS_UI_TEST_SEED_PROJECT=export`), so the column of categories runs past the screen's foot. Each test drags the column to its top and reads where the bar's *Research* texts rest. It then drags the column 220 points up at its middle and reads them again. A *Research* still where it rested, over a cell, button or text of the column, stood still while the rows moved under it: that is the fault. A *Research* that moved is the bar shrinking its large title with the column, and isn't judged. UIKit keeps the shrunk title in the accessibility tree, 52 points higher, over the rows that scrolled up: L136's first oracle judged it and failed its own control. The drag must raise the first category row (`research.sidebar.row.allAnnotated`) 60 points or more, or the test fails as `COLUMN DID NOT SCROLL`, since a column that fits the screen proves nothing.
+- `testTheTitleLeavesTheRowsWithNothingChosen` is the control, and passes on the code before L136 too: with nothing chosen the bar follows the column.
+- `testTheTitleLeavesTheRowsWithACategoryChosen` chooses All Research Documents first, and is the guard.
+
+Each test reads the launch's representation, toggles to the other, reads again, and asserts once both are read; `tearDown` toggles back. On an iPhone both skip, since Research is a stack there and a chosen category is pushed over the column. On an iPad whose Research content area is under 820 points they skip naming the width. Expect **2 tests, 2 passed**. Each reading keeps a screenshot (*#2244 …, column dragged — floating tab bar*, *— sidebar*), and the log's `[#2244]` lines give how far the first row rose and the titles' frames at rest and after.
+
+**Measured** on 2026-12-17, each run under the heavy-job lock. **Before the fix, on the code without it: iPad Pro 13-inch (M5) (`0A4855C0…`), `OS=27.2`: 2 tests, 1 passed and 1 failed (105 s).** The category's test failed in both representations: the first row rose 140 points while *Research* stayed at y 89 (20,89 with the floating tab bar, 300,89 with the sidebar), over two rows, the FRUS Research Guide's card among them. The control passed: there *Research* rose from y 89 to 37 with the column. **With the fix: 2 tests, 2 passed (106 s).** With the sidebar, *Research* sat inline in the bar at y 43 before the drag and after it, while the first row rose 123 points; with the floating tab bar the bar drew no title, as iPadOS draws none inline there (#1430).
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/ResearchColumnTitleTests \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
+```
+
 **`BrowseRootSelectionTests` (#1431) is Browse's sibling and needs the same iPads: iPad Pro 13-inch
 or iPad Air 13-inch, turned to landscape by the suite.** It lives in `TwoPaneDocumentTests.swift`
 and asserts that the door the Browse two-pane's detail was opened from — a row or tile on the
@@ -1752,6 +1766,14 @@ The app writes what it measures to the log, category `TabShellBanner`: stream it
 suite (`xcrun simctl spawn <udid> log stream --level debug --predicate 'category == "TabShellBanner"'`)
 to see each tab's first measurement and any room that does not match.
 
+The sync banner's lines have a unit suite of their own since L136 (#2259):
+`SyncStatusBannerLineFitTests`, in `SyncStatusBannerTests.swift`, one test, on any iOS simulator. It
+draws the banner for each state it shows at 375 points, an iPhone SE's width, once as the app draws
+it and once with its detail's line limit lifted (`SyncStatusBanner.detailLineLimit`). A banner
+taller without the limit has a line the app cuts off. Before L136 it failed on one state alone, the
+account status the app couldn't determine: 85.3 points tall unlimited against 69.3 as drawn (iPhone
+17, `OS=27.0`, 2026-12-17).
+
 ```bash
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
@@ -2500,6 +2522,21 @@ xcodebuild test \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/VolumeDownloadFailureAnnouncementTests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`VolumeBarTitleTests` (row L136 of the plan of record from 2026-12-12, #2261, in `VolumeAnnotationsSectionTests.swift`) runs on an iPhone and an iPad, upright, and never skips. The iPhone's run is the guard. On the iPad Pro 13-inch one line of the bar holds the title, so the test is a control there, and says so in its log.** It seeds the fixture volume (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`), opens its page with the downloaded-only filter on, and finds the title view in the window's navigation bar by its label, the volume's whole title. It measures the title on one line in the bar's font (`subheadline`, semibold, at the default size, through UIKit). Where that line is wider than the title view, it requires the view to be at least one and a half lines tall, and fails as `TITLE HELD TO ONE LINE` otherwise. Each run keeps a screenshot, and the log's `[#2261]` line gives the view's size, the line's height and the one line's width.
+
+**Measured** on 2026-12-17, each run under the heavy-job lock. **Before the fix, the test over `v2` at `fafe77b3`: iPhone 17 (`8CAEF406…`), `OS=27.0`: 1 test, 1 failed (23 s)**, the title view 258 × 18.0 points against one line of the bar's 17.9, for a title 681 points long on one line; **iPad Pro 13-inch (M5) (`0A4855C0…`), `OS=27.2`, upright: 1 test, 1 passed (14 s)**, the view 681 × 18.0, one line holding the title. **With the fix: on the iPhone, 1 test, 1 passed (13 s)**, the view 258 × 30.7, two lines; **on the iPad, 1 test, 1 passed (13 s)**, the view 681 × 31.0, a control, as its log said.
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/VolumeBarTitleTests \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/VolumeBarTitleTests \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
 ```
 
 **`SeriesMapsViewsTests` (row L76 of the plan of record from 2026-11-25, #2119, extended by L79 and L100) runs on an iPad, in Windowed Apps, and two iPhones: on the iPad its three cases run, and on an iPhone two, the narrowed window's case skipping, so one device alone is not the guard.** It reads the bundled series maps (`series-dates.bin`, `series-links.bin`, `series-layout.bin` and `series-maps-index.json`), which draw the whole series with no volume and no index, so it seeds nothing. It launches on Browse and opens Series Maps (*Semantic Analytics* until L93) from Analysis Tools, or finds it in a window iPadOS restored; the iPad is turned to landscape first, and an iPhone upright. **Since L93 it reads each map's header** (the owner's answer 146): on *Meaning* (*Language* until L95) its title or its warning, folded or not; on *Timeline* (*Chronology* until L95) and *Cross-References* the title, and the line by its shape, *Every document on the day the editors dated it. … dated only to a span are counted, not drawn.* and *Every citation the editors printed from one document to another; … of … are in footnotes.*, with no warning, which is Meaning's alone.
