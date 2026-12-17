@@ -14,7 +14,7 @@ destination — any installed iPad simulator works; check `xcrun simctl list dev
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5)" \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -only-testing FRUSExplorerUITests/UIObstructionTests
 ```
 
@@ -52,7 +52,7 @@ first two commands; the third is the gate. Measured on iOS 26.5 and on iOS 27.0 
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5)" \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -test-timeouts-enabled YES \
   -default-test-execution-time-allowance 1500 -maximum-test-execution-time-allowance 1500 \
   -only-testing FRUSExplorerUITests/BrowseNestedSectionTests
@@ -60,7 +60,7 @@ xcodebuild test \
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPhone 17" \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 \
   -only-testing FRUSExplorerUITests/BrowseNestedSectionTests
 
@@ -141,14 +141,14 @@ each** (measured on the iPad Pro 13-inch (M5) on iOS 27.0 and an iPhone 17e on i
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5)" \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
   -only-testing FRUSExplorerUITests/TopicIndexArrivalTests
 
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPhone 17" \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
   -only-testing FRUSExplorerUITests/TopicIndexArrivalTests
 ```
@@ -484,7 +484,7 @@ naming the required device, not as a pass.
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad mini (A17 Pro)" \
+  -destination "platform=iOS Simulator,name=iPad mini (A17 Pro),OS=27.0" \
   -only-testing FRUSExplorerUITests/ResearchReadingDepthTests
 ```
 
@@ -590,7 +590,7 @@ and a launch carrying it measured pixel-identical to L.
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPhone 17" \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/SearchActionsBarFitTests
 ```
 
@@ -861,7 +861,7 @@ Measured green on iPad Pro 13-inch (M5), iOS 26.3, launching in the floating bar
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5)" \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
   -only-testing FRUSExplorerUITests/ResearchSidebarSelectionTests
 ```
@@ -905,7 +905,7 @@ gates too, so there the suite runs, and can fail.
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5)" \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
   -only-testing FRUSExplorerUITests/BrowseRootSelectionTests
 ```
@@ -1042,14 +1042,14 @@ be driven there and are still owed.
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 11-inch (M5)" \
+  -destination "platform=iOS Simulator,name=iPad Pro 11-inch (M5),OS=27.2" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
   -only-testing FRUSExplorerUITests/CrossReferenceMatrixScrollTests
 
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPhone 17" \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
   -only-testing FRUSExplorerUITests/CrossReferenceMatrixScrollTests
 ```
