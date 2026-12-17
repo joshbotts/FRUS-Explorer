@@ -790,8 +790,12 @@ struct ChronologyView: View {
                     // becomes hover-only. An AppKit tracking area follows the pointer, where
                     // SwiftUI's hover stopped after a key typed in another window (L148).
                     .overlay {
-                        PointerTrackingArea { location in
-                            hoveredBucketKey = location.flatMap { bucket(near: $0, proxy: proxy, geo: geo)?.bucketKey }
+                        PointerTrackingArea { point in
+                            if let location = point {
+                                hoveredBucketKey = bucket(near: location, proxy: proxy, geo: geo)?.bucketKey
+                            } else {
+                                hoveredBucketKey = nil
+                            }
                         }
                     }
                     .overlay(alignment: .topLeading) {

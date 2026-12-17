@@ -1562,8 +1562,9 @@ struct ChronologyMacListAndCardTests {
         let overlay = try Self.collapsed(Self.body(of: ".chartOverlay", in: Self.chronologyView))
         #expect(!overlay.contains(".onContinuousHover"),
                 "the chart's overlay still follows with SwiftUI's hover: \(overlay)")
-        #expect(overlay.contains("PointerTrackingArea { location in hoveredBucketKey = location.flatMap { "
-                                 + "bucket(near: $0, proxy: proxy, geo: geo)?.bucketKey } }"),
+        #expect(overlay.contains("PointerTrackingArea { point in if let location = point { hoveredBucketKey = "
+                                 + "bucket(near: location, proxy: proxy, geo: geo)?.bucketKey } else { "
+                                 + "hoveredBucketKey = nil } }"),
                 "the chart's overlay does not take the hovered bar from a tracking area: \(overlay)")
         let tracker = try Self.collapsed(Self.body(of: "final class TrackingAreaView: NSView", in: Self.chronologyView))
         for part in ["override var isFlipped: Bool { true }", "NSTrackingArea(rect: .zero", ".mouseMoved",
