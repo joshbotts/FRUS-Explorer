@@ -550,6 +550,10 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///   1.16 — 2026-12-13 (row L126): an exported image's caption, metadata and file name give one time
 ///   1.17 — L131 (#2235): Distinctive's note groups how many words it ranked
 ///          (`wordcloud.keyness.caveat.truncated %@`), where it read "this scope’s 1000 most frequent words"
+///   1.18 — 2026-12-17 (row L137, #2239, the owner's answers 652 and 654): Distinctive ranks the count of the scope's
+///          series documents alone, and its count line names them; a scope that holds the whole series says it has
+///          nothing to compare with, and one that holds none of its documents that it has nothing to rank; the info
+///          sheet says what Distinctive leaves out
 
 struct WordCloudView: View {
 
@@ -697,7 +701,8 @@ struct WordCloudView: View {
         // rather than compared, since `WordCloudResult` is not Equatable.
         .task(id: KeynessKey(measure: measureRaw, lens: lens, exclude: excludeBoilerplate,
                              settings: settingsToken, termCount: result.terms.count,
-                             tokenTotal: result.totalTokenCount, hidden: sessionHiddenWords,
+                             tokenTotal: result.totalTokenCount,
+                             seriesTokenTotal: result.series?.totalTokenCount, hidden: sessionHiddenWords,
                              referenceReady: BundledKeynessBaseline.isAvailable,
                              languageAnalysis: keynessLanguageAnalysis)) {
             // The reference decodes off the main actor during launch, so a keyness read taken
@@ -1062,6 +1067,16 @@ struct WordCloudView: View {
             // owner's answer 266: "across the corpus" read as the reader's own index).
             detail = String(localized: "wordcloud.keyness.unavailable.nothingDistinctive.v2",
                             defaultValue: "Compared with the whole series, no word is used more often in this scope. Its vocabulary is typical of the series.")
+        case .wholeSeries:
+            // The owner's words (row L137, #2239, answer 652): All Indexed Volumes on a library of every volume, or a
+            // volume scope of all of them.
+            detail = String(localized: "wordcloud.keyness.unavailable.wholeSeries",
+                            defaultValue: "Distinctive compares a scope with the whole series. This scope holds every document in the series, so there’s nothing to compare it with. Size words by frequency to see its most common words.")
+        case .noSeriesDocuments:
+            // The owner's words (row L137, answer 654): a page of front matter or an editors' note that opens a
+            // chapter, opened on its own, or a tag or a collection that holds only such pages.
+            detail = String(localized: "wordcloud.keyness.unavailable.noSeriesDocuments",
+                            defaultValue: "Distinctive counts the series’ documents alone, as the reference data does. This scope holds none of those documents, only front matter or the editors’ notes that open a chapter. Size words by frequency to see its most common words.")
         }
         return ContentUnavailableView(
             String(localized: "wordcloud.keyness.unavailable.title", defaultValue: "No Distinctiveness Ranking"),
@@ -1253,11 +1268,12 @@ struct WordCloudView: View {
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                     .accessibilityIdentifier("wordcloud.header.title")
-                // Counts what is ACTUALLY shown: under keyness, the ranking's size. Absent for a lens
-                // the tagger cannot serve, which was never counted (#1373).
+                // Counts what is ACTUALLY shown: under keyness, the ranking's size, from the series' documents it
+                // counted (row L137, #2239). Absent for a lens the tagger cannot serve, which was never counted
+                // (#1373).
                 if let count = WordCloudDisplayState.headerCountLine(
                     for: displayState, shownTerms: ranking?.scores.count ?? visibleTerms.count,
-                    documentCount: result.documentCount) {
+                    documentCount: (ranking == nil ? nil : result.series?.documentCount) ?? result.documentCount) {
                     Text(count)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -1536,8 +1552,12 @@ struct WordCloudView: View {
                                        defaultValue: "The meaningful terms in the chosen scope — a document, volume, subseries, collection, tag, saved search, custom volume scope, working corpus, or all the volumes you’ve indexed. “Size words by” chooses what the sizes mean.")),
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.measure.title", defaultValue: "Frequency vs. Distinctive"),
+                        // The owner's two sentences (row L137, #2239, answer 652) follow the detail, after a space.
                         detail: String(localized: "wordcloud.info.measure.detail",
-                                       defaultValue: "Frequency sizes each word by how often it appears here. That tends to surface the vocabulary every FRUS volume shares. Distinctive compares this scope with bundled reference data for the whole corpus. It sizes each word by how much more it is used here than across the series, measured by log-likelihood keyness, the corpus-linguistics standard. Distinctive lists only words used more here than in the corpus.")),
+                                       defaultValue: "Frequency sizes each word by how often it appears here. That tends to surface the vocabulary every FRUS volume shares. Distinctive compares this scope with bundled reference data for the whole corpus. It sizes each word by how much more it is used here than across the series, measured by log-likelihood keyness, the corpus-linguistics standard. Distinctive lists only words used more here than in the corpus.")
+                            + " "
+                            + String(localized: "wordcloud.info.measure.seriesDocuments",
+                                     defaultValue: "Distinctive counts the documents alone, as the reference data does. It leaves out each volume’s front matter and the editors’ notes that open its chapters.")),
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.keyness.numbers.title",
                                       defaultValue: "Reading the Distinctive list"),
@@ -1711,12 +1731,12 @@ struct WordCloudView: View {
         // No verdict for how these terms were counted yet: stay pending rather than assume the
         // tagger worked (#1373).
         guard let languageAnalysis = keynessLanguageAnalysis else { keyness = .pending; return }
+        // The count of the scope's series documents alone, which is what the reference counted (row L137, #2239), minus
+        // the words hidden here, and ranked by its FETCHED count: a single session hide would otherwise take a full
+        // 220-term fetch to 219 and flip the caveat to a claim of completeness.
         keyness = KeynessCloud.rank(
-            terms: visibleTerms,
-            scopeTotal: result.totalTokenCount,
-            // The FETCHED count, not `visibleTerms.count`: a single session hide would otherwise
-            // take a full 220-term fetch to 219 and flip the caveat to a claim of completeness.
-            fetchedTermCount: result.terms.count,
+            distinctiveOf: result,
+            hiding: sessionHiddenWords,
             termLimit: Self.termLimit,
             lens: lens,
             tuning: WordCloudSettings.tuning,
@@ -2116,6 +2136,9 @@ struct WordCloudView: View {
         let settings: String
         let termCount: Int
         let tokenTotal: Int
+        /// The word count of the scope's series documents, which Distinctive ranks (row L137, #2239): Frequency's
+        /// counts stay the same whether or not a count carries it, so they don't say when it changed.
+        let seriesTokenTotal: Int?
         let hidden: Set<String>
         /// Whether the bundled reference has finished decoding, so a verdict taken before it landed
         /// is re-evaluated rather than cached as a permanent failure.

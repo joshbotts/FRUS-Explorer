@@ -55,6 +55,10 @@ import WordCloudKit
 ///   1.5 — L106 (#2080): a ranking of a count made under a tuning states the count's minimum as its floor where that
 ///          is higher than the measure's own (``minimumScopeCount(for:)``), so a caveat that names the floor names one
 ///          that held
+///   1.6 — 2026-12-17 (row L137, #2239, the owner's answers 652 and 654): Distinctive ranks a count's tally of the
+///          scope's series documents alone (``rank(distinctiveOf:hiding:termLimit:availability:minimumScopeCount:)``);
+///          a scope that holds every document in the series has nothing to compare with (``Unavailable/wholeSeries``),
+///          and one that holds none of them has nothing to rank (``Unavailable/noSeriesDocuments``)
 ///
 /// Not isolated since it moved into the kit: it ranks over the references its caller passes, and holds
 /// nothing. The app's ranking against `BundledKeynessBaseline`, which is `@MainActor` because the
@@ -142,6 +146,14 @@ public enum KeynessCloud {
         /// own relative to the corpus. Rare, but not an error, and quite different from an empty
         /// scope.
         case nothingOverRepresented
+        /// The scope holds every document in the series (row L137, #2239, the owner's answer 652), which is what the
+        /// reference counted, so there is nothing to set it against, and no setting changes that. A scope short of a
+        /// few of the series' documents, such as a library short of a few volumes, is still ranked.
+        case wholeSeries
+        /// The scope holds text and none of the series' documents (row L137, the owner's answer 654): only pages such
+        /// as front matter and the editors' notes that open a chapter, which the reference leaves out, so Distinctive
+        /// has nothing to rank, and no setting changes that. A scope that holds documents as well ranks them.
+        case noSeriesDocuments
     }
 
     /// The outcome of asking for a keyness reading.
@@ -294,6 +306,49 @@ public enum KeynessCloud {
         ))
     }
 
+    /// Distinctive's reading of a count (row L137, #2239, the owner's answer 652): the count's tally of the scope's
+    /// series documents alone (`WordCloudResult.series`), without the words hidden from the open cloud, ranked against
+    /// the reference a lookup found, as
+    /// ``rank(terms:scopeTotal:fetchedTermCount:termLimit:availability:minimumScopeCount:)`` ranks any terms, or why
+    /// there is none.
+    ///
+    /// The reference counts the series' documents and nothing else, so a scope's front matter and the editors' notes
+    /// that open its chapters are left out of what is set against it, which Frequency counts with the rest. A scope
+    /// that holds every document in the series has nothing to compare with (``Unavailable/wholeSeries``), and one that
+    /// holds text and none of the series' documents has nothing to rank (``Unavailable/noSeriesDocuments``, the owner's
+    /// answer 654), whatever the lookup found, since no setting changes either. A count of documents made without the
+    /// series' list has no tally to rank, and is refused as a missing reference is (``Unavailable/noArtifact``); a
+    /// count of none is refused as it always was, for having nothing above the floor.
+    ///
+    /// - Parameters:
+    ///   - result: The scope's count.
+    ///   - hidden: The words hidden from the open cloud, lowercased.
+    ///   - termLimit: The limit the cloud requested.
+    ///   - availability: The lookup's answer for the scope's lens, settings, verdict and tokenizer.
+    ///   - minimumScopeCount: The fewest occurrences in the scope a term needs to be scored.
+    /// - Returns: The ranking, or why there is none.
+    public static func rank(
+        distinctiveOf result: WordCloudResult,
+        hiding hidden: Set<String>,
+        termLimit: Int,
+        availability: KeynessReferences.Availability,
+        minimumScopeCount: Int = Keyness.defaultMinimumScopeCount
+    ) -> Outcome {
+        guard let series = result.series else {
+            guard result.documentCount == 0 else { return .unavailable(.noArtifact) }
+            return rank(terms: [], scopeTotal: 0, fetchedTermCount: 0, termLimit: termLimit,
+                        availability: availability, minimumScopeCount: minimumScopeCount)
+        }
+        if series.holdsWholeSeries { return .unavailable(.wholeSeries) }
+        // Text, and none of it a document's. A scope with no text at all is ranked over nothing below, as it was.
+        if series.holdsNoSeriesDocument, result.documentCount > 0 { return .unavailable(.noSeriesDocuments) }
+        // The FETCHED count, not the visible one: a hide takes a full fetch to one short of the limit, and the
+        // ranking would claim to be complete (`Ranking.rankedAmongTopFrequent`).
+        return rank(terms: series.visibleTerms(excluding: hidden), scopeTotal: series.totalTokenCount,
+                    fetchedTermCount: series.terms.count, termLimit: termLimit,
+                    availability: availability, minimumScopeCount: minimumScopeCount)
+    }
+
     // MARK: - Layout input
 
     /// The layout's view of a keyness ranking.
@@ -346,6 +401,15 @@ extension CollectionWordCloud.Distinctive {
             self = .unavailable(.noTermsAboveFloor(minimum: minimum))
         case .unavailable(.nothingOverRepresented):
             self = .unavailable(.nothingOverRepresented)
+        case .unavailable(.wholeSeries):
+            // A collection's count has no tally of the series' own, so this never reaches an export. If it did, it
+            // would be a collection of every document in the series, which uses no word more often than the series
+            // does.
+            self = .unavailable(.nothingOverRepresented)
+        case .unavailable(.noSeriesDocuments):
+            // Nor this, for the same reason. If it did, it would be a collection of pages the reference doesn't count,
+            // such as front matter, which the export could not compare with the reference.
+            self = .unavailable(.noReference)
         case .unavailable(.configurationMismatch):
             self = .unavailable(.settingsDiffer)
         case .unavailable(.pending), .unavailable(.noArtifact), .unavailable(.lensNotPriced),
