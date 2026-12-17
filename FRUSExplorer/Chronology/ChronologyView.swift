@@ -73,6 +73,9 @@ import Combine
 ///          into Other volumes is gray on it; and the legend, the card and each day's count group their digits
 ///   1.15 — L131 (#2236): on the Mac the range bar carries `PointerStaysShownWhileTyping`, so a key typed in a date
 ///          field leaves the pointer shown, and the card goes on following it
+///   1.16 — L148: on the Mac the chart's overlay follows the pointer with an AppKit tracking area of its own
+///          (`PointerTrackingArea`) in place of `.onContinuousHover`, so the card goes on following after a key typed
+///          in another window
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -784,13 +787,15 @@ struct ChronologyView: View {
                     #if os(macOS)
                     // Pointer-only enhancement: hovering a bar reveals a finer breakdown of
                     // that slice. The same counts remain in the list and legend, so nothing
-                    // becomes hover-only.
-                    .onContinuousHover { phase in
-                        switch phase {
-                        case .active(let location):
-                            hoveredBucketKey = bucket(near: location, proxy: proxy, geo: geo)?.bucketKey
-                        case .ended:
-                            hoveredBucketKey = nil
+                    // becomes hover-only. An AppKit tracking area follows the pointer, where
+                    // SwiftUI's hover stopped after a key typed in another window (L148).
+                    .overlay {
+                        PointerTrackingArea { point in
+                            if let location = point {
+                                hoveredBucketKey = bucket(near: location, proxy: proxy, geo: geo)?.bucketKey
+                            } else {
+                                hoveredBucketKey = nil
+                            }
                         }
                     }
                     .overlay(alignment: .topLeading) {
@@ -1447,6 +1452,78 @@ private struct PointerStaysShownWhileTyping: NSViewRepresentable {
         }
 
         /// Never the target of a click: the range bar's controls keep their own.
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+}
+
+// MARK: - PointerTrackingArea
+
+/// Follows the pointer over the view it overlays with an AppKit tracking area of its own, sending the pointer's place
+/// in that view's coordinates while the pointer is over it, and `nil` when the pointer leaves (L148).
+///
+/// On macOS 27.3, a key typed in a text field hides the pointer until it moves, and once a move has brought it back, a
+/// SwiftUI `.onContinuousHover` follows it no more until the app is left and returned to.
+/// `PointerStaysShownWhileTyping` keeps that from happening for a key typed in Chronology's own date fields (L131,
+/// #2236), but a letter typed in another window, such as the Search window's field, still stopped Chronology's card
+/// once its window was in front again. A tracking area goes on following in both cases, as a test app with a chart's
+/// overlay in one window and a text field in another showed with the real pointer.
+///
+/// Version history:
+///   1.0 — L148: initial implementation
+private struct PointerTrackingArea: NSViewRepresentable {
+
+    /// Receives the pointer's place in the overlaid view's coordinates, or `nil` when the pointer leaves it.
+    let onChange: (CGPoint?) -> Void
+
+    /// Makes the view that owns the tracking area.
+    func makeNSView(context: Context) -> TrackingAreaView {
+        let view = TrackingAreaView()
+        view.onChange = onChange
+        return view
+    }
+
+    /// Passes the current closure, which reads the chart's current proxy and geometry.
+    func updateNSView(_ nsView: TrackingAreaView, context: Context) {
+        nsView.onChange = onChange
+    }
+
+    /// A view with one tracking area over its visible rect while the app is active, flipped so that its coordinates run
+    /// as SwiftUI's do, and never the target of a click, so the chart's tap beneath keeps every click.
+    final class TrackingAreaView: NSView {
+        /// The callback the representable sets.
+        var onChange: ((CGPoint?) -> Void)?
+
+        /// Its origin at the top left, as the SwiftUI view it overlays has.
+        override var isFlipped: Bool { true }
+
+        /// Makes the view's one tracking area again whenever AppKit asks, as its size or its window changes.
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            for area in trackingAreas where area.owner === self {
+                removeTrackingArea(area)
+            }
+            addTrackingArea(NSTrackingArea(rect: .zero,
+                                           options: [.mouseMoved, .mouseEnteredAndExited, .activeInActiveApp,
+                                                     .inVisibleRect],
+                                           owner: self, userInfo: nil))
+        }
+
+        /// The pointer has come over the view: where it is.
+        override func mouseEntered(with event: NSEvent) {
+            onChange?(convert(event.locationInWindow, from: nil))
+        }
+
+        /// The pointer has moved over the view: where it is now.
+        override func mouseMoved(with event: NSEvent) {
+            onChange?(convert(event.locationInWindow, from: nil))
+        }
+
+        /// The pointer has left the view.
+        override func mouseExited(with event: NSEvent) {
+            onChange?(nil)
+        }
+
+        /// Never the target of a click: the chart's tap keeps it.
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 }
