@@ -30,6 +30,8 @@ import SwiftUI
 ///   1.0 — R-3b: initial implementation
 ///   1.1 — row L120: each line is one child of the lazy table, and no text in a line is empty, so on the Mac a
 ///          scroll to the table's end lands there
+///   1.2 — L130 (#2225): the Mac draws the lines as the table at every width, so a resize never swaps a `List` out
+///          (which stopped the app), and its header draws *Align by* and the segments at their own size
 struct ConcordanceView: View {
 
     /// Which set the search is showing, so the occurrence count can name its own denominator.
@@ -60,52 +62,8 @@ struct ConcordanceView: View {
             Divider()
             if result.lines.isEmpty {
                 emptyState
-            } else if ConcordanceMetrics.needsHorizontalScroll(radius: contextRadius,
-                                                              available: availableWidth) {
-                // **P-3: the columns keep their geometry and the viewport scrolls.** The lines
-                // already carry a 60-character radius; a phone was showing about a quarter of it
-                // and calling the result a concordance. A phone-specific arrangement would break
-                // this view's own stated contract — that columns must not differ between
-                // platforms, or two concordances cannot be compared — so the table is laid out at
-                // its natural width everywhere and only the narrow screen scrolls to it.
-                //
-                // ONE scroll view over the whole table, both axes. Per-row horizontal scrolling
-                // would let rows drift out of step, which destroys the alignment that is the
-                // entire feature.
-                //
-                // **Each line is ONE child of the lazy stack, the line and its divider together (row L120).**
-                // A lazy stack counts the children it has not drawn by the ones it has, and on the Mac a drag of
-                // the scroll bar to its foot stops where that count ends. As two children, a line and a 1-point
-                // divider, the count drifted: a jump to the end of 300 lines stopped 143 points short. As one,
-                // every child is the same height (`row(_:)` keeps every line to one), so the count is exact
-                // however far it has drawn, and the table stays lazy for a page of thousands of lines.
-                ScrollView([.horizontal, .vertical]) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(sort.apply(to: result.lines)) { line in
-                            VStack(spacing: 0) {
-                                Button { onOpen(line) } label: { row(line) }
-                                    .buttonStyle(.plain)
-                                    .contentShape(Rectangle())
-                                Divider()
-                            }
-                        }
-                    }
-                    .frame(width: ConcordanceMetrics.tableWidth(radius: contextRadius,
-                                                                available: availableWidth),
-                           alignment: .leading)
-                    .padding(.horizontal)
-                }
             } else {
-                List(sort.apply(to: result.lines)) { line in
-                    Button { onOpen(line) } label: { row(line) }
-                        .buttonStyle(.plain)
-                        .contentShape(Rectangle())
-                }.measuresLastRows()
-                #if os(iOS)
-                .listStyle(.plain)
-                #else
-                .listStyle(.inset)
-                #endif
+                lines
             }
             if result.omittedCount > 0 || result.documentsWithoutLines > 0 { caveats }
         }
@@ -121,27 +79,145 @@ struct ConcordanceView: View {
 
     // MARK: - Pieces
 
+    /// The lines: the scrolling table, or on iOS a `List` where the table fits.
+    ///
+    /// **The Mac draws the table at every width, and no `List` (#2225).** A Mac `List` is an `NSTableView`, and until
+    /// 1.1.1 the Concordance swapped one for the table when its width fell under `ConcordanceMetrics.naturalWidth`. A
+    /// drag of the window's corner that took the width across that line stopped the app: the swap took the list's
+    /// table out of a window in a live resize, AppKit had the table update its rows as it left, and SwiftUI asserted
+    /// on a row its list no longer held. It did so on each of three drags in the check copy, from 1,206 points toward
+    /// 906, from 1,060 toward 965 and from 1,009 toward 914; a move of the window's frame across the line, which is no
+    /// live resize, did not. With nothing swapped, a resize changes only the table's width and which ways it scrolls.
+    @ViewBuilder
+    private var lines: some View {
+        let sideways = ConcordanceMetrics.needsHorizontalScroll(radius: contextRadius, available: availableWidth)
+        #if os(macOS)
+        scrollingTable(sideways: sideways)
+        #else
+        if sideways {
+            scrollingTable(sideways: true)
+        } else {
+            List(sort.apply(to: result.lines)) { line in
+                Button { onOpen(line) } label: { row(line) }
+                    .buttonStyle(.plain)
+                    .contentShape(Rectangle())
+            }.measuresLastRows()
+            .listStyle(.plain)
+        }
+        #endif
+    }
+
+    /// The lines as one lazy table in a scroll view.
+    ///
+    /// - Parameter sideways: Whether the table is wider than the space it has. It then keeps its natural width and
+    ///   scrolls sideways as well as down. Otherwise it fills the width the scroll view gives it, which a Mac's
+    ///   always-shown scroll bars narrow, and scrolls down only, so a table that fits has no stray sideways scroll.
+    private func scrollingTable(sideways: Bool) -> some View {
+        // **P-3: the columns keep their geometry and the viewport scrolls.** The lines
+        // already carry a 60-character radius; a phone was showing about a quarter of it
+        // and calling the result a concordance. A phone-specific arrangement would break
+        // this view's own stated contract — that columns must not differ between
+        // platforms, or two concordances cannot be compared — so the table is laid out at
+        // its natural width everywhere and only the narrow screen scrolls to it.
+        //
+        // ONE scroll view over the whole table, both axes. Per-row horizontal scrolling
+        // would let rows drift out of step, which destroys the alignment that is the
+        // entire feature.
+        //
+        // **Each line is ONE child of the lazy stack, the line and its divider together (row L120).**
+        // A lazy stack counts the children it has not drawn by the ones it has, and on the Mac a drag of
+        // the scroll bar to its foot stops where that count ends. As two children, a line and a 1-point
+        // divider, the count drifted: a jump to the end of 300 lines stopped 143 points short. As one,
+        // every child is the same height (`row(_:)` keeps every line to one), so the count is exact
+        // however far it has drawn, and the table stays lazy for a page of thousands of lines.
+        ScrollView(sideways ? [.horizontal, .vertical] : .vertical) {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(sort.apply(to: result.lines)) { line in
+                    VStack(spacing: 0) {
+                        Button { onOpen(line) } label: { row(line) }
+                            .buttonStyle(.plain)
+                            .contentShape(Rectangle())
+                        Divider()
+                    }
+                }
+            }
+            .frame(width: sideways ? ConcordanceMetrics.tableWidth(radius: contextRadius, available: availableWidth)
+                                   : nil,
+                   alignment: .leading)
+            .frame(maxWidth: sideways ? nil : .infinity, alignment: .leading)
+            .padding(.horizontal)
+        }
+    }
+
     private var header: some View {
+        #if os(macOS)
+        // **The name and the segments at their own size (#2225).** The picker was capped at 380 points with its label
+        // inside it, and the segments' own width is about 338, so the label had what was left and wrapped onto two
+        // lines at every width. The owner saw it go altogether after a resize, with the row grown to about 120 points.
+        // So the label is drawn as its own text, the picker's own label hidden, and neither can be squeezed. Where the
+        // row can't hold the count beside them, the count goes under them rather than squeezing either.
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                alignControl
+                Spacer(minLength: 8)
+                occurrenceCount
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                alignControl
+                occurrenceCount
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        #else
         HStack {
             Picker(selection: $sort) {
                 ForEach(KWICSort.allCases, id: \.self) { Text($0.pickerLabel).tag($0) }
             } label: {
-                Text(String(localized: "search.kwic.sort", defaultValue: "Align by"))
+                Text(Self.alignByLabel)
             }
-            #if os(macOS)
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 380)
-            #endif
             Spacer(minLength: 8)
-            // Qualified by the set it came from: a bare "214 occurrences" travels out of context
-            // in a screenshot with nothing to say it came from 25 documents rather than a thousand.
-            Text(scope.concordanceCountDescription(occurrences: result.lines.count))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+            occurrenceCount
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+        #endif
+    }
+
+    #if os(macOS)
+    /// *Align by* and the four orders as segments, each at its own size (#2225). The text is the one a reader sees;
+    /// VoiceOver reads the name from the picker, whose label is hidden from sight.
+    private var alignControl: some View {
+        HStack(spacing: 8) {
+            Text(Self.alignByLabel)
+                .accessibilityHidden(true)
+            Picker(selection: $sort) {
+                ForEach(KWICSort.allCases, id: \.self) { Text($0.pickerLabel).tag($0) }
+            } label: {
+                Text(Self.alignByLabel)
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+        }
+        .fixedSize()
+    }
+    #endif
+
+    /// The order control's name.
+    private static var alignByLabel: String {
+        String(localized: "search.kwic.sort", defaultValue: "Align by")
+    }
+
+    /// How many lines the page gave, and from which set.
+    ///
+    /// Qualified by the set it came from: a bare "214 occurrences" travels out of context
+    /// in a screenshot with nothing to say it came from 25 documents rather than a thousand.
+    private var occurrenceCount: some View {
+        Text(scope.concordanceCountDescription(occurrences: result.lines.count))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
     }
 
     /// One line of the table. Every line is the same height, which the lazy table's count of the lines it has not

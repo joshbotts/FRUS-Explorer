@@ -35,6 +35,7 @@ import WordCloudKit
 // Version history:
 //   1.0 — S-2: initial implementation
 //   1.1 — 2026-11-24 (FRUS Explorer Light, S29b): moved into the kit's suites
+//   1.2 — #2218: the list's rows, where the definition of unpriced stands, and the note's wiring, Xcode's alone
 
 // MARK: - CollocationWindowTests
 
@@ -403,6 +404,172 @@ struct CollocationCaveatCopyTests {
     func boundedIsGrouped() {
         #expect(CollocationCaveatCopy.bounded(offered: 1_000, inScope: 7_500, locale: Self.enUS)
                 == "The scan stopped at 1,000 of your 7,500 results, so this ranking covers part of them, not all.")
+    }
+}
+#endif
+
+// MARK: - CollocationListRowTests
+
+#if !SWIFT_PACKAGE // the list's rows and its orders are the app's view's (`CollocationView.swift`)
+
+/// Where Collocates' definition of *unpriced* stands (#2218, the owner's answer 618): a row of its own, just above the
+/// first word the list marks *(unpriced)* in the order shown, and in no list without such a word.
+///
+/// 1.1 opened the note under the pickers with the definition whenever the series' counts left out rare words, whatever
+/// the list held, and iPhone and iPad cut that note at four lines. Read from the rows the view draws, under each order.
+/// The words are a few of *missile*'s at ±10 words, where *komar* is the first unpriced word under *Evidence*.
+///
+/// Version history:
+///   1.0 — #2218: initial implementation
+@Suite("Collocates' definition of unpriced stands above the first unpriced word (#2218)")
+struct CollocationListRowTests {
+
+    /// The fewest uses a word needs to have a series-wide count, in the counts that ship with the app.
+    private static let cutoff = 110
+
+    /// A word used six times near the matches and `seriesWide` times in the series, scored `evidence` (G²) and
+    /// `ratio` (log₂ of its multiple).
+    private static func word(_ term: String, seriesWide: Int, evidence: Double, ratio: Double) -> KeynessScore {
+        KeynessScore(term: term, scopeCount: 6, referenceCount: seriesWide, logLikelihood: evidence, logRatio: ratio)
+    }
+
+    /// Two unpriced words among three priced ones, in neither order's sequence. Each unpriced word has the larger
+    /// multiple, as the counts' continuity correction gives it.
+    private static let scores = [
+        word("boat", seriesWide: 0, evidence: 100, ratio: 7),
+        word("sites", seriesWide: 2_400, evidence: 400, ratio: 2.5),
+        word("komar", seriesWide: 0, evidence: 650, ratio: 8),
+        word("soviet", seriesWide: 90_000, evidence: 900, ratio: 2),
+        word("launch", seriesWide: 5_100, evidence: 700, ratio: 3),
+    ]
+
+    /// The rows top to bottom, a word's as its place and its term and the definition's as `definition`.
+    private static func layout(_ rows: [CollocationListRow]) -> [String] {
+        rows.map { row in
+            switch row {
+            case .unpricedDefinition: "definition"
+            case .word(let rank, let score): "\(rank) \(score.term)"
+            }
+        }
+    }
+
+    @Test("Under Evidence the definition stands just above the first unpriced word, wherever it ranks")
+    func evidence() {
+        let rows = CollocationListRow.rows(for: Self.scores, order: .evidence, cutoffCount: Self.cutoff)
+        #expect(Self.layout(rows) == ["1 soviet", "2 launch", "definition", "3 komar", "4 sites", "5 boat"])
+    }
+
+    @Test("Under Concentration it stands just above the first unpriced word, below every priced one")
+    func concentration() {
+        let rows = CollocationListRow.rows(for: Self.scores, order: .effect, cutoffCount: Self.cutoff)
+        #expect(Self.layout(rows) == ["1 launch", "2 sites", "3 soviet", "definition", "4 komar", "5 boat"])
+    }
+
+    @Test("A list with no unpriced word has no definition", arguments: CollocationOrder.allCases)
+    func noUnpricedWord(order: CollocationOrder) {
+        let priced = Self.scores.filter { $0.referenceCount > 0 }
+        let rows = CollocationListRow.rows(for: priced, order: order, cutoffCount: Self.cutoff)
+        #expect(!rows.contains(.unpricedDefinition))
+        #expect(rows.count == priced.count)
+    }
+
+    /// At a cutoff of one the series' counts leave nothing out, so a word they don't count is one the series never
+    /// used: priced, and ranked by its multiple with the rest.
+    @Test("Counts that leave nothing out price every word, so the list has no definition",
+          arguments: CollocationOrder.allCases)
+    func cutoffOfOne(order: CollocationOrder) {
+        let rows = CollocationListRow.rows(for: Self.scores, order: order, cutoffCount: 1)
+        #expect(!rows.contains(.unpricedDefinition))
+        #expect(!CollocationOrder.isUnpriced(Self.scores[2], cutoffCount: 1))
+        if order == .effect {
+            #expect(Self.layout(rows) == ["1 komar", "2 boat", "3 launch", "4 sites", "5 soviet"])
+        }
+    }
+
+    @Test("Each row has its own identity, and a word keeps its identity when the order changes")
+    func identities() {
+        let evidence = CollocationListRow.rows(for: Self.scores, order: .evidence, cutoffCount: Self.cutoff)
+        let effect = CollocationListRow.rows(for: Self.scores, order: .effect, cutoffCount: Self.cutoff)
+        #expect(Set(evidence.map(\.id)).count == evidence.count)
+        #expect(Set(evidence.map(\.id)) == Set(effect.map(\.id)))
+        #expect(evidence.contains { $0.id == .word("komar") })
+    }
+}
+
+// MARK: - CollocationNoteWiringTests
+
+/// The note and the definition as the view draws them (#2218): the note as the list's first row and the definition as
+/// a row of its own, both whole on every platform, and nothing of either under the pickers. Read where they are
+/// written, as the note on printed forms is (`PrintedFormWiringTests`): the rows' order is held above, and a view that
+/// stopped drawing them this way would still pass it.
+///
+/// Version history:
+///   1.0 — #2218: initial implementation
+@Suite("Collocates' note is a row of the list, whole on every platform (#2218)")
+struct CollocationNoteWiringTests {
+
+    private typealias Scan = NaturalLanguageReadinessScanTests
+
+    private static let path = "FRUSExplorer/Search/CollocationView.swift"
+
+    /// The view's source with its comments removed.
+    private static func code() throws -> String {
+        let text = Scan.code(try String(contentsOf: Scan.repoRoot.appending(path: path), encoding: .utf8))
+        #expect(text.count > 5_000, "\(path) is implausibly small — did it move?")
+        return text
+    }
+
+    /// The body of the declaration that begins `header` in `source`, with all whitespace removed.
+    private static func body(of header: String, in source: String) throws -> String {
+        let declaration = try #require(source.range(of: header), "\(header) is no longer in \(path)")
+        let range = try #require(Scan.braceBody(in: source, after: declaration.upperBound))
+        return squeezed(source[range])
+    }
+
+    private static func squeezed(_ text: some StringProtocol) -> String {
+        String(text.unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) }.map(Character.init))
+    }
+
+    @Test("The note is the list's first row, above the note on printed forms and the words, and the pickers have none")
+    func noteIsTheListsFirstRow() throws {
+        let source = try Self.code()
+        let header = try Self.body(of: "private var header: some View", in: source)
+        #expect(!header.contains("outcome"), "the pickers draw from the result again: the note belongs in the list")
+        let list = try Self.body(of: "private func list(_ result: CollocationResult) -> some View", in: source)
+        #expect(list.hasPrefix(Self.squeezed("List { noteRow(scanNote(result), identifier: Self.noteIdentifier)")),
+                "the list doesn't open with the note: \(list.prefix(80))")
+        let printed = try #require(list.range(of: Self.squeezed("if let note = result.printedFormsNote")))
+        let rows = try #require(list.range(of: "ForEach("))
+        #expect(printed.upperBound <= rows.lowerBound)
+    }
+
+    @Test("The definition is drawn by its own row alone, where the list's rows place it")
+    func definitionHasItsOwnRow() throws {
+        let source = try Self.code()
+        #expect(source.components(separatedBy: "CollocationCaveatCopy.unpriced(").count == 2,
+                "the definition is drawn somewhere besides its own row")
+        let list = try Self.body(of: "private func list(_ result: CollocationResult) -> some View", in: source)
+        #expect(list.contains(Self.squeezed(
+            "ForEach(CollocationListRow.rows(for: result.scores, order: order, cutoffCount: result.referenceCutoffCount))")),
+                "the list doesn't draw the rows that place the definition")
+        #expect(list.contains(Self.squeezed("""
+            case .unpricedDefinition:
+                noteRow(CollocationCaveatCopy.unpriced(cutoff: result.referenceCutoffCount),
+                        identifier: Self.unpricedDefinitionIdentifier)
+            """)), "the definition's row doesn't draw the definition")
+    }
+
+    /// 1.1 cut the note at four lines on iPhone and iPad, and only the Mac gave the rest, in a tooltip.
+    @Test("The note and the definition are whole at every text size, and drawn alike on every platform")
+    func rowsAreWhole() throws {
+        let source = try Self.code()
+        #expect(!source.contains("lineLimit"), "a line limit cuts a sentence of Collocates again")
+        let row = try Self.body(of: "private func noteRow(_ text: String, identifier: String) -> some View",
+                                in: source)
+        #expect(row.hasPrefix("Text(text)"), "the row no longer draws its sentence: \(row.prefix(60))")
+        #expect(row.contains(Self.squeezed(".fixedSize(horizontal: false, vertical: true)")))
+        #expect(row.contains(Self.squeezed(".accessibilityIdentifier(identifier)")))
+        #expect(!row.contains("#if"), "the row is drawn differently by platform")
     }
 }
 #endif
