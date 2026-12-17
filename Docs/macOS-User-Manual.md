@@ -647,7 +647,7 @@ Below the ranked list, **Beyond your library** counts the documents in volumes y
 
 ### 8.5 The Cross-Reference Graph
 
-FRUS documents constantly reference one another — a memo responds to a cable; a meeting record cites an earlier policy paper. The app indexes these relationships and draws them as an interactive network in the **Cross-Reference Graph** window, opened from the rail's **Graph** tile. A document's graph window names the document it's centred on, under its title, as that document's own window is titled: *1961-63 v5 · Doc 10*. The Window menu lists it as *Cross-References (1961-63 v5 · Doc 10)*, so two graphs open at once read apart there, and a re-centre renames the window.
+FRUS documents constantly reference one another — a memo responds to a cable; a meeting record cites an earlier policy paper. The app indexes these relationships and draws them as an interactive network in the **Cross-Reference Graph** window, opened from the rail's **Graph** tile. A document's graph window names the document it's centered on, under its title, as that document's own window is titled: *1961-63 v5 · Doc 10*. The Window menu lists it as *Cross-References (1961-63 v5 · Doc 10)*, so two graphs open at once read apart there. Recentering the graph, or **Back to previous focus**, renames the window.
 
 ![The cross-reference graph — the focus document and its references along a date axis, teal nodes for the archival material its footnotes cite, and the reference list panel with Save As in the bar beneath it.](screenshots/macos/cross-reference-graph.png)
 
