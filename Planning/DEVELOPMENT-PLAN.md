@@ -9290,3 +9290,26 @@ Row L129 of the plan of record from 2026-12-12, started by the orchestrator from
 **The landing set,** at `ee0804e7` (tree `bf902eaf`), from 04:25 to 04:46 UTC on 2026-12-17 under Xcode 27.3: the kit's build; `swift test`, 6,020 tests in 717 suites, all passed, with no proof written again; build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known ones; there the unit target, 9,515 tests in 1,201 suites, 9,498 passed and 17 skipped, none failed; the Mac build; and hygiene, seven of seven. Only records changed after it.
 
 **At the head.** `v2` at `d6d1ae73` (#2283, L134's squash) merged in as `b074d63d`. L134's head differs from its tested commit, which the landing set's tree already held, only in the plan and the session log, so the merge brought in only L134's later records, and the code is the tested tree's. #2283's Merged line is in L134's record.
+
+## Session 2026-12-17 — L149, three of L135's findings: the line about other projects spans its column on iPhone and iPad, the Mac's Collections preview keeps a usable width, and ⟨B-TITLE⟩
+
+Row L149 of the plan of record from 2026-12-12, started by the orchestrator from `v2` at `0ef3cb79`, on `claude/l149-collections-follow-ups`. The owner made three of L135's findings one row (answers 602 to 604, decisions 913 to 915). No issue was filed for them.
+
+**The defects, shown first** (decision 183).
+- **The project line (913):** in a build of `v2` on the iPhone 17 and the iPad mini (A17 Pro) under iOS 27.0, scoped to a project with no collection outside it, the line's gray was a centered column as wide as its words, 277 points of the iPhone's 402 and 278 of the iPad's 744, running up behind the title and the status bar. With *Show All* or *Scope to* after the words, a `Spacer` stretched the line; with nothing after them, it kept to their width.
+- **File ▸ New (914):** in a check copy of `v2`, *New Project Home Window* opened *No Project Selected*, with no project and with one active, and *New Research Note Window* opened *No Note Being Composed*. L135's walks had listed the two entries, and what the windows open on was read in the code: this walk is the first to open them.
+- **The preview (915):** with the inspector open, the Collections window narrowed to 829 points, where the preview was 68 wide, its notice a letter a line and *Render All* 10 points wide.
+
+**913.** `CollectionListView.projectFilterBanner` takes `.frame(maxWidth: .infinity, alignment: .leading)` before its gray, as the Mac's line has since #2220 (D-L149-1). `CollectionListBannerSourceTests.theProjectLineSpansTheColumn` reads the line as iOS compiles it.
+
+**915.** The preview's frame takes `MacCollectionManagerView.previewMinWidth`, 280 points (D-L149-2), chosen from the before walk: at 289 points the notice keeps two lines and the page about 30 characters a line, and at 239 its boxed lists fall to about 20. The window's minimum follows from the columns' floors: 1,041 points with the inspector open, 621 without. That fits a 13-inch MacBook Air at its default resolution, the narrowest screen the app's windows are held to, but not a 13-inch screen at its largest text setting, 1,024 points wide, which L149 didn't try. `MacCollectionsWindowSourceTests.thePreviewKeepsAFloor` holds the frame and a floor of 280 or more.
+
+**914.** ⟨B-SESSION⟩
+
+**For rows that use the check copy:** its preferences are the shared domain's, which named another row's active project. A debug build doesn't clear an id that names no project (`ProjectAdminService.clearActiveProjectIfDeleted` runs in a release build only), so the Collections window's line read *Untitled Project*. L149's walks with no project pass `-activeProjectId ""` at launch, which leaves the shared domain as it was.
+
+**Checks.** In development, at `0a41c045`: build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known ones; the two new tests fail over `v2`'s two files, and their suites' other 8 tests pass; on the branch, 154 tests in 12 suites, all passed. After, on both devices, the line's gray spans the screen in all four states, and on the iPad in landscape it spans the column beside the sidebar. The Mac copy at `2452d2b2`: the window stops at 1,041 points with the preview at 280, its notice on two lines and *Render All* whole, and at 621 without the inspector. The copy went back at 06:00:58 UTC with both date stamps at 78 and every other preference as found. ⟨B-CHECKS⟩
+
+**Records.** The plan: D-L149-1 to 3 and the row's record under its brief. EditableContent: six ranges follow their keys, and no text changed. Neither manual describes the line's width, the preview's or File ▸ New's entries. No capture goes stale.
+
+**Merged during development, 2026-12-17:** L134's `d6d1ae73` (#2283) at 05:42 UTC, and L129's `9d23b6a7` (#2284) at 06:11 UTC, whose decisions now come before L149's.
