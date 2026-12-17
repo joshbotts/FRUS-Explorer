@@ -661,6 +661,47 @@ They are the planning session's, and the owner can change any of them.
 
 ---
 
+### L150's, 2026-12-17
+
+*D-L150-2 to D-L150-6 are the owner's own: answers 614, 634, 635, 636 and 637. D-L150-7 is L150's own choice, where its brief left it to the row, and stands until the owner keeps it or says otherwise.*
+
+D-L150-2. **A volume's page names it in the bar without the series' name** (#2261, after L136; the owner's answer 614, at 12:26:09 UTC on 2026-12-17: "Drop the series' name").
+    - **Chosen over** the whole title on two lines, as decision 942 built it.
+    - **What a reader sees:** on an iPhone 17 the bar reads *1961–1963, Volume VI, Kennedy-Khrushchev Exchanges*, on two lines, where it read *Foreign Relations of the United States, / 1961–1963, Volume VI, Kennedy-Khrushc…*. The page under the bar still names the volume in full.
+    - **Where:** the volume page's bar alone (`VolumeView`). The section page's bar, which names its volume on a second line, keeps its words, and so does every other screen.
+    - **Kept by a test:** `VolumeBarTitleTests.testTheBarLeavesOffTheSeriesName`, which reads the words the bar draws, and `VolumeBarTitleRuleTests`.
+
+D-L150-3. **With *Diplomatic Papers* after it, the bar leaves that off too** (#2261; the owner's answer 634, at 14:58:27 UTC on 2026-12-17: "Drop it too").
+    - **Chosen over** drawing the 85 titles as *Diplomatic Papers, …*.
+    - **What a reader sees:** the 85 volumes of 1932 to 1945 read *1932, General, Volume I* and *Conferences at Malta and Yalta, 1945*.
+    - **Kept by a test:** `VolumeBarTitleRuleTests.namesLeftOff`.
+
+D-L150-4. **An iPad's bar draws the same words, at every width** (#2261; the owner's answer 635, at 15:01:34 UTC on 2026-12-17: "Yes, every width").
+    - **Chosen over** the iPad's narrow windows alone, and the iPhone alone.
+    - **What a reader sees:** an iPad's bar reads *1961–1963, Volume VI, Kennedy-Khrushchev Exchanges* in a window of any width, so the title doesn't change its words as a window is resized. In a window at its least width, 375 points, the bar's title view is 175 points wide, narrower than an iPhone 17's 258: it drew *Foreign Relations of the / United States, 1961–1963,…*, none of the volume's own words, and now opens with them. There 220 of the 553 titles fit two lines whole and 85 more only shrunk, where no whole title did, and 248 are still cut.
+    - **The Mac's volume page** is another view, and doesn't change.
+    - **Kept by a test:** `VolumeBarTitleTests`' two reading tests, on the iPad Pro 13-inch (M5) at full width and in a window narrowed to its least.
+
+D-L150-5. **The older name is left off where a year or a topic follows it** (#2261; the owner's answer 636, at 15:04:50 UTC on 2026-12-17: "Drop the older name", which amends 634).
+    - **Chosen over** keeping the 143 older titles whole.
+    - **What a reader sees:** of the 124 titles of 1870 to 1931 that begin *Papers Relating to the Foreign Relations of the United States,*, the 64 where a year or a topic follows read *1914, Supplement, The World War*, *The Paris Peace Conference, 1919, Volume I*, *The Lansing Papers, 1914–1920, Volume I* and *Japan, 1931–1941, Volume I*. `frus1918` reads *1918*, and `frus1894` *1894, With the Annual Message of the President, Transmitted to Congress, December 3, 1894*, still cut, as the owner was shown.
+    - **Kept whole:** the other 60, whose words go on to say how the papers reached Congress (*Transmitted to Congress with the Annual Message of the President, December 5, 1870*), and the 19 before 1870, under other names.
+    - **Measured** with Core Text in the bar's font at the iPhone 17's 258 points: 396 of the 553 titles fit two lines whole, 51 only if the system shrinks them to 80%, and 106 are cut, where the whole titles gave 5, 141 and 407.
+    - **Kept by a test:** `VolumeBarTitleRuleTests`' `namesLeftOff`, `olderNameKept` and `theCatalogue`.
+
+D-L150-6. **In a narrow iPad window the bar keeps its two lines in 1.1.1, and a third line is a finding for after the release** (#2261; the owner's answer 637, at 17:13:58 UTC on 2026-12-17: "After the release").
+    - **Chosen over** a third line in narrow windows, in L150.
+    - **The finding, L150's:** in an iPad window at its least width, 375 points, the bar's title view is 175 points wide, against the iPhone 17's 258. With the owner's words (answers 614 and 634 to 636), Core Text in the bar's font fits 220 of the 553 titles there on two lines whole, 85 only if the system shrinks them to 80%, and cuts 248. Three lines would fit 394, 44 and 115, about what the iPhone 17's two lines hold: 396, 51 and 106. The seeded volume's bar reads *1961–1963, Volume VI, / Kennedy-Khrushchev Exch…* there. The owner answered after the row's pictures of that bar, before and after.
+    - **What stays:** decision 942's two lines, in a narrow window as everywhere. A third line would make the bar a line taller there, a layout no row has tried.
+    - **After the release:** §3, as *Found by L150*, with what an issue needs. It's filed after 1.1.1's submission, with the owner's word on its text (answers 538 to 540).
+    - **No test pins the two lines:** the narrow window's test asks for none of the series' name and the volume's own words first, so a third line changes `TwoLineNavTitleView`'s line limit and the counts above, and no test's assertion.
+
+D-L150-7. **The rule is one table in the app** (L150's own choice).
+    - **How:** `VolumeBarTitle.openings` lists the openings the bar weighs, each with whether it's left off, and of those a title begins with, the longest decides. Three are left off: the series' name, the name with *Diplomatic Papers*, and the older name. Three are kept: the older name before *Transmitted*, *With* and *For the Year*. A title under no listed name is drawn whole, and so is one whose words left would be none, or would begin with neither a capital nor a digit. No title in the catalogue is either; a title the Office publishes later might be.
+    - **Why there:** only this bar draws it. The kit's citation title, the manifest, every other screen and what VoiceOver reads keep the whole title.
+    - **Alternatives:** a field in `manifest.json`, which would tie a bar's words to the generator and a regeneration; the kit, which has no bar to draw it in; a list of the 474 short titles, which a new volume wouldn't reach.
+    - **Kept by a test:** `VolumeBarTitleRuleTests.theCatalogue` counts the bundled catalogue: 325, 85 and 64 titles lose a name, and 79 keep their words.
+
 ## 1. The rows, in landing order
 
 Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A brief here holds what the issues don't: what else the row meets, what it asks the owner, and what it must show.
@@ -698,6 +739,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L138 | #2255, #2258 | Source Explorer's two letters and a despatch | — | — |
 | L146 | #2274, #2275 | Two faults the web's accessibility audit found in pages the app draws | — | L134 |
 | L147 | #2272, #2276 | The reader's rail opens the three Series Maps and a week of Chronology | A line and a choice | L131 |
+| L150 | — | A volume's page names it in the bar without the series' name | Three choices and the older titles (answers 634 to 637) | L136 |
 | **Wave 5** | | **Sweeps, last because they open many files** | | |
 | L139 | #2229 | Counts of one | — | L124, L132, L136 |
 | L140 | #2260 | The warning color | The color | L139 |
@@ -1333,6 +1375,36 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Owes:** both manuals' §4.2 and their mentions of On the Map; the EditableContent blocks of its strings; and the owner's retake of `ipad/research-rail.png` and `macos/research-strip.png`.
 - **After L131,** whose Chronology the tile opens.
 
+**L150. A volume's page names it in the bar without the series' name** (#2261, after L136; decisions D-L150-2 to D-L150-7). Small; iPhone and iPad.
+- **The owner's answer 614** to L136's question: the volume page's bar draws a volume's title without the series' name, on the two lines L136 built (decision 942). Answers 634 to 636 settled the rest: *Diplomatic Papers* goes with the name, an iPad draws the same words at every width, and the older name goes where a year or a topic follows it. Answer 637 kept two lines in a narrow iPad window for 1.1.1, with a third line for after the release.
+- **Shown first** by a UI test that reads the words the bar draws.
+- **Owes:** L136's measure on the new rule; pictures before and after on the iPhone 17 under iOS 27.0; the bar's suite's row and runbook entry. No shared code.
+
+**L150's record, 2026-12-17.** Built on `claude/l150-volume-bar-title` from `4bc5432f`.
+
+- **The gap.** On the iPhone 17 under iOS 27.0 the bar drew *Foreign Relations of the United States, / 1961–1963, Volume VI, Kennedy-Khrushc…*: the series' name took the first line, and the words that tell the volume apart ran out on the second. In an iPad window at its least width, 375 points, the title view is 175 points wide, and it drew *Foreign Relations of the / United States, 1961–1963,…*, none of the volume's own words.
+    - **Shown first** by `VolumeBarTitleTests` over `4bc5432f`, with the row's tests and not its code (run 4, 18:35 to 18:42 UTC). On the iPhone 17 under 27.0: 3 tests, 1 passed, 1 failed and 1 skipped. L136's test passed; `testTheBarLeavesOffTheSeriesName` failed as `SERIES' NAME DRAWN`, Vision reading *Foreign Relations of the United States, 1961-1963, Volume VI, Kennedy-Khrushc...* in a title view of 258 × 30.7 points; and the narrow window's test skipped, as on any iPhone. On the iPad Pro 13-inch (M5) under 27.2, upright: 3 tests, 1 passed and 2 failed. L136's passed as a control; the reading test failed the same way at full width, its view 681 × 31.0 reading the whole title on one line; and in a window narrowed from 1,032 to 375 points the narrow window's failed, its view 175 × 31.0 reading *Foreign Relations of the United States, 1961-1963,...*. Runs 1, 1b and 3 had shown the same gap. The runs before it also found four faults in the tests themselves, each mended before the next run. In run 1 the picture of the narrowed window was the app's screenshot, which took the screen's leading 375 points while iPadOS centres the window, and the narrow test asked for the title to its end, which two lines at 175 points can't hold even without the series' name. Runs 2 and 3 read the wrong part of the bar (*Where the suite reads*, below).
+- **Built:** `VolumeBarTitle` (`FRUSExplorer/Browser/NavBarFullTitle.swift`) holds the rule, one table of openings (decision D-L150-7). `VolumeView`'s bar passes its words to `TwoLineNavTitleView` as `drawnTitle`, which the view draws in place of the title. **VoiceOver reads the whole title**, as before: the view's label is still `title`, and each UI test finds the view by it. A compilation's section page passes no `drawnTitle`, and draws as before.
+    - **With the fix** (run 4, 18:42 to 18:50 UTC): the two unit suites' 10 tests passed on the iPhone 17. On the iPhone, 3 tests, 2 passed and 1 skipped: the title view 258 × 30.7 points, Vision reading *1961-1963, Volume VI, Kennedy- Khrushchev Exchanges* on two lines. On the iPad, 3 tests, 3 passed. At full width the view is 402 × 31.0, sized to the words on one line, and Vision reads *1961-1963, Volume VI, Kennedy-Khrushchev Exchanges*. In the window narrowed to 375 points it is 175 × 31.0, and Vision reads *1961-1963, Volume VI, Kennedy-Khrushchev Exch...*, on the two lines answer 637 keeps.
+- **L136's measure on the new rule,** with Core Text in the bar's font at the iPhone 17's 258 points: 396 of the 553 titles fit two lines whole, 51 only if the system shrinks them to 80%, and 106 are cut. By opening:
+    - the series' name (325): 259, 41 and 25;
+    - with *Diplomatic Papers* (85): 74, 10 and 1;
+    - the older name, left off (64): 63, 0 and 1, `frus1894`;
+    - the older name, kept (60): 0, 0 and 60;
+    - before 1870 (19): 0, 0 and 19.
+    - The whole titles, as L136 built the bar, give 5, 141 and 407. L136 counted 6, 140 and 407 over the manifest's `title`, where the bar draws `displayTitle`: the two differ for 8 volumes, and `frus1894app2` alone moves, from *Foreign Relations of the United States, 1894*, which fits, to *…, 1894, Appendix II, Affairs in Hawaii*, which fits only shrunk.
+    - The answer 614 alone gave 325, 83 and 145, which L136 counted as 325 and 145. In the iPad's window at its least width, where the title view is 175 points, the new rule gives 220, 85 and 248, where the whole titles gave 0, 0 and 553; the seeded title is among the 248, and the bar opens with its words, *1961–1963, Volume VI, Kennedy…*.
+- **A third line in a narrow iPad window,** L150's finding, is kept for after the release (the owner's answer 637, "After the release", at 17:13:58 UTC; decision D-L150-6). At 175 points three lines would fit 394 of the titles whole, 44 only shrunk and cut 115, about what the iPhone 17's two lines hold, 396, 51 and 106. §3 has it as *Found by L150*, to be filed as an issue after 1.1.1's submission. No test pins the two lines.
+- **Tests.**
+    - `VolumeBarTitleRuleTests` (in `NavTitleParentTests.swift`), 5 tests: each name left off where a year or a topic follows, with each edge the owner was shown; the older name kept before *Transmitted*, *With* and *For the Year*; titles under other names drawn whole; the guard; and the bundled catalogue, its counts by name, `frus1918` and `frus1894`.
+    - `VolumeBarTitleTests` gains two, which read the bar's words with Vision and require none of the series' name and the volume's own words first, *1961–1963, Volume VI, Kennedy*: at the window's width on the iPhone and the iPad, where they require all of *Kennedy-Khrushchev Exchanges* too, and in an iPad window narrowed to its least, which skips on an iPhone. L136's test now measures the line against the words the bar draws.
+    - **Where the suite reads.** The bar draws the title's two lines a little taller than the title view's frame: on the iPhone 17 the second line's ink runs 3.3 points below a frame of 30.7. So in run 2 a picture of the view alone cut its descenders, and Vision read *Exchanges* as *Exchandes*, where the bar drew the words whole. In run 3 the bar's whole height took in the iPad's floating tab bar, which sits in the same bar above the title, and Vision read its *Browse*, *Search* and the rest first. The suite now reads the bar's picture 4 points either side of the view's frame and 8 above and below. With that, run 4 showed the gap again and passed the fix on both devices.
+- **Records:** EditableContent and the manuals don't describe the bar's title. The iOS manual's *A volume's page leads with its full title* is the page's heading, which is unchanged, and the alt text of `ipad/volume-annotations.png` describes the page under the bar. The suite's row in `.claude/rules/ui-tests.md` and its runbook entry give its three tests.
+- **Captures made stale, the owner's to retake:** `Docs/screenshots/ipad/volume-annotations.png` (the iOS manual’s §6.2b), whose bar reads *Foreign Relations of the United States, 1947, Council of Foreign Ministers; Germany and Austria, Volume II*. With the change it reads *1947, Council of Foreign Ministers; Germany and Austria, Volume II*. Vision read the 70 iPhone and iPad captures, and no other shows a volume page's bar.
+- **For the TestFlight notes:** "On iPhone and iPad, a volume's page names the volume in its bar without the series' name, so the words that tell volumes apart show."
+- **Checks:** before the head, on December 17. The UI test target type-checks under Swift 6 with no error or warning. Run 4 built for testing over `4bc5432f` with and without the fix, with no warning but the known AppIntents note, and checked after each half that the tree was as before. EditableContent's ranges: 2,068 ranged blocks, none off. `Scripts/check_repo_hygiene.py`: passes. The landing set is under *At the head*.
+- **Owed:** after the merge, the memory hub's record. No web edition's note is owed, since the row changes no shared code.
+
 ### Wave 5
 
 **L139. Counts of one** (#2229). Medium, by count: 240 strings in 92 files.
@@ -1589,6 +1661,22 @@ The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the pl
 - **Fix:** first see it on an iPad with two windows. Then the reads ask `AppState.isVolumeDownloaded(_:)` and `AppState.isVolumeIndexed(_:)`, as L132's did. The view model holds the download manager and the pipeline, not `AppState` (`BrowserViewModel.swift:525`, `:546`), so its two reads would be handed `AppState`'s. Small once seen, by L132's estimate, since 624 gave no size.
 - **Timing:** after 1.1.1's submission (answer 624).
 - **Records:** answer 624 ("File all four", 12:50:06 UTC on 2026-12-17); L132's #2287 (`941e2062`), which fixed #2230 in the Corpus Browser; #2230's line on the iPhone and iPad. No earlier issue among the 36 open on 2026-12-17 at 13:04 UTC.
+
+### Found by L150, to be filed as an issue after 1.1.1's submission: a third line in a narrow iPad window
+
+- **Title:** In an iPad window at its least width, a volume's page cuts nearly half the titles in its bar
+- **Found:** by L150 on 2026-12-17, on the iPad Pro 13-inch (M5) simulator under iPadOS 27.2 in Windowed Apps, at `v2` `4bc5432f` with L150's change, and over the catalogue with Core Text in the bar's font. The iPad only: an iPhone's bar gives the title more room, 258 points on an iPhone 17.
+- **Steps:**
+  1. With Windowed Apps on (Settings ▸ Multitasking & Gestures), narrow the app's window by its corner grip to its least width, 375 points.
+  2. In Browse, open the page of *1961–1963, Volume VI, Kennedy-Khrushchev Exchanges*.
+  3. Look at the title in the bar.
+- **Expected:** the bar names the volume whole, as an iPhone 17's does for most titles: its two lines hold 396 of the 553 whole.
+- **Actual:** the bar's title view is 175 points wide, and the title runs out: *1961–1963, Volume VI, / Kennedy-Khrushchev Exch…*. Its two lines hold 220 of the 553 titles whole and 85 more only if the system shrinks them to 80%, and cut 248.
+- **In 1.1?** Yes: 1.1's bar gave a title one line, the series' name first (#2261, decision 942). `v2` before L150 drew *Foreign Relations of the / United States, 1961–1963,…* there (L150's runs 1 and 4).
+- **Cause:** `TwoLineNavTitleView` gives a title with no parent line two lines (`lineLimit(parent == nil ? 2 : 1)`, in `FRUSExplorer/Browser/NavBarFullTitle.swift`), and in an iPad window at its least width the bar offers the view 175 points.
+- **Fix:** three lines where the bar offers the view less than an iPhone's width, as in an iPad window at its least: a change to the view's line limit. On three lines at 175 points, Core Text fits 394 of the titles whole, 44 only shrunk and cuts 115, about what the iPhone 17's two lines hold (396, 51 and 106). The bar grows by a line there, about 18 points, a layout no row has tried, so it's looked at on a device before it's built. No test pins the two lines (decision D-L150-6).
+- **Timing:** after 1.1.1's submission (answer 637).
+- **Records:** answer 637 ("After the release", 17:13:58 UTC on 2026-12-17); decision D-L150-6; L150's PR, which has the measurement. Related: #2261, which #2286 closed.
 
 ---
 
