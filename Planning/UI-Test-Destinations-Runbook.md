@@ -704,7 +704,9 @@ width, 1,032 points, and was narrowed to 899:
   opens it at that width again, even with the app reinstalled, so the case leaves it as it is.
 
 A heading still in the tree after Done is not the fault by itself: L40's passing run held it 3 s after Done. The card
-after the relaunch is. So while #2247 stands, the floating case fails on a fresh iPad in Windowed Apps.
+after the relaunch is. So while #2247 stands, the floating case fails on a fresh iPad in Windowed Apps. The owner chose
+to fix it in 1.1.1, in row L153 after L142, with this case as its guard (answer 645), so the case carries no mark of a
+known failure: it fails on `v2` from L142's merge until L153's.
 
 **Its second relaunch case, `testADocumentWindowLeftOpenAtAQuitComesBackAsItself` (L125, #2214), is the iPad's check
 that a window left open comes back as itself.** It opens the fixture document in a window of its own, goes to the Home
