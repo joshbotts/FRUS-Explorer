@@ -73,6 +73,25 @@ struct CountrySeriesParserTests {
         #expect(f("Despatches from U.S. Ministers to Paraguay and Uruguay, 1853-1906") == ["paraguay", "uruguay"])
     }
 
+    /// Argentina's file unit spells the agency out (#2258). The lead stripped *U.S. Ministers to* alone, so its 40
+    /// rolls were keyed by the file unit's whole title, and no lookup of Argentina's despatches found one.
+    @Test("Despatches: a spelled-out United States lead is stripped too, as Argentina's file unit prints it")
+    func despatchesSpelledOutLead() throws {
+        let f = CountrySeriesParser.despatchesCountryKeys(fromParent:)
+        #expect(f("Despatches from United States Ministers to Argentina, 1817-1906") == ["argentina"])
+        #expect(f("Despatches from U. S. Ministers to Argentina, 1817-1906") == ["argentina"])
+        #expect(f("Despatches from United States Ministers to the Dominican Republic, 1883-1906") == ["dominican republic"])
+        let record = CatalogRecord(
+            naId: "188924704", title: "Volume 15 January 2, 1864 - May 16, 1866",
+            levelOfDescription: "item",
+            parentFileUnitNaId: "177380735",
+            parentFileUnitTitle: "Despatches from United States Ministers to Argentina, 1817-1906")
+        let parsed = try #require(CountrySeriesParser.parse(record, category: .despatches))
+        #expect(parsed.geoKeys == ["argentina"])
+        #expect(parsed.dateRange?.startISO == "1864-01-02")
+        #expect(parsed.dateRange?.endISO == "1866-05-16")
+    }
+
     @Test("Despatches: parses geo + date for an item under a country file unit")
     func despatchesItem() throws {
         let record = CatalogRecord(

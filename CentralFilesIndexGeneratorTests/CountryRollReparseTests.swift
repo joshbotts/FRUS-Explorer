@@ -66,14 +66,30 @@ struct CountryRollReparseTests {
         #expect(outcome.index.countrySeries[1].rolls == [Self.britain])
     }
 
-    @Test("A roll keeps its stored places, its link and its file unit")
-    func storedPlacesAreKept() throws {
+    /// Argentina's despatches, January 1864 to May 1866, as the bundled index stored them until L138 (#2258): keyed
+    /// by their file unit's whole title, whose spelled-out *United States* the parser's lead did not strip.
+    static let argentina = CountryRoll(
+        naId: "188924704", title: "Volume 15 January 2, 1864 - May 16, 1866",
+        geoKeys: ["despatches from united states ministers to argentina"],
+        startISO: "1864-01-02", endISO: "1866-05-16", catalogURL: "https://catalog.archives.gov/id/188924704",
+        fileUnitNaId: "177380735", fileUnitTitle: "Despatches from United States Ministers to Argentina, 1817-1906")
+
+    @Test("A roll's places are read again, and it keeps its link and its file unit (#2258)")
+    func placesAreReadAgain() throws {
         var renamed = Self.japan
         renamed.geoKeys = ["nippon"]
         let outcome = try CountryRollReparse.reparse(Self.index(despatches: [renamed]))
-        #expect(outcome.geographyKept == 1, "the build reads Japan from the file unit's title")
-        #expect(outcome.changes.isEmpty)
-        #expect(outcome.index.countrySeries[0].rolls == [renamed])
+        #expect(outcome.changes.map(\.naId) == ["188401761"], "the build reads Japan from the file unit's title")
+        #expect(outcome.index.countrySeries[0].rolls == [Self.japan], "the places move and nothing else")
+    }
+
+    @Test("Argentina's rolls are keyed by the country, read from their file unit's title (#2258)")
+    func argentinasPlacesFollowTheFileUnitsTitle() throws {
+        let outcome = try CountryRollReparse.reparse(Self.index(despatches: [Self.japan, Self.argentina]))
+        var read = Self.argentina
+        read.geoKeys = ["argentina"]
+        #expect(outcome.index.countrySeries[0].rolls == [Self.japan, read])
+        #expect(outcome.changes.map(\.naId) == ["188924704"])
     }
 
     @Test("The Numerical File and the lot files are written as read")

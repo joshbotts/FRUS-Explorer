@@ -293,6 +293,31 @@ struct CentralFilesClassifierTests {
         #expect(oneBound <= 9, "\(oneBound) rolls with one bound")
         #expect(inverted <= 22, "\(inverted) inverted rolls")
     }
+
+    /// `frus1866p2` d250, Kirk's despatch from Buenos Aires of 24 February 1866, as the full index at version 78
+    /// stores it (#2258). The 40 rolls of *Despatches from United States Ministers to Argentina, 1817-1906* were keyed
+    /// by their file unit's whole title, whose spelled-out *United States* the generator's lead did not strip, and the
+    /// 27 rolls keyed `argentina` are single telegrams with no date. So no dated lookup of Argentina's despatches
+    /// found a roll, and the despatch had no home at all.
+    @Test("A despatch from Buenos Aires finds its rolls of Despatches from United States Ministers to Argentina (#2258)")
+    func aBuenosAiresDespatchFindsItsRolls() throws {
+        let index = try #require(CentralFilesIndexStore.shared)
+        let homes = CentralFilesClassifier.documentHomes(
+            header: "Mr. Kirk to Mr. Seward.", dateline: "Legation of the United States, Buenos Ayres, February 24, 1866.",
+            sectionPath: ["Correspondence.", "Argentine Republic."], index: index, roster: .empty)
+        #expect(homes.map(\.classification.category) == [.despatches], "\(homes)")
+        #expect(homes.first?.classification.geoKeys == ["argentina"])
+        // The register of 1823–1906, and Volume 15, 2 January 1864 to 16 May 1866.
+        #expect(homes.flatMap { $0.rolls.map(\.naId) } == ["188917414", "188924704"])
+        // Every roll of the file unit answers for Argentina, and none keeps the title as its place.
+        let despatches = try #require(index.series(category: .despatches))
+        let unit = despatches.rolls.filter { $0.fileUnitNaId == "177380735" }
+        #expect(unit.count == 40)
+        #expect(unit.allSatisfy { $0.geoKeys == ["argentina"] }, "\(Set(unit.map(\.geoKeys)))")
+        #expect(!index.countrySeries.flatMap(\.rolls).contains { roll in
+            roll.geoKeys.contains { $0.hasPrefix("despatches from") }
+        }, "a place that is a file unit's title")
+    }
 }
 
 // MARK: - W-8: the chronological-run consular tail
@@ -880,6 +905,15 @@ struct AddresseeRuleTests {
     static let gorham = chief("gorham-charles-t", surname: "Gorham", forename: "Charles T.",
                               display: "Charles T. Gorham", role: "Minister Resident", territory: "netherlands",
                               first: "1870-07-12", last: "1875-07-09")
+    /// Minister to Great Britain, as the bundled POCOM index gives `adams-charles-francis`: appointed 20 March 1861,
+    /// at post from 16 May 1861 to 13 May 1868.
+    static let adams = chief("adams-charles-francis", surname: "Adams", forename: "Charles Francis",
+                             display: "Charles Francis Adams", territory: "united-kingdom",
+                             first: "1861-03-20", last: "1868-05-13")
+    /// Minister to Mexico, as the bundled POCOM index gives `morgan-philip-hicky`: appointed 26 January 1880, at post
+    /// from 21 April 1880 to 6 June 1885.
+    static let morgan = chief("morgan-philip-hicky", surname: "Morgan", forename: "Philip Hicky",
+                              display: "Philip H. Morgan", territory: "mexico", first: "1880-01-26", last: "1885-06-06")
 
     /// `frus1863p2/d573`, the type case: opened from the iPad Research tab, it showed no reels at all.
     static let d573Header = "Mr. Seward to Mr. Dayton."
@@ -1304,6 +1338,108 @@ struct AddresseeRuleTests {
                     geoKeys: ["france"]) == nil)
         #expect(Self.daytonRoster.decide(header: "Mr. Seward to Mr. Dayton .", dateline: "Department of State, Washington.",
                                          geoKeys: ["france"]) == nil)
+    }
+
+    // MARK: A dateline that misprints its year (#2255)
+
+    /// A Department letter as the index stores it: its header, its dateline, the titles above it, and the day the
+    /// Office of the Historian gives it, with the Office's apparent-typo mark on the dateline's date.
+    struct StoredLetter {
+        let header: String
+        let dateline: String
+        let path: [String]
+        let officeDay: String
+        let marked: Bool
+        let volumeId: String
+    }
+
+    /// `frus1867p1` d36, as the full index at version 78 stores it: its dateline prints *February 15, 1857*, under
+    /// the Office's mark, and the Office dates it 15 February 1867. Adams was in London from 1861 to 1868.
+    static let d36 = StoredLetter(header: "Mr. Seward to Mr. Adams.",
+                                  dateline: "Department of State, Washington, February 15, 1857.",
+                                  path: ["Correspondence.", "Great Britain."], officeDay: "1867-02-15", marked: true,
+                                  volumeId: "frus1867p1")
+    /// `frus1881` d458, as the full index at version 78 stores it: its dateline prints *June 16, 1811*, seventy years
+    /// before its volume's, unmarked, and the Office dates it 16 June 1881. Morgan was in Mexico from 1880 to 1885.
+    static let d458 = StoredLetter(header: "No. 454. Mr. Blaine to Mr. Morgan.",
+                                   dateline: "Department of State, Washington, June 16, 1811.", path: ["Mexico"],
+                                   officeDay: "1881-06-16", marked: false, volumeId: "frus1881")
+
+    /// The days `evaluate` looks a stored letter's rolls up by, from its dateline and its index row.
+    static func rollDates(_ letter: StoredLetter) -> CountrySeriesRollDates {
+        let facts = IndexingPipeline.SourceExplorerFacts(header: letter.header, dateline: letter.dateline,
+                                                         despatchSerial: nil, dateISO: letter.officeDay,
+                                                         dateISOMax: letter.officeDay,
+                                                         datelineApparentTypo: letter.marked)
+        return .reading(dateline: letter.dateline, indexed: facts, volumeId: letter.volumeId)
+    }
+
+    /// A stored letter's homes as `evaluate` finds them, through the bundled central-files index.
+    private func homes(_ letter: StoredLetter, roster: ChiefsOfMissionRoster) throws -> [CentralFilesResolution] {
+        CentralFilesClassifier.documentHomes(header: letter.header, dateline: letter.dateline,
+                                             sectionPath: letter.path, index: try index(), roster: roster,
+                                             rollDates: Self.rollDates(letter))
+    }
+
+    /// Two Department letters print a year their addressee was not at post (#2255). Since L105 (#2071) their rolls
+    /// are those of the Office's date, but the rule read the printed year, found no chief and left each letter
+    /// between instruction and note. Read at the Office's date, each is its minister's instruction.
+    @Test("A letter whose dateline misprints its year is decided at the Office's date (#2255)")
+    func misprintedLettersAreDecidedAtTheOfficesDate() throws {
+        #expect(Self.rollDates(Self.d36) == .corrected(from: "1867-02-15", through: "1867-02-15"), "fixture guard")
+        #expect(Self.rollDates(Self.d458) == .corrected(from: "1881-06-16", through: "1881-06-16"), "fixture guard")
+        let roster = ChiefsOfMissionRoster(chiefsByTerritory: ["united-kingdom": [Self.adams], "mexico": [Self.morgan]])
+
+        // Control: with no roster, the Office's date finds both reels, at Possible.
+        let undecided = try homes(Self.d36, roster: .empty)
+        #expect(undecided.map(\.classification.category) == [.instructions, .notesTo])
+        #expect(undecided.flatMap { $0.rolls.map(\.naId) } == ["149312918", "216911697"])
+
+        let adams = try homes(Self.d36, roster: roster)
+        #expect(adams.map(\.classification.category) == [.instructions], "\(adams)")
+        #expect(adams.flatMap { $0.rolls.map(\.naId) } == ["149312918"], "Volume 21, 27 August 1866 to 22 June 1869")
+        let lead = try #require(adams.first)
+        #expect(lead.classification.confidence == .high)
+        #expect(lead.chiefOfMission == Self.adams)
+        #expect(lead.classification.rationale
+                == "From the Department of State to Charles Francis Adams, U.S. Envoy Extraordinary and Minister Plenipotentiary to Great Britain (1861–1868): an instruction.")
+
+        let morgan = try homes(Self.d458, roster: roster)
+        #expect(morgan.map(\.classification.category) == [.instructions], "\(morgan)")
+        #expect(morgan.flatMap { $0.rolls.map(\.naId) } == ["149324323"], "Volume 20, 23 June 1879 to 29 December 1883")
+        #expect(morgan.first?.classification.confidence == .high)
+        #expect(morgan.first?.chiefOfMission == Self.morgan)
+    }
+
+    /// The register the app ships decides both letters too: the issue's reading was of the bundled register.
+    @Test("The bundled register decides both misprinted letters at the Office's date (#2255)")
+    func bundledRosterDecidesTheMisprintedLetters() throws {
+        let adams = try homes(Self.d36, roster: .bundled)
+        #expect(adams.map(\.classification.category) == [.instructions], "\(adams)")
+        #expect(adams.first?.chiefOfMission?.slug == "adams-charles-francis")
+        let morgan = try homes(Self.d458, roster: .bundled)
+        #expect(morgan.map(\.classification.category) == [.instructions], "\(morgan)")
+        #expect(morgan.first?.chiefOfMission?.slug == "morgan-philip-hicky")
+    }
+
+    /// The Office's date replaces the dateline's only where the dateline misprints it. A dateline that prints no date
+    /// is looked up by the index's days (#1976), and the rule still reads the dateline alone there (#1300's D7), so
+    /// it decides nothing; a year printed one off, unmarked, is the dateline's (#2071), and is read as printed.
+    @Test("The rule reads the Office's date only where the dateline misprints it")
+    func onlyAMisprintReadsTheOfficesDate() throws {
+        let indexed = CentralFilesClassifier.documentHomes(
+            header: Self.d573Header, dateline: "Department of State, Washington.", sectionPath: Self.d573Path,
+            index: try index(), roster: Self.daytonRoster, rollDates: .indexed(from: "1863-11-10", through: "1863-11-10"))
+        #expect(!indexed.isEmpty, "fixture guard: the index's day finds the reels")
+        #expect(indexed.allSatisfy { $0.chiefOfMission == nil && $0.classification.confidence == .medium }, "\(indexed)")
+
+        // Printed a year after Adams left London, unmarked and a year from the Office's: read as printed, no chief.
+        let oneOff = StoredLetter(header: Self.d36.header, dateline: "Department of State, Washington, February 15, 1869.",
+                                  path: Self.d36.path, officeDay: "1868-02-15", marked: false, volumeId: "frus1868p1")
+        #expect(Self.rollDates(oneOff) == .dateline("1869-02-15"), "fixture guard")
+        let printed = try homes(oneOff, roster: ChiefsOfMissionRoster(chiefsByTerritory: ["united-kingdom": [Self.adams]]))
+        #expect(!printed.isEmpty, "fixture guard: the printed day finds the reels")
+        #expect(printed.allSatisfy { $0.chiefOfMission == nil && $0.classification.confidence == .medium }, "\(printed)")
     }
 }
 
