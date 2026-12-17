@@ -286,9 +286,10 @@ struct MacChromeHonestyTests {
         #expect(placeholder.contains("Button(action: onSearch)"), "the empty window offers no Search button")
         #expect(placeholder.contains("Button(action: onBrowse)"), "the empty window offers no Browse the Corpus button")
 
-        // The window hands the placeholder the toolbar's own two actions.
+        // The window hands the placeholder the toolbar's own two actions. L133 hands it a third after them, the
+        // notice's View Volume, which brings the Corpus Browser forward at a volume.
         #expect(flat(main).contains(
-            "DocumentPlaceholderView(onResume: { navigationPath.append($0) }, onSearch: openSearch, onBrowse: openCorpusBrowser)"),
+            "DocumentPlaceholderView(onResume: { navigationPath.append($0) }, onSearch: openSearch, onBrowse: openCorpusBrowser, onShowVolume: { openVolumeInCorpusBrowser($0) })"),
                 "the placeholder is not handed the toolbar's actions")
         let tools = try body("private var trailingTools: some View")
         #expect(tools.contains("Button { openSearch() } label:"), "the toolbar's Search button runs another action")

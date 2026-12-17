@@ -903,9 +903,9 @@ extension CodingStandardsAuditTests {
     static let countCopyBaselineCeiling = 240
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
-    static let countScanFalsePositivesCeiling = 4
+    static let countScanFalsePositivesCeiling = 5
 
-    /// The four flagged literals whose interpolation is not a count, each with the reason.
+    /// The five flagged literals whose interpolation is not a count, each with the reason.
     static let countScanFalsePositives: [String: String] = [
         "../FRUSCoreKit/Search/SearchScreenCopy.swift | search.empty.oneEmpty":
             #"the interpolation is a search term and "matches" is its verb: "\(text) matches no document""#,
@@ -915,6 +915,8 @@ extension CodingStandardsAuditTests {
             #"the interpolation is a search term and "matches" is its verb: "\(term) matches documents on its own" (1.1's copy pass)"#,
         "Browser/SubjectIndexView.swift | subjects.detail.browseArea":
             #"the interpolation is a subject area's name: "All \(subject.subcategory) subjects""#,
+        "Browser/WhatsNewRow.swift | browser.whatsNew.chapters.published":
+            #"the interpolation is the chapters' titles as a list: "the \(names) chapters", "the Argentina and Venezuela chapters" (L133)"#,
     ]
 
     /// Count literals the tree held when the scan was written, less the ones #1374, #1382 and
