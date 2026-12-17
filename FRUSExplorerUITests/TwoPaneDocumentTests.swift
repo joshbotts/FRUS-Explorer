@@ -911,6 +911,33 @@ final class BrowseRootSelectionTests: XCTestCase {
     }
 }
 
+// MARK: - PageNameRepresentations
+
+/// What an iPad page-name case says when it read its page in one tab-bar representation only (#2251, L142).
+///
+/// `ClusterPageNameTests` and `BrowsePageNameTests` read a page in the install's representation, toggle the sidebar and
+/// read it again. Where the second representation leaves Browse's content under the two-pane gate, as the sidebar does
+/// in the 899-point window a fresh iPad Pro 13-inch under iPadOS 27.2 gives the app in Windowed Apps (619 points of
+/// content, R11's run), the second read cannot happen. Until L142 the case then passed with one representation read; it
+/// now asserts the first representation's name and then skips, saying which was read and why the other was not.
+///
+/// Version history:
+///   1.0 — L142 (#2251): initial implementation
+enum PageNameRepresentations {
+
+    /// The skip's text.
+    /// - Parameters:
+    ///   - read: The representation read, `sidebar` or `floating tab bar`.
+    ///   - unread: The representation under the gate.
+    ///   - width: Browse's content width there.
+    ///   - gate: The two-pane gate, `BrowseTwoPaneMetrics.minimumWidth`.
+    static func readOneOnly(_ read: String, unread: String, width: CGFloat, gate: CGFloat) -> String {
+        "Read in the \(read) representation only: in the \(unread) representation Browse's content area is "
+            + "\(Int(width)) pt, under the \(Int(gate)) pt two-pane gate. Run on iPad Pro 13-inch in landscape, "
+            + "in Full Screen Apps."
+    }
+}
+
 // MARK: - ClusterPageNameTests
 
 /// A cluster's page in Browse names its cluster on the iPad, by the label Browse's list uses (row L98 of the plan of
@@ -939,6 +966,8 @@ final class BrowseRootSelectionTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — 2026-12-04 (row L98, #2158): initial implementation
+///   1.1 — L142 (#2251): where the other representation leaves Browse's content under the two-pane gate, the iPad's
+///          case skips once the first representation's name is read, rather than passing
 @MainActor
 final class ClusterPageNameTests: XCTestCase {
 
@@ -1006,12 +1035,17 @@ final class ClusterPageNameTests: XCTestCase {
 
         // Read the page in each representation before asserting, so a failure names both.
         var unnamed: [String] = []
+        var firstRead = ""
+        var unread: (representation: String, width: CGFloat)?
         for pass in 0..<2 {
             let representation = representationName
-            if pass == 1 {
+            if pass == 0 {
+                firstRead = representation
+            } else {
                 let width = try contentWidth(representation)
                 guard width >= Self.twoPaneGate else {
                     print("[L98] \(representation): content \(Int(width)) pt, under the two-pane gate; not read")
+                    unread = (representation, width)
                     break
                 }
             }
@@ -1033,6 +1067,10 @@ final class ClusterPageNameTests: XCTestCase {
             The cluster's page does not name its cluster “\(label)” in the \(unnamed.joined(separator: " or the ")) \
             representation. Bars: \(barIdentifiers)
             """)
+        if let unread {
+            throw XCTSkip(PageNameRepresentations.readOneOnly(firstRead, unread: unread.representation, width: unread.width,
+                                                              gate: Self.twoPaneGate))
+        }
     }
 
     /// On an iPhone the page is as it was: its bar names the cluster, and the page holds no name of its own.
@@ -1223,6 +1261,8 @@ final class ClusterPageNameTests: XCTestCase {
 ///          on an iPhone; a drill on the layer's page clears the banner as a door does
 ///   1.3 — 2026-12-05 (row L103, with the fix): the swipes stop once the element's centre, where a tap lands, is
 ///          above the banner, not its foot, which no swipe brought there on the iPad's first run; the banner read once
+///   1.4 — L142 (#2251): where the other representation leaves Browse's content under the two-pane gate, an iPad
+///          test skips once the first representation's name is read, rather than passing
 @MainActor
 final class BrowsePageNameTests: XCTestCase {
 
@@ -1454,12 +1494,17 @@ final class BrowsePageNameTests: XCTestCase {
 
         // Read the page in each representation before asserting, so a failure names both.
         var unnamed: [String] = []
+        var firstRead = ""
+        var unread: (representation: String, width: CGFloat)?
         for pass in 0..<2 {
             let representation = representationName
-            if pass == 1 {
+            if pass == 0 {
+                firstRead = representation
+            } else {
                 let width = try contentWidth(representation)
                 guard width >= Self.twoPaneGate else {
                     print("[L101] \(representation): content \(Int(width)) pt, under the two-pane gate; not read")
+                    unread = (representation, width)
                     break
                 }
             }
@@ -1481,6 +1526,10 @@ final class BrowsePageNameTests: XCTestCase {
             \(page) does not name itself “\(label)” in the \(unnamed.joined(separator: " or the ")) \
             representation. Bars: \(barIdentifiers)
             """)
+        if let unread {
+            throw XCTSkip(PageNameRepresentations.readOneOnly(firstRead, unread: unread.representation, width: unread.width,
+                                                              gate: Self.twoPaneGate))
+        }
     }
 
     /// Launches on Browse with the page's seed, the downloaded-only filter off so the root draws every door, and records
