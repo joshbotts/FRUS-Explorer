@@ -360,49 +360,51 @@ They are the planning session's, and the owner can change any of them.
 
 ### L128's, 2026-12-13
 
-*L128's own choices, where its brief left them to the row. Provisional until the owner keeps them.*
+*898 is #2256's fix. Where its rule went, 899 to 901, and 903's test are L128's own choices, where its brief left them to the row; the owner kept them all with the other rows' (answer 582, "Keep them all", at 22:39:42 UTC on 2026-12-13). 902 to 906 are the owner's own: answers 584, 570, 572 and 581.*
 
-D-L128-1. **A document whose two dates name one moment is dated to one day, the start's, in the series maps too** (#2256; the row's own choice of where the rule goes).
+898. **A document whose two dates name one moment is dated to one day, the start's, in the series maps too** (#2256; the row's own choice of where the rule goes).
     - **What a reader sees:** Document 322 of `frus1981-88v13`, Secretary Haig's memorandum to the President from Paris, is drawn on the Timeline at June 4, 1982, the day the rest of the app gives it. It prints no date; an aide noted that it was written at midnight on June 3. 303,031 documents are placed on their day, and 11,165 counted as a span.
     - **Where the rule went:** into `maps_corpus.date_range`, beside the rest of the index's rule, which has the two values as the Office wrote them. The issue pointed at `maps_data.py`, which sees only the two days. Its swap of a backwards range stays there as a guard, with its comment corrected.
     - **The files** were made from `e971439bc`, the Office's newest commit when they were, at 01:46 UTC on 2026-12-13, since the maps' exports say they were (answer 387).
 
-D-L128-2. **The path for documents added to a published volume is a section of its own in the release runbook, and the four scripts it uses are printed there** (§10b and §10d; the row's own choice).
+899. **The path for documents added to a published volume is a section of its own in the release runbook, and the four scripts it uses are printed there** (§10b and §10d; the row's own choice).
     - **Why printed:** the brief has the row commit the runbook, its records and #2256's change, and no new tool. One command writes the scripts into a folder, byte for byte the ones the rehearsal ran. They can become files under `tools/` if the owner would rather.
 
-D-L128-3. **On that path the manifest is made from the local files, not from GitHub** (the row's own choice).
+900. **On that path the manifest is made from the local files, not from GitHub** (the row's own choice).
     - **Why:** every run then reads one commit, whatever the Office publishes while they go on. `frus1981-88v16` changed in twelve commits in the 13 days after it landed.
     - **What it gives up:** that run keeps each volume's title and editors as they were. So the two files' are compared first, and the online run is used where one moved.
 
-D-L128-4. **The rehearsal's starting file was made by hand** (the row's own choice).
+901. **The rehearsal's starting file was made by hand** (the row's own choice).
     - **Why:** the Office never published `frus1981-88v16` without its Venezuela chapter.
     - **How:** the chapter's 26 documents as pending ones, in the words the Office wrote for the Peru chapter's; its line in the revision record as it stood before; its row, its tag and the volume's last date taken back; and the persons and terms that only the chapter names taken out of their lists.
 
-D-L128-5. **The rules file's model plate keeps 303,030** (`.claude/rules/copy.md`, the owner's own chronology plate, decision 610; the row's own choice).
-    - **Why:** it says "as the proofs print them", and the proof now prints 303,031. But the plate is the owner's text, and no row amends that file on its own word. The change is offered.
+902. **The rules file's model plate says 303,031, as the proof prints it** (`.claude/rules/copy.md`, the owner's own chronology plate, decision 610; the owner's answer 584, at 22:42:14 UTC on 2026-12-13: "Yes, change it").
+    - **Why:** the plate says "as the proofs print them", and the proof prints 303,031 since #2256. The plate is the owner's text, so the row offered the change and didn't make it on its own word.
+    - **What changed:** that one number, and nothing else in the file.
 
-D-L128-6. **1.1.1 asks for the search-by-meaning files as they stood at one commit, not for the newest on `main`** (the owner's answer 570, 2026-12-13, 02:42:30 UTC: "For L128, change it").
+903. **1.1.1 asks for the search-by-meaning files as they stood at one commit, not for the newest on `main`** (the owner's answer 570, 2026-12-13, 02:42:30 UTC: "For L128, change it").
     - **Chosen over** leaving the address on `main`, and over naming a tag, which can be moved by mistake.
     - **What a reader sees:** nothing new. After a release that replaces a volume's file, those still on 1.0 or 1.1 can go on finding that volume by meaning, and so can the new version's testers from its first build.
     - **What each release that changes a file does,** before its build: the owner pushes the file under a tag, the app names that commit, and `Scripts/check_semantic_shards.py` reads every file there against the bundled list. `main` keeps the files 1.0 and 1.1 ask for, and a tag whose commit a version names is never moved or deleted.
     - **A forgotten commit fails the unit target** (the row's own choice): `SemanticShardFetcherTests` holds the commit and the list the check last passed on, and only a passing check prints them.
 
-D-L128-7. **Four bundled archival files are made again for 1.1.1, whether or not the Office has published** (the owner's answer 572, 2026-12-13, 03:03:41 UTC: "Yes, fix it").
+904. **Four bundled archival files are made again for 1.1.1, whether or not the Office has published** (the owner's answer 572, 2026-12-13, 03:03:41 UTC: "Yes, fix it").
     - **The fault, in 1.1 as shipped:** Browse ▸ Archives ▸ Classes lists some classes twice and leaves others out. `462.00-R` (422 documents) and `462.00R` (19) are two rows, where the index has one class of 441. In all, 301 classes fill 618 rows, and 362 classes (1,589 documents) aren't listed under any spelling. A listed class still opens. (The question put to the owner said that 753 were missing. That counted spellings: 389 of them belong to classes that were already listed under another.)
     - **The cause:** `collection-authority.json`, `collection-usage-index.json` and `provenance-flow-index.json` (October 20) and `external-citation-index.json` (November 26) were counted by rules the index has since left (L26, L72). They had been kept for the Office's next volume.
     - **Chosen over** waiting for that volume, which would let 1.1.1 ship with the doubled rows.
     - **Who makes them:** R15 if the Office has published, since its path makes all four. If it hasn't, R14, before its checks begin. The step is in R14's row, with the tests and texts it moves. The website's figure is the owner's to approve.
 
-D-L128-8. **The tools that make those files read a note's class by its volume's year, as the app's index has since version 77** (L128's finding; the orchestrator's provisional yes, 2026-12-13, 06:19 UTC).
+905. **The tools that make those files read a note's class by its volume's year, as the app's index has since version 77** (L128's finding; the orchestrator's provisional yes at 06:19 UTC on 2026-12-13, and the owner's answer 581 at 22:38:32 UTC: "All three").
     - **The fault:** some volumes of 1913 to 1918 cite a class by its number alone (`File No. 138/55`), and in a volume before 1912 the same form is a case number. So the reading needs the volume's year. The app's index passes it, and the tools didn't: 42 documents were left out of their class, and three early numbers were counted under classes that don't exist.
     - **The change:** `ExportClassification.derivedKeys` takes the year, with no default, and its six callers pass it. A default of `nil` is how the tools fell behind without a test failing.
     - **Proved** by making the usage file once more and comparing it with the app's index (version 78): all 24,149 of its counts agree, over 196,266 notes and 11,122 classes. Without the change 16 counts differ, and they are those 45 documents.
-    - **Its commit stands alone, so that it can be dropped.** R14's figures would then be 196,227 notes with a class and 11,120 classes, and four classes (`012`, `044`, `137` and `138`, 17 documents) would still not be listed.
+    - **Its commit stood alone, so that it could be dropped.** The owner kept it, so R14 only runs the tools.
 
-D-L128-9. **A fifth file is made again with those four: `source-provenance-index.json`** (L128's finding; the orchestrator's provisional yes, 2026-12-13, 06:47 UTC. Answer 572 named four files, so the owner has the question).
+906. **A fifth file is made again with those four: `source-provenance-index.json`** (L128's finding; the orchestrator's provisional yes at 06:47 UTC on 2026-12-13, and the owner's answer 581 at 22:38:32 UTC: "All three". Answer 572 had named four files).
     - **The fault, in 1.1 as shipped:** About the Series' chart of where the documents came from puts 83 source notes under *Other / Unclassified*, and 6 under *Other NARA Collections*, that the app's own index files under the central files. That is 89 of 269,288 notes, in 17 volumes: too few to see in the chart, but its numbers and its exports carry them.
     - **The cause:** the file is of October 10, and L72 taught the parser to read those notes on November 29. No row measured the file after that.
     - **The cost:** about two minutes of the lock. No text, proof or picture was found that quotes the figures it moves.
+    - **And the Office's notices for documents not yet released leave its count of source notes** (the same answer). The file counts each as a note that cites nothing: 696 when L128 counted them, 397 in `frus1981-88v16` and 299 in `frus1977-80v27`, all under *Other / Unclassified*. The rule that leaves them out isn't written: it is R14's first commit, or R15's if the Office publishes first, unless a row before them opens the tool.
 
 ---
 
@@ -720,16 +722,16 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - **What the app ships came out again,** byte for byte, in every file but three kinds: the five archival files below, where the difference is the code's; the volume's own vectors (6 of the 45,472 bytes of its shard, one bit in the bundled file, and the day and the checksum that go with them); and the map, with the six pictures colored by it.
     - **The map is the exception the brief didn't expect.** Two vectors that moved by 0.00003 drew every document in another place, in 131 regions and not 140. So any release that embeds a volume brings new region names to read and new pictures, as R15's table already has it.
     - **The time:** one pass of path A's runs is an hour and five minutes of this Mac, 21 minutes of it the cloud vectors, and the control and two passes of the tests bring that to about two hours and a half. "About a day and a half" for R15 holds, and the reading sets it: what moved, the map's names, the tests, the texts and the pictures.
-- **The app asks for its search-by-meaning files by commit** (D-L128-6, the owner's answer 570, given while the rehearsal ran). `SemanticShardFetcher.defaultBaseURL` names `9be645e9c0d6c5beb6aef998416fd3304de52761`: the same 553 files, so nothing looks different today.
+- **The app asks for its search-by-meaning files by commit** (decision 903, the owner's answer 570, given while the rehearsal ran). `SemanticShardFetcher.defaultBaseURL` names `9be645e9c0d6c5beb6aef998416fd3304de52761`: the same 553 files, so nothing looks different today.
     - **For R15:** the changed file goes up under a tag before the landing set, since `SemanticShardFetcherTests` fails until `Scripts/check_semantic_shards.py` has read every file at the new commit. Staging it, the push and the check are the runbook's step 13.
-- **Five archival files are older than the app's index** (D-L128-7, the owner's answer 572; D-L128-9 for the fifth). The rehearsal's control run found them, and R14's row has the step.
-- **The tools that make them now read a class by the volume's year** (D-L128-8, alone in `6e3b03e3`). The usage file made with it agrees with the app's index in all 24,149 of its counts.
+- **Five archival files are older than the app's index** (decision 904, the owner's answer 572; decision 906 and answer 581 for the fifth). The rehearsal's control run found them, and R14's row has the step.
+- **The tools that make them now read a class by the volume's year** (decision 905, in a commit of its own, which the owner kept: answer 581). The usage file made with it agrees with the app's index in all 24,149 of its counts.
 - **Three more bundled files were settled by reading,** and owe nothing today: `lot-claimants-index.json`, `series-facts-index.json` and `person-authority-index.json` (the runbook's §3).
 - **Found, and offered to the owner:**
     - A document added to a volume can be opened from Series Maps while the copy on the device is the old one, and the reader then says it wasn't found in the volume. It is in L133's brief (the orchestrator, 03:03 UTC).
     - The tool that makes the vectors skips its safety check when it's told to embed one volume alone, and its README's Phases 3 and 4 still give the model before EmbeddingGemma 2. The runbook steers around both.
-    - The chronology's model plate in `.claude/rules/copy.md` (D-L128-5).
-    - About the Series counts 696 of the Office's notices for unreleased documents as source notes, 8% of its *Other / Unclassified*. It would take one rule in the tool, best made when R14 makes that file again.
+    - The chronology's model plate in `.claude/rules/copy.md`, which gave 303,030 where the proof prints 303,031. The owner had it changed (decision 902, answer 584).
+    - About the Series counts 696 of the Office's notices for unreleased documents as source notes, 8% of its *Other / Unclassified*. The owner wants them left out (answer 581), by one rule in the tool: R14's first commit, or R15's if the Office publishes first.
 - **Two pictures in the manuals print the old count,** `ipad/series-chronology` and `macos/series-chronology`: *11,166 dated only to a span* in the header. Neither is in the store or on the website. The next relayout moves both.
 - **Checks:** the package's suites (5,966 tests in 711) ran whole over this row's code twice on December 13, with the five archival files in place and then with everything the rehearsal made. Only what those files move failed, besides #2193's locale test in the first run. The year's three tests fail without the change and pass with it. All 553 search-by-meaning files answer at the commit's address with their listed lengths. Hygiene passes. The landing set runs at this record's merge of `v2`, and the pull request gives its counts.
 
@@ -952,7 +954,8 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 **R14. The candidate, 1.1.1.** It starts when every row before Wave 6 has merged and the owner has decided about Wave 6, or when the owner says. If they take it, R14 follows L144, or the last copy row they then add (decision 859), and the notes and *What's New* say that the first launch re-indexes and how long that takes.
 - **The version number is put to the owner then:** "probably" 1.1.1, in their words. The build takes the next free number, 1866 unless 1.1 needs one first.
 - **The bump,** by `CLAUDE.md`'s list: the build and version, the README and its mirror, both TestFlight notes (what changed since 1.1, with the fixes in one line), the debug symbols and the CloudKit schema's stamp.
-- **First, the five archival files, unless R15 has made them** (D-L128-7, answer 572, and D-L128-9). About 22 minutes of the lock, with no keyed harvest and no index version. L128 made them on 2026-12-13 from the corpus the app ships, and the figures here are that run's.
+- **First, the rule that leaves the Office's notices for documents not yet released out of About the Series' source notes,** unless R15 or an earlier row has written it (decision 906, the owner's answer 581). `SourceProvenanceIndexGenerator` counts each as a note that cites nothing: 696 when L128 counted them, 397 in `frus1981-88v16` and 299 in `frus1977-80v27`, all under *Other / Unclassified*. A small rule with its test, in a commit of its own. The fifth file below is made with it, and R14 measures what it moves in the chart, its texts and its pictures.
+- **Then the five archival files, unless R15 has made them** (decisions 904 and 906, the owner's answers 572 and 581). About 22 minutes of the lock, with no keyed harvest and no index version. The tools already read a note's class by its volume's year (decision 905, which the owner kept), so the step only runs them. L128 made them on 2026-12-13 from the corpus the app ships, and the figures here are that run's, before the rule above.
     - **Two runs of the release runbook's `chain.zsh`** (its §10d), from the repository's root. `<volumes>` is the corpus as the app's files were made from it, and `CACHE_DIR` names the main checkout's `.cache/volume-sources` (the runbook's step 6).
         - **To see that the corpus hasn't moved:** `<scratch>/chain.zsh <volumes> <scratch>/out FRUSExplorer/Resources <corpusCommit> shipped manifest sources`. Both files come out as bundled, byte for byte.
         - **The five, in this order:** `<scratch>/chain.zsh <volumes> <scratch>/out FRUSExplorer/Resources <corpusCommit> <yyyy-MM-dd> authority usage flow external provenance`. The usage, flow and external files read the authority that the first step has just made.
@@ -985,6 +988,7 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 | **Subjects and people** | Taken if the Office's exports have them, and left to a later version if not (D-4, #1696) | The same |
 | **The notice** (L133) | Its note names the chapter, and offers the update | It names the volume, and offers the download |
 
+- **If R14 hasn't yet, the rule for the notices comes first** (decision 906, answer 581): the Office's notices for documents not yet released leave About the Series' source notes before its files are made.
 - **Tests' figures are measured again, never loosened** (the runbook's §8).
 - **No index version is owed,** by either path.
 - **It also looks at** Archives Visit plans made from the updated volume, which the 2026-09-27 audit says go stale.

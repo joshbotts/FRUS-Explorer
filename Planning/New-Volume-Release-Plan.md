@@ -662,7 +662,7 @@ working as designed: those assertions exist so that an artifact can't change wit
 `frus1981-88v16`'s Venezuela chapter and without it, so the third column is what one added chapter of
 26 documents moves. *New volume* says what a volume of its own moves besides. Figures are today's, at
 corpus `e971439bc`. With the chapter, where the corpus is the one the app ships, three of 5,966 tests
-failed: two by the code's change to the archival files (the plan of record's D-L128-7), and the map's
+failed: two by the code's change to the archival files (the plan of record's decision 904), and the map's
 proof.
 
 | Suite | What it pins | A chapter | New volume |
@@ -1044,7 +1044,7 @@ exists and has no force option, so a correction is invisible to it until its sto
     sets each figure a page states beside its recount. Bring each page's figure to its recount,
     then paste Home and the tour again (`build_paste.py` there, and its `paste/`), as on release
     day, 2026-11-21. **1.1.1 moves one of them by the code alone**, whether or not the Office has
-    published (decision D-L128-7): the source notes paired with a document, from 264,598 to 264,736
+    published (decision 904): the source notes paired with a document, from 264,598 to 264,736
     (the tour's figures row, in `Tour-draft.md`, `paste/tour-block-1.txt` and
     `Docs/Website/tour/tour.html`). The Office's documents move it further. The other seven figures
     the site reads from the bundle move with the corpus alone. **[owner]** approves each figure, and
@@ -1349,11 +1349,11 @@ of a note). So read such a file against the control, which ran the same code ove
 not against the bundled one. Read that way, no class moved, and the files gained what the chapter
 brings: 26 source notes, two files of the Reagan Library that became collections of their own, 15
 references between documents, and in its footnotes 18 more references to lots and libraries and 25 to
-the Foreign Policy File. 1.1.1 makes the five again either way (the plan of record's D-L128-7 and
-D-L128-9), which supersedes §10a's *What R10 takes from it*.
+the Foreign Policy File. 1.1.1 makes the five again either way (the plan of record's decisions 904 and
+906), which supersedes §10a's *What R10 takes from it*.
 
 **The usage index was then made once more,** by the tools as they now are: they read a note's class by
-its volume's year, as the app's index does (D-L128-8). All 24,149 of its counts by class and volume then
+its volume's year, as the app's index does (decision 905). All 24,149 of its counts by class and volume then
 agree with a full index at version 78, over 196,266 notes and 11,122 classes.
 
 **A chapter can move another volume's rows.** Twelve more notes of `frus1981-88v13` join a collection.
