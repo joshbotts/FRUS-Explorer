@@ -86,6 +86,9 @@ import XCTest
 ///         closes that window from the app switcher after the cases that open one
 ///   1.6 — L125: `testALinkOpensInTheMainWindowWhileADocumentWindowIsInFront`: a link from another app, which a
 ///         document's own window in front kept and did nothing with
+///   1.7 — L142 (#2247): L40's case compares the app switcher's windows by scene, before the window opens and after
+///         the relaunch, where it counted them; `testAFloatingWindowClosedWithDoneIsNotBackAtTheNextLaunch` floats the
+///         window before Done
 @MainActor
 final class AuxWindowCloseTests: XCTestCase {
 
@@ -182,41 +185,46 @@ final class AuxWindowCloseTests: XCTestCase {
     // MARK: - After the next launch (L40, decision 179)
 
     /// L40's iPad check (decision 179): Cross-Reference Analytics closed with Done, the app quit and
-    /// launched again, and the app's windows counted where the reader sees them, in the app switcher.
+    /// launched again, and the app's windows read where the reader sees them, in the app switcher.
     ///
     /// On the iPhone Duo, before L40, a window closed this way stayed one of the app's windows: the
     /// next launch read "2 Views Open", and the views switcher drew it (D1). It was never connected
-    /// again, only listed, so the count is the switcher's and not the element tree's. Measured on an
+    /// again, only listed, so the windows are the switcher's and not the element tree's. Measured on an
     /// iPad Pro 13-inch (M5) under iOS 27.2 in Windowed Apps, the iPad keeps the closed window's scene
     /// in the background until the app quits, and the next launch's switcher holds the main window
     /// alone. The screenshots it keeps show what the reader would see at each step.
+    ///
+    /// **The switcher's windows are compared by scene, before the window opens and after the relaunch
+    /// (#2247, L142).** Until L142 the case counted the cards and required one, so it failed on an iPad
+    /// that held windows an earlier run had left (R11, `6F46E6FA`, 2026-12-11). A card's identifier
+    /// names its window's scene, so a window open before the case began is in both sets, and the
+    /// closed window, were it back, would be in the second alone.
     func testAWindowClosedWithDoneIsNotBackAtTheNextLaunch() throws {
-        try openAndClose("Cross-Reference Analytics")
-        // Its own heading: no other surface draws it, and its window shows no title to match.
-        let analyticsContent = app.staticTexts.matching(NSPredicate(format: "label == 'Most-Referenced Documents'"))
-        Thread.sleep(forTimeInterval: 3)
-        keepScreenshot("1 after Done")
-        print("[AuxWindowCloseTests] after Done: \(app.windows.count) app windows, \(analyticsContent.count) analytics headings")
-        app.terminate()
-        app.launch()
-        XCTAssertTrue(waitUntilAnyHittable(browseTabItems, timeout: 30), "No main window after the relaunch.\n\(tree())")
-        Thread.sleep(forTimeInterval: 4)
-        keepScreenshot("2 after the relaunch")
-        let headingsAfterRelaunch = analyticsContent.count
-        let cards = appSwitcherCards()
-        keepScreenshot("3 the app switcher")
-        print("[AuxWindowCloseTests] after the relaunch: \(app.windows.count) app windows, "
-              + "\(headingsAfterRelaunch) analytics headings, \(cards) app switcher cards")
-        XCUIDevice.shared.press(.home)
-        XCTAssertEqual(headingsAfterRelaunch, 0, """
-            Cross-Reference Analytics, closed with Done before the app quit, is a window again after \
-            the relaunch.\n\(tree())
+        var before: Set<String> = []
+        try openAndClose("Cross-Reference Analytics", afterMarking: { before = self.windowScenesBeforeOpening() })
+        assertTheClosedWindowIsNotBack(since: before)
+    }
+
+    /// L40's case with the window floated before Done (#2247, L142): narrowed by its corner grip to 899
+    /// points, the width R11's window had.
+    ///
+    /// In R11's runs (iPadOS 27.2, 2026-12-11) the closed window was listed after the relaunch once,
+    /// on the long-used `6F46E6FA`, where it had floated at 899 × 1,376 points. In the three runs
+    /// after, it opened full screen and was not listed. This case asks whether floating is the
+    /// cause: a pass here, on a fresh iPad, says a floated window closes for good too. The corner
+    /// grip needs Windowed Apps: where the window does not narrow, the case closes it with Done and
+    /// skips, naming the setting.
+    func testAFloatingWindowClosedWithDoneIsNotBackAtTheNextLaunch() throws {
+        var before: Set<String> = []
+        var floated: (from: CGRect, to: CGRect)?
+        try openAndClose("Cross-Reference Analytics", afterMarking: { before = self.windowScenesBeforeOpening() },
+                         beforeDone: { floated = self.floatTheWindow() })
+        let frames = try XCTUnwrap(floated, "The case never reached its window")
+        try XCTSkipIf(frames.to.width >= frames.from.width - 1, """
+            Cross-Reference Analytics' window did not narrow by its corner grip (\(frames.from) → \(frames.to)): \
+            it floats only in Windowed Apps (Settings ▸ Multitasking & Gestures). Done closed it.
             """)
-        XCTAssertEqual(cards, 1, """
-            After the relaunch the app switcher holds \(cards) of the app's windows where the main window \
-            alone was open: Cross-Reference Analytics, closed with Done, is still one of them, as on the \
-            iPhone Duo before L40 (D1).
-            """)
+        assertTheClosedWindowIsNotBack(since: before)
     }
 
     /// A document's own window, in front when the app quits, is in front at the next launch (#2214, L125).
@@ -472,10 +480,16 @@ final class AuxWindowCloseTests: XCTestCase {
 
     /// Opens an Analysis Tools surface from a marked launcher, taps its Done, and asserts the
     /// launcher — not a new main window — is what came back.
+    ///
+    /// `afterMarking` runs once the launcher is marked, before the surface opens, and `beforeDone` once its
+    /// window is in front, before its Done is tapped (#2247, L142).
     private func openAndClose(_ item: String, submenuItem: String? = nil,
+                              afterMarking: (() throws -> Void)? = nil,
+                              beforeDone: (() throws -> Void)? = nil,
                               file: StaticString = #filePath, line: UInt = #line) throws {
         launch()
         try markTheLauncher(file: file, line: line)
+        try afterMarking?()
         let tabItemsBefore = browseTabItemCount
         try AnalysisToolsMenu.open(item, in: app, through: navigator, file: file, line: line)
         if let submenuItem {
@@ -485,6 +499,7 @@ final class AuxWindowCloseTests: XCTestCase {
             entry.tap()
         }
         try waitForAuxWindow(item, file: file, line: line)
+        try beforeDone?()
         app.navigationBars.buttons["Done"].firstMatch.tap()
         assertInTheForeground(after: "\(item)'s Done", file: file, line: line)
         let newWindowNote = browseTabItemCount > tabItemsBefore ? "A new main window opened instead." : ""
@@ -705,12 +720,75 @@ final class AuxWindowCloseTests: XCTestCase {
         _ = windowCards.firstMatch.waitForExistence(timeout: 10)
     }
 
-    /// Shows the app switcher, prints SpringBoard's tree, and returns how many of the app's windows it holds.
-    private func appSwitcherCards() -> Int {
+    /// Shows the app switcher, prints SpringBoard's tree, and returns the identifiers of the app's windows' cards,
+    /// each naming its window's scene (#2247, L142).
+    private func appSwitcherScenes() -> Set<String> {
         showTheAppSwitcher()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         print("[AuxWindowCloseTests] the app switcher's tree:\n\(springboard.debugDescription)")
-        return windowCards.count
+        return Set(windowCards.allElementsBoundByIndex.map(\.identifier))
+    }
+
+    /// The app's windows in the app switcher before the surface opens, by scene, and back to the app on the window it
+    /// marked (#2247, L142).
+    private func windowScenesBeforeOpening(file: StaticString = #filePath, line: UInt = #line) -> Set<String> {
+        let scenes = appSwitcherScenes()
+        keepScreenshot("0 the app switcher before the window opens")
+        print("[AuxWindowCloseTests] before the window opens: \(scenes.count) app switcher cards, \(scenes.sorted())")
+        app.activate()
+        XCTAssertTrue(waitUntilHittable(launcherMark, timeout: 20), """
+            Back from the app switcher, the window the launcher marked is not in front.\n\(tree())
+            """, file: file, line: line)
+        return scenes
+    }
+
+    /// After Cross-Reference Analytics' Done: quits and relaunches the app, and requires that its window is neither
+    /// drawn nor listed in the app switcher, whose windows must be among those listed before it opened (L40, #2247).
+    private func assertTheClosedWindowIsNotBack(since before: Set<String>,
+                                                file: StaticString = #filePath, line: UInt = #line) {
+        // Its own heading: no other surface draws it, and its window shows no title to match.
+        let analyticsContent = app.staticTexts.matching(NSPredicate(format: "label == 'Most-Referenced Documents'"))
+        Thread.sleep(forTimeInterval: 3)
+        keepScreenshot("1 after Done")
+        print("[AuxWindowCloseTests] after Done: \(app.windows.count) app windows, \(analyticsContent.count) analytics headings")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(waitUntilAnyHittable(browseTabItems, timeout: 30), "No main window after the relaunch.\n\(tree())",
+                      file: file, line: line)
+        Thread.sleep(forTimeInterval: 4)
+        keepScreenshot("2 after the relaunch")
+        let headingsAfterRelaunch = analyticsContent.count
+        let after = appSwitcherScenes()
+        keepScreenshot("3 the app switcher")
+        let added = after.subtracting(before)
+        print("[AuxWindowCloseTests] after the relaunch: \(app.windows.count) app windows, "
+              + "\(headingsAfterRelaunch) analytics headings, \(after.count) app switcher cards, \(added.count) not "
+              + "listed before the window opened: \(added.sorted())")
+        XCUIDevice.shared.press(.home)
+        XCTAssertEqual(headingsAfterRelaunch, 0, """
+            Cross-Reference Analytics, closed with Done before the app quit, is a window again after \
+            the relaunch.\n\(tree())
+            """, file: file, line: line)
+        XCTAssertTrue(added.isEmpty, """
+            After the relaunch the app switcher lists \(added.count) of the app's windows that it did not list \
+            before Cross-Reference Analytics opened: the window closed with Done is still one of them, as on \
+            the iPhone Duo before L40 (D1). Before: \(before.sorted()); after: \(after.sorted()).
+            """, file: file, line: line)
+    }
+
+    /// Narrows the window in front, Cross-Reference Analytics', by its corner grip to 899 points, so that it floats as
+    /// R11's did (#2247, L142), and returns its frame before and after. Where the window does not narrow, as in Full
+    /// Screen Apps, the two are the same width.
+    private func floatTheWindow() -> (from: CGRect, to: CGRect) {
+        let window = app.windows.containing(NSPredicate(format: "label == 'Most-Referenced Documents'")).firstMatch
+        let wide = window.exists ? window.frame : app.windows.firstMatch.frame
+        WindowedAppsGrip.drag(from: wide, to: CGPoint(x: wide.minX + 899, y: wide.maxY - WindowedAppsGrip.inset),
+                              speed: 600)
+        Thread.sleep(forTimeInterval: 2)
+        let narrowed = window.exists ? window.frame : app.windows.firstMatch.frame
+        keepScreenshot("0b the window floated")
+        print("[AuxWindowCloseTests] Cross-Reference Analytics' window: \(wide) → \(narrowed)")
+        return (wide, narrowed)
     }
 
     /// The element tree, for a failure message that says what WAS on screen.
