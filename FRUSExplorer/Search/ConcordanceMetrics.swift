@@ -26,7 +26,9 @@ import CoreGraphics
 /// between platforms is a concordance that cannot be compared across them."* A phone-specific
 /// arrangement — one side at a time, wrapped lines, a narrower radius — would break exactly that.
 /// So the geometry stays identical on every platform and the narrow screen scrolls instead. On a
-/// Mac or a wide iPad nothing changes at all, because the natural width already fits.
+/// wide iPad nothing changes at all, because the natural width already fits. The Mac draws the
+/// same table at every width and scrolls it sideways only where it doesn't fit, since swapping a
+/// `List` out during a live resize stopped the app (#2225, `ConcordanceView`'s `lines`).
 ///
 /// ## Why this is a type and not two numbers in a view
 /// The width is needed by the layout *and* by the decision of whether to scroll at all, and those
@@ -36,6 +38,7 @@ import CoreGraphics
 ///
 /// Version history:
 ///   1.0 — P-3
+///   1.1 — L130 (#2225): the Mac draws the table at every width; the doc says so
 enum ConcordanceMetrics {
 
     /// Advance width of one character in the concordance's monospaced caption face.

@@ -5315,23 +5315,17 @@ public actor IndexingPipeline {
                 CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
                 """)
 
-        let provenance = try section(
-            .provenance,
-            sql: """
-                SELECT ds.citation_era AS k, COUNT(DISTINCT dc.rowid) AS c
-                FROM temp.facet_mset ms
-                CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
-                CROSS JOIN document_sources ds
-                    ON ds.volume_id = dc.volume_id AND ds.document_id = dc.document_id
-                GROUP BY k ORDER BY c DESC, k ASC
-                """,
-            distinctSQL: """
-                SELECT COUNT(DISTINCT ds.citation_era)
-                FROM temp.facet_mset ms
-                CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
-                CROSS JOIN document_sources ds
-                    ON ds.volume_id = dc.volume_id AND ds.document_id = dc.document_id
-                """)
+        // Archival provenance (#2224): the categories Browse ▸ Archives names, each a stored citation form read with its
+        // repository, since the one form `structured` is a presidential library, the CIA or the National Archives.
+        // Until #2224 this grouped the form alone and printed it, so the panel listed `decimal` and `lot_file`.
+        let provenance: [FacetBucket]
+        if request.sections.contains(.provenance) {
+            let all = try provenanceFacetBuckets()
+            provenance = Array(all.prefix(limit))
+            bounds[.provenance] = FacetBound(shown: provenance.count, total: all.count)
+        } else {
+            provenance = []
+        }
 
         // Two coverage denominators, not one — see `ProvenanceCoverage`.
         var coverage = ProvenanceCoverage(parsed: 0, withRecordGroup: 0, matchCount: matchCount)
@@ -5711,6 +5705,47 @@ public actor IndexingPipeline {
         return buckets
     }
 
+    /// The match's source notes by stored citation form and repository, the pairs Archival provenance's rows are folded
+    /// from (#2224). Driven from the match set, as every facet aggregate is.
+    ///
+    /// A document has one `document_sources` row, its primary key being the document, so a pair counts documents and a
+    /// category's count is the sum of its pairs'.
+    static let provenanceFacetSQL = """
+        SELECT ds.citation_era AS era, ds.repository AS repo, COUNT(DISTINCT dc.rowid) AS c
+        FROM temp.facet_mset ms
+        CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
+        CROSS JOIN document_sources ds
+            ON ds.volume_id = dc.volume_id AND ds.document_id = dc.document_id
+        GROUP BY era, repo
+        """
+
+    /// Archival provenance's rows (#2224): the match's documents by `SourceProvenanceCategory`, each keyed by the
+    /// category's raw value and labelled by its ``SourceProvenanceCategory/displayName``, the name Browse ▸ Archives
+    /// gives it. Most documents first, and a tie in the order the series' charts list the categories
+    /// (``SourceProvenanceCategory/ordered``).
+    ///
+    /// Folded here by ``SourceProvenanceCategory/from(citationEra:repository:)``, the rule Your Library's cards and the
+    /// Archives Visit packet read, rather than spelt a second time in SQL. A form the rule doesn't know is
+    /// ``SourceProvenanceCategory/unrecognized``, as it is there, so no note drops out of the count.
+    ///
+    /// - Returns: Every category the match's notes fall in.
+    private func provenanceFacetBuckets() throws -> [FacetBucket] {
+        let stmt = try auxPrepare(Self.provenanceFacetSQL)
+        defer { sqlite3_finalize(stmt) }
+        var counts: [SourceProvenanceCategory: Int] = [:]
+        while try auxStep(stmt) {
+            guard let era = auxColumnString(stmt, 0) else { continue }
+            let category = SourceProvenanceCategory.from(citationEra: era, repository: auxColumnString(stmt, 1))
+            counts[category, default: 0] += Int(sqlite3_column_int64(stmt, 2))
+        }
+        let order = SourceProvenanceCategory.ordered
+        return counts
+            .sorted { $0.value != $1.value
+                ? $0.value > $1.value
+                : (order.firstIndex(of: $0.key) ?? order.count) < (order.firstIndex(of: $1.key) ?? order.count) }
+            .map { FacetBucket(key: $0.key.rawValue, label: $0.key.displayName, count: $0.value) }
+    }
+
     /// A single-value `SELECT`, for counts and cardinalities.
     private func scalar(_ sql: String) throws -> Int {
         let stmt = try auxPrepare(sql)
@@ -5773,14 +5808,8 @@ public actor IndexingPipeline {
                     GROUP BY k ORDER BY c DESC
                     """
             case .provenance:
-                sql = """
-                    SELECT ds.citation_era AS k, COUNT(DISTINCT dc.rowid) AS c
-                    FROM temp.facet_mset ms
-                    CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
-                    CROSS JOIN document_sources ds
-                        ON ds.volume_id = dc.volume_id AND ds.document_id = dc.document_id
-                    GROUP BY k ORDER BY c DESC, k ASC
-                    """
+                // The statement itself (#2224): its rows are folded in Swift, so there is no copy of it to keep close.
+                sql = Self.provenanceFacetSQL
             case .subjects:
                 sql = """
                     SELECT CAST(dsu.bucket AS TEXT) AS k, COUNT(*) AS c

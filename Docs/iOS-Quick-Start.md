@@ -77,7 +77,7 @@ The app has five tabs. On iPad they sit in a tab strip at the top of the screen,
 
 *The Browse tab, with the Subseries list open. Saved searches and projects appear in the sidebar under the tabs once you have some.*
 
-At the top of **Browse**, **Continue reading** returns to the last document you had open, and the search field finds a volume by its title or number. The three buttons at the top right are the **project picker** (the folder), a filter that shows **downloaded volumes only** (the arrow), and the **Analysis Tools** menu (the chart), which opens Chronology, Corpus Analytics, the Word Cloud and the other corpus-wide tools.
+At the top of **Browse**, **Continue reading** returns to the last document you had open, and the search field finds a volume by its title or number. After an update that brings new documents, a row below it names them and offers **Update** or the volume's page. The three buttons at the top right are the **project picker** (the folder), a filter that shows **downloaded volumes only** (the arrow), and the **Analysis Tools** menu (the chart), which opens Chronology, Corpus Analytics, the Word Cloud and the other corpus-wide tools.
 
 ## 4. Open a Document
 
