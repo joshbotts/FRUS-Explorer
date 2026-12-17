@@ -49,6 +49,9 @@ import Testing
 ///   1.1 — L122: section 10 builds each sentence under the zero-result heading from a counted decomposition, as the
 ///         view now does, quotes a one-term search's own sentence and a two-term search with one empty term, and says
 ///         that nothing shows between the heading and the last line before the count
+///   1.2 — L129: section 10 shows the sentence for a search of exclusions alone as the refusal now shows it (#2226), and
+///         the last line for a search narrowed to volumes, to a working corpus, and two ways at once, each from the scope
+///         its parameters give, as the screen builds it (#2223)
 @Suite("Screen proofs: the main paths' text under a fixed host")
 struct ScreenProofTests {
 
@@ -524,8 +527,9 @@ struct ScreenProofTests {
     /// Sections 10 to 12: a search that finds nothing, selecting results, and what VoiceOver says.
     private static func searchNothingSelectionAndVoiceOver(_ document: inout ScreenProofDocument) {
         document.section("10. A search that finds nothing", [
-            "“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Berlin”; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then “Berlin -wall”, every match of whose first word holds the second; then a search of filters alone. Last, the sentence for a search of exclusions alone, which the app refuses before it runs.",
+            "“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Berlin”; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then “Berlin -wall”, every match of whose first word holds the second; then a search of filters alone. Then “-Berlin”, which excludes a word and searches for none: the app doesn't run it, and shows its sentence under the title Search Error.",
             "Until the app has counted each term on its own, the heading and the last line show alone, with no sentence between them.",
+            "Then the last line for a search that something narrowed: “zog”, limited to the 27 volumes of 1961 to 1963; then limited to the working corpus “Berlin, the blockade, etc.”; then limited to those 27 volumes and a person. A search of filters alone has no last line.",
         ])
         let none = phone(loaded: 0)
         document.shows(none.headerDescription, "the results' header, on iPhone and iPad")
@@ -540,13 +544,28 @@ struct ScreenProofTests {
         document.shows(zeroResultSentence("Berlin -wall", counts: [1_874, nil]),
                        "the sentence under it, when the one term searched for finds something and an exclusion removes all of it")
         document.shows(zeroResultSentence(nil, counts: []), "the sentence under it, for a search of filters alone")
-        let exclusions = SearchService.parsedQuery(for: SearchParameters(keywords: "Berlin -wall")).operands
-            .filter(\.isNegated).map { ZeroResultDecomposition.Term(operand: $0, count: nil) }
-        document.shows(ZeroResultCopy.explanation(for: ZeroResultDecomposition(parameters: SearchParameters(),
-                                                                               terms: exclusions),
-                                                  locale: locale) ?? "",
-                       "the sentence under it, for a search of exclusions alone")
-        document.shows(ZeroResultCopy.denominator(indexedVolumeCount: 553, locale: locale), "the last line")
+        // L129 (#2226): the refusal of a query of exclusions alone shows the owner's sentence for one, which until then
+        // nothing showed.
+        document.shows(ZeroResultCopy.exclusionsOnly,
+                       "under Search Error, for a search of exclusions alone, which the app doesn't run")
+        document.shows(ZeroResultCopy.denominator(indexedVolumeCount: 553, locale: locale),
+                       "the last line, for a search of everything indexed")
+
+        // L129 (#2223): the last line names what narrowed the search, from the scope of the parameters that ran.
+        let indexed = Set((1...553).map { "volume\($0)" })
+        let early1960s = (1...27).map { "volume\($0)" }
+        func lastLine(corpus: String? = nil, _ change: (inout SearchParameters) -> Void) -> String {
+            var parameters = SearchParameters(keywords: "zog")
+            change(&parameters)
+            let scope = ZeroResultScope(parameters: parameters, indexedVolumeIds: indexed, workingCorpusName: corpus)
+            return ZeroResultCopy.denominator(for: scope, hasTextTerms: parameters.hasTextTerms,
+                                              indexedVolumeCount: indexed.count, locale: locale) ?? ""
+        }
+        document.shows(lastLine { $0.volumeIds = early1960s }, "the last line, for a search limited to some of the volumes")
+        document.shows(lastLine(corpus: "Berlin, the blockade, etc.") { $0.documentIds = ["volume1/d1"] },
+                       "the last line, for a search limited to a working corpus")
+        document.shows(lastLine { $0.volumeIds = early1960s; $0.personRollupId = 1 },
+                       "the last line, for a search narrowed any other way, or two ways at once")
 
         document.section("11. Selecting results", [
             "The reader selects results to act on several at once. The menu's items and buttons:",

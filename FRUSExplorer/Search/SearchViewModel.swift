@@ -135,6 +135,8 @@ import Observation
 ///          in the index before it runs (`findFilteredPerson()`), so a recalled search cannot open on someone else. One
 ///          saved with an id that several people have offers them (`peopleToChooseFrom`), and `choosePerson(_:)` is the
 ///          reader's choice, which the saved search keeps
+///   2.22 — L129 (#2223): `workingCorpusNameAlone`, the name the last line under No Results gives a search the applied
+///          working corpus alone narrowed, on both platforms
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -2261,6 +2263,14 @@ final class SearchViewModel {
 
     /// The corpus's name, for the applied-scope chip. Cleared with the keys.
     var appliedWorkingCorpusName: String?
+
+    /// The applied working corpus's name where the corpus is the one thing that gates a search's documents, for the last
+    /// line under *No Results* (`ZeroResultScope`, L129, #2223): `nil` with no corpus applied, and while a project's
+    /// History or Focus scope or a held list gates the documents as well, when the search ran over less than the
+    /// corpus. The Mac's Search window reads its filter view model's.
+    var workingCorpusNameAlone: String? {
+        projectScope == .off && pinnedBase == nil ? appliedWorkingCorpusName : nil
+    }
 
     /// The applied corpus's id, recorded so a trail entry can resolve its truncation later.
     /// Names are deliberately not unique, so an entry keyed on the name could resolve the wrong

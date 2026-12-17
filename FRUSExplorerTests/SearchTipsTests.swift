@@ -486,13 +486,19 @@ struct SearchTipsTests {
 ///   1.0 — #1299: initial implementation
 ///   1.1 — #1299 follow-up: every scope off no longer passes through as "FTS5Error error 5" — it maps to a readable
 ///         message naming Filters ▸ Search Scope, and a refused parse stays a refusal whatever the scope
+///   1.2 — L129 (#2226): a refused query of exclusions alone, the Search Tips row's own example among them, maps to
+///         ``SearchQueryRefusal/exclusionsOnly``, whose message is the owner's sentence for it (decision 753); the other
+///         refusals keep ``SearchQueryRefusal/nothingToSearch``
 @Suite("A refused query maps to the refusal message, and nothing else does")
 struct SearchQueryRefusalTests {
 
-    @Test("A refused parse maps to the refusal")
+    @Test("A refused parse maps to the refusal: exclusions alone to their own, any other to 1.0's")
     func refusedParseMaps() {
-        for keywords in [SearchTip(id: .needsAWord).example, "NOT korea",
-                         String(repeating: "(", count: 33) + "cold" + String(repeating: ")", count: 33)] {
+        for keywords in [SearchTip(id: .needsAWord).example, "NOT korea", "-\"cold war\"", "-korea -vietnam"] {
+            let mapped = SearchQueryRefusal.readable(FTS5Error.emptyQuery, for: SearchParameters(keywords: keywords))
+            #expect((mapped as? SearchQueryRefusal) == .exclusionsOnly, "\(keywords)")
+        }
+        for keywords in [String(repeating: "(", count: 33) + "cold" + String(repeating: ")", count: 33), "\""] {
             let mapped = SearchQueryRefusal.readable(FTS5Error.emptyQuery, for: SearchParameters(keywords: keywords))
             #expect((mapped as? SearchQueryRefusal) == .nothingToSearch, "\(keywords.prefix(40))")
         }
@@ -505,6 +511,7 @@ struct SearchQueryRefusalTests {
                                         includeSummaries: false, includeNotes: false)
         let mapped = SearchQueryRefusal.readable(FTS5Error.emptyQuery, for: scopeOff)
         #expect((mapped as? SearchQueryRefusal) != .nothingToSearch, "a scope error was explained as a refused query")
+        #expect((mapped as? SearchQueryRefusal) != .exclusionsOnly, "a scope error was explained as exclusions alone")
         #expect(!(mapped is FTS5Error), "every scope off still reads \(mapped.localizedDescription)")
         #expect(mapped.localizedDescription.contains("Search Scope"),
                 "every scope off does not name Search Scope: \(mapped.localizedDescription)")
@@ -514,7 +521,7 @@ struct SearchQueryRefusalTests {
         let refusedScopeOff = SearchParameters(keywords: "-korea", includeDocumentText: false,
                                                includeSummaries: false, includeNotes: false)
         let refusal = SearchQueryRefusal.readable(FTS5Error.emptyQuery, for: refusedScopeOff)
-        #expect((refusal as? SearchQueryRefusal) == .nothingToSearch)
+        #expect((refusal as? SearchQueryRefusal) == .exclusionsOnly)
     }
 
     @Test("Every other failure passes through unchanged")
@@ -531,15 +538,22 @@ struct SearchQueryRefusalTests {
         #expect(SearchQueryRefusal.readable(CancellationError(), for: refused) is CancellationError)
     }
 
-    @Test("The message is readable and points at Search Tips")
+    @Test("The message is readable and points at Search Tips, and exclusions alone read as the owner's sentence")
     func messageIsReadable() throws {
         let message = try #require(SearchQueryRefusal.nothingToSearch.errorDescription)
         #expect(SearchQueryRefusal.nothingToSearch.localizedDescription == message)
         #expect(message.contains("Search Tips"))
         #expect(!message.contains("FTS5Error"))
         #expect(!message.hasPrefix("search.error."), "the message renders its key: \(message)")
+
+        // L129 (#2226): the sentence the zero-result state gives a search of exclusions alone, word for word.
+        let exclusions = try #require(SearchQueryRefusal.exclusionsOnly.errorDescription)
+        #expect(SearchQueryRefusal.exclusionsOnly.localizedDescription == exclusions)
+        #expect(exclusions == "A search can’t run on exclusions alone. Add a term to search for.")
+        #expect(exclusions == ZeroResultCopy.exclusionsOnly)
     }
 
+    /// L129 (#2226): the row's example is a query of exclusions alone, so it shows the owner's sentence for one.
     @Test("iOS shows exactly the refusal message for the Search Tips row's own example")
     @MainActor
     func iOSShowsTheMessageForTheTipsExample() async throws {
@@ -556,7 +570,7 @@ struct SearchQueryRefusalTests {
 
         vm.keywords = SearchTip(id: .needsAWord).example
         await vm.search()
-        #expect(vm.searchError == SearchQueryRefusal.nothingToSearch.localizedDescription)
+        #expect(vm.searchError == SearchQueryRefusal.exclusionsOnly.localizedDescription)
     }
 }
 

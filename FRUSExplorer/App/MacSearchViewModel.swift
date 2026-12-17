@@ -136,6 +136,10 @@ import SwiftData
 ///   1.20 — 2026-12-12: #2210 (L124) — a search finds its person filter's person again in the index before it runs
 ///          (`findFilteredPerson()`), as on iPhone and iPad, and one saved with a volume's id takes the person it
 ///          stands for, or offers the people it could, and the saved search keeps the one the reader chooses
+///   1.21 — L129 (#2227): `hasSearched`, set where a run writes its outcome and cleared where a submitted search has
+///          nothing to run, which the Search window reads for its count and its zero-result state in place of the
+///          words in the field, as iPhone and iPad read theirs; and `workingCorpusNameAlone`, the name the last line
+///          under No Results gives a search the applied working corpus alone narrowed (#2223)
 @Observable
 @MainActor
 final class MacSearchViewModel {
@@ -378,6 +382,14 @@ final class MacSearchViewModel {
     /// Nil until then (and nil if `searchService` is not yet available).
     var filterVM: SearchViewModel? = nil
 
+    /// The applied working corpus's name where the corpus is the one thing that gates a search's documents, for the last
+    /// line under *No Results* (`ZeroResultScope`, L129, #2223): the filter view model's, which knows the project's scope
+    /// (`SearchViewModel.workingCorpusNameAlone`), and `nil` while this window holds a list, which it holds here and not
+    /// there.
+    var workingCorpusNameAlone: String? {
+        pinnedBase == nil ? filterVM?.workingCorpusNameAlone : nil
+    }
+
     /// The volumes a Volumes facet last chose, or `nil` when none is remembered (#1686).
     ///
     /// A facet writes `parameters` and not ``filterVM``, so the window remembers what it wrote: a change of
@@ -407,6 +419,19 @@ final class MacSearchViewModel {
     /// search returning the same number of rows, leaving a concordance built from the previous
     /// query on screen. That is the worst kind of stale for a view whose output gets quoted.
     private(set) var executedSearchVersion: Int = 0
+
+    /// Whether a search's outcome is on screen: its rows, none, or the reason it didn't run (L129, #2227). The macOS
+    /// twin of `SearchViewModel.hasSearched`, which `SearchSheet` reads for its count and its zero-result state.
+    ///
+    /// Until L129 the window asked whether there were words: the count was drawn while the field held text, and the
+    /// zero-result state needed submitted words. A search with no words, such as a person's **Find all mentions**, then
+    /// showed no count over its rows, and a blank window when it found nothing, so the owner's sentence for a search of
+    /// filters alone (decision 753) could not show; and emptying the field after a search took the count from rows still
+    /// on screen.
+    ///
+    /// Set where a run writes its outcome, an error included, and where a held list's rows are put back; cleared where a
+    /// submitted search has nothing to run, which empties the rows. A run a later one replaced writes nothing here either.
+    private(set) var hasSearched = false
 
     /// Which set the My Tags counts describe, frozen when a search COMPLETES (#1310).
     ///
@@ -1186,6 +1211,7 @@ final class MacSearchViewModel {
         lastCompletedSearchAnchor = base.completedSearchAnchor
         searchError = nil
         currentPage = 0
+        hasSearched = true
         executedSearchVersion &+= 1
     }
 
@@ -1890,6 +1916,8 @@ final class MacSearchViewModel {
             lastRenderedExpression = nil
             // `SearchSheet` shows any standing error beside empty results, so the last search's must go with them.
             searchError = nil
+            // Nothing ran, so no count and no zero-result state (#2227).
+            hasSearched = false
             return true
         }
 
@@ -1916,6 +1944,8 @@ final class MacSearchViewModel {
             totalMatchCount = nil
             lastRenderedExpression = nil
             searchError = MacSearchError.emptyScope
+            // The reason it didn't run is this search's outcome (#2227).
+            hasSearched = true
             return true
         }
 
@@ -2004,6 +2034,7 @@ final class MacSearchViewModel {
             // A layer's expression names its list as well, for the method appendix's CSV (#1577 lane 5).
             lastRenderedExpression = base.map { inside in expression.map { $0 + inside.renderedExpressionSuffix } }
                 ?? expression
+            hasSearched = true
             executedSearchVersion &+= 1
             // #1310: the parameters that RAN. Filter edits re-run the search here, so these are
             // the executed ones by the time the popover reads them.
@@ -2050,6 +2081,7 @@ final class MacSearchViewModel {
             executedRoute = .keywords
             totalMatchCount = nil
             lastRenderedExpression = nil
+            hasSearched = true
             #if DEBUG
             print("[MacSearchViewModel] Search failed: \(error)")
             #endif
@@ -2077,6 +2109,8 @@ final class MacSearchViewModel {
             lastRenderedExpression = nil
             // As in `performSearch`: the window shows a standing error beside empty results.
             searchError = nil
+            // A question with no words runs nothing (#2227).
+            hasSearched = false
             return true
         }
         guard let backend = semanticBackend else {
@@ -2084,6 +2118,7 @@ final class MacSearchViewModel {
             results = []
             executedRoute = .keywords
             searchError = SemanticModeError.unavailable
+            hasSearched = true
             return true
         }
         isSearching = true
@@ -2129,6 +2164,7 @@ final class MacSearchViewModel {
             totalMatchCount = nil
             // Printed in the method appendix's CSV verbatim — the honest record of what ran.
             lastRenderedExpression = SemanticSearchBackend.renderedExpression
+            hasSearched = true
             executedSearchVersion &+= 1
             // #1310: counted over the results themselves — the meaning route has no FTS match.
             userTagCountScope = .resultKeys(results.map {
@@ -2147,6 +2183,7 @@ final class MacSearchViewModel {
             totalMatchCount = nil
             lastRenderedExpression = nil
             semanticNeedsModel = true
+            hasSearched = true
             executedSearchVersion &+= 1
             userTagCountScope = nil
         } catch {
@@ -2159,6 +2196,7 @@ final class MacSearchViewModel {
             semanticDisclosure = nil
             totalMatchCount = nil
             lastRenderedExpression = nil
+            hasSearched = true
             executedSearchVersion &+= 1
             userTagCountScope = nil
             searchError = (error as? SemanticQuerySearcher.SearchUnavailable) == .queryTooLong
@@ -2202,6 +2240,7 @@ final class MacSearchViewModel {
         lastFetchLimit = base.fetchLimit
         lastRenderedExpression = SemanticSearchBackend.renderedExpression(rankingAll: base.members.count)
             + base.renderedExpressionSuffix
+        hasSearched = true
         executedSearchVersion &+= 1
         userTagCountScope = .resultKeys(results.map {
             UserTagCountScope.DocumentKey(volumeId: $0.volumeId, documentId: $0.documentId)
@@ -2247,6 +2286,7 @@ final class MacSearchViewModel {
         lastRenderedExpression = SemanticSearchBackend.renderedExpression(rankingAll: whole.ranking.size,
                                                                           listing: base.fetchLimit)
             + (pinnedBase ?? base).renderedExpressionSuffix
+        hasSearched = true
         executedSearchVersion &+= 1
         userTagCountScope = .resultKeys(results.map {
             UserTagCountScope.DocumentKey(volumeId: $0.volumeId, documentId: $0.documentId)
@@ -2258,10 +2298,12 @@ final class MacSearchViewModel {
     /// Replaces every search still under way without starting one, for rows cleared with no search
     /// (#1648): the window empties them itself when the index is rebuilt. A run that comes back after
     /// this writes nothing, so it cannot put the old index's rows back, and nothing is searching any
-    /// more.
+    /// more. No search's outcome is on screen after it either, so the window shows no count and no
+    /// zero-result state for the rows it empties (`hasSearched`, #2227).
     func replaceSearchesUnderWay() {
         searchRuns.replaceRunsUnderWay()
         isSearching = false
+        hasSearched = false
     }
 
     // MARK: - Search History

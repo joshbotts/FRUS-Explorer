@@ -2071,6 +2071,7 @@ struct ExportProofTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-13 (row L126): initial implementation
+///   1.1 — 2026-12-17 (row L129): a string whose value closes a quotation mark itself, with a period or a comma after it
 @Suite("The proofs name the strings a paragraph was built from")
 struct ExportProofKeyMatcherTests {
 
@@ -2087,6 +2088,28 @@ struct ExportProofKeyMatcherTests {
         #expect(Self.keys(scope, in: "This figure only colors the 963 documents in the working corpus “Berlin,” and shows 874 of them.")
             == ["scope.part"])
         #expect(Self.keys(scope, in: "This figure only colors the 963 documents in the working corpus “Berlin.”") == ["scope"])
+    }
+
+    /// Search's last line for a working corpus closes the quotation mark in its own value, and the app sets the period
+    /// inside it, or drops it after a name that ends in a mark (`SemanticMapPlateScope.insideQuotes`). Until row L129 the
+    /// proof found no key for it.
+    @Test("A string whose value closes a quotation mark is found where the mark after it is set inside, or dropped")
+    func markInsideAQuotationMarkTheValueCloses() {
+        let line: KeyValuePairs = ["corpus": "None in what you searched: the working corpus “%@”."]
+        for printed in ["None in what you searched: the working corpus “Berlin.”",
+                        "None in what you searched: the working corpus “Berlin, the blockade, etc.”",
+                        "None in what you searched: the working corpus “Who Lost China?”",
+                        "None in what you searched: the working corpus “Berlin”."] {
+            #expect(Self.keys(line, in: printed) == ["corpus"], "\(printed)")
+        }
+        // The period is dropped only after a name that ends in a mark.
+        #expect(Self.keys(line, in: "None in what you searched: the working corpus “Berlin”").isEmpty)
+
+        let clause: KeyValuePairs = ["saved": "It was saved as the working corpus “%@”, which can scope a search."]
+        #expect(Self.keys(clause, in: "It was saved as the working corpus “Berlin,” which can scope a search.") == ["saved"])
+        #expect(Self.keys(clause, in: "It was saved as the working corpus “Who Lost China?” which can scope a search.")
+            == ["saved"])
+        #expect(Self.keys(clause, in: "It was saved as the working corpus “U.S.S.R.,” which can scope a search.") == ["saved"])
     }
 
     @Test("A string that fits two places is named for the one it wrote")

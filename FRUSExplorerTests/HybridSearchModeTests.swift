@@ -672,6 +672,8 @@ private final class QuestionGatedMeaningSearch: MeaningSearchRunning {
 ///   1.3 — #1918 (IPH-3): the Mac's facet panel applies each staged choice of one Apply in turn
 ///   1.4 — #1918 (IPH-5): the iOS readings' door is read from `examineMenuItems`, where the picker moved so that the
 ///         menu's hit twin draws it too
+///   1.5 — L129 (#2227): whether a search ran is the screen's state on both platforms, so the #1648 write-order check
+///         reads `hasSearched` among the writes
 @Suite("Search results are described by the run that produced them")
 @MainActor
 struct SearchResultRouteTests {
@@ -1693,7 +1695,9 @@ struct SearchResultRouteTests {
                       "searchError = ", "executedSearchVersion &+= 1", "userTagCountScope = ", "lastFetchLimit = ",
                       "beyondLibraryHits = ", "semanticDisclosure = ",
                       // The filter's person, found again in the index before the search (#2210).
-                      "personBinding = ", "personChoices = "]
+                      "personBinding = ", "personChoices = ",
+                      // Whether a search ran, which the Mac's count and zero-result state read since L129 (#2227).
+                      "hasSearched = "]
         for (path, headers) in [
             ("FRUSExplorer/App/MacSearchViewModel.swift",
              ["func performSearch(service: SearchService?) async -> Bool {",
