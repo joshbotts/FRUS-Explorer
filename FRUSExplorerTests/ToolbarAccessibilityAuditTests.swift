@@ -3346,7 +3346,7 @@ struct OnboardingDockSourceTests {
 
 // MARK: - AppSceneSourceTests
 
-/// Source gate for two defects of the app's scene file that L135 fixed. The unit target runs on iOS, so the Mac's half
+/// Source gate for defects of the app's scene file that L135 and L149 fixed. The unit target runs on iOS, so the Mac's half
 /// is read as the Mac compiles `FRUSExplorerApp.swift`, comments and string literals blanked; what the menus and the
 /// alert do was seen in the Mac check copy (plan of record, L135). In this file because `MaskedSwift` is private to it.
 ///
@@ -3357,8 +3357,13 @@ struct OnboardingDockSourceTests {
 /// - **#2268.** A collection file that couldn't be opened showed two alerts, one with no reason in front of the one
 ///   that gives it, and one OK closed both. Every platform declares one now.
 ///
+/// - **L149.** *New Project Home Window* and *New Research Note Window* opened on *No Project Selected* and *No Note
+///   Being Composed*, with or without a project active, since each group's window needs a value File ▸ New can't
+///   give. `.commandsRemoved()` takes both out too (the owner's answer 615).
+///
 /// Version history:
 ///   1.0 — L135 (#2267, #2268): initial implementation
+///   1.1 — L149: Project Home and Research Note add nothing to File ▸ New
 @Suite("The app's scenes: File ▸ New on the Mac, and one alert for a collection file (#2267, #2268)")
 struct AppSceneSourceTests {
 
@@ -3376,6 +3381,18 @@ struct AppSceneSourceTests {
     /// `openWindow`, which ``WindowTargetingTests`` pins (`bothStillFront`).
     @Test("About and New Project add nothing to File ▸ New", arguments: ["AboutWindowID", "NewProjectWindowID"])
     func aboutAndNewProjectLeaveFileNew(_ marker: String) throws {
+        try Self.expectNoFileNewEntry(marker)
+    }
+
+    /// L149: each group's window needs a value File ▸ New can't give, so its entry opened an empty window.
+    @Test("L149: Project Home and Research Note add nothing to File ▸ New",
+          arguments: ["ProjectHomeRequest", "NoteComposerRequest"])
+    func projectHomeAndResearchNoteLeaveFileNew(_ marker: String) throws {
+        try Self.expectNoFileNewEntry(marker)
+    }
+
+    /// The one Mac window group whose arguments name `marker`'s type carries `.commandsRemoved()`.
+    private static func expectNoFileNewEntry(_ marker: String) throws {
         let code = try Self.macScenes()
         let groups = code.wordOffsets("WindowGroup").compactMap { code.call(named: "WindowGroup", at: $0) }
             .filter { group in group.arguments.map { code.text($0).contains("\(marker).self") } == true }

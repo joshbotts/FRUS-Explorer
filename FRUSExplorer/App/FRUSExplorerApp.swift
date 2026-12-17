@@ -352,6 +352,8 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          groups), and File ▸ New Project… opens the New Project window (#2267); a collection file that can't be
 ///          opened shows one alert, with its reason, where a second with none stood in front of it (#2268)
 ///   4.49 — L132 (#2230): `onVolumeDeleted` says that a volume's file has gone (`AppState.volumeFilesDidChange()`)
+///   4.50 — L149: File ▸ New lists no *New Project Home Window* and no *New Research Note Window*, which opened on
+///          *No Project Selected* and *No Note Being Composed* (`.commandsRemoved()` on the two groups)
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -1621,7 +1623,7 @@ struct FRUSExplorerApp: App {
         //
         // The per-project research workspace. Value-based on `ProjectHomeRequest` (the project id)
         // so it stays off the Window menu and a multi-project researcher can keep several open;
-        // opened from Research ▸ Project Home (⌘P). A request-less restored window shows a picker hint.
+        // opened from Research ▸ Project Home (⌘⇧P). A request-less restored window shows a picker hint.
         WindowGroup(String(localized: "project.home.window.title", defaultValue: "Project Home"),
                     id: "frus.projectHome", for: ProjectHomeRequest.self) { $request in
             NavigationStack {
@@ -1641,6 +1643,10 @@ struct FRUSExplorerApp: App {
             .task { await bootSearchInfrastructureOnce() }
         }
         .defaultSize(width: 720, height: 720)
+        // Out of File ▸ New (L149, the owner's answer 615), where it read *New Project Home Window* and opened on the
+        // hint above, with or without a project active: this window needs a project, which Research ▸ Project Home,
+        // the project picker and Settings give it.
+        .commandsRemoved()
 
         // MARK: - New Project Window (#377 Phase 5)
         // Hosts the create editor for the Research ▸ New Project… command — a menu command can't
@@ -1732,6 +1738,10 @@ struct FRUSExplorerApp: App {
             .task { await bootSearchInfrastructureOnce() }
         }
         .defaultSize(width: 560, height: 620)
+        // Out of File ▸ New as well (L149, the owner's answer 615), where it read *New Research Note Window* and
+        // opened on *No Note Being Composed*: this window needs a document, which the reader gives it, from
+        // Document ▸ Add Note…, its selection bar and its Research panel.
+        .commandsRemoved()
 
         // MARK: - Complete History Window
         //
