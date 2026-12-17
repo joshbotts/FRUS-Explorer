@@ -4,7 +4,7 @@
 
 What a reader gets from the blocks a collection's author adds after its documents, in each of its exports: a block's title, its line, and its rows, in situations where the blocks print their sentences. A row's second text follows it after two spaces, as Word prints it; the web page sets it in a smaller, gray type.
 
-Taken as given: the eight telegrams of 1946, vol. VI, that Run 1 of Wave 6 prep read (documents 470, 473 to 477, 480 and 486), with what the index at version 76 stores for them; the bundled file of what each volume's editors annotated (`volume-annotations-index.json`); and, in the Chronology, documents that its fixture cites as "v1 d1.", whose dates and presidents are the app's.
+Taken as given: the eight telegrams of 1946, vol. VI, that Run 1 of Wave 6 prep read (documents 470, 473 to 477, 480 and 486), with what the index at version 76 stores for them; the bundled file of what each volume's editors annotated (`volume-annotations-index.json`); in the Chronology, documents that its fixture cites as "v1 d1.", whose dates and presidents are the app's; and, in the Persons Index's rule, the ten people the index at version 78 tags in document 19 of 1955–1957, vol. VI.
 
 Not shown: the Bibliography, whose rows are citations alone, and the rows of Sources & Archives and the Persons Index, which list what the source notes and the editors' tags give.
 
@@ -182,3 +182,21 @@ Four telegrams as their author set them: two retitled, one summarized, one liste
 > These labels use the collection author’s own words in place of FRUS Explorer’s defaults: _Commentary_ for Research Note and _Works Cited_ for Bibliography.
 
 ¶6 · `collection.note.labels.some`
+
+## 8. The Persons Index's rule, where it leaves no one
+
+Four documents: three of 1946, vol. VI, whose editors tagged no one, and document 19 of 1955–1957, vol. VI, which names ten people, each of them once.
+
+### The block
+
+> Persons Index
+
+¶1 · `collection.generated.personsIndex`
+
+> The editors tagged people in 1 of this collection’s 2 volumes, and only that volume’s people are listed.
+
+¶2 · `collection.coverage.people.some.one`
+
+> - In a collection of four or more documents, FRUS Explorer lists only the people named in at least two of them. No one in this collection is named in more than one.
+
+¶3 · `collection.generated.personsIndex.belowThreshold`

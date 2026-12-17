@@ -948,6 +948,8 @@ struct WholeSeriesDayTests {
 ///          a collection's generated blocks
 ///   1.8 — 2026-12-13 (row L126, the owner's answer 567): figures of part of the map and of part of the graph, each
 ///          framed as the app frames it, with the lines that only a figure's method holds
+///   1.9 — 2026-12-17 (row L134, #2228): an eighth situation of the generated blocks, the Persons Index's row where its
+///          rule leaves no one, over R12's collection of four documents
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 
@@ -1950,7 +1952,7 @@ struct ExportProofTests {
             title: "a collection's generated blocks",
             intro: [
                 "What a reader gets from the blocks a collection's author adds after its documents, in each of its exports: a block's title, its line, and its rows, in situations where the blocks print their sentences. A row's second text follows it after two spaces, as Word prints it; the web page sets it in a smaller, gray type.",
-                "Taken as given: the eight telegrams of 1946, vol. VI, that Run 1 of Wave 6 prep read (documents 470, 473 to 477, 480 and 486), with what the index at version 76 stores for them; the bundled file of what each volume's editors annotated (`volume-annotations-index.json`); and, in the Chronology, documents that its fixture cites as \"v1 d1.\", whose dates and presidents are the app's.",
+                "Taken as given: the eight telegrams of 1946, vol. VI, that Run 1 of Wave 6 prep read (documents 470, 473 to 477, 480 and 486), with what the index at version 76 stores for them; the bundled file of what each volume's editors annotated (`volume-annotations-index.json`); in the Chronology, documents that its fixture cites as \"v1 d1.\", whose dates and presidents are the app's; and, in the Persons Index's rule, the ten people the index at version 78 tags in document 19 of 1955–1957, vol. VI.",
                 "Not shown: the Bibliography, whose rows are citations alone, and the rows of Sources & Archives and the Persons Index, which list what the source notes and the editors' tags give.",
             ],
             strings: ExportProofStrings.kit(in: Self.collectionBlockFiles))
@@ -2043,6 +2045,16 @@ struct ExportProofTests {
                            ["Four telegrams as their author set them: two retitled, one summarized, one listed by its citation, two with headnotes, two quoted passages, and two labels reworded."])
         document.export("The block")
         document.blocks(Self.blockText(try #require(note.block())))
+
+        // 8. The Persons Index's rule, where it leaves no one (L134, #2228): R12's collection *R12 L112*.
+        document.situation("8. The Persons Index's rule, where it leaves no one",
+                           ["Four documents: three of 1946, vol. VI, whose editors tagged no one, and document 19 of 1955–1957, vol. VI, which names ten people, each of them once."])
+        document.export("The block")
+        document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+            type: .personsIndex, documents: CollectionBlocksPrintAndLinkGapTests.r12Documents,
+            dataSource: CoverageBlockSource(volumeAnnotations: shipped,
+                                            mentions: CollectionBlocksPrintAndLinkGapTests.documentNineteenMentions),
+            locale: ExportProof.locale)))
         ExportProof.check(document.text, file: "collection-blocks.md")
     }
 
