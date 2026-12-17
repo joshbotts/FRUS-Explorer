@@ -525,6 +525,16 @@ This row moved because #1835's test holds under 27.0:
   iPadOS 27.2.1, put the year range's keyboard away at once: the 8-s lag is the 27.0 simulator's. On 2026-12-11 R11 ran
   the three suites under 27.0 with no lag, 9 tests of 9. Since L142 the test times the keyboard from Done's tap, for up
   to 15 s, and still requires it gone within 5: a failure that reads about 8 s is that lag.
+- **A mini that draws no software keyboard skips four of the nine, and can fail #1835's case (L142, 2026-12-17).** On
+  the shared mini under 27.0 (`22BCEC47`), at `4e7c0251`, no software keyboard appeared: the three Corpus Analytics
+  tests and the year-range test skipped, each saying why, and the toolbar's four passed. Its keyboard settings held
+  `AutomaticMinimizationEnabled`, one of R11's two, and a fresh mini's hold no such key. The year-range test skips with
+  its popover open, so its teardown's tap on the window's Done, under the popover, found no hit point (*Computed hit
+  point {-1, -1}*); the window stayed open, the next launch restored it as the app's only window (#1279's symptom), and
+  #1835's case failed: *Could not reach the 'Browse' tab*. On a mini made for the run (`3B34FAA6`, the app never run
+  there), in Full Screen Apps, the nine passed, 9 of 9, the keyboard docked across the window's foot (744 by 282 points)
+  and one tap on Done closing the year range and the keyboard 1.4 s after it. So run these suites on a fresh mini, and
+  read a skip of the keyboard's as the simulator's.
 
 **Under `OS=26.5` the year-range test is #2248's guard (L142).** R11 ran it twice on the iPad mini under 26.5
 (`0093684B`, 2026-12-11). In the first run 26.5 drew the number pad as a small popover of its own, anchored to the year
