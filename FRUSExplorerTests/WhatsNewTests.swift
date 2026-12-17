@@ -21,9 +21,11 @@ import Foundation
 ///
 /// ## What these pin
 /// - **The bundled file** the release runbook writes: it decodes, its identifiers are unique, and each note names a
-///   volume the catalogue lists, with chapters where it announces chapters.
+///   volume the catalogue lists, with chapters where it announces chapters, or a feature; 1.1.1's names the Person
+///   filter (the owner's answer 613).
 /// - **The rules:** one note at a time, the newest version's first and then in the file's order; a note the device is
-///   done with never comes back; *Update* only where the copy differs from the catalogue's file.
+///   done with never comes back there, launch after launch (the owner's answer 612); *Update* only where the copy
+///   differs from the catalogue's file; within a version, the Office's notes before a feature's (answer 613).
 /// - **The reader's check:** a placeholder the Office left in an older copy, or a document missing from it, offers
 ///   *Update* where the app's index of the catalogue's files lists the document, and nowhere else.
 /// - **Who never sees a note:** a new reader, whose first run marks every note done, and a UI test or a capture, which
@@ -52,8 +54,15 @@ struct WhatsNewTests {
     }
 
     private static func note(_ id: String, _ version: String, kind: WhatsNewNote.Kind = .documentsAdded,
-                             volume: String = "frus1981-88v16", chapters: [String]? = ["Venezuela"]) -> WhatsNewNote {
-        WhatsNewNote(id: id, version: version, kind: kind, volumeId: volume, chapters: chapters)
+                             volume: String? = "frus1981-88v16", chapters: [String]? = ["Venezuela"],
+                             feature: WhatsNewFeature? = nil) -> WhatsNewNote {
+        WhatsNewNote(id: id, version: version, kind: kind, volumeId: volume, chapters: chapters, feature: feature)
+    }
+
+    /// A note of a feature, as the bundled file writes one: no volume, no chapters.
+    private static func featureNote(_ id: String, _ version: String,
+                                    _ feature: WhatsNewFeature = .personFilter) -> WhatsNewNote {
+        note(id, version, kind: .feature, volume: nil, chapters: nil, feature: feature)
     }
 
     /// A `UserDefaults` of its own, removed when the test ends.
@@ -83,7 +92,7 @@ struct WhatsNewTests {
         #expect(WhatsNewFile.notesToShow(environment: [:]) == WhatsNewFile.bundledNotes())
     }
 
-    @Test("Each bundled note has its own identifier, a version, and a volume the catalogue lists")
+    @Test("Each bundled note has its own identifier, a version, and a volume the catalogue lists or a feature")
     func everyBundledNoteIsShowable() throws {
         let notes = WhatsNewFile.bundledNotes()
         let catalogue = try Self.catalogue()
@@ -93,8 +102,16 @@ struct WhatsNewTests {
             let parts = note.version.split(separator: ".", omittingEmptySubsequences: false)
             #expect((2...3).contains(parts.count) && parts.allSatisfy { Int($0) != nil },
                     "\(note.id): \(note.version) is not a version the app writes")
-            #expect(catalogue[note.volumeId] != nil,
-                    "\(note.id): the catalogue doesn't list \(note.volumeId), so the note would never show")
+            switch note.kind {
+            case .documentsAdded, .volumeAdded:
+                let volume = note.volumeId ?? ""
+                #expect(catalogue[volume] != nil,
+                        "\(note.id): the catalogue doesn't list \(volume), so the note would never show")
+                #expect(note.feature == nil, "\(note.id): a note of the Office's names a feature")
+            case .feature:
+                #expect(note.feature != nil, "\(note.id): a feature's note names no feature, so it would never show")
+                #expect(note.volumeId == nil && note.chapters == nil, "\(note.id): a feature's note names a volume")
+            }
             switch note.kind {
             case .documentsAdded:
                 let chapters = note.chapters ?? []
@@ -103,8 +120,23 @@ struct WhatsNewTests {
                         "\(note.id): a chapter has no title")
             case .volumeAdded:
                 #expect(note.chapters == nil, "\(note.id): a new volume's note names chapters")
+            case .feature:
+                break
             }
         }
+    }
+
+    @Test("1.1.1 brings the Person filter's note, which offers Search (the owner's answer 613)")
+    func thePersonFiltersNote() throws {
+        let notes = WhatsNewFile.bundledNotes()
+        let note = try #require(notes.first { $0.feature == .personFilter },
+                                "the bundled file no longer has 1.1.1's note of the Person filter")
+        #expect(note.version == "1.1.1")
+        #expect(note.kind == .feature)
+        #expect(WhatsNewOffer.of(.personFilter) == .openSearch)
+        // It shows after the Office's notes of 1.1.1, wherever the release runbook writes those in the file.
+        let office = Self.note("look-1.1.1-office", "1.1.1", chapters: ["Argentina"])
+        #expect(WhatsNewRules.showingOrder([note, office]).map(\.id) == [office.id, note.id])
     }
 
     // MARK: - The rules
@@ -124,6 +156,28 @@ struct WhatsNewTests {
         let notes = [Self.note("a", "1.1.1"), Self.note("b", "1.1.2"), Self.note("c", "1.1.1"),
                      Self.note("d", "1.1.10"), Self.note("e", "1.1.2")]
         #expect(WhatsNewRules.showingOrder(notes).map(\.id) == ["d", "b", "e", "a", "c"])
+    }
+
+    @Test("Within a version, the Office's notes show before a feature's, whatever the file's order (answer 613)")
+    func theOfficesNotesComeFirst() {
+        let notes = [Self.featureNote("filter", "1.1.1"), Self.note("argentina", "1.1.1"),
+                     Self.featureNote("later", "1.1.2"),
+                     Self.note("v13", "1.1.1", kind: .volumeAdded, volume: "frus1981-88v13", chapters: nil)]
+        #expect(WhatsNewRules.showingOrder(notes).map(\.id) == ["later", "argentina", "v13", "filter"])
+        // Dismissing the Office's notes brings the feature's.
+        let all: (WhatsNewNote) -> Bool = { _ in true }
+        #expect(WhatsNewRules.current(in: notes, done: ["later", "argentina", "v13"], isShowable: all)?.id == "filter")
+    }
+
+    @Test("The Office's note shows where the catalogue lists its volume, and a feature's where it names a feature")
+    func whichNotesCanShow() {
+        let listed: (String) -> Bool = { $0 == "frus1981-88v16" }
+        #expect(WhatsNewRules.isShowable(Self.note("a", "1.1.1"), isListed: listed))
+        #expect(!WhatsNewRules.isShowable(Self.note("b", "1.1.1", volume: "frus9999v99"), isListed: listed))
+        #expect(!WhatsNewRules.isShowable(Self.note("c", "1.1.1", volume: nil), isListed: listed))
+        #expect(WhatsNewRules.isShowable(Self.featureNote("d", "1.1.1"), isListed: listed))
+        #expect(!WhatsNewRules.isShowable(Self.note("e", "1.1.1", kind: .feature, volume: nil, chapters: nil),
+                                          isListed: listed))
     }
 
     @Test("A note the device is done with never comes back, and the next one shows")
@@ -161,7 +215,7 @@ struct WhatsNewTests {
         #expect(VolumeCopyState.of(fileAt: copy, catalogueSize: 10) == .matchesCatalogue)
     }
 
-    @Test("Update is offered only for chapters a differing copy lacks; otherwise the volume's page")
+    @Test("Update is offered only for chapters a differing copy lacks; otherwise the volume's page, or Search")
     func offers() {
         #expect(WhatsNewOffer.of(.documentsAdded, copy: .differsFromCatalogue) == .update)
         #expect(WhatsNewOffer.of(.documentsAdded, copy: .notOnDevice) == .showVolume)
@@ -169,6 +223,8 @@ struct WhatsNewTests {
         #expect(WhatsNewOffer.of(.volumeAdded, copy: .notOnDevice) == .showVolume)
         #expect(WhatsNewOffer.of(.volumeAdded, copy: .differsFromCatalogue) == .showVolume)
         #expect(WhatsNewOffer.of(.volumeAdded, copy: .matchesCatalogue) == .showVolume)
+        // A feature's note offers the way to it.
+        #expect(WhatsNewOffer.of(.personFilter) == .openSearch)
     }
 
     // MARK: - The record, and who never sees a note
@@ -184,6 +240,40 @@ struct WhatsNewTests {
             WhatsNewLedger.markDone(["y", "x"], in: defaults)
             #expect(WhatsNewLedger.ids(in: defaults.string(forKey: WhatsNewLedger.key) ?? "") == ["x", "y"])
         }
+    }
+
+    @Test("A dismissal stays dismissed on its device, launch after launch (the owner's answer 612)")
+    func aDismissalOutlastsTheLaunch() throws {
+        let notes = [Self.note("new", "1.1.2"), Self.note("old", "1.1.1")]
+        let suite = "WhatsNewTests-\(UUID().uuidString)"
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        // A launch opens the device's settings afresh, here as a new `UserDefaults` for the same domain, and asks which
+        // note to show, as the row does.
+        func launch() throws -> String? {
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            let done = WhatsNewLedger.ids(in: defaults.string(forKey: WhatsNewLedger.key) ?? "")
+            return WhatsNewRules.current(in: notes, done: done, isShowable: { _ in true })?.id
+        }
+        // The close button, the swipe and the offer each add the note to the record, as the row's `@AppStorage` does.
+        func dismiss(_ id: String) throws {
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defaults.set(WhatsNewLedger.adding([id], to: defaults.string(forKey: WhatsNewLedger.key) ?? ""),
+                         forKey: WhatsNewLedger.key)
+        }
+        #expect(try launch() == "new")
+        try dismiss("new")
+        #expect(try launch() == "old")
+        #expect(try launch() == "old", "a later launch brought back a note the reader dismissed")
+        try dismiss("old")
+        #expect(try launch() == nil)
+        #expect(try launch() == nil, "a later launch brought back a note the reader dismissed")
+        // The row writes the record that way, in the device's own settings, which outlast the app's process. Each
+        // device keeps its own, and nothing carries it to the reader's others (the owner's answer 612).
+        let row = try Self.source("FRUSExplorer/Browser/WhatsNewRow.swift")
+        #expect(row.contains("@AppStorage(WhatsNewLedger.key) private var doneStored"),
+                "the row no longer keeps its record in the device's settings, so a dismissal may not outlast a launch")
+        #expect(row.contains("doneStored = WhatsNewLedger.adding([note.id], to: doneStored)"),
+                "the row records a dismissal some other way than this test does")
     }
 
     @Test("A new reader's first run marks every note done, so none shows as news")
@@ -223,6 +313,7 @@ struct WhatsNewTests {
             let text = try Self.source(relative)
             #expect(text.contains("WhatsNewRow"), "\(place) doesn't draw the notice")
             #expect(text.contains("ResumeReadingRow"), "\(place) no longer draws Continue reading")
+            #expect(text.contains("onOpenSearch:"), "\(place) gives the notice no way to Search")
         }
     }
 
@@ -368,6 +459,16 @@ struct WhatsNewTests {
                 "The Office of the Historian has published FRUS, 1981–1988, vol. XVI. Download the volume to read it.")
         #expect(WhatsNewCopy.sentence(for: added, volume: volume, copy: .matchesCatalogue) ==
                 "The Office of the Historian has published FRUS, 1981–1988, vol. XVI.")
+        // The Person filter's note, under the same title (the owner's answers 613 and 617).
+        #expect(WhatsNewCopy.sentence(for: .personFilter) ==
+                "Search’s Person filter now finds each person in every volume that names them.")
+        #expect(WhatsNewCopy.sentence(for: Self.featureNote("1.1.1-person-filter", "1.1.1"), volume: "",
+                                      copy: .notOnDevice) == WhatsNewCopy.sentence(for: .personFilter))
+        // The buttons.
+        #expect(WhatsNewCopy.button(for: .update) == "Update")
+        #expect(WhatsNewCopy.button(for: .showVolume) == "View Volume")
+        #expect(WhatsNewCopy.button(for: .openSearch) == "Open Search")
+        #expect(WhatsNewCopy.dismiss == "Dismiss")
     }
 
     @Test("The reader's words for a document the copy doesn't hold")

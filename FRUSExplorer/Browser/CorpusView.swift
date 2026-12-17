@@ -145,11 +145,15 @@ struct CorpusView: View {
     /// What a new version brings (L133, decisions 848 and 849), beside Continue reading: see `WhatsNewRow`.
     /// Renders nothing when there is no note to show. Its *View Volume* hands the volume's page to this window
     /// as any other producer does, rather than selecting a root as a door does: the row goes once taken, so
-    /// there is nothing for it to mark.
+    /// there is nothing for it to mark. Its *Open Search* brings this window's Search tab forward.
     private var whatsNewRow: some View {
-        WhatsNewRow { volumeId in
+        WhatsNewRow(onShowVolume: { volumeId in
             appState.openBrowseVolume(volumeId, from: sceneID)
-        }
+        }, onOpenSearch: {
+            #if os(iOS)
+            appState.openTab(.search, from: sceneID)
+            #endif
+        })
         .accessibilityIdentifier("browse.root.whatsNewRow")
     }
 

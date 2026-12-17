@@ -18,18 +18,20 @@ import Foundation
 /// offers a volume that gained documents in that time, as it did before. The release that takes in what the Office
 /// has published writes its notes into the file (the release runbook's step, `Planning/New-Volume-Release-Plan.md`).
 ///
-/// A note names its volume by identifier and its chapters by the titles the volume prints. The sentences around them
-/// are the app's (`WhatsNewCopy`), so they are edited in EditableContent like any other.
+/// A note names its volume by identifier and its chapters by the titles the volume prints, or a feature of the app by
+/// name (`WhatsNewFeature`, the owner's answer 613). The sentences are the app's (`WhatsNewCopy`), so they are edited
+/// in EditableContent like any other.
 ///
 /// ## Who sees a note
 /// - A reader who updates the app: one note at a time, the newest version's first (`WhatsNewRules.showingOrder(_:)`),
-///   so a reader who skips a version still hears what it brought.
+///   so a reader who skips a version still hears what it brought. Within a version, what the Office has published
+///   comes before what the app does better.
 /// - Not a new reader: their first run marks every bundled note as done (`WhatsNewLedger`).
 /// - 1.1 kept no record of its version, so a device that had already finished the first run counts as one that
 ///   updated.
 ///
 /// Version history:
-///   1.0 — L133 (decisions 848 and 849): notes of documents added to a volume, and of a new volume
+///   1.0 — L133 (decisions 848 and 849): notes of documents added to a volume, of a new volume, and of a feature
 struct WhatsNewNote: Codable, Equatable, Identifiable, Sendable {
 
     /// What a note announces.
@@ -38,6 +40,8 @@ struct WhatsNewNote: Codable, Equatable, Identifiable, Sendable {
         case documentsAdded
         /// A volume the Office has published, new to the catalogue.
         case volumeAdded
+        /// Something the app does better since the version: the feature `feature` names (the owner's answer 613).
+        case feature
     }
 
     /// The note's identifier: unique in the file, and never used again, since the device records it once the reader
@@ -47,11 +51,22 @@ struct WhatsNewNote: Codable, Equatable, Identifiable, Sendable {
     let version: String
     /// What the note announces.
     let kind: Kind
-    /// The volume the note names, as the catalogue lists it: `frus1981-88v16`.
-    let volumeId: String
+    /// The volume the note names, as the catalogue lists it: `frus1981-88v16`; `nil` for a feature's note.
+    let volumeId: String?
     /// The chapters the Office has added, by the titles the volume prints, for `Kind.documentsAdded`; `nil` for a
     /// new volume.
     let chapters: [String]?
+    /// The feature a `Kind.feature` note names; `nil` for the Office's notes.
+    let feature: WhatsNewFeature?
+}
+
+// MARK: - WhatsNewFeature
+
+/// A feature of the app that a note can name (L133, the owner's answer 613). What the row says of it is the app's
+/// (`WhatsNewCopy.sentence(for:)`), and so is where its button goes (`WhatsNewOffer.of(_:)`), so a note names it alone.
+enum WhatsNewFeature: String, Codable, Sendable {
+    /// Search's Person filter, which since 1.1.1 finds each person in every volume that names them (L124).
+    case personFilter
 }
 
 // MARK: - WhatsNewFile
@@ -159,13 +174,16 @@ enum VolumeCopyState: Equatable, Sendable {
 
 // MARK: - WhatsNewOffer
 
-/// What the notice offers for its note, from the state of the volume's copy on this device (L133).
+/// What the notice offers for its note: for the Office's notes, from the state of the volume's copy on this device,
+/// and for a feature's, the way to it (L133).
 enum WhatsNewOffer: Equatable, Sendable {
     /// *Update*: the copy on this device differs from the catalogue's, so updating it brings the documents in at once.
     case update
     /// The volume's page: to download it, where it isn't on this device, and to read what's new where the copy
     /// already has it.
     case showVolume
+    /// Search: the Search tab on iPhone and iPad, and the Search window on the Mac (the owner's answer 613).
+    case openSearch
 
     /// The offer for a note whose volume's copy stands as `copy`.
     ///
@@ -178,6 +196,16 @@ enum WhatsNewOffer: Equatable, Sendable {
     /// - Returns: The offer.
     static func of(_ kind: WhatsNewNote.Kind, copy: VolumeCopyState) -> WhatsNewOffer {
         kind == .documentsAdded && copy == .differsFromCatalogue ? .update : .showVolume
+    }
+
+    /// The offer for a note of `feature`: the way to it.
+    ///
+    /// - Parameter feature: The feature the note names.
+    /// - Returns: The offer.
+    static func of(_ feature: WhatsNewFeature) -> WhatsNewOffer {
+        switch feature {
+        case .personFilter: .openSearch
+        }
     }
 }
 
@@ -211,8 +239,9 @@ enum WhatsNewRules {
         return false
     }
 
-    /// The notes in the order the notice shows them: the newest version's first, and a version's own in the file's
-    /// order.
+    /// The notes in the order the notice shows them: the newest version's first, and within a version the Office's
+    /// before the app's features, each in the file's order. The owner's answer 613 put the Office's note first, so
+    /// the order doesn't rest on where the release runbook writes a note in the file.
     ///
     /// - Parameter notes: The file's notes, in its order.
     /// - Returns: The same notes, in showing order.
@@ -220,8 +249,24 @@ enum WhatsNewRules {
         notes.enumerated().sorted { lhs, rhs in
             if isLater(lhs.element.version, than: rhs.element.version) { return true }
             if isLater(rhs.element.version, than: lhs.element.version) { return false }
+            let lhsIsFeature = lhs.element.kind == .feature, rhsIsFeature = rhs.element.kind == .feature
+            if lhsIsFeature != rhsIsFeature { return rhsIsFeature }
             return lhs.offset < rhs.offset
         }.map(\.element)
+    }
+
+    /// Whether this device can show `note`: one of the Office's names a volume the catalogue lists, and a feature's
+    /// names a feature, which decoding the file has checked this build knows.
+    ///
+    /// - Parameters:
+    ///   - note: The note.
+    ///   - isListed: Whether the catalogue lists a volume, by identifier.
+    /// - Returns: Whether the note can show.
+    static func isShowable(_ note: WhatsNewNote, isListed: (String) -> Bool) -> Bool {
+        switch note.kind {
+        case .documentsAdded, .volumeAdded: note.volumeId.map(isListed) ?? false
+        case .feature: note.feature != nil
+        }
     }
 
     /// The note to show now: the first in showing order that this device isn't done with and that it can show.
@@ -229,7 +274,7 @@ enum WhatsNewRules {
     /// - Parameters:
     ///   - notes: The file's notes, in its order.
     ///   - done: The notes this device is done with (`WhatsNewLedger`).
-    ///   - isShowable: Whether this device can show a note: its volume is in the catalogue.
+    ///   - isShowable: Whether this device can show a note (`isShowable(_:isListed:)`).
     /// - Returns: The note, or `nil` for none.
     static func current(in notes: [WhatsNewNote], done: Set<String>,
                         isShowable: (WhatsNewNote) -> Bool) -> WhatsNewNote? {
@@ -243,7 +288,7 @@ enum WhatsNewRules {
 /// finished the first run, so a new reader is told nothing as news.
 ///
 /// Kept in `UserDefaults` under `key`, one identifier to a line, which a view reads with `@AppStorage` so the notice
-/// goes the moment its note is recorded. It is this device's own record, and never synced.
+/// goes the moment its note is recorded. It is this device's own record, never synced (the owner's answer 612).
 enum WhatsNewLedger {
 
     /// The `UserDefaults` key.

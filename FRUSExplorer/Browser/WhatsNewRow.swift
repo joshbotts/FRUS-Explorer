@@ -15,19 +15,22 @@ import SwiftUI
 /// (`DocumentPlaceholderView`).
 ///
 /// It names the volume the Office of the Historian has published, or the chapters it has added to one, from the notes
-/// bundled with the app (`WhatsNewNote`), and offers what the copy on this device needs (`WhatsNewOffer`). It is a row
-/// in the app, not a system notification, so it asks for no permission. It shows whether or not there is anything to
-/// continue.
+/// bundled with the app (`WhatsNewNote`), and offers what the copy on this device needs (`WhatsNewOffer`). A note can
+/// also name something the app does better, with the way to it (`WhatsNewFeature`, the owner's answer 613). It is a
+/// row in the app, not a system notification, so it asks for no permission. It shows whether or not there is anything
+/// to continue.
 ///
 /// It goes when the reader dismisses it, with its close button or, in Browse on iPhone and iPad, a swipe, or takes
-/// what it offers, and it never comes back (`WhatsNewLedger`). Then the next note shows, if there is one.
+/// what it offers, and never comes back on this device (`WhatsNewLedger`). Then the next note shows, if any.
 ///
 /// Version history:
-///   1.0 — L133 (decisions 848 and 849): the notice, with *Update* or the volume's page
+///   1.0 — L133 (decisions 848 and 849): the notice, with *Update*, the volume's page or *Open Search*
 struct WhatsNewRow: View {
 
     /// Opens a volume's page: Browse's on iPhone and iPad, and the Corpus Browser's on the Mac.
     let onShowVolume: (String) -> Void
+    /// Opens Search, for a feature found there: the Search tab on iPhone and iPad, and the Search window on the Mac.
+    let onOpenSearch: () -> Void
 
     @Environment(AppState.self) private var appState
 
@@ -42,46 +45,52 @@ struct WhatsNewRow: View {
     /// while the app runs, so it is read once.
     private static let isHidden = WhatsNewSwitch.isHidden()
 
-    /// The note on show, with the volume's catalogue entry and the state of its copy on this device.
+    /// The note on show, with what the row says of it and what it offers.
     private struct Shown {
         /// The note.
         let note: WhatsNewNote
-        /// The catalogue's entry for its volume.
-        let entry: VolumeManifestEntry
-        /// How the volume's copy on this device stands against the catalogue's file.
-        let copy: VolumeCopyState
+        /// What the row says (`WhatsNewCopy`).
+        let sentence: String
+        /// What the row offers: for the Office's notes, from the state of the volume's copy on this device.
+        let offer: WhatsNewOffer
+        /// The catalogue's entry for the note's volume; `nil` for a feature's note.
+        let entry: VolumeManifestEntry?
     }
 
     /// The note to show, or `nil` while the app is booting and when there is none.
     private var shown: Shown? {
         guard !Self.isHidden, appState.isBootComplete, let downloads = appState.downloadManager else { return nil }
         let catalogue = appState.manifestStore
-        guard let note = WhatsNewRules.current(in: Self.notes, done: WhatsNewLedger.ids(in: doneStored),
-                                               isShowable: { catalogue.entry(forVolumeId: $0.volumeId) != nil }),
-              let entry = catalogue.entry(forVolumeId: note.volumeId) else { return nil }
+        guard let note = WhatsNewRules.current(
+            in: Self.notes, done: WhatsNewLedger.ids(in: doneStored),
+            isShowable: { WhatsNewRules.isShowable($0, isListed: { catalogue.entry(forVolumeId: $0) != nil }) })
+        else { return nil }
+        if note.kind == .feature, let feature = note.feature {
+            return Shown(note: note, sentence: WhatsNewCopy.sentence(for: feature), offer: .of(feature), entry: nil)
+        }
+        guard let volumeId = note.volumeId, let entry = catalogue.entry(forVolumeId: volumeId) else { return nil }
         let copy = VolumeCopyState.of(fileAt: downloads.volumeURL(for: entry.volumeId), catalogueSize: entry.sizeBytes)
-        return Shown(note: note, entry: entry, copy: copy)
+        let volume = ReaderCopy.volumeName(entry.volumeId, entry: entry)
+        return Shown(note: note, sentence: WhatsNewCopy.sentence(for: note, volume: volume, copy: copy),
+                     offer: .of(note.kind, copy: copy), entry: entry)
     }
 
     var body: some View {
         if let shown {
-            let offer = WhatsNewOffer.of(shown.note.kind, copy: shown.copy)
             HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "doc.badge.plus")
+                // A document for the Office's notes; for a feature's, where its button goes.
+                Image(systemName: shown.offer == .openSearch ? "magnifyingglass" : "doc.badge.plus")
                     .foregroundStyle(.secondary)
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(WhatsNewCopy.title(version: shown.note.version))
                         .font(.subheadline.weight(.medium))
-                    Text(WhatsNewCopy.sentence(
-                        for: shown.note,
-                        volume: ReaderCopy.volumeName(shown.entry.volumeId, entry: shown.entry),
-                        copy: shown.copy))
+                    Text(shown.sentence)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button(offer == .update ? WhatsNewCopy.update : WhatsNewCopy.showVolume) {
-                        take(offer, of: shown)
+                    Button(WhatsNewCopy.button(for: shown.offer)) {
+                        take(shown.offer, of: shown)
                     }
                     .font(.footnote.weight(.semibold))
                     .buttonStyle(.borderless)
@@ -120,12 +129,13 @@ struct WhatsNewRow: View {
         switch offer {
         case .update:
             // Keeping Current's *Update*: the copy is downloaded again and indexed, with the reader's research kept.
-            if let downloads = appState.downloadManager {
-                let entry = shown.entry
+            if let downloads = appState.downloadManager, let entry = shown.entry {
                 Task { await downloads.enqueueDownload(entry, force: true) }
             }
         case .showVolume:
-            onShowVolume(shown.entry.volumeId)
+            if let entry = shown.entry { onShowVolume(entry.volumeId) }
+        case .openSearch:
+            onOpenSearch()
         }
         markDone(shown.note)
     }
@@ -151,8 +161,9 @@ enum WhatsNewPlacement {
 
 /// The notice's words (L133). The note gives the volume and the chapters' titles; these are the sentences around them.
 ///
-/// The row joins two sentences with a space: what the Office has published, then what the reader's copy needs.
-/// Each stands alone, and `WhatsNewTests` reads them joined, with real values.
+/// For the Office's notes the row joins two sentences with a space: what the Office has published, then what the
+/// reader's copy needs. Each stands alone, and `WhatsNewTests` reads them joined, with real values. A feature's note
+/// says one sentence of its own (`sentence(for:)`).
 enum WhatsNewCopy {
 
     /// The row's title, which names the version that brought the note: a reader who skipped a version sees its notes
@@ -174,9 +185,38 @@ enum WhatsNewCopy {
         String(localized: "browser.whatsNew.showVolume", defaultValue: "View Volume")
     }
 
+    /// The button that opens Search, for a feature found there (the owner's answer 613).
+    static var openSearch: String {
+        String(localized: "browser.whatsNew.openSearch", defaultValue: "Open Search")
+    }
+
     /// The close button's name, and the swipe's.
     static var dismiss: String {
         String(localized: "browser.whatsNew.dismiss", defaultValue: "Dismiss")
+    }
+
+    /// The button for `offer`.
+    ///
+    /// - Parameter offer: What the row offers.
+    /// - Returns: The button's title.
+    static func button(for offer: WhatsNewOffer) -> String {
+        switch offer {
+        case .update: update
+        case .showVolume: showVolume
+        case .openSearch: openSearch
+        }
+    }
+
+    /// What the row says of `feature`, in a sentence that stands alone (the owner's answers 613 and 617).
+    ///
+    /// - Parameter feature: The feature the note names.
+    /// - Returns: The sentence.
+    static func sentence(for feature: WhatsNewFeature) -> String {
+        switch feature {
+        case .personFilter:
+            String(localized: "browser.whatsNew.feature.personFilter",
+                   defaultValue: "Search’s Person filter now finds each person in every volume that names them.")
+        }
     }
 
     /// What the row says of `note`: what the Office has published, then what the copy on this device needs.
@@ -225,6 +265,9 @@ enum WhatsNewCopy {
             guard copy == .notOnDevice else { return published }
             return published + " " + String(localized: "browser.whatsNew.volume.download",
                                             defaultValue: "Download the volume to read it.")
+        case .feature:
+            // A feature's note names no volume: the row says its own sentence, as `sentence(for:)` gives it.
+            return note.feature.map { sentence(for: $0) } ?? ""
         }
     }
 }

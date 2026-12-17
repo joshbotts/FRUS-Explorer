@@ -3594,42 +3594,42 @@ Made from a capture whose completeness is not recorded
 <!-- END SOURCE: browser.corpora.derived.unrecorded -->
 
 #### Tooltip — Browse an alphabetical index of all people mentioned across…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 346–347 | key: browser.corpus.people.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 350–351 | key: browser.corpus.people.help -->
 
 Browse an alphabetical index of all people mentioned across your indexed volumes — tap a name to search for every document where they appear
 
 <!-- END SOURCE: browser.corpus.people.help -->
 
 #### Tooltip — Browse an index of the subjects across the whole series…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 377–378 | key: browser.corpus.subjects.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 381–382 | key: browser.corpus.subjects.help -->
 
 Browse an index of the subjects across the whole series — including volumes you have not downloaded. Tap one to see its reach and find documents on it
 
 <!-- END SOURCE: browser.corpus.subjects.help -->
 
 #### Tooltip — One catalogue of every volume — search it, or arrange it by…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 430–431 | key: browser.corpus.tile.catalogue.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 434–435 | key: browser.corpus.tile.catalogue.help -->
 
 One catalogue of every volume — search it, or arrange it by title, publication year, era, or length
 
 <!-- END SOURCE: browser.corpus.tile.catalogue.help -->
 
 #### Tooltip — Volumes filed by the kind of file their documents came…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 504–505 | key: browser.corpus.tile.archives.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 508–509 | key: browser.corpus.tile.archives.help -->
 
 Volumes filed by the kind of file their documents came from, and the archival collections FRUS drew on
 
 <!-- END SOURCE: browser.corpus.tile.archives.help -->
 
 #### Tooltip — Documents grouped by the language they share, computed from…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 521–522 | key: browser.corpus.tile.clusters.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 525–526 | key: browser.corpus.tile.clusters.help -->
 
 Documents grouped by the language they share, computed from the text — labels are sampled terms, not subject headings
 
 <!-- END SOURCE: browser.corpus.tile.clusters.help -->
 
 #### Tooltip — Fixed document sets captured from Search results or the…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.yourSetsSection | lines: 600–601 | key: browser.corpus.corpora.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.yourSetsSection | lines: 604–605 | key: browser.corpus.corpora.help -->
 
 Fixed document sets captured from Search results or the semantic map — browse each one’s documents, grouped by volume
 
@@ -4822,10 +4822,10 @@ Volumes that tag people
 
 ## 21. Browse — what a new version brings (L133)
 
-*A row beside Continue reading: at the top of Browse on iPhone and iPad, and in the Mac's main window while no document is open. It shows the note bundled with the app for each version that brings a new volume, or chapters added to a published one (decisions 848 and 849 of the plan of record from 2026-12-12). It goes for good once the reader dismisses it or takes what it offers, and a new reader never sees it. The row joins its two sentences with a space: what the Office published, then what the copy on this device needs. `\(volume)` is the volume's short citation, such as “FRUS, 1981–1988, vol. XVI”, and `\(names)` the chapters' titles as the volume prints them, joined as a list (“Argentina and Venezuela”).*
+*A row beside Continue reading: at the top of Browse on iPhone and iPad, and in the Mac's main window while no document is open. It shows the note bundled with the app for each version that brings a new volume, or chapters added to a published one (decisions 848 and 849 of the plan of record from 2026-12-12). On each device, it goes for good once the reader dismisses it there or takes what it offers, and a new reader never sees it. The row joins its two sentences with a space: what the Office published, then what the copy on this device needs. `\(volume)` is the volume's short citation, such as “FRUS, 1981–1988, vol. XVI”, and `\(names)` the chapters' titles as the volume prints them, joined as a list (“Argentina and Venezuela”).*
 
 #### Title — New in FRUS Explorer \(…)
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.title(version:) | lines: 164–165 | key: browser.whatsNew.title | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.title(version:) | lines: 175–176 | key: browser.whatsNew.title | shared: iOS+macOS -->
 
 *`\(version)` is the version that brought the note, such as “1.1.1”. A reader who skipped a version sees its notes after the newer version's, so the title names it rather than saying “this version”.*
 
@@ -4834,14 +4834,14 @@ New in FRUS Explorer \(version)
 <!-- END SOURCE: browser.whatsNew.title -->
 
 #### What the Office published — one chapter
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 196–197 | key: browser.whatsNew.chapter.published | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 236–237 | key: browser.whatsNew.chapter.published | shared: iOS+macOS -->
 
 The Office of the Historian has published the \(names) chapter of \(volume).
 
 <!-- END SOURCE: browser.whatsNew.chapter.published -->
 
 #### What the Office published — two chapters or more
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 198–199 | key: browser.whatsNew.chapters.published | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 238–239 | key: browser.whatsNew.chapters.published | shared: iOS+macOS -->
 
 The Office of the Historian has published the \(names) chapters of \(volume).
 
@@ -4849,14 +4849,14 @@ The Office of the Historian has published the \(names) chapters of \(volume).
 
 #### After it, where the copy on this device isn't the catalogue's file — one chapter
 <!-- The row offers Update beside this sentence. -->
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 204–205 | key: browser.whatsNew.chapter.update | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 244–245 | key: browser.whatsNew.chapter.update | shared: iOS+macOS -->
 
 Update the volume to read the chapter.
 
 <!-- END SOURCE: browser.whatsNew.chapter.update -->
 
 #### After it, where the copy on this device isn't the catalogue's file — two chapters or more
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 206–207 | key: browser.whatsNew.chapters.update | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 246–247 | key: browser.whatsNew.chapters.update | shared: iOS+macOS -->
 
 Update the volume to read the chapters.
 
@@ -4864,28 +4864,28 @@ Update the volume to read the chapters.
 
 #### After it, where the volume isn't on this device — one chapter
 <!-- The row offers View Volume beside this sentence: the volume's page, where it downloads. -->
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 210–211 | key: browser.whatsNew.chapter.download | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 250–251 | key: browser.whatsNew.chapter.download | shared: iOS+macOS -->
 
 Download the volume to read the chapter.
 
 <!-- END SOURCE: browser.whatsNew.chapter.download -->
 
 #### After it, where the volume isn't on this device — two chapters or more
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 212–213 | key: browser.whatsNew.chapters.download | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 252–253 | key: browser.whatsNew.chapters.download | shared: iOS+macOS -->
 
 Download the volume to read the chapters.
 
 <!-- END SOURCE: browser.whatsNew.chapters.download -->
 
 #### After it, where the copy on this device is the catalogue's file — one chapter
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 216–217 | key: browser.whatsNew.chapter.current | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 256–257 | key: browser.whatsNew.chapter.current | shared: iOS+macOS -->
 
 Your copy already has the chapter.
 
 <!-- END SOURCE: browser.whatsNew.chapter.current -->
 
 #### After it, where the copy on this device is the catalogue's file — two chapters or more
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 218–219 | key: browser.whatsNew.chapters.current | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 258–259 | key: browser.whatsNew.chapters.current | shared: iOS+macOS -->
 
 Your copy already has the chapters.
 
@@ -4893,34 +4893,48 @@ Your copy already has the chapters.
 
 #### What the Office published — a new volume
 <!-- Where the volume is on this device already, this sentence stands alone. -->
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 223–224 | key: browser.whatsNew.volume.published | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 263–264 | key: browser.whatsNew.volume.published | shared: iOS+macOS -->
 
 The Office of the Historian has published \(volume).
 
 <!-- END SOURCE: browser.whatsNew.volume.published -->
 
 #### After it, where the new volume isn't on this device
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 226–227 | key: browser.whatsNew.volume.download | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 266–267 | key: browser.whatsNew.volume.download | shared: iOS+macOS -->
 
 Download the volume to read it.
 
 <!-- END SOURCE: browser.whatsNew.volume.download -->
 
-#### Buttons — Update · View Volume · Dismiss
-<!-- Update downloads the volume's newest file and indexes it, as Update in Settings does. View Volume opens the volume's page in Browse, or in the Mac's Corpus Browser. Dismiss is the close button's name, and on iPhone and iPad the swipe's. -->
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.update | lines: 169–169 | key: browser.whatsNew.update | shared: iOS+macOS -->
+#### A feature's note — the Person filter
+<!-- L133, new: 1.1.1's second note, under the same title, after the Office's note is dismissed or taken (the owner's answers 613 and 617). Its one sentence stands alone, and its button is Open Search. -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:) | lines: 217–218 | key: browser.whatsNew.feature.personFilter | shared: iOS+macOS -->
+
+Search’s Person filter now finds each person in every volume that names them.
+
+<!-- END SOURCE: browser.whatsNew.feature.personFilter -->
+
+#### Buttons — Update · View Volume · Open Search · Dismiss
+<!-- Update downloads the volume's newest file and indexes it, as Update in Settings does. View Volume opens the volume's page in Browse, or in the Mac's Corpus Browser. Open Search opens the Search tab on iPhone and iPad, and the Search window on the Mac. Dismiss is the close button's name, and on iPhone and iPad the swipe's. -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.update | lines: 180–180 | key: browser.whatsNew.update | shared: iOS+macOS -->
 
 Update
 
 <!-- END SOURCE: browser.whatsNew.update -->
 
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.showVolume | lines: 174–174 | key: browser.whatsNew.showVolume | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.showVolume | lines: 185–185 | key: browser.whatsNew.showVolume | shared: iOS+macOS -->
 
 View Volume
 
 <!-- END SOURCE: browser.whatsNew.showVolume -->
 
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.dismiss | lines: 179–179 | key: browser.whatsNew.dismiss | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.openSearch | lines: 190–190 | key: browser.whatsNew.openSearch | shared: iOS+macOS -->
+
+Open Search
+
+<!-- END SOURCE: browser.whatsNew.openSearch -->
+
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.dismiss | lines: 195–195 | key: browser.whatsNew.dismiss | shared: iOS+macOS -->
 
 Dismiss
 

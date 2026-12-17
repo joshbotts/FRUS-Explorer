@@ -605,9 +605,9 @@ private struct DocumentPlaceholderView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// What a new version brings (L133), sized as Continue reading is.
+    /// What a new version brings (L133), sized as Continue reading is. Its *Open Search* is the Search button's own.
     private var whatsNewRow: some View {
-        WhatsNewRow(onShowVolume: onShowVolume)
+        WhatsNewRow(onShowVolume: onShowVolume, onOpenSearch: onSearch)
             .padding(.top, 8)
             .frame(maxWidth: 420)
     }
