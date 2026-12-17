@@ -69,12 +69,18 @@ import SwiftUI
 ///          launches, in words of its own
 ///   1.5 — L116 (#2106): the account title is `ICloudAccountCopy.title`, which the Mac's status chip
 ///          shows too, and the no-account line beneath it names both causes CloudKit gives it for
+///   1.6 — L136 (#2259): the line's two-line limit is `detailLineLimit`, which
+///          `SyncStatusBannerLineFitTests` lifts to see whether a line wants a third on the narrowest iPhone
 struct SyncStatusBanner: View {
 
     /// The one iCloud status to show — `AppState.iCloudStatusSummary`.
     let summary: ICloudStatusSummary
     /// Opens the place with the detail — the Settings root, whose iCloud Sync row explains it.
     let onOpenSettings: () -> Void
+    /// How many lines the detail may take: two, on screen. `SyncStatusBannerLineFitTests` draws the
+    /// banner with no limit beside the banner with this one, at the narrowest iPhone's width, and a
+    /// line that is taller without it would be cut off there (#2259).
+    var detailLineLimit: Int? = 2
 
     /// What the banner says for one status.
     struct Content: Equatable {
@@ -169,7 +175,7 @@ struct SyncStatusBanner: View {
                     Text(content.detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .lineLimit(detailLineLimit)
                 }
                 Spacer(minLength: 8)
                 Button(String(localized: "sync.banner.details", defaultValue: "Details")) {

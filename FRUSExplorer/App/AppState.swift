@@ -207,6 +207,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          followed it, so a volume's graph left open turned into a document's
 ///   4.34 — L125: `launchWork`, the launch's work after the boot, which only a main window used to do
 ///   4.35 — L125: the iPad's document and tool windows leave links, files, Spotlight and Handoff to a main window
+///   4.36 — L136 (#2259): `accountStatusDescription(_:)`'s line for `.couldNotDetermine` fits the banner's two lines
+///          on an iPhone SE, in the owner's words (answer 597; a new key)
 
 // MARK: - CloudKitSyncState
 
@@ -857,6 +859,8 @@ final class AppState {
     /// 2026-11-29 measured (`Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`, §7). Until then
     /// the line said only "Not signed in to iCloud". It names no settings path: the iPhone's banner
     /// shows two lines of it, and any version that also named the place took three on an iPhone SE.
+    /// The undetermined status's line was the one that still took three, until L136 (#2259): every line
+    /// here that the banner shows is drawn 375 pt wide by `SyncStatusBannerLineFitTests`.
     static func accountStatusDescription(_ status: CKAccountStatus) -> String {
         switch status {
         case .available:
@@ -868,8 +872,8 @@ final class AppState {
             return String(localized: "cloudkit.account.restricted",
                           defaultValue: "iCloud access is restricted on this device (parental controls or MDM policy).")
         case .couldNotDetermine:
-            return String(localized: "cloudkit.account.couldNotDetermine",
-                          defaultValue: "Could not determine iCloud account status. Check your network connection and try again.")
+            return String(localized: "cloudkit.account.couldNotDetermine.v2",
+                          defaultValue: "The app couldn’t check your iCloud account. Make sure you’re online.")
         case .temporarilyUnavailable:
             return String(localized: "cloudkit.account.temporarilyUnavailable",
                           defaultValue: "iCloud is temporarily unavailable. Data will sync when it comes back online.")
