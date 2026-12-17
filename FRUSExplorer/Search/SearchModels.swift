@@ -534,14 +534,23 @@ enum SearchTipNote: String, CaseIterable, Identifiable, Sendable {
 /// in it at all, a lone `"` or `(`, for which neither reason is true; the Query Inspector's refused line withholds
 /// itself there (`QueryInspector.refusesSomethingSearchable(_:)`), but a submitted search has to say something.
 ///
+/// **A query of exclusions alone has a sentence of its own** (L129, #2226): `-Berlin`, `-"Berlin Wall"`, `NOT korea`
+/// and `-(korea OR vietnam)` read `exclusionsOnly`, the owner's sentence for the case (decision 753), which until L129
+/// could not show, since such a query never reaches the zero-result view that held it. The other refusals keep 1.0's.
+///
 /// Version history:
 ///   1.0 — #1299: initial implementation
 ///   1.1 — #1299 follow-up: `everyScopeOff`, so every scope off reads as a message rather than "FTS5Error error 5".
 ///         Corrected in place by #1299 round 2: its message named "every search scope", but Filters ▸ Search Scope also
 ///         holds Include front matter, on by default and not read by `readable`, so it names the three toggles instead
+///   1.2 — L129 (#2226): `exclusionsOnly`, for a query of exclusions alone (`QueryInspector.refusesExclusionsAlone(_:)`)
 enum SearchQueryRefusal: LocalizedError, Equatable, Sendable {
-    /// The query's parse rendered no expression, so there is nothing to search for.
+    /// The query's parse rendered no expression, so there is nothing to search for: groups nested past the parser's
+    /// limit, or text with nothing searchable in it. A query of exclusions alone is ``exclusionsOnly``.
     case nothingToSearch
+    /// The query holds terms and every one of them is excluded, so there is nothing to search for (L129, #2226). Its
+    /// sentence is the owner's for the case (decision 753), `ZeroResultCopy.exclusionsOnly`.
+    case exclusionsOnly
     /// A `NEAR(…)` in the query holds something FTS5 forbids — a boolean, a `-` exclusion, a nested group — or a
     /// distance it will not parse (#1304). Refused rather than degraded, because the degraded search was a DIFFERENT
     /// search: the distance was looked for as a word, and a `-` inside became a corpus-wide exclusion.
@@ -558,6 +567,8 @@ enum SearchQueryRefusal: LocalizedError, Equatable, Sendable {
         case .nothingToSearch:
             return String(localized: "search.error.refusedQuery",
                           defaultValue: "This query has nothing it can search for: for example, it only excludes words, or its groups are nested too deeply. See Search Tips for what a search needs.")
+        case .exclusionsOnly:
+            return ZeroResultCopy.exclusionsOnly
         case .everyScopeOff:
             return String(localized: "search.error.emptyScope.ios",
                           defaultValue: "Document text, summaries and research notes are all turned off, so there is nothing to search. Turn one on in Filters ▸ Search Scope.")
@@ -569,10 +580,11 @@ enum SearchQueryRefusal: LocalizedError, Equatable, Sendable {
         }
     }
 
-    /// What a keyword-search failure shows the reader, in place of `FTS5Error.emptyQuery`: `nothingToSearch` when the
-    /// query's own parse refused it, whatever the scope — turning a scope on would not run it — and, when the parse
-    /// renders but every content scope is off, `everyScopeOff` (on macOS, `MacSearchError.emptyScope`). Every other
-    /// error, and `emptyQuery` with a scope on, is returned unchanged.
+    /// What a keyword-search failure shows the reader, in place of `FTS5Error.emptyQuery`: when the query's own parse
+    /// refused it, whatever the scope — turning a scope on would not run it — `exclusionsOnly` for a query of exclusions
+    /// alone and `nothingToSearch` for any other; and, when the parse renders but every content scope is off,
+    /// `everyScopeOff` (on macOS, `MacSearchError.emptyScope`). Every other error, and `emptyQuery` with a scope on, is
+    /// returned unchanged.
     ///
     /// - Parameters:
     ///   - error: What the search threw.
@@ -587,7 +599,9 @@ enum SearchQueryRefusal: LocalizedError, Equatable, Sendable {
             return SearchQueryRefusal.malformedProximity(text: reason.text)
         }
         if parsed.expression == nil {
-            return SearchQueryRefusal.nothingToSearch
+            // #2226: the owner's sentence for a query of exclusions alone, and 1.0's for every other refusal.
+            return QueryInspector.refusesExclusionsAlone(parameters)
+                ? SearchQueryRefusal.exclusionsOnly : SearchQueryRefusal.nothingToSearch
         }
         guard !parameters.includeDocumentText, !parameters.includeSummaries, !parameters.includeNotes else {
             return error
