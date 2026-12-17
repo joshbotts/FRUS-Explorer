@@ -205,24 +205,24 @@ final class AuxWindowCloseTests: XCTestCase {
         assertTheClosedWindowIsNotBack(since: before)
     }
 
-    /// L40's case with the window floated before Done (#2247, L142): narrowed by its corner grip to 899
-    /// points, the width R11's window had.
+    /// L40's case with the window floating before Done (#2247, L142): narrower than the screen, 899 points
+    /// if it opened full width, the width R11's window had.
     ///
     /// In R11's runs (iPadOS 27.2, 2026-12-11) the closed window was listed after the relaunch once,
     /// on the long-used `6F46E6FA`, where it had floated at 899 × 1,376 points. In the three runs
     /// after, it opened full screen and was not listed. This case asks whether floating is the
-    /// cause: a pass here, on a fresh iPad, says a floated window closes for good too. The corner
-    /// grip needs Windowed Apps: where the window does not narrow, the case closes it with Done and
-    /// skips, naming the setting.
+    /// cause: a pass here, on a fresh iPad, says a floated window closes for good too. A window
+    /// floats only in Windowed Apps: where it stays the screen's width, the case closes it with Done
+    /// and skips, naming the setting.
     func testAFloatingWindowClosedWithDoneIsNotBackAtTheNextLaunch() throws {
         var before: Set<String> = []
-        var floated: (from: CGRect, to: CGRect)?
+        var floated: (window: CGRect, screen: CGRect)?
         try openAndClose("Cross-Reference Analytics", afterMarking: { before = self.windowScenesBeforeOpening() },
                          beforeDone: { floated = self.floatTheWindow() })
         let frames = try XCTUnwrap(floated, "The case never reached its window")
-        try XCTSkipIf(frames.to.width >= frames.from.width - 1, """
-            Cross-Reference Analytics' window did not narrow by its corner grip (\(frames.from) → \(frames.to)): \
-            it floats only in Windowed Apps (Settings ▸ Multitasking & Gestures). Done closed it.
+        try XCTSkipIf(frames.window.width >= frames.screen.width - 1, """
+            Cross-Reference Analytics' window stayed the screen's width (\(frames.window) on \(frames.screen)): a \
+            window floats only in Windowed Apps (Settings ▸ Multitasking & Gestures). Done closed it.
             """)
         assertTheClosedWindowIsNotBack(since: before)
     }
@@ -776,19 +776,26 @@ final class AuxWindowCloseTests: XCTestCase {
             """, file: file, line: line)
     }
 
-    /// Narrows the window in front, Cross-Reference Analytics', by its corner grip to 899 points, so that it floats as
-    /// R11's did (#2247, L142), and returns its frame before and after. Where the window does not narrow, as in Full
-    /// Screen Apps, the two are the same width.
-    private func floatTheWindow() -> (from: CGRect, to: CGRect) {
+    /// Makes the window in front, Cross-Reference Analytics', float as R11's did (#2247, L142): a window that opened the
+    /// screen's width is narrowed by its corner grip to 899 points, and one already narrower is left as it is. Returns
+    /// its frame then and the screen's, upright. In Full Screen Apps the window stays the screen's width.
+    private func floatTheWindow() -> (window: CGRect, screen: CGRect) {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame
+        let screen = CGRect(x: 0, y: 0, width: min(springboard.width, springboard.height),
+                            height: max(springboard.width, springboard.height))
         let window = app.windows.containing(NSPredicate(format: "label == 'Most-Referenced Documents'")).firstMatch
-        let wide = window.exists ? window.frame : app.windows.firstMatch.frame
-        WindowedAppsGrip.drag(from: wide, to: CGPoint(x: wide.minX + 899, y: wide.maxY - WindowedAppsGrip.inset),
-                              speed: 600)
-        Thread.sleep(forTimeInterval: 2)
-        let narrowed = window.exists ? window.frame : app.windows.firstMatch.frame
-        keepScreenshot("0b the window floated")
-        print("[AuxWindowCloseTests] Cross-Reference Analytics' window: \(wide) → \(narrowed)")
-        return (wide, narrowed)
+        let opened = window.exists ? window.frame : app.windows.firstMatch.frame
+        var frame = opened
+        if opened.width >= screen.width - 1 {
+            WindowedAppsGrip.drag(from: opened, to: CGPoint(x: opened.minX + 899, y: opened.maxY - WindowedAppsGrip.inset),
+                                  speed: 600)
+            Thread.sleep(forTimeInterval: 2)
+            frame = window.exists ? window.frame : app.windows.firstMatch.frame
+        }
+        keepScreenshot("0b the window floating")
+        print("[AuxWindowCloseTests] Cross-Reference Analytics' window: opened \(opened), before Done \(frame), on a "
+              + "screen of \(screen.size)")
+        return (frame, screen)
     }
 
     /// The element tree, for a failure message that says what WAS on screen.

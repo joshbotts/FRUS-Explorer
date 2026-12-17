@@ -68,7 +68,7 @@ import XCTest
 ///         asserted directly rather than inferred from a hit test that cannot see it
 ///   1.3 — 2026-09-18: the year field is found by identifier; iOS 27 reordered the tree
 ///   1.4 — L142 (#2248): the year range's Done is tapped once at its middle, after the keyboard's place and
-///         Done's are read, and the year range must close with the keyboard
+///         Done's are read, and the year range must close with the keyboard, each timed from the tap
 @MainActor
 final class KeyboardDismissBarReachTests: XCTestCase {
 
@@ -182,21 +182,35 @@ final class KeyboardDismissBarReachTests: XCTestCase {
         print("[#2248] before Done: the keyboard \(keyboardFrame), \(keyboardPlace); Done \(doneFrame), hittable "
               + "\(doneTakesATap); dismiss regions \(regions); window \(window)")
 
-        // The year range first, then the keyboard: under iOS 27.0 the simulator put the keyboard away about 8 s after
-        // Done (#2024, closed as not planned on 2026-11-30, a device under 27.2.1 putting it away at once), and a run
-        // there still says whether the one tap closed the year range.
+        // The year range and the keyboard are each timed from the tap, for up to 15 s, so that the log says how long
+        // each took; the test requires both within 5. Under iOS 27.0 the simulator put the keyboard away about 8 s after
+        // Done (#2024, closed as not planned on 2026-11-30, a device under 27.2.1 putting it away at once).
+        let tapped = Date()
         popoverDone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        let yearRangeClosed = popoverDone.waitForNonExistence(timeout: 5)
-        let keyboardGone = waitForKeyboardGone()
-        print("[#2248] after one tap on Done: the year range \(yearRangeClosed ? "closed" : "still open"), the "
-              + "keyboard \(keyboardGone ? "gone" : "still up")")
-        XCTAssertTrue(yearRangeClosed, """
-            One tap on the year range's Done left the year range open, the keyboard \(keyboardGone ? "gone" : "up"), so \
-            a reader taps it twice (#2248). Before the tap the keyboard was \(keyboardPlace) (\(keyboardFrame)), Done \
-            \(doneTakesATap ? "could" : "could not") take a tap (\(doneFrame)), and the dismiss regions were \
+        var yearRangeClosedAfter: TimeInterval?
+        var keyboardGoneAfter: TimeInterval?
+        repeat {
+            if yearRangeClosedAfter == nil, !popoverDone.exists { yearRangeClosedAfter = Date().timeIntervalSince(tapped) }
+            if keyboardGoneAfter == nil, app.keyboards.count == 0 { keyboardGoneAfter = Date().timeIntervalSince(tapped) }
+            if yearRangeClosedAfter != nil, keyboardGoneAfter != nil { break }
+            usleep(200_000)
+        } while Date().timeIntervalSince(tapped) < 15
+        func line(_ after: TimeInterval?, _ done: String, _ notDone: String) -> String {
+            after.map { String(format: "\(done) %.1f s after the tap", $0) } ?? "\(notDone) 15 s after it"
+        }
+        let yearRangeLine = line(yearRangeClosedAfter, "closed", "still open")
+        let keyboardLine = line(keyboardGoneAfter, "gone", "still up")
+        print("[#2248] after one tap on Done: the year range \(yearRangeLine), the keyboard \(keyboardLine)")
+        XCTAssertLessThanOrEqual(yearRangeClosedAfter ?? .infinity, 5, """
+            One tap on the year range's Done left the year range open (\(yearRangeLine)), the keyboard \(keyboardLine), \
+            so a reader taps it twice (#2248). Before the tap the keyboard was \(keyboardPlace) (\(keyboardFrame)), \
+            Done \(doneTakesATap ? "could" : "could not") take a tap (\(doneFrame)), and the dismiss regions were \
             \(regions).
             """)
-        XCTAssertTrue(keyboardGone, "Tapping the popover's Done left the keyboard up.")
+        XCTAssertLessThanOrEqual(keyboardGoneAfter ?? .infinity, 5, """
+            Tapping the popover's Done left the keyboard up: \(keyboardLine), against the test's 5 s. Under iOS 27.0 \
+            the simulator put it away about 8 s after Done (#2024, closed as not planned: a device put it away at once).
+            """)
     }
 
     /// The Browse root's inline volume search (#1070): the field that trapped a reader.
