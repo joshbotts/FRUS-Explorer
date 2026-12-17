@@ -996,6 +996,20 @@ struct CodingStandardsAuditTests {
                 .onHover { h in /* a /* b */ } */ vm.selectedNodeKey = nil }
                 """,
             closures: 1, writeLines: [1]),
+        HoverScanFixture(
+            name: "a PointerTrackingArea call's trailing closure, Chronology's hover on the Mac since L148, is read",
+            source: """
+                PointerTrackingArea { location in
+                    selectedBucketKey = location.map { _ in key }
+                }
+                """,
+            closures: 1, writeLines: [2]),
+        HoverScanFixture(
+            name: "PointerTrackingArea's own declaration is not a hover closure",
+            source: """
+                private struct PointerTrackingArea: NSViewRepresentable { let onChange: (CGPoint?) -> Void }
+                """,
+            closures: 0, writeLines: []),
     ]
 
     /// The hover scan reports exactly what each fixture states, so a pass over the tree means the

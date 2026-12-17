@@ -1404,6 +1404,7 @@ struct ChronologyChartPickTests {
 ///
 /// Version history:
 ///   1.0 — L131: initial implementation, the defects first
+///   1.1 — L148: the card after a key typed in another window, the defect first
 @Suite("Chronology on the Mac: a bar or a chip takes the list where it says, and the card reads whole (L131)")
 @MainActor
 struct ChronologyMacListAndCardTests {
@@ -1545,6 +1546,30 @@ struct ChronologyMacListAndCardTests {
                      "DispatchQueue.main.async { NSCursor.setHiddenUntilMouseMoves(false) }", "return event",
                      "NSEvent.removeMonitor(monitor)"] {
             #expect(keeper.contains(part), "the keeper's monitor lacks `\(part)`: \(keeper)")
+        }
+    }
+
+    // MARK: The card after a key typed in another window (L148)
+
+    /// On the Mac the chart's overlay follows the pointer with a tracking area of its own, where SwiftUI's
+    /// `.onContinuousHover` stopped after a letter typed in another window, such as the Search window's field, until
+    /// the app was left and returned to. The tracking view is a Mac view no unit test makes, so its wiring is read from
+    /// the source: the overlay takes the hovered bar from the area's place and clears it when the pointer leaves, and
+    /// the view tracks the pointer over its visible rect while the app is active, in SwiftUI's coordinates, leaving
+    /// every click to the chart's tap.
+    @Test("L148: on the Mac the chart follows the pointer with a tracking area, where SwiftUI's hover stopped")
+    func theCardFollowsWithATrackingArea() throws {
+        let overlay = try Self.collapsed(Self.body(of: ".chartOverlay", in: Self.chronologyView))
+        #expect(!overlay.contains(".onContinuousHover"),
+                "the chart's overlay still follows with SwiftUI's hover: \(overlay)")
+        #expect(overlay.contains("PointerTrackingArea { location in hoveredBucketKey = location.flatMap { "
+                                 + "bucket(near: $0, proxy: proxy, geo: geo)?.bucketKey } }"),
+                "the chart's overlay does not take the hovered bar from a tracking area: \(overlay)")
+        let tracker = try Self.collapsed(Self.body(of: "final class TrackingAreaView: NSView", in: Self.chronologyView))
+        for part in ["override var isFlipped: Bool { true }", "NSTrackingArea(rect: .zero", ".mouseMoved",
+                     ".mouseEnteredAndExited", ".activeInActiveApp", ".inVisibleRect", "onChange?(nil)",
+                     "override func hitTest(_ point: NSPoint) -> NSView? { nil }"] {
+            #expect(tracker.contains(part), "the tracking view lacks `\(part)`: \(tracker)")
         }
     }
 
