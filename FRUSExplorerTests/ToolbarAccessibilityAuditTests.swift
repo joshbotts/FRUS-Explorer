@@ -2909,6 +2909,7 @@ struct MacToolbarWindowFitTests {
 ///         the pane's copy of the note, and Manage Collections' rows group their counts
 ///   1.2 — L135: the project banner is drawn inside the pane, above its columns, at the column's width (#2220), and the
 ///         Configure pill's label keeps to one line (#2233)
+///   1.3 — L149: the live preview keeps a floor beside Contents
 struct MacCollectionsWindowSourceTests {
 
     /// The Collections window, from the app's source root.
@@ -3193,6 +3194,71 @@ struct MacCollectionsWindowSourceTests {
         #expect(modifiers.contains("lineLimit(1)"), "the pill's label has no .lineLimit(1): its modifiers are \(modifiers)")
         #expect(modifiers.contains("fixedSize(horizontal: true, vertical: false)"),
                 "the pill's label is not held at its own width: its modifiers are \(modifiers)")
+    }
+
+    /// The live preview keeps a floor beside Contents, so the window stops narrowing before the preview gives way with
+    /// the inspector open (L149). Without one it was 68 points wide at the window's narrowest, 829, with *Render All*
+    /// squeezed to 10 points. The floor is held at 280 or more, the width at which L149's walk saw the page still read
+    /// (289 points did; 239 left the page's boxed lists at about 20 characters a line).
+    @Test("L149: the live preview keeps a usable width when the window narrows with the inspector open")
+    func thePreviewKeepsAFloor() throws {
+        let pane = try Self.read("CollectionDetailPane")
+        let code = pane.code
+        let previews = code.wordOffsets("CollectionPreviewView", in: pane.typeBody)
+            .compactMap { code.call(named: "CollectionPreviewView", at: $0) }
+        try #require(previews.count == 1, "CollectionDetailPane draws \(previews.count) CollectionPreviewViews, expected one")
+        let modifiers = code.modifierChain(after: previews[0].end)
+            .map { "\($0.name)\($0.arguments.map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) } ?? "")" }
+        #expect(modifiers.first == "frame(minWidth: MacCollectionManagerView.previewMinWidth, maxWidth: .infinity)", """
+            The preview's modifiers are \(modifiers): without a floor on its width, the preview is the column that gives \
+            way when the window narrows with the inspector open (L149).
+            """)
+        let manager = try Self.read("MacCollectionManagerView")
+        let body = manager.code.text(manager.typeBody)
+        let declaration = "static let previewMinWidth: CGFloat = "
+        let start = try #require(body.range(of: declaration), "MacCollectionManagerView declares no previewMinWidth")
+        let floor = try #require(Int(String(body[start.upperBound...].prefix { $0.isNumber })),
+                                 "previewMinWidth's value doesn't read as a whole number of points")
+        #expect(floor >= 280, "previewMinWidth is \(floor) points; below 280 the preview stops reading as a page (L149)")
+    }
+}
+
+// MARK: - CollectionListBannerSourceTests
+
+/// Source gate for the project line above the iPhone's and iPad's list of collections (L149). It reads
+/// `CollectionListView.swift` as iOS compiles it, comments and string literals blanked, as
+/// `MacCollectionsWindowSourceTests.theBannerSpansTheColumn` reads the Mac's banner, which had the same rule until #2220.
+/// With a project active and no collection outside it hidden, the line has no Show All after its words, so nothing
+/// stretches it: its gray sat behind the words alone, centered above the list, on the iPhone 17 and the iPad (L149's look).
+///
+/// Version history:
+///   1.0 — L149: initial implementation
+struct CollectionListBannerSourceTests {
+
+    /// The list, from the app's source root.
+    static let listPath = "Collections/CollectionListView.swift"
+
+    /// The line takes the column's width before its gray is drawn, so with nothing hidden the gray spans the column.
+    @Test("L149: the project line above the list of collections spans the column before its gray is drawn")
+    func theProjectLineSpansTheColumn() throws {
+        let raw = try ArchiveVisitMacToolbarFitTests.source(Self.listPath)
+        #expect(raw.utf8.count > 10_000, "\(Self.listPath) read \(raw.utf8.count) bytes; the scan read nothing")
+        let code = MaskedSwift(raw).compiled(for: .iOS).code
+        let declarations = code.typeDeclarations(file: 0).filter { $0.name == "CollectionListView" && !$0.isExtension }
+        try #require(declarations.count == 1,
+                     "found \(declarations.count) CollectionListView declarations in \(Self.listPath)")
+        let banner = try #require(code.members(in: declarations[0].body).first { $0.name == "projectFilterBanner" }?.body,
+                                  "CollectionListView has no projectFilterBanner")
+        let stack = try #require(code.wordOffsets("HStack", in: banner).first.flatMap { code.call(named: "HStack", at: $0) },
+                                 "projectFilterBanner draws no HStack")
+        let modifiers = code.modifierChain(after: stack.end)
+            .map { "\($0.name)\($0.arguments.map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) } ?? "")" }
+        let frame = modifiers.firstIndex(of: "frame(maxWidth: .infinity, alignment: .leading)")
+        let background = modifiers.firstIndex { $0.hasPrefix("background(") }
+        #expect(frame != nil && background != nil && frame! < background!, """
+            The project line's modifiers are \(modifiers): it needs .frame(maxWidth: .infinity, alignment: .leading) \
+            before its .background, or the gray is only as wide as the words (L149).
+            """)
     }
 }
 

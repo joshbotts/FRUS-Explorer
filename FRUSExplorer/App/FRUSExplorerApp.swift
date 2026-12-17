@@ -1675,7 +1675,7 @@ struct FRUSExplorerApp: App {
                 .task { await bootSearchInfrastructureOnce() }
         }
         // Composer v2 (§B): wide enough for Contents (372) + live preview + the optional Document
-        // inspector (320) on a 13-inch screen.
+        // inspector (420) on a 13-inch screen; the preview keeps 280 at least (L149).
         .defaultSize(width: 1180, height: 760)
         // #363 #2: ⌘⇧K now lives solely on the Research command menu (ResearchMenuContent) —
         // it was previously declared here AND on the toolbar button, a duplicate key equivalent.
