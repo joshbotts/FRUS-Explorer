@@ -201,9 +201,12 @@ struct MacDocumentView: View {
             } else if vm.copyOutcome != .readAsUsual {
                 // L133: a document the copy of its volume doesn't hold as published, most often one the Office
                 // published after the volume was downloaded, says so and offers the update.
+                // It fills the window as the reader's page does, so the window's status bar stays at its foot; seen
+                // in the check copy without it, the view sat in the window's middle with the bar under it.
                 DocumentNotInCopyView(volumeId: entry.volumeId, documentId: entry.documentId,
                                       outcome: vm.copyOutcome, reload: { Task { await loadDocument() } })
                     .padding(.top, 40)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error = vm.loadError {
                 if let dm = appState.downloadManager, !dm.isVolumeDownloaded(entry.volumeId) {
                     // The load failed because the volume isn't downloaded (e.g. reached
