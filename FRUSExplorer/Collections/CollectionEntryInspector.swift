@@ -120,6 +120,11 @@ import SwiftData
 ///   1.23 — L113 (#2090): at *Selected passages*, each passage the export leaves out is marked *Left out* in the list,
 ///          a highlight's while its switch is on and a collection file's while the file's passages print, where only the
 ///          sentence under the list counted them
+///   1.24 — L134 (#2217): at *Selected passages*, unchecking the last highlight of a document whose entry keeps a
+///          collection file's passages returns it to those, as the list's sentence says, where it chose none and printed
+///          the heading; the rule is the kit's (`CollectionSelectedPassages.selection(afterSetting:…)`), and "none
+///          chosen" stored there by 1.1 prints the file's passages too (`choosesNoHighlight(_:)`); the caption over such
+///          an entry's highlights says so (`collection.inspector.highlight.passagesCaption.fileKept`)
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -558,9 +563,11 @@ struct CollectionEntryInspector: View {
         CollectionSelectedPassages.importedPassages(inEntryText: entry.text) ?? []
     }
 
-    /// Whether the file's passages print: the depth is the passages', and no highlight of the document is chosen.
+    /// Whether the file's passages print: the depth is the passages', and no highlight of the document is chosen, the
+    /// selection empty or "none chosen" (#2217, L134).
     private var importedPassagesPrint: Bool {
-        isAtPassagesDepth && !importedPassages.isEmpty && entry.selectedHighlightIds.isEmpty
+        isAtPassagesDepth && !importedPassages.isEmpty
+            && CollectionSelectedPassages.choosesNoHighlight(entry.selectedHighlightIds)
     }
 
     /// The depth this document prints at: its own, else what it follows, else the full text.
@@ -752,10 +759,14 @@ struct CollectionEntryInspector: View {
 
             if isAtPassagesDepth {
                 // L46: the passages are the checked highlights, and *Highlights in body* is their colours alone (the owner's
-                // answer 6); with none checked the document prints its heading only (answer 3).
+                // answer 6); with none checked the document prints its heading only (answer 3), or, where the entry keeps a
+                // collection file's passages, those (#2217, L134).
                 if !highlightChoices.isEmpty {
-                    Text(String(localized: "collection.inspector.highlight.passagesCaption",
-                                defaultValue: "At Selected passages, the selected passages are this document’s text, and the rest of it is left out. Unselecting every one prints the document’s heading only. Highlights in body says whether the passages print in their colors."))
+                    Text(importedPassages.isEmpty
+                         ? String(localized: "collection.inspector.highlight.passagesCaption",
+                                  defaultValue: "At Selected passages, the selected passages are this document’s text, and the rest of it is left out. Unselecting every one prints the document’s heading only. Highlights in body says whether the passages print in their colors.")
+                         : String(localized: "collection.inspector.highlight.passagesCaption.fileKept",
+                                  defaultValue: "At Selected passages, the selected passages are this document’s text, and the rest of it is left out. Unselecting every one prints the passages from the collection file instead. Highlights in body says whether the passages print in their colors."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -1015,29 +1026,19 @@ struct CollectionEntryInspector: View {
     ///
     /// **At the selected passages depth** (L46) the switch says only whether the passages print in their colours (the
     /// owner's answer 6), so "none" is ``CollectionSelectedPassages/noneChosen``, and the document prints its heading only
-    /// (answer 3). A selection of every highlight stays explicit where the entry keeps a file's passages, since the empty
-    /// set prints those (answer 8).
+    /// (answer 3), except where the entry keeps a file's passages, which print again then (#2217, L134). A selection of
+    /// every highlight stays explicit where the entry keeps a file's passages, since the empty set prints those (answer 8).
+    /// The rule is the kit's, `CollectionSelectedPassages.selection(afterSetting:included:in:highlightIds:keepsFilePassages:)`.
     private func setHighlightIncluded(_ id: UUID, _ include: Bool) {
         let allIds = highlightChoices.map(\.id)
-        let current = entry.selectedHighlightIds.isEmpty
-            ? (importedPassagesPrint ? [] : allIds)
-            : entry.selectedHighlightIds
-        var selected = current.filter { $0 != CollectionSelectedPassages.noneChosen }
         if isAtPassagesDepth {
-            if include {
-                if !selected.contains(id) { selected.append(id) }
-            } else {
-                selected.removeAll { $0 == id }
-            }
-            if selected.isEmpty {
-                entry.selectedHighlightIds = [CollectionSelectedPassages.noneChosen]
-            } else if Set(selected).isSuperset(of: allIds), importedPassages.isEmpty {
-                entry.selectedHighlightIds = []
-            } else {
-                entry.selectedHighlightIds = selected
-            }
+            entry.selectedHighlightIds = CollectionSelectedPassages.selection(
+                afterSetting: id, included: include, in: entry.selectedHighlightIds, highlightIds: allIds,
+                keepsFilePassages: !importedPassages.isEmpty)
             return
         }
+        let current = entry.selectedHighlightIds.isEmpty ? allIds : entry.selectedHighlightIds
+        var selected = current.filter { $0 != CollectionSelectedPassages.noneChosen }
         if include {
             if !selected.contains(id) { selected.append(id) }
         } else {
