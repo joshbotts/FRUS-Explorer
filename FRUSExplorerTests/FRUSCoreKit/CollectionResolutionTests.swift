@@ -4907,3 +4907,126 @@ struct NumericalFileCaseSourcesTests {
         ])
     }
 }
+
+// MARK: - L134: the Persons Index's rule and Documents Cited's links, shown first
+
+/// L134's defects in two of a collection's blocks, shown first (decision 183), on the index's own values.
+///
+/// - **The Persons Index reads as empty when a document names ten people** (#2228): R12's collection *R12 L112*, three
+///   documents of `frus1946v06`, a volume that tags no one, and `frus1955-57v06` d19, which names ten people, each in
+///   that document alone. A collection of four or more lists only the people named in two of its documents, so it
+///   lists none, and 1.1 (1865) printed under its line *None of this collection’s documents has anything to list
+///   here.*, which says the documents named no one. The ten are the index's rows for d19 at version 78, read from R12's
+///   full index on 2026-12-16.
+/// - **Documents Cited, Not Included links nothing** (#2277, the owner's idea of 2026-12-16): a document's row is to
+///   lead to the document's page on history.state.gov, and a row of one page to the page's, where the site offers
+///   *Show Documents on this Page*. A row of several pages is to lead to its volume's page, the owner's answer 595,
+///   where the issue recommended leaving it plain: here 1943 vol. III's pp. 529 and 531, which d669 leaves on their
+///   pages, and two pages of an E-volume. A row of one page of a volume that numbers its pages afresh in each document
+///   stays plain: the site names a page by its break's `xml:id`, and `frus1981-88v16`'s breaks carry none (the
+///   E-volumes' are `d1-01`). No reference in that index cites such a page. The site answered 200 for
+///   `frus1961-63v06/pg_315` (#2277), and the other pages are pages their volumes print.
+///
+/// Version history:
+///   1.0 — 2026-12-16 (L134): initial implementation
+///   1.1 — 2026-12-17 (L134): a row of several pages leads to its volume's page, the owner's answer 595
+@Suite("L134: the Persons Index's rule and Documents Cited's links, shown first")
+@MainActor
+struct CollectionBlocksPrintAndLinkGapTests {
+
+    /// The ten people the index tags in `frus1955-57v06` d19: their ids, names and descriptions in the volume.
+    static let documentNineteenPeople: [(ref: String, name: String, description: String)] = [
+        ("p_CACC1", "Castillo Armas, Colonel Carlos", "President of Guatemala until July 26, 1957"),
+        ("p_CSJL1", "Cruz Salazar, Jose Luis", "Guatemalan Ambassador to the United States"),
+        ("p_LJSJ1", "Lay, James S., Jr.", "Executive Secretary of the National Security Council"),
+        ("p_LDJ1", "Lozano Díaz, Julio", "Honduran Head of State until October 21, 1956"),
+        ("p_MPE1", "Magloire, Paul E.", "President of Haiti until December 12, 1956"),
+        ("p_RAAW1", "Radford, Admiral Arthur W.", "USN, Chairman of the Joint Chiefs of Staff until August 14, 1957"),
+        ("p_RPGG1", "Rojas Pinilla, General Gustavo", "President of Colombia until May 10, 1957"),
+        ("p_SGA1", "Smathers, George A.", "Democratic Senator from Florida; member, Senate Finance Committee and "
+            + "Senate Interstate and Foreign Commerce Committee"),
+        ("p_SGA2", "Somoza García, Anastasio", "President of Nicaragua until September 29, 1956"),
+        ("p_YFGM1", "Ydígoras Fuentes, General Miguel", "Presidential candidate in Guatemalan election of October 20, "
+            + "1957; President of Guatemala, 1959–1962"),
+    ]
+
+    /// The ten people of `frus1955-57v06` d19, as the index's mentions of them there (`documentNineteenPeople`).
+    static var documentNineteenMentions: [CollectionGeneratedBlocks.PersonMention] {
+        documentNineteenPeople.map {
+            CollectionGeneratedBlocks.PersonMention(identityKey: $0.ref, name: $0.name, description: $0.description,
+                                                    role: nil, volumeId: "frus1955-57v06", documentId: "d19", ref: $0.ref)
+        }
+    }
+
+    /// *R12 L112*'s four documents, in the collection's order.
+    static let r12Documents: [(volumeId: String, documentId: String)] =
+        [("frus1946v06", "d264"), ("frus1946v06", "d370"), ("frus1946v06", "d453"), ("frus1955-57v06", "d19")]
+
+    @Test("L134 (#2228): a collection of four whose one document names ten people does not say its documents named no one")
+    func personsIndexDoesNotSayNoOne() async throws {
+        let mentions = Self.documentNineteenMentions
+        let source = CoverageBlockSource(volumeAnnotations: try CoverageFixtures.shippedAnnotations(), mentions: mentions)
+        let block = await CollectionGeneratedBlocks.resolve(type: .personsIndex, documents: Self.r12Documents,
+                                                            dataSource: source, locale: Locale(identifier: "en_US"))
+        #expect(block.coverageLine
+                == "The editors tagged people in 1 of this collection’s 2 volumes, and only that volume’s people are listed.")
+        #expect(block.rows.map(\.text) != [CollectionGeneratedBlocks.emptyRowText],
+                "the block says the collection's documents named no one, and d19 names ten")
+        // It says the rule instead (#2228, the owner's answer 593).
+        #expect(block.rows.map(\.text) == [CollectionGeneratedBlocks.personsIndexBelowThresholdText])
+        #expect(block.rows.allSatisfy { $0.secondaryText == nil && $0.url == nil && $0.linkTargets.isEmpty })
+
+        // A fifth document that names one of the ten again lists that person alone, and no rule.
+        let again = mentions + [CollectionGeneratedBlocks.PersonMention(
+            identityKey: "p_SGA2", name: "Somoza García, Anastasio", description: nil, role: nil,
+            volumeId: "frus1955-57v06", documentId: "d20", ref: "p_SGA2")]
+        let five = await CollectionGeneratedBlocks.resolve(
+            type: .personsIndex, documents: Self.r12Documents + [("frus1955-57v06", "d20")],
+            dataSource: CoverageBlockSource(volumeAnnotations: try CoverageFixtures.shippedAnnotations(), mentions: again),
+            locale: Locale(identifier: "en_US"))
+        #expect(five.rows.map(\.text) == ["Somoza García, Anastasio"])
+
+        // With three documents everyone named is listed, by the rule for a smaller collection.
+        let three = await CollectionGeneratedBlocks.resolve(
+            type: .personsIndex, documents: Array(Self.r12Documents.suffix(3)),
+            dataSource: source, locale: Locale(identifier: "en_US"))
+        #expect(three.rows.count == Self.documentNineteenPeople.count)
+    }
+
+    /// A reference from `frus1946v06` d669 to `target` in `volume`.
+    private static func reference(_ volume: String, _ target: String, page: String? = nil,
+                                  resolution: PageSpanResolver.PageResolution? = nil,
+                                  onPage: CitedPageMap.Entry? = nil) -> CitedReference {
+        CitedReference(sourceVolumeId: "frus1946v06", sourceDocumentId: "d669", targetVolumeId: volume,
+                       targetDocumentId: target, citedPageId: page, pageResolution: resolution, pageDocuments: onPage)
+    }
+
+    @Test("L134 (#2277): a document's row leads to its page, a row of one page to the page's, and a row of several to the volume's")
+    func documentsCitedRowsLink() async {
+        let block = await CollectionGeneratedBlocks.resolve(
+            type: .documentsCited, documents: [("frus1946v06", "d669")],
+            dataSource: CitedBlockSource(references: [
+                Self.reference("frus1946v06", "d640"),
+                Self.reference("frus1946v06", "d659", page: "pg_931", resolution: .first,
+                               onPage: CitedPageMap.Entry(claim: .begins, documentIds: ["d659", "d660"])),
+                Self.reference("frus1943v03", "pg_529", onPage: CitedPageMap.Entry(claim: .begins, documentIds: ["d397"])),
+                Self.reference("frus1943v03", "pg_531"),
+                Self.reference("frus1961-63v06", "pg_315"),
+                Self.reference("frus1969-76ve05p1", "pg_3",
+                               onPage: CitedPageMap.Entry(claim: .numberedPerDocument, documentIds: ["d12", "d13"])),
+                Self.reference("frus1969-76ve05p1", "pg_7",
+                               onPage: CitedPageMap.Entry(claim: .numberedPerDocument, documentIds: ["d20"])),
+                Self.reference("frus1981-88v16", "pg_2",
+                               onPage: CitedPageMap.Entry(claim: .numberedPerDocument, documentIds: ["d160", "d161"])),
+            ]))
+        let site = "https://history.state.gov/historicaldocuments/"
+        #expect(block.rows.map { String(repeating: "  ", count: $0.indentLevel) + $0.text + " → " + ($0.url ?? "none") } == [
+            "Vol frus1943v03, pp. 529 and 531. → \(site)frus1943v03", "  Short frus1946v06 d669. → none",
+            "Full frus1946v06 d640. → \(site)frus1946v06/d640", "  Short frus1946v06 d669. → none",
+            "Vol frus1946v06, p. 931. → \(site)frus1946v06/pg_931", "  Short frus1946v06 d669. → none",
+            "Vol frus1961-63v06, p. 315. → \(site)frus1961-63v06/pg_315", "  Short frus1946v06 d669. → none",
+            "Vol frus1969-76ve05p1, pp. 3 and 7. → \(site)frus1969-76ve05p1", "  Short frus1946v06 d669. → none",
+            "Vol frus1981-88v16, p. 2. → none", "  Short frus1946v06 d669. → none",
+        ])
+    }
+}

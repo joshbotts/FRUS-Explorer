@@ -127,6 +127,30 @@ struct CollectionSelectedPassagesAppTests {
         #expect(P.sentence(r(3, 2)) == "1 passage is left out: its words are not found in the document’s text as it now reads.")
     }
 
+    /// #2217 (L134): a document's settings write the kit's rule at this depth, so what the kit's
+    /// `uncheckingTheLastHighlight` holds is what a tap writes; and the file's passages are drawn as printing where the
+    /// selection names no highlight, "none chosen" included, as the export prints them. The view's state has no runtime
+    /// signature a unit test reads, so its source is read, by the calls themselves.
+    @Test("The document's settings write the kit's selection at this depth, show a file's passages printing under none chosen, and say so over the highlights (#2217)")
+    func theSettingsWriteTheKitsSelection() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Collections/CollectionEntryInspector.swift"),
+                                encoding: .utf8)
+        #expect(source.contains("""
+                    entry.selectedHighlightIds = CollectionSelectedPassages.selection(
+                        afterSetting: id, included: include, in: entry.selectedHighlightIds, highlightIds: allIds,
+                        keepsFilePassages: !importedPassages.isEmpty)
+        """), "the settings write a selection of their own at this depth")
+        #expect(source.contains("&& CollectionSelectedPassages.choosesNoHighlight(entry.selectedHighlightIds)"),
+                "the settings read only an empty selection as the file's passages printing")
+        #expect(!source.contains("= [CollectionSelectedPassages.noneChosen]"), "the settings write none chosen themselves")
+        // The caption over the highlights says what unselecting every one prints: the heading, or the file's passages.
+        #expect(source.contains("Text(importedPassages.isEmpty\n" + String(repeating: " ", count: 25)
+                                + "? String(localized: \"collection.inspector.highlight.passagesCaption\","),
+                "the caption over the highlights is not chosen by whether the entry keeps a file's passages")
+        #expect(source.contains(": String(localized: \"collection.inspector.highlight.passagesCaption.fileKept\","))
+    }
+
     @Test("A document follows its section's depth and the collection's, as the export's cascade does")
     func depthFollows() throws {
         let context = ModelContext(try ModelContainer.makeTestContainer())

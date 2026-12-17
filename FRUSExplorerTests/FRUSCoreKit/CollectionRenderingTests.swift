@@ -440,6 +440,13 @@ enum CollectionRenderingFixtures {
 ///          from" lines are rewritten to the voice guide, each naming FRUS Explorer as the one that read, matched or
 ///          computed, with no dash (decision 9: this pin says the text moved). Both grow by the same 123 bytes (page
 ///          52,105 to 52,228, package 49,923 to 50,046), the same sentences in each; the other pins hold
+///   1.17 — L134: the three pages re-pinned for a print rule (#2219). Printed, a section's heading and a block of the
+///          reader's own text are kept with what follows them (`.section-heading, .prose-block`, `break-after: avoid`),
+///          so that Chromium leaves neither alone at the foot of a page or on a page of its own. Each page grows by 82
+///          bytes (52,228 to 52,310, 33,031 to 33,113 and 32,594 to 32,676), the rule's line exactly. The fixtures'
+///          generated blocks are two, Sources & Archives and the Bibliography, given as rows, so L134's links in
+///          Documents Cited, Not Included (#2277) and the Persons Index's row (#2228) reach none of the seven outputs.
+///          The packages, BibTeX and RIS hold no stylesheet, and their four pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -447,13 +454,13 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("b27ebc402a8424aae60b495430db716846cf234009b410dcec35ed4faf431309", 52_228),
+        "everything.html": ("6dca95f101ab0a1dd7645cc6f643276baeda5753888500f99816d4f989dcae10", 52_310),
         "everything.docx": ("bb5a226e3c81729c8dd505ad45811b6e6a6a41f63b2be5c728572ca4c08202ff", 50_046),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
-        "plain.html": ("0663c957cef67dc8cfe017dc0070c0b2938e81d8a372b8e32ba6de523b360bb3", 33_031),
+        "plain.html": ("547c6c447aa580cf1c168068755aa980f6cf8e76af8e2a61eb7a42cba145c7c0", 33_113),
         "plain.docx": ("65b61c7ef828bff3bec94ffd39bea7f579aa93a1e78f391cfb138e37307e891b", 16_216),
-        "preview.html": ("2a185dc36e56dabd532805e12099d0e0a097ca89535030a7340be24bb8fdb2f6", 32_594),
+        "preview.html": ("42275414112939bc6128aa361324486f5ae6d64c947cda3e8e90073c3b88f0cb", 32_676),
     ]
 
     static func expectPin(_ name: String, _ data: Data, sourceLocation: SourceLocation = #_sourceLocation) {

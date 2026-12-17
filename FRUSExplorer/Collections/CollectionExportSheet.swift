@@ -57,6 +57,8 @@ import UIKit
 ///          for every collection (`CollectionPaperSizeMemory`), *Not chosen* until one is made
 ///   1.10 — 2026-12-09 (row Copy-6m): the sentence of what an export prints, with the tally it is written from, is
 ///          FRUSCoreKit's `CollectionExportSentence`, word for word
+///   1.11 — 2026-12-16 (L134, #2241): a Zotero send clears the sheet's last error, and the file route's offer, as it
+///          starts, as an export does (`clearLastError()`)
 struct ExportSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -955,6 +957,14 @@ struct ExportSheetView: View {
     /// dead end.
     @State private var zoteroFileRecoveryOffered = false
 
+    /// Clears the sheet's last error, and the file route offered after a failed send, as a Zotero send starts (#2241,
+    /// L134), as an export clears them: a send that then finishes leaves no red line from an earlier failure, a lost
+    /// connection's or a failed PDF's.
+    private func clearLastError() {
+        exportError = nil
+        zoteroFileRecoveryOffered = false
+    }
+
     /// The unified "Send to Zotero Library" action (Composer v2 §Export), invoked by `zoteroSendRow`:
     /// the annotation-preserving Web-API send when a Zotero account is connected, else the RIS-file
     /// fallback for Zotero desktop (the row's caption states this behavior).
@@ -970,6 +980,7 @@ struct ExportSheetView: View {
     /// export delivery. Reuses `resolvedZoteroDocuments()` (static + smart paths) so the RIS
     /// file and the Web-API send always carry the same resolved documents.
     private func exportZoteroRIS() async {
+        clearLastError()
         isExporting = true
         defer { isExporting = false; preparingMessage = nil }
         do {
@@ -1001,6 +1012,7 @@ struct ExportSheetView: View {
     /// goes, so a send the app does not live to see end can be finished too; a send that stops records in
     /// the export history the documents it sent, and the row then offers to finish it.
     private func sendToZoteroLibrary() async {
+        clearLastError()
         let store = ZoteroAccountStore.shared
         guard let apiKey = store.retrieveKey(), let userID = store.userID else {
             exportError = ZoteroAPIError.missingCredentials.errorDescription

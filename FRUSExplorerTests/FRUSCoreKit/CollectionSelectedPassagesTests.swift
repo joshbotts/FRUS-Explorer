@@ -149,7 +149,10 @@ struct CollectionSelectedPassagesPlacementTests {
     typealias F = SelectedPassagesFixtures
     typealias P = CollectionSelectedPassages
 
-    @Test("The chosen highlights, else the file's passages, else every highlight; none chosen is none")
+    /// "None chosen" chooses none (decision 281), unless the entry keeps a collection file's passages, which print then as
+    /// for an empty selection (#2217, L134, the owner's answer 594). Until L134 it chose
+    /// none there too, while the document's settings said the file's passages would print again.
+    @Test("The chosen highlights, else the file's passages, else every highlight; none chosen is none, or the file's passages where the entry keeps them")
     func candidates() throws {
         let a = DocumentHighlightExport(id: UUID(), volumeId: F.volume, documentId: "d475", startOffset: 90,
                                         endOffset: 100, colorTag: "blue", selectedText: "b", renderingVersion: "v")
@@ -161,8 +164,35 @@ struct CollectionSelectedPassagesPlacementTests {
         let all = P.candidates(highlights: [a, b], selectedHighlightIds: [], imported: nil)
         #expect(all.origin == .allHighlights)
         #expect(all.passages.map(\.text) == ["a", "b"], "in the document's order")
-        let none = P.candidates(highlights: [a, b], selectedHighlightIds: [P.noneChosen], imported: file)
+        let none = P.candidates(highlights: [a, b], selectedHighlightIds: [P.noneChosen], imported: nil)
         #expect(none.passages.isEmpty && none.origin == .chosenHighlights)
+        let noneOfYours = P.candidates(highlights: [a, b], selectedHighlightIds: [P.noneChosen], imported: file)
+        #expect(noneOfYours.passages.map(\.text) == ["from the file"] && noneOfYours.origin == .collectionFile)
+        #expect(P.choosesNoHighlight([]) && P.choosesNoHighlight([P.noneChosen]) && !P.choosesNoHighlight([a.id]))
+    }
+
+    /// What a document's settings write when a highlight is checked or unchecked at this depth (#2217, L134): the last one
+    /// unchecked chooses none (decision 281), or, in an entry that keeps a collection file's passages, returns it to those.
+    /// The inspector writes what this returns (`CollectionEntryInspector.setHighlightIncluded`).
+    @Test("L134 (#2217): unchecking the last highlight returns an entry that keeps a file's passages to those, and chooses none in any other")
+    func uncheckingTheLastHighlight() {
+        let a = UUID(), b = UUID()
+        let ids = [a, b]
+        // An entry that keeps a file's passages: they print (the empty selection) until one of the reader's is checked,
+        // and again once none is.
+        let checked = P.selection(afterSetting: a, included: true, in: [], highlightIds: ids, keepsFilePassages: true)
+        #expect(checked == [a])
+        #expect(P.selection(afterSetting: a, included: false, in: checked, highlightIds: ids, keepsFilePassages: true) == [])
+        // There, every highlight checked stays a list, since the empty selection prints the file's.
+        #expect(P.selection(afterSetting: b, included: true, in: checked, highlightIds: ids, keepsFilePassages: true) == [a, b])
+        // "None chosen" that 1.1 wrote there: checking one chooses it, and unchecking it returns to the file's.
+        #expect(P.selection(afterSetting: b, included: true, in: [P.noneChosen], highlightIds: ids, keepsFilePassages: true) == [b])
+        // An entry that keeps none: the last unchecked chooses none, and every one checked is every one, later ones too.
+        #expect(P.selection(afterSetting: a, included: false, in: [a], highlightIds: ids, keepsFilePassages: false) == [P.noneChosen])
+        #expect(P.selection(afterSetting: b, included: true, in: [a], highlightIds: ids, keepsFilePassages: false) == [])
+        // From every highlight, the empty selection, unchecking one leaves the other; from none, checking one chooses it.
+        #expect(P.selection(afterSetting: a, included: false, in: [], highlightIds: ids, keepsFilePassages: false) == [b])
+        #expect(P.selection(afterSetting: b, included: true, in: [P.noneChosen], highlightIds: ids, keepsFilePassages: false) == [b])
     }
 
     @Test("A stale highlight prints where its words are found, and is left out where they are not (answer 4)")
