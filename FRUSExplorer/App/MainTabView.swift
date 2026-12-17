@@ -110,6 +110,8 @@ import SwiftData
 ///   1.19 — #1757: the shell presents the FRUS Research Guide the indexing banners open
 ///          (`IndexingGuideSheetModifier`), so the queue's end no longer closes it; the banners
 ///          ask for it through `showsIndexingGuide`.
+///   1.20 — L136 (#2243, the owner's answer 600): each tab passes the shell's keyboard state to its banner's
+///          reserve, which judges the room with no banner up while the keyboard is down
 struct MainTabView: View {
 
     @Environment(AppState.self) private var appState
@@ -182,7 +184,7 @@ struct MainTabView: View {
                 value: AppTab.browse
             ) {
                 BrowserTabView()
-                    .tabShellBanner { indexingBanner }
+                    .tabShellBanner(keyboardIsUp: keyboardIsVisible) { indexingBanner }
             }
             Tab(
                 String(localized: "tab.search", defaultValue: "Search"),
@@ -190,7 +192,7 @@ struct MainTabView: View {
                 value: AppTab.search
             ) {
                 SearchTabView()
-                    .tabShellBanner { indexingBanner }
+                    .tabShellBanner(keyboardIsUp: keyboardIsVisible) { indexingBanner }
             }
             Tab(
                 String(localized: "tab.research", defaultValue: "Research"),
@@ -198,7 +200,7 @@ struct MainTabView: View {
                 value: AppTab.research
             ) {
                 ResearchView()
-                    .tabShellBanner { indexingBanner }
+                    .tabShellBanner(keyboardIsUp: keyboardIsVisible) { indexingBanner }
             }
             Tab(
                 String(localized: "tab.collections", defaultValue: "Collections"),
@@ -206,7 +208,7 @@ struct MainTabView: View {
                 value: AppTab.collections
             ) {
                 CollectionListView()
-                    .tabShellBanner { indexingBanner }
+                    .tabShellBanner(keyboardIsUp: keyboardIsVisible) { indexingBanner }
             }
             Tab(
                 String(localized: "tab.settings", defaultValue: "Settings"),
@@ -214,7 +216,7 @@ struct MainTabView: View {
                 value: AppTab.settings
             ) {
                 SettingsView()
-                    .tabShellBanner { indexingBanner }
+                    .tabShellBanner(keyboardIsUp: keyboardIsVisible) { indexingBanner }
             }
             // Boolean dot badge: shows when any downloaded volumes are awaiting indexing.
             // A raw count badge (the previous behaviour) is misleading — the number is a
@@ -660,8 +662,14 @@ extension View {
     /// Draws the tab shell's banner at the bottom of this tab and keeps the tab's content clear of it (#1565).
     ///
     /// Applied to each tab's root by `MainTabView`; see ``TabShellBannerModifier`` for how.
-    func tabShellBanner<Banner: View>(@ViewBuilder _ banner: @escaping () -> Banner) -> some View {
-        modifier(TabShellBannerModifier(banner: banner))
+    ///
+    /// - Parameters:
+    ///   - keyboardIsUp: Whether the on-screen keyboard is up, as the tab shell knows it (#1070). The room below the
+    ///     tab's content is the keyboard's then, and isn't judged (#2243).
+    ///   - banner: The banner, or nothing while the shell has nothing to say.
+    func tabShellBanner<Banner: View>(keyboardIsUp: Bool,
+                                      @ViewBuilder _ banner: @escaping () -> Banner) -> some View {
+        modifier(TabShellBannerModifier(keyboardIsUp: keyboardIsUp, banner: banner))
     }
 }
 
@@ -706,7 +714,11 @@ extension View {
 ///
 /// Version history:
 ///   1.0 — #1565: initial implementation
+///   1.1 — L136 (#2243): passes the tab shell's keyboard state to the reserve
 struct TabShellBannerModifier<Banner: View>: ViewModifier {
+
+    /// Whether the on-screen keyboard is up, as the tab shell knows it (#1070), for the reserve's judgment (#2243).
+    let keyboardIsUp: Bool
 
     /// The banner, or nothing while the shell has nothing to say.
     @ViewBuilder let banner: () -> Banner
@@ -716,7 +728,7 @@ struct TabShellBannerModifier<Banner: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background { TabShellBannerReserve(height: bannerHeight) }
+            .background { TabShellBannerReserve(height: bannerHeight, keyboardIsUp: keyboardIsUp) }
             .overlay(alignment: .bottom) {
                 // Measured through a stack, which lays out at zero height when the banner renders nothing, so the
                 // reserve falls back to 0 instead of keeping a stale height.
@@ -757,25 +769,38 @@ struct TabShellBannerModifier<Banner: View>: ViewModifier {
 /// 74 → 75 start), so this is what R9's pass on the owner's iPad reads. The room is measured, not taken from the host's own inset, because the
 /// reading R6a left unproven, room set aside by a controller above the tab's host, never shows in the host's inset.
 ///
+/// **With no banner up (L136, #2243).** The owner's iPad kept a blank band at the reader's foot after the indexing
+/// banner closed, and its sysdiagnose held none of this log's lines: a room with no banner up was written only as a
+/// debug line, which the log store doesn't keep. It is judged now while the keyboard is down, when it should be
+/// nothing, so a band there is logged as an error, with every controller that holds a bottom inset. While the keyboard
+/// is up the room is the keyboard's, so the tab shell passes its keyboard state down (`keyboardIsUp`).
+///
 /// Version history:
 ///   1.0 — #1565: initial implementation
 ///   1.1 — L27 (F1): the room is measured against the banner once a change settles, and logged when they disagree
+///   1.2 — L136 (#2243, the owner's answer 600): the tab shell's keyboard state, so a room with no banner up is judged
+///         while the keyboard is down
 struct TabShellBannerReserve: UIViewRepresentable {
 
     /// How much room to set aside, in points.
     let height: CGFloat
+
+    /// Whether the on-screen keyboard is up, as the tab shell knows it (#1070). The room is the keyboard's then.
+    let keyboardIsUp: Bool
 
     /// Builds the reserving view. It draws nothing and takes no touches.
     func makeUIView(context: Context) -> ReservingView {
         let view = ReservingView()
         view.isUserInteractionEnabled = false
         view.height = height
+        view.keyboardIsUp = keyboardIsUp
         return view
     }
 
-    /// Passes on a new height, to be applied once this update is over.
+    /// Passes on a new height and keyboard state, to be applied once this update is over.
     func updateUIView(_ uiView: ReservingView, context: Context) {
         uiView.height = height
+        uiView.keyboardIsUp = keyboardIsUp
         uiView.reserveSoon()
     }
 
@@ -789,6 +814,9 @@ struct TabShellBannerReserve: UIViewRepresentable {
 
         /// How much room the host should set aside.
         var height: CGFloat = 0
+
+        /// Whether the on-screen keyboard is up, as the tab shell last said: the room is the keyboard's then (#2243).
+        var keyboardIsUp = false
 
         /// The controller this view last inset, so the room can be given back if the view leaves it.
         private weak var reservedHost: UIViewController?
@@ -885,7 +913,8 @@ struct TabShellBannerReserve: UIViewRepresentable {
                                               contentBottom: convert(bounds, to: window).maxY),
                 windowInset: windowInset,
                 host: TabShellBannerRoom.typeName(of: host),
-                parent: host.parent.map { TabShellBannerRoom.typeName(of: $0) } ?? "none")
+                parent: host.parent.map { TabShellBannerRoom.typeName(of: $0) } ?? "none",
+                keyboardIsUp: keyboardIsUp)
             settledRoom = room
             Self.roomLog.debug("Tab shell room: \(room.summary, privacy: .public)")
             if !hasLoggedRoom {

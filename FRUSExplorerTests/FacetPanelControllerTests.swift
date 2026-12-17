@@ -32,6 +32,7 @@ import Foundation
 ///   1.2 — #1758: `clearingDiscardsEverything`, the panel cleared when its search leaves the screen
 ///   1.3 — #1918 (L18, IPH-3): `stagedChoicesCoverEverySection` and `stagedSummaryNamesTheSection`, what the pinned
 ///          bar's Apply and a host's Done send
+///   1.4 — #2224 (L130): `volumeRowsAreNamedByTopicAndTag`, Volumes' rows named from the bundled catalogue
 @Suite("Facet panel controller")
 @MainActor
 struct FacetPanelControllerTests {
@@ -157,6 +158,31 @@ struct FacetPanelControllerTests {
         #expect(FacetPanelView.stagedSummary(section: .volumes,
                                              selection: FacetSelection(included: ["a"], excluded: ["b"]))
                 == "Volumes: 1 included · 1 excluded")
+    }
+
+    /// Volumes' rows were the index's ids (`frus1948v02`) until #2224. Read over the bundled catalogue, so a title the
+    /// distilling misreads fails here and not only on screen.
+    @Test("Volumes' rows are named by each volume's topic and tag, never by its id (#2224)")
+    func volumeRowsAreNamedByTopicAndTag() throws {
+        let entries = ManifestStore().bundledEntries
+        try #require(entries.count > 500, "the bundled manifest must load — an empty one makes this vacuous")
+        func entry(_ id: String) throws -> VolumeManifestEntry {
+            try #require(entries.first { $0.volumeId == id }, "\(id) is not in the bundled manifest")
+        }
+        // The issue's own row, and a topic past the joined label's 40-character cut, which the row keeps whole and
+        // cuts only to its width.
+        #expect(FacetPanelView.volumeLabel("frus1948v02", entry: try entry("frus1948v02"))
+                == "Germany and Austria · 1948 v2")
+        #expect(FacetPanelView.volumeLabel("frus1955-57v09", entry: try entry("frus1955-57v09"))
+                == "Foreign Economic Policy; Foreign Information Program · 1955-57 v9")
+        // An early annual's title is all boilerplate, so its tag names it.
+        #expect(FacetPanelView.volumeLabel("frus1864p1", entry: try entry("frus1864p1")) == "1864 pt.1")
+        // A volume the catalogue doesn't hold, such as one loaded from a file, keeps its id.
+        #expect(FacetPanelView.volumeLabel("frus2099v01", entry: nil) == "frus2099v01")
+        // Over the whole catalogue: no row is an id, and no two read alike.
+        let labels = entries.map { FacetPanelView.volumeLabel($0.volumeId, entry: $0) }
+        #expect(labels.filter { $0.hasPrefix("frus") }.isEmpty, "rows named by an id: \(labels.filter { $0.hasPrefix("frus") })")
+        #expect(Set(labels).count == entries.count, "two volumes' rows read alike")
     }
 
     @Test("Re-loading a computed section is a no-op")

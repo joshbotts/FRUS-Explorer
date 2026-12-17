@@ -27,7 +27,8 @@ public enum FacetSection: String, Sendable, Equatable, CaseIterable {
     case people
     /// Primary document vs editorial note.
     case documentType
-    /// Archival provenance era, from the parsed source notes.
+    /// Archival provenance, from the parsed source notes: the categories Browse ▸ Archives names
+    /// (`SourceProvenanceCategory`), each a citation form read with its repository (#2224).
     case provenance
     /// Detected subject, at `(category, subcategory)` grain, from `document_subjects` (#308).
     case subjects
@@ -36,8 +37,8 @@ public enum FacetSection: String, Sendable, Equatable, CaseIterable {
     ///
     /// Years can hold one bucket per year the corpus covers — **203** on the shipped index,
     /// growing by roughly one a year. Document type is a boolean, so two. Provenance is the
-    /// nine parsed citation eras. None of these can reach a length that needs triage, so none
-    /// of them should open onto a page-1-of-9.
+    /// eleven archival categories (#2224). None of these can reach a length that needs triage, so
+    /// none of them should open onto a page-1-of-9.
     ///
     /// Subjects is bounded by construction: the vocabulary holds **106** `(category,
     /// subcategory)` buckets and a match set cannot produce a bucket that is not in it.
@@ -103,10 +104,10 @@ public enum FacetSort: String, Sendable, Equatable, CaseIterable, Codable {
 
     /// The orderings worth offering for `section`, or empty when the choice is meaningless.
     ///
-    /// Document type has two rows and provenance a handful of citation forms whose keys carry a
-    /// chronological sense that alphabetising would scramble; neither gets a picker. Subjects does get one:
-    /// 106 rows is more than a reader scans by eye, and unlike provenance its labels are names
-    /// with no inherent order, so A–Z is a real way to find one.
+    /// Document type has two rows and provenance at most eleven archival categories, few enough to
+    /// read at a glance; neither gets a picker. Subjects does get one: 106 rows is more than a
+    /// reader scans by eye, and its labels are names with no inherent order, so A–Z is a real way
+    /// to find one.
     public static func choices(for section: FacetSection) -> [FacetSort] {
         switch section {
         case .years, .volumes, .people, .subjects:

@@ -89,6 +89,7 @@ struct ProjectCorpusCoverage: Identifiable, Equatable, Sendable {
 ///   1.2 — #1457 review, round 1: a read a newer one replaced is dropped rather than landing after
 ///         it, and Plan a Visit creates no plan from a fresh read that comes back empty
 ///   1.3 — #1791: the summary's notes are one copy of each, however many are stored
+///   1.4 — L131 (#2235): a working corpus's tile groups the digits of its two counts
 struct ProjectHomeView: View {
 
     /// The project this dashboard shows.
@@ -698,7 +699,7 @@ struct ProjectHomeView: View {
             } icon: {
                 Image(systemName: "checklist").foregroundStyle(.secondary)
             }
-            Text(verbatim: "\(entry.coverage.engagedCount)/\(entry.coverage.totalCount)")
+            Text(verbatim: "\(entry.coverage.engagedCount.formatted())/\(entry.coverage.totalCount.formatted())")
                 .font(.title.weight(.semibold))
                 .contentTransition(.numericText())
             Text(entry.coverage.untouchedDescription)

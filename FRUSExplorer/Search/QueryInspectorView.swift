@@ -370,10 +370,22 @@ struct QueryInspectorStrip: View {
 ///   1.3 — L122: takes the decomposition of the search on screen, or `nil` before its count finishes, in place of the
 ///         blamed operands, whose empty list meant both "not yet counted" and "every term matches on its own"; with no
 ///         sentence to give (`ZeroResultCopy.explanation(for:)`), it shows the heading and the last line alone
+///   1.4 — L129 (#2223): the last line is the one for what the search ran over
+///         (`ZeroResultCopy.denominator(for:hasTextTerms:indexedVolumeCount:locale:)`), so a search a filter or a
+///         working corpus narrowed no longer reads as one of every indexed volume, and a search of filters alone has
+///         none. Until L129 it was drawn with no condition
 struct QueryZeroResultView: View {
 
-    /// The inspection for the empty query: the text in the field, whose denominator the last line states.
+    /// The inspection for the empty query: the text in the field, whose denominator the last line states for a search of
+    /// everything indexed.
     let inspection: QueryInspection
+
+    /// What the search on screen ran over, which the last line names: `ZeroResultScope` of the parameters that ran.
+    let scope: ZeroResultScope
+
+    /// Whether the search on screen held text to match (`SearchParameters.hasTextTerms` of the parameters that ran). A
+    /// search of filters alone has no last line: the sentence above it already says that no document passes them.
+    let hasTextTerms: Bool
 
     /// What the decomposition of the search on screen counted, or `nil` before its count finishes
     /// (`QueryInspectorController.zeroResultDecomposition(for:)`).
@@ -397,10 +409,13 @@ struct QueryZeroResultView: View {
 
             // A search with no volume indexed shows `EmptyLibraryNotice` instead of this view, so it never reads
             // "0 volumes" there.
-            Text(ZeroResultCopy.denominator(indexedVolumeCount: inspection.indexedVolumeCount))
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-                .multilineTextAlignment(.center)
+            if let line = ZeroResultCopy.denominator(for: scope, hasTextTerms: hasTextTerms,
+                                                     indexedVolumeCount: inspection.indexedVolumeCount) {
+                Text(line)
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
+            }
         }
         .padding(24)
         .frame(maxWidth: 420)

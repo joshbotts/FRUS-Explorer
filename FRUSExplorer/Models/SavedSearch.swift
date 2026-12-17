@@ -51,6 +51,8 @@ import SwiftData
 ///   1.5 — 2026-12-12: L124 (#2210) — `setPerson(_:of:in:)`, for a search saved with an id that several people have,
 ///         once the reader has said whom they meant; and a run's mark says whether its count is of a person. No stored
 ///         property changed.
+///   1.6 — 2026-12-17: L145 (#2264) — a run's mark keeps the count of the device that ran it, and `setPerson` clears
+///         every device's. No stored property changed.
 @Model final class SavedSearch {
 
     // MARK: - Identity
@@ -206,6 +208,9 @@ import SwiftData
     /// "new since you last ran this search *anywhere*", so running a search on the Mac clears
     /// the phone's badge too. `nil` = never recorded (records written before this build, and
     /// searches saved but not yet re-run) — surfaces show no badge rather than a fake zero.
+    ///
+    /// Each device counts what it holds, so the mark keeps each device's own count beside the run's, and each device's
+    /// badge compares with its own (#2264). A run keeps only its own device's count, which is how it clears the others.
     var freshnessData: Data?
 
     /// The decoded watermark, or `nil` when none was ever recorded or the blob does not parse.
@@ -219,10 +224,12 @@ import SwiftData
     /// the baseline is CLEARED, not kept: the user just saw the current results, so the old
     /// baseline would keep claiming "+N" about results already seen. The freshness evaluator
     /// backfills a nil baseline with the current count (showing no badge for that cycle).
-    /// `byPerson` says that the count is of a person found among the index's people (#2210).
-    func recordRun(matchCount: Int?, indexedVolumeCount: Int?, byPerson: Bool = false) {
+    /// `byPerson` says that the count is of a person found among the index's people (#2210). `device` is the name of the
+    /// device that ran it, whose own count the mark keeps in place of every device's (#2264); `nil` keeps none.
+    func recordRun(matchCount: Int?, indexedVolumeCount: Int?, byPerson: Bool = false, device: String? = nil) {
         freshnessData = SavedSearchFreshness.run(at: .now, matchCount: matchCount,
-                                                 indexedVolumeCount: indexedVolumeCount, byPerson: byPerson).encoded
+                                                 indexedVolumeCount: indexedVolumeCount, byPerson: byPerson,
+                                                 device: device).encoded
     }
 
     // MARK: - Round-trip
@@ -343,8 +350,8 @@ extension SavedSearch {
     /// the volume's id it held (#2210). Nothing else of the search changes, though the reader may have changed its words
     /// or its dates on screen since they opened it. The caller saves.
     ///
-    /// The count its last run left goes as well. It is of whoever the search was for then, so against it this person's
-    /// documents would read as new ones. The next count is the one to go by.
+    /// The count its last run left goes as well, and every device's own (#2264). They are of whoever the search was for
+    /// then, so against them this person's documents would read as new ones. The next count is the one to go by.
     ///
     /// A copy that is no longer filtered to anyone, as a file imported meanwhile can leave it, is not narrowed.
     ///
@@ -365,6 +372,7 @@ extension SavedSearch {
             if var mark = copy.freshness {
                 mark.matchCountAtLastRun = nil
                 mark.countedByPerson = nil
+                mark.deviceCounts = nil
                 copy.freshnessData = mark.encoded
             }
         }

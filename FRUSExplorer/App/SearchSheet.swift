@@ -176,6 +176,9 @@ import SwiftUI
 ///          (`QueryInspectorController.zeroResultDecomposition(for:)`), and nothing about its terms before their count
 ///   1.37 — 2026-12-12: #2210 (L124) — each run is handed the index's people, among whom a person filter's person is
 ///          found again (`MacSearchViewModel.personMentionStore`)
+///   1.38 — L129: the count and the zero-result state ask whether a search ran (`MacSearchViewModel.hasSearched`), not
+///          whether the field holds words, so a search with no words is counted and its zero-result state shows (#2227);
+///          the zero-result view's last line names what the search was narrowed to (`ZeroResultScope`, #2223)
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -459,8 +462,8 @@ struct MacSearchWindowView: View {
                 // would never evaluate. There is nothing to preserve in either mode when
                 // the result set is empty.
                 //
-                // `MacSearchViewModel` has no `hasSearched`; `submittedQuery` is the
-                // equivalent, since only `submitSearch()` sets it.
+                // `hasZeroResults` asks whether a search ran (`MacSearchViewModel.hasSearched`), as iPhone and iPad ask
+                // theirs, not whether words were submitted, which a search of filters alone has none of (#2227).
                 // V-5 s3: the semantic fallback mounts BENEATH the decomposition — the shared
                 // view, same as iOS, with the macOS document-opening route injected.
                 ScrollView {
@@ -470,6 +473,11 @@ struct MacSearchWindowView: View {
                                 ?? QueryInspection(expression: nil, operands: [],
                                                    indexedVolumeCount: appState.indexedVolumeIds.count,
                                                    isFilterOnly: false),
+                            // #2223: the last line names what the search that ran was narrowed to.
+                            scope: ZeroResultScope(parameters: searchVM.submittedSearchParameters,
+                                                   indexedVolumeIds: appState.indexedVolumeIds,
+                                                   workingCorpusName: searchVM.workingCorpusNameAlone),
+                            hasTextTerms: searchVM.submittedSearchParameters.hasTextTerms,
                             decomposition: inspectorController.zeroResultDecomposition(
                                 for: searchVM.submittedSearchParameters))
                             .frame(maxWidth: .infinity)
@@ -571,6 +579,8 @@ struct MacSearchWindowView: View {
                 isChecklistHiding: searchVM.checklistMode
                     && searchVM.displayedResults.count < searchVM.results.count,
                 isMeaningSearch: searchVM.resultsAreSemantic,
+                // #2224: Volumes' rows are named from the catalogue, which the panel doesn't reach into.
+                volumeEntry: { appState.manifestStore.entry(forVolumeId: $0) },
                 onNarrow: { narrowing in
                     // Captured here because the narrow re-runs the search, and by the time
                     // the panel recomputes, its match count describes the narrowed set.
@@ -1705,12 +1715,14 @@ struct MacSearchWindowView: View {
 
     /// Whether a search has run and returned nothing.
     ///
-    /// `MacSearchViewModel` has no `hasSearched` flag; `submittedQuery` is non-empty only
-    /// after `submitSearch()`, which is the same signal.
+    /// Asks whether a search ran (`MacSearchViewModel.hasSearched`), as iPhone and iPad ask theirs (#2227). Until L129
+    /// it asked for submitted words, which a search of filters alone has none of: a person's **Find all mentions**
+    /// limited to a volume they are not in found nothing on a blank window, where the owner's sentence for a search of
+    /// filters alone (decision 753) belongs.
     private var hasZeroResults: Bool {
         !searchVM.isSearching
             && searchVM.results.isEmpty
-            && !searchVM.submittedQuery.trimmingCharacters(in: .whitespaces).isEmpty
+            && searchVM.hasSearched
             && searchVM.searchError == nil
     }
 
@@ -1784,8 +1796,11 @@ struct MacSearchWindowView: View {
             if searchVM.isSearching {
                 ProgressView().controlSize(.small)
                 Text("Searching…").font(.subheadline).foregroundStyle(.secondary)
-            } else if !searchVM.queryText.isEmpty || searchVM.pinnedBase != nil {
-                // A held list's rows are counted with the field empty, as it is when the list is held (#1577 lane 5).
+            } else if searchVM.hasSearched || searchVM.pinnedBase != nil {
+                // Any search that ran is counted, whatever the field holds now (#2227): until L129 the count needed text
+                // in the field, so a search with no words, such as a person's Find all mentions, showed none, and
+                // emptying the field took it from rows still on screen. A held list's rows are counted with the field
+                // empty, as it is when the list is held (#1577 lane 5).
                 resultCountLabel
             }
 

@@ -207,6 +207,12 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          followed it, so a volume's graph left open turned into a document's
 ///   4.34 — L125: `launchWork`, the launch's work after the boot, which only a main window used to do
 ///   4.35 — L125: the iPad's document and tool windows leave links, files, Spotlight and Handoff to a main window
+///   4.36 — L136 (#2259): `accountStatusDescription(_:)`'s line for `.couldNotDetermine` fits the banner's two lines
+///          on an iPhone SE, in the owner's words (answer 597; a new key)
+///   4.37 — L132 (#2230): `volumeFilesGeneration`, `volumeFilesDidChange()`, `isVolumeDownloaded(_:)` and
+///          `isVolumeIndexed(_:)`, so that a view hears a volume's file arrive or leave and the index take it in
+///          or let it go whichever window did it; a download that lands and `refreshAfterCorpusChange(context:)`
+///          move the signal
 
 // MARK: - CloudKitSyncState
 
@@ -857,6 +863,8 @@ final class AppState {
     /// 2026-11-29 measured (`Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`, §7). Until then
     /// the line said only "Not signed in to iCloud". It names no settings path: the iPhone's banner
     /// shows two lines of it, and any version that also named the place took three on an iPhone SE.
+    /// The undetermined status's line was the one that still took three, until L136 (#2259): every line
+    /// here that the banner shows is drawn 375 pt wide by `SyncStatusBannerLineFitTests`.
     static func accountStatusDescription(_ status: CKAccountStatus) -> String {
         switch status {
         case .available:
@@ -868,8 +876,8 @@ final class AppState {
             return String(localized: "cloudkit.account.restricted",
                           defaultValue: "iCloud access is restricted on this device (parental controls or MDM policy).")
         case .couldNotDetermine:
-            return String(localized: "cloudkit.account.couldNotDetermine",
-                          defaultValue: "Could not determine iCloud account status. Check your network connection and try again.")
+            return String(localized: "cloudkit.account.couldNotDetermine.v2",
+                          defaultValue: "The app couldn’t check your iCloud account. Make sure you’re online.")
         case .temporarilyUnavailable:
             return String(localized: "cloudkit.account.temporarilyUnavailable",
                           defaultValue: "iCloud is temporarily unavailable. Data will sync when it comes back online.")
@@ -1446,6 +1454,9 @@ final class AppState {
             downloadFailures[volumeId] = failure
         case .succeeded:
             if downloadFailures[volumeId] != nil { downloadFailures[volumeId] = nil }
+            // L132 (#2230): the file is in place before the transfer reports, so the views that ask
+            // `isVolumeDownloaded(_:)` find it when they are drawn again.
+            volumeFilesDidChange()
         case .cancelled:
             break
         }
@@ -1458,6 +1469,49 @@ final class AppState {
         let requeued = queued.filter { downloadFailures[$0] != nil }
         guard !requeued.isEmpty else { return }
         for volumeId in requeued { downloadFailures[volumeId] = nil }
+    }
+
+    // MARK: - Volume Files and the Index, as a View Hears Them (L132, #2230)
+
+    /// Moves on each time a volume's file arrives on this device or leaves it through the app (L132, #2230).
+    ///
+    /// Nothing reads its value. ``isVolumeDownloaded(_:)`` reads it, so that a view which asks the disk
+    /// through that method is drawn again when the answer may have changed. It moves when a download
+    /// lands (``recordDownloadOutcome(_:outcome:)``), when a removal deletes a file (the download
+    /// manager's `onVolumeDeleted`, wired at boot), at ``refreshAfterCorpusChange(context:)``, which a
+    /// side-load, Index Remaining and every removal end with, when Reset Local Data deletes every
+    /// file (`ResetService`), and when the Mac Corpus Browser's Download Volume finds a file no download
+    /// brought, put back by hand. A view that asked the download manager itself was drawn again only when
+    /// something else it read changed, which is how the Mac Corpus Browser went on showing a volume
+    /// removed from Settings as downloaded, and a volume put back and indexed there as not downloaded.
+    private(set) var volumeFilesGeneration = 0
+
+    /// Says that a volume's file arrived on this device or left it, so that the views drawn from
+    /// ``isVolumeDownloaded(_:)`` ask the disk again (L132, #2230).
+    func volumeFilesDidChange() {
+        volumeFilesGeneration &+= 1
+    }
+
+    /// Whether `volumeId`'s file is on this device, asked so that a view hears it change (L132, #2230).
+    ///
+    /// The disk answers, through `DownloadManager.isVolumeDownloaded(_:)`, as before. Reading
+    /// ``volumeFilesGeneration`` first is what makes a view body that asks here drawn again after a
+    /// download, a removal, a side-load or a reset in any window. `false` before boot has made the
+    /// download manager.
+    func isVolumeDownloaded(_ volumeId: String) -> Bool {
+        _ = volumeFilesGeneration
+        return downloadManager?.isVolumeDownloaded(volumeId) ?? false
+    }
+
+    /// Whether the search index holds `volumeId`, asked so that a view hears it change (L132, #2230).
+    ///
+    /// Read from ``indexedVolumeIds`` once boot has read it, which every indexing pass and removal
+    /// updates whichever window ran it. In the moment after launch before that read lands, the index
+    /// answers, so that no volume reads as not indexed then; the read changes
+    /// ``hasReadIndexedVolumeIds``, so a view drawn in that moment is drawn again from the set.
+    func isVolumeIndexed(_ volumeId: String) -> Bool {
+        if hasReadIndexedVolumeIds { return indexedVolumeIds.contains(volumeId) }
+        return (try? indexingPipeline?.isVolumeIndexed(volumeId)) == true
     }
 
     // MARK: - Person Rollup Signal
@@ -1685,6 +1739,9 @@ final class AppState {
         // #777: a side-loaded volume is a corpus change the catalogue cannot see. Reconciling here
         // means the volume is browsable the moment its import finishes.
         reconcileSideloadedVolumes()
+        // L132 (#2230): a side-load, Index Remaining and a removal end here, and the first and last
+        // change which files are on this device.
+        volumeFilesDidChange()
         guard let indexingPipeline else { return }
         Task { @MainActor in
             if await PersonRollupRefresh.afterCorpusChange(context: context,

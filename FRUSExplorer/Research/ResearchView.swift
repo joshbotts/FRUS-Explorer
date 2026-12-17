@@ -190,6 +190,8 @@ struct ResearchDocumentEntry: Identifiable {
 ///   1.11 — L38 (#1946): the rows' heads load again when the cross-reference store arrives or is
 ///          reopened (`ResearchRowHeads`), and the body reads the heads, so a merge redraws the rows,
 ///          where a load made before the store, or a merge the Mac did not redraw, kept each row's id
+///   1.12 — L136 (#2244): the iPad's two panes take an inline title, as Browse's do, so a chosen
+///          category no longer leaves a large title standing over the column's rows as they scroll
 struct ResearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -524,6 +526,14 @@ struct ResearchView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                // #2244: one bar over both panes, and its title inline, as Browse's two panes have it
+                // (`BrowserView.twoPaneLayout`). A bar shrinks a large title by following ONE scroll
+                // view: the column's while nothing is chosen, and the chosen category's list once there
+                // is one, so the column's rows then scrolled under a large *Research* that stayed where
+                // it was (`ResearchColumnTitleTests`). An inline title follows neither. With the floating
+                // tab bar iPadOS draws no inline title (#1430), and the tab bar's own *Research* names
+                // the page.
+                .navigationBarTitleDisplayMode(.inline)
             }
         } else {
             NavigationStack(path: researchNavigationPath) {
@@ -961,7 +971,9 @@ struct ResearchView: View {
         }
         .navigationTitle(listTitle(for: item))
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.large)
+        // Large where the list is pushed, on an iPhone or a narrow iPad. In the two panes the bar is
+        // over the column beside the list as well, and stays inline (#2244, `navigationContainerBody`).
+        .navigationBarTitleDisplayMode(isTwoPane ? .inline : .large)
         #endif
     }
 

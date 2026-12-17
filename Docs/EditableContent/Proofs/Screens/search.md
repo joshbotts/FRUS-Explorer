@@ -94,51 +94,55 @@ The reader searches on a device that holds no volume, and then on one whose firs
 
 ¶11 · the note under Collocates, after a scan stopped short, with one occurrence seen · `search.collocation.caveat.measured.complete %@` · `search.collocation.caveat.occurrences.one` · `search.collocation.caveat.counted %@ %@` · `search.collocation.caveat.bounded.v3 %@ %@`
 
-> Unpriced: a word used fewer than 110 times in the whole series has no series-wide count, so it scores as if the series never used it. Measured over every result this search loaded, which is every matching document: 1,268 occurrences of your terms, in 409 documents that had indexed text. The app left out 52 more occurrences, so that no single document dominates the ranking.
+> Measured over every result this search loaded, which is every matching document: 1,268 occurrences of your terms, in 409 documents that had indexed text. The app left out 52 more occurrences, so that no single document dominates the ranking.
 
-¶12 · the note under Collocates, where the series' counts leave out rare words and one document held more occurrences than the scan reads in one · `search.collocation.caveat.unpriced %@` · `search.collocation.caveat.measured.complete %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@` · `search.collocation.caveat.omitted.many`
+¶12 · the note under Collocates, where one document held more occurrences than the scan reads in one · `search.collocation.caveat.measured.complete %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@` · `search.collocation.caveat.omitted.many`
+
+> Unpriced: a word used fewer than 110 times in the whole series has no series-wide count, so it scores as if the series never used it.
+
+¶13 · the row just above the first word Collocates marks unpriced, in the order shown, where the series' counts leave out rare words · `search.collocation.caveat.unpriced %@`
 
 > The app left out 1 more occurrence, so that no single document dominates the ranking.
 
-¶13 · the note's last sentence, for one occurrence · `search.collocation.caveat.omitted.one`
+¶14 · the note's last sentence, for one occurrence · `search.collocation.caveat.omitted.one`
 
 > 3.4× more often here · 12 nearby · 3,438 series-wide
 
-¶14 · a Collocates row's numbers · `search.collocation.row.counts %@ %@ %@`
+¶15 · a Collocates row's numbers · `search.collocation.row.counts %@ %@ %@`
 
 > 8.0× more often here · 6 nearby · fewer than 110 series-wide (unpriced)
 
-¶15 · a Collocates row's numbers, for a word with no series-wide count · `search.collocation.row.unpriced %@ %@ %@`
+¶16 · a Collocates row's numbers, for a word with no series-wide count · `search.collocation.row.unpriced %@ %@ %@`
 
 > Scoped to Foreign Relations of the United States, 1961–1963, Volume XIV, Berlin Crisis, 1961–1962
 
-¶16 · the chip over the results, scoped to one volume, on iPhone and iPad · `search.volumeScope.single %@` = `search.volumeScope.multiple %@`
+¶17 · the chip over the results, scoped to one volume, on iPhone and iPad · `search.volumeScope.single %@` = `search.volumeScope.multiple %@`
 
 > Scoped to 3 volumes
 
-¶17 · the chip over the results, scoped to three volumes, on iPhone and iPad · `count.volumes.many` = `appendix.scope.volumes %lld` · `search.volumeScope.single %@` = `search.volumeScope.multiple %@`
+¶18 · the chip over the results, scoped to three volumes, on iPhone and iPad · `count.volumes.many` = `appendix.scope.volumes %lld` · `search.volumeScope.single %@` = `search.volumeScope.multiple %@`
 
 Saved as a working corpus, the search warns of nothing: it holds every match. The corpus keeps a record of where its documents came from:
 
 > Search results
 
-¶18 · a working corpus's record of its source · `corpus.save.source.search`
+¶19 · a working corpus's record of its source · `corpus.save.source.search`
 
 > Search results (years 1961; within 1 volume)
 
-¶19 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `appendix.scope.years %@` · `corpus.save.narrowing.volumes.one`
+¶20 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `appendix.scope.years %@` · `corpus.save.narrowing.volumes.one`
 
 > Search results (within 12 volumes)
 
-¶20 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.volumes %@`
+¶21 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.volumes %@`
 
 > Search results (within a set of 312 documents)
 
-¶21 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents %@`
+¶22 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents %@`
 
 > Search results (within a set of 1 document)
 
-¶22 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents.one`
+¶23 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents.one`
 
 ## 3. Facets, over the same search
 
@@ -752,9 +756,11 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ## 10. A search that finds nothing
 
-“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Berlin”; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then “Berlin -wall”, every match of whose first word holds the second; then a search of filters alone. Last, the sentence for a search of exclusions alone, which the app refuses before it runs.
+“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Berlin”; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then “Berlin -wall”, every match of whose first word holds the second; then a search of filters alone. Then “-Berlin”, which excludes a word and searches for none: the app doesn't run it, and shows its sentence under the title Search Error.
 
 Until the app has counted each term on its own, the heading and the last line show alone, with no sentence between them.
+
+Then the last line for a search that something narrowed: “zog”, limited to the 27 volumes of 1961 to 1963; then limited to the working corpus “Berlin, the blockade, etc.”; then limited to those 27 volumes and a person. A search of filters alone has no last line.
 
 > No results
 
@@ -794,11 +800,23 @@ Until the app has counted each term on its own, the heading and the last line sh
 
 > A search can’t run on exclusions alone. Add a term to search for.
 
-¶10 · the sentence under it, for a search of exclusions alone · `search.empty.exclusionsOnly`
+¶10 · under Search Error, for a search of exclusions alone, which the app doesn't run · `search.empty.exclusionsOnly`
 
 > No results here means none in what you’ve indexed: the 553 volumes on this device.
 
-¶11 · the last line · `search.empty.denominator %@`
+¶11 · the last line, for a search of everything indexed · `search.empty.denominator %@`
+
+> No results here means none in what you searched: 27 of the 553 volumes on this device.
+
+¶12 · the last line, for a search limited to some of the volumes · `search.empty.denominator.volumes %@ %@`
+
+> No results here means none in what you searched: the working corpus “Berlin, the blockade, etc.”
+
+¶13 · the last line, for a search limited to a working corpus · `search.empty.denominator.workingCorpus %@`
+
+> No results here means none in what you searched: the documents that pass all of your filters.
+
+¶14 · the last line, for a search narrowed any other way, or two ways at once · `search.empty.denominator.filters`
 
 ## 11. Selecting results
 

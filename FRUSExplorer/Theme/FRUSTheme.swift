@@ -1283,6 +1283,38 @@ private final class LastRowsMeasureView: NSView {
 }
 #endif
 
+// MARK: - A scroll to a List's row that lands on it on the Mac (#2222)
+
+extension ScrollViewProxy {
+    /// Scrolls a `List` to the row or section `id` names: on iOS with the default animation, as the app's scrolls to a
+    /// row always ran, and on the Mac at once, so that the list lands on its row the first time (L131, #2222).
+    ///
+    /// **Why.** A macOS `List` counts each row it hasn't drawn as 24 pt (see ``View/measuresLastRows()``). An animated
+    /// scroll sets out for the place that count gives, then draws the rows it passes, which take their real height as
+    /// they come, so it stops short of its row by what those rows add. Chronology's rows are about 62 pt. In a harness
+    /// with October 1962's 525 documents (macOS 27.3), a bar for October 24 stopped with that day's heading 444 pt
+    /// below the list's top, and only the next click reached it; October 31's took three clicks. A scroll at once
+    /// measures the rows it needs first. The same harness put October 24, 31, 19, 5 and 28 at the list's top at the
+    /// first click, in either direction, and at its middle with a `.center` anchor.
+    ///
+    /// Ask once the row is in the list. A section a button adds in the same action isn't there yet, and the list
+    /// doesn't move, so scroll to it from an `onChange` of the state that shows it.
+    ///
+    /// - Parameters:
+    ///   - id: The `id` of the row or section to scroll to.
+    ///   - anchor: Where in the list the row lands, as `scrollTo(_:anchor:)` takes it.
+    ///
+    /// Version history:
+    ///   1.0 — L131 (#2222): initial implementation
+    func scrollList<ID: Hashable>(to id: ID, anchor: UnitPoint? = nil) {
+        #if os(macOS)
+        scrollTo(id, anchor: anchor)
+        #else
+        withAnimation { scrollTo(id, anchor: anchor) }
+        #endif
+    }
+}
+
 // MARK: - ChartSeriesPalette: line patterns
 
 extension ChartSeriesPalette {

@@ -749,6 +749,7 @@ struct DownloadFailureNotice: View {
 ///
 /// Version history:
 ///   1.0 — L113 (#2107): initial implementation
+///   1.1 — L132 (#2231): a link on the Mac, where a borderless button is drawn gray, as plain text is
 struct FollowedPrintedPageButton: View {
 
     /// The link that opened the volume's page.
@@ -764,8 +765,15 @@ struct FollowedPrintedPageButton: View {
             } label: {
                 Label(title, systemImage: "doc.text.image")
             }
+            #if os(macOS)
+            // L132 (#2231): the Mac draws a borderless button gray, as it draws the plain text beside it ("Approx. 6 MB"),
+            // so there it is a link, as Show All Volumes is. Neither of the Mac's two places for it is a row that answers
+            // a click of its own.
+            .buttonStyle(.link)
+            #else
             // Borderless, so that in a list row that holds Download Volume too a tap answers only the button it is on.
             .buttonStyle(.borderless)
+            #endif
             .font(.callout)
             .accessibilityIdentifier("browser.volume.followedPage.printed")
             .sheet(item: $shown) { url in

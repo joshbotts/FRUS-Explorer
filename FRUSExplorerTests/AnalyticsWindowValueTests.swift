@@ -37,6 +37,8 @@ import Testing
 ///          drawn bars as `ChronologyChartZoneTests` does, through its bar reader, now file-private, and reads the rule's
 ///          cases over values
 ///   1.5 — L117 (answer 242): the Mac's magnifier card, centred on its bar, in the same suite
+///   1.6 — L131 (#2222, #2237): where a bar or a chip takes the Mac's list, and the card's colours and its place over
+///          what follows the chart (`ChronologyMacListAndCardTests`)
 @Suite("Analytics window values")
 struct AnalyticsWindowValueTests {
 
@@ -1365,5 +1367,208 @@ struct ChronologyChartPickTests {
         #expect(Self.pick(bars[0].date.addingTimeInterval(-86_400), among: bars, .month, in: calendar) == "1962-01")
         #expect(Self.pick(bars[1].date.addingTimeInterval(40 * 86_400), among: bars, .month, in: calendar) == "1962-03")
         #expect(Self.pick(middle, among: [], .month, in: calendar) == "no bar")
+    }
+}
+
+// MARK: - ChronologyMacListAndCardTests (L131)
+
+/// L131 (#2222, #2236, #2237): on the Mac, a bar of Chronology's chart and the two chips under it take the list to their
+/// day or section, and the card a hover shows can be read to its foot, in the colours the chart draws, and still follows
+/// the pointer after a date is typed.
+///
+/// ## The defects
+/// - **#2222, the jump.** A Mac `List` counts each row it hasn't drawn as 24 pt, and Chronology's rows are about 62. A bar
+///   scrolled the list with an animation, which sets out for the place that count gives and stops short: in the release
+///   candidate's check copy, October 24, 1962's bar took the list to October 19, and five more clicks crept on to the
+///   24th. Each chip asked for its scroll in the action that showed its section, before the list held the section, so
+///   the list didn't move. The Cross-Reference graph's reference list scrolled to a pinned node's row the same way.
+/// - **#2237, the card.** The card hangs from the 150-pt chart, the first item of a column whose later items draw over
+///   it: the chips' lines printed over the card, and the list covered the rest. A volume the chart folds into *Other
+///   volumes*, which the chart draws gray, took the accent colour on the card.
+/// - **#2236, the card after a typed date.** A key typed in a date field hides the pointer until it moves (AppKit's
+///   `NSCursor.setHiddenUntilMouseMoves(_:)`). Once the pointer had come back that way, the chart's `.onContinuousHover`
+///   followed it no more, until the app was left and returned to, so the card stayed on the bar it showed.
+///
+/// ## How it is shown
+/// No test target runs on the Mac, and the list and the card are views no unit test makes. The scroll was measured in a
+/// self-driving harness with October 1962's 525 documents in Chronology's rows, sections and chips, on macOS 27.3: an
+/// animated scroll stopped short of each bar's day until the second or third click, and a scroll at once landed on the
+/// day at the first click, in either direction; a chip's scroll landed once its section was in the list. Here the
+/// screens' wiring is read from their source, and the card's colour rule is read over values. The rule is the view
+/// model's (`ChronologyViewModel.magnifierSeriesKey(for:among:)`), moved there unchanged from the view first, so that
+/// its test failed on the old rule (decision 183). #2236 was found with the real pointer in a test app of one date field
+/// and one hover area, plain or a chart like Chronology's, on macOS 27.3: a typed digit stopped the hover each time, and
+/// telling AppKit at once after the key that the pointer is shown kept it following, after a digit and after Tab; told
+/// at the first move after, or with every view's tracking areas made again, the hover stayed stopped. The check copy
+/// shows each, before and after.
+///
+/// Version history:
+///   1.0 — L131: initial implementation, the defects first
+@Suite("Chronology on the Mac: a bar or a chip takes the list where it says, and the card reads whole (L131)")
+@MainActor
+struct ChronologyMacListAndCardTests {
+
+    /// A day's ten documents in four volumes, `vA` the most, which a chart of two series draws as `vA` and *Other
+    /// volumes*.
+    private static func day() -> ChronologyDateGroup {
+        let rows = [("vA", 4), ("vB", 3), ("vC", 2), ("vD", 1)].flatMap { volume, count in
+            (1...count).map { number in
+                ChronologyRow(volumeId: volume, documentId: "d\(number)", header: "Header", dateline: nil, summary: nil,
+                              dateISO: "1962-10-24", dateISOMax: "1962-10-24", precision: .day, certainty: .exact,
+                              isEditorialNote: false, isFrontMatter: false, documentNumber: nil)
+            }
+        }
+        return ChronologyDateGroup(bucketKey: "1962-10-24", granularity: .day, sortDate: .now,
+                                   displayLabel: "October 24, 1962", rows: rows, volumeCount: 4, subseriesCount: 1,
+                                   editorialNoteCount: 0)
+    }
+
+    // MARK: The card's colours (#2237)
+
+    /// A day's card breaks the day down by volume. A volume with a series of its own takes that series' colour, and one
+    /// the chart folds into *Other volumes* takes Other's, which the chart and the legend draw gray.
+    @Test("#2237: on the card, a volume the chart folds into Other volumes takes Other's colour, as on the chart")
+    func aFoldedVolumeTakesOthersColour() throws {
+        let group = Self.day()
+        let chart = ChronologyViewModel.makeChart(from: [group], maxSeries: 2)
+        try #require(chart.series.map(\.key) == ["vA", chronologyOtherSeriesKey],
+                     "the fixture's chart is to fold three volumes: \(chart.series.map(\.key))")
+        let bars = ChronologyViewModel.magnifierBreakdown(for: group)
+        try #require(bars.map(\.seriesKey) == ["vA", "vB", "vC", "vD"], "the card's bars: \(bars)")
+        let keys = bars.map { ChronologyViewModel.magnifierSeriesKey(for: $0, among: chart.series) }
+        #expect(keys == ["vA", chronologyOtherSeriesKey, chronologyOtherSeriesKey, chronologyOtherSeriesKey],
+                "the card takes \(keys) for vA to vD, where the chart draws vB, vC and vD as Other volumes")
+
+        let vm = ChronologyViewModel(startDay: "1962-10-01", endDay: "1962-10-31")
+        vm.chartSeries = chart.series
+        #expect(bars.map { vm.magnifierSeriesKey(for: $0) } == keys, "the view model reads its own chart's series")
+    }
+
+    /// A month's or a year's card breaks it down by day or by month, whose bars stand for no volume and take the accent
+    /// colour, whatever the chart's series.
+    @Test("#2237: on the card, a day's or a month's bar takes the accent colour")
+    func aDatesBarTakesTheAccent() throws {
+        let rows = ["1962-10-01", "1962-10-24", "1962-10-24"].enumerated().map { index, day in
+            ChronologyRow(volumeId: index == 0 ? "vA" : "vB", documentId: "d\(index)", header: "Header", dateline: nil,
+                          summary: nil, dateISO: day, dateISOMax: day, precision: .day, certainty: .exact,
+                          isEditorialNote: false, isFrontMatter: false, documentNumber: nil)
+        }
+        let month = ChronologyDateGroup(bucketKey: "1962-10", granularity: .month, sortDate: .now,
+                                        displayLabel: "October 1962", rows: rows, volumeCount: 2, subseriesCount: 1,
+                                        editorialNoteCount: 0)
+        let chart = ChronologyViewModel.makeChart(from: [month], maxSeries: 1)
+        let bars = ChronologyViewModel.magnifierBreakdown(for: month)
+        try #require(bars.count == 2 && bars.allSatisfy { $0.seriesKey == nil }, "a month's bars are its days': \(bars)")
+        #expect(bars.allSatisfy { ChronologyViewModel.magnifierSeriesKey(for: $0, among: chart.series) == nil })
+    }
+
+    /// The card is a Mac view no unit test makes, so its wiring is read from the source: each bar takes the colour of
+    /// the series the view model gives, as the chart's foreground scale and the legend draw that series.
+    @Test("#2237: the Mac's card colours each bar by the view model's rule and the chart's own colours")
+    func theCardColoursByTheViewModelsRule() throws {
+        let body = try Self.collapsed(Self.body(of: "private func magnifierBarColor(", in: Self.chronologyView))
+        #expect(body.contains("guard let key = vm.magnifierSeriesKey(for: bar) else { return Color.accentColor }"),
+                "the card does not ask the view model which series colours a bar: \(body)")
+        #expect(body.contains("return seriesColor(key, index:"), "the card colours a bar its own way: \(body)")
+        #expect(!body.contains("bar.seriesKey"), "the card reads the bar's own key, where the chart may fold it: \(body)")
+    }
+
+    // MARK: The card over what follows the chart (#2237)
+
+    /// The chart is the first item of a column whose later items, the chips and the list, draw over the ones before
+    /// them. Raised above them, the chart draws its card over them, to its foot.
+    @Test("#2237: the chart is drawn over the chips and the list, so its card reads to its foot")
+    func theChartIsDrawnOverWhatFollowsIt() throws {
+        let content = try Self.collapsed(Self.body(of: "private var loadedContent: some View", in: Self.chronologyView))
+        #expect(content.contains("chartPane(scrollProxy: proxy) .zIndex(1)"),
+                "the chart is drawn under what follows it, which hides its card's foot: \(content)")
+    }
+
+    // MARK: Where a bar or a chip takes the list (#2222)
+
+    /// A bar scrolls the list through `ScrollViewProxy.scrollList(to:anchor:)`, which scrolls a Mac list at once
+    /// (`MacListScrollSourceTests` pins that), and no longer animates the scroll itself.
+    @Test("#2222: a bar takes the list to its day through scrollList(to:anchor:)")
+    func aBarScrollsThroughTheHelper() throws {
+        let chart = try Self.collapsed(Self.body(of: "private func distributionChart(", in: Self.chronologyView))
+        #expect(chart.contains("scrollProxy.scrollList(to: nearest.bucketKey, anchor: .top)"),
+                "a bar does not take the list to its day through scrollList(to:anchor:): \(chart)")
+        #expect(!chart.contains("scrollTo("), "the chart scrolls the list itself: \(chart)")
+    }
+
+    /// A chip shows its section, and the list goes there from an `onChange` of the state that shows it, once the
+    /// section is in the list. Asked in the chip's own action, the scroll came before the section was there.
+    @Test("#2222: a chip shows its section, and the list goes to it once the section is in the list")
+    func aChipScrollsOnceItsSectionIsInTheList() throws {
+        let source = try Self.source(Self.chronologyView)
+        for chip in ["spanningChip", "overflowChip"] {
+            let declaration = try #require(
+                source.range(of: "private func \(chip)(") ?? source.range(of: "private var \(chip):"),
+                "\(chip) moved")
+            let body = Self.collapsed(String(source[try #require(
+                NaturalLanguageReadinessScanTests.braceBody(in: source, after: declaration.upperBound))]))
+            #expect(!body.contains("scrollTo(") && !body.contains("scrollList("),
+                    "\(chip) scrolls in its own action, before its section is in the list: \(body)")
+        }
+        let content = try Self.collapsed(Self.body(of: "private var loadedContent: some View", in: Self.chronologyView))
+        for (state, section) in [("showSpanning", "spanningSectionID"), ("showOverflow", "overflowSectionID")] {
+            #expect(content.contains(
+                ".onChange(of: \(state)) { _, shown in if shown { proxy.scrollList(to: Self.\(section), anchor: .top) } }"),
+                    "the list does not go to the section \(state) shows once it is in the list: \(content)")
+        }
+    }
+
+    /// The reference list beside the Cross-Reference graph goes to a pinned node's row the same way, on the Mac and the
+    /// iPad.
+    @Test("#2222: the reference list goes to a pinned node's row through scrollList(to:anchor:)")
+    func theReferenceListScrollsThroughTheHelper() throws {
+        let list = try Self.collapsed(Self.body(of: "private var referenceList: some View",
+                                                in: "FRUSExplorer/CrossReference/ReferenceListPanel.swift"))
+        #expect(list.contains("proxy.scrollList(to: newKey, anchor: .center)"),
+                "the list does not go to a pinned node's row through scrollList(to:anchor:): \(list)")
+        #expect(!list.contains("scrollTo("), "the list scrolls to a row itself: \(list)")
+    }
+
+    // MARK: The card after a typed date (#2236)
+
+    /// The range bar carries, on the Mac, a view whose key monitor tells AppKit the pointer is shown once a key typed in a
+    /// date field of its own window has been handled, and lets every key through; it takes its monitor out when it leaves
+    /// the window. The keeper is a Mac view no unit test makes, so its wiring is read from the source.
+    @Test("#2236: on the Mac, a key typed in a date field of Chronology's window leaves the pointer shown, so the card follows it")
+    func aTypedDateLeavesThePointerShown() throws {
+        let bar = try Self.collapsed(Self.body(of: "private var rangeBar: some View", in: Self.chronologyView))
+        #expect(bar.contains("#if os(macOS) .background(PointerStaysShownWhileTyping()) #endif"),
+                "the range bar does not keep the pointer shown while a date is typed: \(bar)")
+        let keeper = try Self.collapsed(Self.body(of: "override func viewDidMoveToWindow()", in: Self.chronologyView))
+        for part in ["NSEvent.addLocalMonitorForEvents(matching: .keyDown)", "event.window === window",
+                     "window.firstResponder is NSDatePicker",
+                     "DispatchQueue.main.async { NSCursor.setHiddenUntilMouseMoves(false) }", "return event",
+                     "NSEvent.removeMonitor(monitor)"] {
+            #expect(keeper.contains(part), "the keeper's monitor lacks `\(part)`: \(keeper)")
+        }
+    }
+
+    // MARK: Reading the source
+
+    /// The Chronology screen's file, from the repository's root.
+    private static let chronologyView = "FRUSExplorer/Chronology/ChronologyView.swift"
+
+    /// The file at `path` from the repository's root, its `//` comments taken out.
+    private static func source(_ path: String) throws -> String {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        return NaturalLanguageReadinessScanTests.code(try String(contentsOf: root.appending(path: path), encoding: .utf8))
+    }
+
+    /// The body of the declaration that `signature` starts, in the file at `path`.
+    private static func body(of signature: String, in path: String) throws -> String {
+        let source = try source(path)
+        let start = try #require(source.range(of: signature), "\(signature) moved")
+        return String(source[try #require(NaturalLanguageReadinessScanTests.braceBody(in: source,
+                                                                                      after: start.upperBound))])
+    }
+
+    /// `text` with each run of white space one space, so that a call split over lines reads as one.
+    private static func collapsed(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 }

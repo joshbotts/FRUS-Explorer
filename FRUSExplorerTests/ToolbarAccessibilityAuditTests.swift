@@ -2909,6 +2909,7 @@ struct MacToolbarWindowFitTests {
 ///         the pane's copy of the note, and Manage Collections' rows group their counts
 ///   1.2 — L135: the project banner is drawn inside the pane, above its columns, at the column's width (#2220), and the
 ///         Configure pill's label keeps to one line (#2233)
+///   1.3 — L149: the live preview keeps a floor beside Contents, 263 points (the owner's answer 630)
 struct MacCollectionsWindowSourceTests {
 
     /// The Collections window, from the app's source root.
@@ -3194,6 +3195,77 @@ struct MacCollectionsWindowSourceTests {
         #expect(modifiers.contains("fixedSize(horizontal: true, vertical: false)"),
                 "the pill's label is not held at its own width: its modifiers are \(modifiers)")
     }
+
+    /// The live preview keeps a floor beside Contents, so the window stops narrowing before the preview gives way with
+    /// the inspector open (L149). Without one it was 68 points wide at the window's narrowest, 829, with *Render All*
+    /// squeezed to 10 points. The floor is the owner's 263 points (answer 630, over 280), held from both sides: at least
+    /// 263, the width the owner chose for the preview (at 239, L149's measure found its boxed contents list at about 17
+    /// characters a line, against 20 at 263), and at most 263, so the window with the inspector open fits 1,024 points,
+    /// a 13-inch MacBook Air at its largest text setting.
+    @Test("L149: the live preview keeps a usable width when the window narrows with the inspector open")
+    func thePreviewKeepsAFloor() throws {
+        let pane = try Self.read("CollectionDetailPane")
+        let code = pane.code
+        let previews = code.wordOffsets("CollectionPreviewView", in: pane.typeBody)
+            .compactMap { code.call(named: "CollectionPreviewView", at: $0) }
+        try #require(previews.count == 1, "CollectionDetailPane draws \(previews.count) CollectionPreviewViews, expected one")
+        let modifiers = code.modifierChain(after: previews[0].end)
+            .map { "\($0.name)\($0.arguments.map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) } ?? "")" }
+        #expect(modifiers.first == "frame(minWidth: MacCollectionManagerView.previewMinWidth, maxWidth: .infinity)", """
+            The preview's modifiers are \(modifiers): without a floor on its width, the preview is the column that gives \
+            way when the window narrows with the inspector open (L149).
+            """)
+        let manager = try Self.read("MacCollectionManagerView")
+        let body = manager.code.text(manager.typeBody)
+        let declaration = "static let previewMinWidth: CGFloat = "
+        let start = try #require(body.range(of: declaration), "MacCollectionManagerView declares no previewMinWidth")
+        let floor = try #require(Int(String(body[start.upperBound...].prefix { $0.isNumber })),
+                                 "previewMinWidth's value doesn't read as a whole number of points")
+        #expect(floor >= 263, "previewMinWidth is \(floor) points; the owner chose 263 for the preview (answer 630), and at 239 its boxed contents list falls to about 17 characters a line, from 20 at 263 (L149)")
+        #expect(floor <= 263, """
+            previewMinWidth is \(floor) points; above 263, the Collections window with the inspector open is wider than \
+            1,024 points, a 13-inch MacBook Air at its largest text setting (the owner's answer 630)
+            """)
+    }
+}
+
+// MARK: - CollectionListBannerSourceTests
+
+/// Source gate for the project line above the iPhone's and iPad's list of collections (L149). It reads
+/// `CollectionListView.swift` as iOS compiles it, comments and string literals blanked, as
+/// `MacCollectionsWindowSourceTests.theBannerSpansTheColumn` reads the Mac's banner, which had the same rule until #2220.
+/// With a project active and no collection outside it hidden, the line has no Show All after its words, so nothing
+/// stretches it: its gray sat behind the words alone, centered above the list, on the iPhone 17 and the iPad (L149's look).
+///
+/// Version history:
+///   1.0 — L149: initial implementation
+struct CollectionListBannerSourceTests {
+
+    /// The list, from the app's source root.
+    static let listPath = "Collections/CollectionListView.swift"
+
+    /// The line takes the column's width before its gray is drawn, so with nothing hidden the gray spans the column.
+    @Test("L149: the project line above the list of collections spans the column before its gray is drawn")
+    func theProjectLineSpansTheColumn() throws {
+        let raw = try ArchiveVisitMacToolbarFitTests.source(Self.listPath)
+        #expect(raw.utf8.count > 10_000, "\(Self.listPath) read \(raw.utf8.count) bytes; the scan read nothing")
+        let code = MaskedSwift(raw).compiled(for: .iOS).code
+        let declarations = code.typeDeclarations(file: 0).filter { $0.name == "CollectionListView" && !$0.isExtension }
+        try #require(declarations.count == 1,
+                     "found \(declarations.count) CollectionListView declarations in \(Self.listPath)")
+        let banner = try #require(code.members(in: declarations[0].body).first { $0.name == "projectFilterBanner" }?.body,
+                                  "CollectionListView has no projectFilterBanner")
+        let stack = try #require(code.wordOffsets("HStack", in: banner).first.flatMap { code.call(named: "HStack", at: $0) },
+                                 "projectFilterBanner draws no HStack")
+        let modifiers = code.modifierChain(after: stack.end)
+            .map { "\($0.name)\($0.arguments.map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) } ?? "")" }
+        let frame = modifiers.firstIndex(of: "frame(maxWidth: .infinity, alignment: .leading)")
+        let background = modifiers.firstIndex { $0.hasPrefix("background(") }
+        #expect(frame != nil && background != nil && frame! < background!, """
+            The project line's modifiers are \(modifiers): it needs .frame(maxWidth: .infinity, alignment: .leading) \
+            before its .background, or the gray is only as wide as the words (L149).
+            """)
+    }
 }
 
 // MARK: - OnboardingDockSourceTests
@@ -3280,7 +3352,7 @@ struct OnboardingDockSourceTests {
 
 // MARK: - AppSceneSourceTests
 
-/// Source gate for two defects of the app's scene file that L135 fixed. The unit target runs on iOS, so the Mac's half
+/// Source gate for defects of the app's scene file that L135 and L149 fixed. The unit target runs on iOS, so the Mac's half
 /// is read as the Mac compiles `FRUSExplorerApp.swift`, comments and string literals blanked; what the menus and the
 /// alert do was seen in the Mac check copy (plan of record, L135). In this file because `MaskedSwift` is private to it.
 ///
@@ -3291,8 +3363,15 @@ struct OnboardingDockSourceTests {
 /// - **#2268.** A collection file that couldn't be opened showed two alerts, one with no reason in front of the one
 ///   that gives it, and one OK closed both. Every platform declares one now.
 ///
+/// - **L149.** *New Project Home Window* and *New Research Note Window* opened on *No Project Selected* and *No Note
+///   Being Composed*, with or without a project active, since each group's window needs a value File ▸ New can't
+///   give. `.commandsRemoved()` takes both out too (the owner's answer 615). A tab bar's "+" opened them the same way,
+///   since SwiftUI's window controller answers it with a new window of the group and no value, so neither window takes
+///   tabs now (`.windowTabbingDisallowed()`, the owner's answer 629).
+///
 /// Version history:
 ///   1.0 — L135 (#2267, #2268): initial implementation
+///   1.1 — L149: Project Home and Research Note add nothing to File ▸ New, and take no tabs
 @Suite("The app's scenes: File ▸ New on the Mac, and one alert for a collection file (#2267, #2268)")
 struct AppSceneSourceTests {
 
@@ -3310,13 +3389,71 @@ struct AppSceneSourceTests {
     /// `openWindow`, which ``WindowTargetingTests`` pins (`bothStillFront`).
     @Test("About and New Project add nothing to File ▸ New", arguments: ["AboutWindowID", "NewProjectWindowID"])
     func aboutAndNewProjectLeaveFileNew(_ marker: String) throws {
+        try Self.expectNoFileNewEntry(marker)
+    }
+
+    /// L149: each group's window needs a value File ▸ New can't give, so its entry opened an empty window.
+    @Test("L149: Project Home and Research Note add nothing to File ▸ New",
+          arguments: ["ProjectHomeRequest", "NoteComposerRequest"])
+    func projectHomeAndResearchNoteLeaveFileNew(_ marker: String) throws {
+        try Self.expectNoFileNewEntry(marker)
+    }
+
+    /// The one Mac window group whose arguments name `marker`'s type carries `.commandsRemoved()`.
+    private static func expectNoFileNewEntry(_ marker: String) throws {
         let code = try Self.macScenes()
+        let group = try Self.macGroup(marker, in: code)
+        let modifiers = code.modifierChain(after: group.end).map(\.name)
+        #expect(modifiers.contains("commandsRemoved"),
+                "the \(marker) group's modifiers are \(modifiers): without .commandsRemoved(), File ▸ New lists it")
+    }
+
+    /// The one Mac window group whose arguments name `marker`'s type.
+    private static func macGroup(_ marker: String, in code: MaskedSwift) throws -> MaskedSwift.Call {
         let groups = code.wordOffsets("WindowGroup").compactMap { code.call(named: "WindowGroup", at: $0) }
             .filter { group in group.arguments.map { code.text($0).contains("\(marker).self") } == true }
         try #require(groups.count == 1, "the Mac declares \(groups.count) window groups for \(marker), expected one")
-        let modifiers = code.modifierChain(after: groups[0].end).map(\.name)
-        #expect(modifiers.contains("commandsRemoved"),
-                "the \(marker) group's modifiers are \(modifiers): without .commandsRemoved(), File ▸ New lists it")
+        return groups[0]
+    }
+
+    /// L149 (the owner's answer 629): the window's root view, the first view in its group's content, carries
+    /// `.windowTabbingDisallowed()`. Without it, View ▸ Show Tab Bar, or Prefer tabs: Always with a second window of
+    /// the group, gives the window a tab bar, whose "+" opened it on its hint (seen in the Mac check copy, plan of
+    /// record, L149).
+    @Test("L149: Project Home and Research Note windows take no tabs",
+          arguments: ["ProjectHomeRequest", "NoteComposerRequest"])
+    func projectHomeAndResearchNoteTakeNoTabs(_ marker: String) throws {
+        let code = try Self.macScenes()
+        let content = try #require(try Self.macGroup(marker, in: code).trailingClosure, "the \(marker) group draws nothing")
+        let parameters = try #require(code.wordOffsets("in", in: content).first, "the \(marker) group's content takes no value")
+        let root = code.skipBlanks(from: parameters + 2)
+        var nameEnd = root
+        while nameEnd < content.upperBound, MaskedSwift.isIdentifier(code.bytes[nameEnd]) { nameEnd += 1 }
+        let view = try #require(code.call(named: code.text(root..<nameEnd), at: root),
+                                "the \(marker) group's content doesn't open on a view")
+        let modifiers = code.modifierChain(after: view.end).map(\.name)
+        #expect(modifiers.contains("windowTabbingDisallowed"),
+                "the \(marker) window's root view carries \(modifiers): without .windowTabbingDisallowed(), a tab bar's + opens it empty")
+    }
+
+    /// L149: the hook sets the window's mode as its view moves into the window, before AppKit shows the window and,
+    /// with Prefer tabs: Always, adds it to another window's tabs. Set later, as `HostWindowAccessor` attaches, a second
+    /// Project Home would already be a tab of the first.
+    @Test("L149: the no-tabs hook sets the window's mode before the window is shown")
+    func theNoTabsHookActsBeforeTheWindowShows() throws {
+        let code = MaskedSwift(try ArchiveVisitMacToolbarFitTests.source("App/DocumentWindowID.swift")).compiled(for: .macOS).code
+        let declared = code.wordOffsets("windowTabbingDisallowed").filter { $0 >= 5 && code.text($0 - 5..<$0) == "func " }
+        try #require(declared.count == 1, "DocumentWindowID.swift declares \(declared.count) windowTabbingDisallowed(), expected one")
+        let open = try #require(code.bytes[declared[0]...].firstIndex(of: UInt8(ascii: "{")), "windowTabbingDisallowed() has no body")
+        let close = try #require(code.closing(open), "windowTabbingDisallowed()'s body doesn't close")
+        #expect(code.wordOffsets("WindowTabbingDisallower", in: open..<close).count == 1,
+                "windowTabbingDisallowed() doesn't mount WindowTabbingDisallower")
+        let hooks = code.wordOffsets("viewWillMove").compactMap { code.call(named: "viewWillMove", at: $0) }
+            .filter { hook in hook.trailingClosure != nil && hook.arguments.map { code.text($0).contains("toWindow") } == true }
+        try #require(hooks.count == 1, "DocumentWindowID.swift overrides viewWillMove(toWindow:) \(hooks.count) times, expected once")
+        let body = try #require(hooks[0].trailingClosure, "viewWillMove(toWindow:) has no body")
+        #expect(ArchiveVisitMacToolbarFitTests.collapse(code.text(body)).contains("newWindow?.tabbingMode = .disallowed"),
+                "viewWillMove(toWindow:) doesn't set the window's tabbingMode to .disallowed")
     }
 
     @Test("File ▸ New Project… opens the New Project window, as Research ▸ New Project… does")
@@ -3756,6 +3893,8 @@ extension MaskedSwift {
 /// `everyMacListMeasuresItsLastRows` reads every Swift file under `FRUSExplorer/` as the Mac compiles it and fails on a
 /// `List` call whose modifier chain does not open with it; `theCensusReadsAList` pins the census's rules on fixtures,
 /// and `theModifierMeasuresOnTheMacAlone` that the modifier draws that view on the Mac and changes nothing on iOS.
+/// `theMacConcordanceDrawsNoList` holds the Concordance to its table on the Mac at every width (#2225): swapping its
+/// `List` for the table in a live resize stopped the app.
 ///
 /// ## Where it can fail
 /// Source scans, so the same answer on every destination, and no scan can see a list end short. Whether a list's
@@ -3765,6 +3904,7 @@ extension MaskedSwift {
 ///
 /// Version history:
 ///   1.0 — L115 (#2088): initial implementation
+///   1.1 — L130 (#2225): `theMacConcordanceDrawsNoList`, and the census reads a file as either platform compiles it
 struct MacListLastRowsSourceTests {
 
     /// Where `measuresLastRows()` is declared.
@@ -3776,9 +3916,10 @@ struct MacListLastRowsSourceTests {
         .deletingLastPathComponent()
         .appendingPathComponent("FRUSExplorer")
 
-    /// How many `List` calls the Mac compiles: 109 when L115 applied the modifier to every one. A floor, so a census
-    /// that found nothing cannot pass.
-    static let macListFloor = 109
+    /// How many `List` calls the Mac compiles: 109 when L115 applied the modifier to every one, and 108 since #2225 took
+    /// the Concordance's `List` off the Mac, which draws its lines as a table at every width
+    /// (`theMacConcordanceDrawsNoList`). A floor, so a census that found nothing cannot pass.
+    static let macListFloor = 108
 
     /// The words that declare a type, after which `List` is the name being declared and not a call.
     static let declaringWords: Set<String> = ["struct", "class", "enum", "actor", "protocol", "extension", "typealias"]
@@ -3797,11 +3938,13 @@ struct MacListLastRowsSourceTests {
         var description: String { "\(path):\(line) (first modifier: \(firstModifier ?? "none"))" }
     }
 
-    /// Every `List` call in `source` as the Mac compiles it, in file order. A `List` after a `.` is a member of
-    /// another type (`ListOrderPreferences.List`) unless it is `SwiftUI.List`; one after a declaring word is a type
-    /// being declared; and one with neither arguments nor a trailing closure is a type named, not a call.
-    static func lists(in source: String, path: String) -> [MacList] {
-        let code = MaskedSwift(source).compiled(for: .macOS).code
+    /// Every `List` call in `source` as the Mac compiles it, in file order, or as `platform` does. A `List` after a
+    /// `.` is a member of another type (`ListOrderPreferences.List`) unless it is `SwiftUI.List`; one after a
+    /// declaring word is a type being declared; and one with neither arguments nor a trailing closure is a type
+    /// named, not a call.
+    static func lists(in source: String, path: String,
+                      for platform: SegmentedPickerAccessibilityAuditTests.Platform = .macOS) -> [MacList] {
+        let code = MaskedSwift(source).compiled(for: platform).code
         return code.wordOffsets("List").compactMap { offset in
             if offset > 0, code.bytes[offset - 1] == ASCII.dot {
                 guard word(before: offset - 1, in: code) == "SwiftUI" else { return nil }
@@ -3845,6 +3988,25 @@ struct MacListLastRowsSourceTests {
             first scroll to the end of one stops short of its last rows (#2088). Write `}.measuresLastRows()` on each \
             List's closing line: \(unmeasured.map(\.description).joined(separator: ", "))
             """)
+    }
+
+    /// The Concordance draws its lines as its table at every width on the Mac, and never as a `List` (#2225).
+    @Test("#2225: the Mac compiles no List in the Concordance, and iOS one")
+    func theMacConcordanceDrawsNoList() throws {
+        let path = MacLazyStackSourceTests.concordancePath
+        let source = try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8)
+        let mac = Self.lists(in: source, path: path)
+        #expect(mac.isEmpty, """
+            the Mac compiles \(mac.count) List call(s) in the Concordance: \(mac.map(\.description).joined(separator: ", ")). \
+            A Mac List is an NSTableView, and the Concordance swapped one for its table when a resize took its width \
+            under the table's natural width. A drag of the window's corner across that width stopped the app, on each \
+            of three drags in the check copy: the swap took the table out of a window in a live resize, and SwiftUI \
+            asserted on a row the list no longer held (#2225). On the Mac, draw the table at every width.
+            """)
+        // The census reads this file: iOS keeps its List where the lines fit, since the stop is in AppKit's end of a
+        // live resize, which UIKit's lists don't go through.
+        let iOS = Self.lists(in: source, path: path, for: .iOS)
+        #expect(iOS.count == 1, "iOS compiles \(iOS.count) List calls in \(path), not one: the census is not reading it")
     }
 
     /// One census fixture: a Swift file, and the first modifier the census should read on each `List` in it.
@@ -3954,6 +4116,50 @@ struct MacListLastRowsSourceTests {
                 #expect(body == "{ background(LastRowsMeasure()) }", "macOS: measuresLastRows() reads «\(body)»")
             case .iOS:
                 #expect(body == "{ self }", "iOS: measuresLastRows() reads «\(body)»")
+            }
+        }
+    }
+}
+
+// MARK: - MacListScrollSourceTests
+
+/// Source pin for #2222: **`ScrollViewProxy.scrollList(to:anchor:)` scrolls a Mac `List` at once, and an iOS one with
+/// the default animation.**
+///
+/// ## The defect it stops
+/// A macOS `List` counts each row it hasn't drawn as 24 pt (#2088). An animated scroll to a row sets out for the place
+/// that count gives and draws the rows it passes, which take their real height as they come, so it stops short. L131
+/// measured it in a self-driving harness with Chronology's rows, about 62 pt, on macOS 27.3: a bar for October 24, 1962
+/// stopped with that day's heading 444 pt below the list's top, and October 31's took three clicks. A scroll at once
+/// landed on the day at the first click, in either direction, at the top or the middle.
+///
+/// ## What it pins
+/// The helper's body as each platform compiles it. Chronology's bars and the Cross-Reference graph's reference list
+/// scroll through it (`ChronologyMacListAndCardTests`). It is not a gate over the app's other scrolls to a row: L131
+/// listed the animated ones for a later row.
+///
+/// Version history:
+///   1.0 — L131 (#2222): initial implementation
+struct MacListScrollSourceTests {
+
+    /// On the Mac the helper scrolls at once; on iOS within `withAnimation`, as the app's scrolls to a row ran before.
+    @Test("#2222: scrollList(to:anchor:) scrolls a Mac list at once, and an iOS one with the default animation")
+    func theHelperScrollsAtOnceOnTheMac() throws {
+        let raw = try ArchiveVisitMacToolbarFitTests.source(MacListLastRowsSourceTests.declarationPath)
+        for platform in [ArchiveVisitMacToolbarFitTests.Platform.macOS, .iOS] {
+            let code = MaskedSwift(raw).compiled(for: platform).code
+            let bodies = code.typeDeclarations(file: 0)
+                .filter { $0.name == "ScrollViewProxy" && $0.isExtension }
+                .flatMap { code.members(in: $0.body) }
+                .filter { $0.name == "scrollList" }
+            try #require(bodies.count == 1, "\(platform): \(bodies.count) scrollList(to:anchor:) in extensions of ScrollViewProxy")
+            let body = ArchiveVisitMacToolbarFitTests.collapse(code.text(bodies[0].body))
+            switch platform {
+            case .macOS:
+                #expect(body == "{ scrollTo(id, anchor: anchor) }", "macOS: scrollList(to:anchor:) reads «\(body)»")
+            case .iOS:
+                #expect(body == "{ withAnimation { scrollTo(id, anchor: anchor) } }",
+                        "iOS: scrollList(to:anchor:) reads «\(body)»")
             }
         }
     }

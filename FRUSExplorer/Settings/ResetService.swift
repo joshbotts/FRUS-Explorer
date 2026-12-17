@@ -49,6 +49,8 @@ import SwiftData
 ///   1.1 — Corpus Analytics cache fix: flushes `CorpusAnalyticsService`'s caches after
 ///          clearing the index, so an open session can't keep serving stale counts
 ///   1.2 — L20 (#1920, HCD-2): stops every download and empties the saved queue first
+///   1.3 — L132 (#2230): says that the volumes' files are gone (`AppState.volumeFilesDidChange()`), so that
+///          a view which asks `AppState.isVolumeDownloaded(_:)` is drawn again
 // MARK: - ResetInventory
 
 /// Which `@Model` types "Erase Everything" deletes, and which it deliberately keeps (#746).
@@ -169,6 +171,9 @@ struct ResetService {
             // #1516: each volume's figure images sit in a folder beside its XML, removed with it
             // by `DownloadManager.deleteVolume` — which this path does not call.
             dm.figureLibrary.removeAllImages()
+            // L132 (#2230): nor does it reach `onVolumeDeleted`, which tells the views that ask
+            // `isVolumeDownloaded(_:)` that a file has gone.
+            appState.volumeFilesDidChange()
         }
 
         // Semantic shards live in their own directory and are deleted per volume by

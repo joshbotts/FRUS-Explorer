@@ -26,6 +26,7 @@ import SwiftUI
 ///         a term's volume count through `CountCopy.volumes`
 ///   1.2 — Session 2026-10-09: #1582 — the figures above, re-measured; the count beside a term is
 ///         now the number of volumes that define it (`GlossaryEntry.volumeCount`)
+///   1.3 — L131 (#2235): the count beside each further definition groups its digits
 struct GlossaryLookupView: View {
 
     @Environment(AppState.self) private var appState
@@ -99,7 +100,7 @@ struct GlossaryLookupView: View {
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                             Spacer(minLength: 4)
-                            Text(verbatim: "\(variant.volumeCount)")
+                            Text(verbatim: variant.volumeCount.formatted())
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(.tertiary)
                         }

@@ -351,6 +351,10 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///   4.48 — L135: File ▸ New lists no About window and no *New New Project Window* (`.commandsRemoved()` on the two
 ///          groups), and File ▸ New Project… opens the New Project window (#2267); a collection file that can't be
 ///          opened shows one alert, with its reason, where a second with none stood in front of it (#2268)
+///   4.49 — L132 (#2230): `onVolumeDeleted` says that a volume's file has gone (`AppState.volumeFilesDidChange()`)
+///   4.50 — L149: File ▸ New lists no *New Project Home Window* and no *New Research Note Window*, which opened on
+///          *No Project Selected* and *No Note Being Composed* (`.commandsRemoved()` on the two groups); and neither
+///          window takes tabs, since a tab bar's "+" opened it on the same hint (`.windowTabbingDisallowed()`)
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -1620,7 +1624,7 @@ struct FRUSExplorerApp: App {
         //
         // The per-project research workspace. Value-based on `ProjectHomeRequest` (the project id)
         // so it stays off the Window menu and a multi-project researcher can keep several open;
-        // opened from Research ▸ Project Home (⌘P). A request-less restored window shows a picker hint.
+        // opened from Research ▸ Project Home (⌘⇧P). A request-less restored window shows a picker hint.
         WindowGroup(String(localized: "project.home.window.title", defaultValue: "Project Home"),
                     id: "frus.projectHome", for: ProjectHomeRequest.self) { $request in
             NavigationStack {
@@ -1638,8 +1642,14 @@ struct FRUSExplorerApp: App {
             .environment(appState)
             .modelContainer(modelContainer)
             .task { await bootSearchInfrastructureOnce() }
+            // No tabs (L149, the owner's answer 629): a tab bar's "+" opened this window on the hint above.
+            .windowTabbingDisallowed()
         }
         .defaultSize(width: 720, height: 720)
+        // Out of File ▸ New (L149, the owner's answer 615), where it read *New Project Home Window* and opened on the
+        // hint above, with or without a project active: this window needs a project, which Research ▸ Project Home,
+        // the project picker and Settings give it.
+        .commandsRemoved()
 
         // MARK: - New Project Window (#377 Phase 5)
         // Hosts the create editor for the Research ▸ New Project… command — a menu command can't
@@ -1675,7 +1685,7 @@ struct FRUSExplorerApp: App {
                 .task { await bootSearchInfrastructureOnce() }
         }
         // Composer v2 (§B): wide enough for Contents (372) + live preview + the optional Document
-        // inspector (320) on a 13-inch screen.
+        // inspector (420) on a 13-inch screen; the preview keeps 280 at least (L149).
         .defaultSize(width: 1180, height: 760)
         // #363 #2: ⌘⇧K now lives solely on the Research command menu (ResearchMenuContent) —
         // it was previously declared here AND on the toolbar button, a duplicate key equivalent.
@@ -1729,8 +1739,14 @@ struct FRUSExplorerApp: App {
             .environment(appState)
             .modelContainer(modelContainer)
             .task { await bootSearchInfrastructureOnce() }
+            // No tabs (L149, the owner's answer 629): a tab bar's "+" opened this window on *No Note Being Composed*.
+            .windowTabbingDisallowed()
         }
         .defaultSize(width: 560, height: 620)
+        // Out of File ▸ New as well (L149, the owner's answer 615), where it read *New Research Note Window* and
+        // opened on *No Note Being Composed*: this window needs a document, which the reader gives it, from
+        // Document ▸ Add Note…, its selection bar and its Research panel.
+        .commandsRemoved()
 
         // MARK: - Complete History Window
         //
@@ -3380,6 +3396,9 @@ struct FRUSExplorerApp: App {
                         // R-5 P3b-1: the unreviewed read now excludes volumes with no cache rows,
                         // so a removal changes its answer — tell the three readers.
                         appState.revisionReviewToken += 1
+                        // L132 (#2230): the file has gone, so a view that asks
+                        // `isVolumeDownloaded(_:)` (the Mac Corpus Browser's) is drawn again.
+                        appState.volumeFilesDidChange()
                         #if os(iOS)
                         // Both inputs to the Browse-tab badge just changed: the volume left
                         // the indexed set AND left the disk.
