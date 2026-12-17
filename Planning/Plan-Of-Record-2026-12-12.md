@@ -494,6 +494,25 @@ They are the planning session's, and the owner can change any of them.
     - **A row of several pages** (595), such as "*FRUS*, 1943, vol. III, pp. 529 and 531.", has no one page that is the row, so it leads to the volume's page, where the reader can open each.
     - **The PDF prints each link's address under its row** (596), as the bibliography's volumes do: paper carries no link. A row of several pages prints its volume's address, the one the bibliography prints for that volume. That adds 6 lines to R12's four-document collection, and 46 to the owner's collection of 52: 45 documents and one page, counted in R12's index, where the question said "about 45". Neither holds a row of several pages, so 595 adds none.
 
+
+### L149's, 2026-12-17
+
+*L149's own choices, where the findings left them to the row. They are the owner's to keep or change. 928 is the owner's answer 615.*
+
+926. **On iPhone and iPad, Collections' line about other projects takes its column's width before its gray** (913; the Mac's fix, decision 907).
+    - **Seen first,** on the iPhone 17 and the iPad mini (A17 Pro) under iOS 27.0, in a build of `v2` at `0ef3cb79`: scoped to a project with no collection outside it, the line's gray was a centered column as wide as its words: 277 points of the iPhone's 402, and 278 of the iPad's 744 in portrait. It ran from the line to the top of the screen, behind the large title (on the iPad, the tab bar) and the status bar, with white on both sides. Showing every project's collections, or with one hidden, the gray spans the screen. ⟨A-AFTER-926⟩
+    - **The change** is one modifier, `.frame(maxWidth: .infinity, alignment: .leading)`, before the gray, as the Mac's line has it. The words, and what the line's buttons do, are unchanged.
+    - **The test,** `CollectionListBannerSourceTests.theProjectLineSpansTheColumn`, reads the line as iOS compiles it, as `MacCollectionsWindowSourceTests.theBannerSpansTheColumn` reads the Mac's. It fails over `v2`'s file.
+
+927. **On the Mac, the Collections window's live preview keeps 280 points beside Contents** (915; the row's own choice of how, and of the width).
+    - **Seen first,** in a check copy of `v2` at `0ef3cb79`: with the inspector open, the window's narrowest is 829 points, and the preview there is 68 points wide. Its notice runs a letter a line, *Render All* is 10 points wide, the page is cut at its edge, and *Show Parts* has lost its label. Narrowed first and then given the inspector, the window grows to 920 points, with the preview at 159.
+    - **Why 280:** in the same walk, the preview at 289 points, in a window of 1,050, keeps its notice to two lines and *Render All* whole, and the page's lines hold about 30 characters. At 239 points (a window of 1,000) the notice takes three lines and the page's boxed lists about 20 characters a line. At 189 (950), *Render All* is cut.
+    - **What it costs:** the window stops narrowing sooner. ⟨C-COST⟩
+    - **Not chosen:** hiding the preview, or closing the inspector, when the window narrows. Each takes away a column the reader opened.
+    - **The test,** `MacCollectionsWindowSourceTests.thePreviewKeepsAFloor`: the preview's frame takes `MacCollectionManagerView.previewMinWidth`, which is 280 or more. It fails over `v2`'s file.
+
+928. ⟨B-DECISION⟩
+
 ---
 
 ## 1. The rows, in landing order
@@ -973,6 +992,18 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **The Collections preview at the Mac's narrowest** (915): at 849 points with the inspector open, the collection's preview column is a few letters wide. Both of L135's walks saw it.
     - **Shown first,** then the row gives the preview a usable width there.
 - **After L135,** whose fixes and tests it follows. L135's session builds it once L135 has merged.
+
+**L149's record, 2026-12-17.** Built on `claude/l149-collections-follow-ups` from `0ef3cb79`. L134's squash, `d6d1ae73` (#2283), was merged in during development, at 05:42 UTC, with no conflict.
+
+- **Each finding seen first,** before anything changed. The pictures and logs are kept for the owner in `~/Library/Caches/FRUS-Explorer/l149/`.
+    - **The project line (913),** on the iPhone 17 and the iPad mini (A17 Pro) under iOS 27.0, in a build of `v2` at `0ef3cb79`: as decision 926 gives it, in four states on each: every project's collections; scoped, with one collection hidden and the list empty; the same with a collection of the project's own; and scoped with nothing hidden, made by adding that collection to the seeded project and deleting the seeded one outside it. ⟨A-AFTER⟩
+    - **File ▸ New (914),** in a check copy of `v2` at `0ef3cb79` built on this Mac, run from inside by L125's driver. File ▸ New listed *New Window*, *New Project Home Window*, *New Research Note Window* and *New FRUS Research Guide Window*. *New Project Home Window* opened *No Project Selected*, with no project and with one active (*L149 walk*, made with *File ▸ New Project…*), where *Research ▸ Project Home* (⌘⇧P) opened that project. *New Research Note Window* opened *No Note Being Composed*. The remedy went to the owner as question 615, with the pictures. ⟨B-AFTER⟩
+    - **The preview (915),** in the same copy, with the inspector open on *L125 one.fruscollection*'s first document, narrowed from 1,100 points to the window's narrowest. As decision 927 gives it. ⟨C-AFTER⟩
+- **Two of the findings' records, corrected.** 914 says both of L135's walks saw the two windows: they listed the two entries, and what the windows open on was read in the code (the orchestrator's note to answer 603). L149's walk is the first to open them. And 915's narrowest, 849 points, was L135's, before its own changes; on `v2` at `0ef3cb79` it is 829.
+- **For rows that use the check copy:** its preferences are the shared domain's, which named another row's active project. A fresh home holds no such project, and the copy, not a release build, doesn't clear it (`ProjectAdminService.clearActiveProjectIfDeleted` runs in a release build only), so the Collections window's line read *Untitled Project*. L149's walks with no project pass `-activeProjectId ""` at launch, which leaves the shared domain as it was. Its first pictures, taken with that id, were set aside.
+- **Manuals and EditableContent:** neither manual describes the line's width, the preview's or File ▸ New's entries, so neither changed. EditableContent: six ranges follow their keys, and no text changed.
+- **Captures:** none made stale. No capture shows the iPhone's or iPad's list of collections, the Mac's `collections.png` is a window 1,440 points wide, where the floor doesn't bind, and no frame holds the menu bar.
+- **Checks during development:** ⟨CHECKS⟩
 
 ### Wave 4
 
