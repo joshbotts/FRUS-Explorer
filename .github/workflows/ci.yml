@@ -14,8 +14,9 @@
 #                                Mac app compiled; and no compiler warning but the two known ones.
 #   C · unit tests               FRUSExplorerTests on the iPhone 17 under iOS 27.0, but not on a
 #                                pull request; when it fails, what the result bundle records of
-#                                each failure; and when its log stops for 25 minutes, a sample of
-#                                the stuck test host, which it then ends.
+#                                each failure; when its log stops for 25 minutes, a sample of the
+#                                stuck test host, which it then ends; and every five minutes, a
+#                                line in the job's own log of how far the run has got.
 #
 # C runs after the merge, on the owner's word of 2026-11-26 ("Yes move C"). On the runner it takes
 # 60 to 77 minutes, about five times the Mac's 12 or 13 for the same work (B takes 37 to 50,
@@ -187,7 +188,10 @@ jobs:
       # the runner's own failures once" does not rerun, so a stall costs C about 26 minutes rather than
       # the rest of its 240, and C fails with the evidence kept, even if xcodebuild returns 0. A host
       # that starts during a silence gets its own 25 minutes. The step's summary says how many times
-      # the watchdog fired.
+      # the watchdog fired. Every five minutes (STALL_BEAT) it also prints one line to the job's own
+      # log: the time, the test log's size, the host, and the test log's last line. When the runner
+      # is lost, the job's log is all that can remain: at b18db67d (run 50164690665) the runner was
+      # lost 74 minutes into this step, and no later step ran.
       # One test is skipped here and runs on the Mac alone: RichTextRestingCapTests' colour-picker test.
       # On this workflow's first full run (2026-11-26) the formatting bar's Text Color presented no
       # colour picker in the 15 s the test allows, and UIKit logged no warning. The suite's version
@@ -201,6 +205,7 @@ jobs:
           STALL_TICK: 60
           STALL_QUIET: 1500
           STALL_GRACE: 60
+          STALL_BEAT: 300
         run: |
           log="$RUNNER_TEMP/logs/unit-tests.log"
           status=0
@@ -209,18 +214,27 @@ jobs:
           # whose growth it measures. STALL_HOST, unset here, lets a scratch run point it at a stand-in
           # process: on a developer's Mac the default pattern matches any simulator's FRUS Explorer.
           stall_watch() {
-            local log out host size=-1 hosts=none last fired=0 told=0 now grown running minutes pid alive dir udid
+            local log out host size=-1 hosts=none last beat fired=0 told=0 now grown running minutes
+            local pid alive dir udid pids line
             log=$1
             out=$2
             host='CoreSimulator/Devices/[-0-9A-F]+/data/Containers/Bundle/Application/[-0-9A-F]+/'
             host+='FRUS Explorer\.app/FRUS Explorer( |$)'
             [ -z "${STALL_HOST:-}" ] || host=$STALL_HOST
             last=$(date +%s)
+            beat=$last
             while kill -0 "$$" 2> /dev/null; do
               sleep "$STALL_TICK"
               now=$(date +%s)
               grown=$(stat -f %z "$log" 2> /dev/null || echo 0)
               running=$(pgrep -f "$host" | tr '\n' ' ' || true)
+              if [ $((now - beat)) -ge "$STALL_BEAT" ]; then
+                beat=$now
+                pids=$(echo $running)
+                line=$(tail -n 1 "$log" 2> /dev/null | cut -c 1-160 || true)
+                echo "stall watchdog heartbeat at $(date -u +%TZ): test log $grown bytes," \
+                  "test host ${pids:-none}; last line: $line"
+              fi
               # The silence starts again when the log grows or the hosts change, so a new host is
               # never ended for a silence that began before it.
               if [ "$grown" != "$size" ] || [ "$running" != "$hosts" ]; then
