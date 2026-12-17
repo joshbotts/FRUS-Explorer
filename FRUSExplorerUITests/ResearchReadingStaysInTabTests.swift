@@ -881,6 +881,303 @@ final class ResearchSidebarSelectionTests: XCTestCase {
     }
 }
 
+// MARK: - ResearchColumnTitleTests (L136, #2244)
+
+/// On the iPad, Research's title leaves the column of categories as its rows scroll, whether or not a
+/// category is chosen (#2244).
+///
+/// ## The defect
+/// In the two panes the column and the chosen category's list sit side by side under ONE navigation bar
+/// (`ResearchView.navigationContainerBody`), and a bar shrinks its large title by following one scroll
+/// view. With nothing chosen that is the column's, so the title shrinks as the rows scroll up. Once a
+/// category is chosen the bar follows the list in the detail pane, which asked for a large title
+/// (`ResearchView.documentList(for:)`), so the column's rows scrolled under a *Research* that stayed
+/// where it was. Found by T3 on build 1865's code (iPad Pro 13-inch (M5), iPadOS 27.2), where it kept
+/// *By Highlight* out of frame 06's iPad capture.
+///
+/// ## Oracle
+/// The column is dragged to its top, the bar's *Research* texts are read, the column is dragged up, and
+/// they are read again. A *Research* still where it was at rest, lying over the column's cells, buttons
+/// or texts, stood still while the rows moved under it: that is the fault. A title that moved is one the
+/// bar shrank with the column. It is not judged, because UIKit keeps a shrunk large title in the
+/// accessibility tree, 52 points higher, under the rows that scrolled up (L136's first run, with nothing
+/// chosen). The drag must move the column, its first category row rising 60 points or more, or the test
+/// fails as `COLUMN DID NOT SCROLL`: a column that fits the screen proves nothing. The seeds give the
+/// column a note's, a tag's, two collections' and a highlight's rows, more than a 13-inch iPad holds in
+/// landscape. Each test reads the launch's tab-bar representation and then the other, and asserts once
+/// both are read; `tearDown` puts the launch's representation back.
+///
+/// Devices: iPad Pro 13-inch (M5), `OS=27.2`, which the suite turns to landscape. An iPhone skips:
+/// Research is a stack there, and a chosen category is pushed over the column.
+///
+/// Version history:
+///   1.0 — L136 (#2244): initial implementation
+@MainActor
+final class ResearchColumnTitleTests: XCTestCase {
+    /// Resolves tab destinations across every representation.
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    private var app: XCUIApplication!
+
+    /// The `.sidebarAdaptable` representation this launch found, restored in `tearDown`.
+    private var baselineSidebarExpanded = false
+
+    /// Carried by the assertion this suite exists for.
+    private static let overTheRows = "TITLE STOOD OVER THE COLUMN'S ROWS"
+
+    /// Carried by the precondition that the drag moved the column.
+    private static let didNotScroll = "COLUMN DID NOT SCROLL"
+
+    /// `ResearchView.twoPaneMinimumWidth`, which this target cannot import.
+    private static let twoPaneGate: CGFloat = 820
+
+    /// `ResearchSidebarItem.rowAccessibilityIdentifierPrefix`.
+    private static let rowPrefix = "research.sidebar.row."
+
+    /// The first category row the column always draws.
+    private static let allAnnotated = rowPrefix + "allAnnotated"
+
+    /// The title the two panes' bar shows.
+    private static let title = "Research"
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        // Rows enough to run the column past a 13-inch iPad's landscape height: the note's documents,
+        // a tag, two collections and a highlight colour.
+        app.launchEnvironment["FRUS_UI_TEST_SEED_NOTE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_TAG"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "export"
+        // Every assertion reads a screen at rest (CLAUDE.md: the iOS 27 idle-counter stall).
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .research)
+        app.launch()
+        baselineSidebarExpanded = navigator.sidebarIsExpanded
+    }
+
+    override func tearDown() async throws {
+        if app != nil, navigator.sidebarIsExpanded != baselineSidebarExpanded,
+           let toggle = navigator.sidebarToggleButton(timeout: 2) {
+            toggle.tap()
+        }
+        XCUIDevice.shared.orientation = .portrait
+        app = nil
+    }
+
+    // MARK: - Tests
+
+    /// The control: with nothing chosen the bar follows the column, and its title shrinks as the rows
+    /// scroll. Passes on the code before L136 too.
+    func testTheTitleLeavesTheRowsWithNothingChosen() throws {
+        try openTwoPane()
+        var faults = [try titleStoodOverTheColumn("nothing chosen")]
+        try showTheOtherRepresentation()
+        XCTAssertTrue(detailPlaceholder.exists, "the toggle chose a category [\(representationName)]")
+        faults.append(try titleStoodOverTheColumn("nothing chosen"))
+        let found = faults.compactMap { $0 }
+        XCTAssertTrue(found.isEmpty, found.joined(separator: "\n"))
+    }
+
+    /// The guard: with All Research Documents chosen, the column's rows must not scroll under a title that
+    /// stays where it was.
+    func testTheTitleLeavesTheRowsWithACategoryChosen() throws {
+        try openTwoPane()
+        let first = row(Self.allAnnotated)
+        XCTAssertTrue(first.waitForExistence(timeout: 10), "no All Research Documents row [\(representationName)]")
+        first.tap()
+        XCTAssertTrue(waitUntil { !detailPlaceholder.exists },
+                      "choosing All Research Documents left the detail placeholder [\(representationName)]")
+        var faults = [try titleStoodOverTheColumn("All Research Documents chosen")]
+        try showTheOtherRepresentation()
+        XCTAssertFalse(detailPlaceholder.exists, "the toggle lost the chosen category [\(representationName)]")
+        faults.append(try titleStoodOverTheColumn("All Research Documents chosen"))
+        let found = faults.compactMap { $0 }
+        XCTAssertTrue(found.isEmpty, found.joined(separator: "\n"))
+    }
+
+    // MARK: - Steps and oracles
+
+    /// Selects Research and requires its two panes: an iPhone skips, as does an iPad under the gate.
+    private func openTwoPane() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad,
+                          "iPad only: on an iPhone Research is a stack, and a chosen category is pushed.")
+        XCTAssertTrue(navigator.select(.research, resolveTimeout: 10).tapped,
+                      "no Research tab [\(representationName)]")
+        let width = try contentWidth()
+        try XCTSkipIf(width < Self.twoPaneGate, """
+            Research's content area is \(Int(width)) pt in the \(representationName) representation, under the \
+            820 pt two-pane gate. Run on iPad Pro 13-inch (M5) in landscape.
+            """)
+        XCTAssertTrue(detailPlaceholder.waitForExistence(timeout: 10),
+                      "TWO-PANE LOST: \(Int(width)) pt, over the gate, and no detail placeholder [\(representationName)]")
+    }
+
+    /// Switches to the other tab-bar representation, which `tearDown` undoes. Skips when the content area
+    /// there is under the two-pane gate, which a 13-inch iPad in landscape never is.
+    private func showTheOtherRepresentation() throws {
+        let launched = representationName
+        let toggle = try XCTUnwrap(navigator.sidebarToggleButton(timeout: 5),
+                                   "no sidebar toggle, so the other representation cannot be read [\(launched)]")
+        toggle.tap()
+        XCTAssertTrue(waitUntil { navigator.sidebarIsExpanded != baselineSidebarExpanded },
+                      "the toggle did not change the representation from \(launched)")
+        let width = try contentWidth()
+        try XCTSkipIf(width < Self.twoPaneGate, """
+            In the \(representationName) representation Research's content area is \(Int(width)) pt, under the \
+            two-pane gate; the \(launched) representation's reading stands.
+            """)
+    }
+
+    /// Drags the column to its top and reads the bar's *Research* texts, drags the column up and reads
+    /// them again, and returns where one stood still over the column's rows, or `nil` where none did.
+    /// Fails at once when the drag did not move the column. Leaves the column at its top again.
+    private func titleStoodOverTheColumn(_ moment: String,
+                                         file: StaticString = #filePath, line: UInt = #line) throws -> String? {
+        let representation = representationName
+        let first = row(Self.allAnnotated)
+        XCTAssertTrue(first.waitForExistence(timeout: 10),
+                      "no All Research Documents row, \(moment) [\(representation)]", file: file, line: line)
+        let column = first.frame
+        let height = app.windows.firstMatch.frame.height
+        // Twice down, to the column's top, where its title rests.
+        toTheTop(x: column.midX, height: height)
+        let resting = titles(in: snapshotElements())
+        let atRest = first.frame.minY
+        drag(x: column.midX, fromY: height * 0.7, by: -220)
+        // The list settles, and the bar with it.
+        Thread.sleep(forTimeInterval: 1)
+        let moved = atRest - first.frame.minY
+        attachScreenshot("#2244 \(moment), column dragged — \(representation)")
+        let elements = snapshotElements()
+        let after = titles(in: elements)
+        let stood = after.filter { title in
+            resting.contains { abs($0.minX - title.minX) < 2 && abs($0.minY - title.minY) < 2 }
+        }
+        let rows = elements.filter {
+            !$0.inNavigationBar && [.cell, .button, .staticText].contains($0.type) && !$0.frame.isEmpty
+                && $0.frame.midX >= column.minX && $0.frame.midX <= column.maxX
+                && $0.frame.width <= column.width + 40 && $0.label != Self.title
+        }
+        let under = stood.flatMap { title in
+            rows.compactMap { row -> String? in
+                let shared = title.intersection(row.frame)
+                guard !shared.isNull, shared.width >= 2, shared.height >= 2 else { return nil }
+                return "\"\(row.label.isEmpty ? row.identifier : row.label)\" \(Self.describe(row.frame))"
+            }
+        }
+        toTheTop(x: column.midX, height: height)
+        let reading = """
+            \(moment) [\(representation)]: the first row rose \(Int(moved)) pt; the bar's "\(Self.title)" at rest \
+            \(resting.map(Self.describe)), after \(after.map(Self.describe)); column x \(Int(column.minX))–\(Int(column.maxX))
+            """
+        print("[#2244] \(reading)")
+        XCTAssertGreaterThanOrEqual(moved, 60, """
+            \(Self.didNotScroll): \(reading). The drag did not move the column, so nothing here was read \
+            under scrolled rows.
+            """, file: file, line: line)
+        guard !under.isEmpty else { return nil }
+        return """
+            \(Self.overTheRows): \(reading). A "\(Self.title)" stayed where it was while the column's rows \
+            scrolled under it, over \(under.count) of them: \(under.prefix(4).joined(separator: "; ")).
+            """
+    }
+
+    /// The frames of the bar's *Research* texts in a snapshot.
+    private func titles(in elements: [Seen]) -> [CGRect] {
+        elements.filter {
+            $0.inNavigationBar && $0.type == .staticText && $0.label == Self.title && !$0.frame.isEmpty
+        }.map(\.frame)
+    }
+
+    /// Drags the column down twice, which leaves it at its top.
+    private func toTheTop(x: CGFloat, height: CGFloat) {
+        for _ in 0..<2 { drag(x: x, fromY: height * 0.3, by: 300) }
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// One element of a snapshot, with whether it lies inside a navigation bar.
+    private struct Seen {
+        /// The element's type.
+        let type: XCUIElement.ElementType
+        /// Its label.
+        let label: String
+        /// Its identifier.
+        let identifier: String
+        /// Its frame, in the window.
+        let frame: CGRect
+        /// Whether a navigation bar holds it.
+        let inNavigationBar: Bool
+    }
+
+    /// Every element of one snapshot of the app's tree, or none when the snapshot cannot be taken.
+    private func snapshotElements() -> [Seen] {
+        guard let root = try? app.snapshot() else { return [] }
+        var found: [Seen] = []
+        var pending: [(snapshot: any XCUIElementSnapshot, inBar: Bool)] = [(root, false)]
+        while let next = pending.popLast() {
+            let inBar = next.inBar || next.snapshot.elementType == .navigationBar
+            found.append(Seen(type: next.snapshot.elementType, label: next.snapshot.label,
+                              identifier: next.snapshot.identifier, frame: next.snapshot.frame,
+                              inNavigationBar: inBar))
+            pending.append(contentsOf: next.snapshot.children.map { ($0, inBar) })
+        }
+        return found
+    }
+
+    /// Drags vertically by `dy` from (`x`, `fromY`), slowly and held at the end, so the list moves by
+    /// the drag and does not fling.
+    private func drag(x: CGFloat, fromY: CGFloat, by dy: CGFloat) {
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let start = origin.withOffset(CGVector(dx: x, dy: fromY))
+        let end = origin.withOffset(CGVector(dx: x, dy: fromY + dy))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    /// The width the two-pane gate measures, settled.
+    private func contentWidth() throws -> CGFloat {
+        try XCTUnwrap(navigator.settledContentAreaWidth(logTag: "[#2244] [\(representationName)]"),
+                      "Research's content width never settled [\(representationName)]")
+    }
+
+    /// A frame as `x,y wxh`, in whole points.
+    private static func describe(_ frame: CGRect) -> String {
+        "\(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))"
+    }
+
+    /// The category row with `identifier`.
+    private func row(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// Which `.sidebarAdaptable` representation is up.
+    private var representationName: String {
+        navigator.sidebarIsExpanded ? "sidebar" : "floating tab bar"
+    }
+
+    /// The detail pane's placeholder, drawn only by the two panes with nothing chosen.
+    private var detailPlaceholder: XCUIElement { app.staticTexts["Select a category"].firstMatch }
+
+    /// Attaches a screenshot the reviewer keeps.
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Polls `condition` until it holds or `timeout` passes.
+    private func waitUntil(_ timeout: TimeInterval = 10, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        return condition()
+    }
+}
+
 // MARK: - SelectionEditMenuTests
 
 /// A text selection in the iPhone and iPad reader offers the app's own actions at the START of the

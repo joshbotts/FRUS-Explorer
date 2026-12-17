@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import XCTest
+import UIKit
 import notify
 
 /// The volume page's "Editors’ Annotations" section on a real page (the editors' annotations
@@ -726,5 +727,99 @@ enum UndownloadedVolumeWalk {
             if element.exists && element.isHittable { return }
             app.swipeUp(velocity: .slow)
         }
+    }
+}
+
+// MARK: - VolumeBarTitleTests (L136, #2261)
+
+/// A volume's page gives the volume's title the two lines its title view asks for in the navigation
+/// bar, wherever one line can't hold it (#2261). On an iPhone most titles still end in an ellipsis on
+/// the second line, so the test asks for the second line, not for the whole title.
+///
+/// ## The defect
+/// `TwoLineNavTitleView` gives a title with no parent line two lines and lets it shrink to 80%. Under
+/// iOS 27 the bar offers its principal item about one line's height and draws the height the item
+/// takes, and a line limit is a ceiling, not a request, so the title took the one line it was offered:
+/// *Foreign Relations of the United States, 19…* for every volume on an iPhone 17 under iOS 27.0
+/// (L119's finding), with none of the words that tell volumes apart. In a small app under iOS 27.0
+/// (L136), the item measured 310 × 14.3 pt as shipped, and 278.7 × 38, both lines whole, once asked for
+/// the height its lines need.
+///
+/// ## Oracle
+/// The title view is one accessibility element in the bar whose label is the whole title. Its height is
+/// set against the line of the bar's font (`subheadline`, semibold, at the default size): where the
+/// title's one line is wider than the element, it must be at least one and a half lines tall. Where one
+/// line holds it, as on a wide iPad bar, the test is a control and says so in its log.
+///
+/// Devices: iPhone 17, `OS=27.0`, the guard; iPad Pro 13-inch (M5), `OS=27.2`, in portrait, a control
+/// unless its bar is too narrow for the title (`Planning/UI-Test-Destinations-Runbook.md`,
+/// `VolumeBarTitleTests`).
+///
+/// Version history:
+///   1.0 — L136 (#2261): initial implementation
+@MainActor
+final class VolumeBarTitleTests: XCTestCase {
+
+    /// The seeded volume's whole title, as its page's bar names it.
+    private static let volumeTitle =
+        "Foreign Relations of the United States, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges"
+
+    /// Carried by the assertion this suite exists for.
+    private static let oneLine = "TITLE HELD TO ONE LINE"
+
+    var app: XCUIApplication!
+
+    /// Resolves tab destinations across every representation.
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchArguments = UITestLaunch.arguments() + ["-frus.filterDownloadedOnly", "YES"]
+        app.launch()
+    }
+
+    override func tearDown() async throws {
+        app = nil
+    }
+
+    /// Opens the seeded volume's page and reads the bar's title view against the bar's line.
+    func testTheBarGivesTheTitleTwoLines() throws {
+        VolumeAnnotationsSectionTests.openSeededVolume(in: app, navigator: navigator)
+        let title = app.navigationBars.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", Self.volumeTitle)).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 20), """
+            The bar names no element "\(Self.volumeTitle)": the volume's page did not open, or its title \
+            view lost its label.
+            """)
+        let frame = title.frame
+        let font = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .subheadline).pointSize,
+                                     weight: .semibold)
+        let line = font.lineHeight
+        let oneLineWidth = (Self.volumeTitle as NSString).size(withAttributes: [.font: font]).width
+        let reading = """
+            the title view is \(Int(frame.width)) × \(String(format: "%.1f", frame.height)) pt; the bar's line \
+            is \(String(format: "%.1f", line)) pt, and the title takes \(Int(oneLineWidth)) pt on one
+            """
+        print("[#2261] \(reading)")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "#2261 the volume's page and its bar"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        guard oneLineWidth > frame.width else {
+            print("[#2261] A control here: one line holds the whole title.")
+            XCTAssertGreaterThanOrEqual(frame.height, line * 0.75,
+                                        "The title view is shorter than a line of its own text: \(reading).")
+            return
+        }
+        XCTAssertGreaterThanOrEqual(frame.height, line * 1.5, """
+            \(Self.oneLine): \(reading). One line can't hold the title, and the view asks for two, but the \
+            bar shows one.
+            """)
     }
 }

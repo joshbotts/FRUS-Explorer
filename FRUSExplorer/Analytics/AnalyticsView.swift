@@ -189,6 +189,8 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///   1.17 — 2026-12-05 (row Copy-1b): the export's statement and figure title, the heading's quoted
 ///          terms and the two normalisation rules are the kit's (`CorpusAnalyticsExport`), over what
 ///          this screen holds
+///   1.18 — L131 (#2235): the bars' counts, the table's and a term's point read aloud group their digits
+///          (`formatted()`), where they printed "1234"
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -2140,7 +2142,7 @@ struct AnalyticsView: View {
                             String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
                         .interpolationMethod(.catmullRom)
                         .accessibilityLabel(Text(verbatim: series.term))
-                        .accessibilityValue(Text(verbatim: "\(pt.count)"))
+                        .accessibilityValue(Text(verbatim: pt.count.formatted()))
                 }
             }
         }
@@ -2680,7 +2682,7 @@ struct AnalyticsView: View {
                     )
                     .foregroundStyle(Color.accentColor.opacity(0.65))
                     .annotation(position: .trailing, alignment: .leading) {
-                        Text(verbatim: "\(point.count)")
+                        Text(verbatim: point.count.formatted())
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
@@ -2735,7 +2737,7 @@ struct AnalyticsView: View {
                     )
                     .foregroundStyle(Color.accentColor.opacity(0.65))
                     .annotation(position: .trailing, alignment: .leading) {
-                        Text(verbatim: "\(point.count)")
+                        Text(verbatim: point.count.formatted())
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
@@ -2921,7 +2923,7 @@ struct AnalyticsView: View {
             Text(label)
                 .foregroundStyle(.secondary)
             Spacer()
-            Text(verbatim: "\(count)")
+            Text(verbatim: count.formatted())
                 .fontWeight(.medium)
                 .monospacedDigit()
             if tappable {

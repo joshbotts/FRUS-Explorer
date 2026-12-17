@@ -66,6 +66,13 @@ import Combine
 ///          change of the device's zone makes again, and drawn at the unit of the last load (`chartUnit`, answer 214)
 ///   1.13 — L117: a point over the chart picks its bar, and the magnifier card is placed, by the view model's rules
 ///          (`ChronologyViewModel.chartBucket(at:)`, `magnifierAnchor(for:)`, answer 242), each moved there unchanged
+///   1.14 — L131 (#2222, #2235, #2237): a bar takes the list to its day at once on the Mac
+///          (`ScrollViewProxy.scrollList(to:anchor:)`), and a chip to its section once the section is in the list; the
+///          chart pane is drawn over what follows it, so that the Mac's magnifier card reads to its foot; the card colours
+///          a bar by the view model's rule (`ChronologyViewModel.magnifierSeriesKey(for:)`), so a volume the chart folds
+///          into Other volumes is gray on it; and the legend, the card and each day's count group their digits
+///   1.15 — L131 (#2236): on the Mac the range bar carries `PointerStaysShownWhileTyping`, so a key typed in a date
+///          field leaves the pointer shown, and the card goes on following it
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -388,6 +395,11 @@ struct ChronologyView: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+        #if os(macOS)
+        // A key typed in either date field hides the pointer until it moves, and the chart's hover then stops until the
+        // app is left and returned to; the keeper keeps the pointer shown (L131, #2236).
+        .background(PointerStaysShownWhileTyping())
+        #endif
         // A picker made before the system's zone changed shows its old date in the new zone, the day before or after the
         // day the range holds, so both are made again (L102). On the main queue: the action is the view's.
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
@@ -515,18 +527,29 @@ struct ChronologyView: View {
         ScrollViewReader { proxy in
             VStack(spacing: 0) {
                 if showChart && !vm.chartBuckets.isEmpty {
+                    // Drawn over what follows it, so that the Mac's magnifier card reads to its foot over the chips
+                    // and the list, where the list drew over the card's lower part (L131, #2237).
                     chartPane(scrollProxy: proxy)
+                        .zIndex(1)
                     Divider()
                 }
                 if !displayedSpanningRows.isEmpty {
-                    spanningChip(scrollProxy: proxy)
+                    spanningChip()
                     Divider()
                 }
                 if !displayedOverflowRows.isEmpty {
-                    overflowChip(scrollProxy: proxy)
+                    overflowChip()
                     Divider()
                 }
                 sectionList
+            }
+            // A chip's section is in the list only once the chip's action has run, so the list goes to it from
+            // here; asked in the action, the scroll found no section and the list stayed where it was (L131, #2222).
+            .onChange(of: showSpanning) { _, shown in
+                if shown { proxy.scrollList(to: Self.spanningSectionID, anchor: .top) }
+            }
+            .onChange(of: showOverflow) { _, shown in
+                if shown { proxy.scrollList(to: Self.overflowSectionID, anchor: .top) }
             }
         }
     }
@@ -667,7 +690,7 @@ struct ChronologyView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
-                        Text(verbatim: "\(series.total)")
+                        Text(verbatim: series.total.formatted())
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.tertiary)
                         Spacer(minLength: 0)
@@ -754,7 +777,8 @@ struct ChronologyView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { location in
                         if let nearest = bucket(near: location, proxy: proxy, geo: geo) {
-                            withAnimation { scrollProxy.scrollTo(nearest.bucketKey, anchor: .top) }
+                            // At once on the Mac, where an animated scroll stopped short of the day (L131, #2222).
+                            scrollProxy.scrollList(to: nearest.bucketKey, anchor: .top)
                         }
                     }
                     #if os(macOS)
@@ -837,7 +861,7 @@ struct ChronologyView: View {
             HStack(spacing: 6) {
                 Text(title).font(.caption.weight(.semibold))
                 Spacer(minLength: 8)
-                Text(verbatim: "\(total)")
+                Text(verbatim: total.formatted())
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -852,7 +876,7 @@ struct ChronologyView: View {
                             Capsule()
                                 .fill(magnifierBarColor(bar))
                                 .frame(width: max(3, 150 * CGFloat(bar.count) / CGFloat(maxCount)), height: 6)
-                            Text(verbatim: "\(bar.count)")
+                            Text(verbatim: bar.count.formatted())
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(.tertiary)
                             Spacer(minLength: 0)
@@ -868,7 +892,7 @@ struct ChronologyView: View {
                         Capsule()
                             .fill(magnifierBarColor(bar))
                             .frame(width: max(3, 70 * CGFloat(bar.count) / CGFloat(maxCount)), height: 6)
-                        Text(verbatim: "\(bar.count)")
+                        Text(verbatim: bar.count.formatted())
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.tertiary)
                         Spacer(minLength: 0)
@@ -931,13 +955,12 @@ struct ChronologyView: View {
         )
     }
 
-    /// Colour for a magnifier bar — the matching series colour for per-volume bars, else accent.
+    /// Colour for a magnifier bar: the colour of the series the view model gives for it
+    /// (`ChronologyViewModel.magnifierSeriesKey(for:)`), as the chart and the legend draw that series, or the accent
+    /// colour for a month's or a day's bar (L131, #2237).
     private func magnifierBarColor(_ bar: ChronologyMagnifierBar) -> Color {
-        guard let key = bar.seriesKey,
-              let idx = vm.chartSeries.firstIndex(where: { $0.key == key }) else {
-            return Color.accentColor
-        }
-        return seriesColor(key, index: idx)
+        guard let key = vm.magnifierSeriesKey(for: bar) else { return Color.accentColor }
+        return seriesColor(key, index: vm.chartSeries.firstIndex { $0.key == key } ?? 0)
     }
 
     /// Horizontal offset that centres the magnifier card on the date the view model gives for the hovered bar
@@ -956,13 +979,11 @@ struct ChronologyView: View {
 
     /// Chip beneath the chart summarising the wide-span documents excluded from the
     /// day-level list, and toggling their dedicated section. Its headline and VoiceOver label come
-    /// from `ChronologyViewModel`, singular at one and grouped like the overflow chip beneath it.
-    private func spanningChip(scrollProxy: ScrollViewProxy) -> some View {
+    /// from `ChronologyViewModel`, singular at one and grouped like the overflow chip beneath it. The list goes to the
+    /// section from `loadedContent`, once the section is in it (L131, #2222).
+    private func spanningChip() -> some View {
         Button {
             withAnimation { showSpanning.toggle() }
-            if showSpanning {
-                withAnimation { scrollProxy.scrollTo(Self.spanningSectionID, anchor: .top) }
-            }
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "arrow.left.and.right")
@@ -1019,15 +1040,13 @@ struct ChronologyView: View {
     /// range boundary, and toggling their dedicated section. Its headline, breakdown and VoiceOver
     /// label all come from one `ChronologyOverflowCounts`, whose three parts do not overlap, so the
     /// breakdown adds up to the headline (#1387). The breakdown sits on its own line under the
-    /// headline: at three parts it no longer fits beside it on a phone.
-    private func overflowChip(scrollProxy: ScrollViewProxy) -> some View {
+    /// headline: at three parts it no longer fits beside it on a phone. The list goes to the section from
+    /// `loadedContent`, once the section is in it (L131, #2222).
+    private func overflowChip() -> some View {
         let counts = ChronologyViewModel.overflowCounts(
             displayedOverflowRows, startISO: vm.loadedStartISO, endISO: vm.loadedEndISO)
         return Button {
             withAnimation { showOverflow.toggle() }
-            if showOverflow {
-                withAnimation { scrollProxy.scrollTo(Self.overflowSectionID, anchor: .top) }
-            }
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "arrow.left.and.right")
@@ -1099,7 +1118,7 @@ struct ChronologyView: View {
             HStack(spacing: 8) {
                 Text(group.displayLabel)
                     .font(.headline)
-                Text(verbatim: "\(group.count)")
+                Text(verbatim: group.count.formatted())
                     .font(.caption.monospacedDigit())
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
@@ -1374,6 +1393,64 @@ struct ChronologyView: View {
         }
     }
 }
+
+#if os(macOS)
+// MARK: - PointerStaysShownWhileTyping
+
+/// Keeps the pointer shown when a key is typed in a date field of the window it is in (L131, #2236).
+///
+/// AppKit hides the pointer while a key is typed in a text field, until the pointer moves
+/// (`NSCursor.setHiddenUntilMouseMoves(_:)`). On macOS 27.3, once the pointer has come back that way, a SwiftUI
+/// `.onContinuousHover` follows it no more, though the window still has each move, until the app is left and returned
+/// to: Chronology's card stayed on the bar it showed when a day was typed in the From field. Told at once, after the key,
+/// that the pointer is shown, AppKit leaves it shown, and the hover follows on. A test app of one date field and one
+/// hover area, plain or a chart like Chronology's, showed both with the real pointer, after a typed digit and after
+/// Tab; told at the first move after the key, or with every view's tracking areas made again, the hover stayed stopped
+/// (decision 937). So while a date is typed in this window, the pointer stays where it is, shown.
+///
+/// Version history:
+///   1.0 — L131 (#2236): initial implementation
+private struct PointerStaysShownWhileTyping: NSViewRepresentable {
+
+    /// Makes the view that watches its window's keys.
+    func makeNSView(context: Context) -> KeyWatchView { KeyWatchView() }
+
+    /// Nothing to update: the view reads its window when a key comes.
+    func updateNSView(_ nsView: KeyWatchView, context: Context) {}
+
+    /// Owns a key monitor while it is in a window, as the Cross-Reference graph's `TrackingView` owns its scroll monitor,
+    /// and takes no part in hit testing.
+    final class KeyWatchView: NSView {
+        /// The local key monitor's token, while the view is in a window.
+        private var monitor: Any?
+
+        /// Puts the monitor in when the view joins a window, and takes it out when the view leaves.
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if window == nil {
+                if let monitor {
+                    NSEvent.removeMonitor(monitor)
+                    self.monitor = nil
+                }
+            } else if monitor == nil {
+                monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                    // A local monitor runs on the main thread, before the key reaches the window.
+                    MainActor.assumeIsolated {
+                        guard let self, let window = self.window, event.window === window,
+                              window.firstResponder is NSDatePicker else { return }
+                        // On the main queue's next turn, once the date field has taken the key and hidden the pointer.
+                        DispatchQueue.main.async { NSCursor.setHiddenUntilMouseMoves(false) }
+                    }
+                    return event
+                }
+            }
+        }
+
+        /// Never the target of a click: the range bar's controls keep their own.
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+}
+#endif
 
 // MARK: - ChronologyRowView
 
