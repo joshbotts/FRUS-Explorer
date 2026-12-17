@@ -206,6 +206,31 @@ struct LayerScreen {
         }
     }
 
+    /// Chooses `item` from the actions bar's Sort menu until the row that names a held base shows, three tries at most,
+    /// opening the menu again where it closed (#2251, L142). `SeriesMapsPicker` chooses its maps the same way.
+    ///
+    /// In R11's runs one tap on *Closest to a Question…* found the Meaning control's glyph at the item's point as the
+    /// menu drew (XCTest's check for interrupting elements named `circle.hexagongrid.fill`), no base was held, and the
+    /// test failed at the base's row (iPhone 17, iOS 27.0, 2026-12-11); it passed at its next run. A try waits for the
+    /// row as long as the test then waits for its label, since one look over the screen's tree took 10 s there.
+    func chooseFromSortUntilTheBaseIsHeld(_ item: String, file: StaticString = #filePath, line: UInt = #line) {
+        let sort = element("search.actions.sort")
+        XCTAssertTrue(sort.waitForExistence(timeout: Self.patience), "The actions bar has no Sort menu",
+                      file: file, line: line)
+        let entry = app.buttons[item].firstMatch
+        let base = element("search.layer.base")
+        var tries = 0
+        while tries < 3 {
+            if !entry.exists { sort.tap() }
+            XCTAssertTrue(entry.waitForExistence(timeout: Self.patience), "The Sort menu has no \(item)",
+                          file: file, line: line)
+            entry.tap()
+            tries += 1
+            if base.waitForExistence(timeout: Self.patience) { break }
+        }
+        if tries > 1 { print("[#2251] \(item) took \(tries) tries of the Sort menu") }
+    }
+
     /// Waits for the row that names the base to read `label`.
     func waitForBaseRow(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let row = element("search.layer.base")
@@ -251,6 +276,7 @@ struct LayerScreen {
 ///         is on as it opens since its fix (`SaveSearchSheetTests`)
 ///   1.2 — #1577 lane 7: Swap, each way
 ///   1.3 — plan of record §6g: a list held from the fixture's phrase is named with its words quoted once
+///   1.4 — L142 (#2251): Sort ▸ Closest to a Question… is chosen until the base is held
 @MainActor
 final class SearchWithinResultsTests: XCTestCase {
 
@@ -302,12 +328,7 @@ final class SearchWithinResultsTests: XCTestCase {
         let screen = LayerScreen(app: app)
         screen.searchUntilListed(LayerScreen.fixturePhrase, count: 3)
         screen.waitForTheMeaningEngine()
-        let sort = screen.element("search.actions.sort")
-        XCTAssertTrue(sort.waitForExistence(timeout: LayerScreen.patience), "The actions bar has no Sort menu")
-        sort.tap()
-        let closest = app.buttons["Closest to a Question…"].firstMatch
-        XCTAssertTrue(closest.waitForExistence(timeout: LayerScreen.patience), "The Sort menu has no Closest to a Question…")
-        closest.tap()
+        screen.chooseFromSortUntilTheBaseIsHeld("Closest to a Question…")
 
         screen.waitForBaseRow("Searching within 6 results for “\(LayerScreen.fixturePhraseWords)”")
         XCTAssertEqual(app.searchFields.firstMatch.placeholderValue, "A question to rank these results by…")
@@ -504,6 +525,7 @@ final class SearchWithinResultsTests: XCTestCase {
 /// Version history:
 ///   1.0 — #1577 lane 6: initial implementation
 ///   1.1 — plan of record §6g: the row quotes the fixture's phrase once
+///   1.2 — L142 (#2251): Sort ▸ Closest to a Question… is chosen until the base is held, where a tap was lost
 @MainActor
 final class SearchWithinTheWholeMatchTests: XCTestCase {
 
@@ -530,12 +552,7 @@ final class SearchWithinTheWholeMatchTests: XCTestCase {
         let screen = LayerScreen(app: app)
         screen.searchUntilHeader(LayerScreen.fixturePhrase, reads: "4 loaded · 6 total")
         screen.waitForTheMeaningEngine()
-        let sort = screen.element("search.actions.sort")
-        XCTAssertTrue(sort.waitForExistence(timeout: LayerScreen.patience), "The actions bar has no Sort menu")
-        sort.tap()
-        let closest = app.buttons["Closest to a Question…"].firstMatch
-        XCTAssertTrue(closest.waitForExistence(timeout: LayerScreen.patience), "The Sort menu has no Closest to a Question…")
-        closest.tap()
+        screen.chooseFromSortUntilTheBaseIsHeld("Closest to a Question…")
 
         screen.waitForBaseRow("Searching within all 6 results for “\(LayerScreen.fixturePhraseWords)”")
 

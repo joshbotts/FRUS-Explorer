@@ -77,6 +77,8 @@ import SwiftUI
 ///          stays as the reader left it, for the next volume, on the device (`VolumeSectionFolds`)
 ///   2.14 — L113 (#2107): under the line a page link brought, a button opens the page on history.state.gov in
 ///          the in-app browser (`FollowedPrintedPageButton`), where the site has it
+///   2.15 — L150 (answers 614, 634, 635 and 636): the bar draws the volume's title without the series' name, on
+///          iPhone and iPad at every width (`VolumeBarTitle`), and VoiceOver reads it whole
 struct VolumeView: View {
 
     let vm: BrowserViewModel
@@ -240,8 +242,11 @@ struct VolumeView: View {
             // Two-line principal title: the inline nav-bar title (below) tail-truncates to
             // the constant "Foreign Relations of the United States, …" boilerplate; two lines
             // show the distinctive tail. The full title still heads the content list. (#237)
+            // L150 (answers 614, 634, 635 and 636): the bar draws the title without the series' name, on iPhone and
+            // iPad at every width, and VoiceOver reads it whole (`VolumeBarTitle`).
             ToolbarItem(placement: .principal) {
-                TwoLineNavTitleView(title: volume.displayTitle)
+                TwoLineNavTitleView(title: volume.displayTitle,
+                                    drawnTitle: VolumeBarTitle.drawnTitle(for: volume.displayTitle))
             }
             #endif
             ToolbarItem(placement: .primaryAction) {

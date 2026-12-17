@@ -103,6 +103,7 @@ import UIKit
 ///          no asterisks in a confirmation
 ///   1.4 — R5 (1.0 (1823)): `removalHoldSeconds` 40 → 90 and `freeUpHoldSeconds` 20 → 45, the fix
 ///          each timing guard names, after L20 measured both walks past their holds under Xcode 27.2
+///   1.5 — L142 (#2251): a popover is closed by the dismiss region whose frame is the window's
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -749,25 +750,20 @@ final class VolumeRemovalTests: XCTestCase {
     /// covers the screen, and a popover can sit over the centre — a tap there would land on the
     /// popover, and possibly on its Remove.
     private func dismissPopover() {
-        let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
-        let count = regions.count
-        XCTAssertGreaterThan(count, 0, "No popover to dismiss")
-        regions.element(boundBy: count - 1).coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.97)).tap()
+        XCTAssertTrue(UITestPresentation.tapOutsidePopover(in: app), "No popover to dismiss")
         XCTAssertTrue(app.popovers.firstMatch.waitForNonExistence(timeout: 5), "The popover did not close")
     }
 
     /// Closes an open popover and the Free Up Space sheet, if either is open.
     ///
-    /// The dismiss region is taken by COUNT, not by subscript: with the confirmation open over Free
-    /// Up Space there are two — one for the sheet, one for the popover — and a subscript that
-    /// matches two elements fails the test. Measured: it did, in `tearDown`.
+    /// The dismiss region is taken by its frame, the window's (`UITestPresentation.tapOutsidePopover`,
+    /// L142), not by subscript: with the confirmation open over Free Up Space there are two — one for
+    /// the sheet, one for the popover — and a subscript that matches two elements fails the test.
+    /// Measured: it did, in `tearDown`. The last by index, which this took until L142, is under iPadOS
+    /// 27.2 a region three times the window (#2251).
     private func closePresentations() {
         guard let app, app.state == .runningForeground else { return }
-        let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
-        let count = regions.count
-        if count > 0 {
-            regions.element(boundBy: count - 1)
-                .coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.97)).tap()
+        if UITestPresentation.tapOutsidePopover(in: app) {
             Thread.sleep(forTimeInterval: 0.5)
         }
         let freeUpCancel = app.navigationBars["Free Up Space"].buttons["Cancel"]
@@ -1018,10 +1014,7 @@ enum DownloadSeamWalk {
             keep.tap()
             return
         }
-        let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
-        if regions.count > 0 {
-            regions.element(boundBy: regions.count - 1)
-                .coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.97)).tap()
+        if UITestPresentation.tapOutsidePopover(in: app) {
             Thread.sleep(forTimeInterval: 0.5)
         }
     }

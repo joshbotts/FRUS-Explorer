@@ -21,6 +21,10 @@ import SwiftUI
 /// in-content title header (which scrolls) and, for VoiceOver, in this view's
 /// `accessibilityLabel`, which always carries the full untruncated string.
 ///
+/// ## What it draws (L150)
+/// A screen may pass `drawnTitle`, shorter words to draw in place of `title`: a volume's page passes its title
+/// without the series' name (`VolumeBarTitle`). VoiceOver reads `title` whole either way.
+///
 /// Mirrors the existing principal-toolbar precedent in `ArchivalNeighborsSheet`.
 ///
 /// ## The parent line (UI review F-17)
@@ -41,17 +45,21 @@ import SwiftUI
 ///   1.1 — CW-10 (UI review F-17): optional `parent` line, following `ArchivalNeighborsSheet`'s
 ///         stacked principal item
 ///   1.2 — L136 (#2261): the title asks for the height of its lines, which iOS 27's bar held to one
+///   1.3 — L150 (answers 614 and 635): `drawnTitle`, words drawn in place of the title, which VoiceOver reads whole
 struct TwoLineNavTitleView: View {
-    /// The complete title; shown wrapped to two lines and exposed in full to VoiceOver.
+    /// The complete title: drawn unless `drawnTitle` stands in for it, and read whole by VoiceOver.
     let title: String
 
     /// The one ancestor worth naming — today the volume a compilation sits in — or `nil` for a
     /// screen whose own title already places it.
     var parent: String?
 
+    /// The words drawn in place of `title`, or `nil` to draw `title` itself (L150). VoiceOver reads `title`.
+    var drawnTitle: String?
+
     var body: some View {
         VStack(spacing: 1) {
-            Text(title)
+            Text(drawnTitle ?? title)
                 .font(.subheadline.weight(.semibold))
                 // One line when a parent rides below: two lines of subheadline plus a caption
                 // overflows an inline navigation bar, and the full title is in the content header
@@ -72,9 +80,9 @@ struct TwoLineNavTitleView: View {
                     .truncationMode(.tail)
             }
         }
-        // VoiceOver reads the complete title, not the visually truncated lines — and reads the
-        // two lines as ONE header rather than as two unrelated labels, which is what the
-        // container would otherwise announce.
+        // VoiceOver reads the complete title, not the visually truncated lines or the shorter
+        // words `drawnTitle` draws (L150) — and reads the two lines as ONE header rather than as
+        // two unrelated labels, which is what the container would otherwise announce.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.accessibilityLabel(title: title, parent: parent))
         .accessibilityAddTraits(.isHeader)
@@ -95,5 +103,58 @@ struct TwoLineNavTitleView: View {
         return String(format: String(localized: "nav.title.withParent %@ %@",
                                      defaultValue: "%1$@, in %2$@"),
                       title, parent)
+    }
+}
+
+// MARK: - VolumeBarTitle
+
+/// What a volume's page draws in its navigation bar, on an iPhone and on an iPad at every width: the volume's title
+/// without the series' name, which no volume differs by (L150, the owner's answers 614, 634, 635 and 636). On an
+/// iPhone 17 the bar's title view is 258 points wide: of the 553 titles drawn whole, 5 fit its two lines whole and
+/// 407 ran out; of the words drawn here, 396 fit whole and 106 run out, among them the 79 titles drawn whole. In an
+/// iPad window at its least width the view is 175 points, where no whole title fit and 220 of these words do.
+/// VoiceOver still reads the whole title (`TwoLineNavTitleView.title`), and the page's heading prints it.
+///
+/// The volume's crumb in Browse's breadcrumb bar draws the same words (`breadcrumbDrawnLabel`, in
+/// `BrowserBreadcrumbBar.swift`; the owner's answer 649), in one line of 220 points at 12 points, which the series'
+/// name alone fills. With the whole titles the 553 crumbs drew four different strings; with these words they draw
+/// 437, and 139 crumbs are whole.
+///
+/// `openings` is the rule, in one place. The titles before 1870, under other names, begin with none of them and are
+/// drawn whole.
+///
+/// Version history:
+///   1.0 — L150 (answers 614, 634, 635 and 636): initial implementation
+///   1.1 — L150 (answer 649): the volume's crumb draws the same words
+enum VolumeBarTitle {
+    /// The openings the bar weighs, each with whether it leaves the opening off. Of those a title begins with, the
+    /// longest decides, and a title that begins with none is drawn whole.
+    static let openings: [(text: String, isLeftOff: Bool)] = [
+        // The series' name since 1932 (answer 614): *1961–1963, Volume VI, Kennedy-Khrushchev Exchanges*.
+        ("Foreign Relations of the United States, ", true),
+        // With *Diplomatic Papers* after it, on the volumes of 1932 to 1945 (answer 634): *1932, General, Volume I*.
+        ("Foreign Relations of the United States, Diplomatic Papers, ", true),
+        // The name of 1870 to 1931, where a year or a topic follows it (answer 636): *1914, Supplement, The World
+        // War*, *The Paris Peace Conference, 1919, Volume I*.
+        ("Papers Relating to the Foreign Relations of the United States, ", true),
+        // Not where the words after it say how the papers reached Congress, which read oddly alone: *Transmitted to
+        // Congress with the Annual Message of the President, December 5, 1870*.
+        ("Papers Relating to the Foreign Relations of the United States, Transmitted ", false),
+        ("Papers Relating to the Foreign Relations of the United States, With ", false),
+        ("Papers Relating to the Foreign Relations of the United States, For the Year ", false),
+    ]
+
+    /// The words the bar draws for a volume titled `title`: the title without the opening `openings` leaves off. The
+    /// title is drawn whole where no opening is left off, or where the words left would not begin with a capital or a
+    /// digit, which no title in the catalogue does.
+    ///
+    /// - Parameter title: The volume's whole title, as its page names it (`VolumeManifestEntry.displayTitle`).
+    /// - Returns: The words to draw.
+    static func drawnTitle(for title: String) -> String {
+        guard let opening = openings.filter({ title.hasPrefix($0.text) })
+            .max(by: { $0.text.count < $1.text.count }), opening.isLeftOff else { return title }
+        let rest = title.dropFirst(opening.text.count)
+        guard let first = rest.first, first.isUppercase || first.isNumber else { return title }
+        return String(rest)
     }
 }

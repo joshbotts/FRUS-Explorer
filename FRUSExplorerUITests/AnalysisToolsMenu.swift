@@ -163,6 +163,7 @@ enum AnalysisToolsMenu {
 ///
 /// Version history:
 ///   1.0 — #1279: initial implementation
+///   1.1 — L142 (#2251): `tapOutsidePopover(in:at:)`, by the dismiss region whose frame is a window's
 @MainActor
 enum UITestPresentation {
 
@@ -201,6 +202,50 @@ enum UITestPresentation {
                 return
             }
         }
+    }
+
+    /// The identifier UIKit gives the region a tap outside a popover lands in.
+    static let dismissRegionIdentifier = "PopoverDismissRegion"
+
+    /// Closes the open popover by a tap outside it, in its dismiss region, at `offset` within that region; `false`
+    /// where no dismiss region is on screen (#2251, L142).
+    ///
+    /// **The region is the last whose frame is a window's.** UIKit publishes a region for each presentation a tap
+    /// outside closes, a sheet's as well as a popover's. Eight places closed a popover by the last region by index,
+    /// and `TabBarNavigator` by a subscript, which XCUITest fails where two match. Under iOS 27.0 the last was the
+    /// window's. Under iPadOS 27.2, with the note editor's form sheet and a
+    /// dialog up, two of the three regions were three times the window, `{{-899, -1376}, {2697, 4128}}`, and the
+    /// last by index was one of them, so the tap landed at (-818.09, 481.6), off the screen, and the dialog stayed
+    /// (R11, 2026-12-11, iPad Pro 13-inch (M5)). The popover's own region was the window's, `{{0, 0}, {899, 1376}}`.
+    ///
+    /// Where no region has a window's frame, the last by index is tapped, as before, and the frames are printed, so a
+    /// region of another shape is seen in the log; the caller's check that the popover closed is what fails.
+    ///
+    /// - Parameters:
+    ///   - app: The application under test.
+    ///   - offset: Where in the region to tap, as a fraction of its size: near a corner, so that the tap misses a
+    ///     popover over the region's middle. The lower left by default.
+    /// - Returns: Whether a region was tapped.
+    @discardableResult
+    static func tapOutsidePopover(in app: XCUIApplication,
+                                  at offset: CGVector = CGVector(dx: 0.03, dy: 0.97)) -> Bool {
+        let regions = app.otherElements.matching(identifier: dismissRegionIdentifier).allElementsBoundByIndex
+        guard !regions.isEmpty else { return false }
+        let windows = app.windows.allElementsBoundByIndex.map(\.frame)
+        let frames = regions.map(\.frame)
+        let index = frames.lastIndex { frame in windows.contains { isSameFrame($0, frame) } }
+        if index == nil {
+            print("[UITestPresentation] No dismiss region has a window's frame, so the last is tapped. Regions: "
+                  + "\(frames); windows: \(windows)")
+        }
+        regions[index ?? regions.count - 1].coordinate(withNormalizedOffset: offset).tap()
+        return true
+    }
+
+    /// Whether two frames are the same, to a point.
+    private static func isSameFrame(_ one: CGRect, _ other: CGRect) -> Bool {
+        abs(one.minX - other.minX) <= 1 && abs(one.minY - other.minY) <= 1
+            && abs(one.width - other.width) <= 1 && abs(one.height - other.height) <= 1
     }
 }
 

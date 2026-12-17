@@ -205,7 +205,7 @@ FRUS Explorer adds two menus to the iPadOS menu bar, and with a keyboard attache
 
 Everything in this manual works on iPhone; the presentation differs in a few consistent ways, gathered here so the rest of the manual can stay iPad-first:
 
-- The five tabs sit in a **bottom tab bar**; Browse adds a **breadcrumb trail** at the top of the screen showing your position in the hierarchy, with a tap jumping to any earlier level. (On iPad, the sidebar and the back button cover the same navigation, so there is no breadcrumb bar.)
+- The five tabs sit in a **bottom tab bar**; Browse adds a **breadcrumb trail** at the top of the screen showing your position in the hierarchy, with a tap jumping to any earlier level. (On iPad, the sidebar and the back button cover the same navigation, so the breadcrumb trail appears only in a window narrow enough to put the tabs at the bottom, as on iPhone.)
 - The **Research rail** is a bottom sheet with medium and large heights rather than a side panel.
 - Tools that open as their own windows on iPad — the graph, Related Documents, Archival Neighbors — open as **sheets**, each with a Back button so you can still step through a work list without the sheet closing on every open.
 - The **Collections** editor uses a segmented Outline / Preview control instead of two side-by-side columns (Section 12.1).
@@ -640,7 +640,7 @@ The **binoculars** button in the search actions bar offers four readings of the 
 - **Concordance** — every occurrence of your term lined up *on the term itself*, so a page of hits reads as usage rather than as a list. If you've used corpus-linguistics tools, this is the KWIC view.
 - **Collocates** — the words that keep company with your term, ranked against a corpus-wide reference (described with the Word Cloud's kindred **Distinctive** mode, Section 15.2).
 
-They do not all count the same thing, and each panel names the set it used: the concordance shows **this page**; the timeline and collocates cover the results retained for this search; **Facets** reads the whole match. When you are about to quote a number, that distinction *is* the number.
+They do not all count the same thing, and each panel names the set it used: the concordance shows **this page**; the timeline and collocates cover the results retained for this search; **Facets** reads the whole match, or the list itself over a Meaning list or a ranking. When you are about to quote a number, that distinction *is* the number.
 
 ### 7.7 Checklist Review Mode
 
@@ -769,9 +769,9 @@ your submitted query runs through. In Meaning mode:
   iPad these are the five accessibility sizes under **Larger Text** in the device's own Settings app
   (Accessibility → Display & Text Size); on an iPhone the line starts one size earlier, at the
   largest standard size.
-- **Keyword-only readings close**: the binoculars menu — Timeline, Concordance, Collocates and
-  Facets — is disabled, and **Visualize in Corpus Analytics** is not offered, rather than
-  describing a different query. The Query Inspector's MATCH strip is replaced by the Meaning strip, since no FTS
+- **Keyword-only readings close**: in the binoculars menu, Timeline, Concordance and Collocates
+  are off, and **Visualize in Corpus Analytics** is not offered, rather than describing a
+  different query. **Facets** stays available and describes the closest matches. The Query Inspector's MATCH strip is replaced by the Meaning strip, since no FTS
   expression exists.
 - Recorded searches from Meaning mode carry a **route marker** instead of a keyword scope, and
   the method appendix states their counts are ranked lists — a semantic zero never prints as
@@ -797,7 +797,7 @@ While a list is held, a row in place of the **Keywords | Meaning** control names
 What each order gives you:
 
 - **Words in a Meaning list come from at most 100 documents**, since a Meaning list is the hundred closest. Facets, the Timeline, the Concordance and Collocates all work over the words, as for any keyword search. A filter you set while the list is held narrows the words' results as well, and the header then says so: *7 of your 100 closest matches contain these words and pass your filters*. When no match contains the words, the screen says so and offers **Search the Whole Library for These Words**, which leaves the list and searches the words as keywords, and **Back to the 100 Matches**.
-- **A ranking keeps every result**, closest first. A result the model cannot rank, because it has no match data (front matter and chapter headings never do) or its volume's match file is not on this device, goes last, under a line that counts them, and the header reads *212 results · 203 ranked · 9 not ranked*; the strip above the results says why, as for any Meaning search (Section 7.12a). The readings and Facets stay closed over a ranking, as over any Meaning list.
+- **A ranking keeps every result**, closest first. A result the model cannot rank, because it has no match data (front matter and chapter headings never do) or its volume's match file is not on this device, goes last, under a line that counts them, and the header reads *212 results · 203 ranked · 9 not ranked*; the strip above the results says why, as for any Meaning search (Section 7.12a). The readings stay closed over a ranking, as over any Meaning list, and Facets describes the ranked results.
 - **A list that stopped at 1,000 results is ranked whole.** When a search matches more documents than the 1,000 a list loads (*1,000 loaded · 35,275 total*), those 1,000 are the ones the keyword search scored highest, which need not be the ones closest to your question. So the question ranks every one of the 35,275, and the list shows the closest 1,000: the row reads *Within all 35,275 results for “negotiations”*, and the header *Closest 1,000 of 35,275 results*, followed by how many could not be ranked (*· 1,204 not ranked*). Each result keeps its keyword snippet. If fewer than 1,000 can be ranked, the list's own unranked results follow the ranked ones, under the line that counts them. A filter you set while the list is held narrows the 35,275 before they are ranked, so the list shows the closest of those that pass it, and the header says so (*Closest 1,000 of the 4,012 results that pass your filters*). If none of them can be ranked, the header says that instead (*None of the 35,275 results could be ranked*), and the strip says why. For a word as common as *government* the first question can take a few seconds, and the next question asked of the same list is quicker. A working corpus saved from such a ranking is recorded as the closest 1,000 of the 35,275, not all of them.
 
 So the two orders give different lists from the same two searches. Neither layer goes deeper: inside a held list the field runs the other engine only, and a layer's own results cannot be held again.
