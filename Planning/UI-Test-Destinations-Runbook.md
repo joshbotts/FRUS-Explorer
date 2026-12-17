@@ -2204,6 +2204,13 @@ this range*, which is in the tree at every text size, where the list's first row
   and requires Search's *Narrowed by* chip, *Remove the 1962-01-01 to 1962-03-31 filter*, after *Search in this range*.
   `testSearchInThisRangeNamesTheLoadedRangeAfterThePickersMove` runs it in New York's, moves From to the 5th through its
   calendar without Show (L57's route: a tap fixed at the picker's place closes the calendar), and requires the same chip.
+- *What is on screen after a hand-off* (L148). `testSearchInThisRangeBringsTheMainWindowToTheFront` and
+  `testWordCloudForThisRangeBringsTheMainWindowToTheFront` run each hand-off and require its mark to be tappable,
+  Search's chip for the range or the word cloud's title (`wordcloud.header.title`), and Chronology's *Search in this
+  range* not. On an iPad, iPadOS refuses the close that follows the main window's activation, so Chronology's window
+  stays in the element tree behind it, and the tests read `isHittable`, as `AuxWindowCloseTests` does. The class's
+  teardown closes Chronology only for a test that stopped before its hand-off: after one, the shared dismissal tapped
+  the Done of the window behind, which XCTest gave no point on screen ("Computed hit point {-1, -1}"), to no effect.
 - *The save.* `testTheRangeTheScreenShowsIsSavedAsAWorkingCorpus` requires Done in the bar at the default size, opens the
   toolbar's This Range menu and its *Save as Working Corpus…*, reads the question (the range, the coverage line, the kinds
   adding up to it), saves, reads the toast, waits for it to go, closes Chronology, and finds the corpus in Browse ▸
@@ -2221,13 +2228,23 @@ this range*, which is in the tree at every text size, where the list's first row
   in Metal (`-[MTLTextureDescriptorInternal validateWithDevice:]` under `CA::OGL::FlattenNode::retain_surface`, #1620's
   frames) as Done closed Chronology's window after the save, and the test "crashed"; waiting for the toast to go first
   changed nothing. The window closes cleanly with no save, by Done or by a hand-off, so the other three pass under 27.0.
-  Under 27.2 all four pass. Run each test alone on a fresh boot, as L57 found. The toast is matched by its words and never
-  read, since it goes by itself after 2.6 s: on the iPad it had gone before its label was read.
+  Under 27.2 all four pass. Run each test alone on a fresh boot with the app uninstalled first: L57 found the boot, and
+  L148 the uninstall (below). The toast is matched by its words and never read, since it goes by itself after 2.6 s: on
+  the iPad it had gone before its label was read.
+- **On the iPad, uninstall the app before each test** (L148, 2026-12-17). With the app left installed and the hand-off
+  class's four tests run each alone on a fresh boot, in the class's order, the third launch opened on Chronology's
+  window, its Done in the tree and no tab bar, and the test could not reach the Browse tab. The old teardown and the
+  new met it alike, and the fourth test passed; L131's runs met it first. By hand on the same build, a quit and a
+  reboot after each of two hand-offs, with or without an install over the app, left the third launch on the main
+  window, so it comes from the runs. The cause was not found.
 
 **The control** (the code before the fix, this row's own iPhone 17, `2D57EC59`, iOS 27.0, 2026-11-27): the pickers' test
 failed at the chip, *Remove the 1962-01-05 to 1962-03-31 filter* (164 s); the Tokyo test failed first at Analysis Tools on
 the fresh install (the guide), and alone on the same build at the chip, *Remove the 1961-12-31 to 1962-03-30 filter*
-(135 s): #2012 seen in the app for the first time.
+(135 s): #2012 seen in the app for the first time. L148's control (iPad Pro 13-inch (M5) under 27.2, `6F46E6FA`, on
+2026-12-17): with the hand-offs' two `closeWindow(frontingHandOffTo:)` removed, each of its tests alone on a fresh boot
+with the app uninstalled first failed at its check: Search's chip was not in the tree (69 s), and the word cloud's title
+was in the tree but could not be tapped (79 s).
 
 Measured on 2026-11-27 under iOS 27.0, with the fix, on this row's own simulators (iPhone 17 `2D57EC59`, iPad Pro
 13-inch (M5) `63364553`, Windowed Apps, and `5CFBEB26` under 27.2): **iPhone 17: 4 tests, 4 passed** (the hand-offs 76
@@ -2235,7 +2252,11 @@ and 119 s, the save 124 s, AX5 59 s; the save again after its last steps changed
 fresh boot: under 27.2, 4 passed** (Tokyo 337 s, the pickers 201 s, AX5 151 s, the save 184 s; the save's first run on
 the fresh simulator stopped in the runner, "crashed while preparing to run tests" in `XCTWaiter`'s stall handling, and
 passed alone after); **under 27.0, 3 passed** (Tokyo 99 s, the pickers 133 s, AX5 119 s) **and the save test aborted
-`backboardd` at Done in five runs of five**.
+`backboardd` at Done in five runs of five**. Measured again for the hand-off class on 2026-12-17 (L148): **iPhone 17
+(`80CF0F18`) under 27.0 at `4629f655`, the class in one run: 4 passed** (Tokyo 21 s, the pickers 25 s, the main
+window 31 s, the word cloud 21 s); **iPad Pro 13-inch (M5) (`6F46E6FA`) under 27.2 at `bde61eb0`, each alone on a
+fresh boot with the app uninstalled first: 4 passed** (Tokyo 59 s, the pickers 54 s, the main window 49 s, the word
+cloud 45 s).
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \

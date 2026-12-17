@@ -2409,6 +2409,10 @@ No image exists on that platform today; each gets wired in on arrival.
   were instead captured with `screencapture -o -l <windowID>` on the Corpus Browser window, which
   grabs just that window (with its presented sheet) shadow-free regardless of what overlaps it — the
   window id comes from `CGWindowListCopyWindowInfo`.
+- **The row of what a new version brings** (L133) draws below **Continue reading**, at the top of
+  Browse and in the Mac's main window with no document open, once an update has brought a note the
+  device hasn't dismissed. Launch with `-FRUSHideWhatsNew YES` to keep it out of a capture. A UI test
+  leaves it out under `FRUS_UI_TEST_MODE`, unless `FRUS_UI_TEST_SHOW_WHATS_NEW` is `1`.
 - Keep filenames lowercase-kebab and grouped under `ios/`, `ipad/`, `macos/`.
 
 ## Captured

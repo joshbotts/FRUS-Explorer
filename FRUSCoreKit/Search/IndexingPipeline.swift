@@ -628,6 +628,17 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  4.77 — 2026-12-05 (plan of record row L117): docs only — `documentCacheCount()` says it is half of
 ///         the word cloud's disk fingerprint, which names the volumes' files too, and `allDocumentKeys()`
 ///         has its own doc comment again, which had stood above the count's; nothing stored or read changes
+///  4.78 — 2026-12-17 (plan of record row L148, decision 938): `dateBucketVolumeCounts(_:bucket:scopeVolumeIds:)`
+///         counts the documents Chronology's list keeps: the list's own conditions (`chronologyRangeConditions`),
+///         a span measured from the days `ChronologyRow.spanDays` reads, and both ends inside the range, as
+///         `ChronologyGrouping.splitOverflow` keeps them. It had counted every document whose dates overlapped
+///         the range, so over the list's cap the headline, the bars and the card also counted the documents the
+///         chip says extend beyond it; nothing stored changes
+///  4.79 — 2026-12-17 (plan of record row L148, the owner's answer 623): `documentsInDateRange` takes a `kind`
+///         (`ChronologyRangeKind`), `nil` by default, which keeps one of the three kinds Chronology's screen divides a
+///         range's documents into, by the list's own rules written in SQL (`chronologyKindConditions`, which
+///         `dateBucketVolumeCounts` now narrows by too). Over the list's cap Chronology reads its two sections by it,
+///         each whole. With no kind the statement is the text it was; nothing stored changes
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -6560,6 +6571,11 @@ public actor IndexingPipeline {
     ///     writing apart from the index it serves reads it, and as
     ///     `documentSnippets(forKeys:maxLength:userSource:)` reads it for a line. Every other field,
     ///     and which rows are returned in which order, is the index's either way.
+    ///   - kind: One of the three kinds Chronology's screen divides a range's documents into
+    ///     (``ChronologyRangeKind``), by the list's own rules (`ChronologyGrouping.kind`), or `nil`, the default,
+    ///     for all of them, by the statement this function has always run. Over the list's cap Chronology reads
+    ///     the two kinds its chips count this way, each whole (L148, answer 623); a kind's rows come in the
+    ///     list's order.
     /// - Throws: `IndexingError` when the statement cannot be prepared, as when an attached store is
     ///   asked for and the index has none attached: a reader's summaries are then refused, not read
     ///   from the index. As before, a step that fails while the rows are read ends them there, from
@@ -6569,11 +6585,12 @@ public actor IndexingPipeline {
         scopeVolumeIds: [String]?,
         ascending: Bool,
         limit: Int,
-        userSource: SearchUserSource = .index
+        userSource: SearchUserSource = .index,
+        kind: ChronologyRangeKind? = nil
     ) throws -> [ChronologyRow] {
         let statement = Self.documentsInDateRangeStatement(range, scopeVolumeIds: scopeVolumeIds,
                                                            ascending: ascending, limit: limit,
-                                                           userSource: userSource)
+                                                           userSource: userSource, kind: kind)
         let stmt = try auxPrepare(statement.sql)
         defer { sqlite3_finalize(stmt) }
         for (i, arg) in statement.binds.enumerated() {
@@ -6604,8 +6621,8 @@ public actor IndexingPipeline {
         return rows
     }
 
-    /// The statement ``documentsInDateRange(_:scopeVolumeIds:ascending:limit:userSource:)`` runs, and its
-    /// binds in order (FRUS-Explorer#1927).
+    /// The statement ``documentsInDateRange(_:scopeVolumeIds:ascending:limit:userSource:kind:)`` runs, and
+    /// its binds in order (FRUS-Explorer#1927).
     ///
     /// From the index, the statement the function has always run, byte for byte. From an attached store,
     /// the same statement, but for each row's summary, which is the user's row of `user_search` for the
@@ -6616,15 +6633,22 @@ public actor IndexingPipeline {
     /// store keeps one row of a user's text for each document (`SearchUserSource.attachedStore(userId:)`);
     /// should one hold two, the row reads the greater of their summaries, as
     /// `documentSnippets(forKeys:maxLength:userSource:)` does, so that it is the same at every call. The
-    /// user's bind comes first, as its `?` comes first in the text.
+    /// user's bind comes first, as its `?` comes first in the text. With a `kind` (L148, answer 623), the
+    /// conditions that keep it (`chronologyKindConditions`) follow the range's, and so do their binds.
     private static func documentsInDateRangeStatement(
         _ range: DateRange,
         scopeVolumeIds: [String]?,
         ascending: Bool,
         limit: Int,
-        userSource: SearchUserSource
+        userSource: SearchUserSource,
+        kind: ChronologyRangeKind? = nil
     ) -> (sql: String, binds: [String]) {
-        let (parts, args) = chronologyRangeConditions(range, scopeVolumeIds: scopeVolumeIds)
+        var (parts, args) = chronologyRangeConditions(range, scopeVolumeIds: scopeVolumeIds)
+        if let kind {
+            let narrowing = chronologyKindConditions(kind, in: range)
+            parts += narrowing.parts
+            args += narrowing.binds
+        }
 
         let order = ascending ? "ASC" : "DESC"
         switch userSource {
@@ -6663,10 +6687,12 @@ public actor IndexingPipeline {
         }
     }
 
-    /// The conditions both of Chronology's reads of a range run on `document_dates` as `dd`, with their binds in
+    /// The conditions all three of Chronology's reads of a range run on `document_dates` as `dd`, with their binds in
     /// order: a document is in the range when its dates overlap it (``documentKeysInDateRange(_:limitToVolumeIds:)``
     /// says why), one with no date is in none, and a scope, when one is given, keeps its volumes. One builder, so the
-    /// save's read (``documentDatesInDateRange(_:)``, L56) takes exactly the documents the list's does; the list's
+    /// save's read (``documentDatesInDateRange(_:)``, L56) takes exactly the documents the list's does, and the capped
+    /// chart's counts (``dateBucketVolumeCounts(_:bucket:scopeVolumeIds:)``, L148) and a read of one kind (answer 623)
+    /// begin from them before narrowing them as the list does in Swift (`chronologyKindConditions`); the list's
     /// statement is the text it was, which `ChronologyUserSourceTests`' pin holds.
     private static func chronologyRangeConditions(
         _ range: DateRange,
@@ -6688,6 +6714,50 @@ public actor IndexingPipeline {
             args.append(contentsOf: vids)
         }
         return (parts, args)
+    }
+
+    /// The days a document's dates span, as `ChronologyRow.spanDays` measures them: the days between the first ten
+    /// characters of its two dates, which an index stores as ten characters each (L148).
+    private static let chronologySpanDays =
+        "julianday(substr(COALESCE(dd.date_iso_max, dd.date_iso), 1, 10)) - julianday(substr(dd.date_iso, 1, 10))"
+
+    /// The conditions that keep one of the three kinds of a range's documents (``ChronologyRangeKind``) among those
+    /// ``chronologyRangeConditions(_:scopeVolumeIds:)`` takes, with their binds in order (L148): the rules
+    /// `ChronologyGrouping.kind` runs in Swift, written over the same ten characters of each date. A document whose
+    /// dates span more than `ChronologyGrouping.maxSpanDaysForPlacement` days is of the third kind wherever its ends
+    /// fall (`partition`); one that spans less extends beyond the range when either of its ends falls outside it
+    /// (`splitOverflow`), and is dated inside it otherwise. An open end of the range has nothing beyond it.
+    ///
+    /// - Parameters:
+    ///   - kind: The kind to keep.
+    ///   - range: The range read, whose two days a document's ends are compared with.
+    /// - Returns: The conditions on `document_dates` as `dd`, joined with `AND` after the range's, and their binds.
+    private static func chronologyKindConditions(
+        _ kind: ChronologyRangeKind,
+        in range: DateRange
+    ) -> (parts: [String], binds: [String]) {
+        let placed = "\(chronologySpanDays) <= \(ChronologyGrouping.maxSpanDaysForPlacement)"
+        let firstDay = "substr(dd.date_iso, 1, 10)"
+        let lastDay = "substr(COALESCE(dd.date_iso_max, dd.date_iso), 1, 10)"
+        var inside = [placed], beyond: [String] = [], binds: [String] = []
+        if let earliest = range.earliest {
+            inside.append("\(firstDay) >= ?")
+            beyond.append("\(firstDay) < ?")
+            binds.append(earliest)
+        }
+        if let latest = range.latest {
+            inside.append("\(lastDay) <= ?")
+            beyond.append("\(lastDay) > ?")
+            binds.append(latest)
+        }
+        switch kind {
+        case .datedInside:
+            return (inside, binds)
+        case .extendsBeyond:
+            return ([placed, beyond.isEmpty ? "0" : "(\(beyond.joined(separator: " OR ")))"], binds)
+        case .spansMoreThanAYear:
+            return (["\(chronologySpanDays) > \(ChronologyGrouping.maxSpanDaysForPlacement)"], [])
+        }
     }
 
     /// Every document whose dates overlap `range`, as its key and its two dates, in date order (L56): the documents
@@ -6737,9 +6807,9 @@ public actor IndexingPipeline {
         return entries
     }
 
-    /// `EXPLAIN QUERY PLAN` for the statement ``documentsInDateRange(_:scopeVolumeIds:ascending:limit:userSource:)``
-    /// runs, so a test can hold how often it reads an attached store's rows and which indexes it reads the
-    /// index's rows by.
+    /// `EXPLAIN QUERY PLAN` for the statement
+    /// ``documentsInDateRange(_:scopeVolumeIds:ascending:limit:userSource:kind:)`` runs with no kind, so a test
+    /// can hold how often it reads an attached store's rows and which indexes it reads the index's rows by.
     func documentsInDateRangePlanForTesting(
         _ range: DateRange, scopeVolumeIds: [String]?, ascending: Bool, limit: Int, userSource: SearchUserSource
     ) throws -> String {
@@ -6799,9 +6869,13 @@ public actor IndexingPipeline {
 
     /// Like `dateBucketCounts`, but additionally grouped by `volume_id` so the chronology
     /// distribution chart can build its stacked, per-volume series for an arbitrarily large
-    /// range without materialising rows. Joins `document_cache` (indexed documents only) and
-    /// excludes multi-year spanning documents (interval > 366 days), matching the chart's
-    /// placed-document semantics and the `documentsInDateRange` list query.
+    /// range without materialising rows. It counts the documents Chronology's list keeps (L148):
+    /// the ones `documentsInDateRange` loads, by the same conditions (`chronologyRangeConditions`)
+    /// and the same join to `document_cache`, less the two kinds the list sets apart in Swift — a
+    /// document whose dates span more than `ChronologyGrouping.maxSpanDaysForPlacement` days
+    /// (`ChronologyGrouping.partition`), and one whose dates reach past either end of the range
+    /// (`ChronologyGrouping.splitOverflow`). Until L148 it kept the second kind, so over the list's
+    /// cap the headline also counted the documents the chip says extend beyond the range.
     ///
     /// - Returns: `(bucketKey, volumeId, count)` tuples; the sum of counts is the bucketed
     ///   total used as the chart's headline count when the list is capped.
@@ -6810,24 +6884,11 @@ public actor IndexingPipeline {
         bucket: DateBucket,
         scopeVolumeIds: [String]?
     ) throws -> [(bucketKey: String, volumeId: String, count: Int)] {
-        var parts: [String] = [
-            "dd.date_iso IS NOT NULL",
-            "julianday(COALESCE(dd.date_iso_max, dd.date_iso)) - julianday(dd.date_iso) <= 366"
-        ]
-        var args: [String] = []
-        if let e = range.earliest {
-            parts.append("COALESCE(dd.date_iso_max, dd.date_iso) >= ?")
-            args.append(e)
-        }
-        if let l = range.latest {
-            parts.append("dd.date_iso <= ?")
-            args.append(l)
-        }
-        if let vids = scopeVolumeIds, !vids.isEmpty {
-            let placeholders = vids.map { _ in "?" }.joined(separator: ", ")
-            parts.append("dd.volume_id IN (\(placeholders))")
-            args.append(contentsOf: vids)
-        }
+        var (parts, args) = Self.chronologyRangeConditions(range, scopeVolumeIds: scopeVolumeIds)
+        // The documents the list dates inside the range: `partition`'s span, and both of `splitOverflow`'s ends.
+        let inside = Self.chronologyKindConditions(.datedInside, in: range)
+        parts += inside.parts
+        args += inside.binds
 
         let sql = """
             SELECT substr(dd.date_iso, 1, \(bucket.prefixLength)) AS bucket, dd.volume_id, COUNT(*)

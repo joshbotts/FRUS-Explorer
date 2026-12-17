@@ -101,6 +101,9 @@ struct BundledArtifactProvenanceTests {
             "tei-rendering-config.json", "word-cloud-lexicons.json", "word-cloud-stopwords.json",
             "administrations.json", "curated-lot-resolutions.json", "curated-library-resolutions.json",
             "semantic-shards-manifest.json", "source-explorer-export-summary.json",
+            // L133: the notes of what each version brings, which the release runbook writes by hand. The
+            // notice names a volume and its chapters from them; no claim reaches a footnote or an export.
+            "whats-new.json",
         ]
         let resources = Self.repoRoot.appendingPathComponent("FRUSExplorer/Resources")
         let shipped = try FileManager.default.contentsOfDirectory(atPath: resources.path)
