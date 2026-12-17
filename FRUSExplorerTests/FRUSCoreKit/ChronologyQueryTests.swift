@@ -327,6 +327,75 @@ struct ChronologyQueryTests {
             #expect(rows.first?.volumeId == "frus1977-80v01")
         }
     }
+
+    /// Two volumes with a document of each kind Chronology tells apart (L148), for the summer of 1945 and for November
+    /// 1944 to November 1945. `frus1945v01`: inside the summer (July 16), beginning before it (May 20 to June 10),
+    /// reaching past both of its ends (May 1 to September 30), and after it (October 1). `frus1945v02`: inside
+    /// (Potsdam, July 17 to August 2), ending after it (August 25 to September 5), spanning more than a year (1944 to
+    /// mid-1946), and November 11, 1944 to November 13, 1945: 367 days, which a calendar in a zone that went from war
+    /// time to standard time between them measured as 366, so the list placed it where the count set it apart.
+    private func seedEveryKind(_ dir: URL) async throws -> IndexingPipeline {
+        let (pipeline, _) = try await makeChronPipeline(dir: dir)
+        let volDir = dir.appendingPathComponent("volumes")
+        func dated(_ from: String, _ to: String? = nil) -> String {
+            to.map { "<dateline><date from=\"\(from)\" to=\"\($0)\">Dates</date></dateline>" }
+                ?? "<dateline><date when=\"\(from)\">Date</date></dateline>"
+        }
+        try writeChronVolume(
+            to: volDir.appendingPathComponent("frus1945v01.xml"),
+            volumeId: "frus1945v01",
+            documents: [
+                ("inside", dated("1945-07-16") + "<head>1. Inside</head><p>Body.</p>"),
+                ("before", dated("1945-05-20", "1945-06-10") + "<head>2. Begins before</head><p>Body.</p>"),
+                ("both", dated("1945-05-01", "1945-09-30") + "<head>3. Past both ends</head><p>Body.</p>"),
+                ("later", dated("1945-10-01") + "<head>4. After</head><p>Body.</p>"),
+            ]
+        )
+        try writeChronVolume(
+            to: volDir.appendingPathComponent("frus1945v02.xml"),
+            volumeId: "frus1945v02",
+            documents: [
+                ("potsdam", dated("1945-07-17", "1945-08-02") + "<head>1. Inside</head><p>Body.</p>"),
+                ("after", dated("1945-08-25", "1945-09-05") + "<head>2. Ends after</head><p>Body.</p>"),
+                ("spanning", dated("1944-01-01", "1946-06-30") + "<head>3. More than a year</head><p>Body.</p>"),
+                ("clocks", dated("1944-11-11", "1945-11-13") + "<head>4. 367 days</head><p>Body.</p>"),
+            ]
+        )
+        try await pipeline.indexVolume("frus1945v01")
+        try await pipeline.indexVolume("frus1945v02")
+        return pipeline
+    }
+
+    /// Over the list's cap, the headline, the chart's bars and the card add up `dateBucketVolumeCounts` (L148), so its
+    /// counts are the list's own rule run over every document of the range: the ones `documentsInDateRange` loads, less
+    /// those `ChronologyGrouping.partition` sets apart for spanning more than a year and those `splitOverflow` finds
+    /// reaching past the range, bucket by bucket and volume by volume. Before L148 it counted every document whose dates
+    /// overlapped the range, so the summer's counts held the three that begin before it, end after it or reach past
+    /// both ends.
+    @Test("dateBucketVolumeCounts counts what the list keeps: the documents dated inside the range, by bucket and volume",
+          arguments: [DateBucket.year, .month, .day])
+    func bucketVolumeCountsAreTheListsDocuments(bucket: DateBucket) async throws {
+        try await withChronTempDir { dir in
+            let pipeline = try await seedEveryKind(dir)
+            for (start, end, kept) in [("1945-06-01", "1945-08-31", 2), ("1944-11-01", "1945-11-30", 6)] {
+                let range = DateRange(earliest: start, latest: end)
+                let rows = try await pipeline.documentsInDateRange(range, scopeVolumeIds: nil, ascending: true,
+                                                                   limit: 1000)
+                let inRange = ChronologyGrouping.splitOverflow(ChronologyGrouping.partition(rows).placed,
+                                                               startISO: start, endISO: end).inRange
+                var listed: [String: Int] = [:]
+                for row in inRange {
+                    listed["\(row.dateISO.prefix(bucket.prefixLength)) \(row.volumeId)", default: 0] += 1
+                }
+                var counted: [String: Int] = [:]
+                for count in try await pipeline.dateBucketVolumeCounts(range, bucket: bucket, scopeVolumeIds: nil) {
+                    counted["\(count.bucketKey) \(count.volumeId)", default: 0] += count.count
+                }
+                #expect(inRange.count == kept, "\(start) to \(end): the list keeps \(kept) documents")
+                #expect(counted == listed, "\(start) to \(end), by \(bucket)")
+            }
+        }
+    }
 }
 
 // MARK: - ChronologyUserSourceTests
@@ -682,6 +751,19 @@ struct ChronologyAggregationTests {
         let parts = ChronologyViewModel.partition([exact, yearOnly, editorial])
         #expect(parts.placed.map(\.id) == ["v1/d1", "v1/d2"])
         #expect(parts.spanning.map(\.id) == ["v2/d3"], "The multi-year editorial note is separated out")
+    }
+
+    /// A document's span is the days between its two dates as the calendar has them, in whatever zone the device is
+    /// (L148). Measured in the device's own zone, a span from summer or war time into standard time lost the hour the
+    /// clocks went back, and a day with it: November 11, 1944 to November 13, 1945, 367 days, read as 366 and was placed,
+    /// where SQLite's `julianday`, which the capped chart's count uses, set it apart. So the gap shows only on a device
+    /// whose zone moved its clocks between the two dates, as this Mac's does; in UTC the two rules already agreed.
+    @Test("A span counts whole days in every zone: 367 days across a change of the clocks stays 367")
+    func spanDaysIgnoresTheDevicesZone() {
+        #expect(ChronologyRow.spanDays(dateISO: "1944-11-11", dateISOMax: "1945-11-13") == 367)
+        #expect(ChronologyRow.spanDays(dateISO: "1944-12-16", dateISOMax: "1945-12-18") == 367)
+        #expect(ChronologyRow.spanDays(dateISO: "1962-07-01", dateISOMax: "1962-12-01") == 153)
+        #expect(ChronologyRow.spanDays(dateISO: "1962-12-01", dateISOMax: "1963-07-01") == 212)
     }
 
     @Test("makeChart buckets by volume and folds the long tail into Other")
