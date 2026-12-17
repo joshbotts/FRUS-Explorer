@@ -610,6 +610,22 @@ They are the planning session's, and the owner can change any of them.
     - **Not chosen:** leaving the code as it is, and catching the band from Console on a Mac.
     - **Kept by a test:** `TabShellBannerReserveTests` judges a room left with no banner up, by value and in a real host, with the keyboard up and down.
 
+### L132's, 2026-12-17
+
+*D-L132-1 and D-L132-2 are L132's own choices, where its brief left them to the row, and each stands until the owner keeps it or says otherwise. Which of the four findings held in question 624 L132 takes is the owner's.*
+
+D-L132-1. **The Mac's Corpus Browser asks AppState whether a volume is downloaded or indexed, and AppState says when a volume's file arrives or goes** (#2230; the row's own choice of how to build the issue's fix).
+    - **What a reader sees:** with the Corpus Browser open on the Mac, a volume downloaded, indexed, put back or removed in another window changes the browser as soon as it's done: a subseries' count (*1961-63 · 25/27 downloaded*), Show downloaded only, a row's marks and its VoiceOver value, and the All Volumes catalogue's marks. Until L132 they went on showing the old state, since the window asked the disk and the index directly, and no view hears either change.
+    - **How:** `AppState.isVolumeDownloaded(_:)` reads a counter, `volumeFilesGeneration`, and then asks the disk, as before. The counter moves when a download lands, when a removal deletes a file, at `refreshAfterCorpusChange(context:)`, which a side-load, Index Remaining and every removal end with, at Reset Local Data, and when Download Volume finds a file no download brought. `AppState.isVolumeIndexed(_:)` reads `indexedVolumeIds`, which every pass and removal already keeps, once boot has read it.
+    - **Alternatives:** a set of downloaded volumes, as the issue suggested, which every path that writes or deletes a file would have to keep, Reset's sweep and a file put back by hand among them; here the disk stays the one answer, asked again when the counter moves. Or a timer that asks the disk again.
+    - **What it leaves:** a file put into the Volumes folder by hand, outside the app, is seen when something next moves the counter.
+    - **Kept by a test:** `VolumeFilesSignalTests`, and `CorpusBrowserFollowsTheLibraryWiringTests`, which reads the window's source and fails on a view of it that asks the disk or the index directly.
+
+D-L132-2. **The volume page follows its volume through other windows** (#2230, with findings (a), (b) and (g); the row's own choice).
+    - **What a reader sees:** a removal elsewhere takes the page from the contents back to **Download Volume**. A download started elsewhere reads *Downloading…* on the page while it's queued, as iOS's page does, and leads to the indexing and the contents as the page's own download does; while a failed attempt waits to retry, the volume leaves the queue, and **Download Volume** shows for those seconds, as on iOS. A file put back and indexed elsewhere opens the contents. **Download Volume** on a volume whose file is already here opens it, where it waited on *Downloading…* for good. The banner over the contents follows the index, after the page's own download too, where **Continue** on the summary card led to the contents under *Not Indexed Yet*.
+    - **How:** one observer of where the volume stands (`CorpusVolumePresence`: queued, downloaded, indexed, cut short, all from AppState) and one rule over values (`CorpusVolumePageFollow`) that the unit target runs, since nothing on the Mac does. They take the place of the page's observer of the queue, which heard only its own download, and of its progress observer's read of the index at the end of every pass, so the page and its rows read the same set. The page waits for an indexing only after a download the queue held, since the app indexes each download by itself. A file that arrives any other way opens the volume, which shows a pass over it if one is under way.
+    - **Kept by a test:** `CorpusVolumePageFollowTests`, and the wiring suite above.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1059,6 +1075,29 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 
 **L132. The Corpus Browser shows a volume as it is now** (#2230, #2231). Medium.
 - It comes this early because updating a volume is what the Office's release makes a reader do. On the Mac the window then goes on showing the old state.
+- **Record (2026-12-17, `claude/l132-corpus-browser`).** From `v2` at `89395e4d` (#2286), in the worktree `agitated-wing-4b583f`. Commits: `b63a9de6`, the change with its tests, the Mac manual and EditableContent; and the records.
+    - **The gap, in the check copy of `89395e4d`** (decision 183), walked from inside the copy with the in-process driver and no pointer, from 09:58 to 10:24 UTC on 2026-12-17, over a clone of the shared copy's library of 298 volumes, with the Corpus Browser on 1961–1963 and Settings ▸ Library ▸ Volumes & Storage open beside it:
+        - Settings removed 1961–1963 Volumes III and IV (*296 of 553*). The browser's sidebar still read *1961-63 · 27/27 downloaded*, Volume III's open page kept its contents, and both rows still read *Downloaded and indexed*. Opened again, Volume III's page read *Volume Not Downloaded*.
+        - Volume III's file put back by hand and indexed with Index Remaining (*297 · all indexed*): its page stayed at *Volume Not Downloaded*. **Download Volume** then read *Downloading… Indexing will begin automatically when the download completes.* for good, and Volume IV's did the same.
+        - #2231: 1961–1963 Volume I's document 69 links to page 792 of 1955–1957 Volume I, which isn't on the copy, and the link opened that volume's page in the browser. Its **Open Page 792 on history.state.gov** was drawn in the gray of *Approx. 6 MB* beside it, and the accessibility tree read it as a button.
+    - **After,** in a check copy of `b63a9de6`, the same steps from 10:58 to 11:03 UTC, over a new clone of the same library:
+        - Settings removed the two volumes (*296 of 553*). The sidebar read *1961-63 · 25/27 downloaded*, Volume III's page went back to *Volume Not Downloaded* with **Download Volume**, and both rows lost their marks.
+        - Volume III's file put back by hand and indexed with Index Remaining (*297 · all indexed*): its page opened its contents, the *Vietnam* compilation's 309 documents in 5 sections, with no banner and no **Download Volume**, and the sidebar read *26/27*.
+        - Volume IV's file put back by hand left its page at *Volume Not Downloaded*, since nothing tells the app about a file put there by hand. **Download Volume** then opened its contents under *Not Indexed Yet*, with **Index**, and the sidebar read *27/27*, Volume IV's row *Downloaded*.
+        - #2231: the same link drew *Open Page 792 on history.state.gov* in the accent blue, and the accessibility tree read it as a link.
+    - **Found, and taken** (the orchestrator's call, told to the owner, question 624):
+        - (a) the page didn't follow a download started in another window, and (b) a page left on a volume's contents kept them after the volume was removed elsewhere: #2230's own expected behaviour, in its other directions.
+        - The All Volumes catalogue's marks, in the same window, which the issue doesn't name.
+        - (g), found by reading: after the page's own Download Volume and the indexing that follows, Continue on the summary card led to the contents under *Not Indexed Yet*, since nothing recorded the index's state after a download. The page now records it as it follows its volume, in every phase. A real download waits for the owner's word, so (g) isn't walked: the wiring suite pins the record, and fails on `v2`, which has no such step. Neither is a download started in another window; the rule's tests take both step by step, in the order the app reports them.
+    - **Held for the owner's answer to question 624:** (c) an update in place leaves the contents the page read until it's opened again; (d) the page's own download stopped by Cancel All leaves *Downloading…* for good; (e) the Scope editor's rows ask the disk and the index directly, as the browser's did (shared with iOS); (f) iOS Browse's rows do too. All four shipped in 1.1, by reading: since `1.1-release` the files are unchanged, but for L125's graph-window lines in the browser's.
+    - **EditableContent:** 11 ranges re-pointed, counted against `89395e4d`: in `FRUSExplorerApp.swift` 5 by 4 lines, in `MacCorpusBrowserWindow.swift` 2 by 52, and in `AppState.swift` 2 by 4 and 2 by 53. The note of *Open Page %@ on history.state.gov* says the Mac draws it as a link. The Amendment Log has the row's bullet. Two blocks' `ships at:` numbers, for `menu.find.search` and `menu.find.search.mac`, were already wrong on `v2` and are left as they were.
+    - **Checks:**
+        - **The touched suites,** on the iPhone 17 under iOS 27.0: the first run, 258 tests in 23 suites, failed two. One was the EditableContent ranges, as expected before their re-point. The other was a `VolumeUpdateReviewTests` pin, which wants R-5's comment straight after `markVolumeUnindexed(volumeId)` in the boot's removal, where the new line had gone; the line moved below that block, and the pin stands. At `b63a9de6`, 263 tests in 24 suites, three of them new, all passed, from 10:50 to 10:54 UTC, with no warning but the two known ones.
+        - **The Mac build,** at `b63a9de6`: `** BUILD SUCCEEDED **` with the check copy's script, at 10:57 UTC, which prints the two known warnings and the check build's own, in `ModelContainer+FRUS.swift`.
+        - **Hygiene:** 7 of 7.
+        - **The landing set:** LANDING.
+    - **Captures:** none stale. `macos/browser.png` was read: its counts and contents draw as before, and it shows no *Open Page N*. `macos/browse-all-volumes.png` and `macos/browse-annotations.png` show a settled library, which the row draws as before.
+    - **TestFlight:** "On the Mac, the Corpus Browser follows downloads, indexing and removals made in other windows, and *Open Page N on history.state.gov* is drawn as a link."
 
 **L145. A saved search counts what's new on each device** (#2264). Medium; shared code.
 - **The stored field stays:** one count for each device, inside `SavedSearch.freshnessData`, so iCloud's schema doesn't change. A device with no count of its own takes one, and shows nothing new that time.
