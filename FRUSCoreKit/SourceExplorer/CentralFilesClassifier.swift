@@ -159,6 +159,11 @@ public struct CentralFilesClassification: Sendable, Equatable {
     /// One-line explanation of the cue used, for display.
     public let rationale: String
 
+    /// Whether this is the guess `classify` makes for a letter datelined abroad: a despatch from the U.S. mission,
+    /// at medium confidence. `classify` makes no other despatch at medium; a dateline that names the U.S. mission
+    /// makes one at high.
+    var isDespatchAbroadGuess: Bool { category == .despatches && confidence == .medium }
+
     public static func == (l: CentralFilesClassification, r: CentralFilesClassification) -> Bool {
         l.category == r.category && l.geoKeys == r.geoKeys && l.rationale == r.rationale
     }
@@ -234,6 +239,14 @@ public struct CentralFilesClassification: Sendable, Equatable {
 ///         may now be the index's date, as not applicable before it asks for a dateline; `documentHomes`
 ///         looks a document's rolls up by its `CountrySeriesRollDates`, the index's days where the dateline
 ///         prints no date (the owner's choice, 2026-11-26), and `rolls(for:index:span:)` matches a span
+///   1.9 — 2026-12-17 (#2255, plan of record row L138): the addressee rule reads a dateline that misprints
+///         its year at the Office of the Historian's date, as the roll lookup has since L105
+///         (`ChiefsOfMissionRoster.letterDayISO(dateline:rollDates:)`): `frus1867p1` d36 and `frus1881` d458
+///         are their ministers' instructions, where the printed years left them between instruction and note
+///   1.10 — 2026-12-17 (plan of record row L138, the owner's answer 656): in `documentHomes`, a title's guess
+///         that a letter datelined abroad is a U.S. despatch gives way where a foreign legation's chapter lies
+///         below it, as the legation chapter rule (1.3) meant and both manuals say: the walk from the root had
+///         let it answer for 294 documents in 21 volumes' legation chapters, and #2258's index for three more
 enum CentralFilesClassifier {
 
     /// Returns candidate classifications, best-first, or `[]` when no cue applies (e.g. a
@@ -1003,7 +1016,8 @@ public struct ChiefsOfMissionRoster: Sendable {
     /// 1. the addressee is U.S.-styled and has a name;
     /// 2. the sender carries no foreign title (`M.` excepted);
     /// 3. the dateline is not a foreign ministry's `Department of State for/and Foreign …`;
-    /// 4. the dateline gives a date (the dateline date only — never the index date, D7);
+    /// 4. the letter has a date (``letterDayISO(dateline:rollDates:)``): the dateline's own, or the Office
+    ///    of the Historian's where the dateline misprints it, and never the index date otherwise (D7);
     /// 5. exactly ONE register person across the chapter's geo keys both matches the name and covers
     ///    the date, from their first day to `graceDaysAfterLastDay` after their last. A chief with no
     ///    last day never matches. Persons are counted, not chiefs at post: two chiefs of different
@@ -1011,13 +1025,17 @@ public struct ChiefsOfMissionRoster: Sendable {
     ///    William H. Corwin, Mexico, April 1864) refuse.
     ///
     /// A missing match is not evidence of a note: the caller leaves both readings as they were.
-    func decide(header: String, dateline: String, geoKeys: [String]) -> POCOMChiefOfMission? {
+    ///
+    /// - Parameter rollDates: The days the caller looks the letter's rolls up by, or `nil` to read the
+    ///   dateline alone. The rule reads only their `.corrected` case, a misprinted dateline's (#2255).
+    func decide(header: String, dateline: String, geoKeys: [String],
+                rollDates: CountrySeriesRollDates? = nil) -> POCOMChiefOfMission? {
         guard let addressee = CentralFilesClassifier.addressee(inHeader: header),
               addressee.style == .usStyle, !addressee.names.isEmpty else { return nil }
         guard !addressee.senderIsForeign else { return nil }
         guard dateline.range(of: #"department of state\s+(?:for|and)\s+foreign"#,
                              options: [.regularExpression, .caseInsensitive]) == nil else { return nil }
-        guard let dateISO = CentralFilesClassifier.datelineDateISO(from: dateline),
+        guard let dateISO = Self.letterDayISO(dateline: dateline, rollDates: rollDates),
               let day = Self.dayNumber(iso: dateISO) else { return nil }
 
         var bySlug: [String: [POCOMChiefOfMission]] = [:]
@@ -1038,6 +1056,26 @@ public struct ChiefsOfMissionRoster: Sendable {
             if aInside != bInside { return !aInside }
             return a.firstDayISO < b.firstDayISO
         }
+    }
+
+    /// The day the rule reads a letter by: the Office of the Historian's where the dateline misprints its
+    /// date, else the dateline's own, else none (#2255).
+    ///
+    /// Since L105 (#2071) a dateline that misprints its year (`DatelineMisprint`) has its rolls looked up
+    /// by the Office's days, `CountrySeriesRollDates.corrected`, and the rule reads the first of them, the
+    /// day Source Explorer takes the letter's year from. Read as printed, `frus1867p1` d36's *February 15,
+    /// 1857* and `frus1881` d458's *June 16, 1811* fell before Adams reached London and Morgan Mexico, so
+    /// the rule found no chief and left each letter between instruction and note. Where a dateline prints
+    /// no date, the index's days find the rolls (#1976), and the rule still reads none: the dateline's own
+    /// date, never the index's (#1300's D7).
+    ///
+    /// - Parameters:
+    ///   - dateline: The letter's printed dateline.
+    ///   - rollDates: The days the letter's rolls are looked up by, or `nil` to read the dateline alone.
+    /// - Returns: The day, `yyyy-MM-dd`, or `nil`.
+    static func letterDayISO(dateline: String, rollDates: CountrySeriesRollDates?) -> String? {
+        if case .corrected(let from, _) = rollDates { return from }
+        return CentralFilesClassifier.datelineDateISO(from: dateline)
     }
 
     /// Whether `day` falls from the chief's first day through `graceDaysAfterLastDay` past the last.
@@ -1496,15 +1534,19 @@ extension CentralFilesClassifier {
     ///
     /// Per title it classifies, looks up the rolls, then applies the addressee rule — AFTER the roll
     /// lookup, so the rule sees which reels exist. The country is usually a parent chapter (`France.`
-    /// under `Supplement.`), which is why every title is tried. The rolls are looked up by `rollDates`
+    /// under `Supplement.`), which is why every title is tried. A foreign legation's chapter decides the
+    /// documents printed in it (1.3): a note to or from the legation, or nothing. So where one lies below a
+    /// title, that title's guess that a letter datelined abroad is a U.S. despatch
+    /// (``CentralFilesClassification/isDespatchAbroadGuess``) yields nothing, and the walk goes on (L138). The rolls are looked up by `rollDates`
     /// (the hydrated document's, which falls back to the index's date where the dateline prints none,
     /// #1976), or by the dateline's own date where the caller passes none. The addressee rule reads the
-    /// dateline's date alone, whatever the rolls are matched by.
+    /// dateline's own date, or the Office's where the dateline misprints it (#2255), and never the
+    /// index's otherwise (`ChiefsOfMissionRoster.letterDayISO(dateline:rollDates:)`).
     static func documentHomes(header: String, dateline: String, sectionPath: [String],
                               index: CentralFilesIndex, roster: ChiefsOfMissionRoster,
                               rollDates: CountrySeriesRollDates? = nil) -> [CentralFilesResolution] {
         let span = (rollDates ?? .reading(dateline: dateline, indexed: nil)).span
-        for title in sectionPath {
+        for (depth, title) in sectionPath.enumerated() {
             let classifications = classify(header: header, dateline: dateline, chapterCountry: title)
             var homes: [CentralFilesResolution] = []
             for classification in classifications {
@@ -1514,8 +1556,14 @@ extension CentralFilesClassifier {
                 }
             }
             homes = applyAddresseeRule(homes: homes, classifications: classifications, header: header,
-                                       dateline: dateline, chapterTitle: title, roster: roster)
-            if !homes.isEmpty { return homes }
+                                       dateline: dateline, chapterTitle: title, roster: roster,
+                                       rollDates: rollDates)
+            guard !homes.isEmpty else { continue }
+            let legationBelow = sectionPath[(depth + 1)...].contains {
+                GeoKeyNormalizer.foreignLegationName(inChapterTitle: $0) != nil
+            }
+            if legationBelow, homes.allSatisfy(\.classification.isDespatchAbroadGuess) { continue }
+            return homes
         }
         return []
     }
@@ -1527,14 +1575,17 @@ extension CentralFilesClassifier {
     /// with a rationale naming the chief, and the Notes-to home is dropped — but only when an
     /// Instructions home exists: a title whose only reel is Notes-to keeps it, at "Possible" (D2),
     /// because removing a document's only reel would turn a decided letter into "no match". Consular
-    /// and domestic candidates are never touched.
+    /// and domestic candidates are never touched. `rollDates` are the days the rolls were looked up by,
+    /// whose Office's date the rule reads for a misprinted dateline (#2255).
     static func applyAddresseeRule(homes: [CentralFilesResolution], classifications: [CentralFilesClassification],
                                    header: String, dateline: String, chapterTitle: String,
-                                   roster: ChiefsOfMissionRoster) -> [CentralFilesResolution] {
+                                   roster: ChiefsOfMissionRoster,
+                                   rollDates: CountrySeriesRollDates? = nil) -> [CentralFilesResolution] {
         guard let instruction = classifications.first(where: { $0.category == .instructions }),
               classifications.contains(where: { $0.category == .notesTo }),
               let at = homes.firstIndex(where: { $0.classification.category == .instructions }),
-              let chief = roster.decide(header: header, dateline: dateline, geoKeys: instruction.geoKeys)
+              let chief = roster.decide(header: header, dateline: dateline, geoKeys: instruction.geoKeys,
+                                        rollDates: rollDates)
         else { return homes }
         let lastYear = String((chief.lastDayISO ?? chief.firstDayISO).prefix(4))
         let firstYear = String(chief.firstDayISO.prefix(4))

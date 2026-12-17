@@ -318,6 +318,60 @@ struct CentralFilesClassifierTests {
             roll.geoKeys.contains { $0.hasPrefix("despatches from") }
         }, "a place that is a file unit's title")
     }
+
+    /// A foreign legation's chapter decides the documents printed in it (1.3), so the country chapter above it
+    /// may not answer for them with its guess that a letter datelined abroad is a U.S. despatch. Measured over a
+    /// full index at version 78, the walk from the root let that guess answer for 294 documents in 21 volumes'
+    /// legation chapters. #2258's index added three: notes from the Argentine legation in New York, which had
+    /// found their legation's notes only because Argentina's despatches could not be found.
+    @Test("A note from the Argentine legation keeps its legation's notes once Argentina's despatches can be found (L138)")
+    func anArgentineLegationNoteKeepsItsNotes() throws {
+        let index = try #require(CentralFilesIndexStore.shared)
+        // frus1881 d12.
+        let homes = CentralFilesClassifier.documentHomes(
+            header: "No. 12. Mr. Carrié to Mr. Blaine.",
+            dateline: "Argentine Legation, New York, November 28, 1881. (Received November 29.)",
+            sectionPath: ["Argentine Republic.", "Correspondence with the legation of the Argentine Republic at Washington."],
+            index: index, roster: .empty)
+        #expect(homes.map(\.classification.category) == [.notesFrom], "\(homes)")
+        #expect(homes.first?.classification.geoKeys == ["argentina"])
+        #expect(homes.flatMap { $0.rolls.map(\.naId) } == ["188024118"])
+    }
+
+    @Test("A letter datelined abroad in a foreign legation's chapter is not guessed to be a U.S. despatch (L138)")
+    func aLegationChapterTakesNoDespatchGuess() throws {
+        let index = try #require(CentralFilesIndexStore.shared)
+        // frus1867p1 d201: the Foreign Secretary's instruction to the British minister in Washington, printed with
+        // the British legation's correspondence. It is no despatch of the U.S. legation in London.
+        let homes = CentralFilesClassifier.documentHomes(
+            header: "Lord Stanley to Sir F. Bruce", dateline: "Foreign Office, March 9, 1867.",
+            sectionPath: ["Correspondence.", "Great Britain.", "Correspondence with the British legation."],
+            index: index, roster: .empty)
+        #expect(homes.isEmpty, "\(homes)")
+    }
+
+    @Test("Above a legation's chapter, a dateline that names the U.S. mission still decides a despatch")
+    func aUSMissionDatelineStillDecides() throws {
+        let index = try #require(CentralFilesIndexStore.shared)
+        let homes = CentralFilesClassifier.documentHomes(
+            header: "Mr. Foster to Mr. Evarts.", dateline: "Legation of the United States, Mexico, June 5, 1880.",
+            sectionPath: ["Mexico.", "Correspondence with the legation of Mexico at Washington."],
+            index: index, roster: .empty)
+        #expect(homes.map(\.classification.category) == [.despatches], "\(homes)")
+        #expect(homes.first?.classification.geoKeys == ["mexico"])
+        #expect(homes.first?.classification.confidence == .high)
+    }
+
+    @Test("Where no legation's chapter lies below, a letter datelined abroad is still guessed to be a despatch")
+    func theGuessStandsWithoutALegationChapter() throws {
+        let index = try #require(CentralFilesIndexStore.shared)
+        // frus1866p2 d256, whose dateline the OCR damaged.
+        let homes = CentralFilesClassifier.documentHomes(
+            header: "Mr. Kirk to Mr. Seward.", dateline: "Legation of the Untted States, Buenos Ayrcs, May 12, 1866.",
+            sectionPath: ["Correspondence.", "Argentine Republic."], index: index, roster: .empty)
+        #expect(homes.map(\.classification.category) == [.despatches], "\(homes)")
+        #expect(homes.first?.classification.confidence == .medium)
+    }
 }
 
 // MARK: - W-8: the chronological-run consular tail

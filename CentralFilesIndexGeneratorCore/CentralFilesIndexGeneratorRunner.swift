@@ -72,10 +72,11 @@ public struct GoldenCheck: Sendable, Equatable {
 ///                 removed null-record-group fallback let in) to the shipped index without a
 ///                 full re-harvest.
 ///   REPARSE_COUNTRY_ROLLS — `1`/`true`: offline mode (NO API key, L105 #2070) — read every
-///                 country-series roll's dates again from its stored title through today's
-///                 grammar (`CountryRollReparse`), check the country golden checks, and rewrite
-///                 the index, then exit. Only the rolls' dates move; the lot files and the
-///                 Numerical File are written as read.
+///                 country-series roll's dates and places again from the titles the index
+///                 stores, through today's grammar (`CountryRollReparse`), check the country
+///                 golden checks, and rewrite the index, then exit. Only the rolls' dates and
+///                 places move (places since L138, #2258); the lot files and the Numerical File
+///                 are written as read.
 ///
 /// Exit code is non-zero if any golden check fails, so the harvest signals correctness.
 ///
@@ -89,6 +90,8 @@ public struct GoldenCheck: Sendable, Equatable {
 ///   1.5 — W-8 remainder: the mode grows to the full tail (Domestic Letters, Letters
 ///         Received, both Special Agents series) and is renamed TAIL_FROM_HARVEST
 ///   1.6 — 2026-12-05 (L105, #2070): REPARSE_COUNTRY_ROLLS offline mode
+///   1.7 — 2026-12-17 (L138, #2258): REPARSE_COUNTRY_ROLLS reads the rolls' places too, and a
+///         golden check holds Argentina's despatches to the roll of Kirk's of 24 February 1866
 public struct CentralFilesIndexGeneratorRunner {
 
     /// NARA series NAID for the 1906–1910 Numerical File.
@@ -122,6 +125,10 @@ public struct CentralFilesIndexGeneratorRunner {
         // Doc 8: consular despatch from Havana (the enclosure's originating series).
         CountryGoldenCheck(category: .consularDespatches, geoKey: "havana", dateISO: "1895-06-19",
                            expectedNaId: "211373468", source: "frus1895p2/d464"),
+        // #2258: Kirk's despatch from Buenos Aires, in Volume 15 of Despatches from United States
+        // Ministers to Argentina, whose file unit's spelled-out lead once keyed its rolls by the title.
+        CountryGoldenCheck(category: .despatches, geoKey: "argentina", dateISO: "1866-02-24",
+                           expectedNaId: "188924704", source: "frus1866p2/d250"),
     ]
 
     private init() {}
@@ -628,9 +635,10 @@ public struct CentralFilesIndexGeneratorRunner {
         }
     }
 
-    /// The `REPARSE_COUNTRY_ROLLS` mode (L105, #2070): reads every country roll's dates again from its stored title
-    /// (`CountryRollReparse`), prints each roll that moved, and rewrites `outputPath` only when the country golden
-    /// checks still pass. Exits non-zero, writing nothing, on a refusal or a failed check.
+    /// The `REPARSE_COUNTRY_ROLLS` mode (L105, #2070): reads every country roll's dates and places again from the
+    /// titles the index stores (`CountryRollReparse`; places since L138, #2258), prints each roll that moved, and
+    /// rewrites `outputPath` only when the country golden checks still pass. Exits non-zero, writing nothing, on a
+    /// refusal or a failed check.
     static func reparseCountryRolls(outputPath: String, generated: String) {
         guard let index = try? CentralFilesIndexWriter.read(from: outputPath) else {
             print("[CentralFilesIndexGenerator] ✗ REPARSE_COUNTRY_ROLLS: cannot read \(outputPath)")
@@ -644,13 +652,18 @@ public struct CentralFilesIndexGeneratorRunner {
             exit(1)
         }
         for change in outcome.changes {
-            print("    \(change.category) \(change.naId)  \(change.oldStart ?? "……")–\(change.oldEnd ?? "……")"
-                  + " → \(change.newStart ?? "……")–\(change.newEnd ?? "……")  “\(change.title)”")
+            let dates = change.datesMoved
+                ? "  \(change.oldStart ?? "……")–\(change.oldEnd ?? "……") → \(change.newStart ?? "……")–\(change.newEnd ?? "……")"
+                : ""
+            let places = change.placesMoved
+                ? "  \(change.oldGeoKeys) → \(change.newGeoKeys)"
+                : ""
+            print("    \(change.category) \(change.naId)\(dates)\(places)  “\(change.title)”")
         }
         let rolls = index.countrySeries.reduce(0) { $0 + $1.rolls.count }
-        print("[CentralFilesIndexGenerator] REPARSE_COUNTRY_ROLLS: \(outcome.changes.count) of \(rolls) rolls move; "
-              + "\(outcome.boundedByNeighbours) dated by their neighbours; "
-              + "\(outcome.geographyKept) whose geography the build reads otherwise keep it as stored")
+        print("[CentralFilesIndexGenerator] REPARSE_COUNTRY_ROLLS: \(outcome.changes.count) of \(rolls) rolls move "
+              + "(dates \(outcome.datesMoved), places \(outcome.placesMoved)); "
+              + "\(outcome.boundedByNeighbours) dated by their neighbours")
         guard runCountryGoldenChecks(against: outcome.index) else {
             print("[CentralFilesIndexGenerator] ✗ REPARSE_COUNTRY_ROLLS: a golden check failed — refusing to write")
             exit(1)
