@@ -494,6 +494,67 @@ They are the planning session's, and the owner can change any of them.
     - **A row of several pages** (595), such as "*FRUS*, 1943, vol. III, pp. 529 and 531.", has no one page that is the row, so it leads to the volume's page, where the reader can open each.
     - **The PDF prints each link's address under its row** (596), as the bibliography's volumes do: paper carries no link. A row of several pages prints its volume's address, the one the bibliography prints for that volume. That adds 6 lines to R12's four-document collection, and 46 to the owner's collection of 52: 45 documents and one page, counted in R12's index, where the question said "about 45". Neither holds a row of several pages, so 595 adds none.
 
+### L133's, 2026-12-17
+
+*D-L133-1 to D-L133-12 are L133's own choices, where its brief left them to the row. The owner's answers to its six questions follow them: 612, 613, 617 and 620, its finding 621, and 628.*
+
+D-L133-1. **The notice and the reader know the copy on the device by its file's size against the catalogue's** (`VolumeCopyState`), not by the index's record of the file (`IndexingPipeline.indexedVolumeFiles()`), which the brief named.
+    - **Why:** the reader opens the file, not the index. A volume downloaded again is the new file at once, and the index's record of it waits for the index's pass, which a pass cut short never writes (#1909).
+    - **The catalogue's size** is the size of the Office's file the app's catalogue was made from (`VolumeManifestEntry.sizeBytes`). Where the two differ, the copy is almost always the older, so *Update* brings in what the Office has added since. An entry that gives no size never offers it.
+    - **Left:** a copy newer than the catalogue's, which a reader who downloaded after the catalogue was made can hold, is offered *Update* too, which downloads the same file again.
+
+D-L133-2. **Update is offered only for chapters added to a volume whose copy differs from the catalogue's file.** Otherwise the notice offers the volume's page: to download a volume that isn't on the device, and for a new volume however its copy stands, since a copy side-loaded before the catalogue listed it is the reader's own.
+
+D-L133-3. **A note goes for good once the reader is done with it: dismissed, or its offer taken.** Taking *Update* or *View Volume* is acting on it. The next note, if there is one, takes its place. While the reader's own *Update Volume* runs, the notice still offers *Update*: a tap takes the notice away and queues nothing more, since the download manager turns away a volume already queued.
+
+D-L133-4. **A new reader's first run marks every bundled note done** (`completeOnboarding()`), so a new reader is told nothing as news. 1.1 kept no record of its version, so a device that finished its first run before 1.1.1 counts as one that updated. The first run a reader meets again once every volume is gone marks them done too: a library started afresh starts from the catalogue as it stands.
+
+D-L133-5. **A switch keeps the notice out of UI tests and captures.** `FRUS_UI_TEST_MODE` hides it unless `FRUS_UI_TEST_SHOW_WHATS_NEW` is `1`, and a capture launched by hand passes `-FRUSHideWhatsNew YES` (the captures guide's conventions). A debug build also reads a file of notes from `FRUS_UI_TEST_WHATS_NEW_NOTES`, so a look or a UI test can show a note the bundled file doesn't hold.
+
+D-L133-6. **View Volume opens the volume's page by the hand-off Browse already takes from other windows** (`AppState.openBrowseVolume(_:from:)`): Browse's page on iPhone and iPad, and on the Mac the Corpus Browser's, which it brings forward.
+
+D-L133-7. **The notice names the volume by its short citation** (`ReaderCopy.volumeName(_:entry:)`: "FRUS, 1981–1988, vol. XVI"), as the reader's own sentences do (the owner's answer 413), and its chapters by the titles the volume prints.
+
+D-L133-8. **`whats-new.json` is exempt from the bundled artifacts' provenance table** (`BundledArtifactProvenanceTests.exempt`): the release runbook's step A12 writes it by hand, so it has no generator, corpus commit or input to record.
+
+D-L133-9. **The reader says when the copy on the device doesn't hold a document as published, wherever it was reached from.** A link, a cross-reference, Series Maps, *Continue reading* and Handoff all end in the reader. Seen at `d6d1ae73` on the iPhone 17 under iOS 27.0 (decision 183's pictures, before), the reader drew what the copy held:
+    - **A document of a chapter the Office hasn't released:** since September 2026 the Office's files hold each such document as a numbered placeholder with its notice, as v16 holds Argentina's d1 to d78 today. Opening d1 draws "Document 1" and "[This document will be published once its chapter has been cleared for publication…]". After 1.1.1 ships Argentina, a reader who hasn't updated the volume would read that notice under a link to the published document.
+    - **A document the copy has no trace of:** the Office's files before September 2026 held a pending chapter's heading alone, as v16 held Venezuela until the Office released it, with three other chapters, that month. Opening such a document said *Failed to Load* and "Document 'd460' was not found in the volume."
+  Now:
+    - **Where the copy differs from the catalogue's file, and the app's index of the catalogue's files lists the document:** *Not in Your Copy*, "The Office of the Historian published this document after you downloaded FRUS, 1981–1988, vol. XVI. Update the volume to read the document.", and *Update Volume*. The reader shows the document when the update ends: it watches the download queue, and the download manager moves the new file into place before it takes the volume off the queue.
+    - **Where the copy has no trace of the document, and nothing the app ships says another copy has it:** *Document Not Found*, "The copy of FRUS, 1981–1988, vol. XVI on this device has no document 999. You can look for a newer copy of the volume with Check for Corrections, in Settings → Volumes & Storage."
+    - **A placeholder the catalogue's file keeps as one** still shows the Office's notice: that is the Office's word, whatever else in the copy differs.
+    - **The error's own sentence** (`DocumentLoadError.documentNotFound`) is a `String(localized:)` now, with no identifier: "This document isn’t in the copy of its volume on this device."
+
+D-L133-10. **Search by meaning, Related Documents and Subjects are left as they are.** None of them lists a document the device's index doesn't hold. Search by meaning counts such documents among its close matches and says it doesn't list them ("Of the close matches, 1 isn’t listed: this device’s index doesn’t hold that document."). Related Documents and Subjects leave them out without a word. Every way that opens such a document ends in the reader's sentence (D-L133-9).
+
+D-L133-11. **The reader knows what the catalogue's file holds from the search-by-meaning index that ships with the app** (`semantic-vectors-index.json`), which lists every document of each catalogue file by run, and none of a chapter the Office hasn't released: v16's 88, with Venezuela's d460 to d485.
+    - **Why:** nothing else the app ships lists each volume's documents, and nothing is read from the network (decision 849). Each version ships its own search-by-meaning files (L128), so a version that adds a chapter lists its documents.
+    - **Where that index doesn't list a document,** the reader offers no update and goes on as it did. A version shipped without new search-by-meaning files would show the placeholder, as 1.1 does: the step the release runbook adds says so.
+
+D-L133-12. **The reader checks only what can be a placeholder.** The parser reads the Office's placeholder as a division with no printed number, as it reads a prose section, so a document with its number opens as fast as it did. For the rest, the check reads the copy's size first, then the index's list, and reads the copy's file only where both say a newer copy has the document.
+
+D-L133-13. **Each device keeps its own record of the notes it's done with, so a reader dismisses the notice on each device** (the owner's answer 612, at 12:29:20 UTC on 2026-12-17: "No, each device", chosen over the recommendation that a dismissal travel through iCloud's key-value storage).
+    - **What it settles:** nothing syncs, and the app still uses no iCloud key-value storage. Decision 848's "not reappear after the user has dismissed it" holds on each device. Taking what the notice offers was always the device's own, since each device has its own copy of the volume.
+    - **What it took:** no change to how the record is kept. It was already the device's own settings (`WhatsNewLedger`, read and written by the row's `@AppStorage`), which *Sync Settings Across Devices* doesn't carry. A test now shows that a dismissal outlasts a launch (`WhatsNewTests.aDismissalOutlastsTheLaunch`), and each manual says so after "it doesn't come back": "Closing it on one of your devices doesn't close it on the others." That sentence went to the owner as question 628 (D-L133-18).
+
+D-L133-14. **1.1.1's notice shows a second note, of Search's Person filter, after the Office's** (the owner's answer 613, at 12:31:04 UTC on 2026-12-17: "Yes, a second note", the recommended choice, over leaving the fix to the App Store's and TestFlight's notes, over showing it only on a device with a saved search by person, and over hearing more).
+    - **What it took:** a note can name a feature of the app (`WhatsNewFeature`), whose sentence and button are the app's. 1.1.1's file holds the Person filter's note, with *Open Search*: the Search tab on iPhone and iPad, and the Search window on the Mac. It goes as the Office's notes go, on each device (answer 612), and a new reader never sees it.
+    - **The row's own choices:** within a version, the notice shows the Office's notes first, wherever they sit in the file, so R15 adds 1.1.1's note at the end of the file as step A12 says, and the owner's "after the Office's note" holds without resting on where a note is written. The row's symbol for a feature's note is a magnifying glass, the symbol of where its button goes, in place of the Office's document.
+
+D-L133-15. **The notice's words and the reader's are the ones built** (the owner's answer 617, at 12:34:49 UTC on 2026-12-17: "These words", the recommended choice, over other words for any line and over hearing more). They were read in place with 1.1.1's likely note, the Argentina chapter of FRUS, 1981–1988, vol. XVI: the notice for a copy that's older, absent or up to date and for a new volume, with *Update* or *View Volume*, and the two-chapter forms; the Person filter's note under the same title, "Search’s Person filter now finds each person in every volume that names them.", with *Open Search*; and the reader's *Not in Your Copy*, with *Update Volume* and "Updating the volume…", and *Document Not Found*.
+
+D-L133-16. **The notice sits below *Continue reading*** (the owner's answer 620, at 12:39:53 UTC on 2026-12-17: "Below", the recommended choice, over above it and over hearing more).
+    - **What it settles:** in Browse on iPhone and iPad, *Continue reading* stays first and the notice follows it. With nothing to continue, the notice stands alone in that place. The Mac keeps the same order in its main window while no document is open.
+    - **What it took:** the launch argument that drew the notice above, for the owner's pictures, came out.
+
+D-L133-17. **Every state of the Mac's document window fills the window, so the window's status bar stays at its foot** (the owner's answer 621, at 12:41:57 UTC on 2026-12-17: "Take it in L133", the recommended choice, over keeping it for after 1.1.1 as an issue and over hearing more).
+    - **The finding:** in 1.1 as shipped, *Volume Not Downloaded* and *Could not load document* each sat in the window's middle, with the status bar under it and blank space below. L133's check copy showed it while picturing its own *Not in Your Copy*, which did the same until it took the window's height.
+    - **What it took:** the frame *Not in Your Copy* has, on both states. The question asked for the loading state to be pictured too, and changed only if it showed the same fault. It did: with a copy of v16 slow to parse, the spinner sat halfway up the window with the status bar across it. So both spinners, while a document loads and before its load starts, take the window's height as well. That's four lines in `MacDocumentView`.
+    - **The check:** `MacChromeHonestyTests.everyReaderStateFillsTheWindow` reads every branch of the reader's body from source, since the unit target runs no Mac code, so a state added later must fill the window too. The check copy pictured each state before the fix, at `0622c5c4`, and after it, at MAC-AFTER-REF. *Could not load document* was brought up with a copy of v16 cut short before document 399.
+
+D-L133-18. **Both manuals say a note can name a feature, and that closing the notice on one device doesn't close it on the others** (the owner's answer 628, at 12:48:16 UTC on 2026-12-17: "These sentences", the recommended choice, over other words, over leaving the passages as they were, and over hearing more). The iOS and Mac manuals' passage on what a new version brings gains "The row can also name a feature the update improves, such as Search's Person filter, with a button that takes you to it." and "Closing it on one of your devices doesn't close it on the others." The iOS Quick Start's line stays as it was.
+
 ---
 
 ## 1. The rows, in landing order
@@ -515,7 +576,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L126 | #2212, #2213, #2216 | An export says when it was made and what it covers | A sentence | — |
 | L127 | — | The watch on the Office's corpus (§2) | Its issue's text | — |
 | L128 | #2256 | The Office's release, rehearsed (§3) | — | — |
-| L133 | — | Browse says what a new version brings (848, 849) | Its words, its place, and a reader's other devices | L125, L128 |
+| L133 | — | Browse says what a new version brings (848, 849), and the Mac's document window keeps its status bar at its foot | Its words, two sentences and four choices | L125, L128 |
 | **Wave 2** | | **Search, Chronology and the volumes' state** | | |
 | L129 | #2223, #2226, #2227 | Search says what it looked for, and where | A sentence | — |
 | L130 | #2218, #2224, #2225 | Collocates, Facets and the Concordance | Where a note goes | L124 |
@@ -861,6 +922,30 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Also meets:**
   - On the Mac, *Continue reading* can't be dismissed. Its *Dismiss* is a swipe, and the Mac draws the row where nothing swipes (read in the code).
   - After an update that adds documents to a volume, Settings says only *Updated*, and *After an Update* leaves them out: the index gives a new document no change date (`auxUpsertDocumentRevisions`), and the list counts only documents that have one (`VolumeUpdateReview.summaries`).
+
+**L133's record, 2026-12-17.** Built on `claude/l133-whats-new` from `d6d1ae73`.
+
+- **The gap seen first** (decision 183), on the iPhone 17 under iOS 27.0, with the app built at `d6d1ae73` and copies of v16 made from the Office's own files. The pictures are kept for the owner in `~/Library/Caches/FRUS-Explorer/l133/shots/`, named `before-…`.
+    - Argentina's document 1, in the copy every reader who has downloaded v16 since September 2026 holds: "Document 1", then the Office's notice that the document will be published once its chapter is cleared. After 1.1.1 ships the chapter, that notice would stand under a link to the published document.
+    - Venezuela's document 460, in the Office's file of February 2026, which held the chapter's heading alone: *Failed to Load*, "Document 'd460' was not found in the volume." Document 999, which no copy has, said the same.
+- **After,** on the iPhone 17 and the iPad mini (A17 Pro) under iOS 27.0, with every download held by the seam and the pictures named `after-…`:
+    - **The notice,** below *Continue reading*, and, for the owner's question 620, above it by a launch argument that came out with the answer. With a copy older than the catalogue's file it offered *Update*. Once the copy was the catalogue's file it said "Your copy already has the chapter" and offered *View Volume*, the moment the file changed.
+    - **Dismissed** with its ✕ on the iPad and by a swipe on the iPhone, it stayed gone after a relaunch, and the next note took its place. On the iPad in landscape, *View Volume* opened vol. XIII's page beside the list, and the notice went.
+    - **The Person filter's note** (answers 613 and 617), at `1c6d0db5`. With the bundled file alone, it stood by itself at the top of Browse on the iPhone, and *Open Search* opened the Search tab. Back on Browse it was gone, and it stayed gone after a relaunch. With the Office's note of vol. XVI's Argentina chapter listed after it in a test file, the Office's came first on both devices, and its ✕ brought up the Person filter's under the same title. On the iPhone, a relaunch kept the Office's dismissed and the Person filter's up. On the iPad, *Open Search* opened the Search tab, and neither note came back after a relaunch.
+    - **The reader:** *Not in Your Copy* for document 460 in both copies, with *Update Volume*, then "Updating the volume…" while the held transfer waited. With the update's file put in place by hand and the transfer cancelled, the same reader opened document 460 by itself. Document 999 read *Document Not Found*.
+- **On the Mac,** in check copies of this branch built on this Mac, with the same copy of v16, run from inside the copy by L124's driver while the app was in the background. The pictures and logs are in `shots/mac/` beside the others:
+    - At `9efdca2d`, with two test notes: the notice, at first launch, under the main window's *Search* and *Browse the Corpus*, then below and above *Continue reading*. Its ✕ brought up the second note, and that note's *View Volume* brought the Corpus Browser forward at vol. XIII, on its *Volume Not Downloaded* page.
+    - The reader, in a document window of its own: document 460 read *Not in Your Copy*, with *Update Volume*, and document 999 *Document Not Found*. Both left the window's status bar halfway up the window. Framed as the reader's page is (`0622c5c4`), the rebuilt copy drew both at the window's full height.
+    - **Before 621's fix,** in the copy at `0622c5c4`, three more states left the status bar halfway up a document window. *Volume Not Downloaded* came up for vol. XIII's document 1. *Could not load document* came up for document 400 of a copy of v16 cut short before document 399, with "XML parsing error: The operation couldn’t be completed. (NSXMLParserErrorDomain error 5.)". And the spinner came up for document 459 of a copy with ten million empty elements before it, so that its parse took seconds; it sat 57% of the way down the window, with the bar across it.
+    - MAC-AFTER
+    - The copy's settings went back as they were after each walk, 187 keys with none added or lost, and both index stamps at 78.
+- **Checks during development,** under Xcode 27.3 on macOS 27.3, each one `Scripts/heavy.sh` call:
+    - At `df2bec9d`, build-for-testing failed on one access level, a public property whose type was internal, and `32597851` made it internal.
+    - At `32597851`: build-for-testing on the iPhone 17 under iOS 27.0, with the two known warnings alone, and every suite that reads a file the row changed, 713 tests in 83 suites. 710 passed and 3 failed, all three reading source. The count scan took the chapters' titles before *chapters* for a count. Four EditableContent ranges had moved by a line. And `MacChromeHonestyTests` pinned the Mac placeholder's call with three closures.
+    - At `fea4a4da`, after the fixes: those 4 suites, 126 tests, passed.
+    - At `1c6d0db5`, after the owner's six answers, with nothing uncommitted: build-for-testing, with the two known warnings alone; the 28 suites that read a file the row changed, 417 tests, passed, none skipped; and the Mac build, with the same two warnings alone.
+- **Pins taken again,** each with its reason beside it: `MacChromeHonestyTests`' call, which hands the placeholder a fourth closure, the notice's *View Volume*; and the count scan's list of literals whose interpolation is no count, one more (its ceiling 4 to 5), since "the \(names) chapters" names the chapters.
+- **Where the row left its brief:** the copy on the device is known by its file's size (D-L133-1), not by the index's record, and the notice is a row of its own (`WhatsNewRow`) below `ResumeReadingRow`. A feature's "way to it" is the note's own button, *Open Search* for the Person filter (D-L133-14).
 
 ### Wave 2
 
