@@ -9995,6 +9995,44 @@ struct CollectionChipStyleTests {
     }
 }
 
+// MARK: - ConfigurePillSizeTests (#2233)
+
+/// A collection row's Configure pill, and a heading's Section defaults, keep one line however narrow the row (#2233).
+/// In the Mac's Collections window with the inspector open the pill was the view that gave way: *Con-fig-ure* at the
+/// window's default width, 1,140 points, and a letter to a line at its narrowest, 849 (L135's walk).
+/// `MacCollectionsWindowSourceTests` pins the two modifiers that hold it, as each platform compiles the pill; this
+/// suite measures the pill as iPhone and iPad lay it out, hosted: offered 30 or 60 points, it takes the size it takes
+/// offered 1,000.
+///
+/// Over the pill without its two modifiers this suite fails in all four cases (L135's second development run).
+/// Offered 60 points, *Configure* measured 59 by 72, three lines, where offered 1,000 it measured 101 by 24, and
+/// *Section defaults* 60 by 120 where it measured 139 by 24. Offered 30, each took 43 points and a letter or two a line.
+///
+/// Version history:
+///   1.0 — L135 (#2233): initial implementation
+#if canImport(UIKit)
+@Suite("A collection row's Configure pill keeps one line however narrow its row (#2233)")
+@MainActor
+struct ConfigurePillSizeTests {
+
+    @Test("Offered 30 or 60 points, the pill takes the size it takes offered 1,000",
+          arguments: ["Configure", "Section defaults"])
+    func thePillHoldsItsSize(_ label: String) {
+        func size(offered width: CGFloat) -> CGSize {
+            UIHostingController(rootView: ConfigurePill(label: label, action: {}))
+                .sizeThatFits(in: CGSize(width: width, height: 10_000))
+        }
+        let natural = size(offered: 1_000)
+        #expect(natural.width > 60, "offered 1,000 points, the pill measured \(natural)")
+        for width: CGFloat in [30, 60] {
+            let narrow = size(offered: width)
+            #expect(narrow == natural,
+                    "offered \(Int(width)) points, the pill measured \(narrow), where offered 1,000 it measured \(natural)")
+        }
+    }
+}
+#endif
+
 // MARK: - ListExportTests (#1371)
 
 /// The DOCX and PDF exporters read the same `.listBlock` the reader does, and both hard-coded a

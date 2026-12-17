@@ -877,8 +877,12 @@ struct ScreenProofTests {
         }
         document.section("3. Ready")
         document.shows(OnboardingCopy.readyTitle, "the title")
-        document.shows(OnboardingCopy.readyBody(nothingDownloading: false), "the sentence under it, with volumes chosen")
-        document.shows(OnboardingCopy.readyBody(nothingDownloading: true), "the sentence under it, with nothing chosen")
+        document.shows(OnboardingCopy.readyBody(hasVolumes: false, hasQueuedDownloads: true),
+                       "the sentence under it, with volumes chosen")
+        document.shows(OnboardingCopy.readyBody(hasVolumes: false, hasQueuedDownloads: false),
+                       "the sentence under it, with nothing chosen")
+        document.shows(OnboardingCopy.readyBody(hasVolumes: true, hasQueuedDownloads: false),
+                       "the sentence under it, with nothing chosen on a device that already holds volumes")
         document.section("4. Offline")
         document.shows(OnboardingCopy.offlineBannerText, "the banner over the steps")
         return document.text

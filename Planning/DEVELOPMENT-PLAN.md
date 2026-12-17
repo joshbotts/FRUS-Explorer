@@ -9201,6 +9201,42 @@ Row L128 of the plan of record from 2026-12-12, started by the orchestrator from
 
 **The landing set,** at `12815c1b` (tree `b195fb54`), from 00:04 to 00:25 UTC on 2026-12-17 under Xcode 27.3: `swift test`, 6,001 tests in 715 suites, all passed, with no proof written again; on the iPhone 17 under iOS 27.0, the unit target, 9,479 tests in 1,195 suites, 9,462 passed and 17 skipped, none failed; build-for-testing and the Mac build, with the two known warnings alone; the shard check's own rules; and hygiene, seven of seven. Only records changed after it.
 
+## Session 2026-12-17 — L135, the Mac's Collections window and the first run: no blank band under the line about other projects, *Configure* on one line, a graph window named by the document it's centered on, File ▸ New without its two odd entries, one message for a damaged collection file, and a first run that fits the Mac and tells a device with volumes the truth
+
+Row L135 of the plan of record from 2026-12-12 (Wave 3; #2220, #2233, #2238, #2240, #2267 and #2268, the last two added by the owner's answer 587, decision 885), one session from `v2` at `fafe77b3` (#2281), in the worktree `sleepy-volhard-141af8`, on `claude/l135-mac-collections`. Its choices are decisions 907 to 912 in the plan's §0, and 913 to 915 are the owner's answers 602 to 604. The first run's new sentence is the owner's, as L135 wrote it (answer 598).
+
+**What it does.**
+- **The Collections window's line about other projects is drawn inside the collection's pane** (#2220), above its two columns, and takes the column's width before its gray. On the Mac, `.inspector` wraps its view in a split container, and the line stacked above that container left a blank band the toolbar's height over the first row.
+- ***Configure* keeps one line at its own width** (#2233), and the row's text gives way, on the Mac and on an iPad.
+- **A document's graph window names the document the graph is centered on** (#2267), under its title, by decision 871's rule, so two graphs read apart in the Window menu. Recentering the graph, or *Back*, renames it.
+- **File ▸ New loses *New New Project Window* and *New About FRUS Explorer Window*** by `.commandsRemoved()`, which the brief called untried, and the File menu gains *New Project…* (#2267).
+- **A collection file that can't be read gives one message, with its reason** (#2268): the main window had declared two on one error.
+- **The Mac's first run puts its choice of what to download under its question, at its own width** (#2238), where it had run past the panel.
+- **The Ready step reads two facts** (#2240), and a *Skip* on a device that already holds volumes, as after *Fix iCloud Sync*, no longer hears that its volumes will download. The new sentence is the kit's, so the web edition's note is owed.
+- **Both manuals** say what the Ready step says then; the Mac's lists *New Project…* under File, puts the choice under its question, and says a graph window names its document.
+
+**What it found in SwiftUI and AppKit on the Mac:**
+- **A view stacked above a view that carries `.inspector` leaves the split container laid out as though it began under the toolbar.** Inside it, the same view is laid out where it's drawn.
+- **`.commandsRemoved()` on a window group takes its entry from File ▸ New, and `openWindow` still opens it.**
+- **Two `.alert`s on one optional value show one sheet:** AppKit attaches one at a time, and the first's *OK* sets the value to nothing.
+- **An accessibility walk lists an attached sheet twice,** as the window's child and among its sheets. `NSWindow.sheets` counted one, in both copies.
+
+**How it was walked.** L125's driver, loaded into the Mac check copy, ran each step file in a copy of `v2` and then in one of this branch: the Collections window with a project and without, at three widths with the inspector open; File ▸ New and the two windows it no longer lists; two documents' graphs, recentering and *Back*; a damaged collection file; and the first run, in the copy's last launch. The iPad's half was the iPad mini under iOS 27.0, in the simulator.
+
+**Checks,** each in the plan's record with its numbers:
+- **The kit:** its build, and its suites, 3,864 tests in 476, passed.
+- **Suites on the iPhone 17 under iOS 27.0:** 421 tests in 25 suites, every suite that reads a file the row changed, passed, and 268 tests in 15 suites after the subtitle's move. `ConfigurePillSizeTests` fails in all four cases over the button without its two modifiers.
+
+**What it found and left:** the iPhone and iPad line about other projects, whose gray would hug its text when scoped to a project with no collection hidden (read, not seen); File ▸ New's *New Project Home Window* and *New Research Note Window*, which open on empty windows; and the collection's preview column at the Mac's narrowest with the inspector open. The plan's record has each. The owner made the three a row of their own, L149, by answers 602 to 604 (decisions 913 to 915).
+
+**Records.** The plan's §0, the row's record, and L149's row and brief; this entry; EditableContent's new block, its ranges and its log; the first run's proof.
+
+**Owed by the owner:** the stale captures, `macos/collections`, `macos/cross-reference-graph` and its two save captures, and the store's frames made from the first two.
+
+**At the head, 2026-12-17.** `v2` at `fafe77b3`, which this branch already held, so nothing was merged in, and the decisions stay 907 to 915.
+
+**The landing set,** at `306d4f19` (tree `b37a93fc`), from 03:06 to 03:25 UTC on 2026-12-17 under Xcode 27.3: `swift test`, 6,004 tests in 716 suites, all passed, with no proof written again; on the iPhone 17 under iOS 27.0, the unit target, 9,493 tests in 1,199 suites, 9,476 passed and 17 skipped, none failed; build-for-testing, which reused development's build of the same Swift, and the Mac build, with the two known warnings alone; and hygiene, seven of seven. Only records changed after it.
+
 ## Session 2026-12-17 — L129, Search says what it looked for, and where: the last line under No Results names what a narrowed search ran over (#2223), a search of exclusions alone gets the owner's sentence for it (#2226), and the Mac counts a search with no words (#2227)
 
 Row L129 of the plan of record from 2026-12-12, started by the orchestrator from `v2` at `fafe77b3`, on `claude/l129-search-empty`. iPhone and iPad share one view model and the Mac has its own, so each fix was checked against both.
