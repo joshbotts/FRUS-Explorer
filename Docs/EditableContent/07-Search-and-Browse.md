@@ -662,7 +662,7 @@ Nothing near your matches is used more here than across the corpus. That is a re
 
 <!-- END SOURCE: search.collocation.unavailable.nothingDistinctive -->
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.unavailableDetail | lines: 315–316 | key: search.collocation.unavailable.nothingDistinctive.v2 -->
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.unavailableDetail | lines: 345–346 | key: search.collocation.unavailable.nothingDistinctive.v2 -->
 
 Compared with the whole series, no word is used more often near your matches. That is a real result, not an error: this query sits in ordinary FRUS prose.
 
@@ -712,7 +712,7 @@ The scan stopped at %1$@ of your %2$@ results, so this ranking covers part of th
 
 <!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.unpriced(cutoff:locale:) | key: search.collocation.caveat.unpriced %@ -->
 
-*The note's first sentence, shown when the series' counts leave out the rarest words (row 1.1's copy pass, the owner's answer 415; Copy-6m's finding). `%@` is the cutoff, grouped. It read “Words occurring fewer than 110 times corpus-wide are unpriced and score as if new.” until then.*
+*A row of its own in Collocates' list, just above the first word the list marks (unpriced), in the order shown, and in no list without such a word (#2218, the owner's answer 618). Until then it was the note's first sentence, shown whenever the series' counts left out the rarest words, whatever the list held. `%@` is the cutoff, grouped. It read “Words occurring fewer than 110 times corpus-wide are unpriced and score as if new.” until 1.1's copy pass (the owner's answer 415; Copy-6m's finding).*
 
 Unpriced: a word used fewer than %@ times in the whole series has no series-wide count, so it scores as if the series never used it.
 
@@ -728,7 +728,7 @@ Unpriced: a word used fewer than %@ times in the whole series has no series-wide
 
 <!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.rowCountsUnpriced(fold:nearby:cutoff:locale:) | key: search.collocation.row.unpriced %@ %@ %@ -->
 
-*The same, for a word the series' counts leave out: %3$@ is the cutoff the note above names.*
+*The same, for a word the series' counts leave out: %3$@ is the cutoff the definition's row names, above the list's first such word.*
 
 %1$@× more often here · %2$@ nearby · fewer than %3$@ series-wide (unpriced)
 
