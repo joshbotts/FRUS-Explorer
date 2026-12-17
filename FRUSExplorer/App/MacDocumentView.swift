@@ -197,7 +197,9 @@ struct MacDocumentView: View {
             } else if vm.isLoading {
                 ProgressView()
                     .padding(.top, 40)
-                    .frame(maxWidth: .infinity)
+                    // L133 (the owner's answer 621): every state fills the window, as the reader's page does, so the
+                    // window's status bar stays at its foot. In 1.1 this spinner left the bar halfway up the window.
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if vm.copyOutcome != .readAsUsual {
                 // L133: a document the copy of its volume doesn't hold as published, most often one the Office
                 // published after the volume was downloaded, says so and offers the update.
@@ -247,7 +249,7 @@ struct MacDocumentView: View {
                 // the document area is active.
                 ProgressView()
                     .padding(.top, 40)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)  // L133, as the loading state's (answer 621)
             }
         }
         .task {

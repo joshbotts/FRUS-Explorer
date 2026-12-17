@@ -306,23 +306,28 @@ struct MacChromeHonestyTests {
     // MARK: - L133 · the reader's states fill a document window
 
     /// Each of the Mac reader's states fills its window as the page does, so the window's status bar stays at its foot
-    /// (L133; the owner's answer 621). Seen in a check copy: *Not in Your Copy*, *Volume Not Downloaded* and *Could not
-    /// load document* each sat in the middle of a document window with the status bar under it, until each took the
-    /// window's height. Read from source, since the unit target runs no Mac code.
+    /// (L133; the owner's answer 621). Seen in a check copy: *Not in Your Copy*, *Volume Not Downloaded*, *Could not
+    /// load document* and the spinner while a document loads each sat in the middle of a document window with the
+    /// status bar under it, until each took the window's height. Every branch of the body's `Group` is read, so a
+    /// state added later must fill the window too. Read from source, since the unit target runs no Mac code.
     @Test("each of the Mac reader's states fills its window, so the status bar stays at its foot (answer 621)")
     func everyReaderStateFillsTheWindow() throws {
         let code = NaturalLanguageReadinessScanTests.code(try Self.source("FRUSExplorer/App/MacDocumentView.swift"))
         let flat = { (text: String) in text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
-        let start = try #require(code.range(of: "var body: some View"), "MacDocumentView has no body")
-        let range = try #require(NaturalLanguageReadinessScanTests.braceBody(in: code, after: start.upperBound))
-        let body = flat(String(code[range]))
-        // The body's states, each from one `} else` to the next.
-        let branches = body.components(separatedBy: "} else ")
-        for state in ["webKitDocumentView(renderModel:", "DocumentNotInCopyView(", "\"document.notDownloaded.title\"",
-                      "\"Could not load document\""] {
-            let branch = try #require(branches.first { $0.contains(state) }, "MacDocumentView no longer draws \(state)")
-            #expect(branch.contains(".frame(maxWidth: .infinity, maxHeight: .infinity)"),
-                    "\(state) no longer fills the window, so the status bar would sit halfway up it")
+        let body = try #require(code.range(of: "var body: some View"), "MacDocumentView has no body")
+        let group = try #require(code.range(of: "Group", range: body.upperBound..<code.endIndex),
+                                 "MacDocumentView's body draws no Group")
+        let range = try #require(NaturalLanguageReadinessScanTests.braceBody(in: code, after: group.upperBound))
+        // The Group's states, each from one `} else` to the next.
+        let states = flat(String(code[range])).components(separatedBy: "} else ")
+        for drawn in ["webKitDocumentView(renderModel:", "vm.isLoading", "DocumentNotInCopyView(",
+                      "\"document.notDownloaded.title\"", "\"Could not load document\""] {
+            #expect(states.contains { $0.contains(drawn) }, "MacDocumentView no longer draws \(drawn)")
+        }
+        #expect(states.count >= 6, "MacDocumentView draws \(states.count) states, not the six read here")
+        for state in states {
+            #expect(state.contains(".frame(maxWidth: .infinity, maxHeight: .infinity)"),
+                    "a state doesn't fill the window, so the status bar would sit halfway up it: \(state)")
         }
     }
 
