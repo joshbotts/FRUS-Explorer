@@ -1982,7 +1982,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **In `.github/workflows/ci.yml` alone:** no app, kit or test change, nothing in A or B, and no result-bundle upload, since "What a failure left" keeps a failure's record already. No CI run by hand.
 - **Owes:** the threshold and why; what the loop does with no host; how it ends the host; that a step it ends reaches "What a failure left"; what "Rerun the runner's own failures once" does with a test it ended; and the step's shell, run on the Mac against a log that stops, a log that grows and no host.
 
-**L154's record, 2026-12-17.** Built on `claude/l154-c-stall-watchdog` from `b18db67d`. `v2` was merged in once during development: L150's squash, `0ca1df3e` (#2295), at 22:50 UTC, with no conflict.
+**L154's record, 2026-12-17.** Built on `claude/l154-c-stall-watchdog` from `b18db67d`. `v2` was merged in once during development: L150's squash, `0ca1df3e` (#2295), at 22:50 UTC, with no conflict. For the landing, L138's pushed head, `7c650f6a` (#2296), was merged in at 23:39 UTC, as the orchestrator named it: the two records conflicted where both rows append, and both sides were kept.
 
 - **The stall it answers,** from the diagnosis of answer 662, which read the test log alone:
     - On that runner the simulator's system services stopped answering twice, for 85.6 and then 51.6 minutes. Through both stretches no thread of Swift's cooperative pool, which runs every nonisolated test, was free to run one.
