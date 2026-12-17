@@ -626,6 +626,16 @@ They are the planning session's, and the owner can change any of them.
     - **How:** one observer of where the volume stands (`CorpusVolumePresence`: queued, downloaded, indexed, cut short, all from AppState) and one rule over values (`CorpusVolumePageFollow`) that the unit target runs, since nothing on the Mac does. They take the place of the page's observer of the queue, which heard only its own download, and of its progress observer's read of the index at the end of every pass, so the page and its rows read the same set. The page waits for an indexing only after a download the queue held, since the app indexes each download by itself. A file that arrives any other way opens the volume, which shows a pass over it if one is under way.
     - **Kept by a test:** `CorpusVolumePageFollowTests`, and the wiring suite above.
 
+### L145's, 2026-12-17
+
+*D-L145-1 is the owner's answer 625, which kept L145's own choice as built.*
+
+D-L145-1. **A run of a saved search on any device clears its badge on every device, as both manuals say** (#2264; the owner's answer 625, at 12:43:05 UTC on 2026-12-17: "Yes, clear everywhere").
+    - **What a reader sees:** run a saved search on one device, and its badge goes on every device. Each other device takes a new count the next time it shows the search, and shows nothing new that time. So matches in volumes a device indexes between a run elsewhere and its next look aren't counted as new: run *Berlin* on a Mac with the whole series, then download 1948, Volume II and 1949, Volume III on an iPhone with ten volumes before opening Saved Searches there, and the iPhone shows nothing for their 915 documents.
+    - **How:** a run's mark keeps only the count of the device that ran it (`SavedSearchFreshness.run(at:matchCount:indexedVolumeCount:byPerson:device:)`). The run's three values keep their meaning for devices still on 1.0 or 1.1, which read them alone, and a device's look fills in the run's count only where it's empty.
+    - **Alternative, not taken:** each device keeps its count until the search is run on that device. The iPhone would then show the 915, but a run on the Mac would no longer clear the iPhone's badge, and both manuals' sentence would change.
+    - **Kept by a test:** `SavedSearchFreshnessDeviceTests.aRunClearsEveryCount`, and the evaluator's `twoDevicesOverOneRecord`.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1111,13 +1121,14 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
         - after the iPhone's run, the Mac's look read 3,620 new, where nothing was;
         - after the Mac's own download, its look read 3,645 new, where 25 were.
     - **The example,** counted on a clone of R12's index (version 78, 553 volumes) for a saved search for *Berlin*: the whole series finds 16,273 documents, and ten volumes on the Berlin crises from 1952 to 1972 find 2,584. 1948, Volume II and 1949, Volume III add 915 (535 and 380). In 1.1 a run on an iPhone with the ten makes a Mac with the series show *NEW +13,689 since last run*, and after a run on the Mac, that iPhone shows nothing for the 915 once it downloads the two.
-    - **Built:** each device's own count since the last run, kept in the mark iCloud already syncs (`deviceCounts`), with no stored property, so `CloudKitSchemaInventoryTests` stands. A device compares with its own count. Where it has none, it takes one, and shows nothing new that time. A host that names no device, as the web edition, writes and reads the mark as before, byte for byte.
+    - **Built:** each device's own count since the last run, kept in the mark iCloud already syncs (`deviceCounts`), with no stored property, so `CloudKitSchemaInventoryTests` stands. A device compares with its own count. Where it has none, it takes one, and shows nothing new that time. A run on any device clears every device's count, as both manuals say (the owner's answer 625, D-L145-1). A host that names no device, as the web edition, writes and reads the mark as before, byte for byte.
     - **Devices still on 1.0 or 1.1** (read at `1.0-release` and `1.1-release`, whose freshness code is the same):
         - **Reading the new form:** their decoder takes each known key with `try? decodeIfPresent` and ignores the rest. They read the run's three values, which keep their meaning, skip the devices' counts and don't crash, so they compare as 1.1 did, fault and all, until they're updated (`aDeviceStillOn11`).
         - **Writing:** a run there writes the field afresh with its three values, which drops the devices' counts, as a run on any device does. A look there backfills only a run's count that is empty, and a 1.1.1 device's look fills that in first, so it finds no device's count to drop (`aRunWithoutACountOn11`).
         - **A 1.1.1 device reading the old form** finds no count of its own, takes one, and shows nothing new that time: once for each saved search, after the update.
     - **The research export and its import:** the export writes the run's three values alone (`ResearchDataExporter.swift`:714–716), and the import rebuilds a mark of those three (`ResearchDataImporter.swift`:945–951). So the format stays at version 8: an export made before this change reads in 1.1.1 as it did, and one made by 1.1.1 reads in 1.1 as it did. After an import, each device takes its own count the first time it shows the search, and shows nothing new that time. A device's count never leaves the app.
     - **Pins:** none moved. Two tests changed, each with its reason where it is: `newResultsBadge` names the device in its run and its look, since a run that names none is one the looking device didn't count; and `findingThePersonIsNotNews` reads the iPad's own count, 3 by person, while the run's count stays 1 for a device on 1.1, which counts by the id.
+    - **The manuals** (§7.8 of each): the sentence that a run clears the badge on every device stays, as answer 625 keeps it. Before it, each gains three: each device searches only the volumes it has indexed and compares with its own count; a device the search wasn't run on takes its count the first time it shows the search after the run, and shows nothing new that time; and matches in volumes it indexes before then count as already seen.
     - **EditableContent:** no block describes the count, and none cites the lines of a changed file.
     - **Checks:**
         - **The kit:** `swift build --target FRUSCoreKit`, in 3.09 s, and `swift test --filter SavedSearchFreshness`, 15 tests in 2 suites, all passed, at 12:24 UTC.
