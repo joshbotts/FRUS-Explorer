@@ -462,6 +462,98 @@ struct ResultSetFacetsTests {
         #expect(yearsOnly.undatedCount > 0)
     }
 
+    // MARK: - Archival provenance's names (#2224)
+
+    /// One volume whose six documents all say "treaty" and carry a source note each: two decimal files, a lot file, and
+    /// three notes of the one stored form `structured` that only their repositories tell apart (a presidential library,
+    /// the CIA and the National Archives).
+    private func makeProvenanceFixture() async throws -> (dir: URL, service: SearchService, pipeline: IndexingPipeline) {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSFacetProvenance-\(UUID().uuidString)", isDirectory: true)
+        let volDir = dir.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volDir, withIntermediateDirectories: true)
+        let notes = [
+            "Source: Department of State, Central Files, 611.51/1-1558. Secret.",
+            "Source: Department of State, Central Files, 611.51/2-1758. Confidential.",
+            "Source: Department of State, Conference Files: Lot 60 D 627, CF 1. Secret.",
+            "Source: Eisenhower Library, Whitman File, Dulles-Herter Series. Secret.",
+            "Source: Central Intelligence Agency, Job 79R01012A, Box 2. Secret.",
+            "Source: National Archives, RG 273, Records of the National Security Council, NSC 68. Top Secret.",
+        ]
+        let divs = notes.enumerated().map { index, note in
+            """
+            <div type="document" xml:id="d\(index + 1)"><head>\(index + 1). Item \(index + 1)</head>
+            <note type="source">\(note)</note>
+            <p>The treaty was discussed.</p></div>
+            """
+        }.joined(separator: "\n")
+        let xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>frus1958-60v01</title></titleStmt>
+              <publicationStmt><date>2003</date></publicationStmt>
+              <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+              <text><body><div type="compilation" xml:id="comp1">
+            \(divs)
+              </div></body></text>
+            </TEI>
+            """
+        try Data(xml.utf8).write(to: volDir.appendingPathComponent("frus1958-60v01.xml"))
+        let dbURL = dir.appendingPathComponent("test.sqlite")
+        let fts5 = try FTS5Store(databaseURL: dbURL)
+        let pipeline = try IndexingPipeline(
+            fts5Store: fts5, databaseURL: dbURL, volumesDirectory: volDir, concurrencyLimit: 1)
+        try await pipeline.indexVolume("frus1958-60v01")
+        return (dir, SearchService(fts5Store: fts5, pipeline: pipeline), pipeline)
+    }
+
+    /// The panel's Archival provenance rows are the categories Browse ▸ Archives names, each a stored citation form read
+    /// with its repository (`SourceProvenanceCategory.from(citationEra:repository:)`), and never the form itself (#2224).
+    ///
+    /// Until #2224 the rows grouped the stored form alone and were labelled by it, so the panel listed `decimal`,
+    /// `lot_file` and `structured`, and a presidential library, the CIA and the National Archives were one row. The
+    /// counts are checked against the rule over the same index (`archivalLibraryGroups()`, Your Library's grain), so a
+    /// fixture note the parser reads another way moves both sides at once.
+    @Test("Archival provenance's rows are named categories of form and repository, never a stored code (#2224)")
+    func provenanceRowsAreNamedCategories() async throws {
+        let (dir, service, pipeline) = try await makeProvenanceFixture()
+        defer { cleanUp(dir) }
+
+        let groups = try await pipeline.archivalLibraryGroups()
+        let structuredRepositories = Set(groups.filter { $0.citationEra == "structured" }.map(\.repository))
+        #expect(structuredRepositories.count >= 2,
+                "precondition: the fixture splits one stored form by repository; it gave \(structuredRepositories)")
+        let expected = Dictionary(grouping: groups) {
+            SourceProvenanceCategory.from(citationEra: $0.citationEra, repository: $0.repository)
+        }.mapValues { $0.reduce(0) { $0 + $1.documentCount } }
+        #expect(expected.count >= 4, "precondition: the fixture's notes fall in at least four categories: \(expected)")
+
+        let result = try await facets(pipeline, service, query: "treaty", request: .one(.provenance))
+        #expect(result.matchCount == 6)
+        let shown = Dictionary(uniqueKeysWithValues: result.provenance.map { ($0.key, $0) })
+        #expect(result.provenance.count == expected.count, """
+            The panel listed \(result.provenance.map(\.label)), where the six notes fall in \(expected.count) categories.
+            """)
+        for (category, count) in expected {
+            let bucket = try #require(shown[category.rawValue], "no row for \(category.displayName)")
+            #expect(bucket.label == category.displayName)
+            #expect(bucket.count == count, "\(category.displayName) counted \(bucket.count), not \(count)")
+        }
+        // A key is a category's raw value, which for `unrecognized` is also the stored form's spelling; a label never is.
+        let storedForms: Set<String> = ["decimal", "subject_numeric", "cfpf", "lot_file", "foreign", "published",
+                                        "named_series", "structured", "unrecognized"]
+        #expect(result.provenance.allSatisfy { SourceProvenanceCategory(rawValue: $0.key) != nil },
+                "a row is keyed by something other than a category: \(result.provenance.map(\.key))")
+        #expect(result.provenance.allSatisfy { !storedForms.contains($0.label) },
+                "a row still shows a stored form: \(result.provenance.map(\.label))")
+        #expect(result.bounds[.provenance] == FacetBound(shown: expected.count, total: expected.count))
+
+        // Most documents first; a tie goes in the order the series' own charts give the categories.
+        let order = result.provenance.compactMap { SourceProvenanceCategory(rawValue: $0.key) }
+        let rank = { (c: SourceProvenanceCategory) in SourceProvenanceCategory.ordered.firstIndex(of: c) ?? .max }
+        #expect(order == order.sorted { (expected[$0] ?? 0, -rank($0)) > (expected[$1] ?? 0, -rank($1)) })
+    }
+
     // MARK: - Coverage
 
     @Test("Provenance coverage reports two denominators, not one")

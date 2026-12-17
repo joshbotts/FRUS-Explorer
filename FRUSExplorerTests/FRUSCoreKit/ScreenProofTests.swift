@@ -52,6 +52,8 @@ import Testing
 ///   1.2 — L129: section 10 shows the sentence for a search of exclusions alone as the refusal now shows it (#2226), and
 ///         the last line for a search narrowed to volumes, to a working corpus, and two ways at once, each from the scope
 ///         its parameters give, as the screen builds it (#2223)
+///   1.3 — L130: section 2 shows Collocates' note without the definition of *unpriced*, and the definition as the row of
+///         its own the list now draws above the first word marked so (#2218)
 @Suite("Screen proofs: the main paths' text under a fixed host")
 struct ScreenProofTests {
 
@@ -186,11 +188,13 @@ struct ScreenProofTests {
                         .joined(separator: " "),
                        "the note under Collocates, after a scan stopped short, with one occurrence seen",
                        separators: Self.collocationNoteParts)
-        document.shows([CollocationCaveatCopy.unpriced(cutoff: 110, locale: locale),
-                        berlin.collocationNote(occurrences: 1_268, documents: 409),
+        document.shows([berlin.collocationNote(occurrences: 1_268, documents: 409),
                         CollocationCaveatCopy.omitted(52, locale: locale)].joined(separator: " "),
-                       "the note under Collocates, where the series' counts leave out rare words and one document held more occurrences than the scan reads in one",
+                       "the note under Collocates, where one document held more occurrences than the scan reads in one",
                        separators: Self.collocationNoteParts)
+        // A row of its own since #2218 (the owner's answer 618), not the note's first sentence.
+        document.shows(CollocationCaveatCopy.unpriced(cutoff: 110, locale: locale),
+                       "the row just above the first word Collocates marks unpriced, in the order shown, where the series' counts leave out rare words")
         document.shows(CollocationCaveatCopy.omitted(1, locale: locale), "the note's last sentence, for one occurrence")
         document.shows(CollocationCaveatCopy.rowCounts(fold: "3.4", nearby: 12, seriesWide: 3_438, locale: locale),
                        "a Collocates row's numbers")
