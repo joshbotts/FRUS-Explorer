@@ -52,6 +52,8 @@ import UIKit
 ///   1.2 — Wave R / R-8: `openCorpusAnalytics` no longer falls back to the raw SF Symbol name
 ///          when the toolbar overflows. That fallback existed because the overflowed item
 ///          announced `chart.bar.xaxis`; it now announces "Analysis Tools".
+///   1.3 — L142 (#2251): the Trends field's case chooses Trends, which an iPad offers in a submenu,
+///          and its skip names the fields and buttons on screen
 @MainActor
 final class AnalyticsRotationTests: XCTestCase {
     /// Resolves tab destinations across every representation, including the floating iPad bar when
@@ -476,6 +478,13 @@ final class AnalyticsRotationTests: XCTestCase {
     /// property a per-field fix would not have.
     func testRotatePersonAnalyticsTrendsFieldAfterSecondTap() throws {
         try openAnalysisItem("Person Analytics")
+        // Where windows open, as on an iPad, Person Analytics is a submenu of its two modes, and the field is
+        // Trends': until L142 the test never chose it, so on an iPad it skipped here (#2251). Where it is one item,
+        // as on an iPhone, the sheet opens on Trends, and this taps its own picker's Trends, as the Network cases
+        // above tap Network in either place.
+        let trends = app.buttons["Trends"].firstMatch
+        XCTAssertTrue(trends.waitForExistence(timeout: 10), "Trends mode should be offered")
+        trends.tap()
 
         let field = app.textFields["Add a person to compare…"]
         var scrolls = 0
@@ -484,7 +493,10 @@ final class AnalyticsRotationTests: XCTestCase {
             scrolls += 1
         }
         guard field.waitForExistence(timeout: 5), field.isHittable else {
-            throw XCTSkip("Add-a-person field not reachable by scrolling")
+            let buttons = app.buttons.allElementsBoundByIndex.prefix(30).map(\.label).filter { !$0.isEmpty }
+            let fields = app.textFields.allElementsBoundByIndex.map { $0.placeholderValue ?? $0.label }
+            throw XCTSkip("Add-a-person field not reachable by scrolling (\(scrolls) swipes). Text fields: "
+                          + "\(fields); buttons on screen: \(buttons.joined(separator: " | "))")
         }
         field.tap()
         field.typeText("Berlin")
