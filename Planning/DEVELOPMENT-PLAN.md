@@ -9203,7 +9203,7 @@ Row L128 of the plan of record from 2026-12-12, started by the orchestrator from
 
 ## Session 2026-12-17 — L135, the Mac's Collections window and the first run: no blank band under the line about other projects, *Configure* on one line, a graph window named by the document it's centered on, File ▸ New without its two odd entries, one message for a damaged collection file, and a first run that fits the Mac and tells a device with volumes the truth
 
-Row L135 of the plan of record from 2026-12-12 (Wave 3; #2220, #2233, #2238, #2240, #2267 and #2268, the last two added by the owner's answer 587, decision 885), one session from `v2` at `fafe77b3` (#2281), in the worktree `sleepy-volhard-141af8`, on `claude/l135-mac-collections`. Its choices are decisions 907 to 912 in the plan's §0. The first run's new sentence is the owner's, as L135 wrote it (answer 598).
+Row L135 of the plan of record from 2026-12-12 (Wave 3; #2220, #2233, #2238, #2240, #2267 and #2268, the last two added by the owner's answer 587, decision 885), one session from `v2` at `fafe77b3` (#2281), in the worktree `sleepy-volhard-141af8`, on `claude/l135-mac-collections`. Its choices are decisions 907 to 912 in the plan's §0, and 913 to 915 are the owner's answers 602 to 604. The first run's new sentence is the owner's, as L135 wrote it (answer 598).
 
 **What it does.**
 - **The Collections window's line about other projects is drawn inside the collection's pane** (#2220), above its two columns, and takes the column's width before its gray. On the Mac, `.inspector` wraps its view in a split container, and the line stacked above that container left a blank band the toolbar's height over the first row.
@@ -9227,8 +9227,12 @@ Row L135 of the plan of record from 2026-12-12 (Wave 3; #2220, #2233, #2238, #22
 - **The kit:** its build, and its suites, 3,864 tests in 476, passed.
 - **Suites on the iPhone 17 under iOS 27.0:** 421 tests in 25 suites, every suite that reads a file the row changed, passed, and 268 tests in 15 suites after the subtitle's move. `ConfigurePillSizeTests` fails in all four cases over the button without its two modifiers.
 
-**What it found and left:** the iPhone and iPad line about other projects, whose gray would hug its text when no collection is hidden (read, not seen); File ▸ New's *New Project Home Window* and *New Research Note Window*, which open on empty windows; and the collection's preview column at the Mac's narrowest with the inspector open. The plan's record has each.
+**What it found and left:** the iPhone and iPad line about other projects, whose gray would hug its text when scoped to a project with no collection hidden (read, not seen); File ▸ New's *New Project Home Window* and *New Research Note Window*, which open on empty windows; and the collection's preview column at the Mac's narrowest with the inspector open. The plan's record has each. The owner made the three a row of their own, L149, by answers 602 to 604 (decisions 913 to 915).
 
-**Records.** The plan's §0 and the row's record; this entry; EditableContent's new block, its ranges and its log; the first run's proof.
+**Records.** The plan's §0, the row's record, and L149's row and brief; this entry; EditableContent's new block, its ranges and its log; the first run's proof.
 
-**Owed by the owner:** the stale captures, `macos/collections`, `macos/cross-reference-graph` and its two save captures, and the store's frames made from the first two; and answers to the three findings, queued as questions 602 to 604.
+**Owed by the owner:** the stale captures, `macos/collections`, `macos/cross-reference-graph` and its two save captures, and the store's frames made from the first two.
+
+**At the head, 2026-12-17.** `v2` at `fafe77b3`, which this branch already held, so nothing was merged in, and the decisions stay 907 to 915.
+
+**The landing set,** at `306d4f19` (tree `b37a93fc`), from 03:06 to 03:25 UTC on 2026-12-17 under Xcode 27.3: `swift test`, 6,004 tests in 716 suites, all passed, with no proof written again; on the iPhone 17 under iOS 27.0, the unit target, 9,493 tests in 1,199 suites, 9,476 passed and 17 skipped, none failed; build-for-testing, which reused development's build of the same Swift, and the Mac build, with the two known warnings alone; and hygiene, seven of seven. Only records changed after it.
