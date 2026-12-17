@@ -174,12 +174,13 @@ struct SavedSearchFreshnessEvaluatorTests {
         params.keywords = "vietnam"
         let search = SavedSearch(name: "Vietnam", parameters: params)
         context.insert(search)
-        // The last run saw 1 result; the index now holds 2.
-        search.recordRun(matchCount: 1, indexedVolumeCount: 1)
+        // The last run, on this device, saw 1 result; the index now holds 2. A run that names no device, as this test
+        // made it until #2264, is one this device didn't count, so it would take its own count first and show nothing.
+        search.recordRun(matchCount: 1, indexedVolumeCount: 1, device: "iPhone")
         try context.save()
 
         let verdict = await SavedSearchFreshnessEvaluator.newResultCount(
-            for: search, service: service, people: nil, context: context)
+            for: search, service: service, people: nil, context: context, device: "iPhone")
         #expect(verdict == 1)
     }
 
@@ -350,8 +351,11 @@ struct SavedSearchFreshnessEvaluatorTests {
         #expect(SavedSearchFreshnessEvaluator.verdict(current: 3, baseline: 1) == 2, "precondition: compared, two are new")
         for _ in 0..<2 {
             #expect(await SavedSearchFreshnessEvaluator.newResultCount(
-                for: search, service: fixture.service, people: people, context: context) == nil)
-            #expect(search.freshness?.matchCountAtLastRun == 3)
+                for: search, service: fixture.service, people: people, context: context, device: "iPad") == nil)
+            #expect(search.freshness?.count(of: "iPad")
+                    == SavedSearchFreshness.DeviceCount(device: "iPad", matchCount: 3, countedByPerson: true))
+            // The run's own count stays for a device still on 1.1, which counts the search by the id, as it did (#2264).
+            #expect(search.freshness?.matchCountAtLastRun == 1)
         }
         #expect(search.parametersData == saved, "the search itself is left as it was saved")
     }
@@ -459,5 +463,73 @@ struct SavedSearchFreshnessEvaluatorTests {
         #expect(SavedSearch.setPerson(khan, of: imported.id, in: context).isEmpty)
         #expect(imported.searchParameters == SearchParameters(keywords: "berlin"))
         #expect(SavedSearch.setPerson(khan, of: UUID(), in: context).isEmpty)
+    }
+
+    // MARK: - Two devices, one saved search (#2264)
+
+    /// One saved search, as iCloud gives it to a Mac and an iPhone that hold different volumes. No simulator here signs
+    /// into iCloud, so each device is an index of its own over the one record, and names itself as the app does.
+    @Test("Each device's badge counts what is new on that device, over the one record the devices share")
+    func twoDevicesOverOneRecord() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSFreshness-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        // The Mac holds two volumes, with three documents that mention Vietnam; the iPhone holds the first, with two.
+        let first: [(String, String)] = [("d1", "vietnam negotiations"), ("d2", "vietnam ceasefire")]
+        let macDir = dir.appendingPathComponent("mac"), phoneDir = dir.appendingPathComponent("iphone")
+        let (macPipeline, macStore) = try await makeTestPipeline(dir: macDir)
+        try writeVolume(to: macDir.appendingPathComponent("volumes/frus1969-76v01.xml"), volumeId: "frus1969-76v01",
+                        docs: first)
+        try writeVolume(to: macDir.appendingPathComponent("volumes/frus1969-76v02.xml"), volumeId: "frus1969-76v02",
+                        docs: [("d1", "vietnam aftermath")])
+        try await macPipeline.indexVolume("frus1969-76v01")
+        try await macPipeline.indexVolume("frus1969-76v02")
+        let mac = SearchService(fts5Store: macStore, pipeline: macPipeline)
+        let (phonePipeline, phoneStore) = try await makeTestPipeline(dir: phoneDir)
+        try writeVolume(to: phoneDir.appendingPathComponent("volumes/frus1969-76v01.xml"), volumeId: "frus1969-76v01",
+                        docs: first)
+        try await phonePipeline.indexVolume("frus1969-76v01")
+        let iPhone = SearchService(fts5Store: phoneStore, pipeline: phonePipeline)
+
+        let (container, context) = try makeContext()
+        _ = container
+        let search = SavedSearch(name: "Vietnam", parameters: SearchParameters(keywords: "vietnam"))
+        context.insert(search)
+        try context.save()
+        func newResults(on device: String, _ service: SearchService) async -> Int? {
+            await SavedSearchFreshnessEvaluator.newResultCount(for: search, service: service, people: nil,
+                                                               context: context, device: device)
+        }
+
+        // You run it on the iPhone, and the Mac looks: it takes its own count and shows nothing new. In 1.1 it showed
+        // the match in the volume the iPhone doesn't hold as new.
+        await SavedSearchFreshnessEvaluator.recordRun(of: search, service: iPhone, people: nil, indexedVolumeCount: 1,
+                                                      context: context, device: "iPhone")
+        #expect(await newResults(on: "Mac", mac) == nil, "nothing is new on the Mac")
+        #expect(await newResults(on: "Mac", mac) == nil)
+        #expect(await newResults(on: "iPhone", iPhone) == nil)
+
+        // You run it on the Mac, and the iPhone looks: it takes its own count, and the Mac's stays.
+        await SavedSearchFreshnessEvaluator.recordRun(of: search, service: mac, people: nil, indexedVolumeCount: 2,
+                                                      context: context, device: "Mac")
+        #expect(await newResults(on: "iPhone", iPhone) == nil)
+        #expect(search.freshness?.deviceCounts == [.init(device: "Mac", matchCount: 3), .init(device: "iPhone", matchCount: 2)])
+        #expect(search.freshness?.matchCountAtLastRun == 3, "the run's own count, which a device on 1.1 reads")
+
+        // The iPhone downloads a volume the Mac doesn't hold: one is new there. In 1.1 it showed none, its 3 against the
+        // Mac's 3. Nothing is new on the Mac.
+        try writeVolume(to: phoneDir.appendingPathComponent("volumes/frus1969-76v03.xml"), volumeId: "frus1969-76v03",
+                        docs: [("d1", "vietnam reconstruction")])
+        try await phonePipeline.indexVolume("frus1969-76v03")
+        #expect(await newResults(on: "iPhone", iPhone) == 1, "the iPhone's own new document")
+        #expect(await newResults(on: "Mac", mac) == nil)
+
+        // You run it on the Mac again: the iPhone's badge goes, as the manuals say, and it takes its count afresh.
+        await SavedSearchFreshnessEvaluator.recordRun(of: search, service: mac, people: nil, indexedVolumeCount: 2,
+                                                      context: context, device: "Mac")
+        #expect(await newResults(on: "iPhone", iPhone) == nil)
+        #expect(search.freshness?.count(of: "iPhone")?.matchCount == 3)
     }
 }

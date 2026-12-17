@@ -112,6 +112,260 @@ struct SavedSearchFreshnessKitTests {
     }
 }
 
+// MARK: - SavedSearchFreshnessDeviceTests
+
+/// "+N since last run" on two devices that hold different volumes and read one stored field (#2264, L145).
+///
+/// No simulator here signs into iCloud, so the two devices are two runs over one field, as the app's evaluator makes
+/// them: a device looks, and stores the mark a backfill hands back.
+///
+/// Version history:
+///   1.0 — 2026-12-17: L145 (#2264) — initial implementation
+@Suite("A saved search's freshness on two devices, in the kit")
+struct SavedSearchFreshnessDeviceTests {
+
+    private let monday = Date(timeIntervalSinceReferenceDate: 800_000_000)
+    private let tuesday = Date(timeIntervalSinceReferenceDate: 800_086_400)
+    private let mac = "4E5F0C8A-2D41-4C67-9B0E-6A1D3F7C2B90"
+    private let iPhone = "B83A61D2-7F0C-4E19-8D5A-2C9E4B1F6A07"
+    private let iPad = "0D7C3E95-61AB-4F28-A4C0-9E5B2D81F36C"
+
+    /// One device's look at the stored field: the new results it shows, or `nil` for none. A backfill is stored, as
+    /// the app's evaluator stores it.
+    private func look(_ field: inout Data?, count: Int, on device: String, byPerson: Bool = false) -> Int? {
+        guard let mark = SavedSearchFreshness.decoded(from: field) else { return nil }
+        switch mark.evaluation(currentCount: count, byPerson: byPerson, device: device) {
+        case .noBadge:
+            return nil
+        case .newResults(let new):
+            return new
+        case .backfill(let kept):
+            field = kept.encoded
+            return nil
+        }
+    }
+
+    /// One device's run of the search, as the app stamps it.
+    private func run(at date: Date, count: Int?, volumes: Int, on device: String, byPerson: Bool = false) -> Data? {
+        SavedSearchFreshness.run(at: date, matchCount: count, indexedVolumeCount: volumes, byPerson: byPerson,
+                                 device: device).encoded
+    }
+
+    /// A device still on FRUS Explorer 1.1 reading the field, as its own code reads it.
+    private func read11(_ field: Data?) throws -> Freshness11 {
+        try #require(Freshness11.decoded(from: field))
+    }
+
+    @Test("Each device says what is new on that device, and a run on either clears both")
+    func eachDeviceCountsItsOwn() {
+        // The Mac, with the whole series, runs the search and finds 4,000 documents.
+        var field = run(at: monday, count: 4_000, volumes: 553, on: mac)
+        // The iPhone, with ten volumes, finds 300. It has no count of its own yet: it takes one, and shows nothing new.
+        #expect(look(&field, count: 300, on: iPhone) == nil)
+        #expect(look(&field, count: 4_000, on: mac) == nil)
+        // The iPhone downloads two volumes and finds 380: 80 are new there. In 1.1 it showed none, under the Mac's 4,000.
+        #expect(look(&field, count: 380, on: iPhone) == 80, "the iPhone's own new documents")
+        // The iPhone runs the search. The Mac has no count since that run: it takes one, and shows nothing new. In 1.1
+        // it showed every match in the volumes the iPhone doesn't hold as new.
+        field = run(at: tuesday, count: 380, volumes: 12, on: iPhone)
+        #expect(look(&field, count: 4_000, on: mac) == nil, "nothing is new on the Mac")
+        #expect(look(&field, count: 380, on: iPhone) == nil)
+        // The Mac downloads a new volume and finds 4,025: 25 are new there, and nothing on the iPhone.
+        #expect(look(&field, count: 4_025, on: mac) == 25, "the Mac's own new documents")
+        #expect(look(&field, count: 380, on: iPhone) == nil)
+    }
+
+    /// Both manuals: "Re-running clears the badge on every device" (W-5, #266).
+    @Test("A run on one device clears the other's count: it takes a new one, and shows nothing new that time")
+    func aRunClearsEveryCount() throws {
+        var field = run(at: monday, count: 4_000, volumes: 553, on: mac)
+        #expect(look(&field, count: 300, on: iPhone) == nil)
+        #expect(look(&field, count: 380, on: iPhone) == 80)
+        // You run the search on the Mac: the iPhone's badge goes, and its count with it.
+        field = run(at: tuesday, count: 4_000, volumes: 553, on: mac)
+        #expect(try #require(SavedSearchFreshness.decoded(from: field)).deviceCounts == [.init(device: mac, matchCount: 4_000)])
+        #expect(look(&field, count: 380, on: iPhone) == nil)
+        #expect(look(&field, count: 380, on: iPhone) == nil, "the count it took is its own")
+        #expect(look(&field, count: 395, on: iPhone) == 15)
+        #expect(look(&field, count: 4_000, on: mac) == nil)
+    }
+
+    /// The iPad sidebar's shortcut stamps a run without its count, as 1.0 and 1.1 did.
+    @Test("After a run without a count, each device takes its own, and the first look fills in the run's")
+    func runWithoutACount() throws {
+        var field = run(at: monday, count: nil, volumes: 12, on: iPad)
+        let ran = try #require(SavedSearchFreshness.decoded(from: field))
+        #expect(ran.matchCountAtLastRun == nil && ran.deviceCounts == nil)
+        #expect(look(&field, count: 3_100, on: iPad) == nil)
+        #expect(look(&field, count: 16_273, on: mac) == nil)
+        let mark = try #require(SavedSearchFreshness.decoded(from: field))
+        #expect(mark.lastRunAt == monday && mark.indexedVolumeCountAtLastRun == 12)
+        #expect(mark.matchCountAtLastRun == 3_100, "the run's count, filled in by the first look, for 1.0 and 1.1")
+        #expect(mark.deviceCounts == [.init(device: iPad, matchCount: 3_100), .init(device: mac, matchCount: 16_273)])
+        #expect(look(&field, count: 16_300, on: mac) == 27)
+        #expect(look(&field, count: 3_100, on: iPad) == nil)
+    }
+
+    /// FRUS Explorer 1.0 and 1.1 counted a search by person by the number or the volume's id it was saved with (#2210).
+    @Test("A device's count taken by what the search was saved with is taken again by the person, and no other device's is")
+    func countedByPersonOnEachDevice() throws {
+        var field = run(at: monday, count: 154, volumes: 553, on: mac)
+        #expect(look(&field, count: 40, on: iPhone, byPerson: true) == nil)
+        #expect(look(&field, count: 873, on: mac, byPerson: true) == nil, "none of the 719 is new")
+        let mark = try #require(SavedSearchFreshness.decoded(from: field))
+        #expect(mark.deviceCounts == [.init(device: iPhone, matchCount: 40, countedByPerson: true),
+                                      .init(device: mac, matchCount: 873, countedByPerson: true)])
+        #expect(look(&field, count: 878, on: mac, byPerson: true) == 5)
+        #expect(look(&field, count: 45, on: iPhone, byPerson: true) == 5)
+    }
+
+    @Test("A device still on 1.1 reads the run's three values, skips the devices' counts, and its run clears them")
+    func aDeviceStillOn11() throws {
+        var field = run(at: monday, count: 16_273, volumes: 553, on: mac)
+        #expect(look(&field, count: 2_584, on: iPhone) == nil)
+        // An iPad on 1.1 reads the field without failing, and compares with the run's count, as 1.1 always has.
+        let iPadOn11 = try read11(field)
+        #expect(iPadOn11 == Freshness11(lastRunAt: monday, matchCountAtLastRun: 16_273, indexedVolumeCountAtLastRun: 553))
+        #expect(iPadOn11.evaluation(currentCount: 16_300) == .newResults(27))
+        #expect(iPadOn11.evaluation(currentCount: 3_100) == .noBadge, "1.1's own fault, which no field can mend")
+        // Neither look writes the field, so the devices' counts stay.
+        #expect(try #require(SavedSearchFreshness.decoded(from: field)).deviceCounts?.count == 2)
+        // The iPad runs the search on 1.1, and writes the field afresh, with no device's count.
+        field = Freshness11.run(at: tuesday, matchCount: 3_100, indexedVolumeCount: 12).encoded
+        let after = try #require(SavedSearchFreshness.decoded(from: field))
+        #expect(after.deviceCounts == nil && after.matchCountAtLastRun == 3_100 && after.lastRunAt == tuesday)
+        // Each device on 1.1.1 takes its own count, shows nothing new, and leaves the run's three values for 1.1.
+        #expect(look(&field, count: 16_273, on: mac) == nil)
+        #expect(look(&field, count: 2_584, on: iPhone) == nil)
+        #expect(try read11(field) == Freshness11(lastRunAt: tuesday, matchCountAtLastRun: 3_100, indexedVolumeCountAtLastRun: 12))
+        #expect(look(&field, count: 16_300, on: mac) == 27)
+        #expect(try read11(field).evaluation(currentCount: 3_100) == .noBadge)
+    }
+
+    @Test("After a run without a count, 1.1 writes only if it looks before any 1.1.1 device, and then drops the devices' counts")
+    func aRunWithoutACountOn11() throws {
+        // The iPad on 1.1.1 looks first: it fills in the run's count, so 1.1 has one to compare and writes nothing.
+        var field = run(at: monday, count: nil, volumes: 12, on: iPad)
+        #expect(look(&field, count: 3_100, on: iPad) == nil)
+        #expect(try read11(field).evaluation(currentCount: 2_584) == .noBadge)
+        // A device on 1.1 looks first: its backfill writes the field with no device's count.
+        field = run(at: monday, count: nil, volumes: 12, on: iPad)
+        guard case .backfill(let kept) = try read11(field).evaluation(currentCount: 2_584) else {
+            Issue.record("1.1 backfills a run without a count")
+            return
+        }
+        field = kept.encoded
+        let after = try #require(SavedSearchFreshness.decoded(from: field))
+        #expect(after.deviceCounts == nil && after.matchCountAtLastRun == 2_584)
+        // The iPad on 1.1.1 takes its own count again, and shows nothing new once more.
+        #expect(look(&field, count: 3_100, on: iPad) == nil)
+        #expect(look(&field, count: 3_150, on: iPad) == 50)
+    }
+
+    @Test("A host that names no device compares with the run's count, as before, and keeps the devices' counts")
+    func aHostThatNamesNoDevice() throws {
+        var field = run(at: monday, count: 4_000, volumes: 553, on: mac)
+        #expect(look(&field, count: 300, on: iPhone) == nil)
+        let mark = try #require(SavedSearchFreshness.decoded(from: field))
+        #expect(mark.evaluation(currentCount: 4_010) == .newResults(10))
+        #expect(mark.evaluation(currentCount: 4_010, byPerson: true) == .backfill(SavedSearchFreshness(
+            lastRunAt: monday, matchCountAtLastRun: 4_010, indexedVolumeCountAtLastRun: 553, countedByPerson: true,
+            deviceCounts: mark.deviceCounts)))
+        #expect(SavedSearchFreshness.run(at: monday, matchCount: 4_000, indexedVolumeCount: 553).deviceCounts == nil)
+    }
+
+    @Test("The blob: each device's name and count after the run's values; an entry that doesn't parse costs only its own device")
+    func blob() throws {
+        let data = try #require(run(at: monday, count: 2_584, volumes: 10, on: iPhone))
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(Set(object.keys) == ["lastRunAt", "matchCountAtLastRun", "indexedVolumeCountAtLastRun", "deviceCounts"])
+        let counts = try #require(object["deviceCounts"] as? [[String: Any]])
+        #expect(counts.count == 1 && Set(counts[0].keys) == ["device", "matchCount"])
+        #expect(counts[0]["device"] as? String == iPhone && (counts[0]["matchCount"] as? NSNumber)?.intValue == 2_584)
+        let byPerson = try #require(run(at: monday, count: 40, volumes: 10, on: iPhone, byPerson: true))
+        #expect(SavedSearchFreshness.decoded(from: byPerson)?.count(of: iPhone)?.countedByPerson == true)
+
+        let damaged = Data(#"""
+            {"lastRunAt": 800000000, "matchCountAtLastRun": 4000, "deviceCounts": [{"device": "a"}, 7, \#
+            {"device": "b", "matchCount": "twelve"}, {"device": "c", "matchCount": 12, "fromALaterBuild": true}]}
+            """#.utf8)
+        #expect(SavedSearchFreshness.decoded(from: damaged) == SavedSearchFreshness(
+            lastRunAt: monday, matchCountAtLastRun: 4_000, indexedVolumeCountAtLastRun: nil,
+            deviceCounts: [.init(device: "c", matchCount: 12)]))
+        let notAList = Data(#"{"lastRunAt": 800000000, "matchCountAtLastRun": 4000, "deviceCounts": {"c": 12}}"#.utf8)
+        #expect(SavedSearchFreshness.decoded(from: notAList) == SavedSearchFreshness(
+            lastRunAt: monday, matchCountAtLastRun: 4_000, indexedVolumeCountAtLastRun: nil))
+    }
+}
+
+// MARK: - FRUS Explorer 1.1's mark
+
+/// FRUS Explorer 1.1's `SavedSearchFreshness`, copied from `1.1-release` (`FRUSCoreKit/Search/SavedSearchFreshness.swift`)
+/// without its comments and renamed, so that a test reads the field as a device still on 1.1 reads it. 1.0's code is
+/// the same.
+private struct Freshness11: Codable, Equatable {
+    var lastRunAt: Date?
+    var matchCountAtLastRun: Int?
+    var indexedVolumeCountAtLastRun: Int?
+
+    init(lastRunAt: Date?, matchCountAtLastRun: Int?, indexedVolumeCountAtLastRun: Int?) {
+        self.lastRunAt = lastRunAt
+        self.matchCountAtLastRun = matchCountAtLastRun
+        self.indexedVolumeCountAtLastRun = indexedVolumeCountAtLastRun
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case lastRunAt, matchCountAtLastRun, indexedVolumeCountAtLastRun
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        lastRunAt = try? container.decodeIfPresent(Date.self, forKey: .lastRunAt)
+        matchCountAtLastRun = try? container.decodeIfPresent(Int.self, forKey: .matchCountAtLastRun)
+        indexedVolumeCountAtLastRun = try? container.decodeIfPresent(
+            Int.self, forKey: .indexedVolumeCountAtLastRun)
+    }
+
+    static func run(at date: Date, matchCount: Int?,
+                    indexedVolumeCount: Int?) -> Freshness11 {
+        Freshness11(lastRunAt: date,
+                    matchCountAtLastRun: matchCount,
+                    indexedVolumeCountAtLastRun: indexedVolumeCount)
+    }
+
+    var encoded: Data? {
+        try? JSONEncoder().encode(self)
+    }
+
+    static func decoded(from data: Data?) -> Freshness11? {
+        guard let data else { return nil }
+        return try? JSONDecoder().decode(Freshness11.self, from: data)
+    }
+
+    enum Evaluation: Equatable {
+        case noBadge
+        case newResults(Int)
+        case backfill(Freshness11)
+    }
+
+    var hasRun: Bool { lastRunAt != nil }
+
+    func evaluation(currentCount: Int?) -> Evaluation {
+        guard hasRun, let current = currentCount else { return .noBadge }
+        guard let baseline = matchCountAtLastRun else {
+            var mark = self
+            mark.matchCountAtLastRun = current
+            return .backfill(mark)
+        }
+        return Self.verdict(current: current, baseline: baseline).map(Evaluation.newResults) ?? .noBadge
+    }
+
+    static func verdict(current: Int, baseline: Int) -> Int? {
+        let delta = current - baseline
+        return delta > 0 ? delta : nil
+    }
+}
+
 // MARK: - WorkingCorpusRulesTests
 
 /// How a working corpus becomes a search's filter: resolved by volume, composed by the gate.
