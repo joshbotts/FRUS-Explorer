@@ -89,7 +89,7 @@ struct NavTitleParentTests {
 ///
 /// Version history:
 ///   1.0 — L150 (answers 614, 634, 635 and 636)
-///   1.1 — L150 (answer 649): the crumb, and no two volumes drawn alike
+///   1.1 — L150 (answer 649): the crumb, and no two volumes given the same words
 @Suite("A volume's bar title")
 struct VolumeBarTitleRuleTests {
     /// The series' name since 1932.
@@ -176,10 +176,11 @@ struct VolumeBarTitleRuleTests {
         // manifest with new volumes moves them.
         #expect(leftOff == [Self.name: 325, Self.name + "Diplomatic Papers, ": 85, Self.olderName: 64], "\(leftOff)")
         #expect(whole == 79)
-        // No two volumes draw the same words, in the bar or in their crumb (answer 649): the page's heading and
-        // VoiceOver give the whole title, but the bar and the crumb are where a reader tells volumes apart.
+        // No two volumes are given the same words to draw (answer 649). The bar and the crumb draw them, each cut
+        // where its room runs out, and the page's heading and VoiceOver give the whole title.
         let drawn = entries.map { VolumeBarTitle.drawnTitle(for: $0.displayTitle) }
-        #expect(Set(drawn).count == entries.count, "\(entries.count - Set(drawn).count) titles are drawn alike")
+        #expect(Set(drawn).count == entries.count,
+                "\(entries.count - Set(drawn).count) volumes are given words another volume is given")
         // The two the owner was shown as reading oddly, and kept (answer 636).
         let year1918 = try #require(entries.first { $0.volumeId == "frus1918" }?.displayTitle)
         #expect(VolumeBarTitle.drawnTitle(for: year1918) == "1918")

@@ -752,7 +752,7 @@ enum UndownloadedVolumeWalk {
 ///   wide, and it drew *Foreign Relations of the / United States, 1961–1963,…*, none of the volume's own words.
 /// - **The crumb (L150, answer 649).** Under the bar, on an iPhone and in an iPad window at a compact width, Browse's
 ///   breadcrumb draws the volume's crumb in one line cut at 220 points, which the series' name alone fills: it drew
-///   *Foreign Relations of the United State…*, and none of the 553 crumbs showed a word of the volume's own.
+///   *Foreign Relations of the United State…*, and the 553 volumes' crumbs drew four different strings.
 ///
 /// ## Oracles
 /// The title view is one accessibility element in the bar whose label is the whole title. Each test finds it by

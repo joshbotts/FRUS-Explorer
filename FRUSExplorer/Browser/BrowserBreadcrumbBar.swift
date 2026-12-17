@@ -97,9 +97,9 @@ struct BrowserBreadcrumbBar: View {
     /// crumb carries the volume's title, which for older volumes can run hundreds of
     /// characters — uncapped, one crumb becomes an enormous block that blows up the wrapping
     /// flow layout. The full string stays available to VoiceOver via `accessibilityLabel`.
-    /// (#237) At 12 points the series' name alone, *Foreign Relations of the United States, *,
-    /// is 221 points, so a crumb drawn with it showed no word of the volume's own; it draws
-    /// the volume's own words first (`breadcrumbDrawnLabel`, L150).
+    /// (#237) At 12 points the series' name alone, *Foreign Relations of the United States,*
+    /// and a space, takes 221 points, so a crumb drawn with it showed none of the volume's own
+    /// words; a volume's crumb draws them first (`breadcrumbDrawnLabel`, L150).
     private static let maxCrumbWidth: CGFloat = 220
 
     /// A crumb: `drawn`, or `label` where it's `nil`, drawn in one line within `maxCrumbWidth`, and `label` read by
