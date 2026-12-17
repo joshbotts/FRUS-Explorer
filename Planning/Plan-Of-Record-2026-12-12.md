@@ -946,6 +946,34 @@ They are the planning session's, and the owner can change any of them.
     - **Measured only:** a cap of 260 points draws 460 different strings and one of 300 draws 465, with the 78 older titles alike at either width; a middle cut at 220 points draws 520, but splits words, as in *1961–1963, Volum…shchev Exchanges*.
     - **Nothing is filed.**
 
+### L154's, 2026-12-17
+
+*D-L154-1 is the owner's own: answer 663. D-L154-2 to D-L154-5 are L154's own choices, where its brief left them to the row, and stand until the owner keeps them or says otherwise.*
+
+D-L154-1. **C's test step keeps a stall watchdog** (the owner's answer 663, at 22:30:28 UTC on 2026-12-17: "Add the watchdog").
+    - **Chosen over** stopping the unit-test host from asking for language assets, a kit and app change that would skip the lemmatiser tests on the iOS 27 simulators and isn't shown to prevent a stall; over leaving C as it is; and over hearing more.
+    - **Why:** at `2a588a82` (run 50114610984) C ran to its 240-minute cap. The simulator's system services stopped answering twice, for 85.6 and then 51.6 minutes, and through both stretches no thread of the test host's pool was free to run a test. Each test's 20-minute limit runs on that pool, so none fired: the one test past it recorded its limit only when the pool ran again. The job was cancelled at its cap before "What a failure left" could keep anything.
+    - **What it does:** once a minute, C's test step reads its log's size and which test host is running. After a long silence it keeps a sample of the host and the simulator's recent log in `logs/stall-K/`, and ends the host. xcodebuild starts a new host for the tests not yet run, and C fails with the evidence kept.
+    - **Where:** `.github/workflows/ci.yml`, in C's test step and the comment above it. A and B, the app, the kits and the tests are unchanged.
+
+D-L154-2. **The watchdog acts after 25 minutes in which neither the log nor the running test host has changed** (the row's own choice).
+    - **Why 25:** five more than each test's 1,200-second allowance, so a test that reaches its own limit while the pool runs prints first. The brief asked for more than the allowance, where question 663 had said 20 minutes. At `2a588a82` the log's longest quiet stretch outside the two stalls was 14.3 minutes, in the degraded second host.
+    - **What a stall costs:** the watchdog fires 25 to 26 minutes into a silence, so a stall like `2a588a82`'s costs C about 26 minutes and a restarted host, not the rest of its 240.
+    - **A host that starts during a silence** gets its own 25 minutes, since the silence starts again when the hosts change, as it does when the log grows. Otherwise a host that started after 25 host-less minutes, as after a slow boot, would be ended at the next reading.
+    - **Set** in the step's environment: `STALL_QUIET`, 1,500 seconds, and `STALL_TICK`, 60. A scratch run shrinks them to seconds.
+
+D-L154-3. **A silence with no test host ends nothing** (the row's own choice; the brief asked the row to say what the loop does then).
+    - **When:** before a host exists, while the app builds, the simulator boots or the app installs, and after the last host ends.
+    - **What it does:** one line in the job's log for each such silence, and nothing kept. It goes on watching.
+
+D-L154-4. **The watchdog ends the host with SIGABRT, and with SIGKILL a minute later if it's still running** (the row's own choice).
+    - **Why SIGABRT:** the host dies as in a crash, so the Mac's crash reporter writes a report that holds every thread's stack. "What a failure left" already keeps any crash report newer than the test's start. SIGKILL leaves no report, so it's only the fallback, after `STALL_GRACE`, 60 seconds, and a note in `stall-K/` says when it was used.
+    - **Before it ends the host,** it keeps a 10-second `sample` of the host, the simulator's processes (`launchd_sim`, `runningboardd`, `mobileassetd` and the host) and the simulator's last 30 minutes of log for `runningboardd`, `mobileassetd` and the host. `logs/stall-watchdog.txt` holds a line for each firing, and "Keep the log" uploads `logs/` whatever the outcome.
+
+D-L154-5. **A step on which the watchdog fired fails, even if xcodebuild returns 0** (the row's own choice).
+    - **Why:** the host it ended was running a test that never finished. xcodebuild records a host's crash as a failure, as the comment above "What a failure left" says, but C's result shouldn't depend on which test it names.
+    - **What follows:** "What a failure left" runs. "Rerun the runner's own failures once" runs too and leaves C failed: none of its four patterns matches a crash, and a result bundle with no failing test ends that step the same way.
+
 ## 1. The rows, in landing order
 
 Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A brief here holds what the issues don't: what else the row meets, what it asks the owner, and what it must show.
@@ -993,6 +1021,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L144 | #2257 | Ten dates, and the central files footnotes cite | — | L143 |
 | **Beside the waves** | | | | |
 | L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253, #2266 | The UI tests and their runbook, and the harvest tool's check | — | Before R14 |
+| L154 | — | C ends a stall in minutes and keeps its evidence | How C handles the next stall (answers 661 to 663) | — |
 
 **Where rows meet.** By the files the issues cite, most rows change files no other row does, so a wave's rows can be developed side by side. The exceptions set the last column:
 - `MainWindowView.swift`: L125, L133.
@@ -1865,6 +1894,38 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **At the head (2026-12-17):** nothing merged after the landing set: `v2` was still at `5455d98a` (#2293, L151's squash), merged in before it as `838768db`, so outside `Planning/` the tree is the landing set's. The decisions are numbered 988 to 992, and #2293's Merged line is under L151's record.
 - **Owed:** after the merge, the web edition's note, since shared test files under `FRUSExplorerTests/FRUSCoreKit/` changed, and the memory hub's record.
 - **Merged** as #2294, `b18db67d`, a squash onto `5455d98a` (#2293, L151's) at 21:43:03 UTC on 2026-12-17, from its head `65481469`, whose tree, `fac01d845`, it keeps; auto-merge was off, and it closed #2091, #2193, #2251, #2252, #2253 and #2266. CI's B got no runner, so it merged on L142's Mac landing set by the owner's answer 648. Recorded by L150, at its head.
+
+**L154. C ends a stall in minutes and keeps its evidence** (no issue; the owner's answers 661 to 663; decisions D-L154-1 to D-L154-5). Small; CI only.
+- **Answers 661 and 662:** the owner had the stalled C run's test log downloaded (661) and the stall diagnosed (662). At `2a588a82` (run 50114610984) C's test step ran to the job's 240-minute cap and kept nothing.
+- **Answer 663:** a watchdog in C's test step, which ends a stalled test host after a silence longer than a test's allowance, and keeps the host's stacks and the simulator's log.
+- **In `.github/workflows/ci.yml` alone:** no app, kit or test change, nothing in A or B, and no result-bundle upload, since "What a failure left" keeps a failure's record already. No CI run by hand.
+- **Owes:** the threshold and why; what the loop does with no host; how it ends the host; that a step it ends reaches "What a failure left"; what "Rerun the runner's own failures once" does with a test it ended; and the step's shell, run on the Mac against a log that stops, a log that grows and no host.
+
+**L154's record, 2026-12-17.** Built on `claude/l154-c-stall-watchdog` from `b18db67d`. `v2` was merged in once during development: L150's squash, `0ca1df3e` (#2295), at 22:50 UTC, with no conflict.
+
+- **The stall it answers,** from the diagnosis of answer 662, which read the test log alone:
+    - On that runner the simulator's system services stopped answering twice, for 85.6 and then 51.6 minutes. Through both stretches no thread of Swift's cooperative pool, which runs every nonisolated test, was free to run one.
+    - No test's 20-minute limit fired, since the limit runs on that pool: *A file's day…* passed after 5,161 seconds with no time-limit issue, and *Cumulative table…* recorded its limit only when the pool ran again.
+    - The first host ended at about 20:32, for a reason the log doesn't give, and xcodebuild restarted it. The job was cancelled at its cap, so "What a failure left" never ran.
+    - **No reader is affected:** every surface that tags text awaits the language verdict without blocking a thread, and the warm-up's three 30-second budgets held, with a verdict in 90.2 seconds. Which frames held the pool isn't settled; a sample of the next stall would settle it.
+- **What it builds,** in C's test step (decisions D-L154-1 to D-L154-5): a shell function that starts in the background before `xcodebuild test`. It's stopped once xcodebuild returns, and by a trap on any exit, and it's disowned, so bash prints no notice when it stops. Once a minute it reads the log's size and the running test hosts, matched by the app's path in a simulator's container. After 25 minutes with neither changing, it ends nothing if there's no host; with one, it keeps `logs/stall-K/` and ends the host. The step's summary says "stall watchdog: fired N time(s)", with a line for each firing, and each firing is a warning in the run's annotations. Its own errors go to `logs/stall-watchdog-errors.txt`, kept only if it holds any. The change adds 117 lines and removes 5, all in the step and its comments.
+- **A step it ends** fails, so "What a failure left" runs and keeps the result bundle's failures, their attachments and the crash report, and "Keep the log" uploads `logs/` with `stall-K/` in it. "Rerun the runner's own failures once" leaves C failed (decision D-L154-5). Read, not run.
+- **The comment above the step** said "a stalled test ends at its allowance, not the job's", which `2a588a82` disproved. It now says the allowance holds only while the host's pool runs, what happened at `2a588a82`, and what the watchdog does.
+- **Checks on the Mac, with no lock,** from 22:40 to 23:01 UTC: the step's `run` text, taken from the YAML by Ruby, run under `/bin/bash` 3.2.57 with `-eo pipefail` as Actions runs it, with a fake `xcodebuild`, a stand-in host at a simulator app's path, and the watchdog's times shrunk to seconds (a reading each second, a 4-second silence, a 3-second grace):
+    1. A silent log with a host: it fired once, kept `stall-1/` (the processes, a sample and the simulator's log), and ended the host by SIGABRT, with exit 134.
+    2. A host that ignores SIGABRT: ended by SIGKILL after the grace, with exit 137 and the note.
+    3. A log that keeps growing: it never fired, and the host ran on.
+    4. A silence with no host: nothing ended, and one line said so.
+    5. A silent run that passes: with a host, the step failed with the error; with none, it passed.
+    6. A host that starts 8 seconds into a host-less silence: ended 4 seconds after it started, its own threshold.
+    7. A second stall on a restarted host: kept as `stall-2/`.
+    8. A cancelled step: no watchdog left 3 seconds after it.
+
+  No watchdog outlived its step in any run. The default host pattern was checked against path strings only, never against this Mac's processes, where another session's FRUS Explorer test host was running: it matches the app in a simulator's container, with or without arguments, and not the widget extension, the debug dylib, the build folder's copy or the linker's command line. The simulator log's predicate and flags read the Mac's own log, with exit 0. The YAML parses (Ruby), and hygiene passed 7 of 7.
+- **Not run:** a real stall, on CI or here. A SIGABRT's crash report is macOS's own: the stand-in host exits on SIGABRT without writing one, so no scratch run left a report on this Mac.
+- **Manuals and EditableContent:** nothing in the app changed, and none of them describes CI.
+- **TestFlight:** none; testers see nothing new.
+- **Owed:** after the merge, the summary of C's first run on `v2`, which should read "stall watchdog: fired 0 time(s)"; if a stall comes, its `stall-K/` and crash report, read against the diagnosis; and the memory hub's record. No shared code changed, so no web note is owed.
 
 ---
 
