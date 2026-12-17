@@ -16,6 +16,7 @@ import CoreGraphics
 import Foundation
 import Metal
 import MetalKit
+import SwiftUI
 import Testing
 @testable import FRUSExplorer
 
@@ -42,6 +43,8 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 ///   1.2 — 2026-12-04 (row L97, #2159): a footnote's line alone, against the ground at the graph's whole extent and
 ///          closer in; footnotes gathered on one path, on the screen and in a figure; and a figure's line against the
 ///          Mac's screen's
+///   1.3 — 2026-12-17 (row L137, #2245): each decade's line under its own strip, at the figure's width and a phone's
+///          (`eachLineSitsUnderItsStrip`)
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
 struct SeriesViewsOffscreenTests {
 
@@ -393,6 +396,102 @@ struct SeriesViewsOffscreenTests {
         let other = try #require(columnHeight(strips.images[forties], x: Int(Self.day(1945, 8, 2)
                                                                               - whole.rows[forties].firstDay)))
         #expect(other.coloured == 0 && other.grey == Int((Double(full) / 3).rounded()), "\(other)")
+    }
+
+    // MARK: - The chronology's rows (row L137, #2245)
+
+    /// One flat blue for every strip, a colour no line, mark or ground is drawn in, so a row of pixels across the
+    /// strips' column says whether it is a strip's, a line's or the ground's.
+    private static func flatStrip() -> CGImage? {
+        guard let context = CGContext(
+            data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+        return context.makeImage()
+    }
+
+    /// The rows as the view and the figure draw them, at a width, on the chronology's ground, read down the strips'
+    /// column: where each strip lies, and every row of pixels a line's words reach, in points from the top.
+    ///
+    /// A strip is read at nine tenths of its width, and the words in its first two fifths, where every line starts.
+    /// The busiest day's mark, over July 21, 1945, more than half way along its decade, and the decades' names, left
+    /// of the strips, lie outside both.
+    /// - Parameters:
+    ///   - chronology: The decades.
+    ///   - rowsWidth: The rows' width in points.
+    /// - Returns: The strips' extents, top to bottom, and the rows holding words.
+    @MainActor
+    private func rowBands(_ chronology: SeriesChronology, rowsWidth: CGFloat)
+        throws -> (strips: [ClosedRange<CGFloat>], words: [CGFloat]) {
+        let strip = try #require(Self.flatStrip())
+        let strips = SeriesChronologyRaster.Strips(images: Array(repeating: strip, count: chronology.rows.count))
+        let ground = SeriesChronologyRaster.ground
+        let stripWidth = SeriesChronologyRows.stripWidth(forRowsWidth: rowsWidth)
+        let renderer = ImageRenderer(content: SeriesChronologyRows(strips: strips, chronology: chronology,
+                                                                   stripWidth: stripWidth)
+            .frame(width: rowsWidth, alignment: .topLeading)
+            .background(Color(red: Double(ground.x), green: Double(ground.y), blue: Double(ground.z))))
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+        let (data, width, height) = try #require(pixels(of: image))
+        let left = Int((SeriesChronologyRows.labelColumn + SeriesChronologyRows.spacing) * 2)
+        let probe = left + Int(stripWidth * 0.9 * 2)
+        let wordColumns = left..<(left + Int(stripWidth * 0.4 * 2))
+        var extents: [ClosedRange<CGFloat>] = [], words: [CGFloat] = [], top: Int?
+        for y in 0..<height {
+            func colour(_ x: Int) -> (r: Int, g: Int, b: Int) {
+                let i = (y * width + x) * 4
+                return (Int(data[i]), Int(data[i + 1]), Int(data[i + 2]))
+            }
+            let here = colour(probe)
+            let isStrip = here.b > 200 && here.r < 60 && here.g < 60
+            if isStrip, top == nil { top = y }
+            if !isStrip, let first = top {
+                extents.append(CGFloat(first) / 2...CGFloat(y) / 2)
+                top = nil
+            }
+            // A line's words are grey on the ground, a strip blue: a pixel lighter than the ground, and grey.
+            if wordColumns.contains(where: { x in
+                let pixel = colour(x)
+                return pixel.r > 60 && abs(pixel.r - pixel.g) < 24 && abs(pixel.g - pixel.b) < 24
+            }) {
+                words.append(CGFloat(y) / 2)
+            }
+        }
+        if let first = top { extents.append(CGFloat(first) / 2...CGFloat(height) / 2) }
+        return (extents, words)
+    }
+
+    @Test("Each decade's line sits under its own strip, 4 points below it, and the next decade starts 10 points after")
+    @MainActor
+    func eachLineSitsUnderItsStrip() throws {
+        let chronology = SeriesChronology(dates: try Self.dates(), colours: nil, scope: nil)
+        // The figure's rows, inside its 12-point margins, and a phone's, where the 1940s' two labels stack.
+        for rowsWidth in [AnalyticsFigureExporter.defaultWidth - 56 - 24, 402 - 32] {
+            let (strips, words) = try rowBands(chronology, rowsWidth: rowsWidth)
+            try #require(strips.count == chronology.rows.count, "\(rowsWidth): \(strips.count) strips")
+            let above = words.filter { $0 < strips[0].lowerBound }
+            #expect(above.isEmpty, "\(rowsWidth): a line sits above the 1860s' strip, from \(above.first ?? 0) pt")
+            for (index, strip) in strips.enumerated() {
+                let decade = SeriesMapsExport.decadeName(chronology.rows[index].decade)
+                let next = index + 1 < strips.count ? strips[index + 1].lowerBound : .infinity
+                let line = words.filter { $0 > strip.upperBound && $0 < next }
+                guard let first = line.min(), let last = line.max() else {
+                    Issue.record("\(rowsWidth): no line under the \(decade)' strip")
+                    continue
+                }
+                // The line's frame starts 4 points under the strip, and its first words a few points into it.
+                let gap = first - strip.upperBound
+                #expect(gap <= 9, "\(rowsWidth): the line under the \(decade)' strip starts \(gap) pt below it")
+                // The next decade starts 10 points after the line, and its strip after the mark's lane.
+                if next.isFinite {
+                    let after = next - last
+                    #expect(after >= 18, "\(rowsWidth): the \(decade)' line ends \(after) pt above the next strip")
+                }
+            }
+        }
     }
 }
 
