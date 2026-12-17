@@ -1644,6 +1644,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - After the bundled write, the gap for the mend above. After the mend, `swift build --target FRUSCoreKit` built clean, and the row's suites passed: the kit's, 94 tests in 7 suites, and the generator's, 34 tests in 4. The same run made the measurement above, in a throwaway suite beside them (95 tests in 8 suites in all).
     - With the row's tree whole, `swift test` ran 6,044 tests in 40 runs, none failing, and rewrote no proof, from 20:48 to 20:53 UTC.
     - Then, on the iPhone 17 under iOS 27.0, a build for testing with no warning but the two known ones, and the 20 unit suites nearest the change: 412 tests, none failing or skipped, from 21:58 to 22:07 UTC.
+    - The Mac app's build (`FRUSExplorerMac`, Debug), with no warning but the same two, from 22:12 to 22:13 UTC.
 
 **L146. Two faults the web's accessibility audit found** (#2274, #2275). Small to medium; shared code.
 - **In pages the app draws too:** the live preview's *Untitled section* at 3.5:1, under WCAG's 4.5:1; and the reader's classification chip, whose `aria-label` sits on a plain span, at 85% of its note's size, never wrapping. At Medium on an iPhone 17, 50 documents' pages scroll sideways.
