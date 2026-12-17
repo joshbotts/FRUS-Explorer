@@ -43,6 +43,8 @@ import SemanticVectorsKit
 //   1.2 — 2026-12-13 (row L126, #2213 and #2216): a proof says how a CSV's file holds a line of its method, and lists
 //          the lines only a figure's method holds; a key is found where the app sets the comma or the period that
 //          follows a name inside the name's closing quotation mark; and a string isn't named for a longer one's sentence
+//   1.3 — 2026-12-17 (row L129): a key is found where the value closes the quotation mark itself, “%@”., and the app
+//          sets the period inside it or drops it after a name that ends in a mark
 
 #if canImport(Darwin)
 
@@ -255,7 +257,10 @@ enum ExportProofStrings {
 ///
 /// A comma or a period that follows a text placeholder may stand inside the quotation mark that closes the
 /// placeholder's text, where the app sets it (`SemanticMapPlateScope.insideQuotes`): "the %1$@, and shows %2$@ of them"
-/// is printed "the working corpus “Berlin,” and shows 1 of them" (row L126).
+/// is printed "the working corpus “Berlin,” and shows 1 of them" (row L126). Where the value closes the quotation mark
+/// itself, the mark after it may stand inside it, or not at all after a name that ends in a question mark, an
+/// exclamation point or, for a period, a period: "the working corpus “%@”." is printed "the working corpus “Berlin,
+/// the blockade, etc.”" (row L129).
 struct ExportProofKeyMatcher {
 
     /// One default value, the keys that carry it, and its patterns.
@@ -391,8 +396,17 @@ struct ExportProofKeyMatcher {
     }
 
     /// A value's own text as a pattern: after a text placeholder, its opening comma or period stands as it is or inside
-    /// the quotation mark that closes the placeholder's text.
+    /// the quotation mark that closes the placeholder's text. Where the text opens with that quotation mark and then a
+    /// comma or a period, the mark stands as it is, inside the quotation mark, or not at all after a name that ends in
+    /// a question mark, an exclamation point or, for a period, a period, as `SemanticMapPlateScope.insideQuotes` sets it.
     private static func literalPattern(_ literal: String, afterText: Bool) -> String {
+        let characters = Array(literal)
+        if afterText, characters.count >= 2, characters[0] == "”", characters[1] == "," || characters[1] == "." {
+            let mark = NSRegularExpression.escapedPattern(for: String(characters[1]))
+            let ends = characters[1] == "." ? "[.?!]" : "[?!]"
+            return "(?:”\(mark)|\(mark)”|(?<=\(ends))”)"
+                + NSRegularExpression.escapedPattern(for: String(characters.dropFirst(2)))
+        }
         guard afterText, let mark = literal.first, mark == "," || mark == "." else {
             return NSRegularExpression.escapedPattern(for: literal)
         }

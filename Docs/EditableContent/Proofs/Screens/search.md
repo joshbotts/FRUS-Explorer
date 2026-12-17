@@ -752,9 +752,11 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ## 10. A search that finds nothing
 
-“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Berlin”; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then “Berlin -wall”, every match of whose first word holds the second; then a search of filters alone. Last, the sentence for a search of exclusions alone, which the app refuses before it runs.
+“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Berlin”; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then “Berlin -wall”, every match of whose first word holds the second; then a search of filters alone. Then “-Berlin”, which excludes a word and searches for none: the app doesn't run it, and shows its sentence under the title Search Error.
 
 Until the app has counted each term on its own, the heading and the last line show alone, with no sentence between them.
+
+Then the last line for a search that something narrowed: “zog”, limited to the 27 volumes of 1961 to 1963; then limited to the working corpus “Berlin, the blockade, etc.”; then limited to those 27 volumes and a person. A search of filters alone has no last line.
 
 > No results
 
@@ -794,11 +796,23 @@ Until the app has counted each term on its own, the heading and the last line sh
 
 > A search can’t run on exclusions alone. Add a term to search for.
 
-¶10 · the sentence under it, for a search of exclusions alone · `search.empty.exclusionsOnly`
+¶10 · under Search Error, for a search of exclusions alone, which the app doesn't run · `search.empty.exclusionsOnly`
 
 > No results here means none in what you’ve indexed: the 553 volumes on this device.
 
-¶11 · the last line · `search.empty.denominator %@`
+¶11 · the last line, for a search of everything indexed · `search.empty.denominator %@`
+
+> No results here means none in what you searched: 27 of the 553 volumes on this device.
+
+¶12 · the last line, for a search limited to some of the volumes · `search.empty.denominator.volumes %@ %@`
+
+> No results here means none in what you searched: the working corpus “Berlin, the blockade, etc.”
+
+¶13 · the last line, for a search limited to a working corpus · `search.empty.denominator.workingCorpus %@`
+
+> No results here means none in what you searched: the documents that pass all of your filters.
+
+¶14 · the last line, for a search narrowed any other way, or two ways at once · `search.empty.denominator.filters`
 
 ## 11. Selecting results
 

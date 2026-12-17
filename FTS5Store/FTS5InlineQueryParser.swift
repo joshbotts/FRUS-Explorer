@@ -548,6 +548,12 @@
 ///          marks is rendered as typed
 ///   6.9 — 2026-12-09 (row Copy-6m): `maximumGroupDepth` is public, for the Query Inspector's sentence that names it,
 ///          which moved into FRUSCoreKit (`QueryInspectorCopy.refused`). Nothing it parses changed
+///   6.10 — 2026-12-17 (row L129): a word with a number in it and no letter is quoted as the tokenizer reads it, as a
+///          word with a letter is since 6.8, so `1945.` searches `1945` and `cold 1945.` searches both words. Until
+///          then such a word ran only when it was digits alone: `1945.`, `1945,` and `(1945.)` ran nothing, `cold
+///          1945.` searched cold, and nothing said so. RESULTS MOVE for a query that holds such a word, which now runs:
+///          `1,000`, `3.5` and `1961-1963` are phrases of their parts, as `co-operate` is, and `12″ guns` searches 12
+///          and guns, as `12" guns` did. A word of marks alone is dropped as before.
 public enum FTS5InlineQueryParser {
 
     // MARK: - Public Interface
@@ -2300,19 +2306,18 @@ public enum FTS5InlineQueryParser {
     /// rather than embedding it. Inline syntax invites far more punctuation-heavy
     /// edge-case input than the structured keyword path ever saw, so this extra
     /// guard is specific to the parser. Multi-word survivors (e.g. `"a(b"` sanitising
-    /// to `"a b"`) and purely alphanumeric tokens are kept verbatim.
+    /// to `"a b"`) are kept, and so is any word with a letter or a number in it, quoted
+    /// as the tokenizer reads it.
     private static func stemBareWord(_ raw: String) -> String? {
         let sanitized = sanitizeBareToken(raw)
         guard !sanitized.isEmpty else { return nil }
         let lower = sanitized.lowercased()
-        let alpha = lower.filter { $0.isLetter }
-        if !alpha.isEmpty {
-            // Quoted as the tokenizer reads it: `happen?` searches `happen`, and says so (#1760).
-            // Which words run is decided above, on the word as typed, as it always was.
-            return trimmingTokenizerSeparators(lower)
-        }
-        let alnum = lower.filter { $0.isLetter || $0.isNumber }
-        return (!lower.isEmpty && alnum == lower) ? lower : nil
+        // A word of marks alone is dropped: the tokenizer reads nothing in it.
+        guard lower.contains(where: { $0.isLetter || $0.isNumber }) else { return nil }
+        // Quoted as the tokenizer reads it: `happen?` searches `happen`, and says so (#1760), and
+        // `1945.` searches `1945` (L129), where until then a word with no letter ran only when it
+        // was digits alone, so `1945.` ran nothing and `cold 1945.` searched cold.
+        return trimmingTokenizerSeparators(lower)
     }
 
     /// Sanitises and lowercases each word of a phrase — a typed one, or the structured phrase
