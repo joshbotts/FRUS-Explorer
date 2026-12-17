@@ -36,6 +36,9 @@ import SwiftData
 ///   taken by the number or the volume's id it was saved with, as 1.0 and 1.1 took every one, is backfilled too.
 /// - **The person can't be counted on this device** (#2210): its index hasn't gathered its people yet, or none of its
 ///   volumes names them. No count is taken, and the mark stays as it was for the reader's other devices.
+/// - **No count of this device's own since the last run** (#2264): each device counts only the volumes it holds, so it
+///   compares with its own count, which it takes the first time it looks after a run on any device. That look is a
+///   backfill too.
 /// - **A negative delta** (results went away — a volume was removed, the index rebuilt
 ///   smaller): results the user has already seen disappearing is not news the NEW capsule
 ///   should claim. No badge; the baseline stays until the search is actually re-run.
@@ -55,8 +58,31 @@ import SwiftData
 ///   1.3 — 2026-12-12: #2210 (L124) — both counts find the saved search's person in the index as it stands, as the
 ///          search does when it is opened; and `keepPerson(_:in:service:people:indexedVolumeCount:context:)`, for a
 ///          search that could be for several people, once the reader has chosen
+///   1.4 — 2026-12-17: #2264 (L145) — each device compares with its own count (``thisDevice``, made by
+///          ``deviceName(in:)``), and a run keeps the count of the device that ran it
 @MainActor
 enum SavedSearchFreshnessEvaluator {
+
+    /// The settings key that holds ``thisDevice``.
+    static let thisDeviceKey = "savedSearch.freshness.device"
+
+    /// The name this device goes by in a saved search's counts (#2264, the owner's answer 626): a random one, made the
+    /// first time it is asked for and kept in this device's own settings (`UserDefaults.standard`), which don't sync.
+    /// Nothing shows it, the research export doesn't carry it, and it says nothing about the device. Deleting the app
+    /// takes it away, and the device then counts afresh; a device restored from another's backup keeps that one's.
+    static var thisDevice: String { deviceName(in: .standard) }
+
+    /// The name a device goes by, as `defaults` keeps it under ``thisDeviceKey``: a random UUID, made and kept there the
+    /// first time it is asked for. Settings that start empty, as a reinstall's do, make a new one.
+    ///
+    /// - Parameter defaults: The device's own settings.
+    /// - Returns: The device's name.
+    static func deviceName(in defaults: UserDefaults) -> String {
+        if let name = defaults.string(forKey: thisDeviceKey), !name.isEmpty { return name }
+        let name = UUID().uuidString
+        defaults.set(name, forKey: thisDeviceKey)
+        return name
+    }
 
     /// Evaluates one saved search. Returns the number of NEW results since its last run —
     /// `nil` for "no badge" (never run, no service, count failed, backfilled this cycle, or
@@ -71,22 +97,24 @@ enum SavedSearchFreshnessEvaluator {
     ///   - people: The index's people, among whom a search by person finds its person (#2210), or `nil` where there are
     ///     none to read.
     ///   - context: The context to save a backfill in.
+    ///   - device: The name of the device that counts, whose own count the new results are counted against (#2264).
     static func newResultCount(for saved: SavedSearch,
                                service: SearchService?,
                                people: PersonMentionStore?,
-                               context: ModelContext) async -> Int? {
+                               context: ModelContext,
+                               device: String = SavedSearchFreshnessEvaluator.thisDevice) async -> Int? {
         guard let service,
               let freshness = saved.freshness,
               freshness.hasRun else { return nil }
         let current = await count(of: saved, service: service, people: people)
-        switch freshness.evaluation(currentCount: current.matches, byPerson: current.byPerson) {
+        switch freshness.evaluation(currentCount: current.matches, byPerson: current.byPerson, device: device) {
         case .noBadge:
             return nil
         case .newResults(let count):
             return count
         case .backfill(let mark):
-            // A hand-off run stamped the time but never learned the count: adopt the current
-            // count as the baseline (lastRunAt is preserved — this is a backfill, not a run).
+            // A hand-off run stamped the time but never learned the count, or this device has no count of its own since
+            // the run: adopt the current count as the baseline (lastRunAt is preserved — this is a backfill, not a run).
             saved.freshnessData = mark.encoded
             try? context.save()
             return nil
@@ -105,7 +133,7 @@ enum SavedSearchFreshnessEvaluator {
     /// computed against (#1646, #1648).
     ///
     /// The count is taken here, of the saved search's own parameters, which is the count
-    /// ``newResultCount(for:service:people:context:)`` compares. It is not read off the run that put rows on
+    /// ``newResultCount(for:service:people:context:device:)`` compares. It is not read off the run that put rows on
     /// screen, which can be another search in two ways:
     /// - **With a working corpus applied**, a recalled search runs inside it, as any search does
     ///   (`SearchParameters.runningInside(workingCorpus:)`), and the screen's total is that set's.
@@ -123,8 +151,10 @@ enum SavedSearchFreshnessEvaluator {
     ///     none to read.
     ///   - indexedVolumeCount: How many volumes this device has indexed.
     ///   - context: The context to save the stamp in.
+    ///   - device: The name of the device that ran it, whose count the stamp keeps in place of every device's (#2264).
     static func recordRun(of saved: SavedSearch, service: SearchService?, people: PersonMentionStore?,
-                          indexedVolumeCount: Int, context: ModelContext) async {
+                          indexedVolumeCount: Int, context: ModelContext,
+                          device: String = SavedSearchFreshnessEvaluator.thisDevice) async {
         let stored = saved.parametersData
         var current: (matches: Int?, byPerson: Bool) = (nil, false)
         if let service {
@@ -132,7 +162,8 @@ enum SavedSearchFreshnessEvaluator {
         }
         // While it was counted, the reader can have deleted the search, or chosen its person, whose own run stamps it.
         guard !saved.isDeleted, saved.modelContext != nil, saved.parametersData == stored else { return }
-        saved.recordRun(matchCount: current.matches, indexedVolumeCount: indexedVolumeCount, byPerson: current.byPerson)
+        saved.recordRun(matchCount: current.matches, indexedVolumeCount: indexedVolumeCount, byPerson: current.byPerson,
+                        device: device)
         try? context.save()
     }
 
@@ -149,13 +180,15 @@ enum SavedSearchFreshnessEvaluator {
     ///   - people: The index's people, among whom the person is found.
     ///   - indexedVolumeCount: How many volumes this device has indexed.
     ///   - context: The context that holds the saved search.
+    ///   - device: The name of the device the reader chose on, whose count the run's stamp keeps (#2264).
     static func keepPerson(_ person: PersonFilterBinding, in id: UUID, service: SearchService?,
-                           people: PersonMentionStore?, indexedVolumeCount: Int, context: ModelContext) async {
+                           people: PersonMentionStore?, indexedVolumeCount: Int, context: ModelContext,
+                           device: String = SavedSearchFreshnessEvaluator.thisDevice) async {
         let copies = SavedSearch.setPerson(person, of: id, in: context)
         try? context.save()
         guard let first = copies.first else { return }
         await recordRun(of: first, service: service, people: people, indexedVolumeCount: indexedVolumeCount,
-                        context: context)
+                        context: context, device: device)
         guard !first.isDeleted, first.modelContext != nil else { return }
         for copy in copies.dropFirst() where !copy.isDeleted && copy.modelContext != nil {
             copy.freshnessData = first.freshnessData
