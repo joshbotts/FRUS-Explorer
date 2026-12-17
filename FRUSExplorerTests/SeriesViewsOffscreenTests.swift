@@ -15,6 +15,7 @@
 import CoreGraphics
 import Foundation
 import Metal
+import MetalKit
 import Testing
 @testable import FRUSExplorer
 
@@ -511,7 +512,9 @@ struct SeriesViewsSittingTests {
 /// two thirds of the screen; an iPad, the Mac and a figure, drawn 1,144 points wide, keep 260. At each phone's
 /// whole-series frame, as `SeriesMapsViewsTests` reads the graph's frame held upright, the labels lie inside the frame
 /// and on no other label, and the share names no fewer of the ten most cited than 260 would: the reason for it. At
-/// those frames and with a document's card open under the graph, no label lies on the key (`SeriesGraphKey.box`).
+/// those frames and with a document's card open under the graph, no label lies on the key (`SeriesGraphKey.box`). And
+/// a figure made at each of those frames names a small scope's documents clear of the rings the plate draws around them
+/// (#2265, row L137).
 ///
 /// Version history:
 ///   1.0 — 2026-12-04 (row L100): initial implementation
@@ -519,6 +522,7 @@ struct SeriesViewsSittingTests {
 ///          where on an iPhone SE (3rd generation) the key lay on two names at the whole series
 ///   1.2 — 2026-12-05 (row L100): the phones' frames measured again with the bar's title inline, each the height of the
 ///          bar's empty band taller (the owner's question)
+///   1.3 — 2026-12-17 (row L137, #2265): a figure made at a phone's frame names a marked document clear of its ring
 @Suite("Series views — the graph's names on a phone (L100)", .serialized)
 @MainActor
 struct SeriesViewsPhoneTests {
@@ -588,6 +592,110 @@ struct SeriesViewsPhoneTests {
             print("[SeriesViewsPhoneTests] at \(size), its key \(key), the graph names ranks \(ranks)")
             for label in placed {
                 #expect(!label.frame.intersects(key), "\(size): \(label.frame) lies on the key \(key)")
+            }
+        }
+    }
+
+    // MARK: - A figure's labels and the scope's rings (#2265, row L137)
+
+    /// The figure's plate, in points, as `exportGraphFigure` draws it.
+    private static let figurePlate = CGSize(width: AnalyticsFigureExporter.defaultWidth - 56, height: 900)
+
+    /// Three documents cited a few times each, drawn at least 250 points apart and 200 points or more inside the
+    /// figure's plate, so each is named above its own ring and no bright line lies on it.
+    private static func threeApart(_ model: SeriesViewsModel) -> [Int] {
+        var chosen: [(row: Int, at: CGPoint)] = []
+        for row in model.citedBy.indices where row < model.graphPositions.count && (1...5).contains(model.citedBy[row]) {
+            let grid = model.graphPositions[row]
+            let at = SemanticMapLabelLayout.project(SIMD2<Float>(Float(grid.x), Float(grid.y)),
+                                                    camera: model.graphCamera, size: figurePlate)
+            guard at.x > 300, at.x < figurePlate.width - 300, at.y > 200, at.y < figurePlate.height - 200,
+                  chosen.allSatisfy({ hypot($0.at.x - at.x, $0.at.y - at.y) >= 250 }) else { continue }
+            chosen.append((row: row, at: at))
+            if chosen.count == 3 { break }
+        }
+        return chosen.map(\.row)
+    }
+
+    /// An image's pixels as RGBA bytes, its first row its top.
+    private static func rgba(_ image: CGImage) -> (data: [UInt8], width: Int, height: Int)? {
+        let width = image.width, height = image.height
+        var data = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(
+            data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return (data, width, height)
+    }
+
+    /// How far above a marked document its ring reaches, in the plate's points, as the plate draws it: going up from the
+    /// document, the outer edge of the first light run, which is the ring's, since the marker's core is in the lens's
+    /// colour and the gap between them shows the map (`semanticMapMarkerFragment`).
+    private static func ringRadius(_ image: (data: [UInt8], width: Int, height: Int), at anchor: CGPoint,
+                                   scale: CGFloat) -> CGFloat? {
+        let x = Int((anchor.x * scale).rounded()), centre = Int((anchor.y * scale).rounded())
+        guard x >= 0, x < image.width, centre >= 0, centre < image.height else { return nil }
+        var inRing = false
+        for y in stride(from: centre, through: max(0, centre - 200), by: -1) {
+            let i = (y * image.width + x) * 4
+            let light = image.data[i] >= 180 && image.data[i + 1] >= 180 && image.data[i + 2] >= 180
+            if light {
+                inRing = true
+            } else if inRing {
+                return CGFloat(centre - (y + 1)) / scale
+            }
+        }
+        return nil
+    }
+
+    @Test("A figure made at a phone's graph names a small scope's documents clear of their rings (#2265)",
+          .enabled(if: seriesOffscreenHasMetal))
+    func aFiguresLabelsKeepOffTheRings() async throws {
+        let model = SeriesViewsModel()
+        await model.prepare()
+        try #require(model.maps != nil, "the bundled series maps did not load: \(model.unavailable ?? "no reason")")
+        let renderer = try #require(model.graphRenderer)
+        let rows = Self.threeApart(model)
+        try #require(rows.count == 3, "found \(rows) apart")
+        // A scope of the three alone, as the issue's tag on three documents: the graph draws each as a marker (L81).
+        var flags = [UInt8](repeating: 1, count: model.graphPositions.count)
+        for row in rows { flags[row] = 0 }
+        model.update(colours: [], lens: .cluster, scope: flags)
+        #expect(model.markedDocumentCount == 3)
+        let manifest = ManifestStore()
+        let scale = AnalyticsFigureExporter.scale
+        for frame in Self.phoneFrames + Self.phoneFramesWithACard {
+            // The phone's graph as its view reports it to the renderer: the drawable at three pixels a point. The plate
+            // draws a marker the share of its height the screen's is of the graph's (`renderOffscreen`).
+            let view = MTKView(frame: CGRect(origin: .zero, size: frame), device: renderer.device)
+            #if os(iOS)
+            view.contentScaleFactor = 3
+            #endif
+            renderer.mtkView(view, drawableSizeWillChange: CGSize(width: frame.width * 3, height: frame.height * 3))
+            let plate = try #require(renderer.renderOffscreen(
+                pixelSize: CGSize(width: Self.figurePlate.width * scale, height: Self.figurePlate.height * scale),
+                supersample: 2))
+            let image = try #require(Self.rgba(plate))
+            let labels = SeriesGraphLabels.labels(model: model, size: Self.figurePlate, volumeLabel: { volumeID in
+                manifest.entry(forVolumeId: volumeID).map(SeriesGraphLabels.volumeLabelParts(for:))
+            })
+            let ranks = SeriesGraphLabels.ranks(labels)
+            #expect(ranks == [1, 2, 3], "at \(frame) the figure names \(ranks)")
+            let anchors = labels.flatMap(\.anchors)
+            for anchor in anchors {
+                let radius = try #require(Self.ringRadius(image, at: anchor, scale: scale),
+                                          "at \(frame) no ring is drawn around \(anchor)")
+                for label in labels {
+                    // The label's box keeps out of every ring: its nearest point is at least the ring's radius away.
+                    let dx = max(label.frame.minX - anchor.x, 0, anchor.x - label.frame.maxX)
+                    let dy = max(label.frame.minY - anchor.y, 0, anchor.y - label.frame.maxY)
+                    let gap = (dx * dx + dy * dy).squareRoot()
+                    print("[SeriesViewsPhoneTests] at \(frame) the ring around \(anchor) reaches \(radius) pt, "
+                          + "and the label \(label.frame) lies \(gap) pt from it")
+                    #expect(gap >= radius,
+                            "at \(frame) the label \(label.frame) lies \(gap) pt from a ring reaching \(radius) pt")
+                }
             }
         }
     }
