@@ -43,8 +43,9 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 ///   1.2 — 2026-12-04 (row L97, #2159): a footnote's line alone, against the ground at the graph's whole extent and
 ///          closer in; footnotes gathered on one path, on the screen and in a figure; and a figure's line against the
 ///          Mac's screen's
-///   1.3 — 2026-12-17 (row L137, #2245): each decade's line under its own strip, at the figure's width and a phone's
-///          (`eachLineSitsUnderItsStrip`)
+///   1.3 — 2026-12-17 (row L137, #2245, the owner's answer 651): each decade's line under its own strip, at the
+///          figure's width and a phone's (`eachLineSitsUnderItsStrip`); a figure's rows within the height it gives
+///          them; and under a scope, what a decade with none of its documents says
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
 struct SeriesViewsOffscreenTests {
 
@@ -421,10 +422,10 @@ struct SeriesViewsOffscreenTests {
     /// - Parameters:
     ///   - chronology: The decades.
     ///   - rowsWidth: The rows' width in points.
-    /// - Returns: The strips' extents, top to bottom, and the rows holding words.
+    /// - Returns: The strips' extents, top to bottom, the rows holding words, and the rows' height.
     @MainActor
     private func rowBands(_ chronology: SeriesChronology, rowsWidth: CGFloat)
-        throws -> (strips: [ClosedRange<CGFloat>], words: [CGFloat]) {
+        throws -> (strips: [ClosedRange<CGFloat>], words: [CGFloat], height: CGFloat) {
         let strip = try #require(Self.flatStrip())
         let strips = SeriesChronologyRaster.Strips(images: Array(repeating: strip, count: chronology.rows.count))
         let ground = SeriesChronologyRaster.ground
@@ -461,7 +462,7 @@ struct SeriesViewsOffscreenTests {
             }
         }
         if let first = top { extents.append(CGFloat(first) / 2...CGFloat(height) / 2) }
-        return (extents, words)
+        return (extents, words, CGFloat(height) / 2)
     }
 
     @Test("Each decade's line sits under its own strip, 4 points below it, and the next decade starts 10 points after")
@@ -470,7 +471,7 @@ struct SeriesViewsOffscreenTests {
         let chronology = SeriesChronology(dates: try Self.dates(), colours: nil, scope: nil)
         // The figure's rows, inside its 12-point margins, and a phone's, where the 1940s' two labels stack.
         for rowsWidth: CGFloat in [AnalyticsFigureExporter.defaultWidth - 56 - 24, 402 - 32] {
-            let (strips, words) = try rowBands(chronology, rowsWidth: rowsWidth)
+            let (strips, words, _) = try rowBands(chronology, rowsWidth: rowsWidth)
             try #require(strips.count == chronology.rows.count, "\(rowsWidth): \(strips.count) strips")
             let above = words.filter { $0 < strips[0].lowerBound }
             #expect(above.isEmpty, "\(rowsWidth): a line sits above the 1860s' strip, from \(above.first ?? 0) pt")
@@ -493,6 +494,39 @@ struct SeriesViewsOffscreenTests {
             }
         }
     }
+
+    @Test("A figure's rows keep within the height it gives a row, with each line under its strip")
+    @MainActor
+    func aFiguresRowsFitItsHeight() throws {
+        let chronology = SeriesChronology(dates: try Self.dates(), colours: nil, scope: nil)
+        let (strips, _, height) = try rowBands(chronology, rowsWidth: AnalyticsFigureExporter.defaultWidth - 56 - 24)
+        try #require(strips.count == chronology.rows.count)
+        let perRow = SeriesChronologyRows.height(rows: 2) - SeriesChronologyRows.height(rows: 1)
+        let pitches = zip(strips, strips.dropFirst()).map { $1.lowerBound - $0.lowerBound }
+        print("[SeriesViewsOffscreenTests] the figure's rows are \(Set(pitches).sorted()) pt apart, of \(perRow)")
+        #expect(pitches.allSatisfy { $0 <= perRow }, "\(pitches)")
+        let allowed = SeriesChronologyRows.height(rows: chronology.rows.count)
+        #expect(height <= allowed, "the rows take \(height) pt, and the figure gives them \(allowed)")
+    }
+
+    @Test("Under a scope a decade with none of its documents says so; over the whole series, that none is placed")
+    func anEmptyDecadeSaysWhatItLacks() throws {
+        let dates = try Self.dates()
+        var scope = [UInt8](repeating: 1, count: 90)
+        scope[0] = 0
+        let whole = SeriesChronology(dates: dates, colours: nil, scope: nil)
+        let scoped = SeriesChronology(dates: dates, colours: nil, scope: scope)
+        // The strips say which they are, as the view's model and the figure take them.
+        #expect(!SeriesChronologyRaster.strips(whole: whole, scoped: nil, palette: Self.palette).isScoped)
+        #expect(SeriesChronologyRaster.strips(whole: whole, scoped: scoped, palette: Self.palette).isScoped)
+        let empty = try #require(scoped.rows.first { $0.documents == 0 })
+        #expect(SeriesChronologyRows.labels(empty, isScoped: true) == ["No document in scope placed in this decade"])
+        #expect(SeriesChronologyRows.labels(empty, isScoped: false) == ["No document placed in this decade"])
+        // A decade with documents names its densest month and its busiest day, either way.
+        let forties = try #require(scoped.rows.first { $0.decade == 1940 })
+        let labels = SeriesChronologyRows.labels(forties, isScoped: true)
+        #expect(labels.count == 2 && labels == SeriesChronologyRows.labels(forties, isScoped: false), "\(labels)")
+    }
 }
 
 /// What the morning sitting of 2026-12-03 found the series views drawing wrong (row L93): the graph naming three of
@@ -505,6 +539,8 @@ struct SeriesViewsOffscreenTests {
 ///   1.0 — 2026-12-03 (row L93): initial implementation
 ///   1.1 — 2026-12-05 (row L100): the labels off the key (`SeriesGraphKey.box`) at the figure's size and the two
 ///          windows (`labelsKeepClearOfOneAnother`)
+///   1.2 — 2026-12-17 (row L137, #2245): the busiest day's mark keeps to its lane above its strip, the row's line
+///          being under the strip since then (`busiestDayMarkHasItsOwnLane`)
 @Suite("Series views — what the graph names, the chronology's mark and the reader's entry (L93)", .serialized)
 @MainActor
 struct SeriesViewsSittingTests {
@@ -571,12 +607,14 @@ struct SeriesViewsSittingTests {
         #expect(parts.tag == "1945 Berlin v2", "\(parts.tag)")
     }
 
-    @Test("The busiest day's mark sits between its row's line and its strip, clear of both")
+    @Test("The busiest day's mark sits in its lane above its strip, clear of the strip and of the row above")
     func busiestDayMarkHasItsOwnLane() {
         let top = SeriesChronologyRows.markerLift + SeriesChronologyRows.markerSize / 2
         let bottom = SeriesChronologyRows.markerLift - SeriesChronologyRows.markerSize / 2
-        #expect(top < SeriesChronologyRows.labelSpacing,
-                "the mark reaches \(top) pt above the strip, and the row's line ends \(SeriesChronologyRows.labelSpacing) pt above it")
+        // Since row L137 (#2245) the lane is the strip's own, above it, and the line above the lane is the row
+        // above's, under its strip, a row's spacing further up.
+        #expect(top < SeriesChronologyRows.markerLane,
+                "the mark reaches \(top) pt above the strip, and its lane \(SeriesChronologyRows.markerLane) pt")
         #expect(bottom > 0, "the mark reaches \(bottom) pt above the strip's top")
     }
 
