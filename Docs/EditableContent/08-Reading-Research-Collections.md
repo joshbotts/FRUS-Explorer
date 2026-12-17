@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 772 blocks · no ⚑ wording issues
+**In this file:** 777 blocks · no ⚑ wording issues
 
 ---
 
@@ -894,7 +894,7 @@ One quotation cites a document that is no longer in its volume.
 ### Collections Export
 
 #### Native-format export explanation
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | CollectionExportSheet.nativeShareOptions | lines: 870–871 | key: export.native.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | CollectionExportSheet.nativeShareOptions | lines: 872–873 | key: export.native.hint | shared: iOS+macOS (single edit point) -->
 
 Shares an editable copy of this collection: its documents, settings, sections, prose and headnotes, each headnote named by who wrote it. Recipients open it in FRUS Explorer and download any volumes they don’t have. Your research notes stay private unless you include them above.
 
@@ -944,7 +944,7 @@ Note: the apostrophe in "don’t" is a curly quote (U+2019), copied verbatim fro
 
 #### Format — the export sheet's menu at the accessibility text sizes (L35)
 <!-- L35: on iPhone and iPad at the accessibility text sizes the export sheet chooses its format from a menu at its foot, beside this label, in place of the grid of cards. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.formatMenu, ExportSheetView.iOSExportBar | lines: 253–253, 608–608 | key: export.format.menu | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.formatMenu, ExportSheetView.iOSExportBar | lines: 255–255, 610–610 | key: export.format.menu | shared: iOS only -->
 
 Format
 
@@ -952,7 +952,7 @@ Format
 
 #### Paper size — under the PDF and Word cards (L48)
 <!-- L48 (2026-11-28; the owner's answer of 2026-11-27, "Split by who it follows"): the paper the PDF and the Word file are laid out on, shown under those two cards. It is the device's choice, kept for every collection, and not the collection's: a paper size follows the person who prints. The menu's first choice, until one is made, is *Not chosen*; the line under it depends on the card and on whether a paper is chosen. The two sizes' names and dimensions are the next block's. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | CollectionPaperSizeMemory | lines: 1441–1463 | keys: export.paper.label, export.paper.notChosen, export.paper.caption.notChosen.word, export.paper.caption.notChosen.pdf, export.paper.caption.chosen | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | CollectionPaperSizeMemory | lines: 1453–1475 | keys: export.paper.label, export.paper.notChosen, export.paper.caption.notChosen.word, export.paper.caption.notChosen.pdf, export.paper.caption.chosen | shared: iOS+macOS (single edit point) -->
 
 **The control:** Paper size
 
@@ -967,7 +967,7 @@ Format
 <!-- END SOURCE: export.paper -->
 
 #### Paper size — the two sizes (L48)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionPaperSize.displayName, CollectionPaperSize.dimensions | lines: 910–919 | keys: export.paper.letter, export.paper.a4, export.paper.letter.dimensions, export.paper.a4.dimensions | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionPaperSize.displayName, CollectionPaperSize.dimensions | lines: 924–933 | keys: export.paper.letter, export.paper.a4, export.paper.letter.dimensions, export.paper.a4.dimensions | shared: iOS+macOS (single edit point) -->
 
 **Their names:** Letter / A4
 
@@ -1045,28 +1045,28 @@ Research Note
 
 #### Under a headnote in an export — Apple Intelligence wrote it (L58)
 <!-- L58 (2026-11-28; decision 194): the line under a headnote names its writer, `\(label)` being the word the collection labels a headnote with (Headnote, or the compiler's own). Until L58 it read "AI-generated summary · Apple Intelligence (on-device)", and an edited one "AI-generated summary, edited by you", which a recipient's export printed under the sender's headnote (the third review's J8). -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 2001–2002 | key: export.headnote.by.appleIntelligence | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 2015–2016 | key: export.headnote.by.appleIntelligence | shared: iOS+macOS (single edit point) -->
 
 \(label) by Apple Intelligence (on-device)
 
 <!-- END SOURCE: export.headnote.by.appleIntelligence -->
 
 #### Under a headnote in an export — a person wrote it, by name (L58)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 2004–2005 | key: export.headnote.by.person | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 2018–2019 | key: export.headnote.by.person | shared: iOS+macOS (single edit point) -->
 
 \(label) by \(name)
 
 <!-- END SOURCE: export.headnote.by.person -->
 
 #### Under a headnote in an export — a person edited Apple Intelligence's draft (L58)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 2009–2010 | key: export.headnote.by.personFromDraft | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 2023–2024 | key: export.headnote.by.personFromDraft | shared: iOS+macOS (single edit point) -->
 
 \(label) by \(name), from a draft by Apple Intelligence
 
 <!-- END SOURCE: export.headnote.by.personFromDraft -->
 
 #### Under a headnote in an export — an edit of Apple Intelligence's draft that names no one (L58)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 2012–2013 | key: export.headnote.by.unnamedFromDraft | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 2026–2027 | key: export.headnote.by.unnamedFromDraft | shared: iOS+macOS (single edit point) -->
 
 \(label) drafted by Apple Intelligence and edited
 
@@ -1078,7 +1078,7 @@ Research Note
 
 #### The chip — Apple Intelligence's draft, unedited
 <!-- 1.0's words, unchanged. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2099–2099 | key: collection.inspector.headnote.chip.ai | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2100–2100 | key: collection.inspector.headnote.chip.ai | shared: iOS+macOS (single edit point) -->
 
 AI draft
 
@@ -1086,7 +1086,7 @@ AI draft
 
 #### The chip — a person's headnote, by name (L69)
 <!-- L69, new: the name the headnote carries, the one it was stamped with, else the collection's author line (decision 234). So your own headnote shows your author line where it read *Yours*, and a colleague's the colleague's name. The name alone, since an author line can be a byline such as "Prepared for HIST 310", which reads badly after "By". -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2101–2101 | key: collection.inspector.headnote.chip.person | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2102–2102 | key: collection.inspector.headnote.chip.person | shared: iOS+macOS (single edit point) -->
 
 \(name)
 
@@ -1094,7 +1094,7 @@ AI draft
 
 #### The chip — Apple Intelligence's draft, edited by a person, by name (L69)
 <!-- L69, new: where the export prints *Headnote by Jane Doe, from a draft by Apple Intelligence*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2103–2104 | key: collection.inspector.headnote.chip.aiEditedBy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2104–2105 | key: collection.inspector.headnote.chip.aiEditedBy | shared: iOS+macOS (single edit point) -->
 
 AI · edited by \(name)
 
@@ -1102,7 +1102,7 @@ AI · edited by \(name)
 
 #### The chip — Apple Intelligence's draft, edited, where no one is named
 <!-- 1.0's words, now for an edit that names no one, where the export prints *Headnote drafted by Apple Intelligence and edited*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2106–2106 | key: collection.inspector.headnote.chip.aiEdited | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2107–2107 | key: collection.inspector.headnote.chip.aiEdited | shared: iOS+macOS (single edit point) -->
 
 AI · edited
 
@@ -1110,7 +1110,7 @@ AI · edited
 
 #### The chip — your headnote, where it names no one (L69)
 <!-- L69: 1.0's word, now for one case only: a headnote you wrote while the collection had no author line, which carries no name and has no line under it in an export. Give the collection an author line and the chip and the export both name it by that line. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2108–2108 | key: collection.inspector.headnote.chip.user | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2109–2109 | key: collection.inspector.headnote.chip.user | shared: iOS+macOS (single edit point) -->
 
 Yours
 
@@ -1118,7 +1118,7 @@ Yours
 
 #### The chip — a headnote whose collection file named no one (L69)
 <!-- L69, new: a person's headnote that came in a collection file which named no writer for it. No author line of yours claims it, and an export prints no line under it. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2110–2110 | key: collection.inspector.headnote.chip.unnamed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2111–2111 | key: collection.inspector.headnote.chip.unnamed | shared: iOS+macOS (single edit point) -->
 
 Writer not named
 
@@ -1130,7 +1130,7 @@ Writer not named
 
 #### The card's action that opens the editor blank (L83)
 <!-- L83, new: a button beside Edit and Regenerate, with the compose glyph, offered only over Apple Intelligence's draft or an edit of it: over your own headnote, or none, Edit's save is already yours. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteActions(summary:) | lines: 1383–1383 | key: collection.inspector.headnote.writeYourOwn | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteActions(summary:) | lines: 1384–1384 | key: collection.inspector.headnote.writeYourOwn | shared: iOS+macOS (single edit point) -->
 
 Write Your Own
 
@@ -1138,7 +1138,7 @@ Write Your Own
 
 #### Under Edit's editor, over Apple Intelligence's text (L83)
 <!-- L83, new: a small line between the editor and its Cancel and Save, shown only where Edit opened on Apple Intelligence's draft or an edit of it. It names the action above by its label, so keep the two alike. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1235–1236 | key: collection.inspector.headnote.editsDraft | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1236–1237 | key: collection.inspector.headnote.editsDraft | shared: iOS+macOS (single edit point) -->
 
 Saved as an edit of Apple Intelligence’s draft. To write your own instead, cancel and choose Write Your Own.
 
@@ -1146,7 +1146,7 @@ Saved as an edit of Apple Intelligence’s draft. To write your own instead, can
 
 #### Regenerate's question, over a headnote you wrote or edited (L94)
 <!-- L94 (D5 of the Mac sitting of 2026-12-03), new: an alert, with Replace and Cancel, before Apple Intelligence's new draft takes the place of a headnote you wrote or your edit of a draft; an untouched draft is redrafted at once, with no question. The words are yours, from your answer (148). -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.replaceHeadnoteQuestion | lines: 1285–1286 | key: collection.inspector.headnote.replace.question | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.replaceHeadnoteQuestion | lines: 1286–1287 | key: collection.inspector.headnote.replace.question | shared: iOS+macOS (single edit point) -->
 
 Replace your headnote with a new draft?
 
@@ -1154,7 +1154,7 @@ Replace your headnote with a new draft?
 
 #### Its button that replaces the headnote (L94)
 <!-- L94, new: the question's destructive button, beside Cancel. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1274–1274 | key: collection.inspector.headnote.replace | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1275–1275 | key: collection.inspector.headnote.replace | shared: iOS+macOS (single edit point) -->
 
 Replace
 
@@ -1173,287 +1173,287 @@ Written from your overrides on what the collection’s documents print: your tit
 <!-- END SOURCE: collection.entry.generated.noteOnTheText.caption -->
 
 #### Titles — every document titled
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2177–2178 | key: collection.note.titles.all | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2223–2224 | key: collection.note.titles.all | shared: iOS+macOS (single edit point) -->
 
 This collection’s author set every document’s title; under each, the _As published:_ line shows the document’s heading as its volume printed it.
 
 <!-- END SOURCE: collection.note.titles.all -->
 
 #### Titles — one document titled
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2180–2181 | key: collection.note.titles.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2226–2227 | key: collection.note.titles.one | shared: iOS+macOS (single edit point) -->
 
 This collection’s author set the title of \(Self.documentsPhrase(titled)); under that title, the _As published:_ line shows the document’s heading as its volume printed it.
 
 <!-- END SOURCE: collection.note.titles.one -->
 
 #### Titles — some documents titled
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2183–2184 | key: collection.note.titles.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2229–2230 | key: collection.note.titles.some | shared: iOS+macOS (single edit point) -->
 
 This collection’s author set the titles of \(Self.documentsPhrase(titled)); under each, the _As published:_ line shows the document’s heading as its volume printed it.
 
 <!-- END SOURCE: collection.note.titles.some -->
 
 #### Date lines — the one titled document has one
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2192–2193 | key: collection.note.dateLines.underIt | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2238–2239 | key: collection.note.dateLines.underIt | shared: iOS+macOS (single edit point) -->
 
 The author also set the date line under that title.
 
 <!-- END SOURCE: collection.note.dateLines.underIt -->
 
 #### Date lines — every titled document has one
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2194–2195 | key: collection.note.dateLines.underEach | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2240–2241 | key: collection.note.dateLines.underEach | shared: iOS+macOS (single edit point) -->
 
 The author also set the date line under each title.
 
 <!-- END SOURCE: collection.note.dateLines.underEach -->
 
 #### Date lines — one of the titled documents has one
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2197–2198 | key: collection.note.dateLines.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2243–2244 | key: collection.note.dateLines.one | shared: iOS+macOS (single edit point) -->
 
 The author also set the date line under the title of \(Self.documentsPhrase(dated)).
 
 <!-- END SOURCE: collection.note.dateLines.one -->
 
 #### Date lines — some of the titled documents have one
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2200–2201 | key: collection.note.dateLines.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2246–2247 | key: collection.note.dateLines.some | shared: iOS+macOS (single edit point) -->
 
 The author also set the date lines under the titles of \(Self.documentsPhrase(dated)).
 
 <!-- END SOURCE: collection.note.dateLines.some -->
 
 #### Left out — every document a summary
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2216–2217 | key: collection.note.summaries.all | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2262–2263 | key: collection.note.summaries.all | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence summarized every document; each summary stands in place of its text.
 
 <!-- END SOURCE: collection.note.summaries.all -->
 
 #### Left out — one document a summary
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2219–2220 | key: collection.note.summaries.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2265–2266 | key: collection.note.summaries.one | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence summarized \(Self.documentsPhrase(summaries)); the summary stands in place of its text.
 
 <!-- END SOURCE: collection.note.summaries.one -->
 
 #### Left out — some documents summaries
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2222–2223 | key: collection.note.summaries.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2268–2269 | key: collection.note.summaries.some | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence summarized \(Self.documentsPhrase(summaries)); each summary stands in place of its text.
 
 <!-- END SOURCE: collection.note.summaries.some -->
 
 #### Left out — every document by its citation
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2232–2233 | key: collection.note.citations.all | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2278–2279 | key: collection.note.citations.all | shared: iOS+macOS (single edit point) -->
 
 Every document is listed by its citation alone.
 
 <!-- END SOURCE: collection.note.citations.all -->
 
 #### Left out — one document by its citation
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2235–2236 | key: collection.note.citations.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2281–2282 | key: collection.note.citations.one | shared: iOS+macOS (single edit point) -->
 
 \(Self.capitalized(Self.documentsPhrase(citations))) is listed by its citation alone.
 
 <!-- END SOURCE: collection.note.citations.one -->
 
 #### Left out — some documents by their citations
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2238–2239 | key: collection.note.citations.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2284–2285 | key: collection.note.citations.some | shared: iOS+macOS (single edit point) -->
 
 \(Self.capitalized(Self.documentsPhrase(citations))) are listed by their citations alone.
 
 <!-- END SOURCE: collection.note.citations.some -->
 
 #### Left out — every document's footnotes
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2245–2246 | key: collection.note.footnotes.all | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2291–2292 | key: collection.note.footnotes.all | shared: iOS+macOS (single edit point) -->
 
 Footnotes’ text is left out; their numbers remain in the text.
 
 <!-- END SOURCE: collection.note.footnotes.all -->
 
 #### Left out — some documents' footnotes
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2247–2248 | key: collection.note.footnotes.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2293–2294 | key: collection.note.footnotes.some | shared: iOS+macOS (single edit point) -->
 
 Footnotes’ text is left out of \(Self.documentsPhrase(footnotes)); their numbers remain in the text.
 
 <!-- END SOURCE: collection.note.footnotes.some -->
 
 #### Left out — every archival source note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2253–2254 | key: collection.note.sourceNotes.all | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2299–2300 | key: collection.note.sourceNotes.all | shared: iOS+macOS (single edit point) -->
 
 The archival source notes are left out.
 
 <!-- END SOURCE: collection.note.sourceNotes.all -->
 
 #### Left out — one archival source note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2256–2257 | key: collection.note.sourceNotes.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2302–2303 | key: collection.note.sourceNotes.one | shared: iOS+macOS (single edit point) -->
 
 The archival source note of \(Self.documentsPhrase(sourceNotes)) is left out.
 
 <!-- END SOURCE: collection.note.sourceNotes.one -->
 
 #### Left out — some archival source notes
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2259–2260 | key: collection.note.sourceNotes.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2305–2306 | key: collection.note.sourceNotes.some | shared: iOS+macOS (single edit point) -->
 
 The archival source notes of \(Self.documentsPhrase(sourceNotes)) are left out.
 
 <!-- END SOURCE: collection.note.sourceNotes.some -->
 
 #### Headnotes — Apple Intelligence wrote them: every headnote
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2343–2344 | key: collection.note.headnotes.appleIntelligence.all | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2389–2390 | key: collection.note.headnotes.appleIntelligence.all | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence wrote the headnotes.
 
 <!-- END SOURCE: collection.note.headnotes.appleIntelligence.all -->
 
 #### Headnotes — Apple Intelligence wrote them: one document’s
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2346–2347 | key: collection.note.headnotes.appleIntelligence.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2392–2393 | key: collection.note.headnotes.appleIntelligence.one | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence wrote the headnote to \(documents).
 
 <!-- END SOURCE: collection.note.headnotes.appleIntelligence.one -->
 
 #### Headnotes — Apple Intelligence wrote them: some documents’
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2349–2350 | key: collection.note.headnotes.appleIntelligence.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2395–2396 | key: collection.note.headnotes.appleIntelligence.some | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence wrote the headnotes to \(documents).
 
 <!-- END SOURCE: collection.note.headnotes.appleIntelligence.some -->
 
 #### Headnotes — a person wrote them, by name: every headnote
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2352–2353 | key: collection.note.headnotes.person.all | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2398–2399 | key: collection.note.headnotes.person.all | shared: iOS+macOS (single edit point) -->
 
 \(name) wrote the headnotes.
 
 <!-- END SOURCE: collection.note.headnotes.person.all -->
 
 #### Headnotes — a person wrote them, by name: one document’s
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2355–2356 | key: collection.note.headnotes.person.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2401–2402 | key: collection.note.headnotes.person.one | shared: iOS+macOS (single edit point) -->
 
 \(name) wrote the headnote to \(documents).
 
 <!-- END SOURCE: collection.note.headnotes.person.one -->
 
 #### Headnotes — a person wrote them, by name: some documents’
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2358–2359 | key: collection.note.headnotes.person.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2404–2405 | key: collection.note.headnotes.person.some | shared: iOS+macOS (single edit point) -->
 
 \(name) wrote the headnotes to \(documents).
 
 <!-- END SOURCE: collection.note.headnotes.person.some -->
 
 #### Headnotes — a person wrote them, and names no one: every headnote
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2361–2362 | key: collection.note.headnotes.byHand.all | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2407–2408 | key: collection.note.headnotes.byHand.all | shared: iOS+macOS (single edit point) -->
 
 This collection’s author wrote the headnotes by hand, without Apple Intelligence.
 
 <!-- END SOURCE: collection.note.headnotes.byHand.all -->
 
 #### Headnotes — a person wrote them, and names no one: one document’s
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2364–2365 | key: collection.note.headnotes.byHand.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2410–2411 | key: collection.note.headnotes.byHand.one | shared: iOS+macOS (single edit point) -->
 
 This collection’s author wrote the headnote to \(documents) by hand, without Apple Intelligence.
 
 <!-- END SOURCE: collection.note.headnotes.byHand.one -->
 
 #### Headnotes — a person wrote them, and names no one: some documents’
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2367–2368 | key: collection.note.headnotes.byHand.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2413–2414 | key: collection.note.headnotes.byHand.some | shared: iOS+macOS (single edit point) -->
 
 This collection’s author wrote the headnotes to \(documents) by hand, without Apple Intelligence.
 
 <!-- END SOURCE: collection.note.headnotes.byHand.some -->
 
 #### Headnotes — a person edited Apple Intelligence’s draft, by name: every headnote
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2370–2371 | key: collection.note.headnotes.fromDraftByPerson.all | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2416–2417 | key: collection.note.headnotes.fromDraftByPerson.all | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence drafted the headnotes, and \(name) edited them.
 
 <!-- END SOURCE: collection.note.headnotes.fromDraftByPerson.all -->
 
 #### Headnotes — a person edited Apple Intelligence’s draft, by name: one document’s
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2373–2374 | key: collection.note.headnotes.fromDraftByPerson.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2419–2420 | key: collection.note.headnotes.fromDraftByPerson.one | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence drafted the headnote to \(documents), and \(name) edited it.
 
 <!-- END SOURCE: collection.note.headnotes.fromDraftByPerson.one -->
 
 #### Headnotes — a person edited Apple Intelligence’s draft, by name: some documents’
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2376–2377 | key: collection.note.headnotes.fromDraftByPerson.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2422–2423 | key: collection.note.headnotes.fromDraftByPerson.some | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence drafted the headnotes to \(documents), and \(name) edited them.
 
 <!-- END SOURCE: collection.note.headnotes.fromDraftByPerson.some -->
 
 #### Headnotes — an edit of Apple Intelligence’s draft that names no one: every headnote
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2379–2380 | key: collection.note.headnotes.fromDraftByHand.all | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2425–2426 | key: collection.note.headnotes.fromDraftByHand.all | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence drafted the headnotes, and this collection’s author edited them.
 
 <!-- END SOURCE: collection.note.headnotes.fromDraftByHand.all -->
 
 #### Headnotes — an edit of Apple Intelligence’s draft that names no one: one document’s
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2382–2383 | key: collection.note.headnotes.fromDraftByHand.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2428–2429 | key: collection.note.headnotes.fromDraftByHand.one | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence drafted the headnote to \(documents), and this collection’s author edited it.
 
 <!-- END SOURCE: collection.note.headnotes.fromDraftByHand.one -->
 
 #### Headnotes — an edit of Apple Intelligence’s draft that names no one: some documents’
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2385–2386 | key: collection.note.headnotes.fromDraftByHand.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.headnotesSentence(_:_:) | lines: 2431–2432 | key: collection.note.headnotes.fromDraftByHand.some | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence drafted the headnotes to \(documents), and this collection’s author edited them.
 
 <!-- END SOURCE: collection.note.headnotes.fromDraftByHand.some -->
 
 #### Quoted passages — one
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.quotedPassagesParagraph | lines: 2396–2397 | key: collection.note.excerpts.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.quotedPassagesParagraph | lines: 2442–2443 | key: collection.note.excerpts.one | shared: iOS+macOS (single edit point) -->
 
 The passage quoted in this collection is an excerpt from its cited document, with any omission marked. FRUS Explorer looks for it in that document’s text, allowing for differences of spacing, quotation marks, dashes, and capitals, and for the omissions marked, but not for any difference of wording.
 
 <!-- END SOURCE: collection.note.excerpts.one -->
 
 #### Quoted passages — more than one
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.quotedPassagesParagraph | lines: 2398–2399 | key: collection.note.excerpts.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.quotedPassagesParagraph | lines: 2444–2445 | key: collection.note.excerpts.many | shared: iOS+macOS (single edit point) -->
 
 The %@ passages quoted in this collection are excerpts from their cited documents, with any omission marked. FRUS Explorer looks for each in its document’s text, allowing for differences of spacing, quotation marks, dashes, and capitals, and for the omissions marked, but not for any difference of wording.
 
 <!-- END SOURCE: collection.note.excerpts.many -->
 
 #### Reworded labels — one word and the app's it stands for
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.labelsParagraph | lines: 2406–2407 | key: collection.note.labels.pair | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.labelsParagraph | lines: 2452–2453 | key: collection.note.labels.pair | shared: iOS+macOS (single edit point) -->
 
 _\(word)_ for \(label.appWord)
 
 <!-- END SOURCE: collection.note.labels.pair -->
 
 #### Reworded labels — one
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.labelsParagraph | lines: 2412–2413 | key: collection.note.labels.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.labelsParagraph | lines: 2458–2459 | key: collection.note.labels.one | shared: iOS+macOS (single edit point) -->
 
 One label uses the collection author’s own word in place of FRUS Explorer’s default: \(list).
 
 <!-- END SOURCE: collection.note.labels.one -->
 
 #### Reworded labels — more than one
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.labelsParagraph | lines: 2414–2415 | key: collection.note.labels.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.labelsParagraph | lines: 2460–2461 | key: collection.note.labels.some | shared: iOS+macOS (single edit point) -->
 
 These labels use the collection author’s own words in place of FRUS Explorer’s defaults: \(list).
 
 <!-- END SOURCE: collection.note.labels.some -->
 
 #### Naming documents — one
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.documentsPhrase(_:) | lines: 2438–2438 | key: collection.note.document | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.documentsPhrase(_:) | lines: 2484–2484 | key: collection.note.document | shared: iOS+macOS (single edit point) -->
 
 document \(list)
 
 <!-- END SOURCE: collection.note.document -->
 
 #### Naming documents — more than one
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.documentsPhrase(_:) | lines: 2439–2439 | key: collection.note.documents | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.documentsPhrase(_:) | lines: 2485–2485 | key: collection.note.documents | shared: iOS+macOS (single edit point) -->
 
 documents \(list)
 
 <!-- END SOURCE: collection.note.documents -->
 
 #### Naming documents — the word before the last of a list
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.joined(_:) | lines: 2447–2447 | key: collection.note.and | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.joined(_:) | lines: 2493–2493 | key: collection.note.and | shared: iOS+macOS (single edit point) -->
 
 and
 
@@ -1464,123 +1464,132 @@ and
 *Row Copy-5 (2026-12-09): the one row a generated block prints when the collection's documents give it no entries and no line of coverage stands in its place. Until Copy-5 it read *Nothing to list — this collection’s documents provided no entries for this block.*, which the voice guide's rule 12 (fewer dashes) and rule 17 ("block" is the app's own word, and whoever reads an export hasn't seen the screen) rewrite.*
 
 #### The row under a generated block's title, when it has nothing to list
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.emptyRowText | lines: 417–418 | key: collection.generated.emptyRow | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.emptyRowText | lines: 421–422 | key: collection.generated.emptyRow | shared: iOS+macOS (single edit point) -->
 
 None of this collection’s documents has anything to list here.
 
 <!-- END SOURCE: collection.generated.emptyRow -->
+
+#### The Persons Index's row, when its rule leaves no one (L134)
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.personsIndexBelowThresholdText | lines: 429–430 | key: collection.generated.personsIndex.belowThreshold | shared: iOS+macOS (single edit point) -->
+
+*L134 (#2228, 2026-12-17): the Persons Index's one row where the collection holds four or more documents and the editors tagged nobody in two of them, as in R12's collection *R12 L112*, where they tagged ten people in its one document from 1955–1957 vol. VI. Until L134 the index printed the row above, which says the documents named no one. Its numbers are the rule's: a change to the rule changes this text. The wording is the owner's answer 593 ("Say the rule, tagged", 02:44:56 UTC on 2026-12-17), over listing everyone where the rule would leave no one. It says *tagged* where R12's draft and the row's first wording said *named*: read under the line of coverage, *named* was false where a document names people its editors did not tag.*
+
+In a collection of four or more documents, FRUS Explorer lists only the people the editors tagged in at least two of them. No one in this collection is tagged in more than one.
+
+<!-- END SOURCE: collection.generated.personsIndex.belowThreshold -->
 
 ### The line of coverage (L50)
 
 *L50 (2026-11-28; the Collections design's §8.2, A1): a line under a block's title, under its tick in step 2 of Collection settings and on its row in the outline, saying what the collection's volumes give the block where some or all of them give it nothing — the Persons Index fills from the people the volumes' editors tagged, and Sources & Archives from the source notes they wrote, and 265 of the 553 volumes tag no one, 53 write no source note. Where no volume gives the block anything, the line takes the place of *Nothing to list*. It is read from the bundled count of each volume's annotations (`volume-annotations-index.json`), so it names volumes and never documents. **Your choice for the two sentences over several volumes** was "The browser's line, adapted" (Wave 6 prep, decision 6), after the People browser's caption, *People are tagged in 288 of 553 volumes, and only those volumes' people appear here.* The one-volume sentence ("in this collection's one volume") and the other three lists' sentences in the same shape are the row's proposal, yours to edit here: Sources & Archives' now, *Documents Cited, Not Included*'s since L51 and *Abbreviations & Terms*' since L52 (the sections below). `%1$@` is how many of the collection's volumes give the block something and `%2$@` how many volumes the collection's documents are from; the first sentence of each set is said when one volume does, the second when several do. The *See also* line has no tick, row or title of its own, so it has no line.*
 
 #### Persons Index — the people the editors tagged: some of the volumes, one of them giving it
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2587–2588 | key: collection.coverage.people.some.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2633–2634 | key: collection.coverage.people.some.one | shared: iOS+macOS (single edit point) -->
 
 The editors tagged people in %1$@ of this collection’s %2$@ volumes, and only that volume’s people are listed.
 
 <!-- END SOURCE: collection.coverage.people.some.one -->
 
 #### Persons Index — the people the editors tagged: some of the volumes, several giving it
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2589–2590 | key: collection.coverage.people.some.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2635–2636 | key: collection.coverage.people.some.many | shared: iOS+macOS (single edit point) -->
 
 The editors tagged people in %1$@ of this collection’s %2$@ volumes, and only those volumes’ people are listed.
 
 <!-- END SOURCE: collection.coverage.people.some.many -->
 
 #### Persons Index — the people the editors tagged: none of several volumes
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2591–2592 | key: collection.coverage.people.none | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2637–2638 | key: collection.coverage.people.none | shared: iOS+macOS (single edit point) -->
 
 The editors tagged people in none of this collection’s volumes, so no one is listed.
 
 <!-- END SOURCE: collection.coverage.people.none -->
 
 #### Persons Index — the people the editors tagged: the collection's one volume gives it nothing
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2593–2594 | key: collection.coverage.people.none.oneVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2639–2640 | key: collection.coverage.people.none.oneVolume | shared: iOS+macOS (single edit point) -->
 
 The editors did not tag people in this collection’s one volume, so no one is listed.
 
 <!-- END SOURCE: collection.coverage.people.none.oneVolume -->
 
 #### Sources & Archives — the source notes the editors wrote: some of the volumes, one of them giving it
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2597–2598 | key: collection.coverage.sourceNotes.some.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2643–2644 | key: collection.coverage.sourceNotes.some.one | shared: iOS+macOS (single edit point) -->
 
 The editors wrote source notes in %1$@ of this collection’s %2$@ volumes, and only that volume’s sources are listed.
 
 <!-- END SOURCE: collection.coverage.sourceNotes.some.one -->
 
 #### Sources & Archives — the source notes the editors wrote: some of the volumes, several giving it
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2599–2600 | key: collection.coverage.sourceNotes.some.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2645–2646 | key: collection.coverage.sourceNotes.some.many | shared: iOS+macOS (single edit point) -->
 
 The editors wrote source notes in %1$@ of this collection’s %2$@ volumes, and only those volumes’ sources are listed.
 
 <!-- END SOURCE: collection.coverage.sourceNotes.some.many -->
 
 #### Sources & Archives — the source notes the editors wrote: none of several volumes
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2601–2602 | key: collection.coverage.sourceNotes.none | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2647–2648 | key: collection.coverage.sourceNotes.none | shared: iOS+macOS (single edit point) -->
 
 The editors wrote source notes in none of this collection’s volumes, so no source is listed.
 
 <!-- END SOURCE: collection.coverage.sourceNotes.none -->
 
 #### Sources & Archives — the source notes the editors wrote: the collection's one volume gives it nothing
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2603–2604 | key: collection.coverage.sourceNotes.none.oneVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2649–2650 | key: collection.coverage.sourceNotes.none.oneVolume | shared: iOS+macOS (single edit point) -->
 
 The editors did not write source notes in this collection’s one volume, so no source is listed.
 
 <!-- END SOURCE: collection.coverage.sourceNotes.none.oneVolume -->
 
 #### Documents Cited, Not Included (L51) — the editors' references to other documents: some of the volumes, one of them giving it
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2607–2608 | key: collection.coverage.documentReferences.some.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2653–2654 | key: collection.coverage.documentReferences.some.one | shared: iOS+macOS (single edit point) -->
 
 The editors referred to other documents in %1$@ of this collection’s %2$@ volumes, and only that volume’s references are listed.
 
 <!-- END SOURCE: collection.coverage.documentReferences.some.one -->
 
 #### Documents Cited, Not Included (L51) — the editors' references to other documents: some of the volumes, several giving it
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2609–2610 | key: collection.coverage.documentReferences.some.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2655–2656 | key: collection.coverage.documentReferences.some.many | shared: iOS+macOS (single edit point) -->
 
 The editors referred to other documents in %1$@ of this collection’s %2$@ volumes, and only those volumes’ references are listed.
 
 <!-- END SOURCE: collection.coverage.documentReferences.some.many -->
 
 #### Documents Cited, Not Included (L51) — the editors' references to other documents: none of several volumes
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2611–2612 | key: collection.coverage.documentReferences.none | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2657–2658 | key: collection.coverage.documentReferences.none | shared: iOS+macOS (single edit point) -->
 
 The editors referred to other documents in none of this collection’s volumes, so no document is listed.
 
 <!-- END SOURCE: collection.coverage.documentReferences.none -->
 
 #### Documents Cited, Not Included (L51) — the editors' references to other documents: the collection's one volume gives it nothing
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2613–2614 | key: collection.coverage.documentReferences.none.oneVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2659–2660 | key: collection.coverage.documentReferences.none.oneVolume | shared: iOS+macOS (single edit point) -->
 
 The editors did not refer to other documents in this collection’s one volume, so no document is listed.
 
 <!-- END SOURCE: collection.coverage.documentReferences.none.oneVolume -->
 
 #### Abbreviations & Terms (L52) — the abbreviations the editors linked: some of the volumes, one of them giving it
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2617–2618 | key: collection.coverage.abbreviations.some.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2663–2664 | key: collection.coverage.abbreviations.some.one | shared: iOS+macOS (single edit point) -->
 
 The editors linked abbreviations in %1$@ of this collection’s %2$@ volumes, and only that volume’s terms are listed.
 
 <!-- END SOURCE: collection.coverage.abbreviations.some.one -->
 
 #### Abbreviations & Terms (L52) — the abbreviations the editors linked: some of the volumes, several giving it
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2619–2620 | key: collection.coverage.abbreviations.some.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2665–2666 | key: collection.coverage.abbreviations.some.many | shared: iOS+macOS (single edit point) -->
 
 The editors linked abbreviations in %1$@ of this collection’s %2$@ volumes, and only those volumes’ terms are listed.
 
 <!-- END SOURCE: collection.coverage.abbreviations.some.many -->
 
 #### Abbreviations & Terms (L52) — the abbreviations the editors linked: none of several volumes
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2621–2622 | key: collection.coverage.abbreviations.none | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2667–2668 | key: collection.coverage.abbreviations.none | shared: iOS+macOS (single edit point) -->
 
 The editors linked abbreviations in none of this collection’s volumes, so no term is listed.
 
 <!-- END SOURCE: collection.coverage.abbreviations.none -->
 
 #### Abbreviations & Terms (L52) — the abbreviations the editors linked: the collection's one volume gives it nothing
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2623–2624 | key: collection.coverage.abbreviations.none.oneVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionBlockCoverage.words(for:) | lines: 2669–2670 | key: collection.coverage.abbreviations.none.oneVolume | shared: iOS+macOS (single edit point) -->
 
 The editors did not link abbreviations in this collection’s one volume, so no term is listed.
 
@@ -1598,56 +1607,56 @@ Documents Cited, Not Included
 <!-- END SOURCE: collection.generated.documentsCited -->
 
 #### A page, as the editors cited it — one page
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageCitation(volume:pages:) | lines: 1480–1481 | key: collection.generated.documentsCited.page | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageCitation(volume:pages:) | lines: 1526–1527 | key: collection.generated.documentsCited.page | shared: iOS+macOS (single edit point) -->
 
 %@, p. %@.
 
 <!-- END SOURCE: collection.generated.documentsCited.page -->
 
 #### A page, as the editors cited it — a volume's pages that the same documents cite
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageCitation(volume:pages:) | lines: 1483–1484 | key: collection.generated.documentsCited.pages | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageCitation(volume:pages:) | lines: 1529–1530 | key: collection.generated.documentsCited.pages | shared: iOS+macOS (single edit point) -->
 
 %@, pp. %@.
 
 <!-- END SOURCE: collection.generated.documentsCited.pages -->
 
 #### Under a page: one document begins on it
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1500–1501 | key: collection.generated.documentsCited.begins.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1546–1547 | key: collection.generated.documentsCited.begins.one | shared: iOS+macOS (single edit point) -->
 
 Document %@ begins on this page.
 
 <!-- END SOURCE: collection.generated.documentsCited.begins.one -->
 
 #### Under a page: several documents begin on it, and the note names none of them
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1502–1503 | key: collection.generated.documentsCited.begins.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1548–1549 | key: collection.generated.documentsCited.begins.many | shared: iOS+macOS (single edit point) -->
 
 Documents \(list) begin on this page. The note does not say which one the editors meant.
 
 <!-- END SOURCE: collection.generated.documentsCited.begins.many -->
 
 #### Under a page: one document is printed on it, none beginning there
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1506–1507 | key: collection.generated.documentsCited.printed.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1552–1553 | key: collection.generated.documentsCited.printed.one | shared: iOS+macOS (single edit point) -->
 
 Document %@ is printed on this page.
 
 <!-- END SOURCE: collection.generated.documentsCited.printed.one -->
 
 #### Under a page: several documents are printed on it, none beginning there
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1508–1509 | key: collection.generated.documentsCited.printed.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1554–1555 | key: collection.generated.documentsCited.printed.many | shared: iOS+macOS (single edit point) -->
 
 Documents \(list) are printed on this page. The note does not say which one the editors meant.
 
 <!-- END SOURCE: collection.generated.documentsCited.printed.many -->
 
 #### Under a page of a volume that numbers its pages afresh in each document: one document
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1512–1513 | key: collection.generated.documentsCited.numbered.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1558–1559 | key: collection.generated.documentsCited.numbered.one | shared: iOS+macOS (single edit point) -->
 
 Document %@ prints a page of this number.
 
 <!-- END SOURCE: collection.generated.documentsCited.numbered.one -->
 
 #### Under a page of a volume that numbers its pages afresh in each document: several
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1514–1515 | key: collection.generated.documentsCited.numbered.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1560–1561 | key: collection.generated.documentsCited.numbered.many | shared: iOS+macOS (single edit point) -->
 
 Documents \(list) each print a page of this number. The note does not say which one the editors meant.
 
@@ -1672,63 +1681,63 @@ Abbreviations & Terms
 <!-- END SOURCE: collection.generated.abbreviations -->
 
 #### A definition, in a collection that spans volumes: the definition, then its volume
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.abbreviationsRows(documents:numbers:dataSource:) | lines: 1586–1587 | key: collection.generated.abbreviations.inVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.abbreviationsRows(documents:numbers:dataSource:) | lines: 1632–1633 | key: collection.generated.abbreviations.inVolume | shared: iOS+macOS (single edit point) -->
 
 %@ (%@)
 
 <!-- END SOURCE: collection.generated.abbreviations.inVolume -->
 
 #### Left out — one term linked only where the collection does not print
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.line(locale:) | lines: 1657–1658 | key: collection.generated.abbreviations.leftOut.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.line(locale:) | lines: 1703–1704 | key: collection.generated.abbreviations.leftOut.one | shared: iOS+macOS (single edit point) -->
 
 %1$@ term is not listed: the documents link it only in %2$@, which this collection does not print.
 
 <!-- END SOURCE: collection.generated.abbreviations.leftOut.one -->
 
 #### Left out — several terms linked only where the collection does not print
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.line(locale:) | lines: 1659–1660 | key: collection.generated.abbreviations.leftOut.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.line(locale:) | lines: 1705–1706 | key: collection.generated.abbreviations.leftOut.many | shared: iOS+macOS (single edit point) -->
 
 %1$@ terms are not listed: the documents link them only in %2$@, which this collection does not print.
 
 <!-- END SOURCE: collection.generated.abbreviations.leftOut.many -->
 
 #### Left out — one term the editors name only in the list below its document
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.line(locale:) | lines: 1666–1667 | key: collection.generated.abbreviations.namedOnly.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.line(locale:) | lines: 1712–1713 | key: collection.generated.abbreviations.namedOnly.one | shared: iOS+macOS (single edit point) -->
 
 %@ term is not listed: the editors name it only in the list below its document, which no export prints.
 
 <!-- END SOURCE: collection.generated.abbreviations.namedOnly.one -->
 
 #### Left out — several terms the editors name only in the list below each document
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.line(locale:) | lines: 1668–1669 | key: collection.generated.abbreviations.namedOnly.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.line(locale:) | lines: 1714–1715 | key: collection.generated.abbreviations.namedOnly.many | shared: iOS+macOS (single edit point) -->
 
 %@ terms are not listed: the editors name them only in the list below each document, which no export prints.
 
 <!-- END SOURCE: collection.generated.abbreviations.namedOnly.many -->
 
 #### The parts a left-out term is linked in — the headings
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.partNames(_:) | lines: 1680–1681 | key: collection.generated.abbreviations.part.heading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.partNames(_:) | lines: 1726–1727 | key: collection.generated.abbreviations.part.heading | shared: iOS+macOS (single edit point) -->
 
 the headings
 
 <!-- END SOURCE: collection.generated.abbreviations.part.heading -->
 
 #### The parts a left-out term is linked in — the text
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.partNames(_:) | lines: 1684–1684 | key: collection.generated.abbreviations.part.text | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.partNames(_:) | lines: 1730–1730 | key: collection.generated.abbreviations.part.text | shared: iOS+macOS (single edit point) -->
 
 the text
 
 <!-- END SOURCE: collection.generated.abbreviations.part.text -->
 
 #### The parts a left-out term is linked in — the footnotes
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.partNames(_:) | lines: 1687–1688 | key: collection.generated.abbreviations.part.footnote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.partNames(_:) | lines: 1733–1734 | key: collection.generated.abbreviations.part.footnote | shared: iOS+macOS (single edit point) -->
 
 the footnotes
 
 <!-- END SOURCE: collection.generated.abbreviations.part.footnote -->
 
 #### The parts a left-out term is linked in — the source notes
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.partNames(_:) | lines: 1691–1692 | key: collection.generated.abbreviations.part.sourceNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.TermsLeftOut.partNames(_:) | lines: 1737–1738 | key: collection.generated.abbreviations.part.sourceNote | shared: iOS+macOS (single edit point) -->
 
 the source notes
 
@@ -1746,42 +1755,42 @@ Archival Files Cited
 <!-- END SOURCE: collection.generated.archivalFilesCited -->
 
 #### The line — the kinds of file listed, for which years
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.archivalFilesCitedLine | lines: 1884–1885 | key: collection.generated.archivalFilesCited.line.kinds | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.archivalFilesCitedLine | lines: 1930–1931 | key: collection.generated.archivalFilesCited.line.kinds | shared: iOS+macOS (single edit point) -->
 
 This list names the archival files that the documents’ footnotes cite. They are lot files, presidential library collections, the Department’s central files (by decimal number to 1963, and by subject from 1963 to 1973), and the Central Foreign Policy File (from 1973).
 
 <!-- END SOURCE: collection.generated.archivalFilesCited.line.kinds -->
 
 #### The line — what the grammar does not read
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.archivalFilesCitedLine | lines: 1886–1887 | key: collection.generated.archivalFilesCited.line.unread | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.archivalFilesCitedLine | lines: 1932–1933 | key: collection.generated.archivalFilesCited.line.unread | shared: iOS+macOS (single edit point) -->
 
 A subject file cited without a number, such as POL US–USSR, is not listed.
 
 <!-- END SOURCE: collection.generated.archivalFilesCited.line.unread -->
 
 #### The line — a document's own file
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.archivalFilesCitedLine | lines: 1888–1889 | key: collection.generated.archivalFilesCited.line.ownFile | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.archivalFilesCitedLine | lines: 1934–1935 | key: collection.generated.archivalFilesCited.line.ownFile | shared: iOS+macOS (single edit point) -->
 
 A file is listed wherever a footnote cites it, even when the document itself was printed from that file.
 
 <!-- END SOURCE: collection.generated.archivalFilesCited.line.ownFile -->
 
 #### A lot file's row
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CitedFile.init(_:) | lines: 1812–1812 | key: collection.generated.archivalFilesCited.lot | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CitedFile.init(_:) | lines: 1858–1858 | key: collection.generated.archivalFilesCited.lot | shared: iOS+macOS (single edit point) -->
 
 Lot %@
 
 <!-- END SOURCE: collection.generated.archivalFilesCited.lot -->
 
 #### A central file's row, by its class
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CitedFile.init(_:) | lines: 1821–1822 | key: collection.generated.archivalFilesCited.centralFiles | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CitedFile.init(_:) | lines: 1867–1868 | key: collection.generated.archivalFilesCited.centralFiles | shared: iOS+macOS (single edit point) -->
 
 Central Files, %@
 
 <!-- END SOURCE: collection.generated.archivalFilesCited.centralFiles -->
 
 #### A note under its file: the document and the note's printed number
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.noteCitation(_:label:) | lines: 1863–1864 | key: collection.generated.archivalFilesCited.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.noteCitation(_:label:) | lines: 1909–1910 | key: collection.generated.archivalFilesCited.note | shared: iOS+macOS (single edit point) -->
 
 %@, note %@.
 
@@ -1792,7 +1801,7 @@ Central Files, %@
 *L54 (2026-11-28; the Collections design's A8, A10 and A11, which decision 171 took with no switch): three of 1.0's blocks print differently, for every collection that has them. **Sources & Archives** groups the Department's central files by class, each document's row naming its own file number, the class in words where the filing manuals let the app say it and, for a decimal class, the classification it was filed under, since the Department renumbered its classes on 1 January 1950; the Central Foreign Policy File is one entry; a central file whose class the index did not read stands by its number; and where NARA scanned what a document was printed from, its row links to the scan with the caveat of its route, the range's in Source Explorer's own words (`source.explorer.scans.caveat`, under Archives) and the roll's below. **The Bibliography** cites each volume once, in the collection's style, and its documents under it by number and the pages each is printed on. **The Chronology** heads each president's documents where they fall under more than one, with a heading of its own for a day the presidency changed, and a line saying how they fall. None of these strings is the owner's yet (Wave 6 prep named no decision for L54): all are the row's proposal, yours to edit here. In *Central Files, %@* the `%@` is the class (*861.00*, *POL 27 VIET S*) or the number of a file whose class was not read; in *%@ (%@)* the class in words and then the classification; in the Bibliography's forms the document's number, then a page or two; in the Chronology's, a president and the term's years (*Harry S. Truman*, *1945–1953*), and for a day of change the day and the two presidents.*
 
 #### Sources & Archives — a central file's entry
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.name | lines: 1099–1100 | key: collection.generated.sources.centralFiles | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.name | lines: 1111–1112 | key: collection.generated.sources.centralFiles | shared: iOS+macOS (single edit point) -->
 
 *Before the record group: "Central Files, 861.00, RG 59".*
 
@@ -1801,7 +1810,7 @@ Central Files, %@
 <!-- END SOURCE: collection.generated.sources.centralFiles -->
 
 #### Sources & Archives — an entry of the Paris Peace Conference's own file (L72)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.name | lines: 1104–1105 | key: collection.generated.sources.parisPeaceConference | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.name | lines: 1116–1117 | key: collection.generated.sources.parisPeaceConference | shared: iOS+macOS (single edit point) -->
 
 *L72 (2026-11-29; the owner's answer "By class"): the American Commission to Negotiate Peace kept a decimal file of its own, Record Group 256, and its documents are grouped by the class of the Commission's scheme, keyed with the record group, since many of its numbers are the Department's too. The `%@` is the class (*184.01102*); the record group follows: "Paris Peace Conference Records, 184.01102, RG 256". The row's proposal, not yet the owner's wording.*
 
@@ -1810,7 +1819,7 @@ Paris Peace Conference Records, %@
 <!-- END SOURCE: collection.generated.sources.parisPeaceConference -->
 
 #### Sources & Archives — a case of the Numerical File (L72)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.name | lines: 1107–1108 | key: collection.generated.sources.numericalFileCase | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.name | lines: 1119–1120 | key: collection.generated.sources.numericalFileCase | shared: iOS+macOS (single edit point) -->
 
 *L72 (2026-11-29; the owner's answer "Take L72's picks"): from 1906 to 1910 the Department filed by case, and the volumes of 1907 to 1911 cite a document by its case and item (`File No. 4478/1.`). Its documents are grouped by case. The `%@` is the case (*4478*); the record group follows: "Numerical File, case 4478, RG 59". The row's proposal, not yet the owner's wording.*
 
@@ -1819,14 +1828,14 @@ Numerical File, case %@
 <!-- END SOURCE: collection.generated.sources.numericalFileCase -->
 
 #### Sources & Archives — the class in words, with its classification
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.description(coveringYears:indexes:) | lines: 1120–1121 | key: collection.generated.sources.classReading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.description(coveringYears:indexes:) | lines: 1132–1133 | key: collection.generated.sources.classReading | shared: iOS+macOS (single edit point) -->
 
 %@ (%@)
 
 <!-- END SOURCE: collection.generated.sources.classReading -->
 
 #### Sources & Archives — the decimal classification before 1950
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.Classification.phrase | lines: 1017–1018 | key: collection.generated.sources.classification1910 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.Classification.phrase | lines: 1029–1030 | key: collection.generated.sources.classification1910 | shared: iOS+macOS (single edit point) -->
 
 *Capitalized where it stands alone, with no class in words.*
 
@@ -1835,14 +1844,14 @@ classification of 1910–1949
 <!-- END SOURCE: collection.generated.sources.classification1910 -->
 
 #### Sources & Archives — the decimal classification from 1950
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.Classification.phrase | lines: 1020–1021 | key: collection.generated.sources.classification1950 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.Classification.phrase | lines: 1032–1033 | key: collection.generated.sources.classification1950 | shared: iOS+macOS (single edit point) -->
 
 classification of 1950–1963
 
 <!-- END SOURCE: collection.generated.sources.classification1950 -->
 
 #### Sources & Archives — a scanned range that is one of several
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.scanCaveat(_:) | lines: 1178–1179 | key: collection.generated.sources.scan.narrowest | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.scanCaveat(_:) | lines: 1190–1191 | key: collection.generated.sources.scan.narrowest | shared: iOS+macOS (single edit point) -->
 
 *After Source Explorer's sentence for a range.*
 
@@ -1851,21 +1860,21 @@ The link is the narrowest of the %lld scanned ranges that contain it.
 <!-- END SOURCE: collection.generated.sources.scan.narrowest -->
 
 #### Sources & Archives — a roll of the Numerical File
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.scanCaveat(_:) | lines: 1181–1182 | key: collection.generated.sources.scan.roll | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.scanCaveat(_:) | lines: 1193–1194 | key: collection.generated.sources.scan.roll | shared: iOS+macOS (single edit point) -->
 
 This is the scan of the entire microfilm roll that holds the case, not a link to this specific document. The roll’s documents are filed in numeric order by case.
 
 <!-- END SOURCE: collection.generated.sources.scan.roll -->
 
 #### Sources & Archives — a roll that is one of several
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.scanCaveat(_:) | lines: 1184–1185 | key: collection.generated.sources.scan.firstRoll | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.scanCaveat(_:) | lines: 1196–1197 | key: collection.generated.sources.scan.firstRoll | shared: iOS+macOS (single edit point) -->
 
 The link is the first of the %lld rolls that hold it.
 
 <!-- END SOURCE: collection.generated.sources.scan.firstRoll -->
 
 #### Bibliography — a document under its volume, in Chicago and Turabian
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.bibliographyDocumentLine(_:numbers:pages:style:) | lines: 668–668 | key: collection.generated.bibliography.doc | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.bibliographyDocumentLine(_:numbers:pages:style:) | lines: 680–680 | key: collection.generated.bibliography.doc | shared: iOS+macOS (single edit point) -->
 
 *History at State reads "Document %@", the blocks' own form.*
 
@@ -1874,28 +1883,28 @@ doc. %@
 <!-- END SOURCE: collection.generated.bibliography.doc -->
 
 #### Bibliography — the page a document is printed on
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.bibliographyDocumentLine(_:numbers:pages:style:) | lines: 673–673 | key: collection.generated.bibliography.page | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.bibliographyDocumentLine(_:numbers:pages:style:) | lines: 685–685 | key: collection.generated.bibliography.page | shared: iOS+macOS (single edit point) -->
 
 p. %@
 
 <!-- END SOURCE: collection.generated.bibliography.page -->
 
 #### Bibliography — the pages a document is printed on
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.bibliographyDocumentLine(_:numbers:pages:style:) | lines: 674–675 | key: collection.generated.bibliography.pages | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.bibliographyDocumentLine(_:numbers:pages:style:) | lines: 686–687 | key: collection.generated.bibliography.pages | shared: iOS+macOS (single edit point) -->
 
 pp. %@–%@
 
 <!-- END SOURCE: collection.generated.bibliography.pages -->
 
 #### Chronology — a president's heading
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.AdministrationHeading.text(terms:locale:) | lines: 804–805 | key: collection.generated.chronology.administration | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.AdministrationHeading.text(terms:locale:) | lines: 816–817 | key: collection.generated.chronology.administration | shared: iOS+macOS (single edit point) -->
 
 %@, %@
 
 <!-- END SOURCE: collection.generated.chronology.administration -->
 
 #### Chronology — the heading of a day the presidency changed
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.AdministrationHeading.text(terms:locale:) | lines: 808–809 | key: collection.generated.chronology.change | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.AdministrationHeading.text(terms:locale:) | lines: 820–821 | key: collection.generated.chronology.change | shared: iOS+macOS (single edit point) -->
 
 *"April 12, 1945: from Franklin D. Roosevelt to Harry S. Truman".*
 
@@ -1904,7 +1913,7 @@ pp. %@–%@
 <!-- END SOURCE: collection.generated.chronology.change -->
 
 #### Chronology — the heading of the days before the first president the app holds
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.AdministrationHeading.text(terms:locale:) | lines: 796–797 | key: collection.generated.chronology.before | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.AdministrationHeading.text(terms:locale:) | lines: 808–809 | key: collection.generated.chronology.before | shared: iOS+macOS (single edit point) -->
 
 *"Before March 4, 1861", Lincoln's inauguration.*
 
@@ -1913,7 +1922,7 @@ Before %@
 <!-- END SOURCE: collection.generated.chronology.before -->
 
 #### Chronology — the line, where it heads its documents
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.chronologyByAdministrationLine | lines: 818–819 | key: collection.generated.chronology.line | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.chronologyByAdministrationLine | lines: 830–831 | key: collection.generated.chronology.line | shared: iOS+macOS (single edit point) -->
 
 FRUS Explorer lists each document under the president in office on the first day it is dated. A document dated to the day the presidency changed gets a heading of its own, for that day, between the two administrations.
 
@@ -1924,7 +1933,7 @@ FRUS Explorer lists each document under the president in office on the first day
 *L55 (2026-11-28; the Collections design's A12, the third review's J22): the word cloud a PDF, web page or Word export prepends prints its terms under the image, as two tables: the terms the image places, at most 140, with how often each occurs; and the same count's distinctive terms, ranked by the keyness the Word Cloud's *Distinctive* uses, with the caveats it carries on screen. The web page and Word print them as tables with a header for each column, numbers to the right; a PDF prints the same rows as lines, a row's cells between bars, as it prints a volume's tables. Lines under each table say what was counted (every document's full text with its notes, whatever the export prints, under the Word Cloud settings of the device that made it) and what the ranking could see; where there is no ranking, the distinctive table is its caption and one sentence that says why. The image's description in the web page and Word, which was one sentence for every collection, names the terms it is led by. No switch (decision 171): every collection whose word cloud is on prints the tables. The wording is the row's proposal, yours to edit here. All the strings are in FRUSCoreKit, one edit point for iOS, macOS and FRUS Explorer Light. A `%@` is a number written for the export's locale unless its note says otherwise; keep each `%@`, `%1$@` and `%2$@`.*
 
 #### The image — its description, the web page's and Word's alternative text
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.imageDescription(locale:) | lines: 2964–2965 | key: collection.wordCloud.image.description %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.imageDescription(locale:) | lines: 2978–2979 | key: collection.wordCloud.image.description %@ | shared: iOS+macOS (single edit point) -->
 
 *`%@` is the cloud's first three terms, the largest, listed as the export's locale lists them: "quarantine, blockade, and missile" in American English. A cloud with no terms, which a host that passes none hands the export, keeps the sentence every collection had: "Word cloud of the most frequent terms in this collection".*
 
@@ -1933,28 +1942,28 @@ Word cloud of this collection’s most frequent terms, led by %@. The table afte
 <!-- END SOURCE: collection.wordCloud.image.description %@ -->
 
 #### The terms — the table's caption
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3010–3010 | key: collection.wordCloud.table.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3024–3024 | key: collection.wordCloud.table.caption | shared: iOS+macOS (single edit point) -->
 
 Terms in the word cloud
 
 <!-- END SOURCE: collection.wordCloud.table.caption -->
 
 #### The terms — the first column's header (both tables)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termColumn | lines: 3020–3020 | key: collection.wordCloud.table.term | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termColumn | lines: 3034–3034 | key: collection.wordCloud.table.term | shared: iOS+macOS (single edit point) -->
 
 Term
 
 <!-- END SOURCE: collection.wordCloud.table.term -->
 
 #### The terms — the second column's header
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3012–3012 | key: collection.wordCloud.table.occurrences | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3026–3026 | key: collection.wordCloud.table.occurrences | shared: iOS+macOS (single edit point) -->
 
 Occurrences
 
 <!-- END SOURCE: collection.wordCloud.table.occurrences -->
 
 #### What was counted — in dictionary forms
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 2997–2998 | key: collection.wordCloud.table.counted %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3011–3012 | key: collection.wordCloud.table.counted %@ | shared: iOS+macOS (single edit point) -->
 
 *Under the table. `%@` is one of the two forms below.*
 
@@ -1963,7 +1972,7 @@ Counted in the full text of %@, notes included, whatever this export prints: eac
 <!-- END SOURCE: collection.wordCloud.table.counted %@ -->
 
 #### What was counted — as printed
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 2999–3000 | key: collection.wordCloud.table.countedAsPrinted %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3013–3014 | key: collection.wordCloud.table.countedAsPrinted %@ | shared: iOS+macOS (single edit point) -->
 
 *In its place, where the device that made the export was not reducing words to their dictionary forms (#1608).*
 
@@ -1972,21 +1981,21 @@ Counted in the full text of %@, notes included, whatever this export prints: eac
 <!-- END SOURCE: collection.wordCloud.table.countedAsPrinted %@ -->
 
 #### What was counted — one document
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 2991–2992 | key: collection.wordCloud.table.documents.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3005–3006 | key: collection.wordCloud.table.documents.one | shared: iOS+macOS (single edit point) -->
 
 this collection’s one document
 
 <!-- END SOURCE: collection.wordCloud.table.documents.one -->
 
 #### What was counted — several documents
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 2993–2994 | key: collection.wordCloud.table.documents.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3007–3008 | key: collection.wordCloud.table.documents.many %@ | shared: iOS+macOS (single edit point) -->
 
 this collection’s %@ documents
 
 <!-- END SOURCE: collection.wordCloud.table.documents.many %@ -->
 
 #### What the cloud shows — of more terms
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3005–3006 | key: collection.wordCloud.table.shown %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3019–3020 | key: collection.wordCloud.table.shown %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *`%1$@` is how many terms the image places: of the 140 most frequent, those that fit it, so a term can be left out where a rarer one after it fits (86 for the eight telegrams of Wave 6 prep); `%2$@` how many the count kept.*
 
@@ -1995,28 +2004,28 @@ The cloud shows %1$@ of the %2$@ terms counted, the most frequent that fit it.
 <!-- END SOURCE: collection.wordCloud.table.shown %@ %@ -->
 
 #### What the cloud shows — every term
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3003–3004 | key: collection.wordCloud.table.shownAll | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3017–3018 | key: collection.wordCloud.table.shownAll | shared: iOS+macOS (single edit point) -->
 
 The cloud shows every term counted.
 
 <!-- END SOURCE: collection.wordCloud.table.shownAll -->
 
 #### Distinctive terms — the table's caption
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3027–3027 | key: collection.wordCloud.distinctive.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3041–3041 | key: collection.wordCloud.distinctive.caption | shared: iOS+macOS (single edit point) -->
 
 Distinctive terms
 
 <!-- END SOURCE: collection.wordCloud.distinctive.caption -->
 
 #### Distinctive terms — the keyness column's header
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3049–3049 | key: collection.wordCloud.distinctive.keyness | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3063–3063 | key: collection.wordCloud.distinctive.keyness | shared: iOS+macOS (single edit point) -->
 
 Keyness (G²)
 
 <!-- END SOURCE: collection.wordCloud.distinctive.keyness -->
 
 #### Distinctive terms — the fold difference's header
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3050–3050 | key: collection.wordCloud.distinctive.moreOften | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3064–3064 | key: collection.wordCloud.distinctive.moreOften | shared: iOS+macOS (single edit point) -->
 
 *Over cells such as "38×", as the Word Cloud's list reads "38× more often here".*
 
@@ -2025,28 +2034,28 @@ More often here
 <!-- END SOURCE: collection.wordCloud.distinctive.moreOften -->
 
 #### Distinctive terms — a fold difference
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.fold(_:locale:) | lines: 3142–3142 | key: collection.wordCloud.distinctive.fold %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.fold(_:locale:) | lines: 3156–3156 | key: collection.wordCloud.distinctive.fold %@ | shared: iOS+macOS (single edit point) -->
 
 %@×
 
 <!-- END SOURCE: collection.wordCloud.distinctive.fold %@ -->
 
 #### Distinctive terms — the collection's count's header
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3051–3051 | key: collection.wordCloud.distinctive.here | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3065–3065 | key: collection.wordCloud.distinctive.here | shared: iOS+macOS (single edit point) -->
 
 In this collection
 
 <!-- END SOURCE: collection.wordCloud.distinctive.here -->
 
 #### Distinctive terms — the corpus's count's header
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3052–3052 | key: collection.wordCloud.distinctive.corpus | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3066–3066 | key: collection.wordCloud.distinctive.corpus | shared: iOS+macOS (single edit point) -->
 
 In the corpus
 
 <!-- END SOURCE: collection.wordCloud.distinctive.corpus -->
 
 #### Distinctive terms — a word the reference does not price
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3042–3043 | key: collection.wordCloud.distinctive.unpriced %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3056–3057 | key: collection.wordCloud.distinctive.unpriced %@ | shared: iOS+macOS (single edit point) -->
 
 *In the corpus column, in place of a count. `%@` is the reference's cutoff.*
 
@@ -2055,7 +2064,7 @@ fewer than %@ (unpriced)
 <!-- END SOURCE: collection.wordCloud.distinctive.unpriced %@ -->
 
 #### Distinctive terms — what was ranked
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3077–3078 | key: collection.wordCloud.distinctive.ranked %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3091–3092 | key: collection.wordCloud.distinctive.ranked %@ | shared: iOS+macOS (single edit point) -->
 
 *Under the table. `%@` is "once" or "3 times", the two forms below: the fewest times a word had to occur, 3, or the reader's minimum count in the Word Cloud's settings where that is higher.*
 
@@ -2064,7 +2073,7 @@ Ranked by keyness (log-likelihood) against corpus reference data bundled with FR
 <!-- END SOURCE: collection.wordCloud.distinctive.ranked %@ -->
 
 #### Distinctive terms — what was ranked, among the most frequent words alone
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3072–3073 | key: collection.wordCloud.distinctive.rankedAmongFrequent %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3086–3087 | key: collection.wordCloud.distinctive.rankedAmongFrequent %@ | shared: iOS+macOS (single edit point) -->
 
 *In its place, for a host that ranked only its count's most frequent words, as the Word Cloud on screen can; the app's export ranks every word it kept. `%@` is one of the two forms below.*
 
@@ -2073,35 +2082,35 @@ Ranked by keyness (log-likelihood) against corpus reference data bundled with FR
 <!-- END SOURCE: collection.wordCloud.distinctive.rankedAmongFrequent %@ -->
 
 #### Distinctive terms — the most frequent word
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3066–3067 | key: collection.wordCloud.distinctive.frequentWords.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3080–3081 | key: collection.wordCloud.distinctive.frequentWords.one | shared: iOS+macOS (single edit point) -->
 
 most frequent word
 
 <!-- END SOURCE: collection.wordCloud.distinctive.frequentWords.one -->
 
 #### Distinctive terms — the most frequent words
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3068–3069 | key: collection.wordCloud.distinctive.frequentWords.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3082–3083 | key: collection.wordCloud.distinctive.frequentWords.many %@ | shared: iOS+macOS (single edit point) -->
 
 %@ most frequent words
 
 <!-- END SOURCE: collection.wordCloud.distinctive.frequentWords.many %@ -->
 
 #### Distinctive terms — once
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.times(_:locale:) | lines: 3130–3130 | key: collection.wordCloud.distinctive.times.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.times(_:locale:) | lines: 3144–3144 | key: collection.wordCloud.distinctive.times.one | shared: iOS+macOS (single edit point) -->
 
 once
 
 <!-- END SOURCE: collection.wordCloud.distinctive.times.one -->
 
 #### Distinctive terms — times
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.times(_:locale:) | lines: 3131–3131 | key: collection.wordCloud.distinctive.times.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.times(_:locale:) | lines: 3145–3145 | key: collection.wordCloud.distinctive.times.many %@ | shared: iOS+macOS (single edit point) -->
 
 %@ times
 
 <!-- END SOURCE: collection.wordCloud.distinctive.times.many %@ -->
 
 #### Distinctive terms — the unpriced words
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3083–3084 | key: collection.wordCloud.distinctive.unpricedNote %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3097–3098 | key: collection.wordCloud.distinctive.unpricedNote %@ | shared: iOS+macOS (single edit point) -->
 
 *Where the reference prices only words occurring at least `%@` times across the corpus, as the bundled one does.*
 
@@ -2110,7 +2119,7 @@ A word that occurs fewer than %@ times across the corpus is unpriced: the refere
 <!-- END SOURCE: collection.wordCloud.distinctive.unpricedNote %@ -->
 
 #### Distinctive terms — compared as printed
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3088–3089 | key: collection.wordCloud.distinctive.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3102–3103 | key: collection.wordCloud.distinctive.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
 
 *Where the count and the reference were both counted as printed (#1608), in the words of the device caveat you chose for an exported cloud (decision 38 of the plan of 2026-10-14).*
 
@@ -2119,7 +2128,7 @@ Counted and compared as printed on this device; another device may count and com
 <!-- END SOURCE: collection.wordCloud.distinctive.comparedAsPrinted -->
 
 #### Distinctive terms — the rows left out
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3093–3094 | key: collection.wordCloud.distinctive.listed %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3107–3108 | key: collection.wordCloud.distinctive.listed %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *Where more words are distinctive than the table's 140 rows: `%1$@` is the rows, `%2$@` all of them.*
 
@@ -2128,7 +2137,7 @@ The table lists the %1$@ most distinctive of the %2$@ words this collection uses
 <!-- END SOURCE: collection.wordCloud.distinctive.listed %@ %@ -->
 
 #### Distinctive terms — none: too few occurrences
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:locale:) | lines: 3105–3106 | key: collection.wordCloud.distinctive.unavailable.floor %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:locale:) | lines: 3119–3120 | key: collection.wordCloud.distinctive.unavailable.floor %@ | shared: iOS+macOS (single edit point) -->
 
 *In place of the table, under its caption. `%@` is "once" or "3 times".*
 
@@ -2137,21 +2146,21 @@ None is listed: no word occurs at least %@ in this collection, too few to rank.
 <!-- END SOURCE: collection.wordCloud.distinctive.unavailable.floor %@ -->
 
 #### Distinctive terms — none: nothing used more often
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:locale:) | lines: 3109–3110 | key: collection.wordCloud.distinctive.unavailable.nothing | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:locale:) | lines: 3123–3124 | key: collection.wordCloud.distinctive.unavailable.nothing | shared: iOS+macOS (single edit point) -->
 
 None is listed: this collection uses no word more often than the FRUS corpus does.
 
 <!-- END SOURCE: collection.wordCloud.distinctive.unavailable.nothing -->
 
 #### Distinctive terms — none: the settings differ
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:locale:) | lines: 3112–3113 | key: collection.wordCloud.distinctive.unavailable.settings | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:locale:) | lines: 3126–3127 | key: collection.wordCloud.distinctive.unavailable.settings | shared: iOS+macOS (single edit point) -->
 
 None is listed: the Word Cloud’s settings on the device that made this export count words differently from the FRUS corpus reference, so the two cannot be compared.
 
 <!-- END SOURCE: collection.wordCloud.distinctive.unavailable.settings -->
 
 #### Distinctive terms — none: no reference
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:locale:) | lines: 3115–3116 | key: collection.wordCloud.distinctive.unavailable.reference | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:locale:) | lines: 3129–3130 | key: collection.wordCloud.distinctive.unavailable.reference | shared: iOS+macOS (single edit point) -->
 
 *Where the bundled reference could not be read, or does not count these words.*
 
@@ -2323,7 +2332,7 @@ Like %2$@ · %1$@ differ
 #### Like \(template), except \(list).
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionDocumentsState.differencesSentence(_:) | lines: 498–499 | key: collection.documents.differences | shared: iOS+macOS (single edit point) -->
 
-*Under step 1's templates for such a collection: *Like Full text as printed, except Archival source note, Off and Research notes, On.* Each item is the next block.*
+*Under step 1's templates for such a collection: *Like Full text as printed, except Archival source note, Off; and Research notes, On.* Each item is the next block. Since L134 (#2249) semicolons join the items, since each holds a comma; a list of one item has none.*
 
 Like \(template), except \(list).
 
@@ -2402,16 +2411,16 @@ A ticked block has its row in the outline, a Chronology first and the others at 
 <!-- END SOURCE: collection.apparatus.blocks.footer -->
 
 #### Added \(list).
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.sentence | lines: 653–653 | key: collection.apparatus.change.added | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.sentence | lines: 655–655 | key: collection.apparatus.change.added | shared: iOS+macOS (single edit point) -->
 
-*The first sentence of the line a shortcut writes, with **Undo**: *Added Bibliography, Sources & Archives and Note on the Text.**
+*The first sentence of the line a shortcut writes, with **Undo**: *Added Bibliography, Sources & Archives and Note on the Text.* Where a block's name holds a comma, semicolons join the list (L134, #2249), as after **All**: *Added Bibliography; Chronology; Sources & Archives; Persons Index; Thematic Index; Documents Cited, Not Included; Abbreviations & Terms; Archival Files Cited; and Note on the Text.**
 
 Added \(list).
 
 <!-- END SOURCE: collection.apparatus.change.added -->
 
 #### Removed \(list).
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.sentence | lines: 657–657 | key: collection.apparatus.change.removed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.sentence | lines: 659–659 | key: collection.apparatus.change.removed | shared: iOS+macOS (single edit point) -->
 
 *Its second sentence, for what the shortcut took away: *Removed Chronology.**
 
@@ -2420,7 +2429,7 @@ Removed \(list).
 <!-- END SOURCE: collection.apparatus.change.removed -->
 
 #### Contents list from \(old) to \(new).
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.sentence | lines: 661–662 | key: collection.apparatus.change.contents | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.sentence | lines: 663–664 | key: collection.apparatus.change.contents | shared: iOS+macOS (single edit point) -->
 
 *Where a shortcut changed the contents list's style.*
 
@@ -2429,7 +2438,7 @@ Contents list from \(old) to \(new).
 <!-- END SOURCE: collection.apparatus.change.contents -->
 
 #### Word-cloud overview on.
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.sentence | lines: 666–666 | key: collection.apparatus.change.wordCloudOn | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.sentence | lines: 668–668 | key: collection.apparatus.change.wordCloudOn | shared: iOS+macOS (single edit point) -->
 
 *Where a shortcut turned the word cloud on.*
 
@@ -2438,7 +2447,7 @@ Word-cloud overview on.
 <!-- END SOURCE: collection.apparatus.change.wordCloudOn -->
 
 #### Word-cloud overview off.
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.sentence | lines: 667–667 | key: collection.apparatus.change.wordCloudOff | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.sentence | lines: 669–669 | key: collection.apparatus.change.wordCloudOff | shared: iOS+macOS (single edit point) -->
 
 *Where it turned it off.*
 
@@ -2447,7 +2456,7 @@ Word-cloud overview off.
 <!-- END SOURCE: collection.apparatus.change.wordCloudOff -->
 
 #### Nothing changed: this collection already had this apparatus.
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.sentence | lines: 647–648 | key: collection.apparatus.change.none | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.sentence | lines: 649–650 | key: collection.apparatus.change.none | shared: iOS+macOS (single edit point) -->
 
 *Where a shortcut changed nothing.*
 
@@ -2456,7 +2465,7 @@ Nothing changed: this collection already had this apparatus.
 <!-- END SOURCE: collection.apparatus.change.none -->
 
 #### Add \(list)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.addLabel | lines: 680–680 | key: collection.apparatus.offer.add | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionApparatusChange.addLabel | lines: 682–682 | key: collection.apparatus.offer.add | shared: iOS+macOS (single edit point) -->
 
 *The button under step 2's row once the documents are a template's and the collection lacks some of its suggested set: *Add Bibliography, Sources & Archives and Note on the Text*. It only adds, and names everything it adds (the third review's J14); its line and **Undo** then stand where it stood.*
 
@@ -2572,7 +2581,7 @@ Selected %1$@: %2$@. %3$@ is in the inspector.
 *Each is written on its part's outline with Show Parts on, and said in the sentence above. A part is a line of the document's plan (L34), and is named for the line, not by the word the collection prints over it: a research note printed under *Commentary* is still a *Research note*, as the control that sets it is. All twelve are in FRUSCoreKit, one edit point for both platforms.*
 
 #### Title
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1709–1709 | key: collection.part.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1728–1728 | key: collection.part.title | shared: iOS+macOS (single edit point) -->
 
 *The author’s title, where the document has one.*
 
@@ -2581,7 +2590,7 @@ Title
 <!-- END SOURCE: collection.part.title -->
 
 #### Date line
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1711–1711 | key: collection.part.titleDateLine | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1730–1730 | key: collection.part.titleDateLine | shared: iOS+macOS (single edit point) -->
 
 *The author’s date line under that title (L43).*
 
@@ -2590,7 +2599,7 @@ Date line
 <!-- END SOURCE: collection.part.titleDateLine -->
 
 #### Citation
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1713–1713 | key: collection.part.citation | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1732–1732 | key: collection.part.citation | shared: iOS+macOS (single edit point) -->
 
 *The document’s citation: its heading where it leads, a small line under a title or over the volume’s heading.*
 
@@ -2599,7 +2608,7 @@ Citation
 <!-- END SOURCE: collection.part.citation -->
 
 #### Address
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1715–1715 | key: collection.part.address | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1734–1734 | key: collection.part.address | shared: iOS+macOS (single edit point) -->
 
 *The document’s address on history.state.gov.*
 
@@ -2608,7 +2617,7 @@ Address
 <!-- END SOURCE: collection.part.address -->
 
 #### Headnote
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1717–1717 | key: collection.part.headnote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1736–1736 | key: collection.part.headnote | shared: iOS+macOS (single edit point) -->
 
 *The headnote, or, in the preview, the note that one is turned on and not yet written.*
 
@@ -2617,7 +2626,7 @@ Headnote
 <!-- END SOURCE: collection.part.headnote -->
 
 #### Volume’s heading
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1719–1719 | key: collection.part.volumeHeading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1738–1738 | key: collection.part.volumeHeading | shared: iOS+macOS (single edit point) -->
 
 *The volume’s heading as a line of its own, where the text does not print: under a title, after *As published:*, or leading where the collection’s opening says so.*
 
@@ -2626,7 +2635,7 @@ Volume’s heading
 <!-- END SOURCE: collection.part.volumeHeading -->
 
 #### Volume’s dateline
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1721–1721 | key: collection.part.dateline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1740–1740 | key: collection.part.dateline | shared: iOS+macOS (single edit point) -->
 
 *The volume’s dateline under that heading.*
 
@@ -2635,7 +2644,7 @@ Volume’s dateline
 <!-- END SOURCE: collection.part.dateline -->
 
 #### Text
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1723–1723 | key: collection.part.text | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1742–1742 | key: collection.part.text | shared: iOS+macOS (single edit point) -->
 
 *The volume’s text: its heading, dateline, body and notes, as one part.*
 
@@ -2644,7 +2653,7 @@ Text
 <!-- END SOURCE: collection.part.text -->
 
 #### Summary
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1725–1725 | key: collection.part.summary | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1744–1744 | key: collection.part.summary | shared: iOS+macOS (single edit point) -->
 
 *A summary in the text’s place, or, in the preview, the card that one will be made at export.*
 
@@ -2653,7 +2662,7 @@ Summary
 <!-- END SOURCE: collection.part.summary -->
 
 #### Source note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1727–1727 | key: collection.part.sourceNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1746–1746 | key: collection.part.sourceNote | shared: iOS+macOS (single edit point) -->
 
 *The *Source:* line after the text.*
 
@@ -2662,7 +2671,7 @@ Source note
 <!-- END SOURCE: collection.part.sourceNote -->
 
 #### See also
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1729–1729 | key: collection.part.seeAlso | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1748–1748 | key: collection.part.seeAlso | shared: iOS+macOS (single edit point) -->
 
 *The *See also:* line.*
 
@@ -2671,7 +2680,7 @@ See also
 <!-- END SOURCE: collection.part.seeAlso -->
 
 #### Research note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1731–1731 | key: collection.part.researchNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1750–1750 | key: collection.part.researchNote | shared: iOS+macOS (single edit point) -->
 
 *One research note, under whatever word the collection prints over it.*
 
@@ -2693,7 +2702,7 @@ Opened the settings of %1$@: %2$@. %3$@ is in view.
 <!-- END SOURCE: collection.preview.pointed.opened %@ %@ %@ -->
 
 #### Opening, as it prints
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1916–1916 | key: collection.inspector.opening.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1917–1917 | key: collection.inspector.opening.caption -->
 
 *The small line over a document's opening, drawn in its settings under Title override and Date line: its first lines as every export prints them, changing as you type. At an accessibility text size it is the name the opening is closed under until opened. VoiceOver starts its reading of the opening with these words.*
 
@@ -2702,7 +2711,7 @@ Opening, as it prints
 <!-- END SOURCE: collection.inspector.opening.caption -->
 
 #### %1$@, the heading: %2$@
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2000–2001 | key: collection.inspector.opening.heading %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2001–2002 | key: collection.inspector.opening.heading %@ %@ -->
 
 *How VoiceOver reads the opening's line that leads: the part's name, from the blocks above (*Title*, *Citation* or *Volume’s heading*), then the line's words: *Title, the heading: The Long Telegram.**
 
@@ -2711,7 +2720,7 @@ Opening, as it prints
 <!-- END SOURCE: collection.inspector.opening.heading %@ %@ -->
 
 #### %1$@: %2$@
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2002–2003 | key: collection.inspector.opening.line %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2003–2004 | key: collection.inspector.opening.line %@ %@ -->
 
 *How VoiceOver reads each other line of the opening, the part's name then its words: *Volume’s heading: As published: The Chargé in the Soviet Union (Kennan) to the Secretary of State.**
 
@@ -2737,7 +2746,7 @@ Opened the collection’s settings: %1$@. %2$@ is in view.
 *Each is written on its part's outline with Show Parts on, and said in the sentence above. Each names the field that sets its line, as a document's part is named as its control is, with *Collection* where a document's part has a like name (*Title*, *Research note*). All five are in FRUSCoreKit, one edit point for both platforms.*
 
 #### Collection name
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1766–1766 | key: collection.part.frontMatter.name | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1785–1785 | key: collection.part.frontMatter.name | shared: iOS+macOS (single edit point) -->
 
 *The collection's title, at the head of the title page: its name, which **Name** sets.*
 
@@ -2746,7 +2755,7 @@ Collection name
 <!-- END SOURCE: collection.part.frontMatter.name -->
 
 #### Subtitle
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1768–1768 | key: collection.part.frontMatter.subtitle | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1787–1787 | key: collection.part.frontMatter.subtitle | shared: iOS+macOS (single edit point) -->
 
 *The title page's subtitle, under the title.*
 
@@ -2755,7 +2764,7 @@ Subtitle
 <!-- END SOURCE: collection.part.frontMatter.subtitle -->
 
 #### Author line
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1770–1770 | key: collection.part.frontMatter.authorLine | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1789–1789 | key: collection.part.frontMatter.authorLine | shared: iOS+macOS (single edit point) -->
 
 *The title page's author line, under the subtitle.*
 
@@ -2764,7 +2773,7 @@ Author line
 <!-- END SOURCE: collection.part.frontMatter.authorLine -->
 
 #### Collection note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1772–1772 | key: collection.part.frontMatter.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1791–1791 | key: collection.part.frontMatter.note | shared: iOS+macOS (single edit point) -->
 
 *The note under the title, which **Note** sets.*
 
@@ -2773,7 +2782,7 @@ Collection note
 <!-- END SOURCE: collection.part.frontMatter.note -->
 
 #### Introduction
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1774–1774 | key: collection.part.frontMatter.introduction | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1793–1793 | key: collection.part.frontMatter.introduction | shared: iOS+macOS (single edit point) -->
 
 *The introduction, which opens the body after the table of contents and before the first document.*
 
@@ -2786,7 +2795,7 @@ Introduction
 *A fourth choice of **Body depth**, at the collection, a section and a document: a document prints the passages you highlighted in it (the ones checked in its settings, else all of them), in its own order, under its heading and its dateline, which always print, with the sign below wherever its text is left out (and under it any editors' mark of omission that text held, since L70), and the footnotes the passages call; its source note prints as at Full depth, wherever the volume calls it (since L74). A document with no passage prints its citation alone, as at *Index / outline*. A highlight made before a correction to its volume prints where its words are found in the corrected text, and is otherwise left out. Passages that came with a collection file print until you check passages of your own. The sign is your choice of 2026-11-27 (Wave 6 prep); the depth's name, its chip and the sentences below are the row's proposal, for you to keep or reword.*
 
 #### Left out of this collection.
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionSelectedPassages.swift | CollectionSelectedPassages.omissionSign | lines: 59–59 | key: collection.passages.omission | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionSelectedPassages.swift | CollectionSelectedPassages.omissionSign | lines: 62–62 | key: collection.passages.omission | shared: iOS+macOS (single edit point) -->
 
 *The sign that stands, in italics on a line of its own, wherever a document's text is left out: before its first passage, between two, and after its last. Your choice (Wave 6 prep, its §2), over *Omitted by the compiler.* and a sign: words a screen reader reads as words, found in no volume, where a row of asterisks, an ellipsis and *[omission]* are each the editors' mark of an era. Since L70 (2026-11-29; your answer "A short row in 1.1"), where the text left out held one of those marks, the mark prints on the line under the sign, as the volume prints it, and a screen reader reads it as the volume's text: a row of asterisks in a volume published before 1992; an ellipsis, or a row of periods across the page, in one published from 1925 to 1991, but not one the volume's own note says is the source's; a bracket such as *[omission]* or *[apparent omission]* in any year. Where the text held more than one of a kind, the first prints. Where the text left out is nothing but such a mark, the mark prints in its place, as the volume prints it, and the sign does not. The marks' line, which marks count in which years, and the mark in its place are the row's proposal, for you to keep or change.*
 
@@ -2795,7 +2804,7 @@ Left out of this collection.
 <!-- END SOURCE: collection.passages.omission -->
 
 #### Selected passages
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionBodyDepth.displayName | lines: 742–743 | key: export.bodyDepth.selectedPassages | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionBodyDepth.displayName | lines: 756–757 | key: export.bodyDepth.selectedPassages | shared: iOS+macOS (single edit point) -->
 
 *The depth's name in every Body depth menu — the collection's, a section's and a document's — after *Full document*, *Summary only* and *Index / outline*, and in the settings' count of what sets its own.*
 
@@ -2804,7 +2813,7 @@ Selected passages
 <!-- END SOURCE: export.bodyDepth.selectedPassages -->
 
 #### Passages
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionBodyDepth.chipLabel | lines: 757–758 | key: collection.entry.chip.bodyDepth.selectedPassages | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionBodyDepth.chipLabel | lines: 771–772 | key: collection.entry.chip.bodyDepth.selectedPassages | shared: iOS+macOS (single edit point) -->
 
 *The chip on a document's row when the document sets this depth for itself, beside *Full*, *Summary* and *Index*.*
 
@@ -2930,7 +2939,7 @@ Left out
 <!-- END SOURCE: collection.passages.sentence.many -->
 
 #### At Selected passages, the checked passages are this document’s text…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 757–758 | key: collection.inspector.highlight.passagesCaption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 766–767 | key: collection.inspector.highlight.passagesCaption | shared: iOS+macOS (single edit point) -->
 
 *Under a document's highlights in its settings, where the document prints in selected passages, in place of the caption that says the checked passages are annotated when highlights apply.*
 
@@ -2938,8 +2947,17 @@ At Selected passages, the selected passages are this document’s text, and the 
 
 <!-- END SOURCE: collection.inspector.highlight.passagesCaption -->
 
+#### At Selected passages… the passages from the collection file instead (L134)
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 768–769 | key: collection.inspector.highlight.passagesCaption.fileKept | shared: iOS+macOS (single edit point) -->
+
+*L134 (#2217, 2026-12-17): the same caption, for a document whose entry keeps passages a collection file brought. Since L134, unselecting every highlight of yours prints those again, as the section under the list says, where it printed the heading only. The owner's answer 594 ("Change the behaviour", 02:46:27 UTC on 2026-12-17), over keeping the behaviour and changing the words.*
+
+At Selected passages, the selected passages are this document’s text, and the rest of it is left out. Unselecting every one prints the passages from the collection file instead. Highlights in body says whether the passages print in their colors.
+
+<!-- END SOURCE: collection.inspector.highlight.passagesCaption.fileKept -->
+
 #### From the collection file
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 802–803 | key: collection.inspector.passages.fromFile | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 813–814 | key: collection.inspector.passages.fromFile | shared: iOS+macOS (single edit point) -->
 
 *The label over the passages a collection file brought for a document, listed in its settings by their words.*
 
@@ -2948,7 +2966,7 @@ From the collection file
 <!-- END SOURCE: collection.inspector.passages.fromFile -->
 
 #### These passages came with the collection file, and print…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 823–825 | key: collection.inspector.passages.fromFile.prints | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 834–836 | key: collection.inspector.passages.fromFile.prints | shared: iOS+macOS (single edit point) -->
 
 *Under those passages while no passage of yours is checked.*
 
@@ -2957,16 +2975,16 @@ These passages came with the collection file, and print until you select passage
 <!-- END SOURCE: collection.inspector.passages.fromFile.prints -->
 
 #### These passages came with the collection file. They are kept…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 825–827 | key: collection.inspector.passages.fromFile.kept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 836–838 | key: collection.inspector.passages.fromFile.kept | shared: iOS+macOS (single edit point) -->
 
-*Under them once a passage of yours is checked.*
+*Under them once a passage of yours is checked. Since L134 (#2217) it holds: unchecking the last passage of yours returns the document to these, where until then it chose none and printed the heading.*
 
 These passages came with the collection file. They are kept, and print again if no passage of yours is selected.
 
 <!-- END SOURCE: collection.inspector.passages.fromFile.kept -->
 
 #### Every document is given in selected passages…
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2277–2278 | key: collection.note.passages.all | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2323–2324 | key: collection.note.passages.all | shared: iOS+macOS (single edit point) -->
 
 *The Note on the Text, where every document of the collection prints in selected passages. It follows the sentences on summaries and before those on citations alone (above).*
 
@@ -2975,7 +2993,7 @@ Every document is given in selected passages; the words _Left out of this collec
 <!-- END SOURCE: collection.note.passages.all -->
 
 #### Left out — one document in selected passages
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2280–2281 | key: collection.note.passages.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2326–2327 | key: collection.note.passages.one | shared: iOS+macOS (single edit point) -->
 
 *The same, for one document, named by its number in the contents list.*
 
@@ -2984,7 +3002,7 @@ Every document is given in selected passages; the words _Left out of this collec
 <!-- END SOURCE: collection.note.passages.one -->
 
 #### Left out — some documents in selected passages
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2283–2284 | key: collection.note.passages.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2329–2330 | key: collection.note.passages.some | shared: iOS+macOS (single edit point) -->
 
 *The same, for some of the collection's documents.*
 
@@ -2993,7 +3011,7 @@ Every document is given in selected passages; the words _Left out of this collec
 <!-- END SOURCE: collection.note.passages.some -->
 
 #### Left out — a document with no passage to print
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2289–2290 | key: collection.note.passages.none.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2335–2336 | key: collection.note.passages.none.one | shared: iOS+macOS (single edit point) -->
 
 *A document at this depth that prints no passage — none is chosen, or none is found — and so prints its citation alone.*
 
@@ -3002,7 +3020,7 @@ Every document is given in selected passages; the words _Left out of this collec
 <!-- END SOURCE: collection.note.passages.none.one -->
 
 #### Left out — documents with no passage to print
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2291–2292 | key: collection.note.passages.none.some | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2337–2338 | key: collection.note.passages.none.some | shared: iOS+macOS (single edit point) -->
 
 *The same, for more than one.*
 
@@ -3011,7 +3029,7 @@ Every document is given in selected passages; the words _Left out of this collec
 <!-- END SOURCE: collection.note.passages.none.some -->
 
 #### Left out — one passage not found
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2299–2300 | key: collection.note.passages.notFound.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2345–2346 | key: collection.note.passages.notFound.one | shared: iOS+macOS (single edit point) -->
 
 *A passage left out because its words are not in its document's text as it now reads: a highlight made before a correction to the volume, or a passage a collection file brought.*
 
@@ -3020,7 +3038,7 @@ One passage chosen in \(phrase) is left out: its words are not found in the volu
 <!-- END SOURCE: collection.note.passages.notFound.one -->
 
 #### Left out — passages not found
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2302–2303 | key: collection.note.passages.notFound.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.passagesParagraph | lines: 2348–2349 | key: collection.note.passages.notFound.many | shared: iOS+macOS (single edit point) -->
 
 *The same, for more than one; the count first, then the documents.*
 
@@ -4266,7 +4284,7 @@ Zotero is down for maintenance. Try again later.
      waits out a refusal (HTTP 429) and tries again: in a collection export sheet's progress line, under the
      Mac Share popover's Send to Zotero Library, and as the iOS Share menu's send row while the send runs.
      `%@` is the wait in whole seconds, rounded up. This form is for ONE second, so keep it singular. -->
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.retryStatus(seconds:locale:) | lines: 729–730 | key: zotero.status.retry.one -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.retryStatus(seconds:locale:) | lines: 739–740 | key: zotero.status.retry.one -->
 
 Zotero is busy: trying again in %@ second…
 
@@ -4274,7 +4292,7 @@ Zotero is busy: trying again in %@ second…
 
 #### A Zotero send waiting to try again — two or more seconds
 <!-- The same line for any other number of seconds, up to 60, the longest the app waits at once. -->
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.retryStatus(seconds:locale:) | lines: 731–732 | key: zotero.status.retry.many -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.retryStatus(seconds:locale:) | lines: 741–742 | key: zotero.status.retry.many -->
 
 Zotero is busy: trying again in %@ seconds…
 
@@ -4285,7 +4303,7 @@ Zotero is busy: trying again in %@ seconds…
      the app to slow down (its `Backoff`), whether that send's last write asked or an earlier send's did: the
      pause is waited before the next request, from any send, and not after the write that asked for it. Shown
      where the line above is. `%@` is the wait in whole seconds, rounded up. Keep this form singular. -->
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.backoffStatus(seconds:locale:) | lines: 740–741 | key: zotero.status.backoff.one -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.backoffStatus(seconds:locale:) | lines: 750–751 | key: zotero.status.backoff.one -->
 
 Zotero asked for a pause: continuing in %@ second…
 
@@ -4293,7 +4311,7 @@ Zotero asked for a pause: continuing in %@ second…
 
 #### A Zotero send waiting out Zotero's pause — two or more seconds
 <!-- The same line for any other number of seconds, up to 60. -->
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.backoffStatus(seconds:locale:) | lines: 742–743 | key: zotero.status.backoff.many -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.backoffStatus(seconds:locale:) | lines: 752–753 | key: zotero.status.backoff.many -->
 
 Zotero asked for a pause: continuing in %@ seconds…
 
@@ -4303,7 +4321,7 @@ Zotero asked for a pause: continuing in %@ seconds…
 <!-- L108 of the plan of record from 2026-12-05 (#2044), new 2026-12-05. What a send says before it waits to
      try again when Zotero answers that its API is down for maintenance (HTTP 503 with a Retry-After). Shown
      where the lines above are. `%@` is the wait in whole seconds, rounded up. Keep this form singular. -->
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.maintenanceStatus(seconds:locale:) | lines: 752–753 | key: zotero.status.maintenance.one -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.maintenanceStatus(seconds:locale:) | lines: 762–763 | key: zotero.status.maintenance.one -->
 
 Zotero is down for maintenance: trying again in %@ second…
 
@@ -4311,7 +4329,7 @@ Zotero is down for maintenance: trying again in %@ second…
 
 #### A Zotero send waiting out Zotero's maintenance — two or more seconds
 <!-- The same line for any other number of seconds, up to 60. -->
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.maintenanceStatus(seconds:locale:) | lines: 754–755 | key: zotero.status.maintenance.many -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.maintenanceStatus(seconds:locale:) | lines: 764–765 | key: zotero.status.maintenance.many -->
 
 Zotero is down for maintenance: trying again in %@ seconds…
 
@@ -4328,7 +4346,7 @@ sheet and a document's Share tile say of it. `%@` and `%1$@` are a count, groupe
 #### What a finish says while it checks what a lost answer wrote
 <!-- When a send's answer from Zotero was lost, the finish sends that write again, Zotero refuses it as
      already done, and the app reads what it made. Shown where the send's steps are shown. -->
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.checkingStatus | lines: 785–785 | key: zotero.status.check -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.checkingStatus | lines: 795–795 | key: zotero.status.check -->
 
 Checking what reached Zotero…
 
@@ -4336,7 +4354,7 @@ Checking what reached Zotero…
 
 #### The collection's send row — a send to finish
 <!-- In place of "Send to Zotero Library" while this collection has a stopped send to the connected account. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroSendRow | lines: 278–279 | key: export.zotero.finish | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroSendRow | lines: 280–281 | key: export.zotero.finish | shared: iOS+macOS (single edit point) -->
 
 Finish Sending to Zotero Library
 
@@ -4345,7 +4363,7 @@ Finish Sending to Zotero Library
 #### The row's caption — when Zotero confirmed none of the documents
 <!-- The first sentence of the caption, when the stop came before Zotero confirmed any document: the
      collection was made, or a write's answer was lost. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1100–1101 | key: export.zotero.stopped.none %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1112–1113 | key: export.zotero.stopped.none %@ | shared: iOS+macOS (single edit point) -->
 
 A send on %@ stopped before Zotero confirmed any of its documents.
 
@@ -4355,14 +4373,14 @@ A send on %@ stopped before Zotero confirmed any of its documents.
 
 #### The row's caption — one document reached Zotero
 <!-- This form is for ONE document, so keep it singular. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1105–1106 | key: export.zotero.stopped.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1117–1118 | key: export.zotero.stopped.one | shared: iOS+macOS (single edit point) -->
 
 %1$@ document reached Zotero on %2$@, before the send stopped.
 
 <!-- END SOURCE: export.zotero.stopped.one -->
 
 #### The row's caption — two or more documents reached Zotero
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1107–1108 | key: export.zotero.stopped.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1119–1120 | key: export.zotero.stopped.many | shared: iOS+macOS (single edit point) -->
 
 %1$@ documents reached Zotero on %2$@, before the send stopped.
 
@@ -4370,7 +4388,7 @@ A send on %@ stopped before Zotero confirmed any of its documents.
 
 #### The row's caption — what Finish Sending does
 <!-- The caption's last sentence, after the count and, where it is known, why the send stopped. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1112–1113 | key: export.zotero.finish.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1124–1125 | key: export.zotero.finish.caption | shared: iOS+macOS (single edit point) -->
 
 Finish Sending sends the rest into the same Zotero collection, and nothing twice.
 
@@ -4379,14 +4397,14 @@ Finish Sending sends the rest into the same Zotero collection, and nothing twice
 #### The result of a finish — one document removed from the collection since
 <!-- Added to the "Sent to Zotero" alert's message when the collection lost documents between the stop and
      the finish: Zotero keeps what was already sent. Keep this form singular. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroResultMessage | lines: 1141–1142 | key: export.zotero.result.leftInLibrary.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroResultMessage | lines: 1153–1154 | key: export.zotero.result.leftInLibrary.one | shared: iOS+macOS (single edit point) -->
 
 %@ document removed from this collection since the send stopped stays in your Zotero library.
 
 <!-- END SOURCE: export.zotero.result.leftInLibrary.one -->
 
 #### The result of a finish — two or more documents removed since
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroResultMessage | lines: 1143–1144 | key: export.zotero.result.leftInLibrary.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroResultMessage | lines: 1155–1156 | key: export.zotero.result.leftInLibrary.many | shared: iOS+macOS (single edit point) -->
 
 %@ documents removed from this collection since the send stopped stay in your Zotero library.
 
@@ -6104,7 +6122,7 @@ Your own words for the labels an export prints. A word left empty prints the app
 
 #### The page — Between documents, its choices and the line under it (L48)
 <!-- L48: the control's name, its three choices and the line under it, one for each choice. Until a collection chooses, it follows *Each format’s own*, and the line says what each format printed in FRUS Explorer 1.0 (the third review's J28), so the one control shows every format's default. In the label, so VoiceOver says the line with the choice. -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionDocumentBreak | lines: 953–982 | keys: collection.page.break.newPage, collection.page.break.runOn, collection.page.break.formatDefault, collection.page.break.label, collection.page.break.formatDefault.sentence, collection.page.break.newPage.sentence, collection.page.break.runOn.sentence | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionDocumentBreak | lines: 967–996 | keys: collection.page.break.newPage, collection.page.break.runOn, collection.page.break.formatDefault, collection.page.break.label, collection.page.break.formatDefault.sentence, collection.page.break.newPage.sentence, collection.page.break.runOn.sentence | shared: iOS+macOS (single edit point) -->
 
 **The control:** Between documents
 
@@ -6389,35 +6407,35 @@ Search the index, browse volumes, paste citations or history.state.gov links, or
 <!-- END SOURCE: collection.editor.addDocuments.footer -->
 
 #### Field prompt — Overrides the document title in the table of contents and…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.identitySection | lines: 449–450 | key: collection.inspector.titleOverride.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.identitySection | lines: 454–455 | key: collection.inspector.titleOverride.caption -->
 
 Overrides the document title in the table of contents and the export heading. Leave blank to use the derived title.
 
 <!-- END SOURCE: collection.inspector.titleOverride.caption -->
 
 #### Field caption — Prints under your title, above the words As published…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 482–483 | key: collection.inspector.dateLine.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 487–488 | key: collection.inspector.dateLine.caption -->
 
 Prints under your title, above the words As published: and the volume’s own heading and dateline.
 
 <!-- END SOURCE: collection.inspector.dateLine.caption -->
 
 #### Field caption — Not printed: a date line prints only under a title of yours…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 484–485 | key: collection.inspector.dateLine.withoutTitle -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 489–490 | key: collection.inspector.dateLine.withoutTitle -->
 
 Not printed: a date line that you set prints only under a title of yours. Give the document a title to print it.
 
 <!-- END SOURCE: collection.inspector.dateLine.withoutTitle -->
 
 #### Checked notes are included when research notes apply to…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 658–659 | key: collection.inspector.note.selectionCaption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 665–666 | key: collection.inspector.note.selectionCaption -->
 
 Selected notes are included when research notes apply to this document. Unselecting every note turns notes off for it.
 
 <!-- END SOURCE: collection.inspector.note.selectionCaption -->
 
 #### Checked passages are included when highlights apply to this…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 770–771 | key: collection.inspector.highlight.selectionCaption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 781–782 | key: collection.inspector.highlight.selectionCaption -->
 
 Selected passages are included when highlights apply to this document. Unselecting every passage turns highlights off for it.
 
@@ -6425,7 +6443,7 @@ Selected passages are included when highlights apply to this document. Unselecti
 
 #### Adds a “See also” line listing cross-referenced documents…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overrideControls | lines: 917–918 | key: collection.inspector.override.related.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overrideControls | lines: 928–929 | key: collection.inspector.override.related.caption.v2 -->
 
 Adds a “See also” line listing cross-referenced documents that are also in this collection.
 
@@ -6433,7 +6451,7 @@ Adds a “See also” line listing cross-referenced documents that are also in t
 
 #### A setting that follows takes its section’s value where the…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 960–961 | key: collection.inspector.overrides.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 971–972 | key: collection.inspector.overrides.caption.v2 -->
 
 “Follow” uses the setting of the section this document is in, or the collection’s if no section sets one. Any other choice applies to this document only, and later changes to the section or collection won’t change it.
 
@@ -6441,35 +6459,35 @@ Adds a “See also” line listing cross-referenced documents that are also in t
 
 #### Documents in this section follow these settings unless they…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 984–985 | key: collection.inspector.sectionDefaults.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 995–996 | key: collection.inspector.sectionDefaults.caption.v2 -->
 
 Documents in this section adopt these settings as their defaults. You can override them for each document.
 
 <!-- END SOURCE: collection.inspector.sectionDefaults.caption.v2 -->
 
 #### Reorder or delete excerpts in the collection list. Insert…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.excerptsSection | lines: 1134–1135 | key: collection.inspector.excerpts.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.excerptsSection | lines: 1135–1136 | key: collection.inspector.excerpts.caption -->
 
 Reorder or delete excerpts in the collection list. Insert new ones from the highlight rows above.
 
 <!-- END SOURCE: collection.inspector.excerpts.caption -->
 
 #### No headnote yet. Edit to write a key takeaway, or generate…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1260–1261 | key: collection.inspector.headnote.empty -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1261–1262 | key: collection.inspector.headnote.empty -->
 
 No headnote yet. Edit to write a key takeaway, or generate a document summary to seed one.
 
 <!-- END SOURCE: collection.inspector.headnote.empty -->
 
 #### Connect a Zotero account to send with your tags & research…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroCaption | lines: 942–943 | key: export.zotero.send.caption.iosNoAccount | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroCaption | lines: 944–945 | key: export.zotero.send.caption.iosNoAccount | shared: iOS only -->
 
 Connect a Zotero account to send with your tags & research notes. Without one this saves an RIS file, which Zotero can import on a Mac — not on iPhone or iPad.
 
 <!-- END SOURCE: export.zotero.send.caption.iosNoAccount -->
 
 #### Connect a Zotero account to send with your tags & research…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroCaption | lines: 945–946 | key: export.zotero.send.caption.macNoAccount | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroCaption | lines: 947–948 | key: export.zotero.send.caption.macNoAccount | shared: macOS only -->
 
 Connect a Zotero account to send with your tags & research notes. Without one this saves an RIS file for Zotero’s File → Import.
 
@@ -6478,7 +6496,7 @@ Connect a Zotero account to send with your tags & research notes. Without one th
 #### Send to Zotero Library — the Zotero collection made for a collection with no name
 <!-- #1497, your decision D16 (2026-09-28): new in lane EXPORT. Only the Zotero send uses it; a file
      export of the same collection keeps "Untitled Collection". -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionExportNaming.zoteroCollectionName | lines: 2643–2644 | key: export.zotero.collection.untitled %@ -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionExportNaming.zoteroCollectionName | lines: 2657–2658 | key: export.zotero.collection.untitled %@ -->
 
 FRUS Explorer Collection - %@
 
@@ -6498,7 +6516,7 @@ Untitled section
 <!-- END SOURCE: collection.inspector.section.untitled -->
 
 #### Compiled with FRUS Explorer · \(…) document\(…) from \(…)…
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionColophon.text | lines: 1887–1888 | key: export.colophon.line -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionColophon.text | lines: 1901–1902 | key: export.colophon.line -->
 
 Compiled with FRUS Explorer · \(docCount) document\(docCount == 1 ? "" : "s") from \(volCount) volume\(volCount == 1 ? "" : "s") · \(df.string(from: date))
 
@@ -6507,7 +6525,7 @@ Compiled with FRUS Explorer · \(docCount) document\(docCount == 1 ? "" : "s") f
 #### No stored summary for this document — generate one in the…
 <!-- L34 (2026-11-27, J10): the live preview's line alone. An export prints nothing for a requested headnote with
      nothing stored, where until L34 all three formats printed these words, meant for the author, to the reader. -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 631–632 | key: collection.headnote.missing -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 633–634 | key: collection.headnote.missing -->
 
 No stored summary for this document — generate one in the document view to fill this headnote.
 
