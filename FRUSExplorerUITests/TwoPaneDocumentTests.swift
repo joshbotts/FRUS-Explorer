@@ -916,9 +916,9 @@ final class BrowseRootSelectionTests: XCTestCase {
 /// What an iPad page-name case says when it read its page in one tab-bar representation only (#2251, L142).
 ///
 /// `ClusterPageNameTests` and `BrowsePageNameTests` read a page in the install's representation, toggle the sidebar and
-/// read it again. Where the second representation leaves Browse's content under the two-pane gate, as the sidebar does
-/// in the 899-point window a fresh iPad Pro 13-inch under iPadOS 27.2 gives the app in Windowed Apps (619 points of
-/// content, R11's run), the second read cannot happen. Until L142 the case then passed with one representation read; it
+/// read it again. Where the second representation leaves Browse's content under the two-pane gate, as the sidebar did
+/// in the 899-point window R11's long-used iPad Pro 13-inch under iPadOS 27.2 gave the app in Windowed Apps (619 points
+/// of content), the second read cannot happen. Until L142 the case then passed with one representation read; it
 /// now asserts the first representation's name and then skips, saying which was read and why the other was not.
 ///
 /// Version history:
