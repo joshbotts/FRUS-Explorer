@@ -1754,7 +1754,7 @@ list reading leaves out images and anything wider than its list: while a list ha
 tab bar, iOS keeps an image named `AdditionalDimmingOverlay` inside it (measured on 26.5), which
 reaches below the screen and once ended a scenario halfway down the Settings list. With the tabs as
 a sidebar the reading also includes the sidebar's own list, whose last row is far above the banner.
-The same rule lives in the unit target as `TabShellBannerReserveTests` (7 tests since L27, any iPhone
+The same rule lives in the unit target as `TabShellBannerReserveTests` (8 tests since L136, any iPhone
 or iPad simulator), which hosts the modifier in a window and reads the host's inset, the banner's
 frame and a `List`'s bottom inset inside a `NavigationStack`. L27 (F1) added the room the reserve
 measures once a change settles (`TabShellBannerRoom`): a settled room equal to the banner; a
@@ -1762,6 +1762,15 @@ controller above the host that sets aside 30 pt after it has settled, read as a 
 as balanced again; and the judgment over F1's own numbers. The controller-above test failed under
 each of three mutations, one at a time: the room read from the host's own inset, no measurement on
 layout, and the band ignored. The judgment test also failed under the last of the three.
+L136 (#2243, the owner's answer 600) added the room with no banner up. The tab shell passes its
+keyboard state to the reserve, and while the keyboard is down that room should be nothing, so any
+room left is a band, which the app logs as an error a sysdiagnose keeps. While the keyboard is up,
+the room is the keyboard's, and isn't judged. The new test leaves 30 pt below the host's content
+with no banner, reads it as a band, then as none with the keyboard up, then balanced once it is
+given back. Two mutations, run on the iPhone 17 under 27.0 on 2026-12-17, failed it. With the room
+judged only while a banner is up, as L27 had it, it failed at four of its expectations, and the
+judgment test at three. With the keyboard's state left out of an update, it failed at two: the room
+under the keyboard was still read as a band.
 The app writes what it measures to the log, category `TabShellBanner`: stream it during a run of this
 suite (`xcrun simctl spawn <udid> log stream --level debug --predicate 'category == "TabShellBanner"'`)
 to see each tab's first measurement and any room that does not match.

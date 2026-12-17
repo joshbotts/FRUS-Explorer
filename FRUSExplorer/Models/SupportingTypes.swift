@@ -27,14 +27,21 @@ import Foundation
 /// - **The reserve:** the bottom inset last written to the tab's host equals the banner's height.
 /// - **The room, while a banner is up:** the space from the tab content's bottom edge down to the window's own
 ///   safe-area floor equals the banner's height. F1's frame, a 188-pt banner at the top of about 322 pt, is a band
-///   of +134. With no banner nothing hangs in the room, and while the keyboard is up there is no banner (#1070) and
-///   SwiftUI raises the content's bottom edge to the keyboard, which is not room the reserve set aside. A banner left
-///   up over the keyboard (#1835's shape) is judged, and reads as a band the keyboard's height.
+///   of +134. A banner left up over the keyboard (#1835's shape) is judged, and reads as a band the keyboard's height.
+/// - **The room, with no banner up and the keyboard down (L136, #2243):** nothing, so all of it is a band. The
+///   owner's iPad kept a blank band about 398 pt tall at the reader's foot after the indexing banner closed. Until
+///   L136 a room with no banner up wasn't judged, and was written only as a debug line, which the log store doesn't
+///   keep, so the sysdiagnose of the next morning held none of it.
+/// - **Not judged while the keyboard is up with no banner:** there is no banner then (#1070), and SwiftUI raises the
+///   content's bottom edge to the keyboard, which is not room the reserve set aside. The tab shell's own keyboard
+///   state says so (`keyboardIsUp`).
 /// - **Not judged:** the room where a tab bar sits at the bottom of the window, as on an iPhone, whose share of the
 ///   inset UIKit decides; that measurement is `nil`.
 ///
 /// Version history:
 ///   1.0 — L27 (F1): initial implementation
+///   1.1 — L136 (#2243, the owner's answer 600): with no banner up and the keyboard down, the room is judged too,
+///         and must be nothing (`keyboardIsUp`)
 struct TabShellBannerRoom: Equatable, Sendable {
     /// The banner's measured height: what the room should be.
     let bannerHeight: CGFloat
@@ -49,12 +56,16 @@ struct TabShellBannerRoom: Equatable, Sendable {
     let host: String
     /// The type of that controller's parent, without its generic arguments, or `none`.
     let parent: String
+    /// Whether the on-screen keyboard was up, as the tab shell knows it (`MainTabView.keyboardIsVisible`, #1070).
+    let keyboardIsUp: Bool
 
     /// The room less the banner's height: zero when the banner fills the room, positive when room is left below it.
-    /// `nil` where the room is not measured, or no banner is up.
+    /// With no banner up and the keyboard down, the whole room (#2243). `nil` where the room is not measured, and
+    /// while the keyboard is up with no banner, when the room is the keyboard's.
     var band: CGFloat? {
-        guard bannerHeight > 0, let room else { return nil }
-        return room - bannerHeight
+        guard let room else { return nil }
+        if bannerHeight > 0 { return room - bannerHeight }
+        return keyboardIsUp ? nil : room
     }
 
     /// Whether the reserve is the banner's height and, where a band is judged, the band is nothing.
@@ -84,14 +95,14 @@ struct TabShellBannerRoom: Equatable, Sendable {
         let measured: String
         switch (room, band) {
         case let (room?, band?):
-            measured = "room \(Self.points(room)), band \(Self.points(band))"
+            measured = "room \(Self.points(room)), band \(Self.points(band))" + (bannerHeight > 0 ? "" : ", no banner up")
         case let (room?, nil):
             measured = "room \(Self.points(room)), no banner up"
         case (nil, _):
             measured = "room not measured, a tab bar at the bottom"
         }
         return "banner \(Self.points(bannerHeight)), reserve \(Self.points(reserve)) on \(host) in \(parent), "
-            + "\(measured), window inset \(Self.points(windowInset))"
+            + "\(measured), window inset \(Self.points(windowInset))" + (keyboardIsUp ? ", keyboard up" : "")
     }
 
     /// `value` in points, to a tenth.
