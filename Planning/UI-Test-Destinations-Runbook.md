@@ -536,6 +536,16 @@ the test reads where the keyboard is drawn and whether Done takes a tap (`[#2248
 once at its middle, as a reader's tap lands, and requires the year range closed as well as the keyboard gone, each
 within 5 s of the tap (`[#2248] after one tap on Done`).
 
+**L142 has not seen #2248 again.** On an iPad mini (A17 Pro) under 26.5 made for the row, the number pad docked across
+the window's foot, 744 by 282 points, and one tap on Done closed the year range 1.1 s and 0.7 s after it, the keyboard
+0.1 s later: 2 of 2. R11's simulator held two keyboard settings the new one didn't (`HardwareKeyboardLastSeen` and
+`AutomaticMinimizationEnabled`, in `com.apple.keyboard.preferences.plist`). Written while it was shut down, they left
+the software keyboard zero points high, as with a hardware keyboard, and one tap closed both in 0.7 s: 1 of 1. Neither
+draws R11's keypad of its own, so what does is not known. One more run with those settings never reached the year
+range: the app opened on Corpus Analytics' window, which the suite's last run on that simulator, before a reboot, had
+closed with Done in `tearDown`, as in #1279; the runs that began with the app uninstalled, as the general rules say,
+did not meet it.
+
 **Until L27: run them on `OS=26.5`. #1620 no longer holds them there; `KeyboardDismissBarReachTests` does.**
 Measured on 2026-11-01 on this Mac, now Xcode 27.2 (27B52) and macOS 27.2 with the same iOS 27.0
 runtime (24A434), one build of `v2` at `c5e0608a`, the iPad mini (A17 Pro) under 27.0 (`22BCEC47`)
@@ -679,6 +689,22 @@ points by its corner grip (`WindowedAppsGrip`) if it opened the screen's width, 
 window floats only in Windowed Apps, so in Full Screen Apps the case closes it with Done and skips, naming the setting.
 Read both on an iPad made for the run, which holds no windows of the app's: the scenes make the first robust to
 windows left over, but a launch still opens on the window left in front.
+
+**Floating is the cause, and the fault is in the app's Done (L142).** Measured on 2026-12-17 on an iPad Pro 13-inch
+(M5) under 27.2 made for the row, in Windowed Apps, erased before each case so that the window opened the screen's
+width, 1,032 points, and was narrowed to 899:
+- **Done:** failed, 3 of 3. The window went behind the main window that Done brings forward, and stayed in the app's
+  tree, 899 points wide, its heading there through the 15 s a scratch case read it. After the relaunch the switcher
+  listed its card again, with no analytics in the tree, which is how L40's mutant failed above, a Done that fronts its
+  launcher and leaves its own window open.
+- **iPadOS's own close, the same way:** passed, 1 of 1. The window's controls are one button
+  (`window-controls:<bundle>`) until it is tapped, then three. *Close* (`Close-button`) took the window out of the tree
+  within 2.7 s, and nothing new was listed after the relaunch.
+- **Done on a window iPadOS opened at 899 points itself:** passed, 1 of 1. A simulator that has had the window narrowed
+  opens it at that width again, even with the app reinstalled, so the case leaves it as it is.
+
+A heading still in the tree after Done is not the fault by itself: L40's passing run held it 3 s after Done. The card
+after the relaunch is. So while #2247 stands, the floating case fails on a fresh iPad in Windowed Apps.
 
 **Its second relaunch case, `testADocumentWindowLeftOpenAtAQuitComesBackAsItself` (L125, #2214), is the iPad's check
 that a window left open comes back as itself.** It opens the fixture document in a window of its own, goes to the Home

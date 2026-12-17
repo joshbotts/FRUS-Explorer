@@ -173,9 +173,12 @@ final class KeyboardDismissBarReachTests: XCTestCase {
         let window = app.windows.firstMatch.frame
         let keyboard = app.keyboards.firstMatch
         let keyboardFrame = keyboard.exists ? keyboard.frame : CGRect.null
-        // Told apart by width: a keyboard docked at the window's foot spans it (744 by 282 points on the iPad mini under
-        // 26.5, its foot 3 points above the window's), and R11's number pad was about 268 points wide.
+        // Told apart by height, then width: with a hardware keyboard the software one is zero points high at the window's
+        // foot (L142, with R11's two keyboard settings on the iPad mini under 26.5), a keyboard docked there spans the
+        // window (744 by 282 points under 26.5, its foot 3 points above the window's), and R11's number pad was about 268
+        // points wide.
         let keyboardPlace = !keyboard.exists ? "not found"
+            : keyboardFrame.height < 1 ? "zero points high, as with a hardware keyboard"
             : keyboardFrame.width < window.width - 1 ? "narrower than the window, a keypad of its own"
             : "docked across the window's foot"
         let regions = app.otherElements.matching(identifier: UITestPresentation.dismissRegionIdentifier)
