@@ -709,17 +709,15 @@ struct WindowSceneNameTests {
 /// - **#2234.** Source Explorer's windows set no title, so the Window menu listed each as *FRUS Explorer*.
 /// - **#2232.** Opening a collection file made another main window, empty, in front of the collection.
 /// - **#2267 (L135).** Every document's graph window was titled *Cross-References* alone, so the Window menu listed
-///   two graphs alike; and File ▸ New listed *New New Project Window* and *New About FRUS Explorer Window*, since
-///   macOS puts *New* and *Window* around each titled group's title.
-/// - **#2268 (L135).** A collection file that couldn't be opened showed two alerts, one with no reason in front of
-///   the one that gives it.
+///   two graphs alike. The same issue's File ▸ New, and #2268's alert, are `AppSceneSourceTests`', in the file that
+///   keeps the scanner they read the scene file with.
 ///
 /// Mac code has no runtime tests (the unit target is iOS's), so the values are tested here and the views read as
 /// source; what the windows do was seen in the Mac check copy (plan of record, L125 and L135).
 ///
 /// Version history:
 ///   1.0 — L125 (#2211, #2234, #2232)
-///   1.1 — L135 (#2267, #2268)
+///   1.1 — L135 (#2267): a document's graph window names its document
 @Suite("Mac shared windows")
 struct MacSharedWindowTests {
 
@@ -849,11 +847,6 @@ struct MacSharedWindowTests {
 
     // MARK: #2267
 
-    /// The app's scene file as the Mac compiles it, comments and literals blanked, for reading a call's modifiers.
-    private static func macScenes() throws -> MaskedSwift {
-        MaskedSwift(try Self.source("App/FRUSExplorerApp.swift")).compiled(for: .macOS).code
-    }
-
     @Test("A document's graph window names the document as its own window is titled")
     func theGraphWindowNamesItsDocument() throws {
         let code = try Self.code(Self.source("CrossReference/CrossReferenceGraphWindowView.swift"))
@@ -866,56 +859,5 @@ struct MacSharedWindowTests {
         // On the window's root, so the picker's stages and the graph alike are under it.
         #expect(code.contains("} .navigationSubtitle(windowSubtitle) .task(id: request) { consumePendingVolumeGraph() }"),
                 "the subtitle is not set on the window's root")
-    }
-
-    /// `.commandsRemoved()` on each of the two groups takes its entry out of File ▸ New; the group still opens by
-    /// `openWindow`, which ``WindowTargetingTests`` pins (`bothStillFront`).
-    @Test("About and New Project add nothing to File ▸ New", arguments: ["AboutWindowID", "NewProjectWindowID"])
-    func aboutAndNewProjectLeaveFileNew(_ marker: String) throws {
-        let code = try Self.macScenes()
-        let groups = code.wordOffsets("WindowGroup").compactMap { code.call(named: "WindowGroup", at: $0) }
-            .filter { group in group.arguments.map { code.text($0).contains("\(marker).self") } == true }
-        try #require(groups.count == 1, "the Mac declares \(groups.count) window groups for \(marker), expected one")
-        let modifiers = code.modifierChain(after: groups[0].end).map(\.name)
-        #expect(modifiers.contains("commandsRemoved"),
-                "the \(marker) group's modifiers are \(modifiers): without .commandsRemoved(), File ▸ New lists it")
-    }
-
-    @Test("File ▸ New Project… opens the New Project window, as Research ▸ New Project… does")
-    func fileNewProjectOpensTheWindow() throws {
-        let app = try Self.source("App/FRUSExplorerApp.swift")
-        let code = try Self.macScenes()
-        let groups = code.wordOffsets("CommandGroup").compactMap { code.call(named: "CommandGroup", at: $0) }
-            .filter { $0.arguments.map { code.text($0).split(whereSeparator: \.isWhitespace).joined() } == "(after:.newItem)" }
-        try #require(groups.count == 1, "the Mac's commands hold \(groups.count) CommandGroup(after: .newItem), expected one")
-        let content = try #require(groups[0].trailingClosure, "CommandGroup(after: .newItem) holds nothing")
-        let items = String(decoding: Array(app.utf8)[content], as: UTF8.self)
-        #expect(items.contains("""
-            Button(String(localized: "menu.research.newProject", defaultValue: "New Project…")) {
-            """), "File ▸ New has no New Project…, in the Research menu's words")
-        #expect(items.contains("openWindow.fronting(id: \"frus.newProject\", value: NewProjectWindowID())"),
-                "File ▸ New Project… does not open the New Project window through the fronting call")
-    }
-
-    // MARK: #2268
-
-    /// The main window declares one alert for a collection file it couldn't open, with the reason as its message; a
-    /// second, with no message and bound to the same error, stood in front of it, and one OK closed both.
-    @Test("A collection file that can't be opened shows one alert, with its reason",
-          arguments: SegmentedPickerAccessibilityAuditTests.Platform.allCases)
-    func oneAlertForACollectionFile(_ platform: SegmentedPickerAccessibilityAuditTests.Platform) throws {
-        let app = try Self.source("App/FRUSExplorerApp.swift")
-        let raw = Array(app.utf8)
-        let code = MaskedSwift(app).compiled(for: platform).code
-        let alerts = code.wordOffsets("alert").compactMap { code.call(named: "alert", at: $0) }
-            .filter { alert in
-                alert.arguments.map { String(decoding: raw[$0], as: UTF8.self).contains("\"collections.open.error.title\"") } == true
-            }
-        try #require(alerts.count == 1, "\(platform) compiles \(alerts.count) alerts titled Couldn’t Open Collection, expected one")
-        #expect(alerts[0].labelledClosures.map(\.label) == ["message"], "the alert gives no reason")
-        let message = try #require(alerts[0].labelledClosures.first?.range)
-        #expect(ArchiveVisitMacToolbarFitTests.collapse(String(decoding: raw[message], as: UTF8.self))
-                    == "{ Text(collectionOpenError ?? \"\") }",
-                "the alert's message is not the error that stopped the file")
     }
 }
