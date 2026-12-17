@@ -20,6 +20,7 @@ import Testing
 ///          empty main window's two ways in
 ///   1.3 — L92: `MacCollectionPopoverScanTests`, the Mac sitting's C1–C4 and D3
 ///   1.4 — L109: `MacInspectorColumnDoneScanTests`, L84's finding: the inspector column's Done closed the window
+///   1.5 — L133: the reader's states fill a document window, so its status bar stays at the foot (answer 621)
 @Suite("Mac chrome honesty")
 struct MacChromeHonestyTests {
 
@@ -286,9 +287,10 @@ struct MacChromeHonestyTests {
         #expect(placeholder.contains("Button(action: onSearch)"), "the empty window offers no Search button")
         #expect(placeholder.contains("Button(action: onBrowse)"), "the empty window offers no Browse the Corpus button")
 
-        // The window hands the placeholder the toolbar's own two actions.
+        // The window hands the placeholder the toolbar's own two actions. L133 hands it a third after them, the
+        // notice's View Volume, which brings the Corpus Browser forward at a volume.
         #expect(flat(main).contains(
-            "DocumentPlaceholderView(onResume: { navigationPath.append($0) }, onSearch: openSearch, onBrowse: openCorpusBrowser)"),
+            "DocumentPlaceholderView(onResume: { navigationPath.append($0) }, onSearch: openSearch, onBrowse: openCorpusBrowser, onShowVolume: { openVolumeInCorpusBrowser($0) })"),
                 "the placeholder is not handed the toolbar's actions")
         let tools = try body("private var trailingTools: some View")
         #expect(tools.contains("Button { openSearch() } label:"), "the toolbar's Search button runs another action")
@@ -299,6 +301,34 @@ struct MacChromeHonestyTests {
         let browse = try body("private func openCorpusBrowser()")
         #expect(browse == "appState.bindTool(.corpusBrowser, to: hostID) openWindow.fronting(id: \"frus.corpusBrowser\")",
                 "openCorpusBrowser() no longer binds and fronts: \(browse)")
+    }
+
+    // MARK: - L133 · the reader's states fill a document window
+
+    /// Each of the Mac reader's states fills its window as the page does, so the window's status bar stays at its foot
+    /// (L133; the owner's answer 621). Seen in a check copy: *Not in Your Copy*, *Volume Not Downloaded*, *Could not
+    /// load document* and the spinner while a document loads each sat in the middle of a document window with the
+    /// status bar under it, until each took the window's height. Every branch of the body's `Group` is read, so a
+    /// state added later must fill the window too. Read from source, since the unit target runs no Mac code.
+    @Test("each of the Mac reader's states fills its window, so the status bar stays at its foot (answer 621)")
+    func everyReaderStateFillsTheWindow() throws {
+        let code = NaturalLanguageReadinessScanTests.code(try Self.source("FRUSExplorer/App/MacDocumentView.swift"))
+        let flat = { (text: String) in text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        let body = try #require(code.range(of: "var body: some View"), "MacDocumentView has no body")
+        let group = try #require(code.range(of: "Group", range: body.upperBound..<code.endIndex),
+                                 "MacDocumentView's body draws no Group")
+        let range = try #require(NaturalLanguageReadinessScanTests.braceBody(in: code, after: group.upperBound))
+        // The Group's states, each from one `} else` to the next.
+        let states = flat(String(code[range])).components(separatedBy: "} else ")
+        for drawn in ["webKitDocumentView(renderModel:", "vm.isLoading", "DocumentNotInCopyView(",
+                      "\"document.notDownloaded.title\"", "\"Could not load document\""] {
+            #expect(states.contains { $0.contains(drawn) }, "MacDocumentView no longer draws \(drawn)")
+        }
+        #expect(states.count >= 6, "MacDocumentView draws \(states.count) states, not the six read here")
+        for state in states {
+            #expect(state.contains(".frame(maxWidth: .infinity, maxHeight: .infinity)"),
+                    "a state doesn't fill the window, so the status bar would sit halfway up it: \(state)")
+        }
     }
 
     // MARK: - #1761 · the Search window's filter chip ✕

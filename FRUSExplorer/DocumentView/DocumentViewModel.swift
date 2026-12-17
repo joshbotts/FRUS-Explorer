@@ -73,6 +73,8 @@ import SwiftData
 ///   1.12 — #1791: the cross-project notes are one copy of each, however many are stored
 ///   1.13 — 2026-12-05 (#2071, L105): `sourceExplorerYear`, the year the reader's routes open Source Explorer and
 ///          Related Documents with, read from the parse by the kit's rule
+///   1.14 — L133: `copyOutcome`, what the reader says for a document the copy on this device doesn't hold as
+///          published; `DocumentLoadError` says it in words a reader can read
 @Observable
 @MainActor
 public final class DocumentViewModel {
@@ -105,6 +107,11 @@ public final class DocumentViewModel {
 
     /// Non-nil if loading failed.
     public var loadError: Error? = nil
+
+    /// What the reader says in place of the document, where the copy of its volume on this device doesn't hold it as
+    /// published (L133): `.notInYourCopy`, with *Update Volume*, or `.notFound`. `.readAsUsual` otherwise, which is
+    /// every document the copy holds. Set during `load`.
+    private(set) var copyOutcome: DocumentCopyOutcome = .readAsUsual
 
     // MARK: - Person / Gloss Lookup Tables
 
@@ -420,6 +427,7 @@ public final class DocumentViewModel {
         guard renderModel == nil else { return }
         isLoading = true
         loadError = nil
+        copyOutcome = .readAsUsual
         do {
             // Resolve the document AST concurrently with the SQLite glossary lookup.
             // Cache first: a previous parse window (adjacent document, re-open) makes
@@ -466,9 +474,26 @@ public final class DocumentViewModel {
             }
 
             guard var ast = try await astResult else {
+                // L133: the copy has no such document. The Office may have published it since the copy was downloaded.
+                copyOutcome = await DocumentCopyCheck.outcome(
+                    documentId: entry.documentId, volumeId: entry.volumeId, inCopy: .absent,
+                    catalogueSize: volumeEntry?.sizeBytes, fileURL: volumeURL)
                 loadError = DocumentLoadError.documentNotFound(entry.documentId)
                 isLoading = false
                 return
+            }
+            // L133: the Office's placeholder for a document it hadn't published when the copy was downloaded parses as a
+            // division with no printed number, as a prose section does. Only those are checked, so a document opens as
+            // fast as it did; and the check reads nothing more unless the copy differs from the catalogue's file.
+            if ast.printedNumber == nil {
+                let outcome = await DocumentCopyCheck.outcome(
+                    documentId: entry.documentId, volumeId: entry.volumeId, inCopy: nil,
+                    catalogueSize: volumeEntry?.sizeBytes, fileURL: volumeURL)
+                if outcome == .notInYourCopy {
+                    copyOutcome = outcome
+                    isLoading = false
+                    return
+                }
             }
             // #2071: the year read from the parse as the index stores it, before an override reshapes the AST.
             sourceExplorerYear = SourceExplorerDocumentContext.year(of: ast, volumeId: entry.volumeId)
@@ -833,13 +858,23 @@ func extractSourceNote(from nodes: [FRUSASTNode]) -> String? {
 
 // MARK: - DocumentLoadError
 
+/// Why the reader couldn't load a document.
 public enum DocumentLoadError: LocalizedError {
+    /// The copy of the volume on this device holds no document with this identifier. Both readers say so in
+    /// their own words, and offer the update where the copy is older (`DocumentNotInCopyView`, L133).
     case documentNotFound(String)
+
+    /// Whether this is `documentNotFound`.
+    public var isDocumentNotFound: Bool {
+        if case .documentNotFound = self { return true }
+        return false
+    }
 
     public var errorDescription: String? {
         switch self {
-        case .documentNotFound(let id):
-            return "Document '\(id)' was not found in the volume."
+        case .documentNotFound:
+            return String(localized: "document.error.notFound",
+                          defaultValue: "This document isn’t in the copy of its volume on this device.")
         }
     }
 }

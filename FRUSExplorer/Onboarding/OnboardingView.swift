@@ -773,6 +773,10 @@ struct OnboardingView: View {
             hasVolumes: OnboardingViewModel.hasDownloadedVolumes(
                 in: appState.downloadManager?.volumesDirectory),
             hasQueuedDownloads: !appState.downloadQueue.isEmpty)
+        // L133: a new reader's first run marks every bundled note of what a version brings as done, so the
+        // notice beside Continue reading tells them nothing as news. A reader who finished the first run
+        // before has none marked, and sees the notes of the versions they updated to.
+        WhatsNewLedger.markAllDone()
         appState.hasCompletedOnboarding = true
     }
 
