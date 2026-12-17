@@ -1406,7 +1406,7 @@ struct ChronologyView: View {
 /// that the pointer is shown, AppKit leaves it shown, and the hover follows on. A test app of one date field and one
 /// hover area, plain or a chart like Chronology's, showed both with the real pointer, after a typed digit and after
 /// Tab; told at the first move after the key, or with every view's tracking areas made again, the hover stayed stopped
-/// (D-L131-6). So while a date is typed in this window, the pointer stays where it is, shown.
+/// (decision 937). So while a date is typed in this window, the pointer stays where it is, shown.
 ///
 /// Version history:
 ///   1.0 — L131 (#2236): initial implementation
