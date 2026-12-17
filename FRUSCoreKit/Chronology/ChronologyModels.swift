@@ -47,6 +47,8 @@ public enum DateBucket: Sendable {
 ///   1.0 — Session 163: initial implementation
 ///   1.1 — 2026-11-27 (L56): `spanDays(dateISO:dateISOMax:)`, the rule `spanDays` reads, for two dates without a row
 ///          (Chronology's save of a range); unchanged
+///   1.2 — 2026-12-17 (L148): a span is measured in UTC, the zone `isoDayFormatter` reads its days in, so it no longer
+///          depends on the device's zone, and it is the whole days SQLite's `julianday` gives the capped chart's count
 public struct ChronologyRow: Sendable, Identifiable {
     public let volumeId: String
     public let documentId: String
@@ -116,7 +118,7 @@ public struct ChronologyRow: Sendable, Identifiable {
               let start = day(from: dateISO),
               let end = day(from: maxISO)
         else { return 0 }
-        return max(0, Calendar(identifier: .gregorian).dateComponents([.day], from: start, to: end).day ?? 0)
+        return max(0, dayCalendar.dateComponents([.day], from: start, to: end).day ?? 0)
     }
 
     private static let isoDayFormatter: DateFormatter = {
@@ -130,6 +132,16 @@ public struct ChronologyRow: Sendable, Identifiable {
     private static func day(from iso: String) -> Date? {
         isoDayFormatter.date(from: String(iso.prefix(10)))
     }
+
+    /// The Gregorian calendar in UTC, the zone ``isoDayFormatter`` reads a day in, which measures a span (L148). In the
+    /// device's own zone a span from summer or war time into standard time lost the hour the clocks went back, and a
+    /// day with it: in a US or British zone, November 11, 1944 to November 13, 1945, 367 days, read as 366, so the list
+    /// placed it while the capped chart's count, by SQLite's `julianday`, set it apart.
+    private static let dayCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return calendar
+    }()
 }
 
 // MARK: - Chart aggregation

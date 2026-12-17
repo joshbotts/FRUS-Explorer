@@ -628,6 +628,12 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  4.77 — 2026-12-05 (plan of record row L117): docs only — `documentCacheCount()` says it is half of
 ///         the word cloud's disk fingerprint, which names the volumes' files too, and `allDocumentKeys()`
 ///         has its own doc comment again, which had stood above the count's; nothing stored or read changes
+///  4.78 — 2026-12-17 (plan of record row L148, decision 938): `dateBucketVolumeCounts(_:bucket:scopeVolumeIds:)`
+///         counts the documents Chronology's list keeps: the list's own conditions (`chronologyRangeConditions`),
+///         a span measured from the days `ChronologyRow.spanDays` reads, and both ends inside the range, as
+///         `ChronologyGrouping.splitOverflow` keeps them. It had counted every document whose dates overlapped
+///         the range, so over the list's cap the headline, the bars and the card also counted the documents the
+///         chip says extend beyond it; nothing stored changes
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -6634,11 +6640,13 @@ public actor IndexingPipeline {
         }
     }
 
-    /// The conditions both of Chronology's reads of a range run on `document_dates` as `dd`, with their binds in
+    /// The conditions all three of Chronology's reads of a range run on `document_dates` as `dd`, with their binds in
     /// order: a document is in the range when its dates overlap it (``documentKeysInDateRange(_:limitToVolumeIds:)``
     /// says why), one with no date is in none, and a scope, when one is given, keeps its volumes. One builder, so the
-    /// save's read (``documentDatesInDateRange(_:)``, L56) takes exactly the documents the list's does; the list's
-    /// statement is the text it was, which `ChronologyUserSourceTests`' pin holds.
+    /// save's read (``documentDatesInDateRange(_:)``, L56) takes exactly the documents the list's does, and the capped
+    /// chart's counts (``dateBucketVolumeCounts(_:bucket:scopeVolumeIds:)``, L148) begin from them before narrowing
+    /// them as the list does in Swift; the list's statement is the text it was, which `ChronologyUserSourceTests`' pin
+    /// holds.
     private static func chronologyRangeConditions(
         _ range: DateRange,
         scopeVolumeIds: [String]?
@@ -6770,9 +6778,13 @@ public actor IndexingPipeline {
 
     /// Like `dateBucketCounts`, but additionally grouped by `volume_id` so the chronology
     /// distribution chart can build its stacked, per-volume series for an arbitrarily large
-    /// range without materialising rows. Joins `document_cache` (indexed documents only) and
-    /// excludes multi-year spanning documents (interval > 366 days), matching the chart's
-    /// placed-document semantics and the `documentsInDateRange` list query.
+    /// range without materialising rows. It counts the documents Chronology's list keeps (L148):
+    /// the ones `documentsInDateRange` loads, by the same conditions (`chronologyRangeConditions`)
+    /// and the same join to `document_cache`, less the two kinds the list sets apart in Swift — a
+    /// document whose dates span more than `ChronologyGrouping.maxSpanDaysForPlacement` days
+    /// (`ChronologyGrouping.partition`), and one whose dates reach past either end of the range
+    /// (`ChronologyGrouping.splitOverflow`). Until L148 it kept the second kind, so over the list's
+    /// cap the headline also counted the documents the chip says extend beyond the range.
     ///
     /// - Returns: `(bucketKey, volumeId, count)` tuples; the sum of counts is the bucketed
     ///   total used as the chart's headline count when the list is capped.
@@ -6781,23 +6793,18 @@ public actor IndexingPipeline {
         bucket: DateBucket,
         scopeVolumeIds: [String]?
     ) throws -> [(bucketKey: String, volumeId: String, count: Int)] {
-        var parts: [String] = [
-            "dd.date_iso IS NOT NULL",
-            "julianday(COALESCE(dd.date_iso_max, dd.date_iso)) - julianday(dd.date_iso) <= 366"
-        ]
-        var args: [String] = []
+        var (parts, args) = Self.chronologyRangeConditions(range, scopeVolumeIds: scopeVolumeIds)
+        // `partition`'s rule: the days between the two dates `ChronologyRow.spanDays` reads, their first ten characters.
+        parts.append("julianday(substr(COALESCE(dd.date_iso_max, dd.date_iso), 1, 10))"
+                     + " - julianday(substr(dd.date_iso, 1, 10)) <= \(ChronologyGrouping.maxSpanDaysForPlacement)")
+        // `splitOverflow`'s rule: neither end of the document's dates outside the range, by the same ten characters.
         if let e = range.earliest {
-            parts.append("COALESCE(dd.date_iso_max, dd.date_iso) >= ?")
+            parts.append("substr(dd.date_iso, 1, 10) >= ?")
             args.append(e)
         }
         if let l = range.latest {
-            parts.append("dd.date_iso <= ?")
+            parts.append("substr(COALESCE(dd.date_iso_max, dd.date_iso), 1, 10) <= ?")
             args.append(l)
-        }
-        if let vids = scopeVolumeIds, !vids.isEmpty {
-            let placeholders = vids.map { _ in "?" }.joined(separator: ", ")
-            parts.append("dd.volume_id IN (\(placeholders))")
-            args.append(contentsOf: vids)
         }
 
         let sql = """
