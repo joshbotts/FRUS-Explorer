@@ -24,7 +24,7 @@ is the index, not the entry.
 | Suite (name the TYPE in `-only-testing`) | Run it on | Expect |
 |---|---|---|
 | `UIObstructionTests` | iPhone 17 and iPad Pro 13-inch (M5); scenarios 14a and 14b, the paged tab bar, on iPad mini (A17 Pro), `OS=27.0`, in Full Screen Apps | 19 tests: 11 skipped on the iPhone and 6 on the iPad Pro; scenario 4 (#238) is iPad-only; 14a (`testEveryTabIsReachableAtAccessibilityTextSize`) and 14b (`testSidebarRouteReachesAPagedTabWithoutLeakingTheRepresentation`) skip on the iPhone, being iPad-only, and on the iPad Pro, whose bar shows all five tabs at the text size they set: 2 passed on the mini |
-| `BrowseNestedSectionTests` | iPad Pro 13-inch (M5) and iPhone 17; `testLevelStateSurvivesTheTwoPaneGate` on iPad mini (A17 Pro) | 11 tests: 3 skipped on the iPad, 4 on the iPhone; allow 600 s a test on the iPhone and 1,500 on the iPad, which takes both allowance flags |
+| `BrowseNestedSectionTests` | iPad Pro 13-inch (M5) and iPhone 17; `testLevelStateSurvivesTheTwoPaneGate` on iPad mini (A17 Pro), `OS=27.0` | 11 tests: 3 skipped on the iPad, 4 on the iPhone; allow 600 s a test on the iPhone and 1,500 on the iPad, which takes both allowance flags |
 | `TopicIndexArrivalTests` | iPad Pro 13-inch (M5), two-pane, and iPhone 17 | 3 passed on each; it never skips, so one device alone is not the guard |
 | `CollectionEditorTitleTests` | iPhone 17 and iPad Pro 13-inch (M5); iPad Air 11-inch (M4), `OS=26.5` | 9 tests: 0, 3 and 3 skipped; allow 600 s a test; only the Air folds ＋ Add into the overflow; only the iPads guard Link to Saved Search… (#1704); #1413's three set a switch in the Apparatus step since L44 |
 | `CollectionProseRowRestTests` (in `CollectionEditorTitleTests.swift`) | iPad Air 11-inch (M4) and iPhone Air, both `OS=26.5` | 5 tests, 0 skipped on each; allow 600 s a test |
@@ -109,9 +109,9 @@ Five rules hold for every UI run, and the runbook gives the measurement behind e
 - **Name the test type, not its file.** An `-only-testing` name that matches nothing runs zero tests
   and reports green, so read the test count back.
 - **A device name does not name an OS.** This Mac has one of each device per installed runtime
-  (iOS 26.3, 26.4, 26.5, 27.0, 27.2): pin `OS=` or a UDID. **Where a row names none, run its iPhone
-  under 27.0 and its iPad under 27.2**: under 27.0 an iPad Pro's `backboardd` aborts in Metal
-  (#2253); the iPad mini (A17 Pro) has not, and keeps the 27.0 its rows name. A row assumes a fresh
+  (iOS 26.3, 26.4, 26.5, 27.0, 27.2): pin `OS=` or a UDID. **Where a row names none, run an iPhone
+  and the iPad mini (A17 Pro) under 27.0, and any other iPad under 27.2**: under 27.0 an iPad Pro's
+  `backboardd` aborts in Metal (#2253), and the mini's has not. A row assumes a fresh
   simulator, booted first: no windows or volumes left by earlier runs, and an iPad in Full Screen
   Apps unless the row names Windowed Apps, where a fresh 27.2 iPad gives the app an 899-pt window.
   A simulator carries state between runs (the tab-sidebar representation, the scene's saved state,

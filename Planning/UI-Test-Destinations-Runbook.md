@@ -67,7 +67,7 @@ xcodebuild test \
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad mini (A17 Pro)" \
+  -destination "platform=iOS Simulator,name=iPad mini (A17 Pro),OS=27.0" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 \
   -only-testing FRUSExplorerUITests/BrowseNestedSectionTests/testLevelStateSurvivesTheTwoPaneGate
 ```
@@ -1865,8 +1865,8 @@ five); and 22 seconds into a scenario on the 11-inch (L110). In R11 (2026-12-10 
 13-inch (`9AB3A0C9`) and 8 of `AuxWindowCloseTests`' 11 cases there, and the 13-inch's suites were moved to 27.2,
 where none aborted. None of these came under 27.2. The iPad mini (A17 Pro) has run clean under 27.0 since #1620 was
 closed, in L27's runs and R11's, and keeps it; this Mac has no iPad mini (A17 Pro) under 27.2. So the index names 27.0
-for an iPad Pro only where the row says why, and a row that names no runtime runs its iPhone under 27.0 and its iPad
-under 27.2. Of the rows L142 moved, R11 read most on its 27.2 iPad and found what L142 fixed; it read
+for an iPad Pro only where the row says why, and a row that names no runtime runs an iPhone and the iPad mini (A17 Pro)
+under 27.0, and any other iPad under 27.2. Of the rows L142 moved, R11 read most on its 27.2 iPad and found what L142 fixed; it read
 `FilterVolumeListTests`, `BrowseRootSelectionTests` and `ResearchSidebarSelectionTests` on 27.0 only, after their 27.2
 runs met an 899-pt window and a library with other volumes, and the 11-inch's rows on 27.0 only.
 
