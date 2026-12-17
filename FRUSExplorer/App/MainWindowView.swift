@@ -589,8 +589,6 @@ private struct DocumentPlaceholderView: View {
             .controlSize(.large)
             .padding(.top, 4)
 
-            if WhatsNewPlacement.isAbove { whatsNewRow }  // L133, TEMPORARY: the owner's pictures
-
             // #754: resume the last document read, offered rather than auto-opened.
             ResumeReadingRow { entry in
                 onResume(entry)
@@ -599,8 +597,9 @@ private struct DocumentPlaceholderView: View {
             .frame(maxWidth: 420)
 
             // L133 (decisions 848 and 849): what a new version brings, below Continue reading. See
-            // `WhatsNewRow`, which renders nothing when there is no note to show.
-            if !WhatsNewPlacement.isAbove { whatsNewRow }
+            // `WhatsNewRow`, which renders nothing when there is no note to show. Below, as in Browse (the owner's
+            // answer 620).
+            whatsNewRow
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

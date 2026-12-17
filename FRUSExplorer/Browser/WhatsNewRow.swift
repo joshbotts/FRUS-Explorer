@@ -148,15 +148,6 @@ struct WhatsNewRow: View {
     }
 }
 
-// MARK: - WhatsNewPlacement (TEMPORARY)
-
-/// TEMPORARY (L133), removed with the owner's answer on where the notice goes: `-L133NoticeAbove YES` puts it above
-/// Continue reading instead of below, so that both places can be pictured from one build.
-enum WhatsNewPlacement {
-    /// Whether the notice goes above Continue reading.
-    static let isAbove = UserDefaults.standard.bool(forKey: "L133NoticeAbove")
-}
-
 // MARK: - WhatsNewCopy
 
 /// The notice's words (L133). The note gives the volume and the chapters' titles; these are the sentences around them.

@@ -168,15 +168,14 @@ struct CorpusView: View {
             // `ResumeReadingRow`. Renders nothing when there is no resumable read.
             // A door like the rest (#1431): it SELECTS its document, so it marks itself while that
             // document is the open root — which only it can tell, since only it knows its entry.
-            if WhatsNewPlacement.isAbove { whatsNewRow }  // L133, TEMPORARY: the owner's pictures
-
             ResumeReadingRow(openRoot: openRoot) { entry in
                 vm.select(.document(entry))
             }
             .accessibilityIdentifier("browse.root.resumeRow")
 
-            // L133: what a new version brings, below Continue reading, which stays first of all.
-            if !WhatsNewPlacement.isAbove { whatsNewRow }
+            // L133: what a new version brings, below Continue reading, which stays first of all (the owner's answer
+            // 620). With nothing to continue, it stands alone in that place.
+            whatsNewRow
 
             searchFieldSection
 

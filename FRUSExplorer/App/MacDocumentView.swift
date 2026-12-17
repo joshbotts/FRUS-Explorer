@@ -229,6 +229,9 @@ struct MacDocumentView: View {
                         .buttonStyle(.borderedProminent)
                     }
                     .padding(.top, 40)
+                    // L133 (the owner's answer 621): it fills the window as the reader's page does, so the window's
+                    // status bar stays at its foot. In 1.1 it sat in the window's middle with the bar under it.
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ContentUnavailableView(
                         "Could not load document",
@@ -236,6 +239,7 @@ struct MacDocumentView: View {
                         description: Text(error.localizedDescription)
                     )
                     .padding(.top, 40)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)  // L133, as above (answer 621)
                 }
             } else {
                 // Pre-load state: .task hasn't fired yet, or downloadManager wasn't
