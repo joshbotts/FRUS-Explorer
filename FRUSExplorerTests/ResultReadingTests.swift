@@ -133,7 +133,9 @@ struct ResultReadingTests {
 ///   1.0 — Q wave: initial implementation
 ///   1.1 — #1918 (IPH-5): which items are in which menu is read from `examineMenuItems` and `moreMenuItems`, where the
 ///         items moved so that each menu's hit twin draws them too; the glyph, the HUD's literal and the value stay the
-///         menu's. The slicer's test covers the four declarations, and each twin is pinned off when its menu is
+///         menu's. The slicer's test covers the four declarations, and each twin is pinned off when its menu is off
+///   1.2 — L151 (the owner's answer 616): the menu's gate asks for rows alone, and only *Read as* for a keyword
+///         match's (`examineIsOfferedOverAnyRows`)
 @Suite("Examine menu structure")
 struct ExamineMenuAuditTests {
 
@@ -213,6 +215,22 @@ struct ExamineMenuAuditTests {
         let more = try Self.declaration("private var moreMenu: some View {", in: source)
         #expect(!more.contains(".disabled("), "More is never off, so its twin is not either")
         #expect(bar.contains("menuHitTwin(disabled: false) { moreMenuItems }"))
+    }
+
+    /// Facets describes any list, so the menu that holds it is offered over any rows, and only *Read as* asks for a
+    /// keyword match's (L151, the owner's answer 616). Until L151 the menu's one gate read the readings' door, so over a
+    /// Meaning list or a ranking the menu was off, and Facets with it, where the Mac's Facets button asks only for rows.
+    @Test("The menu is offered over any rows, and only its readings ask for a keyword match's")
+    func examineIsOfferedOverAnyRows() throws {
+        let source = try Self.source("FRUSExplorer/Search/SearchView.swift")
+        let gate = try Self.declaration("private var examineOffered: Bool {", in: source)
+        #expect(!gate.contains("offersReadings"), "the menu, and Facets in it, still wait for a keyword match's rows")
+        #expect(gate.contains("!vm.results.isEmpty"), "the menu is no longer off over an empty list")
+        let items = try Self.declaration("private var examineMenuItems: some View {", in: source)
+        #expect(items.contains(".disabled(vm.results.isEmpty || !vm.offersReadings)"),
+                "Read as no longer keeps the readings' own door")
+        #expect(items.contains(".disabled(!examineOffered && !showFacetSheet)"),
+                "Facets is no longer off by the menu's own gate")
     }
 
     // MARK: - Membership

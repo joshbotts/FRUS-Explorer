@@ -291,6 +291,8 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///   1.46 — 2026-12-12: #2210 (L124) — each run is handed the index's people, among whom a person filter's person is
 ///          found again (`SearchViewModel.personMentionStore`)
 ///   1.47 — L129 (#2223): the zero-result view's last line names what the search was narrowed to (`ZeroResultScope`)
+///   1.48 — 2026-12-17: L151 (the owner's answer 616) — the binoculars menu is offered over any rows, so Facets opens
+///          over a Meaning list and a ranking, as on the Mac; *Read as* keeps its own door (`offersReadings`)
 
 
 
@@ -1458,7 +1460,7 @@ struct SearchView: View {
                 Image(systemName: "chart.bar.doc.horizontal")
             }
         }
-        // Open only over rows that offer it; closed whatever the rows.
+        // Opened over any rows (L151); closed whatever the rows.
         .disabled(!examineOffered && !showFacetSheet)
     }
 
@@ -1479,12 +1481,15 @@ struct SearchView: View {
     ///
     /// Facets sits below the divider because it is not a reading: it opens a sheet over the
     /// results rather than replacing them, and it is the one item measured against the whole match
-    /// rather than the retained set.
+    /// rather than the retained set, or, over a Meaning list or a ranking, against the list itself.
     ///
     /// Facets is a toggle, checked while the panel is open, so the menu closes the panel it opened
     /// (#1758): on iPad the panel is an inspector beside the results, with no Done of its own, and
     /// until #1758 only a Keywords ⇄ Meaning switch closed it. The menu stays enabled while the panel
-    /// is open, so the panel can be closed over rows that offer no reading.
+    /// is open, so the panel can be closed when no rows are left.
+    ///
+    /// The menu is offered over any rows, since Facets describes any list (L151, the owner's answer 616): over a
+    /// Meaning list or a ranking *Read as* is off, by its own door, and Facets opens, as on the Mac.
     @ViewBuilder
     private var examineMenu: some View {
         Menu {
@@ -1509,16 +1514,22 @@ struct SearchView: View {
         // The control had no value at all: with a reading active, the whole results region is
         // replaced while nothing announces which control did it.
         .accessibilityValue(activeReading.title)
-        // Every reading here reads the words a keyword match found, so the door is the view model's
-        // rule: the field's engine is Keywords and the rows on screen are a keyword match's own
-        // (#1577 lane 2). A reading that is open when the door shuts is closed with it, in `body`.
-        // Open while the facet panel is, whose toggle closes it (#1758).
+        // Offered over any rows, for Facets (L151). Every reading in it reads the words a keyword match
+        // found, so *Read as* keeps the view model's door: the field's engine is Keywords and the rows on
+        // screen are a keyword match's own (#1577 lane 2). A reading that is open when that door shuts is
+        // closed with it, in `body`. Open while the facet panel is, whose toggle closes it (#1758).
         .disabled(!examineOffered && !showFacetSheet)
     }
 
-    /// Whether the binoculars menu's readings and Facets are offered over the rows on screen.
+    /// Whether the binoculars menu is offered over the rows on screen: whenever there are rows (L151).
+    ///
+    /// Facets describes any list: a keyword match in the index, and a Meaning list's or a ranking's own rows
+    /// (`ExecutedSearchRoute.facetsDescribeTheList`), as on the Mac, whose Facets button asks only for results. Until
+    /// L151 this gate also asked for the readings' door, so over a Meaning list the whole menu was off, and Facets with
+    /// it. The readings keep that door themselves: *Read as* is off over a Meaning list or a ranking
+    /// (`SearchViewModel.offersReadings`, #1577 lane 2).
     private var examineOffered: Bool {
-        !vm.results.isEmpty && vm.offersReadings
+        !vm.results.isEmpty
     }
 
     #if os(iOS)
@@ -1818,9 +1829,9 @@ struct SearchView: View {
                        get: { vm.searchMode },
                        set: { newMode in
                            guard newMode != vm.searchMode else { return }
-                           // Readings and facets are keyword surfaces; leaving one active
-                           // across a mode flip would render it against the other engine's
-                           // results.
+                           // The readings are keyword surfaces, and the facet panel describes
+                           // the rows the switch replaces: either, left open across a mode flip,
+                           // would render against the other engine's results.
                            showTimeline = false
                            showConcordance = false
                            showCollocates = false
