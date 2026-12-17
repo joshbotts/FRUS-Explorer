@@ -89,6 +89,9 @@ enum ResultReading: String, CaseIterable, Identifiable {
     /// What the facet panel covers. Not a ``ResultReading`` — it opens a sheet over the results
     /// rather than replacing them — but it is the other outlier, and its wording belongs beside
     /// the one it contrasts with rather than at a call site on each platform.
+    ///
+    /// Shown under Facets over a keyword match alone: over a list, Facets describes the list itself (L151, the owner's
+    /// answer 644).
     static let facetsDenominatorDescription = String(
         localized: "search.mode.denominator.facets",
         defaultValue: "The whole match, before any narrowing")
@@ -291,8 +294,9 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///   1.46 — 2026-12-12: #2210 (L124) — each run is handed the index's people, among whom a person filter's person is
 ///          found again (`SearchViewModel.personMentionStore`)
 ///   1.47 — L129 (#2223): the zero-result view's last line names what the search was narrowed to (`ZeroResultScope`)
-///   1.48 — 2026-12-17: L151 (the owner's answer 616) — the binoculars menu is offered over any rows, so Facets opens
-///          over a Meaning list and a ranking, as on the Mac; *Read as* keeps its own door (`offersReadings`)
+///   1.48 — 2026-12-17: L151 (the owner's answers 616 and 643) — the binoculars menu is offered over any rows, so Facets
+///          opens over a Meaning list and a ranking, as on the Mac; *Read as* keeps its own door (`offersReadings`); and
+///          (answer 644) Facets' subtitle, *The whole match*, is left out over a list, which Facets describes itself
 
 
 
@@ -1455,7 +1459,12 @@ struct SearchView: View {
                              })) {
             Label {
                 Text(String(localized: "search.mode.facets", defaultValue: "Facets"))
-                Text(ResultReading.facetsDenominatorDescription)
+                // Only a keyword match has a whole match to read. Over a list, a Meaning list's, a ranking's or the
+                // words found inside a Meaning list, Facets describes the list itself, as the panel's heading says, so
+                // the line is left out there (L151, the owner's answer 644).
+                if !vm.executedRoute.facetsDescribeTheList {
+                    Text(ResultReading.facetsDenominatorDescription)
+                }
             } icon: {
                 Image(systemName: "chart.bar.doc.horizontal")
             }

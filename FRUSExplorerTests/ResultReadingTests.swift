@@ -134,8 +134,9 @@ struct ResultReadingTests {
 ///   1.1 — #1918 (IPH-5): which items are in which menu is read from `examineMenuItems` and `moreMenuItems`, where the
 ///         items moved so that each menu's hit twin draws them too; the glyph, the HUD's literal and the value stay the
 ///         menu's. The slicer's test covers the four declarations, and each twin is pinned off when its menu is off
-///   1.2 — L151 (the owner's answer 616): the menu's gate asks for rows alone, and only *Read as* for a keyword
-///         match's (`examineIsOfferedOverAnyRows`)
+///   1.2 — L151 (the owner's answers 616 and 643): the menu's gate asks for rows alone, and only *Read as* for a keyword
+///         match's (`examineIsOfferedOverAnyRows`); and (answer 644) Facets names the whole match only over a keyword
+///         match (`facetsNamesTheWholeMatchOnlyOverAKeywordMatch`)
 @Suite("Examine menu structure")
 struct ExamineMenuAuditTests {
 
@@ -231,6 +232,25 @@ struct ExamineMenuAuditTests {
                 "Read as no longer keeps the readings' own door")
         #expect(items.contains(".disabled(!examineOffered && !showFacetSheet)"),
                 "Facets is no longer off by the menu's own gate")
+    }
+
+    /// Facets' line under its name, *The whole match, before any narrowing*, says what Facets reads over a keyword
+    /// match. Over a list, a Meaning list's, a ranking's or the words found inside a Meaning list, Facets describes the
+    /// list itself, as the panel's heading says, so the line is left out there (L151, the owner's answer 644).
+    @Test("Facets names the whole match only over a keyword match")
+    func facetsNamesTheWholeMatchOnlyOverAKeywordMatch() throws {
+        let source = try Self.source("FRUSExplorer/Search/SearchView.swift")
+        let items = try Self.declaration("private var examineMenuItems: some View {", in: source)
+        // The code without its comment lines, its whitespace folded, so the test reads the code and not its layout.
+        let code = items.split(separator: "\n")
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: " ")
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+        let line = "Text(ResultReading.facetsDenominatorDescription)"
+        #expect(code.contains("if !vm.executedRoute.facetsDescribeTheList { \(line) }"),
+                "Facets names the whole match over a list too")
+        #expect(code.components(separatedBy: line).count == 2, "Facets' line is drawn in more than one place")
     }
 
     // MARK: - Membership

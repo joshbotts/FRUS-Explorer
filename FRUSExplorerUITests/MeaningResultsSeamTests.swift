@@ -69,8 +69,8 @@ import notify
 ///          empty, so `ask` reads the new question's rows and not the last search's. The third test's
 ///          Filters step failed on iPhone 17 (iOS 27.0) from a defect in Search, not here:
 ///          `FilterVolumeListTests`, below, is its guard.
-///   1.3 — 2026-12-17: L151 (the owner's answers 616 and 643): `testFacetsOpensOverAMeaningList`, Facets from the
-///          binoculars menu over the near question's three rows, with *Read as* off.
+///   1.3 — 2026-12-17: L151 (the owner's answers 616, 643 and 644): `testFacetsOpensOverAMeaningList`, Facets from the
+///          binoculars menu over the near question's three rows, naming no whole match, with *Read as* off.
 @MainActor
 final class MeaningResultsSeamTests: XCTestCase {
 
@@ -209,6 +209,9 @@ final class MeaningResultsSeamTests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Facets")).firstMatch
         XCTAssertTrue(facets.waitForExistence(timeout: Self.patience), "The Examine menu has no Facets")
         XCTAssertTrue(facets.isEnabled, "Facets is off in the Examine menu over a Meaning list")
+        // Over a list Facets names no whole match, which is a keyword match's (the owner's answer 644).
+        let facetsRead = "\(facets.label) \(facets.value.map { "\($0)" } ?? "")"
+        XCTAssertFalse(facetsRead.contains("whole match"), "Facets names the whole match over a Meaning list: \(facetsRead)")
         // Read as stays off: every reading in it reads the words a keyword match found (`offersReadings`).
         let timeline = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Timeline")).firstMatch
         XCTAssertTrue(timeline.waitForExistence(timeout: Self.patience), "The Examine menu has no Timeline")
