@@ -111,7 +111,7 @@ public final class DocumentViewModel {
     /// What the reader says in place of the document, where the copy of its volume on this device doesn't hold it as
     /// published (L133): `.notInYourCopy`, with *Update Volume*, or `.notFound`. `.readAsUsual` otherwise, which is
     /// every document the copy holds. Set during `load`.
-    public private(set) var copyOutcome: DocumentCopyOutcome = .readAsUsual
+    private(set) var copyOutcome: DocumentCopyOutcome = .readAsUsual
 
     // MARK: - Person / Gloss Lookup Tables
 
