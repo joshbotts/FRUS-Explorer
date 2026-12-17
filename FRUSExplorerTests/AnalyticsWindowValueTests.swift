@@ -8,6 +8,7 @@
 
 import Charts
 import Foundation
+import SQLite3
 import SwiftUI
 import Testing
 @testable import FRUSExplorer
@@ -39,6 +40,9 @@ import Testing
 ///   1.5 — L117 (answer 242): the Mac's magnifier card, centred on its bar, in the same suite
 ///   1.6 — L131 (#2222, #2237): where a bar or a chip takes the Mac's list, and the card's colours and its place over
 ///          what follows the chart (`ChronologyMacListAndCardTests`)
+///   1.7 — L148 (answer 623): over the list's cap, each of the two sections the list sets apart holds every document of
+///          its kind in the range (`ChronologyCappedSectionsTests`), over an index written straight to SQLite, so the
+///          file imports SQLite3
 @Suite("Analytics window values")
 struct AnalyticsWindowValueTests {
 
@@ -1596,5 +1600,112 @@ struct ChronologyMacListAndCardTests {
     /// `text` with each run of white space one space, so that a call split over lines reads as one.
     private static func collapsed(_ text: String) -> String {
         text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+}
+
+// MARK: - Over the cap (L148, answer 623)
+
+/// Over the list's cap, each of the two kinds the list sets apart holds every document of that kind in the range, under
+/// its chip, in either order (L148, answer 623).
+///
+/// The list loads at most `ChronologyViewModel.loadLimit` rows: the range's first by date, or its last with *Newest
+/// first*. Until answer 623 the two sections held what of their kinds those rows held. From March 15, 1961, to June 15,
+/// 1963, over a 553-volume index, the range holds 760 documents that span more than a year and 42 that extend beyond
+/// it; *Oldest first* listed 721 and 40 of them, and *Newest first* 53 and 2.
+///
+/// The fixture writes straight to SQLite the two tables Chronology reads, since the cap takes 5,000 documents: one
+/// volume's document dated inside 1962 is indexed, 4,999 more are written beside it, and on either side of them, by
+/// first day, one document of each kind the list sets apart. Each order's load reaches the side it begins on and
+/// leaves the other out.
+///
+/// Version history:
+///   1.0 — L148 (answer 623): initial implementation
+@Suite("Chronology over its cap: each section holds every document of its kind (L148, answer 623)")
+@MainActor
+struct ChronologyCappedSectionsTests {
+
+    /// The fixture's volume.
+    private static let volumeId = "frus1961-63v10"
+
+    /// The range the fixture fills.
+    private static let range = (start: "1962-01-01", end: "1962-12-31")
+
+    /// The documents set apart, in date order: one of each kind before, by first day, the 5,000 dated inside the range,
+    /// and one of each after them.
+    private static let setApart = [
+        (id: "spans-early", from: "1960-01-01", to: "1964-12-31"),
+        (id: "beyond-early", from: "1961-12-20", to: "1962-01-05"),
+        (id: "spans-late", from: "1962-12-20", to: "1965-06-30"),
+        (id: "beyond-late", from: "1962-12-28", to: "1963-01-10"),
+    ]
+
+    @Test("Over the cap the two sections hold every document of their kinds in the range, in either order",
+          arguments: [true, false])
+    func eachSectionHoldsItsWholeKind(oldestFirst: Bool) async throws {
+        try await withIndexOverTheCap { pipeline in
+            let vm = ChronologyViewModel(startDay: Self.range.start, endDay: Self.range.end)
+            vm.ascending = oldestFirst
+            vm.pipeline = pipeline
+            await vm.reload()
+            let order = oldestFirst ? "Oldest first" : "Newest first"
+            #expect(vm.errorMessage == nil)
+            #expect(vm.isCapped, "\(order): the range holds more documents than the list loads")
+            #expect(vm.totalShown == ChronologyViewModel.loadLimit, "\(order): the headline counts those dated inside")
+            #expect(vm.spanningRows.map(\.documentId) == ["spans-early", "spans-late"],
+                    "\(order): the documents that span more than a year")
+            #expect(vm.overflowRows.map(\.documentId) == ["beyond-early", "beyond-late"],
+                    "\(order): the documents that extend beyond the range")
+        }
+    }
+
+    /// `body` over the fixture's index: the volume indexed, its one document dated June 15, 1962, and the rest
+    /// written to `document_dates` and `document_cache`, the two tables Chronology's reads join. The inside
+    /// documents' days run from January 1 to November 26, 1962, between the two sides' first days.
+    private func withIndexOverTheCap(_ body: @MainActor (IndexingPipeline) async throws -> Void) async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSChronologyCapped-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI xmlns="http://www.tei-c.org/ns/1.0">
+          <teiHeader><fileDesc><titleStmt><title>\(Self.volumeId)</title></titleStmt>
+          <publicationStmt><date>2003</date></publicationStmt>
+          <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+          <text><body><div type="compilation" xml:id="comp1">
+            <div type="document" xml:id="d1"><dateline><date when="1962-06-15">June 15, 1962</date></dateline>
+              <head>1. Memorandum</head><p>Body.</p></div>
+          </div></body></text>
+        </TEI>
+        """
+        try Data(xml.utf8).write(to: volumes.appendingPathComponent("\(Self.volumeId).xml"))
+        let databaseURL = dir.appendingPathComponent("capped.sqlite")
+        let store = try FTS5Store(databaseURL: databaseURL)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: databaseURL, volumesDirectory: volumes,
+                                            concurrencyLimit: 1)
+        try await pipeline.indexVolume(Self.volumeId)
+
+        var db: OpaquePointer?
+        try #require(sqlite3_open(databaseURL.path, &db) == SQLITE_OK)
+        defer { sqlite3_close(db) }
+        let setApart = Self.setApart.map { "('\(Self.volumeId)', '\($0.id)', '\($0.from)', '\($0.to)', 'day')" }
+        let inside = ChronologyViewModel.loadLimit - 1
+        let rows = """
+            BEGIN;
+            WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < \(inside))
+            INSERT INTO document_dates (volume_id, document_id, date_iso, date_iso_max, date_precision)
+            SELECT '\(Self.volumeId)', 'inside-' || i, date('1962-01-01', '+' || (i % 330) || ' days'),
+                   date('1962-01-01', '+' || (i % 330) || ' days'), 'day' FROM n;
+            INSERT INTO document_dates (volume_id, document_id, date_iso, date_iso_max, date_precision)
+            VALUES \(setApart.joined(separator: ", "));
+            INSERT INTO document_cache (volume_id, document_id, header, body_text)
+            SELECT dd.volume_id, dd.document_id, dd.document_id, '' FROM document_dates dd
+            WHERE NOT EXISTS (SELECT 1 FROM document_cache dc
+                              WHERE dc.volume_id = dd.volume_id AND dc.document_id = dd.document_id);
+            COMMIT;
+            """
+        try #require(sqlite3_exec(db, rows, nil, nil, nil) == SQLITE_OK, "\(String(cString: sqlite3_errmsg(db)))")
+        try await body(pipeline)
     }
 }
