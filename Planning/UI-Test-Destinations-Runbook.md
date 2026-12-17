@@ -1904,9 +1904,10 @@ Windowed Apps or another state. What R11's long runs met where that did not hold
 - **The window's width.** A fresh iPadOS 27 simulator is in Windowed Apps (Settings ▸ Multitasking & Gestures). There
   the 27.0 iPad Pro 13-inch gave the app a window the screen's size, and the long-used 27.2 one a window 899 points
   wide: with the sidebar's 280, Browse had 619 points of content, under its 820-point two-pane gate. That is a width
-  a simulator remembers. A 27.2 iPad Pro 13-inch made for L142 opened the app's windows at the screen's width, 1,032 points, new
-  and after each erase (4 of 4); once a case had narrowed one to 899 by its corner grip, the window opened at 899 in
-  the next runs, with the app uninstalled before each (2 of 2). Most of the suites R11 moved
+  a simulator remembers. A 27.2 iPad Pro 13-inch made for L142 opened Cross-Reference Analytics' window at the screen's
+  width, 1,032 points, new and after each erase (4 of 4); once a case had narrowed it to 899 by its corner grip, it
+  opened at 899 in the next runs, with the app uninstalled before each (2 of 2). The main window, which no L142 case
+  narrowed, filled the screen there in landscape, 1,376 points. Most of the suites R11 moved
   to 27.2 ran in Full Screen Apps, set by SpringBoard's `SBMedusaMultitaskingEnabled` and `SBChamoisWindowingEnabled`,
   both false, written in the device's `data/Library/Preferences/com.apple.springboard.plist` while it is shut down and
   removed after (`CollectionSettingsColumnTests`' entry). Boot the device before the run: a shut-down iPad has failed

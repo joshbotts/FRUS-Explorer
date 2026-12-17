@@ -113,8 +113,8 @@ Five rules hold for every UI run, and the runbook gives the measurement behind e
   and the iPad mini (A17 Pro) under 27.0, and any other iPad under 27.2**: under 27.0 an iPad Pro's
   `backboardd` aborts in Metal (#2253), and the mini's has not. A row assumes a fresh
   simulator, booted first: no windows or volumes left by earlier runs, and an iPad in Full Screen
-  Apps unless the row names Windowed Apps, where a 27.2 iPad opens the app's windows at the
-  screen's width, and once one has been narrowed, at that width until the simulator is erased.
+  Apps unless the row names Windowed Apps, where a 27.2 iPad opens a window at the screen's
+  width, and a window once narrowed at that width again, until the simulator is erased.
   A simulator carries state between runs (the tab-sidebar representation, the scene's saved state,
   windows left open), so when a failure follows one simulator, suspect that before the OS. In a
   long run, boot afresh after two suites, and read the wallpaper store's size (#2252).
