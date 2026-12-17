@@ -469,7 +469,7 @@ struct SeriesViewsOffscreenTests {
     func eachLineSitsUnderItsStrip() throws {
         let chronology = SeriesChronology(dates: try Self.dates(), colours: nil, scope: nil)
         // The figure's rows, inside its 12-point margins, and a phone's, where the 1940s' two labels stack.
-        for rowsWidth in [AnalyticsFigureExporter.defaultWidth - 56 - 24, 402 - 32] {
+        for rowsWidth: CGFloat in [AnalyticsFigureExporter.defaultWidth - 56 - 24, 402 - 32] {
             let (strips, words) = try rowBands(chronology, rowsWidth: rowsWidth)
             try #require(strips.count == chronology.rows.count, "\(rowsWidth): \(strips.count) strips")
             let above = words.filter { $0 < strips[0].lowerBound }
