@@ -544,6 +544,9 @@ extension View {
 ///   1.2 — L44 (#2006): its type is a text style, which follows the reader's text size, where it was fixed at 12 points,
 ///          and on iPhone and iPad its hit area is 44 points each way (`minimumHitTarget()`), where it was the pill's own
 ///          24, under the 28 Apple gives as the least; the pill is drawn as it was at the default size
+///   1.3 — L135 (#2233): its label keeps to one line at its own width, so the row's text gives way beside it, where
+///          the pill gave way and read *Con-fig-ure*, or a letter to a line, in the Mac's Collections window with the
+///          inspector open
 struct ConfigurePill: View {
     /// The pill's label — "Configure" on a document row, "Section defaults" on a heading row.
     var label: String = String(localized: "collection.entry.configure", defaultValue: "Configure")
@@ -558,6 +561,10 @@ struct ConfigurePill: View {
             Label(label, systemImage: "slider.horizontal.3")
                 .font(.caption.weight(.semibold))
                 .labelStyle(.titleAndIcon)
+                // One line, at the label's own width (#2233): beside a row's text in a narrow column, such as the
+                // Mac's Collections window with its inspector open, the pill was the view that gave way.
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .foregroundStyle(colors.foreground)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)

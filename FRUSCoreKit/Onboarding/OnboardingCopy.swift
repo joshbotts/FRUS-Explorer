@@ -24,8 +24,11 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit word for word from `OnboardingView`, with the Ready step's
-///         choice of sentence (``readyBody(nothingDownloading:)``) and the subseries sheet's count
+///         choice of sentence (`readyBody(nothingDownloading:)`) and the subseries sheet's count
 ///         (``subseriesVolumeCount(_:)``)
+///   1.1 — L135 (#2240): a third Ready sentence, ``readyBodyHeld``, for a finish that queued nothing on a device that
+///         already holds volumes, where the line about volumes that will download was shown; the choice reads both
+///         facts (``readyBody(hasVolumes:hasQueuedDownloads:)``), where it read one flag
 public enum OnboardingCopy {
 
     public static let welcomeTitle = String(localized: "onboarding.welcome.title",
@@ -79,18 +82,34 @@ public enum OnboardingCopy {
     public static let readyBodyEmpty = String(localized: "onboarding.ready.body.empty",
         defaultValue: "Nothing is downloading yet. Browse the corpus and add volumes whenever you like. If you don’t have a project yet, one named \u{201C}My Research\u{201D} is ready.")
 
+    /// The Ready step's copy when nothing is being downloaded and the device already holds volumes (#2240, L135).
+    ///
+    /// A reader meets the first run again on a device that kept its library after Settings' Fix iCloud Sync, which
+    /// leaves the volumes and the search index where they are. Skip there showed ``readyBody``, whose volumes that will
+    /// download and searching that can start in minutes were both false; ``readyBodyEmpty``'s "Nothing is downloading
+    /// yet" and its advice to add volumes would be false too, since the volumes are already there.
+    public static let readyBodyHeld = String(localized: "onboarding.ready.body.held",
+        defaultValue: "Nothing new is downloading. You can search the volumes already on this device. If you don’t have a project yet, one named \u{201C}My Research\u{201D} is ready.")
+
     /// What happens to the reader's choice while the device is offline: the download manager keeps it and starts it
     /// when the device is back online (`DownloadManager.resumeQueuedDownloads()`; row *1.1's copy pass*, answer 403).
     public static let offlineBannerText = String(localized: "onboarding.offline.banner",
         defaultValue: "You’re offline. The volumes you choose will download once you’re back online.")
 
-    /// The Ready step's sentence: ``readyBodyEmpty`` when the finish enqueued nothing (a Skip among them), else
-    /// ``readyBody``.
+    /// The Ready step's sentence: ``readyBody`` when the finish queued volumes to download; when it queued nothing (a
+    /// Skip among them), ``readyBodyHeld`` on a device that already holds volumes and ``readyBodyEmpty`` on one that
+    /// holds none.
     ///
-    /// - Parameter nothingDownloading: Whether the finish enqueued nothing.
+    /// Until L135 the choice read one flag, whether the finish would leave the reader with nothing to read, so a Skip on
+    /// a device that held volumes was told its volumes would download (#2240).
+    ///
+    /// - Parameters:
+    ///   - hasVolumes: Whether the device holds downloaded volumes.
+    ///   - hasQueuedDownloads: Whether the finish queued volumes to download.
     /// - Returns: The sentence.
-    public static func readyBody(nothingDownloading: Bool) -> String {
-        nothingDownloading ? readyBodyEmpty : readyBody
+    public static func readyBody(hasVolumes: Bool, hasQueuedDownloads: Bool) -> String {
+        if hasQueuedDownloads { return readyBody }
+        return hasVolumes ? readyBodyHeld : readyBodyEmpty
     }
 
     /// A row's detail in the subseries sheet: how many volumes an era contains.

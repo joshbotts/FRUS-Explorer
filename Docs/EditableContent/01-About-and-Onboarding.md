@@ -188,10 +188,15 @@ FRUS Explorer is an independent research tool. It is not an official product of 
 - `onboarding.ready.body` — Your volumes will download and index automatically. You can start searching in minutes. If you don’t have a project yet, one named “My Research” is ready.
 - `onboarding.ready.body.empty` — Nothing is downloading yet. Browse the corpus and add volumes whenever you like. If you don’t have a project yet, one named “My Research” is ready.
   Shown instead of the line above when the reader reaches Finish with nothing downloading (Skip,
-  or a scope that enqueued no volumes), where that line’s two promises would both be false.
-  Back from this step stops every download Continue queued (L20, #1920), so a Skip after it reads
-  this line when nothing is on the device yet; until then it read the one above, with the whole
-  series still downloading behind it.
+  or a scope that enqueued no volumes) and no volumes on the device, where that line’s two
+  promises would both be false. Back from this step stops every download Continue queued (L20,
+  #1920), so a Skip after it reads this line when nothing is on the device yet; until then it read
+  the one above, with the whole series still downloading behind it.
+- `onboarding.ready.body.held` — Nothing new is downloading. You can search the volumes already on this device. If you don’t have a project yet, one named “My Research” is ready.
+  Shown instead of both lines above when the reader reaches Finish with nothing downloading on a
+  device that already holds volumes, as after Settings’ Fix iCloud Sync, which leaves the volumes
+  and the search index in place (L135, #2240). Until then a Skip there read the first line, whose
+  volumes that will download and searching that can start in minutes were both false.
 
 **Shared** — `onboarding.action.back` (Back), `onboarding.action.skip` (Skip),
 `onboarding.offline.banner` (You’re offline. The volumes you choose will download once you’re back online.).

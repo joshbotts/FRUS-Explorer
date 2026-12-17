@@ -48,6 +48,10 @@ import SwiftData
 ///         private `ScopeChoice` became `OnboardingScopeChoice`. Behaviour is
 ///         unchanged but for the now-deterministic subseries tiebreak, which is
 ///         documented at `OnboardingScopeResolver.subseries`.
+///   4.7 — L135: on the Mac the choice of what to download sits under the question at its own width, where beside it
+///         its 320 points made it run past the panel's content and broke the question onto two lines (#2238); and
+///         the Ready step's sentence reads whether the device holds volumes as well as whether any are queued, so a
+///         Skip on a device that holds volumes says nothing new is downloading (#2240)
 ///   4.6 — 2026-12-09 (row Copy-6m): the words are FRUSCoreKit's `OnboardingCopy`, word for word; the names here
 ///         forward to it, and the buttons' and segments' labels stay
 ///   4.5 — L20 (#1920, HCD-2): Back from Ready stops every download (`backFromReady()`)
@@ -353,18 +357,13 @@ struct OnboardingView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         pageDots
                         Text(Self.scopeTitle).font(.system(denseTitleStyle, weight: .semibold))
-                        #if !os(macOS)
+                        // Under the question on the Mac too (#2238, L135). Beside it, the control had 320 points and
+                        // drew 326 on macOS 27.3 (368 where the issue was found), so it ran past the panel's content
+                        // and the question broke onto two lines.
                         scopeSegmentedControl
-                        #endif
                     }
                 },
-                actions: {
-                    #if os(macOS)
-                    scopeSegmentedControl
-                    #else
-                    EmptyView()
-                    #endif
-                }
+                actions: { EmptyView() }
             )
 
             // Row 2. macOS puts the caption and the actions side by side; iPhone stacks
@@ -415,7 +414,9 @@ struct OnboardingView: View {
             if new == .volume { Task { await BundledCloudVectors.prepareVolumes() } }
         }
         #if os(macOS)
-        .frame(maxWidth: 320)
+        // At its own width (#2238): a segmented control draws no narrower than its labels, so a cap only lets it
+        // overflow the place it was given.
+        .fixedSize()
         #endif
     }
 
@@ -496,13 +497,15 @@ struct OnboardingView: View {
 
     // MARK: - 4c Ready
 
-    /// Whether Finish from here will leave the reader with nothing to read.
+    /// The Ready step's sentence, from what the device holds and what the finish has queued.
     ///
     /// Read at render time on the Ready step, by which point Continue's enqueue has already run
-    /// (`enqueueAndAdvance` awaits it before advancing) and Skip's has not — so this is the same
-    /// condition `completeOnboarding` stores, evaluated one step earlier to choose honest copy.
-    private var willFinishEmpty: Bool {
-        OnboardingCompletion.finishedEmpty(
+    /// (`enqueueAndAdvance` awaits it before advancing) and Skip's has not — so these are the two
+    /// facts `completeOnboarding` stores its outcome from, read one step earlier to choose honest copy.
+    /// Since L135 (#2240) both choose it: the one flag it read before, whether Finish would leave the
+    /// reader with nothing to read, told a Skip on a device that holds volumes that they would download.
+    private var readySentence: String {
+        OnboardingCopy.readyBody(
             hasVolumes: OnboardingViewModel.hasDownloadedVolumes(
                 in: appState.downloadManager?.volumesDirectory),
             hasQueuedDownloads: !appState.downloadQueue.isEmpty)
@@ -518,7 +521,7 @@ struct OnboardingView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         pageDots
                         Text(Self.readyTitle).font(.system(titleStyle, weight: .semibold))
-                        Text(OnboardingCopy.readyBody(nothingDownloading: willFinishEmpty))
+                        Text(readySentence)
                             .font(.system(bodyStyle))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)

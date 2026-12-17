@@ -348,6 +348,9 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///   4.47 — L125: a window that comes back before the app has started waits for it. `finishLaunch()` does the
 ///          launch's work after the boot whichever window comes first, where the main window alone did, and the
 ///          windows that look once for what the boot makes wait for it (`waitsForBoot()`)
+///   4.48 — L135: File ▸ New lists no About window and no *New New Project Window* (`.commandsRemoved()` on the two
+///          groups), and File ▸ New Project… opens the New Project window (#2267); a collection file that can't be
+///          opened shows one alert, with its reason, where a second with none stood in front of it (#2268)
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -1659,6 +1662,10 @@ struct FRUSExplorerApp: App {
                 .task { await bootSearchInfrastructureOnce() }
         }
         .windowResizability(.contentSize)
+        // Out of File ▸ New (#2267, L135), where macOS put *New* and *Window* around the title and listed it as
+        // *New New Project Window*: File ▸ New Project… (the `.newItem` group below) opens this window, as Research ▸
+        // New Project… does.
+        .commandsRemoved()
 
         // MARK: - Collections Window
         Window("Collections", id: "frus.collections") {
@@ -1789,6 +1796,9 @@ struct FRUSExplorerApp: App {
                 .task { await bootSearchInfrastructureOnce() }
         }
         .windowResizability(.contentSize)
+        // Out of File ▸ New as well (#2267, L135), where it read *New About FRUS Explorer Window*: About's place is
+        // the app menu (`CommandGroup(replacing: .appInfo)`).
+        .commandsRemoved()
 
         // MARK: - Research Guide Window
         //
@@ -2186,16 +2196,6 @@ struct FRUSExplorerApp: App {
                 // and with no main window open a file still opens one, since something must take it.
                 .handlesExternalEvents(preferring: ["file:"], allowing: ["file:"])
                 #endif
-                // Failed open-with import → user-visible alert (both platforms). The main
-                // window is what the OS activates on an open-with, so it is where the user
-                // is looking when the import fails.
-                .alert(String(localized: "collections.open.error.title",
-                              defaultValue: "Couldn’t Open Collection"),
-                       isPresented: Binding(get: { collectionOpenError != nil },
-                                            set: { if !$0 { collectionOpenError = nil } })) {
-                    Button(String(localized: "collections.import.error.ok", defaultValue: "OK"),
-                           role: .cancel) { collectionOpenError = nil }
-                }
                 .alert(String(localized: "deepLink.error.title",
                               defaultValue: "Can’t Open That Link"),
                        isPresented: Binding(get: { deepLinkMessage != nil },
@@ -2205,6 +2205,11 @@ struct FRUSExplorerApp: App {
                 } message: {
                     Text(deepLinkMessage ?? "")
                 }
+                // Failed open-with import → user-visible alert (both platforms). The main
+                // window is what the OS activates on an open-with, so it is where the user
+                // is looking when the import fails. Declared once (#2268, L135): a second
+                // declaration with no message, bound to the same error, put a sheet with no
+                // reason in front of this one.
                 .alert(String(localized: "collections.open.error.title",
                               defaultValue: "Couldn’t Open Collection"),
                        isPresented: Binding(get: { collectionOpenError != nil },
@@ -2235,6 +2240,11 @@ struct FRUSExplorerApp: App {
             // opens the key document surface's current document in its own window via
             // \.documentCommands, replacing the retired research strip's New Window verb.
             CommandGroup(after: .newItem) {
+                // File ▸ New Project… (#2267, L135), the Research menu's item and words: the New Project window's
+                // own entry under File ▸ New read *New New Project Window*, and is removed (`.commandsRemoved()`).
+                Button(String(localized: "menu.research.newProject", defaultValue: "New Project…")) {
+                    openWindow.fronting(id: "frus.newProject", value: NewProjectWindowID())
+                }
                 OpenDocumentInNewWindowMenuItem()
             }
 
