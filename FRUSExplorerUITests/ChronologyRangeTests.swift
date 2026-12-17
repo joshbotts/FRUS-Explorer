@@ -123,17 +123,19 @@ enum ChronologyRangeFixture {
 /// ## What is on screen after a hand-off (L148)
 /// On an iPad each hand-off brings the main window to the front, and iPadOS refuses the close that follows (#1368 asks
 /// for the main window first, then closes), so Chronology's window stays alive behind the main window until the app
-/// quits, as Done's does (decision 309). Measured in L148 on the iPad Pro 13-inch (M5) under iOS 27.2: closing first
-/// does close it, but shows the Home Screen for about a quarter second before the main window, and the owner kept the
-/// crossfade. The element tree keeps the window behind, so `testSearchInThisRangeBringsTheMainWindowToTheFront` and
+/// quits, as Done's does. Measured in L148 on the iPad Pro 13-inch (M5) under iOS 27.2: closing first does close it,
+/// but shows the Home Screen for about a quarter second before the main window, and the owner kept the crossfade. The
+/// element tree keeps the window behind, so `testSearchInThisRangeBringsTheMainWindowToTheFront` and
 /// `testWordCloudForThisRangeBringsTheMainWindowToTheFront` read what can be tapped, as `AuxWindowCloseTests` does:
 /// the hand-off's mark can be, and Chronology's *Search in this range* cannot. On an iPhone the hand-off closes the
 /// sheet.
 ///
 /// ## Devices
 /// iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2`; nothing skips. On an iPhone Chronology is a sheet over
-/// Browse, and on an iPad a window, which the hand-off leaves behind the main window it brings forward (#1368). The
-/// runbook's entry has the measurements.
+/// Browse, and on an iPad a window, which the hand-off leaves behind the main window it brings forward (#1368). On the
+/// iPad run each test alone on a fresh boot with the app uninstalled first: left installed, a run's third launch opened
+/// on Chronology's window under this teardown and the one before it alike, where a reader's quit and relaunch, after a
+/// reboot or an install over the app, opened on the main window (L148). The runbook's entry has the measurements.
 ///
 /// Version history:
 ///   1.0 — #2012 (L56): initial implementation
