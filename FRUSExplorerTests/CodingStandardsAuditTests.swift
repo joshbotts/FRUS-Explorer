@@ -826,14 +826,17 @@ struct CodingStandardsAuditTests {
     ///
     /// Scoped to the whole app tree, where #1383 named `Analytics/` and `CrossReference/`: the
     /// other hover closures (the document margin chevrons in `MacDocumentView` and
-    /// `DocumentView`, the cross-reference graph's two, and Chronology's `.onContinuousHover`)
-    /// write hover state only, so the wider scope costs nothing and covers a third graph.
+    /// `DocumentView`, the cross-reference graph's two, and Chronology's, a `PointerTrackingArea`
+    /// call on the Mac since L148, where it had been an `.onContinuousHover`) write hover state
+    /// only, so the wider scope costs nothing and covers a third graph.
     ///
     /// Version history:
     ///   1.0 — 2026-09-23: #1383
     ///   1.1 — 2026-09-24: #1383 review — the closure finder split out as `hoverClosureRanges(in:)`,
     ///          and its `.onHoverX` identifier check dropped: it was dead, since the rule that a
     ///          `(` or `{` must follow the name already passes over `.onHoverChanged`
+    ///   1.2 — L148: a `PointerTrackingArea` call's trailing closure is read as a hover closure,
+    ///          since Chronology's chart follows the pointer with one in place of `.onContinuousHover`
     @Test("CodingStandardsAudit: no hover closure writes a selection")
     func hoverClosuresNeverWriteASelection() throws {
         let paths = try FileManager.default.subpathsOfDirectory(atPath: Self.sourceRoot.path)
@@ -996,6 +999,20 @@ struct CodingStandardsAuditTests {
                 .onHover { h in /* a /* b */ } */ vm.selectedNodeKey = nil }
                 """,
             closures: 1, writeLines: [1]),
+        HoverScanFixture(
+            name: "a PointerTrackingArea call's trailing closure, Chronology's hover on the Mac since L148, is read",
+            source: """
+                PointerTrackingArea { location in
+                    selectedBucketKey = location.map { _ in key }
+                }
+                """,
+            closures: 1, writeLines: [2]),
+        HoverScanFixture(
+            name: "PointerTrackingArea's own declaration is not a hover closure",
+            source: """
+                private struct PointerTrackingArea: NSViewRepresentable { let onChange: (CGPoint?) -> Void }
+                """,
+            closures: 0, writeLines: []),
     ]
 
     /// The hover scan reports exactly what each fixture states, so a pass over the tree means the
@@ -1862,6 +1879,7 @@ struct CodingStandardsAuditTests {
     /// theirs the same way.
     static let destructiveSwipeButtons: [String: Int] = [
         "FRUSExplorer/Browser/ResumeReadingRow.swift": 1,         // Dismiss, at once
+        "FRUSExplorer/Browser/WhatsNewRow.swift": 1,              // Dismiss, at once (L133)
         "FRUSExplorer/History/HistoryView.swift": 3,              // a visit, a search, an export, at once
         "FRUSExplorer/ProjectContext/ProjectHomeView.swift": 1,   // a collection out of the project, at once
         "FRUSExplorer/Settings/SettingsView.swift": 2,            // a tag, a project, at once
@@ -2242,14 +2260,15 @@ struct CodingStandardsAuditTests {
 
     /// What `hoverSelectionWrites(in:)` found in one file.
     struct HoverScan {
-        /// Hover closures read (`.onHover` and `.onContinuousHover`).
+        /// Hover closures read (`.onHover`, `.onContinuousHover` and `PointerTrackingArea`).
         var closures = 0
         /// The 1-based lines inside them that write a selection.
         var writeLines: [Int] = []
     }
 
-    /// Reads every `.onHover` / `.onContinuousHover` argument in `source` and reports the lines
-    /// inside one that assign a `selected…` identifier or call `toggleSelection(`.
+    /// Reads every `.onHover` / `.onContinuousHover` / `PointerTrackingArea` argument in `source`
+    /// and reports the lines inside one that assign a `selected…` identifier or call
+    /// `toggleSelection(`.
     static func hoverSelectionWrites(in source: String) throws -> HoverScan {
         let code = maskedCode(source)
         let write = try NSRegularExpression(
@@ -2272,10 +2291,12 @@ struct CodingStandardsAuditTests {
     /// Where each `.onHover` / `.onContinuousHover` argument lies in `code`, a `maskedCode(_:)`
     /// copy: from just past the modifier's name through its balanced parentheses and then its
     /// balanced trailing closure. A name that only begins `.onHover` (`.onHoverChanged`) is another
-    /// identifier, and is passed over because neither `(` nor `{` follows the matched prefix.
+    /// identifier, and is passed over because neither `(` nor `{` follows the matched prefix. A
+    /// `PointerTrackingArea` call, Chronology's hover on the Mac since L148, is read the same way, and
+    /// its declaration is passed over for the same reason: a `:` follows the name.
     static func hoverClosureRanges(in code: [UInt8]) -> [Range<Int>] {
         var ranges: [Range<Int>] = []
-        for token in [Array(".onHover".utf8), Array(".onContinuousHover".utf8)] {
+        for token in [Array(".onHover".utf8), Array(".onContinuousHover".utf8), Array("PointerTrackingArea".utf8)] {
             var i = 0
             while let start = firstIndex(of: token, in: code, from: i) {
                 i = start + token.count

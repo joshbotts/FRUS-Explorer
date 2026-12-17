@@ -27,6 +27,8 @@ import Foundation
 ///   1.1 — 2026-12-10 (row 1.1's copy pass, answers 414 and 415): the scan's count as a phrase the note joins, in
 ///         occurrences; the line on one document, the note's *unpriced* and the rows' numbers, from `CollocationView`,
 ///         grouped and worded by the owner
+///   1.2 — #2218: the app draws *unpriced*'s sentence as a row of its own, just above the first word its list marks so,
+///         and no longer as the note's first sentence (the owner's answer 618); the words are unchanged
 public enum CollocationCaveatCopy {
 
     /// "1,268 occurrences of your terms, in 409 documents that had indexed text": what the scan read, as the note under
@@ -69,13 +71,16 @@ public enum CollocationCaveatCopy {
                          locale: locale)
     }
 
-    /// The sentence that opens the note when the series' counts leave out rare words, and says what the rows' label
-    /// *unpriced* means before a row shows it (row *1.1's copy pass*, answer 415). "Series-wide": the counts that ship
-    /// with the app, which "corpus-wide" read as the reader's own index (the owner's answer 266).
+    /// The sentence that says what the rows' label *unpriced* means (row *1.1's copy pass*, answer 415). "Series-wide":
+    /// the counts that ship with the app, which "corpus-wide" read as the reader's own index (the owner's answer 266).
+    ///
+    /// The app draws it as a row of its own, just above the first word Collocates' list marks so in the order shown, and
+    /// not at all in a list with no such word (#2218, the owner's answer 618). Until then it opened the note whenever the
+    /// series' counts left out rare words.
     ///
     /// - Parameters:
     ///   - cutoff: The fewest uses a word needs to have a series-wide count (`CollocationResult.referenceCutoffCount`),
-    ///     more than one wherever the note gives it.
+    ///     more than one wherever the app gives the sentence.
     ///   - locale: The locale that groups the count; the user's own unless a test passes one.
     /// - Returns: The sentence.
     public static func unpriced(cutoff: Int, locale: Locale = .autoupdatingCurrent) -> String {
@@ -100,7 +105,8 @@ public enum CollocationCaveatCopy {
                fold, nearby.formatted(.number.locale(locale)), seriesWide.formatted(.number.locale(locale)))
     }
 
-    /// A row's numbers for a word with no series-wide count, which keeps the label *unpriced* that the note explains.
+    /// A row's numbers for a word with no series-wide count, which keeps the label *unpriced* that the row above the
+    /// list's first such word explains.
     ///
     /// - Parameters:
     ///   - fold: The first figure as the row prints it, before its "×".

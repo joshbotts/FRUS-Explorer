@@ -14,7 +14,7 @@ destination — any installed iPad simulator works; check `xcrun simctl list dev
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5)" \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -only-testing FRUSExplorerUITests/UIObstructionTests
 ```
 
@@ -52,7 +52,7 @@ first two commands; the third is the gate. Measured on iOS 26.5 and on iOS 27.0 
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5)" \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -test-timeouts-enabled YES \
   -default-test-execution-time-allowance 1500 -maximum-test-execution-time-allowance 1500 \
   -only-testing FRUSExplorerUITests/BrowseNestedSectionTests
@@ -60,14 +60,14 @@ xcodebuild test \
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPhone 17" \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 \
   -only-testing FRUSExplorerUITests/BrowseNestedSectionTests
 
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad mini (A17 Pro)" \
+  -destination "platform=iOS Simulator,name=iPad mini (A17 Pro),OS=27.0" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 \
   -only-testing FRUSExplorerUITests/BrowseNestedSectionTests/testLevelStateSurvivesTheTwoPaneGate
 ```
@@ -141,14 +141,14 @@ each** (measured on the iPad Pro 13-inch (M5) on iOS 27.0 and an iPhone 17e on i
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5)" \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
   -only-testing FRUSExplorerUITests/TopicIndexArrivalTests
 
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPhone 17" \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
   -only-testing FRUSExplorerUITests/TopicIndexArrivalTests
 ```
@@ -484,7 +484,7 @@ naming the required device, not as a pass.
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad mini (A17 Pro)" \
+  -destination "platform=iOS Simulator,name=iPad mini (A17 Pro),OS=27.0" \
   -only-testing FRUSExplorerUITests/ResearchReadingDepthTests
 ```
 
@@ -521,13 +521,47 @@ This row moved because #1835's test holds under 27.0:
   passed, 1 of 1. So it follows the 27.0 runtime, and it is not the tab shell's banner.
 - **What the run's log showed.** The app logs its banner's room (category `TabShellBanner`, L27), and
   it logged no mismatch through the run's keyboard cycles: 11 first measurements, every band 0.0 pt.
-- **Until #2024 is placed,** read that one test on 26.5 too. #2024 is the popover's late keyboard, filed on the owner's word.
+- **#2024 was closed as not planned on 2026-11-30,** after a device, an iPad Pro 12.9-inch (5th generation) under
+  iPadOS 27.2.1, put the year range's keyboard away at once: the 8-s lag is the 27.0 simulator's. On 2026-12-11 R11 ran
+  the three suites under 27.0 with no lag, 9 tests of 9. Since L142 the test times the keyboard from Done's tap, for up
+  to 15 s, and still requires it gone within 5: a failure that reads about 8 s is that lag.
+- **A mini that draws no software keyboard skips four of the nine, and can fail #1835's case (L142, 2026-12-17).** On
+  the shared mini under 27.0 (`22BCEC47`), at `4e7c0251`, no software keyboard appeared: the three Corpus Analytics
+  tests and the year-range test skipped, each saying why, and the toolbar's four passed. Its keyboard settings held
+  `AutomaticMinimizationEnabled`, one of R11's two, and a fresh mini's hold no such key. The year-range test skips with
+  its popover open, so its teardown's tap on the window's Done, under the popover, found no hit point (*Computed hit
+  point {-1, -1}*); the window stayed open, the next launch restored it as the app's only window (#1279's symptom), and
+  #1835's case failed: *Could not reach the 'Browse' tab*. On a mini made for the run (`3B34FAA6`, the app never run
+  there), in Full Screen Apps, the nine passed, 9 of 9, the keyboard docked across the window's foot (744 by 282 points)
+  and one tap on Done closing the year range and the keyboard 1.4 s after it. So run these suites on a fresh mini, and
+  read a skip of the keyboard's as the simulator's.
+
+**Under `OS=26.5` the year-range test is #2248's guard (L142).** R11 ran it twice on the iPad mini under 26.5
+(`0093684B`, 2026-12-11). In the first run 26.5 drew the number pad as a small popover of its own, anchored to the year
+range's start field under the fields; the tap on Done, at the popover's top right and clear of the number pad, closed
+only the number pad, since a tap outside a popover closes that popover and goes no further, and the year range stayed
+open (XCUI: *Computed hit point {-1, -1}*). The test failed at its keyboard check. Alone on the same simulator that
+evening, it passed. So on 26.5 a reader can need two taps on Done, and the app's deployment target is 26.0. Since L142
+the test reads where the keyboard is drawn and whether Done takes a tap (`[#2248] before Done` in the log), taps Done
+once at its middle, as a reader's tap lands, and requires the year range closed as well as the keyboard gone, each
+within 5 s of the tap (`[#2248] after one tap on Done`).
+
+**L142 has not seen #2248 again.** On an iPad mini (A17 Pro) under 26.5 made for the row, the number pad docked across
+the window's foot, 744 by 282 points, and one tap on Done closed the year range 1.1 s and 0.7 s after it, the keyboard
+0.1 s later: 2 of 2. R11's simulator held two keyboard settings the new one didn't (`HardwareKeyboardLastSeen` and
+`AutomaticMinimizationEnabled`, in `com.apple.keyboard.preferences.plist`). Written while it was shut down, they left
+the software keyboard zero points high, as with a hardware keyboard, and one tap closed both in 0.7 s: 1 of 1. Neither
+draws R11's keypad of its own, so what does is not known. One more run with those settings never reached the year
+range: the app opened on Corpus Analytics' window, which the suite's last run on that simulator, before a reboot, had
+closed with Done in `tearDown`, as in #1279; the runs that began with the app uninstalled, as the general rules say,
+did not meet it.
 
 **Until L27: run them on `OS=26.5`. #1620 no longer holds them there; `KeyboardDismissBarReachTests` does.**
 Measured on 2026-11-01 on this Mac, now Xcode 27.2 (27B52) and macOS 27.2 with the same iOS 27.0
 runtime (24A434), one build of `v2` at `c5e0608a`, the iPad mini (A17 Pro) under 27.0 (`22BCEC47`)
 booted for each run: the three suites with `AnalyticsCompareFromTableTests` ran **10 tests, 9
-passed**, with no `backboardd` report, so #1620's crash is gone and the issue is closed. The one
+passed**, with no `backboardd` report, so #1620's crash did not come on the mini, and the issue was closed (on the
+iPad Pros under 27.0 it has come back: *Run an iPad Pro under iOS 27.2*, with the general rules below). The one
 failure is `KeyboardDismissBarReachTests.testDismissBarRendersOnTheBrowseRootSearchField`, at its
 #1070 assertion: the tab shell's banner, up before the field was focused, was still on screen
 after the keyboard rose, through 19 polls. A second run of that suite under 27.0 failed the same
@@ -537,7 +571,7 @@ iOS 27.0 the keyboard does not hide the banner on that iPad (#1835). Not looked 
 device does it. Until then this row is read on 26.5, and its analytics and toolbar suites can be
 read under 27.0 as well.
 
-**History: #1620 (closed 2026-11-01).** Measured on 2026-10-09 on this Mac, one build, an iPad mini (A17 Pro) shut down
+**History: #1620 (closed 2026-11-02; back on the iPad Pros under 27.0, #2253).** Measured on 2026-10-09 on this Mac, one build, an iPad mini (A17 Pro) shut down
 and booted for each run. Under **iOS 27.0**, `AnalyticsKeyboardTests` ended 3 tests of 3 with
 "Restarting after unexpected exit, crash, or test timeout", "Executed 0 tests" and three new
 `backboardd` crash reports, as the issue filed it. Under **iOS 26.5** the same suite passed 3 of 3
@@ -576,7 +610,7 @@ and a launch carrying it measured pixel-identical to L.
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPhone 17" \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/SearchActionsBarFitTests
 ```
 
@@ -653,6 +687,37 @@ on 2026-11-27, each on a simulator made for the run:
 
 It takes about four minutes on a fresh simulator, so pass `-maximum-test-execution-time-allowance 600`.
 
+**Since L142 (#2247) it reads the switcher's windows by scene, and a second case floats the window before Done.** The
+count failed on any iPad that held windows earlier runs had left, as R11's long-used 27.2 iPad Pro 13-inch
+(`6F46E6FA`) did on 2026-12-11, its pill reading *8 Hidden Windows*. So the case reads the cards' identifiers once the
+launcher is marked, before the window opens, and again after the relaunch, and fails on a scene the second read lists
+alone; a window open before the case began is in both. In that run of R11's the closed window, which had floated at
+899 × 1,376 points, was listed after the relaunch; in three runs after, on that iPad and on one made for the run, it
+opened full screen and was not listed, so whether floating is the cause was open. The second case,
+`testAFloatingWindowClosedWithDoneIsNotBackAtTheNextLaunch`, makes the window float before Done: it narrows it to 899
+points by its corner grip (`WindowedAppsGrip`) if it opened the screen's width, and leaves it if it opened narrower. A
+window floats only in Windowed Apps, so in Full Screen Apps the case closes it with Done and skips, naming the setting.
+Read both on an iPad made for the run, which holds no windows of the app's: the scenes make the first robust to
+windows left over, but a launch still opens on the window left in front.
+
+**Floating is the cause, and the fault is in the app's Done (L142).** Measured on 2026-12-17 on an iPad Pro 13-inch
+(M5) under 27.2 made for the row, in Windowed Apps, erased before each case so that the window opened the screen's
+width, 1,032 points, and was narrowed to 899:
+- **Done:** failed, 3 of 3. The window went behind the main window that Done brings forward, and stayed in the app's
+  tree, 899 points wide, its heading there through the 15 s a scratch case read it. After the relaunch the switcher
+  listed its card again, with no analytics in the tree, which is how L40's mutant failed above, a Done that fronts its
+  launcher and leaves its own window open.
+- **iPadOS's own close, the same way:** passed, 1 of 1. The window's controls are one button
+  (`window-controls:<bundle>`) until it is tapped, then three. *Close* (`Close-button`) took the window out of the tree
+  within 2.7 s, and nothing new was listed after the relaunch.
+- **Done on a window iPadOS opened at 899 points itself:** passed, 1 of 1. A simulator that has had the window narrowed
+  opens it at that width again, even with the app reinstalled, so the case leaves it as it is.
+
+A heading still in the tree after Done is not the fault by itself: L40's passing run held it 3 s after Done. The card
+after the relaunch is. So while #2247 stands, the floating case fails on a fresh iPad in Windowed Apps. The owner chose
+to fix it in 1.1.1, in row L153 after L142, with this case as its guard (answer 645), so the case carries no mark of a
+known failure: it fails on `v2` from L142's merge until L153's.
+
 **Its second relaunch case, `testADocumentWindowLeftOpenAtAQuitComesBackAsItself` (L125, #2214), is the iPad's check
 that a window left open comes back as itself.** It opens the fixture document in a window of its own, goes to the Home
 Screen, quits and launches again, and requires that document's window in front. A simulator's relaunch is the hard
@@ -695,7 +760,9 @@ scenes at each launch and crashed `backboardd` at once, until its `.savedState` 
 after which it launched cleanly. Whether a window opened from that clean state still crashes it was not measured.
 
 **On 2026-12-13 the whole suite passed under 27.2,** on L125's code, on an iPad Pro 13-inch (M5) made for each run, in
-Windowed Apps: 14 cases in two runs, none skipped.
+Windowed Apps: 14 cases in two runs, none skipped. **Run it under 27.2** (#2253): on 2026-12-11 R11 lost 8 of its 11
+cases but the relaunch ones to the abort under 27.0 (`9AB3A0C9`), six just after a Done, and the same 11 passed under
+27.2 in Windowed Apps (`6F46E6FA`).
 
 **Its four rail cases need the Research rail open, and so does `TwoPaneDocumentTests`** (found in
 A12, 2026-10-20). The rail's state is a persisted preference: on a simulator whose app holds
@@ -709,8 +776,8 @@ which `simctl spawn … defaults` does not reach; the finding was the 2026-10-14
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.0" \
-  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 \
   -only-testing FRUSExplorerUITests/AuxWindowCloseTests
 ```
 
@@ -832,7 +899,7 @@ Measured green on iPad Pro 13-inch (M5), iOS 26.3, launching in the floating bar
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5)" \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
   -only-testing FRUSExplorerUITests/ResearchSidebarSelectionTests
 ```
@@ -876,7 +943,7 @@ gates too, so there the suite runs, and can fail.
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5)" \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
   -only-testing FRUSExplorerUITests/BrowseRootSelectionTests
 ```
@@ -886,7 +953,7 @@ xcodebuild test \
 **Settled by R5 (2026-11-18), in test code.** The fixture volume's page opens on its Editors' Annotations (#1860), which in a 13-inch iPad's landscape detail pane fill it, so the compilation's row starts below the fold, out of the lazy List's tree: the failure's saved tree ended in the annotations' rows (*Marked editorial omissions*, two documents). The test now scrolls to the row, up to eight swipes, before it requires it. Measured after on the same iPad, warmed and given 600 s: passed (274 s).
 
 **`ClusterPageNameTests` (row L98 of the plan of record from 2026-11-25, #2158) runs on an iPad and an iPhone: the iPad's case and the iPhone's each skip on the other device, so one device alone is not the guard.** It lives in `TwoPaneDocumentTests.swift`, beside `BrowseRootSelectionTests`. It launches on Browse with the downloaded-only filter off, opens the root's Clusters door (`browse.root.clustersTile`) and the first cluster on the list, the largest, taking the cluster's label from its row as VoiceOver reads it (*terms · joined, N documents*), and reads the page (`browser.clusters.documents`, its `List`) for an element carrying `browser.clusters.documents.name` or reading the label, which must read the label whole. It seeds nothing: the clusters are the bundled map's, and the page draws a volume not on the simulator as a grey row.
-- `testTheIPadPageNamesItsClusterInBothRepresentations` (iPad): turned to landscape, it requires Browse's two-pane, 820 pt read by `TabBarNavigator.settledContentAreaWidth`, and skips under it naming the width; reads the page in the representation the install has; toggles the tab view's sidebar and reads it again in the other, a pass it skips under the gate; and asserts once both are read, so a failure names each representation that lacked the name. `tearDown` toggles the install's representation back while the iPad is still in landscape, then turns it back.
+- `testTheIPadPageNamesItsClusterInBothRepresentations` (iPad): turned to landscape, it requires Browse's two-pane, 820 pt read by `TabBarNavigator.settledContentAreaWidth`, and skips under it naming the width; reads the page in the representation the install has; toggles the tab view's sidebar and reads it again in the other; and asserts once both are read, so a failure names each representation that lacked the name. **Where the other representation leaves Browse's content under the gate** (the sidebar's 619 points in the 899-point window R11's long-used 27.2 iPad gave the app in Windowed Apps), it reads the first alone, asserts its name, and then skips, saying which representation it read and the other's width; until L142 (#2251, answer 640) it passed there with one representation read. A run reaches that path upright on the iPad Pro 13-inch with the floating bar first, where the sidebar leaves Browse 752 points: there L142's scratch runs skipped as built and failed with the first representation's name check broken, neither skipping (plan of record, decision 991). `tearDown` toggles the install's representation back while the iPad is still in landscape, then turns it back.
 - `testTheIPhonePageLeavesItsNameToTheBar` (iPhone): the control, the page as it was: the bar names the cluster (`navigationBars[label]`) and the page holds no name of its own.
 
 Each pass keeps a screenshot (*The cluster's page — floating tab bar*, *— sidebar*, *— iPhone*), and the log prints the bars' identifiers and the name's frame. **Read the screenshots, not the bars' identifiers, for what the bar draws:** in both of the iPad's representations the window's bar carries the cluster's label as its identifier, and only the sidebar's draws it; with the floating tab bar the tab bar takes the title's place (#1430). That is why the test reads the page and not the bar. A landscape screenshot is saved in a portrait frame, its right edge cut off.
@@ -912,7 +979,7 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 - `testAnAnnotationLayersListNamesItsLayerAndHalf` (L103): Editors' Annotations, *People tagged*, and on its page *Volumes without it* (`annotations.drill.without`), at the page's foot, which the test swipes clear of the sync banner before it taps, as a door; the name *Without:* and the layer's name as the axis's row reads it, *Without: People tagged*; the list found by its caption, a count of volumes and the layer's rule in one sentence (*265 of 553 volumes. A volume counts when …*), the layer page's reach (`annotations.category.reach`), which reads the same way, left out; `browser.volumeList.name`.
 - `testAnEraCellsListNamesItsLayerAndEra` (L103), on an iPad alone: Editors' Annotations and the matrix's cell for *People tagged* in 1955–1968 (`annotations.cell.people.1955-1968`); the name the cell's spoken label gives before its count, *People tagged, 1955–1968*; the list found by its caption (*1955–1968: 114 of 114 volumes. A volume counts when …*); `browser.volumeList.name`. On an iPhone it skips, naming the matrix.
 
-On the iPad, turned to landscape, a test requires Browse's two-pane, 820 pt read by `TabBarNavigator.settledContentAreaWidth`, and skips under it naming the width; reads the page in the representation the install has; toggles the tab view's sidebar and reads it again in the other; and asserts once both are read, so a failure names each representation that lacked the name. `tearDown` toggles the install's representation back while the iPad is still in landscape, then turns it back. On the iPhone, upright, each test is the control: the bar names the page (`navigationBars[label]`) and the page holds no name of its own. Each pass keeps a screenshot (*the subseries's page — floating tab bar*, *— sidebar*, *— iPhone*, and so for each page), and the log prints, tagged `[L101]`, the row's words, the name's frame and the bars' identifiers, and, tagged `[L103]`, the drill's words and where the swipes left a door or a drill, with the banner's top. **As for `ClusterPageNameTests`, the bars are not the oracle:** in both of the iPad's representations the window's bar carries the page's title as its identifier, drawn or not.
+On the iPad, turned to landscape, a test requires Browse's two-pane, 820 pt read by `TabBarNavigator.settledContentAreaWidth`, and skips under it naming the width; reads the page in the representation the install has; toggles the tab view's sidebar and reads it again in the other; and asserts once both are read, so a failure names each representation that lacked the name. Where the other representation is under the gate, it skips once the first's name is read, as `ClusterPageNameTests`' iPad case does (L142, answer 640). `tearDown` toggles the install's representation back while the iPad is still in landscape, then turns it back. On the iPhone, upright, each test is the control: the bar names the page (`navigationBars[label]`) and the page holds no name of its own. Each pass keeps a screenshot (*the subseries's page — floating tab bar*, *— sidebar*, *— iPhone*, and so for each page), and the log prints, tagged `[L101]`, the row's words, the name's frame and the bars' identifiers, and, tagged `[L103]`, the drill's words and where the swipes left a door or a drill, with the banner's top. **As for `ClusterPageNameTests`, the bars are not the oracle:** in both of the iPad's representations the window's bar carries the page's title as its identifier, drawn or not.
 
 **A door near the foot of the iPhone's root lies under the sync banner** (`tabShell.syncBanner`, *Local Only*, in the bottom safe area): My Scopes' row, 719 to 771 points down, read as hittable, and a tap on it landed on the banner, from 722 down, which opened nothing. The test swipes the root's list until the door is clear of the banner before it taps, as `BrowseWithinScopeTests` does; its first iPhone run, before that, lost the scope's door to the banner. Since L103 (the suite's 1.3) clear means the centre, where a tap lands, above the banner's top, and no longer the row's foot: on the iPad the banner spans the window's foot from 958.5 points down, and in L103's first run the drill *Volumes without it*, at the foot of a layer's page, kept its foot below that through eight swipes at the window's middle, about 150 s of an 8 m 11 s test, while the tap at its centre opened its list.
 
@@ -1013,14 +1080,14 @@ be driven there and are still owed.
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPad Pro 11-inch (M5)" \
+  -destination "platform=iOS Simulator,name=iPad Pro 11-inch (M5),OS=27.2" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
   -only-testing FRUSExplorerUITests/CrossReferenceMatrixScrollTests
 
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
-  -destination "platform=iOS Simulator,name=iPhone 17" \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
   -only-testing FRUSExplorerUITests/CrossReferenceMatrixScrollTests
 ```
@@ -1827,6 +1894,64 @@ bar says only that the saved state wins. To make the sidebar the launch represen
 press Home, and relaunch. To go back to the floating bar, move that `.savedState` folder out of the
 container while the app is not running — measured on a simulator whose `preferredVisibility` read 1.
 
+**Run an iPad Pro under iOS 27.2, and an iPhone under 27.0 (#2253, L142).** Since #1620 was closed (2026-11-02), the
+iOS 27.0 simulator's `backboardd` has aborted in Metal on the iPad Pros, with #1620's frames
+(`-[MTLTextureDescriptorInternal validateWithDevice:]` under `CA::OGL::FlattenNode::retain_surface`), and taken the run
+with it (*Test crashed with signal kill*). Each entry says where: at a launch (R6a's first, and L83's twice, on the
+13-inch); as a second test launched the app (L57); as a window opened or closed (L79's map, and L56's save, five runs of
+five); and 22 seconds into a scenario on the 11-inch (L110). In R11 (2026-12-10 to 12) it killed a warm-up on the 27.0
+13-inch (`9AB3A0C9`) and 8 of `AuxWindowCloseTests`' 11 cases there, and the 13-inch's suites were moved to 27.2,
+where none aborted. None of these came under 27.2. The iPad mini (A17 Pro) has run clean under 27.0 since #1620 was
+closed, in L27's runs and R11's, and keeps it; this Mac has no iPad mini (A17 Pro) under 27.2. So the index names 27.0
+for an iPad Pro only where the row says why, and a row that names no runtime runs an iPhone and the iPad mini (A17 Pro)
+under 27.0, and any other iPad under 27.2. Of the rows L142 moved, R11 read most on its 27.2 iPad and found what L142 fixed; it read
+`FilterVolumeListTests`, `BrowseRootSelectionTests` and `ResearchSidebarSelectionTests` on 27.0 only, after their 27.2
+runs met an 899-pt window and a library with other volumes, and the 11-inch's rows on 27.0 only.
+
+**A row assumes a device in a fresh simulator's state, booted first (#2252, L142):** no windows and no volumes left
+by earlier runs, and an iPad in Full Screen Apps, so that the app's window is the screen's size, unless the row names
+Windowed Apps or another state. What R11's long runs met where that did not hold:
+- **The window's width.** A fresh iPadOS 27 simulator is in Windowed Apps (Settings ▸ Multitasking & Gestures). There
+  the 27.0 iPad Pro 13-inch gave the app a window the screen's size, and the long-used 27.2 one a window 899 points
+  wide: with the sidebar's 280, Browse had 619 points of content, under its 820-point two-pane gate. That is not a
+  fresh simulator's width. A 27.2 iPad Pro 13-inch made for L142 opened Cross-Reference Analytics' window at the screen's
+  width, 1,032 points, new and after each erase (4 of 4); once a case had narrowed it to 899 by its corner grip, it
+  opened at 899 in the next runs, with the app uninstalled before each (2 of 2). The main window, which no L142 case
+  narrowed, filled the screen there in landscape, 1,376 points; narrowed by one drag of its grip in landscape, it was
+  left 448 points wide and centred, widened from there to the screen's right edge it filled the screen, and it filled
+  the screen again at each next launch (3 of 3, L142's scratch cases).
+  So one window kept a narrowed width and the other did not, and how R11's iPad came to an 899-point main window is
+  not known. Most of the suites R11 moved
+  to 27.2 ran in Full Screen Apps, set by SpringBoard's `SBMedusaMultitaskingEnabled` and `SBChamoisWindowingEnabled`,
+  both false, written in the device's `data/Library/Preferences/com.apple.springboard.plist` while it is shut down and
+  removed after (`CollectionSettingsColumnTests`' entry). Boot the device before the run: a shut-down iPad has failed
+  to launch the runner.
+- **Windows left open.** By the end, the long-used 27.2 iPad Pro 13-inch (`6F46E6FA`) held *8 Hidden Windows*, and L40's
+  relaunch case failed there on a window it had not opened (#2247). A case that reads the app switcher, or the window a
+  launch opens on, is read on an iPad that holds no windows of the app's: one made for the run, or one the app was
+  uninstalled from.
+- **The library.** A suite seeds the volumes it reads. A volume another suite left, or one downloaded by hand, can come
+  first where a test takes a list's first row (#1694), and `VolumeDownloadFailureTests` and `VolumeAnnotationsSectionTests`
+  need *Soviet Union* (`frus1961-63v05`) not to be on the device.
+
+**Boot afresh after two suites (#2252).** In R11's runs all 14 of the runner's losses came at a simulator boot's fourth
+UI-test runner launch, counting a warm-up as the first and a relaunch Xcode makes inside a suite as one, on the iPhone
+17 under 27.0 and the iPad Pro 13-inch under 27.2 alike. The runner logged *Failed to initialize for UI testing …
+Timed out waiting for AX loaded notification* after about 65 s and no test began, so a suite lost this way reads 1
+test, 1 failed, in about 70 s. No earlier launch was lost, and a boot whose fourth launch started went on to as many as
+ten. From its fifth batch R11 booted afresh after a warm-up and two suites: shut down, `xcrun simctl boot <UDID>`,
+`xcrun simctl bootstatus <UDID> -b`.
+
+**Read the simulators' wallpaper store in a long run (#2252).** PosterBoard keeps its wallpaper renders in each
+simulator's `data/Library/Application Support/PRBPosterExtensionDataStore`, which no test reads, and every boot adds
+about 0.55 GB to it, 607 files, and removes none. On 2026-12-11 it held 62.5 GB of the 27.2 iPad Pro 13-inch's 70 GB,
+37.6 GB on the 27.0 one and 16.8 GB on the iPhone 17, and R11's run stopped at its 40-GB disk floor; the two-suite
+rule's extra boots fill it faster. Before a long run, read its size (`du -sh`) on each device the run uses, against the
+run's floor. Clearing it, with the symbolication cache beside it (`data/Library/Caches/com.apple.coresymbolicationd`),
+is the owner's call: R11 cleared both on its three simulators, each shut down, on the owner's answer 487, and got 136 GB
+back; the next boot made the store again at 219 MB. On 2026-12-17 the iPhone 17's held 3.3 GB again, and its
+symbolication cache 7.8 GB.
+
 **Pass `-test-timeouts-enabled YES -maximum-test-execution-time-allowance 300` when running UI tests
 on iOS 27**, so a stall ends the run instead of hanging it. Before every action XCTest waits for
 "animations idle", and in a stall that wait is never answered again for the rest of the launch: each
@@ -1918,10 +2043,10 @@ xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300
 ```
 
-**`AnalyticsCompareFromTableTests` (#1583) needs no index, and runs on an iPhone or an iPad under
-iOS 27.0.** Until 2026-11-01 an iPad run under 27.0 was killed at teardown (#1620, below); on
-Xcode and macOS 27.2 it passed on the iPad mini (A17 Pro) under 27.0, twice, and the issue is
-closed. It
+**`AnalyticsCompareFromTableTests` (#1583) needs no index, and runs on an iPhone or the iPad mini (A17 Pro)
+under iOS 27.0.** Until 2026-11-01 an iPad run under 27.0 was killed at teardown (#1620, below); on
+Xcode and macOS 27.2 it passed on the iPad mini (A17 Pro) under 27.0, twice, and the issue was
+closed. On an iPad Pro run it under 27.2, where the abort has not come (#2253). It
 opens Corpus Analytics, commits one term, switches the Display control to **Table**, commits a
 second term, and reads two things before asserting either: the Display control's **Chart** segment
 is the selected one, and the two **Values** choices (Raw count, % of documents) are enabled. On an
@@ -1938,7 +2063,8 @@ terminated the app and took the test runner with it** ("Test crashed with signal
 not this suite's: `v2`'s own `AnalyticsKeyboardTests` does the same on a newly booted iPad mini, 3
 tests of 3 (#1620). **On an iPad mini (A17 Pro) under iOS 26.5 it passed, 1 test, later the same
 day**, in the run of ten the keyboard suites' entry above records. *(That paragraph is the record
-of #1620; since 2026-11-01 an iPad run under iOS 27.0 is read like any other.)*
+of #1620. Since 2026-11-02 an iPad mini run under iOS 27.0 is read like any other; an iPad Pro runs under 27.2, as the
+general rules below say.)*
 ```bash
 xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
@@ -2112,6 +2238,8 @@ What it expects is a fact about the bundled artifacts, held by `UITestMeaningSee
 A row's score is read from its accessibility value ("Semantic match 65 percent"), which lane 3 gave it: on iPhone and iPad a result row is one accessibility element whose label was its heading, and since #1684 is the row as drawn, heading first ("UI Test Document Two, Washington, January 2, 1962, frus1961-63v06"), so the suite reads the heading as the label up to its first comma. The order is read from the rows' frames.
 
 Measured on 2026-10-11 under iOS 27.0, each after one test run first: **iPhone 17: 3 tests, 3 passed (214 s); iPad Pro 13-inch (M5): 3 tests, 3 passed (211 s).** **On 2026-10-15 (B4's second pull request, the Mac loaded by builds):** iPad Pro 13-inch (M5), 3 of 3 passed with the new figures; iPhone 17 (`80CF0F18…`), the first two passed, and `testAFarQuestionInsideAWorkingCorpusRanksEveryMemberWithAVector` failed twice before its Meaning search, "Filters has no My Working Corpora group after 8 swipes", **and the same at `v2` `28dd78a0` without that change**, on the same simulator with the same `-only-testing`. **The cause was Search's, found the same day:** Search read Filters' volume list once, when the tab appeared, and Filters draws My Working Corpora, My Volume Scopes, By Subject and Limit to Volumes only while that list has a volume in it. Boot publishes the search service and reads which volumes the index holds afterwards, in a task of its own, so a Search tab the app opens on can read the set before boot has. Which tab a run opens on is the simulator's: the window's saved scene (`frus.selectedTab` in the app's `Library/Saved Application State`) opens on the tab the last saved state held, and `-frus.activeTab` seeds only a window with none. That iPhone's opens on Search: the app's log put the tab's `.task` on an empty set a second before boot's read began, and Filters saw the saved corpus and no volume. The iPad Pro 13-inch's opens on Collections, so Search appeared when the test tapped it, six seconds after the read had landed. The tree at #1634 (`9d247985`) failed the same way on the same iPhone that day, so the runs of 2026-10-11 passed on that day's saved scene, not on that day's code. `SearchView.reloadAvailableVolumes` now reads the list when the tab appears, when the panel opens and whenever the indexed set changes; `FilterVolumeListTests`, below, is the guard. An iPhone 17 under iOS 26.5, whose window opens on Browse, got past Filters with build 50's model and failed later: `ask` read the rows while the Meaning search that choosing Meaning runs on the field's text was being replaced (Three, Two, One, which is neither list), and the delete keys had left `content"` after the question. `submit` now empties the field with its Clear text button and waits for the list to empty. **With both, after B4's merge: iPhone 17 (`80CF0F18…`), 3 tests, 3 passed; iPad Pro 13-inch (M5) (`9AB3A0C9…`), 3 tests, 3 passed (each beside `FilterVolumeListTests`, 2026-10-15).** In an earlier run that day on the iPad, the one test run first, on the simulator just booted and with a build loading this Mac (load average 172), failed waiting thirty seconds for the Keywords | Meaning picker, which the launch draws only once it has loaded the bundled vectors; that wait is ninety seconds now. Run one test first on a simulator just booted, as for the suites above.
+
+**`testFacetsOpensOverAMeaningList` (L151, 2026-12-17)** asks the near question, waits for its three rows, and opens Facets from the binoculars menu. On the way it requires the menu on, Facets on and naming no whole match (its label and value read together), and *Read as* off, read at Timeline; then it reads the panel's heading, *Describing the 3 closest matches*, which says the panel describes the list. It keeps three screenshots: the list's actions bar, the open menu and the panel. **On the code before L151 it failed at the menu,** off over a Meaning list ("The Examine menu is off over a Meaning list, and Facets in it"), on the iPhone 17 (`80CF0F18…`, iOS 27.0) and on the iPad Pro 13-inch (M5) under 27.0 (`9AB3A0C9…`) and 27.2 (`6F46E6FA…`). **With L151 the suite passed whole,** 4 tests, on the iPhone 17 under 27.0 (85 s) and the iPad under 27.2 (88 s), each after the gap's test alone on the boot. On the iPad under 27.2, just booted, a run on `v2`'s code stopped earlier: the Meaning segment existed, but the tap on it computed no hit point (`{-1, -1}`), so the question went out in Keywords, listed nothing, and the test failed at its count. With a test of the suite run first on that boot, the gap's test reached the menu and failed there, as on the other two. It is a second reason to run one test first, after the picker's wait above.
 ```bash
 xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.0" \
@@ -2202,6 +2330,13 @@ this range*, which is in the tree at every text size, where the list's first row
   and requires Search's *Narrowed by* chip, *Remove the 1962-01-01 to 1962-03-31 filter*, after *Search in this range*.
   `testSearchInThisRangeNamesTheLoadedRangeAfterThePickersMove` runs it in New York's, moves From to the 5th through its
   calendar without Show (L57's route: a tap fixed at the picker's place closes the calendar), and requires the same chip.
+- *What is on screen after a hand-off* (L148). `testSearchInThisRangeBringsTheMainWindowToTheFront` and
+  `testWordCloudForThisRangeBringsTheMainWindowToTheFront` run each hand-off and require its mark to be tappable,
+  Search's chip for the range or the word cloud's title (`wordcloud.header.title`), and Chronology's *Search in this
+  range* not. On an iPad, iPadOS refuses the close that follows the main window's activation, so Chronology's window
+  stays in the element tree behind it, and the tests read `isHittable`, as `AuxWindowCloseTests` does. The class's
+  teardown closes Chronology only for a test that stopped before its hand-off: after one, the shared dismissal tapped
+  the Done of the window behind, which XCTest gave no point on screen ("Computed hit point {-1, -1}"), to no effect.
 - *The save.* `testTheRangeTheScreenShowsIsSavedAsAWorkingCorpus` requires Done in the bar at the default size, opens the
   toolbar's This Range menu and its *Save as Working Corpus…*, reads the question (the range, the coverage line, the kinds
   adding up to it), saves, reads the toast, waits for it to go, closes Chronology, and finds the corpus in Browse ▸
@@ -2219,13 +2354,23 @@ this range*, which is in the tree at every text size, where the list's first row
   in Metal (`-[MTLTextureDescriptorInternal validateWithDevice:]` under `CA::OGL::FlattenNode::retain_surface`, #1620's
   frames) as Done closed Chronology's window after the save, and the test "crashed"; waiting for the toast to go first
   changed nothing. The window closes cleanly with no save, by Done or by a hand-off, so the other three pass under 27.0.
-  Under 27.2 all four pass. Run each test alone on a fresh boot, as L57 found. The toast is matched by its words and never
-  read, since it goes by itself after 2.6 s: on the iPad it had gone before its label was read.
+  Under 27.2 all four pass. Run each test alone on a fresh boot with the app uninstalled first: L57 found the boot, and
+  L148 the uninstall (below). The toast is matched by its words and never read, since it goes by itself after 2.6 s: on
+  the iPad it had gone before its label was read.
+- **On the iPad, uninstall the app before each test** (L148, 2026-12-17). With the app left installed and the hand-off
+  class's four tests run each alone on a fresh boot, in the class's order, the third launch opened on Chronology's
+  window, its Done in the tree and no tab bar, and the test could not reach the Browse tab. The old teardown and the
+  new met it alike, and the fourth test passed; L131's runs met it first. By hand on the same build, a quit and a
+  reboot after each of two hand-offs, with or without an install over the app, left the third launch on the main
+  window, so it comes from the runs. The cause was not found.
 
 **The control** (the code before the fix, this row's own iPhone 17, `2D57EC59`, iOS 27.0, 2026-11-27): the pickers' test
 failed at the chip, *Remove the 1962-01-05 to 1962-03-31 filter* (164 s); the Tokyo test failed first at Analysis Tools on
 the fresh install (the guide), and alone on the same build at the chip, *Remove the 1961-12-31 to 1962-03-30 filter*
-(135 s): #2012 seen in the app for the first time.
+(135 s): #2012 seen in the app for the first time. L148's control (iPad Pro 13-inch (M5) under 27.2, `6F46E6FA`, on
+2026-12-17): with the hand-offs' two `closeWindow(frontingHandOffTo:)` removed, each of its tests alone on a fresh boot
+with the app uninstalled first failed at its check: Search's chip was not in the tree (69 s), and the word cloud's title
+was in the tree but could not be tapped (79 s).
 
 Measured on 2026-11-27 under iOS 27.0, with the fix, on this row's own simulators (iPhone 17 `2D57EC59`, iPad Pro
 13-inch (M5) `63364553`, Windowed Apps, and `5CFBEB26` under 27.2): **iPhone 17: 4 tests, 4 passed** (the hand-offs 76
@@ -2233,7 +2378,11 @@ and 119 s, the save 124 s, AX5 59 s; the save again after its last steps changed
 fresh boot: under 27.2, 4 passed** (Tokyo 337 s, the pickers 201 s, AX5 151 s, the save 184 s; the save's first run on
 the fresh simulator stopped in the runner, "crashed while preparing to run tests" in `XCTWaiter`'s stall handling, and
 passed alone after); **under 27.0, 3 passed** (Tokyo 99 s, the pickers 133 s, AX5 119 s) **and the save test aborted
-`backboardd` at Done in five runs of five**.
+`backboardd` at Done in five runs of five**. Measured again for the hand-off class on 2026-12-17 (L148): **iPhone 17
+(`80CF0F18`) under 27.0 at `4629f655`, the class in one run: 4 passed** (Tokyo 21 s, the pickers 25 s, the main
+window 31 s, the word cloud 21 s); **iPad Pro 13-inch (M5) (`6F46E6FA`) under 27.2 at `bde61eb0`, each alone on a
+fresh boot with the app uninstalled first: 4 passed** (Tokyo 59 s, the pickers 54 s, the main window 49 s, the word
+cloud 45 s).
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
@@ -2568,6 +2717,10 @@ The Mac's half has no UI test, since no UI suite runs on the Mac: it is walked i
 **Run each iPad case alone, on a simulator shut down and booted before it, under iOS 27.2, in Windowed Apps.** A fresh 27.x simulator is in Windowed Apps; one a Full Screen Apps run left so holds SpringBoard's `SBMedusaMultitaskingEnabled` and `SBChamoisWindowingEnabled` false (`CollectionSettingsColumnTests`' entry, which runs in Full Screen Apps and gives Windowed Apps back after): read them before the run. On 2026-12-01 a run of both cases after other runs on the same boot lost the iPad's to the simulator: `backboardd` aborted in Metal (`MetalContext::create_surface_with_properties`, as in #1620) while the graph's surface was being made, and the run ended with status 65. Alone, on a fresh boot, it passed under 27.0 at L76. At L79 the same abort came twice more under 27.0, each on a fresh boot, as the map's window opened (13:52 and 15:00 UTC, `backboardd-2026-12-01-085227.ips` and `-100010.ips`, whose names give the Mac's local time, −05:00); under 27.2 (`6F46E6FA…`) both iPad cases passed, each alone on a fresh boot, with no abort, as several iPad suites already run there.
 
 **Measured** on 2026-12-01 under iOS 27.0, each run under the heavy-job lock, at `68b99989`, on series maps made from synthetic data in the map's real row order (the tool's export on a dry run, packed by `SeriesMapsGenerator`) and bundled for those runs only: **iPhone 17 (`80CF0F18…`): 2 tests, 1 passed (51 s) and the iPad's skipped**; **iPad Pro 13-inch (M5) (`9AB3A0C9…`), the iPad's case alone on a fresh boot: 1 of 1 (152 s)**. On the files of the tool's run, at `d8032b3d`, the same day and the same way: **iPhone 17: 2 tests, 1 passed (52 s) and the iPad's skipped; iPad Pro 13-inch (M5), the iPad's case alone on a fresh boot: 1 of 1 (157 s).** At L79 (2026-12-01, on the tool's files, at `7eaf4582` with the row's change): **iPhone 17, `OS=27.0`: 3 tests, 2 passed (the map alone 69 s, the cluster 58 and 61 s on two runs) and the iPad's skipped; iPad Pro 13-inch (M5), `OS=27.2`, each case alone on a fresh boot: the views 1 of 1 (309 s), the cluster 1 of 1 (154 s).** Under 27.0 the views case passed once (262 s) and was lost once to the abort; the cluster case was lost to it once. **At L79's head, `35f1e306`, the same way: iPhone 17, `OS=27.0`: 3 tests, 2 passed (the map alone 63 s, the cluster 57 s) and the iPad's skipped; iPad Pro 13-inch (M5), `OS=27.2`, each case alone on a fresh boot: the views 1 of 1 (301 s, its first tap on *Chronology* taken on the retry), the cluster 1 of 1 (148 s).** In the landing set before it, at `91223389`, the cluster case (154 s) and the iPhone's run (51 s and 55 s) passed, and the views case lost its tap. At L95 (2026-12-03, the views named *Meaning* and *Timeline* and the headers' titles the owner's, the tree of `936f73f2`), each run under the heavy-job lock: **iPad Pro 13-inch (M5) (`6F46E6FA…`), `OS=27.2`, the views' case alone on a fresh boot: 1 of 1 (347 s)**; **iPhone 17 (`80CF0F18…`), `OS=27.0`, the iPhone's case: 1 of 1 (75 s)**. At L100 (2026-12-05, the tree of `acb52ce0`), each run under the heavy-job lock: **iPhone 17 (`80CF0F18…`), `OS=27.0`: 3 tests, 2 passed (the views 398 s, the cluster 56 s) and the narrowed window's skipped; iPhone SE (3rd generation) (`0D979960…`), `OS=27.0`: 3 tests, 2 passed (381 s, 56 s) and the narrowed window's skipped; iPad Pro 13-inch (M5) (`6F46E6FA…`), `OS=27.2`, in Windowed Apps, each case alone on a fresh boot: the views 1 of 1 (378 s), the narrowed window 1 of 1 (354 s), the cluster 1 of 1 (190 s).** At `e559bfa1` (2026-12-05), each card laid out whole, the same way: **iPhone 17: 3 tests, 2 passed (the views 410 s, the cluster 57 s) and the narrowed window's skipped; iPhone SE (3rd generation): 3 tests, 2 passed (420 s, 66 s) and the narrowed window's skipped; iPad Pro 13-inch (M5), the narrowed window alone on a fresh boot: 1 of 1 (349 s)**, its cards' lists 52 and 95 points, each as tall as its rows. At `bbad6b2b` (2026-12-05), the bar's title inline, the same way: **iPhone 17: 3 tests, 2 passed (the views 525 s, the cluster 57 s) and the narrowed window's skipped; iPhone SE (3rd generation): 3 tests, 2 passed (488 s, 66 s) and the narrowed window's skipped; iPad Pro 13-inch (M5), each case alone on a fresh boot: the views 1 of 1 (431 s), the narrowed window 1 of 1 (345 s), the cluster 1 of 1 (178 s).** At `ec57a8b2` (2026-12-05), the header read from one snapshot, the same way: **iPhone 17: 3 tests, 2 passed (the views 445 s, the cluster 53 s) and the narrowed window's skipped; iPhone SE (3rd generation): 3 tests, 2 passed (433 s, 61 s) and the narrowed window's skipped; iPad Pro 13-inch (M5), the views alone on a fresh boot: 1 of 1 (377 s).**
+**On an iPhone, allow the views case 900 s** (#2252, L142). On the iPhone 17 it took 398, 410, 525 and 445 s at L100;
+in R11's run of 2026-12-10, on a busy Mac, it ran out of its 600 at its last assertion, and the suite's three cases
+then took 580 s together on a boot of their own. On the iPhone SE (3rd generation) it took 420 to 488 s, and 441 in
+R11's.
 ```bash
 # each iPad case alone, under 27.2, on a simulator shut down and booted before it
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
@@ -2588,13 +2741,13 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/SeriesMapsViewsTests \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900
 
 # the iPhone SE (3rd generation) under 27.0, by its id: this Mac's is named "A5L4 iPhone SE (3rd generation)"
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,id=0D979960-6C3D-45F3-8422-2EB0727F6C9D" \
   -only-testing FRUSExplorerUITests/SeriesMapsViewsTests \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900
 ```
 
 **`SemanticMapReaderSetScopeTests` (row L77 of the plan of record from 2026-11-25, #2120, extended by L80, decision 376, L81, decision 383, and L100, decision 479) runs on an iPad and an iPhone, and never skips.** It is in `WorkingCorpusCloudUITests.swift`, and had no entry here until L80. It seeds one tag (`UITestTagSeeder`, `FRUS_UI_TEST_SEED_TAG`): `d1` and `d2` of the fixture volume (`FRUS_UI_TEST_SEED_VOLUME`, `frus1961-63v06`, indexed as the app boots), `d5` of `frus1969-76v12`, which must not be indexed on the simulator, and a key in a volume in no manifest. It opens Semantic Analytics from Browse's Analysis Tools, or finds the window iPadOS restored, and chooses the tag from *Your Research* ▸ *Tag*.

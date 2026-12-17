@@ -459,6 +459,9 @@ final class FacetPanelController {
 ///   1.5 — 2026-11-15: #1918 (L18, IPH-5) — the bar's Clear and Apply take 44-pt hit areas (`minimumHitTarget()`)
 ///   1.6 — 2026-12-09 (row Copy-6m): its sentences are FRUSCoreKit's `FacetPanelCopy`, word for word;
 ///         `preambleHeadline` and `stagedSummary` forward to it. The section names and the controls stay here
+///   1.7 — 2026-12-17 (L130, #2224): Volumes' rows are named by each volume's topic and tag (`volumeLabel(_:entry:)`),
+///         from a catalogue entry the host passes (`volumeEntry`), where they were ids; and Years' and Volumes' rows
+///         stand 24 points tall on the Mac (`stagedRowMinHeight`), where they stood 44
 struct FacetPanelView: View {
 
     /// The panel's state.
@@ -498,6 +501,10 @@ struct FacetPanelView: View {
     /// Declared here rather than gated at the two call sites because those hosts are
     /// hand-maintained twins, and a rule spelled in both is a rule that drifts.
     let isMeaningSearch: Bool
+
+    /// A volume's catalogue entry, which names its row in Volumes (#2224), or `nil` for a volume the catalogue doesn't
+    /// hold, whose row keeps its id. Injected, as the doors below are, because the panel doesn't reach into `AppState`.
+    let volumeEntry: (String) -> VolumeManifestEntry?
 
     /// Called when a facet row is clicked, for the sections that can narrow.
     let onNarrow: (FacetNarrowing) -> Void
@@ -963,7 +970,9 @@ struct FacetPanelView: View {
     private func rows(for kind: FacetSection, in facets: ResultSetFacets) -> [FacetBucket] {
         switch kind {
         case .years: return facets.years
-        case .volumes: return facets.volumes
+        case .volumes: return facets.volumes.map {
+            FacetBucket(key: $0.key, label: Self.volumeLabel($0.key, entry: volumeEntry($0.key)), count: $0.count)
+        }
         case .people: return facets.people
         case .documentType: return facets.documentTypes.map {
             FacetBucket(key: $0.key,
@@ -1005,10 +1014,9 @@ struct FacetPanelView: View {
                     .font(.caption2)
                     .foregroundStyle(state == .included ? Color.accentColor
                                    : state == .excluded ? Color.secondary : Color.secondary.opacity(0.4))
-                Text(bucket.label)
+                stagedRowName(bucket, in: kind, struck: state == .excluded)
                     .font(.caption)
                     .lineLimit(1)
-                    .strikethrough(state == .excluded, color: .secondary)
                 Spacer(minLength: 4)
                 Text(bucket.count.formatted())
                     .font(.caption.monospacedDigit())
@@ -1016,7 +1024,7 @@ struct FacetPanelView: View {
             }
             // Greedy frame BEFORE the content shape, so the whole row is the target rather than
             // the text's intrinsic width.
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: Self.stagedRowMinHeight, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1031,6 +1039,56 @@ struct FacetPanelView: View {
         .accessibilityHint(String(localized: "facets.row.hint.cycle",
                                   defaultValue: "Cycles between included, excluded, and not selected. Choose rows, then Apply."))
         .accessibilityAddTraits(state == .included ? .isSelected : [])
+    }
+
+    /// A staged row's least height: 44 points on iPhone and iPad, a finger's target, and 24 on the Mac, a pointer's
+    /// (#2224). At 44, a page of 25 Years or Volumes rows stood about 1,200 points tall in the Mac's inspector, where
+    /// People's and Subjects' rows stand 17 points apart. 24 is WCAG 2.2's least target size (2.5.8), which the
+    /// reader's links-only boxes keep to as well.
+    static var stagedRowMinHeight: CGFloat {
+        #if os(macOS)
+        24
+        #else
+        44
+        #endif
+    }
+
+    /// A staged row's name. A volume's (#2224) is two texts, as Chronology's magnifier draws one: its topic, which gives way
+    /// at the tail when the row is too narrow, and its tag, which never does, since the tag is what tells one volume from
+    /// another. Drawn as the joined name on one line, a long topic would cut the tag first. Every other row draws its label.
+    @ViewBuilder
+    private func stagedRowName(_ bucket: FacetBucket, in kind: FacetSection, struck: Bool) -> some View {
+        if kind == .volumes, let parts = Self.volumeLabelParts(bucket.key, entry: volumeEntry(bucket.key)),
+           !parts.topic.isEmpty {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(verbatim: parts.topic)
+                    .truncationMode(.tail)
+                    .strikethrough(struck, color: .secondary)
+                Text(verbatim: " · \(parts.tag)")
+                    .fixedSize(horizontal: true, vertical: false)
+                    .strikethrough(struck, color: .secondary)
+            }
+        } else {
+            Text(bucket.label)
+                .strikethrough(struck, color: .secondary)
+        }
+    }
+
+    /// A volume's two halves for its row in Volumes (#2224): its topic, uncut, and its tag, as
+    /// `VolumeLabels.distilledVolumeLabelParts` reads them from its catalogue entry, or `nil` where the catalogue holds
+    /// none.
+    static func volumeLabelParts(_ volumeId: String, entry: VolumeManifestEntry?) -> VolumeLabelParts? {
+        guard let entry else { return nil }
+        return VolumeLabels.distilledVolumeLabelParts(volumeId: volumeId, subseries: entry.subseries,
+                                                      title: entry.displayTitle)
+    }
+
+    /// A volume's name in Volumes (#2224), which the filter field matches, A–Z sorts and VoiceOver reads: its topic, uncut,
+    /// then its tag (“Germany and Austria · 1948 v2”), its tag alone where the title is boilerplate, and its id
+    /// where the catalogue holds no entry. Until #2224 the row was the id (`frus1948v02`).
+    static func volumeLabel(_ volumeId: String, entry: VolumeManifestEntry?) -> String {
+        guard let parts = volumeLabelParts(volumeId, entry: entry) else { return volumeId }
+        return parts.topic.isEmpty ? parts.tag : "\(parts.topic) · \(parts.tag)"
     }
 
     /// A row in a section that narrows on the tap, as all five did before #775.

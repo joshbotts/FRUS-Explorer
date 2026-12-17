@@ -930,6 +930,11 @@ struct DocumentView: View {
         if vm.isLoading {
             ProgressView(String(localized: "document.loading", defaultValue: "Loading document…"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if vm.copyOutcome != .readAsUsual {
+            // L133: a document the copy of its volume doesn't hold as published, most often one the Office published
+            // after the volume was downloaded, says so and offers the update (`DocumentNotInCopyView`).
+            DocumentNotInCopyView(volumeId: entry.volumeId, documentId: entry.documentId,
+                                  outcome: vm.copyOutcome, reload: { startLoadIfPossible() })
         } else if let err = vm.loadError {
             ContentUnavailableView(
                 String(localized: "document.error.title", defaultValue: "Failed to Load"),

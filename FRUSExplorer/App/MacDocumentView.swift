@@ -197,7 +197,18 @@ struct MacDocumentView: View {
             } else if vm.isLoading {
                 ProgressView()
                     .padding(.top, 40)
-                    .frame(maxWidth: .infinity)
+                    // L133 (the owner's answer 621): every state fills the window, as the reader's page does, so the
+                    // window's status bar stays at its foot. In 1.1 this spinner left the bar halfway up the window.
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if vm.copyOutcome != .readAsUsual {
+                // L133: a document the copy of its volume doesn't hold as published, most often one the Office
+                // published after the volume was downloaded, says so and offers the update.
+                // It fills the window as the reader's page does, so the window's status bar stays at its foot; seen
+                // in the check copy without it, the view sat in the window's middle with the bar under it.
+                DocumentNotInCopyView(volumeId: entry.volumeId, documentId: entry.documentId,
+                                      outcome: vm.copyOutcome, reload: { Task { await loadDocument() } })
+                    .padding(.top, 40)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error = vm.loadError {
                 if let dm = appState.downloadManager, !dm.isVolumeDownloaded(entry.volumeId) {
                     // The load failed because the volume isn't downloaded (e.g. reached
@@ -220,6 +231,9 @@ struct MacDocumentView: View {
                         .buttonStyle(.borderedProminent)
                     }
                     .padding(.top, 40)
+                    // L133 (the owner's answer 621): it fills the window as the reader's page does, so the window's
+                    // status bar stays at its foot. In 1.1 it sat in the window's middle with the bar under it.
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ContentUnavailableView(
                         "Could not load document",
@@ -227,6 +241,7 @@ struct MacDocumentView: View {
                         description: Text(error.localizedDescription)
                     )
                     .padding(.top, 40)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)  // L133, as above (answer 621)
                 }
             } else {
                 // Pre-load state: .task hasn't fired yet, or downloadManager wasn't
@@ -234,7 +249,7 @@ struct MacDocumentView: View {
                 // the document area is active.
                 ProgressView()
                     .padding(.top, 40)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)  // L133, as the loading state's (answer 621)
             }
         }
         .task {

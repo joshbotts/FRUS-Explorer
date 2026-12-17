@@ -45,6 +45,8 @@ import SwiftUI
 ///          and Rank by does too, so the two labels start at one edge
 ///   1.6 — 2026-11-23 (FRUS Explorer Light, S29a): a reference counted by another tokenizer is named
 ///          (`Mismatch.tokenizer`), as the Word Cloud names it; the app's own counts never meet one
+///   1.7 — #2218: the note is the list's first row, whole on every platform, and the definition of *unpriced* is a
+///          row of its own just above the first word marked so, in the order shown (`CollocationListRow`)
 struct CollocationView: View {
 
     /// Which set the search is showing, so the panel can say what it measured over.
@@ -110,14 +112,18 @@ struct CollocationView: View {
             // it began about ten points to the right of the picker above it (#1683).
             .fixedSize()
             #endif
-            if case .ranked(let result) = outcome { caveat(result) }
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
     }
 
-    /// What the scan could and could not see. Stated, never implied by a short list.
-    private func caveat(_ result: CollocationResult) -> some View {
+    /// What the scan could and could not see, which the list's first row says (#2218). Stated, never implied by a
+    /// short list.
+    ///
+    /// Without the definition of *unpriced*, which is a row of its own just above the first word the list marks so
+    /// (``CollocationListRow``). Until #2218 the definition opened this note whatever the list held, under the
+    /// pickers, where iPhone and iPad cut the note at four lines and the Mac gave the rest in a tooltip.
+    private func scanNote(_ result: CollocationResult) -> String {
         var parts: [String] = [
             // WHICH set was measured, then how much of it the scan read, in one sentence (row 1.1's copy pass, answer
             // 414). No count of results: macOS's over-cap advisory sits above every panel with those figures.
@@ -130,65 +136,30 @@ struct CollocationView: View {
         if result.omittedAnchorCount > 0 {
             parts.append(CollocationCaveatCopy.omitted(result.omittedAnchorCount))
         }
-        if result.referenceCutoffCount > 1 {
-            parts.insert(CollocationCaveatCopy.unpriced(cutoff: result.referenceCutoffCount), at: 0)
-        }
-        let text = parts.joined(separator: " ")
-        return Text(text)
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .lineLimit(4)
-            .help(text)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        return parts.joined(separator: " ")
     }
 
     private func list(_ result: CollocationResult) -> some View {
         List {
-            // A ranking of printed forms says so before its first row (#1608). A row, not a line of
-            // the header: a row wraps to its whole length at every text size and scrolls with the
-            // list, where the header's caveat is cut at four lines and anything taller would push
-            // the rows out of a column that does not scroll.
+            // What the scan measured, as the list's first row (#2218). A row, not a line of the header: a row wraps
+            // to its whole length at every text size and scrolls with the list, where the header cut the note at
+            // four lines on iPhone and iPad, and anything taller would push the rows out of a column that does not
+            // scroll.
+            noteRow(scanNote(result), identifier: Self.noteIdentifier)
+            // A ranking of printed forms says so before its first word (#1608), as a row for the same reason.
             if let note = result.printedFormsNote {
                 printedFormsNoteRow(note)
             }
-            ForEach(Array(order.apply(to: result.scores, cutoffCount: result.referenceCutoffCount)
-                            .enumerated()), id: \.element.id) { index, score in
-                HStack(spacing: 10) {
-                    Text("\(index + 1)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.tertiary)
-                        .frame(minWidth: 28, alignment: .trailing)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(score.term).font(.body)
-                        Text(counts(score, result))
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                            .monospacedDigit()
-                    }
-                    Spacer()
-                    // The number the list is SORTED on. Always showing G² while ranking on effect made
-                    // the list look unsorted — the trailing column descended, then did not.
-                    Text(rankedValue(score))
-                        .font(.callout.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .frame(minWidth: 56, alignment: .trailing)
-                }
-                .padding(.vertical, 2)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: score.term))
-                .accessibilityValue(Text(counts(score, result)))
-                .contextMenu {
-                    Button {
-                        #if os(iOS)
-                        UIPasteboard.general.string = score.term
-                        #else
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(score.term, forType: .string)
-                        #endif
-                    } label: {
-                        Label(String(localized: "common.copy", defaultValue: "Copy"),
-                              systemImage: "doc.on.doc")
-                    }
+            // The words in the order shown, and what *unpriced* means just above the first word marked so (#2218,
+            // the owner's answer 618): where a reader meets the label, and in no list without one.
+            ForEach(CollocationListRow.rows(for: result.scores, order: order,
+                                            cutoffCount: result.referenceCutoffCount)) { row in
+                switch row {
+                case .unpricedDefinition:
+                    noteRow(CollocationCaveatCopy.unpriced(cutoff: result.referenceCutoffCount),
+                            identifier: Self.unpricedDefinitionIdentifier)
+                case .word(let rank, let score):
+                    wordRow(rank: rank, score: score, result)
                 }
             }
         }.measuresLastRows()
@@ -197,6 +168,65 @@ struct CollocationView: View {
         #else
         .listStyle(.inset)
         #endif
+    }
+
+    /// A ranked word's row: its place in the order shown, the word with its numbers, and the number the list is
+    /// ordered on.
+    private func wordRow(rank: Int, score: KeynessScore, _ result: CollocationResult) -> some View {
+        HStack(spacing: 10) {
+            Text("\(rank)")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.tertiary)
+                .frame(minWidth: 28, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(score.term).font(.body)
+                Text(counts(score, result))
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .monospacedDigit()
+            }
+            Spacer()
+            // The number the list is SORTED on. Always showing G² while ranking on effect made
+            // the list look unsorted — the trailing column descended, then did not.
+            Text(rankedValue(score))
+                .font(.callout.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 56, alignment: .trailing)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: score.term))
+        .accessibilityValue(Text(counts(score, result)))
+        .contextMenu {
+            Button {
+                #if os(iOS)
+                UIPasteboard.general.string = score.term
+                #else
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(score.term, forType: .string)
+                #endif
+            } label: {
+                Label(String(localized: "common.copy", defaultValue: "Copy"),
+                      systemImage: "doc.on.doc")
+            }
+        }
+    }
+
+    /// The accessibility identifier of the list's first row, which says what the scan measured (#2218).
+    static let noteIdentifier = "search.collocation.note"
+
+    /// The accessibility identifier of the row that says what *unpriced* means (#2218).
+    static let unpricedDefinitionIdentifier = "search.collocation.unpricedDefinition"
+
+    /// A row of the list that is a sentence rather than a word (#2218): the note, and the definition of *unpriced*.
+    /// Drawn as the note on printed forms is, whole at every text size.
+    private func noteRow(_ text: String, identifier: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier(identifier)
     }
 
     /// The accessibility identifier of the row that says a ranking compared printed forms (#1608).
@@ -231,7 +261,7 @@ struct CollocationView: View {
         let formatted = fold >= 10
             ? fold.formatted(.number.precision(.fractionLength(0)))
             : fold.formatted(.number.precision(.fractionLength(1)))
-        if score.referenceCount == 0, result.referenceCutoffCount > 1 {
+        if CollocationOrder.isUnpriced(score, cutoffCount: result.referenceCutoffCount) {
             return CollocationCaveatCopy.rowCountsUnpriced(fold: formatted, nearby: score.scopeCount,
                                                            cutoff: result.referenceCutoffCount)
         }
@@ -392,12 +422,84 @@ enum CollocationOrder: String, CaseIterable, Sendable {
             return scores.sorted { $0.logLikelihood == $1.logLikelihood
                 ? $0.term < $1.term : $0.logLikelihood > $1.logLikelihood }
         case .effect:
-            func unpriced(_ s: KeynessScore) -> Bool { s.referenceCount == 0 && cutoffCount > 1 }
+            func unpriced(_ s: KeynessScore) -> Bool { Self.isUnpriced(s, cutoffCount: cutoffCount) }
             return scores.sorted {
                 if unpriced($0) != unpriced($1) { return !unpriced($0) }
                 return $0.logRatio == $1.logRatio ? $0.term < $1.term : $0.logRatio > $1.logRatio
             }
         }
+    }
+
+    /// Whether `score` is *unpriced*: a word the series' counts leave out, so its multiple is an upper bound, which its
+    /// row says. The one test the order, a row's numbers and the definition's row read (#2218).
+    ///
+    /// - Parameters:
+    ///   - score: A ranked word.
+    ///   - cutoffCount: The fewest uses a word needs to have a series-wide count. At one the counts leave nothing out,
+    ///     so a word they don't count is one the series never used, and is priced.
+    /// - Returns: Whether the word is unpriced.
+    static func isUnpriced(_ score: KeynessScore, cutoffCount: Int) -> Bool {
+        score.referenceCount == 0 && cutoffCount > 1
+    }
+}
+
+// MARK: - CollocationListRow
+
+/// A row of Collocates' list below its notes (#2218): a ranked word, or what *unpriced* means, just above the first
+/// word the list marks *(unpriced)* in the order shown.
+///
+/// Until #2218 the definition opened the note under the pickers whatever the list held, and iPhone and iPad cut that
+/// note at four lines. As a row of its own it stands where a reader first meets the label, and a list with no unpriced
+/// word has none (the owner's answer 618). Under *Evidence* that's wherever the first such word ranks. Under
+/// *Concentration* it's after the last priced word, since ``CollocationOrder/apply(to:cutoffCount:)`` sorts the priced
+/// words first.
+///
+/// Version history:
+///   1.0 — #2218: the words, numbered in the order shown, and the definition's row
+enum CollocationListRow: Identifiable, Equatable {
+    /// What *unpriced* means, above the first word marked so.
+    case unpricedDefinition
+    /// A ranked word, with its place in the order shown, counted from 1. The definition's row takes no place.
+    case word(rank: Int, score: KeynessScore)
+
+    /// A row's identity in the list.
+    enum RowID: Hashable {
+        /// The definition's row.
+        case unpricedDefinition
+        /// A word's row, by its term.
+        case word(String)
+    }
+
+    /// The row's identity: a word's is its term, as it was before #2218, so a row keeps its identity when the order
+    /// changes, and the definition's is one no word can take.
+    var id: RowID {
+        switch self {
+        case .unpricedDefinition: .unpricedDefinition
+        case .word(_, let score): .word(score.id)
+        }
+    }
+
+    /// The list's rows: `scores` in `order`, each numbered by its place, with the definition's row just above the first
+    /// unpriced word, if any word is.
+    ///
+    /// - Parameters:
+    ///   - scores: The ranking's words (`CollocationResult.scores`).
+    ///   - order: The order the list is shown in.
+    ///   - cutoffCount: The fewest uses a word needs to have a series-wide count
+    ///     (`CollocationResult.referenceCutoffCount`).
+    /// - Returns: The rows, top to bottom.
+    static func rows(for scores: [KeynessScore], order: CollocationOrder, cutoffCount: Int) -> [CollocationListRow] {
+        var rows: [CollocationListRow] = []
+        rows.reserveCapacity(scores.count + 1)
+        var defined = false
+        for (index, score) in order.apply(to: scores, cutoffCount: cutoffCount).enumerated() {
+            if !defined, CollocationOrder.isUnpriced(score, cutoffCount: cutoffCount) {
+                rows.append(.unpricedDefinition)
+                defined = true
+            }
+            rows.append(.word(rank: index + 1, score: score))
+        }
+        return rows
     }
 }
 

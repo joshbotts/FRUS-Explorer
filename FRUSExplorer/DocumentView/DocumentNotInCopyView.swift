@@ -1,0 +1,265 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import SwiftUI
+
+// MARK: - DocumentNotInCopyView
+
+/// What the reader shows for a document the copy of its volume on this device doesn't hold as published (L133), on
+/// iPhone, iPad and the Mac: `DocumentCopyOutcome.notInYourCopy` or `.notFound`.
+///
+/// A document the Office of the Historian published after the reader downloaded its volume can still be reached:
+/// from Series Maps, from a link someone shares or a cross-reference, and from *Continue reading* and Handoff where
+/// another device's copy is newer. Until L133 the reader drew what the copy held: the Office's placeholder for a
+/// document of a chapter it hadn't released, or "Failed to Load" and "Document 'd460' was not found in the volume."
+/// where the copy had no trace of the document. Now it says the document came after the copy and offers *Update
+/// Volume*, and draws the document when the update arrives; or it says the copy has no such document, and where to
+/// look for a newer one.
+///
+/// Version history:
+///   1.0 — L133: the reader's sentence for a document the copy doesn't have, with *Update Volume*
+struct DocumentNotInCopyView: View {
+
+    /// The document's volume.
+    let volumeId: String
+    /// The document.
+    let documentId: String
+    /// What to say: `.notInYourCopy` or `.notFound`.
+    let outcome: DocumentCopyOutcome
+    /// Loads the document again: called when the volume leaves the download queue, its update arrived.
+    let reload: () -> Void
+
+    @Environment(AppState.self) private var appState
+
+    /// Whether the volume is downloading, from the queue the download manager publishes.
+    private var isUpdating: Bool { appState.downloadQueue.contains(volumeId) }
+
+    var body: some View {
+        let entry = appState.manifestStore.entry(forVolumeId: volumeId)
+        let volume = ReaderCopy.volumeName(volumeId, entry: entry)
+        Group {
+            if outcome == .notInYourCopy, let entry {
+                ContentUnavailableView {
+                    Label(DocumentNotInCopyCopy.olderTitle, systemImage: "doc.badge.clock")
+                } description: {
+                    Text(DocumentNotInCopyCopy.olderDetail(volume: volume))
+                } actions: {
+                    if isUpdating {
+                        ProgressView(DocumentNotInCopyCopy.updating)
+                    } else {
+                        Button(DocumentNotInCopyCopy.update) {
+                            if let downloads = appState.downloadManager {
+                                Task { await downloads.enqueueDownload(entry, force: true) }
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("document.notInCopy.updateButton")
+                    }
+                }
+            } else {
+                ContentUnavailableView {
+                    Label(DocumentNotInCopyCopy.notFoundTitle, systemImage: "doc.questionmark")
+                } description: {
+                    Text(DocumentNotInCopyCopy.notFoundDetail(volume: volume, documentId: documentId))
+                }
+            }
+        }
+        // The update has arrived (or stopped): load the document again, from the new copy. The reader may have cached
+        // the old copy's placeholder for it, so the volume's cached parses go first.
+        .onChange(of: isUpdating) { wasUpdating, updating in
+            guard wasUpdating, !updating else { return }
+            let cache = appState.documentASTCache
+            Task {
+                await cache.removeVolume(volumeId)
+                reload()
+            }
+        }
+    }
+}
+
+// MARK: - DocumentInCopy
+
+/// How a document stands in the copy of its volume on this device, read from the copy's file (L133).
+///
+/// Since September 2026 the Office's files reserve the numbers of a chapter it hasn't released: each of its documents
+/// is a `<div type="document-pending">` with its number, a heading ("Document 1") and the Office's notice ("This
+/// document will be published once its chapter has been cleared for publication."). When the Office releases the
+/// chapter, the same identifiers become documents. So a copy downloaded before then holds each of the chapter's
+/// documents as a placeholder, which the parser reads as a division with no printed number. The Office's files before
+/// September 2026 held such a chapter's heading alone, and a copy from then has no trace of its documents: v16's held
+/// Venezuela so until the Office released it, with three other chapters, in September 2026.
+enum DocumentInCopy: Equatable, Sendable {
+    /// The copy holds the document: any element with its identifier but a placeholder.
+    case published
+    /// The copy holds only the Office's placeholder for it.
+    case pending
+    /// The copy has no element with its identifier.
+    case absent
+
+    /// How `documentId` stands in a volume's file.
+    ///
+    /// - Parameters:
+    ///   - documentId: The document's identifier: "d460".
+    ///   - data: The file's bytes.
+    /// - Returns: How it stands.
+    static func probe(documentId: String, in data: Data) -> DocumentInCopy {
+        guard let hit = data.range(of: Data("xml:id=\"\(documentId)\"".utf8)) else { return .absent }
+        // The tag that carries the identifier: from the `<` before it to the `>` after it.
+        let open = data[..<hit.lowerBound].lastIndex(of: UInt8(ascii: "<")) ?? data.startIndex
+        let close = data[hit.upperBound...].firstIndex(of: UInt8(ascii: ">")) ?? data.endIndex
+        let tag = String(decoding: data[open..<close], as: UTF8.self)
+        return tag.contains("type=\"document-pending\"") ? .pending : .published
+    }
+
+    /// How `documentId` stands in the volume's file at `url`; `.absent` where the file can't be read.
+    ///
+    /// - Parameters:
+    ///   - documentId: The document's identifier.
+    ///   - url: The copy's file.
+    /// - Returns: How it stands.
+    static func probe(documentId: String, fileAt url: URL) -> DocumentInCopy {
+        guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else { return .absent }
+        return probe(documentId: documentId, in: data)
+    }
+}
+
+// MARK: - DocumentCopyOutcome
+
+/// What the reader shows for a document, from how it stands in the copy on this device, how the copy stands against
+/// the catalogue's file, and whether the app's own index of the catalogue's files lists it (L133).
+enum DocumentCopyOutcome: Equatable, Sendable {
+    /// *Not in Your Copy*, with *Update Volume*: the Office published the document after the copy was downloaded.
+    case notInYourCopy
+    /// *Document Not Found*: the copy has no such document, and nothing the app ships says a newer copy has it.
+    case notFound
+    /// The reader goes on as it would: it draws what the copy holds, or says the volume isn't on this device.
+    case readAsUsual
+
+    /// The outcome.
+    ///
+    /// *Update* is offered only where all three agree: the copy lacks the document or holds its placeholder, the copy
+    /// isn't the catalogue's file, and the catalogue's file has the document. A placeholder in a copy that differs for
+    /// another reason, such as a chapter published since that this document isn't in, is still the Office's word.
+    ///
+    /// - Parameters:
+    ///   - inCopy: How the document stands in the copy.
+    ///   - copy: How the copy stands against the catalogue's file.
+    ///   - catalogueListsDocument: Whether the app's index of the catalogue's files lists the document.
+    /// - Returns: The outcome.
+    static func of(_ inCopy: DocumentInCopy, copy: VolumeCopyState, catalogueListsDocument: Bool) -> DocumentCopyOutcome {
+        guard copy != .notOnDevice, inCopy != .published else { return .readAsUsual }
+        if copy == .differsFromCatalogue && catalogueListsDocument { return .notInYourCopy }
+        return inCopy == .absent ? .notFound : .readAsUsual
+    }
+}
+
+// MARK: - DocumentCopyCheck
+
+/// Works out the `DocumentCopyOutcome` of a document the reader opens (L133), with nothing read from the network
+/// (decision 849).
+@MainActor
+enum DocumentCopyCheck {
+
+    /// Whether the app's bundled index of the catalogue's files lists `documentId` in `volumeId`: the search-by-meaning
+    /// index (`BundledSemanticVectors`), which holds every document of each catalogue file, and none of a chapter the
+    /// Office hasn't released. `false` where the index isn't in the app.
+    ///
+    /// - Parameters:
+    ///   - documentId: The document.
+    ///   - volumeId: Its volume.
+    /// - Returns: Whether it is listed.
+    static func catalogueLists(_ documentId: String, inVolume volumeId: String) async -> Bool {
+        await BundledSemanticVectors.prepare()
+        return BundledSemanticVectors.index?.documentIDs(forVolume: volumeId)?.contains(documentId) ?? false
+    }
+
+    /// The outcome for a document of the copy at `fileURL`.
+    ///
+    /// The copy's size comes first, as it costs one look at the file's attributes: a copy that is the catalogue's file
+    /// can't lack what that file publishes. The file itself is read only where the index lists the document.
+    ///
+    /// - Parameters:
+    ///   - documentId: The document.
+    ///   - volumeId: Its volume.
+    ///   - inCopy: How it stands in the copy, where the caller knows: `.absent` when the parse found no element with
+    ///     its identifier. `nil` to read the file where that is needed.
+    ///   - catalogueSize: The size the catalogue gives the volume's file, or `nil` where it doesn't list the volume.
+    ///   - fileURL: The copy's file.
+    /// - Returns: The outcome.
+    static func outcome(documentId: String, volumeId: String, inCopy: DocumentInCopy?, catalogueSize: Int?,
+                        fileURL: URL) async -> DocumentCopyOutcome {
+        let copy = catalogueSize.map { VolumeCopyState.of(fileAt: fileURL, catalogueSize: $0) } ?? .matchesCatalogue
+        guard copy == .differsFromCatalogue, await catalogueLists(documentId, inVolume: volumeId) else {
+            return DocumentCopyOutcome.of(inCopy ?? .published, copy: copy, catalogueListsDocument: false)
+        }
+        let standing: DocumentInCopy
+        if let inCopy {
+            standing = inCopy
+        } else {
+            standing = await Task.detached(priority: .userInitiated) {
+                DocumentInCopy.probe(documentId: documentId, fileAt: fileURL)
+            }.value
+        }
+        return DocumentCopyOutcome.of(standing, copy: copy, catalogueListsDocument: true)
+    }
+}
+
+// MARK: - DocumentNotInCopyCopy
+
+/// The reader's words for a document the copy of its volume doesn't hold (L133).
+enum DocumentNotInCopyCopy {
+
+    /// The title where the copy differs from the catalogue's file.
+    static var olderTitle: String {
+        String(localized: "document.notInCopy.title", defaultValue: "Not in Your Copy")
+    }
+
+    /// What the reader says where the copy differs from the catalogue's file.
+    ///
+    /// - Parameter volume: The volume's name (`ReaderCopy.volumeName(_:entry:)`).
+    /// - Returns: The sentences.
+    static func olderDetail(volume: String) -> String {
+        String(localized: "document.notInCopy.detail",
+               defaultValue: "The Office of the Historian published this document after you downloaded \(volume). Update the volume to read the document.")
+    }
+
+    /// The button that updates the volume.
+    static var update: String {
+        String(localized: "document.notInCopy.update", defaultValue: "Update Volume")
+    }
+
+    /// What the reader shows while the update runs.
+    static var updating: String {
+        String(localized: "document.notInCopy.updating", defaultValue: "Updating the volume…")
+    }
+
+    /// The title where the copy is the catalogue's file, or the catalogue doesn't list the volume.
+    static var notFoundTitle: String {
+        String(localized: "document.notFound.title", defaultValue: "Document Not Found")
+    }
+
+    /// What the reader says where the copy is the catalogue's file, or the catalogue doesn't list the volume.
+    ///
+    /// - Parameters:
+    ///   - volume: The volume's name (`ReaderCopy.volumeName(_:entry:)`).
+    ///   - documentId: The document's identifier: "d460" is named "document 460", and one with no number "this
+    ///     document".
+    /// - Returns: The sentences.
+    static func notFoundDetail(volume: String, documentId: String) -> String {
+        let missing: String
+        if let number = CitableDocumentNumber.fromDocumentId(documentId) {
+            missing = String(localized: "document.notFound.detail.number",
+                             defaultValue: "The copy of \(volume) on this device has no document \(number).")
+        } else {
+            missing = String(localized: "document.notFound.detail",
+                             defaultValue: "The copy of \(volume) on this device doesn’t have this document.")
+        }
+        return missing + " " + String(localized: "document.notFound.corrections",
+                                      defaultValue: "You can look for a newer copy of the volume with Check for Corrections, in Settings → Volumes & Storage.")
+    }
+}

@@ -125,6 +125,9 @@ struct CorpusView: View {
 
     @Environment(AppState.self) private var appState
 
+    /// This window's scene, which the notice's *View Volume* hands the volume's page to (L133).
+    @Environment(\.sceneID) private var sceneID
+
     /// The user's scopes, for the Your Sets row's count (#1051 B-3) and to resolve the browse-within
     /// filter the Subseries tile's caption reports (#1364) — live, as the subseries list resolves it.
     @Query private var scopes: [CustomVolumeScope]
@@ -137,6 +140,21 @@ struct CorpusView: View {
     private var searchText: String {
         get { vm.rootSearch }
         nonmutating set { vm.rootSearch = newValue }
+    }
+
+    /// What a new version brings (L133, decisions 848 and 849), beside Continue reading: see `WhatsNewRow`.
+    /// Renders nothing when there is no note to show. Its *View Volume* hands the volume's page to this window
+    /// as any other producer does, rather than selecting a root as a door does: the row goes once taken, so
+    /// there is nothing for it to mark. Its *Open Search* brings this window's Search tab forward.
+    private var whatsNewRow: some View {
+        WhatsNewRow(onShowVolume: { volumeId in
+            appState.openBrowseVolume(volumeId, from: sceneID)
+        }, onOpenSearch: {
+            #if os(iOS)
+            appState.openTab(.search, from: sceneID)
+            #endif
+        })
+        .accessibilityIdentifier("browse.root.whatsNewRow")
     }
 
     /// The field's binding to ``searchText``.
@@ -154,6 +172,10 @@ struct CorpusView: View {
                 vm.select(.document(entry))
             }
             .accessibilityIdentifier("browse.root.resumeRow")
+
+            // L133: what a new version brings, below Continue reading, which stays first of all (the owner's answer
+            // 620). With nothing to continue, it stands alone in that place.
+            whatsNewRow
 
             searchFieldSection
 

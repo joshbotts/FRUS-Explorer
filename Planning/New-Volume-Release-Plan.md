@@ -301,15 +301,19 @@ packer checked only `model` and `dim` per volume. So a resumed harvest that forg
 
 **Three checks have stood in its way since 2026-09-02** (W-1, below): the harvester refuses to
 resume under another contract, the packer checks each volume's own record of it, and
-`EXPECT_DIGEST` refuses a pack under another digest. **The first is skipped when `VOLUMES` names
-only the volume to embed** (found by L128, 2026-12-13, and shown with a stand-in server):
-`refuse_if_contract_changed` returns at once when none of the volumes *asked for* is already done. A
-run with `VOLUMES=frus1981-88v16` and no `PREFIX` exited 0 and rewrote the store's manifest with an
-empty prefix, where the same run without `VOLUMES` refused before it embedded anything. **So leave
-`VOLUMES` unset:** the harvester finds the volume that lacks an entry by itself.
+`EXPECT_DIGEST` refuses a pack under another digest. **Until L142 the first was skipped when
+`VOLUMES` named only the volume to embed** (found by L128, 2026-12-13, and shown with a stand-in
+server; #2266): `refuse_if_contract_changed` returned at once when none of the volumes *asked for*
+was already done. A run with `VOLUMES=frus1981-88v16` and no `PREFIX` exited 0 and rewrote the
+store's manifest with an empty prefix, where the same run without `VOLUMES` refused before it
+embedded anything. **Since L142 the check counts the complete volumes the store holds**, whichever
+volumes the run asks for (`selftest_harvest_contract.py`, its eighth scenario), so `VOLUMES` may
+name the new volume. Left unset, it still serves: the harvester then finds the volume that lacks an
+entry by itself.
 
 **The harvest, as B2 ran it** (the settings are EmbeddingGemma 2's, and the script's defaults are the
-300m's, so every path is named). In one terminal, or in one script with the run that uses it:
+300m's, so every path is named; the tool's README gives the same since L142). In one terminal, or in
+one script with the run that uses it:
 
 ```
 ~/Development/llama.cpp-eg2/build/bin/llama-server \
@@ -1279,7 +1283,50 @@ commit named in the app, and every file read back. Then that repository's own re
   and the store's frame of the map. The manuals describe what each shows, and name its labels.
   Whether to retake them is the owner's.
 
-**A12. The notice of what the version brings.** Row L133 writes this step, with the notice.
+**A12. The notice of what the version brings** (row L133, decisions 848 and 849). Add the version's
+note at the end of `FRUSExplorer/Resources/whats-new.json`, after the ones already there, which stay:
+a reader who skips a version still hears what it brought.
+
+```json
+{
+  "id": "1.1.1-frus1981-88v16-argentina",
+  "version": "1.1.1",
+  "kind": "documentsAdded",
+  "volumeId": "frus1981-88v16",
+  "chapters": ["Argentina"]
+}
+```
+
+- **`id`** names the version and what it brings. Never give one a note had before: each device keeps
+  the identifiers of the notes it is done with, and a reused one would never show.
+- **`version`** is the version being released, `MARKETING_VERSION` after step 18.
+- **`chapters`** are the chapters' titles as the volume prints them, each chapter's `<head>`, in the
+  volume's order. A chapter's documents restored or added in part are named by their chapter too.
+- **1.1.1's file already holds a note of the app's own,** the Person filter's (the owner's answer
+  613): `{"id": "1.1.1-person-filter", "version": "1.1.1", "kind": "feature", "feature":
+  "personFilter"}`. Leave it where it is. Within a version the notice shows the Office's notes first,
+  wherever they sit in the file, and a feature's once those are dismissed or taken. A note of another
+  feature needs the app to know it first: a case in `WhatsNewFeature`, its sentence in `WhatsNewCopy`
+  with an EditableContent block, and its way in `WhatsNewOffer`.
+- **What a reader sees,** at the top of Browse on iPhone and iPad and in the Mac's main window while
+  no document is open: "The Office of the Historian has published the Argentina chapter of FRUS,
+  1981–1988, vol. XVI." Then, on a device whose copy of the volume isn't the catalogue's file, "Update
+  the volume to read the chapter." with *Update*; where the volume isn't on the device, "Download the
+  volume to read the chapter." with *View Volume*; and where the copy already is the catalogue's file,
+  "Your copy already has the chapter." with *View Volume*. After it, under the same title, "Search’s
+  Person filter now finds each person in every volume that names them." with *Open Search*.
+- **The reader's *Not in Your Copy*** comes from A8's `semantic-vectors-index.json`, the app's only list
+  of what each catalogue file holds: a document opened from a copy that lacks it, or holds only the
+  Office's placeholder for it, offers *Update Volume* where that index lists it. A version shipped
+  without A8 would show the Office's placeholder, "This document will be published once its chapter has
+  been cleared for publication.", under a link to the published document.
+- **Check it:** `WhatsNewTests` (`-only-testing:FRUSExplorerTests/WhatsNewTests`) fails on an
+  identifier used twice, a version the app doesn't write, a volume the new `manifest.json` doesn't
+  list, a note of documents added that names no chapter, and a feature's note that names a volume or
+  no feature. Then read the row on a simulator, with the
+  first run finished and the volume's file from before the chapter (the Office's repository, at the
+  commit before the one that added it) in the app's `Library/Application Support/FRUSExplorer/Volumes/`:
+  the row with *Update*, and the reader's *Not in Your Copy* for one of the chapter's documents.
 
 **A13. The rest** is Phases E and F. The new documents have no subjects, and no people
 from the registry, until the Office's own exports include them (D-4). Look at two things readers made

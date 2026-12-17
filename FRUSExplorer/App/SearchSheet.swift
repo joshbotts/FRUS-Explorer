@@ -579,6 +579,8 @@ struct MacSearchWindowView: View {
                 isChecklistHiding: searchVM.checklistMode
                     && searchVM.displayedResults.count < searchVM.results.count,
                 isMeaningSearch: searchVM.resultsAreSemantic,
+                // #2224: Volumes' rows are named from the catalogue, which the panel doesn't reach into.
+                volumeEntry: { appState.manifestStore.entry(forVolumeId: $0) },
                 onNarrow: { narrowing in
                     // Captured here because the narrow re-runs the search, and by the time
                     // the panel recomputes, its match count describes the narrowed set.
