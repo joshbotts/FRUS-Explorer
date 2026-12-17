@@ -190,6 +190,29 @@ struct SavedSearchFreshnessDeviceTests {
         #expect(look(&field, count: 4_000, on: mac) == nil)
     }
 
+    /// The owner's answer 627: a search keeps at most 10 devices' counts. Each reinstall of the app is a new device.
+    @Test("An eleventh device's count lets the one taken longest ago go, and that device, back, takes a new one")
+    func atMostTenDevices() throws {
+        let devices = (1...11).map { String(format: "00000000-0000-4000-8000-%012lld", Int64($0)) }
+        var field = run(at: monday, count: 4_000, volumes: 553, on: devices[0])
+        for (offset, device) in devices.dropFirst().enumerated() {
+            #expect(look(&field, count: 300 + offset, on: device) == nil)
+        }
+        let full = try #require(SavedSearchFreshness.decoded(from: field))
+        #expect(full.deviceCounts?.map(\.device) == Array(devices.dropFirst()), "the run's own count, the oldest, went")
+        #expect(full.deviceCounts?.count == SavedSearchFreshness.deviceCountLimit)
+        #expect(full.matchCountAtLastRun == 4_000, "the run's count stays, for a device on 1.1")
+        #expect(look(&field, count: 309, on: devices[10]) == nil, "a device still listed compares as before")
+        #expect(look(&field, count: 312, on: devices[10]) == 3)
+
+        // The first device comes back: it takes a new count and shows nothing new; the next oldest goes.
+        #expect(look(&field, count: 4_025, on: devices[0]) == nil)
+        #expect(look(&field, count: 4_050, on: devices[0]) == 25)
+        let back = try #require(SavedSearchFreshness.decoded(from: field))
+        #expect(back.count(of: devices[1]) == nil)
+        #expect(back.deviceCounts?.map(\.device) == Array(devices.dropFirst(2)) + [devices[0]])
+    }
+
     /// The iPad sidebar's shortcut stamps a run without its count, as 1.0 and 1.1 did.
     @Test("After a run without a count, each device takes its own, and the first look fills in the run's")
     func runWithoutACount() throws {

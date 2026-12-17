@@ -40,8 +40,8 @@ import Foundation
 ///   1.2 — 2026-12-12: L124 (#2210) — ``countedByPerson``, so that a count of a person's documents is never compared
 ///          with one taken by the number or the id the search was saved with. The blob of a search by no person is as before
 ///   1.3 — 2026-12-17: L145 (#2264) — ``deviceCounts``, each device's own count since the last run, which a host that
-///          names its device compares with. A run keeps only its own device's count. The blob a host that names no
-///          device writes is as before
+///          names its device compares with. A run keeps only its own device's count (the owner's answer 625), and a
+///          mark at most ten, the oldest let go first (627). The blob a host that names no device writes is as before
 public struct SavedSearchFreshness: Codable, Equatable, Sendable {
     /// When the search was last recalled and run. `nil` never happens in a freshly-recorded
     /// mark, but survives decoding a partial blob.
@@ -64,7 +64,8 @@ public struct SavedSearchFreshness: Codable, Equatable, Sendable {
     ///
     /// A run keeps only its own device's count here, so a run on any device clears every other's, as the run's own
     /// three values always did. A device with no count of its own takes one the next time it looks, and shows nothing
-    /// new that time. `nil` in every mark FRUS Explorer 1.0 and 1.1 wrote, and in a run's whose count wasn't taken.
+    /// new that time. It holds at most ten, the oldest let go first (the owner's answer 627). `nil` in every mark FRUS
+    /// Explorer 1.0 and 1.1 wrote, and in a run's whose count wasn't taken.
     public var deviceCounts: [DeviceCount]?
 
     public init(lastRunAt: Date?, matchCountAtLastRun: Int?, indexedVolumeCountAtLastRun: Int?,
@@ -148,7 +149,14 @@ extension SavedSearchFreshness {
         deviceCounts?.first { $0.device == device }
     }
 
-    /// Keeps `matchCount` as `device`'s own count, in place of any it had, after every other device's.
+    /// The most devices' counts a mark keeps (#2264, the owner's answer 627). Each reinstall of the app is a new device,
+    /// and a count stays until the search is next run, so without a limit a search never run again would keep one for
+    /// every device that ever looked at it.
+    static let deviceCountLimit = 10
+
+    /// Keeps `matchCount` as `device`'s own count, in place of any it had, after every other device's. The list runs
+    /// from the count taken longest ago, which goes when another device's would make the list longer than
+    /// ``deviceCountLimit``. Its device, if it comes back, takes a new count and shows nothing new that time.
     ///
     /// - Parameters:
     ///   - matchCount: What the search found on the device.
@@ -157,7 +165,7 @@ extension SavedSearchFreshness {
     mutating func keep(_ matchCount: Int, byPerson: Bool, of device: String) {
         var counts = (deviceCounts ?? []).filter { $0.device != device }
         counts.append(DeviceCount(device: device, matchCount: matchCount, countedByPerson: byPerson ? true : nil))
-        deviceCounts = counts
+        deviceCounts = Array(counts.suffix(Self.deviceCountLimit))
     }
 }
 
