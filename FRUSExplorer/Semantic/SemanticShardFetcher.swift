@@ -43,9 +43,10 @@ import Foundation
 /// Version history:
 ///   1.0 — V-2b: initial implementation
 ///   1.1 — B4 (#1659): EmbeddingGemma 2's shards, from a folder named for their generation
+///   1.2 — L128: the shards as they stood at one commit, so a shard replaced later leaves no version without its own
 public actor SemanticShardFetcher {
 
-    /// Base URL of the vectors repository's raw content, for this build's generation.
+    /// Base URL of the vectors repository's raw content, for this build's generation, as it stood at one commit.
     ///
     /// Beta hosting is an app-owned public GitHub repository, fetched the way volumes are: no API,
     /// no credentials, no rate limit worth modelling. The bundled manifest — not a directory listing
@@ -57,8 +58,20 @@ public actor SemanticShardFetcher {
     /// manifest it shipped with; replacing those files in place would have left every older build
     /// refusing each fetch. So each generation gets its own folder and keeps it, and
     /// `SemanticShardFetcherTests` fails when the bundled digest moves without this address.
+    ///
+    /// **And it names a commit, whole, never a branch or a tag** (L128, the owner's decision of 2026-12-13). A folder's
+    /// files change within a generation too: when the Office adds documents to a volume it has published, that volume's
+    /// shard is replaced. Versions 1.0 and 1.1 ask on `main`, where one address has to serve them all, and whichever
+    /// file is there, every build made with another refuses it. A commit's files never change, so each build goes on
+    /// finding the ones its manifest lists.
+    ///
+    /// **A release that changes a shard moves this commit, in the change that brings the new manifest.** The new files
+    /// go up under a tag, which is what keeps their commit on GitHub, so a tag a shipped build names is never moved or
+    /// deleted: `encoder-2` keeps this one. `main` keeps the files 1.0 and 1.1 ask for.
+    /// `Scripts/check_semantic_shards.py` then asks for every file here, and `SemanticShardFetcherTests` fails until it
+    /// has passed for this commit and this manifest. The steps: `Planning/New-Volume-Release-Plan.md`, step 13.
     public static let defaultBaseURL = URL(
-        string: "https://raw.githubusercontent.com/joshbotts/frus-semantic-vectors/main/generations/89481b18/shards")!
+        string: "https://raw.githubusercontent.com/joshbotts/frus-semantic-vectors/9be645e9c0d6c5beb6aef998416fd3304de52761/generations/89481b18/shards")!
 
     /// One shard's expected identity, from the bundled manifest.
     public struct Expectation: Sendable {

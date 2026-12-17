@@ -2499,7 +2499,7 @@ Every document on the day the editors dated it.
 
 <!-- END SOURCE: seriesMaps.header.chronology.span %@ -->
 
-*(Interpolated with the index's count of documents dated only to a span, 11,166, after the sentence above.)*
+*(Interpolated with the index's count of documents dated only to a span, 11,165, after the sentence above.)*
 
 **Cross-References.**
 
@@ -3545,7 +3545,7 @@ Files: made on %@, from the FRUS volumes as published that day, with the documen
 #### Of the %1$@ FRUS Explorer counted in the series on %2$@…
 <!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 404–405 | key: seriesMaps.chronology.plate.coverage %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
-Of the %1$@ FRUS Explorer counted in the series on %2$@, the figure draws the %3$@ dated to a single day from %4$@ on. *(Your own wording, from the blind comparison (answer 287). It opens the paragraph for the whole series. Interpolated with “314,616 documents”, “October 15, 2026”, “303,030” and “1860”.)*
+Of the %1$@ FRUS Explorer counted in the series on %2$@, the figure draws the %3$@ dated to a single day from %4$@ on. *(Your own wording, from the blind comparison (answer 287). It opens the paragraph for the whole series. Interpolated with “314,616 documents”, “October 15, 2026”, “303,031” and “1860”.)*
 
 <!-- END SOURCE: seriesMaps.chronology.plate.coverage %@ %@ %@ %@ -->
 

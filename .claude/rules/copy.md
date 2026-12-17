@@ -245,7 +245,7 @@ the whole series, as the proofs print them.
 > 12:00 PM
 >
 > Of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026, the figure
-> draws the 303,030 dated to a single day from 1860 on. Each decade has its own row, with columns
+> draws the 303,031 dated to a single day from 1860 on. Each decade has its own row, with columns
 > for every day. Those columns show a scaled count of the documents that were dated to that day.
 > The colors come from similarity clusters measured by an AI model. Each row marks its densest
 > month and busiest day.

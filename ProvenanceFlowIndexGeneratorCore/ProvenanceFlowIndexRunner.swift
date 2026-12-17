@@ -31,6 +31,7 @@ import SourceNoteKit
 /// Version history:
 ///   1.0 — Session 2026-08-08: #764
 ///   1.1 — #1693: an edge is a reference to a document or to a note in one
+///   1.2 — 2026-12-13 (L128): a note's class is read by its volume's year, as the index reads it
 ///          (`RefDestination.citedDocument`), now that the grammar's twin reads a footnote anchor as
 ///          the app does, by the app's widened pattern
 public enum ProvenanceFlowIndexRunner {
@@ -102,6 +103,7 @@ public enum ProvenanceFlowIndexRunner {
             let data = try Data(contentsOf: file)
             let volumeId = VolumeCorpusEnumerator.volumeId(for: file)
             documentIds[volumeId] = DocumentIdInventory.documentIds(in: data)
+            let volumeYear = SourceNoteParser.volumeYear(ofVolumeId: volumeId)
             for note in DocumentNoteExtractor.extract(fromXML: data) where !note.documentId.isEmpty {
                 let key = "\(volumeId)/\(note.documentId)"
                 let parsed = parser.parse(note.note)
@@ -109,7 +111,7 @@ public enum ProvenanceFlowIndexRunner {
                     collectionOf[key] = record.id
                 }
                 if let cls = ExportClassification
-                    .derivedKeys(for: parsed, note: note.note).decimalClass {
+                    .derivedKeys(for: parsed, note: note.note, volumeYear: volumeYear).decimalClass {
                     classOf[key] = cls
                 }
             }

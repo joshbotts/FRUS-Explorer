@@ -38,8 +38,9 @@ SCHEMA = 1
 EPOCH = date(1970, 1, 1).toordinal()
 UNDATED = -2 ** 31
 DATES_RULE = ("IndexingPipeline.extractDateRange over frus:doc-dateTime-min and -max, with #1326's "
-              "same-instant rule: the editors' own <date> day where it names the same instant; a range "
-              "that rule leaves ending before it starts is put in order")
+              "same-instant rule: the editors' own <date> day where it names the same instant; one day, "
+              "the start's, where the two values are one moment (#2071); a range that rule leaves ending "
+              "before it starts is put in order")
 LINKS_RULE = ("A link is one printed document citing another, once however often: every <ref target> "
               "inside a document (RefHarvester), resolved by CrossRefGrammar; a page of the same volume "
               "to the document that begins on it, else the first printed on it (#1503); a page of "

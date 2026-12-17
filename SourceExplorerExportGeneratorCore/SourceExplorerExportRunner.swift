@@ -44,6 +44,7 @@ import VolumeSourcesIndexGeneratorCore
 ///   1.3 — 2026-11-26 (#1974, L31, decision 176): the Numerical File's case number is read by SourceNoteKit's
 ///         `NumericalFileCitation`, through `NumericalFileIndex.caseNumber(fromFileNumber:)`, the kit's rule
 ///   1.4 — 2026-12-05 (#2071, L105): each volume's years are read with the volume's id
+///   1.5 — 2026-12-13 (L128): a note's class is read by its volume's year, as the index reads it
 ///         (`DocumentYearExtractor` 2.1), so a misprinted dateline is filed under the Office's year
 public enum SourceExplorerExportRunner {
 
@@ -188,7 +189,8 @@ public enum SourceExplorerExportRunner {
                                     authority: AuthorityLookup) -> SourceExplorerExportRecord {
         let parsed = parser.parse(rawNote)
         let strategy = ProvenanceCategory.from(parsed, note: rawNote).rawValue
-        let derived = ExportClassification.derivedKeys(for: parsed, note: rawNote)
+        let derived = ExportClassification.derivedKeys(
+            for: parsed, note: rawNote, volumeYear: SourceNoteParser.volumeYear(ofVolumeId: volumeId))
         let route = ExportClassification.liveLookupRoute(for: parsed, note: rawNote)
 
         // Bundled lot resolution (#321 guard inside BundledLotResolver); on a miss,

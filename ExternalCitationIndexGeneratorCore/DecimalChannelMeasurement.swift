@@ -52,7 +52,7 @@ import SourceNoteKit
 ///   are priced against something, never as a proposal.
 ///
 /// ## The own-class comparison
-/// The citing document's own class comes from `ExportClassification.derivedKeys(for:note:)` over
+/// The citing document's own class comes from `ExportClassification.derivedKeys(for:note:volumeYear:)` over
 /// `DocumentNoteExtractor` notes — the identical call `ProvenanceFlowIndexRunner` uses, so "own
 /// class" here means what it means in `provenance-flow-index.json`. Three outcomes are counted
 /// separately and they are NOT interchangeable: the candidate matches the citing document's class,
@@ -179,10 +179,11 @@ public enum DecimalChannelMeasurement {
             // The citing document's own class — the identical call ProvenanceFlowIndexRunner
             // makes, so "own class" is the same thing it is in provenance-flow-index.json.
             var classOf: [String: String] = [:]
+            let volumeYear = SourceNoteParser.volumeYear(ofVolumeId: volumeId)
             for note in DocumentNoteExtractor.extract(fromXML: data) where !note.documentId.isEmpty {
                 let parsed = parser.parse(note.note)
-                if let cls = ExportClassification.derivedKeys(for: parsed, note: note.note)
-                    .decimalClass {
+                if let cls = ExportClassification
+                    .derivedKeys(for: parsed, note: note.note, volumeYear: volumeYear).decimalClass {
                     classOf[note.documentId] = cls
                 }
             }
