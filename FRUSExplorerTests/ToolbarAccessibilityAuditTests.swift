@@ -3199,9 +3199,9 @@ struct MacCollectionsWindowSourceTests {
     /// The live preview keeps a floor beside Contents, so the window stops narrowing before the preview gives way with
     /// the inspector open (L149). Without one it was 68 points wide at the window's narrowest, 829, with *Render All*
     /// squeezed to 10 points. The floor is the owner's 263 points (answer 630, over 280), held from both sides: at least
-    /// 263, the width the owner chose for the preview (at 239, L149's walk saw the page's boxed lists fall to about 20
-    /// characters a line), and at most 263, so the window with the inspector open fits 1,024 points, a 13-inch MacBook
-    /// Air at its largest text setting.
+    /// 263, the width the owner chose for the preview (at 239, L149's measure found its boxed contents list at about 17
+    /// characters a line, against 20 at 263), and at most 263, so the window with the inspector open fits 1,024 points,
+    /// a 13-inch MacBook Air at its largest text setting.
     @Test("L149: the live preview keeps a usable width when the window narrows with the inspector open")
     func thePreviewKeepsAFloor() throws {
         let pane = try Self.read("CollectionDetailPane")
@@ -3221,7 +3221,7 @@ struct MacCollectionsWindowSourceTests {
         let start = try #require(body.range(of: declaration), "MacCollectionManagerView declares no previewMinWidth")
         let floor = try #require(Int(String(body[start.upperBound...].prefix { $0.isNumber })),
                                  "previewMinWidth's value doesn't read as a whole number of points")
-        #expect(floor >= 263, "previewMinWidth is \(floor) points; the owner chose 263 for the preview (answer 630), and at 239 the page's boxed lists fall to about 20 characters a line (L149)")
+        #expect(floor >= 263, "previewMinWidth is \(floor) points; the owner chose 263 for the preview (answer 630), and at 239 its boxed contents list falls to about 17 characters a line, from 20 at 263 (L149)")
         #expect(floor <= 263, """
             previewMinWidth is \(floor) points; above 263, the Collections window with the inspector open is wider than \
             1,024 points, a 13-inch MacBook Air at its largest text setting (the owner's answer 630)
