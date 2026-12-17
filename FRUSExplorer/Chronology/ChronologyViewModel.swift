@@ -76,6 +76,9 @@ import Observation
 ///          unchanged from `ChronologyView.magnifierOffsetX(forBucketKey:proxy:geo:)`, so that a test reaches it
 ///   1.21 — L117 (answer 242): the card is centred on the middle of its bar's slot, where it was centred on the slot's
 ///          first moment, the bar's left edge
+///   1.22 — L131 (#2237): `magnifierSeriesKey(for:)`, the series whose colour a bar of the Mac's magnifier card takes,
+///          moved here from `ChronologyView.magnifierBarColor(_:)` so that a test reaches it; a volume the chart folds
+///          into Other volumes takes Other's gray on the card, where it took the accent colour
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -210,6 +213,33 @@ final class ChronologyViewModel {
     static func magnifierAnchor(for date: Date, unit: Calendar.Component, calendar: Calendar) -> Date {
         guard let slot = calendar.dateInterval(of: unit, for: date) else { return date }
         return slot.start.addingTimeInterval(slot.duration / 2)
+    }
+
+    /// The series of ``chartSeries`` whose colour a bar of the Mac's magnifier card takes, or `nil` for the accent
+    /// colour: ``magnifierSeriesKey(for:among:)`` over the chart's series. `ChronologyView.magnifierBarColor(_:)` colours
+    /// the bar by it (L131, #2237).
+    ///
+    /// - Parameter bar: A bar of the card.
+    /// - Returns: The key of the series whose colour the bar takes, or `nil` for the accent colour.
+    func magnifierSeriesKey(for bar: ChronologyMagnifierBar) -> String? {
+        Self.magnifierSeriesKey(for: bar, among: chartSeries)
+    }
+
+    /// The series whose colour a bar of the Mac's magnifier card takes (L131, #2237): a volume's bar takes the colour
+    /// of its own series, a volume the chart folds into *Other volumes* takes Other's gray, as the chart and the legend
+    /// draw it, and a month's or a day's bar the accent colour. Moved here from `ChronologyView.magnifierBarColor(_:)`
+    /// so that a test reaches it, where a folded volume took the accent colour, the colour of no series on the chart.
+    ///
+    /// - Parameters:
+    ///   - bar: A bar of the card: a volume's, which carries the volume as its series key, or a month's or a day's,
+    ///     which carries none.
+    ///   - series: The chart's series (``chartSeries``).
+    /// - Returns: The key of the series whose colour the bar takes (`chronologyOtherSeriesKey` for a folded volume), or
+    ///   `nil` for the accent colour.
+    nonisolated static func magnifierSeriesKey(for bar: ChronologyMagnifierBar,
+                                               among series: [ChronologyChartSeries]) -> String? {
+        guard let key = bar.seriesKey else { return nil }
+        return series.contains { $0.key == key } ? key : chronologyOtherSeriesKey
     }
 
     /// Sort oldest-first when `true`.

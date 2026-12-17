@@ -406,6 +406,182 @@ They are the planning session's, and the owner can change any of them.
     - **The cost:** about two minutes of the lock. No text, proof or picture was found that quotes the figures it moves.
     - **And the Office's notices for documents not yet released leave its count of source notes** (the same answer). The file counts each as a note that cites nothing: 696 when L128 counted them, 397 in `frus1981-88v16` and 299 in `frus1977-80v27`, all under *Other / Unclassified*. The rule that leaves them out isn't written: it is R14's first commit, or R15's if the Office publishes first, unless a row before them opens the tool.
 
+### L135's, 2026-12-17
+
+*L135's own choices, and the go file's, where the issues and the brief left them to the row. They are the owner's to keep or change. 910's sentence is the owner's, as L135 wrote it (answer 598, at 02:57:11 UTC on 2026-12-17), and 913 to 915 are the owner's answers 602 to 604.*
+
+907. **The Collections window's line about other projects sits inside the collection's pane, across its column** (#2220; the row's own choice of where).
+    - **What a reader sees:** with a project open, the line *Showing collections from every project, including ones outside “…”* sits just above the collection's two columns, and its gray spans the window. Before, a blank band about 52 points tall lay between them, over the *Contents* label and the first row.
+    - **Why there:** on the Mac, `.inspector` wraps its view in a split container, and a view stacked above that container left the columns laid out as though they began under the toolbar. Drawn inside the pane that carries `.inspector`, above its two columns, the line moves the columns down with it.
+    - **Its gray spans the column** because the line takes the column's width before its background, as the go file asked. With no collection chosen, the line stays over the page that asks for one. With no project there is no line, and no band, before or after.
+
+908. ***Configure* keeps one line at its own width, and the row's text gives way** (#2233; the issue's first fix, as the go file asked, over its other, the icon alone in a narrow row).
+    - **The change:** `ConfigurePill` takes `.lineLimit(1)` and `.fixedSize(horizontal: true, vertical: false)`. A section's *Section defaults* is the same button.
+    - **On the Mac,** with the inspector open, the button keeps one line at the window's default width (1,140 points), at 900 and at its narrowest (849). At 849 the row's title wraps and its volume is cut short.
+    - **On an iPad:** the iPad mini (A17 Pro) under iOS 27.0, full screen in portrait (744 points). The contents column is about 372 points, *Section defaults* keeps one line, and the heading's text is cut short. There the inspector opens as a sheet, so the column doesn't narrow under it. A window up to about 652 points wide is compact, and shows the row's chevron instead of the button.
+    - **Its test hosts the button** as iPhone and iPad lay it out (`ConfigurePillSizeTests`). Without the two modifiers it fails in all four cases: offered 60 points, *Configure* took three lines and *Section defaults* five.
+
+909. **On the Mac, the first run's choice of what to download sits under its question, at its own width** (#2238; the issue's first fix, as the go file offered, over its second, the short labels the iPhone and iPad use).
+    - **Before:** the choice sat beside the question in 320 points and drew about 326, past the panel's margin, where the issue measured 368. The question broke onto two lines.
+    - **After:** it sits under the question, 368 points wide in a column of 488, and the question keeps one line. The Mac's first run is always 560 points wide, so no window size changes that.
+
+910. **The Ready step reads two facts, and a device that already holds volumes gets a sentence of its own** (#2240; the issue's third sentence, in the row's words, which the owner kept: answer 598).
+    - **The facts:** whether the device holds a volume, and whether anything is queued to download, the two the finish stores its outcome from (`OnboardingCompletion.finishedEmpty`). Before, the step read only whether the finish left the reader with nothing to read. So a *Skip* on a device that held volumes was told *Your volumes will download and index automatically. You can start searching in minutes.*
+    - **The sentence,** for nothing queued on a device that holds volumes: *Nothing new is downloading. You can search the volumes already on this device. If you don’t have a project yet, one named “My Research” is ready.* The other two are unchanged. A reader meets it after Settings ▸ Data & Recovery ▸ *Fix iCloud Sync*, which keeps the volumes and starts the first run again.
+    - **The owner kept the sentence as L135 wrote it** (answer 598, "As L135 wrote it", at 02:57:11 UTC on 2026-12-17). It was chosen over the same sentence with the count the check copy would show, *You can search the 298 volumes already on this device.*, and over words of the owner's own.
+    - **It is shared code:** `FRUSCoreKit/Onboarding/OnboardingCopy.swift`, with `readyBodyHeld`, and `readyBody(hasVolumes:hasQueuedDownloads:)` in place of `readyBody(nothingDownloading:)`. So the web edition's note is owed after the merge.
+
+911. **A document's graph window names the document the graph is centered on, under its title** (#2267; the issue's fix, by decision 871's rule).
+    - **What a reader sees:** *Cross-References*, with *1961-63 v5 · Doc 10* under it, as the document's own window is titled (`MacDocumentTitle`). The Window menu lists *Cross-References (1961-63 v5 · Doc 10)*, so two graphs read apart there.
+    - **It follows the graph.** A double-click on a node, or its menu's *Recenter Graph*, recenters the graph on another document, and *Back* returns it; the window's name moves with it. The row's first build named the document the window opened on, and the row found that by reading its own change. So the subtitle is the graph view's, read from its center, and the window view is `v2`'s.
+    - **A volume's graph** (`VolumeConnectionGraphView`) and the window's list of volumes are unchanged.
+
+912. **File ▸ New loses its two odd entries by `.commandsRemoved()`, and the File menu gains *New Project…*** (#2267; the issue's suggestion, which the brief called untried, and the row's own choice of the new item).
+    - **Tried here,** on the New Project and About window groups. File ▸ New lists neither, and *About FRUS Explorer*, in the app's menu, and *Research ▸ New Project…* still open their windows.
+    - ***File ▸ New Project…*** opens the New Project window under the Research menu item's key and words (`menu.research.newProject`), so it adds no string.
+    - **Left:** File ▸ New's *New Project Home Window* and *New Research Note Window*, which open on *No Project Selected* and *No Note Being Composed*. They were offered to the owner, not taken, and are L149's (914).
+
+913. **L135's first finding gets a row of its own, L149, after L135** (answer 602, "A row after L135", at 03:05:00 UTC on 2026-12-17, over leaving the line as it is).
+    - **The row:** L149, *Collections' project line fills its width on iPhone and iPad*. No issue is filed: the findings are L135's, in its record.
+    - **The finding:** on iPhone and iPad, Collections' line about other projects takes no width before its gray. Scoped to a project with no collection hidden, its gray would be only as wide as its words. L135 read it in the code and didn't see it.
+    - **Lands** after L135, which offered to take it but was landing. L135's session builds it once L135 has merged: it sees the line on screen first, then takes the Mac's fix (907) with a test like the Mac's.
+
+914. **L135's second finding joins L149** (answer 603, "Add it to L149", at 03:07:10 UTC on 2026-12-17, over leaving it).
+    - **The finding:** on the Mac, File ▸ New lists *New Project Home Window* and *New Research Note Window*, which open on *No Project Selected* and *No Note Being Composed*. Both of L135's walks saw it.
+    - **L149** shows the gap first, then puts its remedy to the owner before building it: take the two items out of the menu, or make them open on something.
+
+915. **L135's third finding joins L149** (answer 604, "Add it to L149", at 03:12:25 UTC on 2026-12-17, over leaving it).
+    - **The finding:** on the Mac, at the Collections window's narrowest width, 849 points, with the inspector open, the collection's preview column is a few letters wide. Both of L135's walks saw it.
+    - **L149** shows it first, then gives the preview a usable width there.
+
+### L134's, 2026-12-17
+
+*922 to 925 are the owner's answers 592 to 596, each put with the row's recommendation first. 592, 593, 594 and 596 kept it, 593 in the wording of the row's addendum, and 595 chose the volume's page over it. 916 to 921 are L134's own choices, where its brief left them to the row; 921 went to the owner with 595, and they did not object.*
+
+916. **The key check's `Backoff` sets the account's deadline, and the key check waits on none** (#2254).
+    - The key names no account until Zotero answers, so there is no deadline to wait on before the check. A refused key names none, and sets none.
+    - The deadline is capped at `longestWait` (60 s), as a send's is.
+
+917. **A Zotero send clears the sheet's last error, and the file route's offer, as it starts** (#2241), by one helper (`clearLastError()`) that both routes call first: the RIS file's and the library send's.
+
+918. **A short name's trailing range of days goes whole** (#2221). A range of months stays where it is part of what tells a volume apart: six Vietnam volumes, and frus1977-80v09Ed2's "August 1978–December 1980" before its edition. v15 now reads as v14 and v17 do ("Arab-Israeli Dispute"), told apart by the tag.
+
+919. **Printed, every section heading and every text block of the reader's own is kept with what follows it** (#2219), not only one before a document. In the larger collection the blocks alone on pages 6 and 232 stand before generated blocks.
+
+920. **WebKit's residue is left** (#2219): a heading at a page's foot in *R12 L112* ("1946", under the word cloud). A spacer under each heading that WebKit honours fixed it there and, in Chrome, pulled a section's notes onto the word cloud's last page.
+
+921. **A row of one page of a volume that numbers its pages afresh in each document gets no link** (#2277), where the page map says so. The site names a page by its break's id, and those volumes' breaks carry `d1-01` or none. It went to the owner with question 595, and they did not object, so it stands (the answers file's record of 595). A row of several pages of such a volume links to the volume's page, as any row of several pages does (925), since that address needs no page's.
+
+922. **A list whose item holds a comma is joined by semicolons, with one before the last *and*** (#2249; the owner's answer 592, "Use semicolons", at 02:30:30 UTC on 2026-12-17, the recommendation, over each name on a line of its own under *Added:* and over renaming the block *Documents Cited, Not Included*).
+    - **Where:** step 2's line after a shortcut, and step 1's line under a template, whose items each hold a comma. `CollectionTemplateWords.joined` writes both, and the outline's offer (*Add …*).
+    - **Why:** *Documents Cited, Not Included* holds a comma of its own, so nine blocks read as ten. The voice guide's rule 12 allows semicolons freely, and the *Chicago Manual* separates such items so (6.60).
+    - **Chosen over** the names on lines of their own, which make the line taller under the shortcuts, and a block name with no comma, which renames the block in every export, both manuals and EditableContent.
+    - **The manuals' own lists of the blocks follow,** where they name that block among others.
+
+923. **Where the Persons Index's rule leaves no one, the index says the rule, in the editors' word** (#2228; the owner's answer 593, "Say the rule, tagged", at 02:44:56 UTC on 2026-12-17, the addendum's wording, over listing everyone where the rule would leave no one).
+    - **The row:** "In a collection of four or more documents, FRUS Explorer lists only the people the editors tagged in at least two of them. No one in this collection is tagged in more than one."
+    - **Why:** the row it replaces, *None of this collection's documents has anything to list here.*, was untrue in R12's collection, in one of whose four documents the editors tagged ten people.
+    - **Why *tagged*:** the line of coverage above it says the editors *tagged* people in one of the collection's two volumes, and the index counts those tags. The 1946 telegrams name people, Stalin among them, whom the editors did not tag, so R12's draft and the row's first wording, both *named*, read false in place (the addendum to 593, received at 02:26:09 UTC).
+    - **Not chosen:** listing everyone where the rule would leave no one, which needs an *unless* in both manuals, and still lists one person where one is tagged twice.
+
+924. **An entry that keeps a collection file's passages prints them whenever none of the reader's is chosen** (#2217; the owner's answer 594, "Change the behaviour", at 02:46:27 UTC on 2026-12-17, over keeping the behaviour and changing the words). An exception to decision 281.
+    - **What a reader sees:** unchecking the last highlight at *Selected passages* returns such an entry to the file's passages, with their *Left out* marks, as the settings say. "None chosen", which 1.1 stored there, prints them too.
+    - **Elsewhere decision 281 stands:** unchecking the last highlight chooses none, and the document prints its heading only. At *Index / outline*, such an entry still prints its heading only.
+    - **The rule is the kit's** (`CollectionSelectedPassages.selection(afterSetting:…)` and `choosesNoHighlight(_:)`), so the exports, the file writer, the settings and the web edition read one rule.
+    - **The caption over such an entry's highlights says so** (put with question 594 as its addendum, and in the answer's words): "Unselecting every one prints the passages from the collection file instead." Every other entry keeps "Unselecting every one prints the document’s heading only."
+
+925. **Documents Cited, Not Included links each row to what it cites: a document's to the document's page, a row of one page to the page's, and a row of several pages to their volume's page** (#2277, decision 886; the owner's answer 595, "Link the volume", at 02:53:01 UTC on 2026-12-17, over leaving it plain, the issue's recommendation and L134's; and the owner's answer 596, "Print the addresses", at 02:54:56 UTC, the recommendation, over linking the rows in the PDF without printing their addresses).
+    - **A row of several pages** (595), such as "*FRUS*, 1943, vol. III, pp. 529 and 531.", has no one page that is the row, so it leads to the volume's page, where the reader can open each.
+    - **The PDF prints each link's address under its row** (596), as the bibliography's volumes do: paper carries no link. A row of several pages prints its volume's address, the one the bibliography prints for that volume. That adds 6 lines to R12's four-document collection, and 46 to the owner's collection of 52: 45 documents and one page, counted in R12's index, where the question said "about 45". Neither holds a row of several pages, so 595 adds none.
+
+### L129's, 2026-12-17
+
+*926 and 928 are the row's own choices, where its brief left them to it, provisional until the owner keeps them. 927, 929, 930 and 931 are the owner's: answer 599, which kept the row's draft of the sentence the brief asked for; answer 606, which kept the row's own choice for a number typed with a mark; and answers 608 and 609, on the two findings the row offered.*
+
+926. **A query of exclusions alone is refused with the owner's sentence for it, under the *Search Error* title every refusal has** (#2226; the row's own choice of where it shows).
+    - **What a reader sees:** `-Berlin` shows *Search Error* and “A search can’t run on exclusions alone. Add a term to search for.” (decision 753), on iPhone, iPad and the Mac. A phrase of exclusions, several exclusions, `NOT korea`, an excluded group and an excluded term restored alone are the same case. Groups nested more than 32 deep, and a stray quotation mark or parenthesis, keep 1.0's sentence, which points to Search Tips.
+    - **Chosen over** showing it under *No Results*: the query never ran, so No Results' last line, which says what a search covered, would describe a search that didn't happen.
+    - **How the case is told:** `QueryInspector.refusesExclusionsAlone(_:)` asks the parser what the refusal's own probe asks, with a stand-in phrase beside the reader's words, and finds everything else excluded.
+
+927. **The last line under *No Results* names what a narrowed search ran over: a count of volumes, a working corpus by name, or the documents that pass all of the filters** (#2223; the owner's answer 599, at 02:58:05 UTC on 2026-12-17: "Name what it searched").
+    - **Chosen over** one sentence for every narrowed search ("the documents that pass all of your filters"), no last line whenever something narrowed the search, and the owner's own words.
+    - **The three sentences:** “No results here means none in what you searched: 27 of the 553 volumes on this device.”, “…: the working corpus “Berlin, the blockade, etc.””, and “…: the documents that pass all of your filters.” Decision 754's sentence stays where nothing narrowed the search, and decision 753's for filters alone, which then take no last line.
+    - **Volumes:** a volume selection, a subseries, a saved volume scope or a project's Focus volumes. Only the indexed volumes a selection holds are counted, and a selection of every indexed volume narrows nothing.
+    - **A working corpus** is named only where it alone gates the documents: not inside a project's History or Focus scope, and not while a list is held.
+    - **The filters:** dates, a person, a subject, tags, the kind of document (a default kind set in Settings counts), front matter left out, a project's History scope, the documents Focus leaves out, or any two at once.
+    - **Not counted:** where in a document a search looks (text, summaries, notes); `subjectTagIds`, which no search reads; a subject's name, and a person's label and anchor, which no filter reads alone; and the project whose tags a tag filter offers. `ZeroResultScope` places every stored field of `SearchParameters`, and a test fails when one is added and not placed.
+    - **Search Within These Results** shows its own empty state, which names the list, and never this one.
+    - **On iPhone and iPad, while the Filters sheet is open,** the line reads the filters as they stand with the words that ran, so behind the sheet it can describe a filter the search hasn't run with yet. The search runs again when the sheet closes. The sentence above it waits for its count, as it did.
+
+928. **The Mac's Search window asks whether a search ran, as iPhone and iPad do, for its count and its zero-result state** (#2227; the row's own choice of what counts as having run).
+    - **What a reader sees:** a person's *Find all mentions* lists its documents under a count, and limited to a volume the person isn't in, it says *No Results* where the window was blank. Filters alone show a count. Emptying the field after a search keeps the count of the rows still on screen.
+    - **When a search has run:** `MacSearchViewModel.hasSearched` is set wherever a run writes its outcome (its rows, a refusal or a failure, a scope with nowhere to search, a Meaning search with no model) and when a held list's rows are put back. It is cleared where a submitted search has nothing to run: no words and no filter, or a Meaning search with no question.
+    - **And after Erase Everything,** which empties the window's field and rows, the window shows its first state, as iPhone and iPad's view model does whenever it takes a search off the screen (`endSearchOnScreen`). In 1.1 it went on showing *No volumes on this Mac yet* under an empty field, for a search no longer on screen. Only the Mac's window reacts to Erase Everything.
+
+929. **A number typed with a mark searches the number, as a word typed with one does** (the brief's *also meets*, taken as a few lines; the owner's answer 606, at 04:30:11 UTC on 2026-12-17: "Search what's typed").
+    - **Chosen over** a rule for a mark at a number's end alone (`1945.`, `1945,`), under which a range typed as one word would still be dropped without a word, as in 1.1.
+    - **What a reader sees:** `1945.` searches 1945, and `Berlin 1945.` searches both words. Until now `1945.` alone was refused with 1.0's sentence, and `Berlin 1945.` searched Berlin with nothing to say that 1945 was left out: the Query Inspector lists only the words a search reads. `1,000` and `3.5` run as phrases of their parts, as `co-operate` does.
+    - **Where:** `FTS5InlineQueryParser.stemBareWord` (parser 6.10). A word with a letter or a number in it is quoted as the tokenizer reads it, and one of marks alone is dropped as before. #1760 (parser 6.8) had left which words run as they were, on purpose; its pin moves, with the reason beside it.
+    - **Results move** for a saved search, or a query typed again, that holds such a word: it now runs. In R12's index `1945` finds 16,762 documents, quoted with its period or without. A range typed as one word moves most: `Berlin 1961-1963` searched berlin alone (16,273 documents) and now searches the range as typed, as a phrase (158). `12″ guns` searches 12 and guns, as `12" guns` did.
+930. **L129's first finding joins the copy work after 1.1.1** (answer 608, "Copy work after 1.1.1", at 04:32:38 UTC on 2026-12-17, over a short row in 1.1.1, and over leaving the strings as they are).
+    - **The finding:** about a dozen strings close a quoted name with the period or comma outside the closing mark, as `Added %1$@ to “%2$@”.` does, where decision 622 sets it inside. §6 lists them by line.
+    - **The copy work after 1.1.1** is Copy-6 beyond the main paths and Copy-7 (answer 566, decision 859). Nothing L129 tested changes.
+931. **L129's second finding joins the copy work after 1.1.1 too** (answer 609, "Copy work after 1.1.1", at 04:33:23 UTC on 2026-12-17, over a short row in 1.1.1, and over leaving the sentence as it is).
+    - **The finding:** 1.0's refusal sentence, `search.error.refusedQuery`, now shows only for the rarer refusals, such as groups nested too deeply or a lone quotation mark, since a query of exclusions alone gets the owner's sentence (decisions 753 and 926). Its first example, "it only excludes words", names a case that no longer leads to it. §6 quotes it.
+    - Its new wording goes to the owner with the copy work. Nothing L129 tested changes.
+
+### L131's, 2026-12-17
+
+*932 to 937 are L131's own choices, where the issues and the brief left them to the row, provisional until the owner keeps them. 938 to 940 are the owner's answers 601, 605 and 607.*
+
+932. **On the Mac, a list goes to a row at once, not by an animation** (#2222).
+    - **The fault:** a Mac `List` estimates a row it hasn't drawn at 24 points, and Chronology's are about 62. An animated `scrollTo` aims by that estimate and stops short. In a small test app on macOS 27.3, October 24's heading stopped 444 points below the list's top and needed a second click, and October 31's a third.
+    - **The change:** `ScrollViewProxy.scrollList(to:anchor:)`, in `FRUSTheme.swift`, scrolls at once on the Mac and with an animation on iPhone and iPad. Chronology's bars and chips call it, and so does the cross-reference graph's list (`ReferenceListPanel`), which scrolled the same way.
+    - **Why at once:** in the same test app every unanimated scroll landed on its row at the first click, up or down the list and centred too. It is SwiftUI's own call, where L115's way, asking the table behind the list for the row, reaches into AppKit.
+    - **What a reader sees:** on the Mac the list jumps to the day rather than gliding there.
+
+933. **A chip takes the list to its section once the section is in the list** (#2222).
+    - **The fault:** a chip showed its section and asked for the scroll in the same action. The list didn't hold the section yet, so the scroll found nothing and the list stayed where it was. Both sections are at the foot of the list, after every day.
+    - **The change:** a chip only shows or hides its section. The list goes to it from `.onChange` of the chip's state, on every platform.
+    - The chips stay functions (`spanningChip()`, `overflowChip()`), because `ChronologyQueryTests` finds them by that name.
+
+934. **The chart is drawn over what follows it, so that the Mac's card reads to its foot** (#2237).
+    - `.zIndex(1)` on the chart's pane. In a small test app, a card 380 points tall showed its top 215 points without it, cut at the list's top, and all of it with it.
+    - iPhone and iPad draw no card, and the chart's pane overlaps nothing there.
+
+935. **A volume the chart folds into *Other volumes* is gray on the card too** (#2237).
+    - **The rule** is the view model's (`magnifierSeriesKey(for:among:)`), held by a test over values: a volume in the chart's series keeps its color, a folded one takes *Other volumes'* gray, and a bar that is a date, not a volume, keeps the accent color.
+    - **Until now** a folded volume was drawn in the accent color, as a date's bar is.
+
+936. **The copy scan reads the counts in `Text(verbatim:)`, with no baseline** (#2235).
+    - **The check** (`verbatimTextGroupsItsCounts`): a bare interpolation whose last name is `count` or `total`, or ends in `Count` or `Total`, in a `Text(verbatim:)` literal. On `v2` it read 59 literals and found 14 counts in 13 of them: the issue's nine in Chronology and Corpus Analytics, and five more in four other views. All are grouped here, so it starts with no baseline.
+    - **A literal the count scan already reads,** a count before a noun, is left to that scan's baseline, so that one count isn't held to two lists.
+    - **The Word Cloud's note takes a new key:** `wordcloud.keyness.caveat.truncated %@`, where it was `… %lld`, as 1.1's copy pass re-keyed the reference's note. Its words are the same, and the new key has an EditableContent block.
+    - **What the check leaves alone:** an `Int` interpolated into `String(localized:)`. The reader's locale formats it, so Chronology's headline over a capped list already reads *the first 5,000*. Only a `Text(verbatim:)`, or `String(format:)` of a `%lld`, prints the bare digits.
+
+937. **A key typed in a date field of Chronology's window leaves the pointer shown, so the card goes on following it** (#2236).
+    - **The fault is the system's.** On macOS 27.3, AppKit hides the pointer for a typed key until it moves, and once the pointer has come back that way a SwiftUI `.onContinuousHover` follows it no more, until the app is left and returned to. The window still gets each move, and a plain AppKit tracking area in the same window still follows.
+    - **How it was found:** with the real pointer, in a test app of one compact date field and one hover area, plain or a chart like Chronology's. With nothing done, a typed digit stopped the hover three times in three tries, and leaving the app and coming back restored it.
+    - **The way round:** tell AppKit at once, on the main queue's next turn after the key, that the pointer is shown (`NSCursor.setHiddenUntilMouseMoves(false)`). The hover then followed after a digit, three times, and after Tab, twice. Told at the first move after the key, or with every view's tracking areas made again, the hover stayed stopped.
+    - **In the app,** the range bar carries `PointerStaysShownWhileTyping` on the Mac. Its local key monitor does this for a key typed in a date field of its own window, lets every key through, and is taken out when the view leaves the window.
+    - **The cost:** while a date is typed in Chronology's window, the pointer stays shown where it is, where the system would hide it until it moved.
+    - **Not chosen:** restarting the tracking when the window becomes key, the go file's example. It doesn't apply, since the window stays key throughout.
+
+938. **Chronology's headline count over a capped list is mended in a row of its own after L131: L148** (the owner's answer 601, at 03:02:47 UTC on 2026-12-17: "A row after L131").
+    - **Chosen over** mending it within L131, and over leaving it.
+    - **The finding, L131's:** once the list passes its cap of 5,000, the headline also counts the documents whose dates reach past the range. In the check copy's library, March 15, 1961 to June 15, 1963 says 7,757 documents, where the list's own rule gives 7,715.
+    - **The row:** L148, *Chronology's headline counts what its list counts*, which L131's session builds once L131 has landed (§1, Wave 2). It changes the kit's shared query, and the chart's bars with it.
+
+939. **The bar clicks and the count screens were walked with the owner at the Mac, before the check copy went back** (the owner's answer 605, at 04:16:55 UTC on 2026-12-17: "Yes, now").
+    - **Chosen over** walking them later.
+    - **When:** the owner said "Go ahead" in L131's own session at 04:04:21 UTC, and answered a macOS pop-up there at 04:09:01. The walks ran from 04:05 to 04:12 UTC, in `v2`'s build and then the row's. "Yes, now", in the answers file, came after they had ended and confirmed them.
+    - **What it held up:** L129's scripted walk, which waited for the check copy until L131 handed it back at 04:12 UTC, with both date stamps at 78.
+
+940. **The card that stops after a letter is typed in another window is mended in L148** (the owner's answer 607, at 04:31:38 UTC on 2026-12-17: "Add it to L148").
+    - **Chosen over** leaving it, and over an issue for later.
+    - **The finding, L131's:** with L131's fix, a letter typed in the Search window's field stops Chronology's card once Chronology is in front again, until the app is left and returned to. L131's fix covers Chronology's own date fields, which is what #2236 names.
+    - **The limit:** L148 looks for a way round within Chronology, such as the card following again when Chronology's window comes back to the front. A change for the whole app, such as keeping the pointer shown for a key typed anywhere, waits for the owner's word, and L148 brings it to the orchestrator before building it.
+
 ### L136's, 2026-12-17
 
 *D-L136-1 and D-L136-2 are L136's own choices, where its brief left them to the row, and each stands until the owner keeps it or says otherwise; which words D-L136-2 puts in the bar is the owner's question 614. D-L136-3 and D-L136-4 are the owner's own: answers 597 and 600.*
@@ -462,9 +638,11 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L131 | #2222, #2236, #2237, #2235 | Chronology on the Mac, and counts without commas | — | — |
 | L132 | #2230, #2231 | The Corpus Browser shows a volume as it is now | — | L125 |
 | L145 | #2264 | A saved search counts what's new on each device | Two choices | L124 |
+| L148 | — | Chronology's headline counts what its list counts, and the card follows the pointer after typing in another window | — | L131 |
 | **Wave 3** | | **Collections and the first run** | | |
 | L134 | #2217, #2219, #2221, #2228, #2249, #2241, #2254, #2277 | What a collection prints and links, and a send to Zotero | Two sentences and three choices | — |
 | L135 | #2220, #2233, #2238, #2240, #2267, #2268 | The Mac's Collections window, and the first run | A sentence | — |
+| L149 | — | Collections' project line fills its width on iPhone and iPad | A choice | L135 |
 | **Wave 4** | | **iPhone and iPad, figures, Source Explorer** | | |
 | L136 | #2215, #2243, #2244, #2259, #2261 | Bars and titles on iPhone and iPad | A line, and two details | — |
 | L137 | #2239, #2245, #2246, #2265 | Figures that don't say what they show, and a label in its ring | A choice and a sentence | — |
@@ -484,13 +662,13 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - `MainWindowView.swift`: L125, L133.
 - `New-Volume-Release-Plan.md`: L128, L133.
 - `MacCorpusBrowserWindow.swift`: L125, L132, L139.
-- `IndexingPipeline.swift`: L124, L130, and both of Wave 6's.
+- `IndexingPipeline.swift`: L124, L130, L148, and both of Wave 6's.
 - `SearchFilterView.swift`: L124, L139.
 - `ResearchView.swift`: L136, L139.
 - `QueryMethodAppendix.swift`: L126, L139.
 - `SavedSearchFreshness.swift`: L124, L145.
 - `CollectionItemHTMLRenderer.swift`: L134, L146.
-- `ChronologyView.swift`: L131, and L147, whose tile opens it.
+- `ChronologyView.swift`: L131, L147, whose tile opens it, and L148, for its headline and its card.
 
 ### Wave 1
 
@@ -808,6 +986,37 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Asks the owner:** the sentence for a search that a filter or a working corpus narrowed.
 - **Also meets:** a number typed with a mark (`1945.`) searches nothing, and nothing says so (the 2026-11-25 plan's §5, *Smaller app items*).
 - The manuals' §7.2 describes the old message.
+- **Record (2026-12-17, `claude/l129-search-empty`).** From `v2` at `fafe77b3`, in the worktree `mystifying-rosalind-e483ad`. Commits: `3920f7c5`, the change, its tests and its texts; and this record.
+  - **The defects, shown first** (decision 183):
+    - **#2226,** by a failing test: `SearchRefusalMessageTests` on 1.1's code, 9 tests, of which one failed for all five queries of exclusions alone, each showing 1.0's sentence. The owner's sentence for the case (decision 753) was reachable only through the zero-result decomposition, which a refused query never reaches.
+    - **#2223,** in 1.1's code and on a clone of R12's index (553 volumes, version 78): `QueryInspectorView` drew decision 754's line with no condition. *zog* finds 50 documents in 13 volumes, none in the 27 volumes of 1961 to 1963, and none of the 900 in the working corpus “Berlin, the blockade, etc.”; under either limit the line said "the 553 volumes on this device".
+    - **#2227,** in 1.1's code: the Mac's count showed only with words in the field (`!searchVM.queryText.isEmpty || pinnedBase != nil`), and its zero-result state only for submitted words.
+    - **The also-meets,** by a probe of the parser on 1.1's code: `1945.`, `1945,`, `(1945.)` and `=1945.` parsed to nothing, and `Berlin 1945.` to `"berlin"` alone.
+  - **The change** (decisions 926 to 929):
+    - **The kit:** `ZeroResultScope` and `ZeroResultCopy.denominator(for:hasTextTerms:indexedVolumeCount:locale:)`, with three keys; `ZeroResultCopy.exclusionsOnly`, the owner's sentence as a value of its own; `QueryInspector.refusesExclusionsAlone(_:)`.
+    - **The app:** `SearchQueryRefusal.exclusionsOnly`; both hosts pass the zero-result view the scope of `submittedSearchParameters` and `workingCorpusNameAlone`; `MacSearchViewModel.hasSearched`, which the Mac's count and zero-result state read.
+    - **The parser** (FTS5Store, 6.10): a word with a number in it and no letter is quoted as the tokenizer reads it.
+    - **No index version and no new stored property.** The search's statements are the same; a query with a number typed with a mark binds an expression that holds the number.
+  - **Files:**
+    - the kit: `Search/SearchScreenCopy.swift` and `Search/QueryInspection.swift`; FTS5Store's `FTS5InlineQueryParser.swift`;
+    - the app: `Search/SearchModels.swift`, `QueryInspectorView.swift`, `SearchView.swift` and `SearchViewModel.swift`; `App/MacSearchViewModel.swift` and `SearchSheet.swift`;
+    - the tests: `QueryInspectionTests` (the classifier, the scope's census and cases, the sentences with real values, an iOS run and the hosts' source), `SearchRefusalMessageTests` (the refusals on iOS, and the Mac's count and zero-result state, read in its source), `SearchQueryRefusalTests` (in `SearchTipsTests.swift`), and `ScreenProofTests`; `FTS5InlineQueryParserTests` (a number with a mark, as typed and against a corpus); re-taken with their reasons: `MacSearchWithinResultsWiringTests`' sort bar, `SearchResultRouteTests`' #1648 check, which reads `hasSearched` among a run's writes, #1760's pin in `FTS5InlineQueryParserTests`, which said a number with a mark runs nothing, and #1298's there, which said `12″` sanitises to nothing; and the proofs' matcher (`ExportProofSupport.swift`, 1.3), which now finds a key whose value holds a closing quotation mark and a period after it, as `insideQuotes` sets them.
+  - **EditableContent:** three blocks in `07-Search-and-Browse.md`, with a note on what each covers; two notes changed; 21 ranges re-pointed in the same file; `README.md`'s row; and the screen proof `Proofs/Screens/search.md`, written again by its suite.
+  - **The manuals:** both, §7.1's last line and §7.2's refusal; the Mac's §7.1 count.
+  - **Captures it makes stale:** none. The zero-result frames (`ipad/semantic-offer`, `ipad/semantic-zero-result-matches` and `macos/search-zero-result-meaning`) show a search of everything, whose last line is unchanged, and no capture shows a refusal, a narrowed search that found nothing, or the Mac's *Find all mentions*.
+  - **Asked of the owner:** the three sentences, read in place (`L129-narrowed-sentence.md`, sent 2026-12-17 and queued for the owner as question 599). The owner kept them as built: answer 599, at 02:58:05 UTC on 2026-12-17, "Name what it searched". Then whether a number typed with a mark searches what's typed or a mark at a number's end alone (question 606, asked at 04:21 UTC): the owner kept it as built, answer 606, at 04:30:11 UTC on 2026-12-17, "Search what's typed".
+  - **Found, and offered to the owner** as questions 608 and 609. Neither is taken in L129:
+    - About a dozen strings close a quoted name with the period or comma outside the closing mark, where decision 622 sets it inside. Answer 608, at 04:32:38 UTC on 2026-12-17, "Copy work after 1.1.1", puts them with the copy work after 1.1.1 (decision 930), and §6 lists them by line.
+    - 1.0's refusal sentence, which the other refusals keep, still gives "it only excludes words" as its example, a case that now has its own sentence. Answer 609, at 04:33:23 UTC on 2026-12-17, "Copy work after 1.1.1", puts it with the copy work after 1.1.1 too (decision 931), and §6 quotes it.
+  - **Checks:**
+    - **In development:** `swift build --target FRUSCoreKit` clean, and the whole `swift test` at `3920f7c5`, 6,007 tests in 715 suites in all 40 test runs, passed, with no proof rewritten; build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known ones; and there the 19 suites the row touches, 374 tests, all passed. Round two's `FTS5StoreTests` failed #1298's pin, which said `12″` sanitises to nothing; it was re-taken with its reason.
+    - **In the Mac check copy,** on a clone of R12's index (553 volumes, version 78), before on L131's build of `fafe77b3` and after on `3920f7c5`. `-Berlin` went from 1.0's sentence to the owner's, under *Search Error*. *zog* limited to a person (Konrad Adenauer) went from "none in what you’ve indexed: the 553 volumes on this device." to "none in what you searched: the documents that pass all of your filters." The person alone, with no words, went from no count over 102 pages to "1–20 of 2,022 results", and John F. Kennedy's *Find all mentions* from no count over 208 pages to "1–20 of 4,147 results". Emptying the field after *zog* left "Page 1 of 3" with no count, and now keeps "1–20 of 50 results". Not walked: a search limited to volumes or to a working corpus, since the filter popover's rows for them would not open from inside a copy running in the background, and Erase Everything, which would empty the clone; those rest on the kit's rule, the source pins and the Mac build. The copy went back at 04:15:12 UTC with both date stamps at 78 and every other preference as found. An earlier hand-back, at 03:42:11 UTC, had put the stamps back at 77, as found (the orchestrator's rule of 03:46 UTC is to hand them back at 78).
+  - **TestFlight:** Search's empty state says what it looked in: the volumes, the working corpus or the filters a search was limited to, and a search of excluded words alone asks for a word to search for; on the Mac, a search with no words shows its count; and a number typed with a period or a comma after it is searched, where it was left out.
+  - **Merged in before the landing set (2026-12-17):** `v2` at `0ef3cb79` (#2282, L135's) as `61ccab41`, then, at the orchestrator's word, L134's tested commit `7e5f385b` (tree `aa64cfc7`), which lands first, as `ee0804e7`. Each time the records conflicted and took the other row's entries first: the Amendment Log, the session log and this plan, and with L134's, EditableContent's `README.md`, whose rows state the merged files (`07-Search-and-Browse.md` at 262 KB and 614 blocks, `08-Reading-Research-Collections.md` at 426 KB and 777). `ExportProofTests.swift` and both manuals merged on their own and keep both rows' parts. L134 takes decisions 916 to 925, so this row's became 926 to 929. No ranged block is stale in the merged files, and neither proof the two rows changed (`Screens/first-run.md`, `collection-blocks.md`) holds a closing quotation mark beside a period or comma, the only text this row's matcher reads otherwise.
+  - **The landing set,** at `ee0804e7` (tree `bf902eaf`), from 04:25 to 04:46 UTC on 2026-12-17, under Xcode 27.3 on macOS 27.3: the kit's build; `swift test`, 6,020 tests in 717 suites in all 40 test runs, all passed, with no proof written again; build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known ones; there the unit target, 9,515 tests in 1,201 suites: 9,498 passed and 17 skipped, none failed and none run again; the Mac build, with the two known warnings alone; and hygiene, seven of seven. Only records changed after it: these two bullets, the owner's answers 606, 608 and 609 (decisions 929 to 931, the findings above and §6's copy line), and the session log.
+  - **At the head (2026-12-17):** `v2` at `d6d1ae73` (#2283, L134's squash) merged in as `b074d63d`. Its tree is L134's head's, which differs from L134's tested commit, merged here before the landing set, only in the plan and the session log. So the four records files that conflicted took this row's side and gained only L134's later lines, and the code is the tested tree's: EditableContent and every file outside `Planning/` are as at `ee0804e7`. #2283's Merged line is in L134's record.
+  - **Owed after the merge:** the web edition's note, on this row's pull request, and the memory hub's record.
+  - **Merged** as #2284, `9d23b6a7`, a squash onto `d6d1ae73` (#2283, L134's) at 05:56:34 UTC on 2026-12-17, from its head `31aede40`, whose tree, `a5e8a3a3`, it keeps; auto-merge was off, and it closed #2223, #2226 and #2227. Recorded by L131, at its head.
 
 **L130. Collocates, Facets and the Concordance** (#2218, #2224, #2225). Medium; shared code.
 - #2225's cause isn't known. It is seen first, by resizing the Search window in the check copy.
@@ -818,6 +1027,34 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - The first three are one window's (decision 829). #2235 joins because most of its lines are in the same file. The copy scan gains a check for a bare count in `Text(verbatim:)`.
 - **#2236 starts in a small test app** with one picker and one hover area, to learn whether the fault is the system's.
 - **Also meets:** after a change of time zone the chart may draw each bar a day off until *Show* (L102); and the headline counts one way while the list is under its cap, and another once it is over (L56).
+- **Record (2026-12-17, `claude/l131-chronology-mac`).** From `v2` at `fafe77b3` (#2281), in the worktree `zealous-tu-546433`. Commits: `4bb8e6b2`, the tests first for #2222, #2237 and #2235; `65f50a6c`, their fixes, with the Mac manual and EditableContent; `999e95c0` and `c3a9af50`, #2236's test and its fix; and the records.
+    - **The case, in the check copy's library** of 298 volumes: October 1–31, 1962 holds 525 documents dated to a day, in 21 volumes. October 24 has 39 of them and October 31 has 29. The range also holds 594 documents dated over more than a year and 25 whose dates reach past it.
+    - **The sitting:** each fix was walked in the check copy, `v2`'s build and then the row's, with the owner at the Mac and the real pointer, from 03:51 to 03:57 UTC on 2026-12-17 for the card and the hover and from 04:05 to 04:12 UTC for the bars and the counts (decision 939). The chips and the headline were walked from inside the copy, with no pointer. The pictures are in the notes folder, as `L131-*.jpg`.
+    - **#2222, the jump.** On `v2` the first click on October 24's bar took the list to October 16, and a second to October 20. October 31's bar took it to October 27, then October 29. With the fix, each bar's first click put its day's heading at the top, over its first document, and a second click left it there. October 1's bar went back to the top in both. On `v2` a press on either chip left the list at its top. With the fix the list went to *Spans more than a year* (row 492 of 1,091) and to *Extends beyond this range* (row 1,089 of 1,119).
+    - **#2237, the card.** October 4's bar mixes six volumes the chart keeps with five it folds into *Other volumes*. On `v2` its card, *October 4, 1962* with 15 documents, was cut off where the list begins, below its seventh row, and the chips' text ran across it. Its two folded volumes still in view, Vietnam v2 and Kennedy-Khrushchev v6, were drawn in the accent blue. With the fix the card read to its eleventh row over the chips and the list, and its five folded volumes were gray, as on the chart.
+    - **#2236, the hover.** The sitting with the test app, with the owner at the Mac and the real pointer, from 02:30 to 02:40 UTC on 2026-12-17, under macOS 27.3: in a test app of one compact date field and one hover area, a typed digit stopped the hover in each of three tries with nothing done, and the way round kept it going after a digit three times and after Tab twice (decision 937). The test app and its log are in the notes folder. In the check copy, on `v2`, a click in the From field's day and a typed *5* left no card at October 24 or at October 4, where one had shown a moment before. With the fix the card followed to both after the digit, and again after Tab.
+    - **#2235, the commas.** On `v2` the new check read 59 literals in `Text(verbatim:)` and found 14 counts in 13 of them: the issue's nine in Chronology and Corpus Analytics, and five in four other views (Glossary Lookup, Search's Filters, Project Home and the Word Cloud's comparison). All are grouped (decision 936). The Word Cloud's note took a new key, so two baselines fell by one: the `%lld` numbers' ceiling, from 63 to 62, and the coverage ceiling, from 596 to 595.
+        - **In the check copy:** over January 1, 1945 to December 31, 1963, Chronology's legend gave *Other volumes* as *8358* on `v2` and *8,358* with the fix. Corpus Analytics' table for *soviet* gave 1961 to 1963 as *1365*, *1657* and *1046*, then *1,365*, *1,657* and *1,046*. Distinctive's note over the volume for 1861 named *this scope’s 1000 most frequent words*, then *1,000*.
+        - **Dropped before review:** two commits that grouped the cap in the headline's note over a capped list, after `c3a9af50`. The walk showed that `v2` already prints *list shows the first 5,000*, since an `Int` interpolated into `String(localized:)` is formatted for the reader's locale.
+    - **EditableContent:** a block for the Word Cloud's new key. 65 ranges are re-pointed, counted against `fafe77b3`: 32 in `05-Analytics.md`, 19 in `07-Search-and-Browse.md` and 14 in `08-Reading-Research-Collections.md`. The Amendment Log has the row's bullet, and the README gives `05-Analytics.md` as 265 KB and 502 blocks.
+    - **Checks:**
+        - **Before,** at `4bb8e6b2` with the tests and none of the fixes, on the iPhone 17 under iOS 27.0: 83 tests, and the six that fail are the six the row wrote to show its defects.
+        - **After,** at `c3a9af50`, on the same simulator: the 27 suites, 280 tests, all passed, in one `Scripts/heavy.sh` job from 04:49 to 05:04 UTC. The build for testing printed no warning but the two known ones.
+        - **Chronology's UI suites,** on the same build: on the iPhone 17 under iOS 27.0, 5 tests, all passed. On the iPad Pro 13-inch (M5) under iOS 27.2, each test alone on a fresh boot, the two hand-off tests passed and the other three failed before Chronology opened: *Could not reach the 'Browse' tab*. The app had opened on Chronology's window, which the second hand-off test left alive (below). Run again each alone on a fresh boot, with the app uninstalled first, all three passed, in 53, 41 and 43 s, from 05:20 to 05:24 UTC. The app was left uninstalled from that simulator.
+        - **The Mac build,** at `c3a9af50`: `** BUILD SUCCEEDED **` with the check copy's script, which prints the two known warnings and the check build's own, in `ModelContainer+FRUS.swift` (`tools/mac-check-copy/README.md`).
+        - **The landing set,** at `46eae169` (tree `4c73a236`), L131's merge of `v2` at `d6d1ae73` and of L129's head `31aede40`, from 05:30 to 05:50 UTC on 2026-12-17, in one `Scripts/heavy.sh` job under Xcode 27.3 on macOS 27.3: the build for testing on the iPhone 17 under iOS 27.0, with no warning but the two known ones; the unit target, 9,526 tests in 1,203 suites, 9,509 passed and 17 skipped, none failed; the Mac build; and the hygiene check, 7 of 7. No kit build and no `swift test`, since the diff names no package input.
+    - **The check copy's settings, left at 78:** its two date stamps, `frusExplorer.dateIndexVersion` and `frusExplorer.personRollupDateIndexVersion`, read 77 when L131 took the copy at 03:42 UTC, over a home whose index is at 78: version 78's column, `document_cache.dateline_apparent_typo`, is filled in all 174,776 rows. A copy launched on them would have re-indexed the whole library, since `needsDateReindex` holds whenever a stamp is below `currentDateIndexVersion`, which is 78 on `v2` since L105 (`65366768`). L131 ran at 78 and, on the orchestrator's word, left both at 78 when it handed the copy back at 04:12 UTC. Every other setting went back as it was found.
+    - **Captures:** `Docs/screenshots/macos/analytics-table.png` is stale: its 1945 row prints *1323*, which now reads *1,323*. Read and not stale: `macos/chronology.png`, `macos/chronology-save-corpus.png`, `macos/analytics.png`, `macos/word-cloud.png`, iPad's Analytics and Word Cloud captures, and the website's `tour/img/chronology.jpg`.
+    - **TestFlight:** "Chronology on the Mac: a click on a bar or a chip takes the list to its day or section, and the card over the chart reads whole and keeps following the pointer after you type a date. Counts in Chronology, Corpus Analytics and the Word Cloud group their digits."
+    - **Found, and offered:**
+        - **The headline over the cap** counts what the list doesn't: L148, on the owner's answer 601 (decision 938).
+        - **A letter typed in another window still stops the card.** With the fix, after a letter in the Search window's field, the card followed neither to October 24 nor to October 4 once Chronology was in front again, until the app was left and returned to. The fix covers what #2236 names, the date fields in Chronology's own window. Keeping the pointer shown for a key typed anywhere in the app would cover the rest, but it changes typing everywhere, so it was offered, not taken. The owner added it to L148 (answer 607, decision 940).
+        - **On an iPad, Chronology's window outlives a hand-off.** The suite's note says *Search in this range* closes it (#1368). Yet both hand-off tests' teardowns found its Done still in the tree, with no hit point. The next launch after the second test opened on that window, so the three tests after it failed at Browse. Since L125, an iPad under iOS 27.2 opens the app on the window left in front, as itself (`.claude/rules/ui-tests.md`). The branch touches neither the window nor the hand-off. Whether a reader's iPad opens on Chronology after a hand-off is not checked. It goes to the owner as question 610.
+        - **After a change of time zone** (L102): mended by L106, which makes the chart's dates again (`deviceTimeZoneChanged()`). Nothing is owed.
+        - **Other views call `scrollTo` without the new helper:** 14 calls in seven files, eight of them inside `withAnimation`. They are `CollectionPreviewView` (five), `CollectionCompositionRows` (three), `CollectionEntryInspector` (two), and one each in `SearchFilterView`, `ResearchRailView`, `CollectionSameSettingsSheet` and `CollectionExportSheet`. An animated one in a Mac `List` may stop short as Chronology's did. None was walked.
+        - **A count in the semantic map's debug panel prints bare,** *`\(model.placedCount)` documents* (`SemanticMapSpikeView`, inside `#if DEBUG`). Only a debug build shows it, and the count scan's baseline already lists it.
+    - **At the head (2026-12-17):** `v2` at `9d23b6a7` (#2284, L129's squash) merged in as `d5b563f3`. Its tree is L129's head's, which the landing set had merged, so the three records files that conflicted took this row's side, and the whole tree is the tested tree, `4c73a236`. #2284's Merged line is in L129's record, and the decisions are numbered 932 to 940 here.
+    - **Owed after the merge:** the memory hub's record. No web edition's note is owed, since the row changes no shared code.
 
 **L132. The Corpus Browser shows a volume as it is now** (#2230, #2231). Medium.
 - It comes this early because updating a volume is what the Office's release makes a reader do. On the Mac the window then goes on showing the old state.
@@ -826,6 +1063,26 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **The stored field stays:** one count for each device, inside `SavedSearch.freshnessData`, so iCloud's schema doesn't change. A device with no count of its own takes one, and shows nothing new that time.
 - **Asks the owner:** how a device is named, and what becomes of the count of a device no longer used.
 - **After L124,** which changed `SavedSearchFreshness` and has merged. **Tested** with two devices' runs over one stored field, since no simulator here signs into iCloud.
+
+**L148. Chronology's headline counts what its list counts, and the card follows the pointer after typing in another window** (no issue yet). Medium; shared code. The owner's answers 601 and 607 (decisions 938 and 940).
+- **The finding, L131's:**
+  - **Under the list's cap** of 5,000 documents, the headline counts the documents dated inside the range, the ones the list's days hold (`ChronologyGrouping.splitOverflow`).
+  - **Over the cap,** it adds up the kit's `IndexingPipeline.dateBucketVolumeCounts`. That query keeps every document whose dates overlap the range and span 366 days or less, so the headline also counts the ones the chip says *extend beyond this range*.
+  - **In the check copy's library** of 298 volumes, March 15, 1961 to June 15, 1963 says 7,757 documents, where the list's rule gives 7,715: 40 begin before the range, and 2 end after it. Over the whole years 1961 to 1963 the two agree, at 9,939.
+- **And the card, after typing in another window** (answer 607): with L131's fix, a letter typed in the Search window's field stops Chronology's card once Chronology is in front again, until the app is left and returned to. L131's fix covers Chronology's own date fields only.
+  - **Look for a way round within Chronology,** such as the card following again when Chronology's window comes back to the front. L131's test app, in the notes folder, is the place to start, with a second window that holds a text field.
+  - **No change for the whole app** without the owner's word, such as keeping the pointer shown for a key typed anywhere. If only that works, bring it to the orchestrator before building it.
+- **It changes** the kit's query, and the three things the view model makes from it over the cap: the chart's bars (`makeChart(fromCounts:)`), the headline's total, and the card's breakdown (`magnifierBars`). For the card, it changes Chronology's view on the Mac.
+- **Done looks like:**
+  - Over the cap, the headline, the bars and the card count the documents dated inside the range, as they do under it.
+  - A kit test over documents that begin before a range, end after it, and sit inside it.
+  - With the real pointer, in the check copy: a letter typed in the Search window's field, then Chronology in front again, and the card follows, where it stopped before.
+  - `swift build --target FRUSCoreKit`, `swift test` and the unit target, and the check copy over March 15, 1961 to June 15, 1963, before and after.
+  - The web edition's note after the merge, since the query is shared code.
+- **Where rows meet:**
+  - `ChronologyView.swift`, which draws the headline and the card, and `ChronologyViewModel.swift`: L131 changes both, and L147's tile opens the screen on a week.
+  - The kit's `IndexingPipeline.swift`, with L124, L130 and Wave 6's rows.
+- **After L131.**
 
 ### Wave 3
 
@@ -837,12 +1094,82 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
   - the Persons Index's sentence (#2228), for which R12 offered one;
   - how a block whose name holds a comma reads in a list (#2249).
 - **Shows:** the same collection printed from Chrome's engine and Safari's, as R12 did.
+- **Record (2026-12-17, `claude/l134-collection-prints`).** From `v2` at `fafe77b3` (#2281), in the worktree `frosty-mcclintock-223e50`, on the owner's answers 592 to 596 (decisions 922 to 925, and 921, which went to them with 595). Commits: `d20ac1b4`, the Zotero send (#2241, #2254); `1f1de88f`, the two short names (#2221); `bb132f75`, the printed headings (#2219); `5043cb4a`, Documents Cited's links and the Persons Index's rule (#2277, #2228), which share their file and the suite that showed them first; `89865bc6`, a list whose item holds a comma (#2249); `188f41c5`, a file's kept passages (#2217); `1d36c534`, the three pins; `30de5656`, the send test's comment; `bfc025a9`, the manuals and EditableContent; `ab929bba`, the owner's answers 592 to 596; then this record; `7e5f385b`, which merges L135's head and numbers the decisions; the landing set's record; and `acef0c13`, which merges `v2` at `0ef3cb79` (#2282). Shared code changed, in `FRUSCoreKit/`, with no bundled file, no index version and no stored property.
+    - **The Zotero send** (#2241, #2254). Both Zotero rows of the export sheet clear its last error, and the file route's offer, as they start, as an export does (decision 917). The key check holds the account's deadline from a `Backoff` on its answer, at most a minute, as a send's answer does (decision 916). The app's three sends make a client of their own each time, and the deadlines are the process's (`ZoteroBackoffDeadlines.shared`), so the key check's reaches the first send after it.
+    - **The two short names** (#2221). The pattern takes a trailing range of days whole (decision 918). Every short name of the 553 manifest volumes was dumped before and after: two changed, `frus1955-57v15` and `frus1955-57v16`. The seven that keep a range of months on purpose are in the suite. `VolumeLabels.topic` is read by Chronology, Corpus Analytics' series by volume, Cross-Reference Analytics' heat matrix (`RankingChartLabels`), Browse's compilation view on the iPad, and Series Maps' cross-references; the Mac's document title and the cross-reference store read the tag alone. The commit's message names those two among the readers; it is mistaken there, and this record is right.
+    - **The print** (#2219). `.section-heading` and `.prose-block` keep with what follows them in the collection's own print rules, `CollectionItemHTMLRenderer.printCSS` and the app's `frus-print.css` (decision 919). The reader's stylesheet is untouched. R12's two collections, *R12 L112* and the owner's of 52, printed to US Letter before and after, in Chrome headless and in WebKit by `WKWebView.printOperation(with:)`:
+        - Chrome, before: 50 pages, *Tables* alone on page 23 and a heading at the foot of pages 10 and 23; and 236 pages, a block of the owner's text alone on pages 6, 20, 109, 161 and 232. After: 50 and 237 pages, none alone, no heading at a page's foot.
+        - WebKit, before and after alike: 51 and 295 pages, none alone; one heading at a page's foot, *1946* in *R12 L112*, under the word cloud. The spacer that mended it in WebKit pulled a section's notes onto the word cloud's last page in Chrome, so it was not taken (decision 920).
+    - **Documents Cited's links** (#2277, decision 886). A document's row links to its page, a row of one page to the page's, and a row of several pages to their volume's page, on the owner's answer 595 (decisions 921 and 925). A row of one page of a volume that numbers its pages afresh in each document stays plain. No reference in R12's index cites a page of a microfiche supplement, whose page addresses answer 404. The site answered 200 on 2026-12-17 to a HEAD request for a document's page in a supplement (`frus1961-63v07-09mSupp/d300`), a volume's page, a document's (`frus1961-63v06/d1`) and a page's (`frus1961-63v06/pg_315`); a broken reference's target answered 404, and the block leaves broken references out already.
+    - **A list whose item holds a comma** (#2249): semicolons, one before the last *and*, on the owner's answer 592 (decision 922). It moves step 2's line after **All** or **None**, step 1's line under a template, and the outline's offer where its set holds such a block.
+    - **The Persons Index** (#2228): its row says the rule where the rule leaves no one, in the editors' word, *tagged*, on the owner's answer 593 (decision 923). A collection whose editors tagged no one keeps its row.
+    - **A file's kept passages** (#2217): they print whenever no highlight of the reader's is chosen, and the settings write the kit's rule, on the owner's answer 594 (decision 924).
+    - **The gaps, shown first** (decision 183): the kit at `fafe77b3` with the row's tests, to 01:42:55 UTC: 70 tests in 5 suites, 10 issues: #2277 1, #2249 2, #2221 3, #2228 1, #2254 3. #2217's was the kit's own test of 1.1's rule, which held that "none chosen" with a file's passages prints nothing; #2241's is a test of the sheet's source in the app's target, which reads the tree it runs in, so a port of it read `fafe77b3`'s file: both routes failed its first check, one beginning `isExporting = true` and the other `let store = ZoteroAccountStore.shared`, and there was no `clearLastError()`.
+    - **Files beyond the issues' own,** told to the orchestrator: `CollectionExporter.swift`, whose joiner every list of the collection's settings reads; `frus-print.css`, the app's copy of the print rules, which `CollectionPageRuleTests` holds to the kit's; and, among the tests, `ExportProofTests.swift` and `CollectionEditorTitleTests.swift`, whose step 2 test quotes the line.
+    - **EditableContent:** 2 blocks added, 3 notes changed and 216 ranges re-pointed, all in `08-Reading-Research-Collections.md`, whose header now gives its 777 blocks (it said 772 where it held 775); and a bullet in the Amendment Log. **The proof** `collection-blocks.md` gains an eighth situation. **The pins** are taken again once (history 1.17 of `CollectionRenderingTests.swift`): each of the three HTML pages grows by 82 bytes, the print rule's line exactly, and the packages', BibTeX's and RIS's four hold. The fixtures' generated blocks are Sources & Archives and the Bibliography, given as rows, so #2277 and #2228 reach none of the seven.
+    - **The manuals,** both: the Persons Index's rule, Documents Cited's links and the PDF's addresses, a file's kept passages, and the lists of blocks that name *Documents Cited, Not Included*.
+    - **Captures:** none stale. Of the most cited documents in R12's index, none of the first 15 is in `frus1955-57v15` or `v16`; the chronology captures are on 1962; and the two collection captures, `macos/collections.png` and `ipad/collections-editor.png`, show the outline and the top of the preview, above any block; the Mac's shows a document's settings at *Summary only*, with no passages from a collection file.
+    - **The development jobs,** each one `Scripts/heavy.sh` call through the side-row loop, in UTC:
+        - to 01:42:55, the gaps at `fafe77b3` (decision 183), with every short name dumped: 70 tests in 5 suites, 10 issues, as intended;
+        - to 01:46:41, every Zotero suite and `ChronologyVolumeLabelTests` with the first fixes, and the names dumped again: 116 tests in 11 suites, passed;
+        - 02:20:03 to 02:22:21, the kit's build and the suites the collection's changes reach (`swift test --filter "Collection|ExportProof|ScreenProof|ReaderPage|Zotero|Chronology"`): 773 tests, 4 issues, all expected: the three pages' pins, and the proof `collection-blocks.md`, which it wrote again;
+        - 02:35:42 to 02:48:38, on `bfc025a9` with nothing uncommitted: the package's whole `swift test`, 6,011 tests in 716 suites, passed, no proof written; build-for-testing on the iPhone 17 under iOS 27.0, 1,320 compile steps, with no warning but the two known; the unit suites the row reaches, 291 tests in 13 suites, passed, none skipped; `CollectionTemplateStepsTests`' step 2 test, passed in 26.7 s; and the Mac build, 779 compile steps, with the same two;
+        - 03:49:10 to 03:50:29, after the owner's answers, the kit's suites they reach, twice under one lock (`swift test --filter "Collection|ExportProof"`): 585 tests in 93 suites. The first pass wrote the proof `collection-blocks.md` again, with *tagged*, its one issue, and the second passed;
+        - two more were stopped while they waited, before either held the lock: the collection suites, queued at 01:51:20 and stopped at 01:54:39 for an edit, and the first of 02:20's, queued at 02:03:52 and stopped at 02:10:41.
+    - **Before the landing set:** L135's head `8bbc2df7` (#2282, then in CI) was merged in as `7e5f385b`, since L134 lands after it. Three records files conflicted where both rows appended (the Amendment Log, the session log and the plan of record), and they keep both rows' entries, L135's first. EditableContent's `08-Reading-Research-Collections.md` and both manuals merged on their own, with every line either row added and none that either removed; all 2,066 ranged blocks hold their keys. The decisions were numbered 916 to 925 there, after L135's 907 to 915.
+    - **The landing set,** at `7e5f385b` (tree `aa64cfc7`), this branch with L135's head `8bbc2df7` (#2282) merged in, from 04:00:26 to 04:21:20 UTC on 2026-12-17, under Xcode 27.3 on macOS 27.3: the kit's build, and `swift test`, 6,014 tests in 717 suites, all passed, with no proof written again; build-for-testing on the iPhone 17 under iOS 27.0, with the two known warnings alone; the unit target there, 9,505 tests in 1,201 suites, 9,488 passed and 17 skipped, none failed; the Mac build, with the same two; and hygiene, 7 of 7.
+    - **At the head (2026-12-17):** `v2` at `0ef3cb79` (#2282, L135's squash) merged in as `acef0c13`. Its tree is L135's head's, which the landing set's tree already held, so the merge changed no file, and the code is the tested tree's: after the landing set only records changed, the plan and the session log. The Amendment Log, the session log and the plan conflicted where both sides add L135's entries, and took this branch's side.
+    - **For the TestFlight notes:** "In a collection, *Documents Cited, Not Included* links each entry to history.state.gov, and the PDF prints each address." With the fixes, in one line: a collection file's passages print again when you uncheck your last highlight; the Persons Index says why it lists no one; a list of blocks no longer splits *Documents Cited, Not Included* in two; a collection's web page printed from Chrome keeps each heading with what follows it; two volumes' short names are no longer cut short; and a Zotero send clears its last error as it starts.
+    - **Owed after the merge:** the web edition's note, on this row's pull request, and the memory hub's record.
+    - **Merged** as #2283, `d6d1ae73`, a squash onto `0ef3cb79` (#2282, L135's) at 05:04:48 UTC on 2026-12-17, from its head `5170994d`, whose tree, `370703fa`, it keeps; auto-merge was off, and it closed #2217, #2219, #2221, #2228, #2241, #2249, #2254 and #2277. Recorded by L129, at its head.
 
 **L135. The Mac's Collections window, and the first run** (#2220, #2233, #2238, #2240, #2267, #2268). Small to medium.
 - **#2267 and #2268 (decision 885):** each graph window names its document, File ▸ New loses its two odd entries, and a damaged collection file's message shows once. `.commandsRemoved()` is untried.
 - Walked in the check copy, with the first run in its last launch.
 - **Asks the owner:** the first run's closing sentence on a device that already holds volumes (#2240).
 - **Also meets:** the inspector column's *Done* closes the whole Collections window (L84's walk, twice in two; the 2026-11-15 review's MAC-11).
+
+**L135's record, 2026-12-17.** Built on `claude/l135-mac-collections` from `fafe77b3`.
+
+- **Each defect seen first,** in a check copy of `v2` at `fafe77b3` built on this Mac, with 298 volumes indexed (decision 183). Then the same steps over this branch, run from inside the copy by L125's driver, with the first run in the copy's last launch. The pictures and logs are kept for the owner in `~/Library/Caches/FRUS-Explorer/l135/walk/`.
+    - **#2220:** with a project open, a blank band about 52 points tall lay under the line about other projects, over the *Contents* label and the first row. After: none, and the line's gray spans the window. With no project there is no line and no band, before and after.
+    - **#2233:** with the inspector open, *Configure* broke to *Con-fig-ure* at 1,140 points and to a letter a line at 849. After: one line at 1,140, 900 and 849.
+    - **#2267, the graphs:** two document graphs were both *Cross-References* in the Window menu. After: *Cross-References (1961-63 v5 · Doc 10)* and *Cross-References (1961-63 v5 · Doc 11)*, with the document drawn under the title. Recentered on Doc 9, by that node's button in the list VoiceOver reads, the window read *Cross-References (1961-63 v5 · Doc 9)* there and drew *1961-63 v5 · Doc 9* under its title; after *Go back*, *Doc 10* again.
+    - **#2267, File ▸ New:** it listed *New New Project Window* and *New About FRUS Explorer Window*. After: *New Window*, *New Project Home Window*, *New Research Note Window* and *New FRUS Research Guide Window*. *File ▸ New Project…* and *Research ▸ New Project…* open New Project, and *About FRUS Explorer* opens its window.
+    - **#2268:** one message showed, *Couldn’t Open Collection* without its reason, and nothing followed its *OK*. The owner, in 1.1, saw both. After: one message with its reason, *The data couldn’t be read because it isn’t in the correct format.*, which *OK* closes. The main window had declared two alerts on one error, and AppKit attaches one sheet at a time.
+    - **#2238:** the choice drew about 326 points in 320, its right edge 2.5 points past the column. After: 367.5 points wide under the question, in a column of 488, with 120.5 to spare; the question on one line.
+    - **#2240:** after *Skip*, the held sentence, in the copy's last launch, at 02:59 UTC.
+- **Also meets, settled:** the inspector's *Done* closes only the inspector. L109 made it so (#2178, `90ca5d11`), and both walks confirmed it at the window's narrowest.
+- **The iPad,** as decision 908 has it: the iPad mini in portrait, *Section defaults* on one line, and the inspector a sheet there. No document row was tried, since that iPad held no volumes, and no window narrower than the screen.
+- **Checks during development,** under Xcode 27.3 on macOS 27.3:
+    - The kit's build, and `swift test --filter FRUSCoreKitTests`: 3,864 tests in 476 suites, passed, once the first run's proof had been written with the new sentence.
+    - On the iPhone 17 under iOS 27.0: 421 tests in 25 suites, every suite that reads a file the row changed, passed. After the subtitle moved into the graph view, 268 tests in 15 suites, every suite that reads either of the graph's views or the ranges that moved, passed.
+    - `ConfigurePillSizeTests` over the button without its two modifiers fails in all four cases.
+    - The Mac check copy built with no warning but the two known ones and one at `ModelContainer+FRUS.swift:331`, which the copy of `v2` gives too.
+- **Found, and offered to the owner** as questions 602 to 604, in this order. None is taken in L135: the owner made all three a row of their own, L149 (answers 602 to 604, decisions 913 to 915).
+    - The iPhone and iPad line about other projects (`CollectionListView.projectFilterBanner`) takes no width before its gray. Scoped to a project with no collection hidden, it has no spacer, so its gray would hug the text, centered over the list. Read, not seen.
+    - File ▸ New's *New Project Home Window* and *New Research Note Window* open on *No Project Selected* and *No Note Being Composed*.
+    - At the Mac's narrowest, 849 points, with the inspector open, the collection's preview column is a few letters wide.
+- **Captures made stale, the owner's to retake:**
+    - `Docs/screenshots/macos/collections.png`, the blank band: the Mac manual's §12.1, the Mac Quick Start, the website's Mac Quick Start (which loads it from `v2`), and the store's Mac frame `09-collections`.
+    - `macos/cross-reference-graph.png`, the graph's title bar: §8.5, the README, and the store's Mac frame `05-cross-reference`. `macos/graph-save-corpus.png` and `macos/graph-save-visit.png` (§8.5) show it too.
+    - No capture shows the Mac's first run.
+- **At the head (2026-12-17):** `v2` at `fafe77b3`, which this branch already held, so nothing was merged in. No pull request landed before this row's, so its decisions stay 907 to 915.
+- **The landing set,** at `306d4f19` (tree `b37a93fc`), from 03:06 to 03:25 UTC on 2026-12-17, under Xcode 27.3 on macOS 27.3: the kit's build; `swift test`, 6,004 tests in 716 suites, all passed, with no proof written again; build-for-testing on the iPhone 17 under iOS 27.0, which compiled nothing: no Swift had changed after development's build of the same source, whose only warnings were the two known ones; there the unit target, 9,493 tests in 1,199 suites: 9,476 passed and 17 skipped, none failed and none run again; the Mac build, which compiled, with the two known warnings alone; and hygiene, seven of seven. Only records changed after it: these two bullets, decisions 913 to 915 and L149's row.
+- **Owed after the merge:** the web edition's note, on this row's pull request.
+- **Merged** as #2282, `0ef3cb79`, a squash onto `fafe77b3` (#2281, L128's) at 04:12:20 UTC on 2026-12-17, from its head `8bbc2df7`, whose tree, `ed1162a6`, it keeps; auto-merge was off, and it closed #2220, #2233, #2238, #2240, #2267 and #2268. Recorded by L134, at its head.
+
+**L149. Collections' project line fills its width on iPhone and iPad** (decisions 913 to 915; no issue). Small to medium; both platforms.
+- **Three findings of L135's,** which the owner made one row (answers 602 to 604). Each is seen on screen before it's changed.
+- **The project line, on iPhone and iPad** (913), read in the code and not seen: the line about other projects over the Collections list (`CollectionListView.projectFilterBanner`) takes no width before its gray. Scoped to a project with no collection hidden, it has no *Show All* and no spacer, so its gray would be only as wide as its words, centered over the list. Showing every project's collections, or with one hidden, a spacer stretches it across.
+    - **Seen first,** on an iPhone and an iPad, scoped to a project, with no collection hidden and with one. If the gray already spans the list, the row says so before it changes anything.
+    - **The Mac's fix:** `.frame(maxWidth: .infinity, alignment: .leading)` before its `.background`, as the Mac's line takes it (decision 907).
+    - **A test,** as `MacCollectionsWindowSourceTests.theBannerSpansTheColumn` reads the Mac's line: the frame comes before the gray. It fails without the change.
+- **File ▸ New's two empty windows, on the Mac** (914): *New Project Home Window* and *New Research Note Window* open on *No Project Selected* and *No Note Being Composed*. Both of L135's walks saw them.
+    - **Shown first,** then the remedy goes to the owner, through the orchestrator, before it's built: take the two items out of the menu, as L135 did for New Project and About (decision 912), or make them open on something.
+- **The Collections preview at the Mac's narrowest** (915): at 849 points with the inspector open, the collection's preview column is a few letters wide. Both of L135's walks saw it.
+    - **Shown first,** then the row gives the preview a usable width there.
+- **After L135,** whose fixes and tests it follows. L135's session builds it once L135 has merged.
 
 ### Wave 4
 
@@ -1183,7 +1510,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 **Features, when the owner wants them.** If the Office hasn't published by January 1, 2027, they are named in Wave 6's question (decision 850): #1723; the iCloud switch (decision 264, `iCloud-Sync-Switch-Assessment-2026-11-28.md`); what Waves 7 and 8 and the Collections design offered and did not take; Accessibility Nutrition Labels, which the owner left unpublished for 1.1 (decision 842); and A14, A15, A18b and A19.
 
-**Studies:** the days two presidents share (decision 617, the owner's words); the accessibility sweep (the 2026-11-25 plan's §5, P2); and the rest of the copy strategy, Copy-6 beyond the main paths and Copy-7 (decision 503). The last can come sooner: if Wave 6 is finished before the Office's next release, the owner can fold some or all of it into 1.1.1 (decision 859).
+**Studies:** the days two presidents share (decision 617, the owner's words); the accessibility sweep (the 2026-11-25 plan's §5, P2); and the rest of the copy strategy, Copy-6 beyond the main paths and Copy-7 (decision 503). The last can come sooner: if Wave 6 is finished before the Office's next release, the owner can fold some or all of it into 1.1.1 (decision 859). It takes with it about a dozen strings that close a quoted name with the period or comma outside the closing mark, where decision 622 sets it inside (decision 930), at these lines as of L129: `FRUSCoreKit/Search/ResultSelectionCopy.swift` 179, 181, 245, 247, 251 and 272; `FRUSCoreKit/Collections/CollectionScreenCopy.swift` 55 and 57; `FRUSExplorer/Export/ResearchDataExportView.swift` 793 and 795; `FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift` 2884; and `FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift` 1232. A search for the form also finds L129's working-corpus sentence in `SearchScreenCopy.swift`, which sets its mark through `SemanticMapPlateScope.insideQuotes`. With them goes 1.0's refusal sentence (`search.error.refusedQuery`, `FRUSExplorer/Search/SearchModels.swift:569` as of L129), whose first example no longer leads to it (decision 931): “This query has nothing it can search for: for example, it only excludes words, or its groups are nested too deeply. See Search Tips for what a search needs.”
 
 **The unfiled findings,** about 80 of them, in the 2026-11-25 plan's §5 (its lines 4015 to 4372). They include the 2026-11-15 review's 35 smaller ones. This plan's briefs take those that sit in a row's files. For the rest, one reading row after 1.1.1 checks each against the code and brings the owner a list to file or drop, as was done on 2026-12-12 for 1.1's.
 

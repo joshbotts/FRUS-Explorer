@@ -171,6 +171,7 @@ import Foundation
 ///         ceiling goes 247 → 243; and the false positives take `search.empty.everyMatchExcluded` (answer 405), 3 → 4
 ///   1.34 — 2026-12-10: row 1.1's copy pass, the owner's answers 451 and 452 — the Word Cloud's unpriced note and its
 ///         CSV's two keyness lines take their counts grouped, so the count ceiling goes 243 → 240
+///   1.35 — L131 (#2235): the Copy-4 section's fourth check, for a count interpolated bare into `Text(verbatim:)`
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -3367,6 +3368,19 @@ extension CodingStandardsAuditTests {
 /// code, a format version, a percentage, a step or a small setting — is listed in `numberScanExemptions` with its kind,
 /// which is the reason: a year or a page is never grouped, and a row must not "fix" one.
 ///
+/// ## Counts in `Text(verbatim:)` (`verbatimTextGroupsItsCounts`, L131)
+/// The one interpolation nothing formats: `Text(verbatim:)` prints what it interpolates as Swift describes it, so a
+/// count reads "79227" where the reader's format reads "79,227" (#2235). The check reads every literal of a
+/// `Text(verbatim:)` and flags an interpolation that is a bare path (`CopyScan.barePath`) whose last name says it is a
+/// count: `count` or `total`, or a name ending `Count` or `Total` (`CopyChecks.countName`). A count formatted where it
+/// is interpolated (`\(n.formatted())`, `\(n, format: .number)`) is not a bare path and is not read. Nor is a number
+/// named otherwise: a year, a document's number and a rank stay ungrouped, and are not counts by these names. A
+/// literal the count scan flags is left to it, as the number scan leaves it: its entry in `countCopyBaseline` is the
+/// debt, and `CountCopy` groups as it singularises. It holds no baseline. When it was written it read 59 such literals
+/// and found 14 counts in 13 of them: Chronology's five and Corpus Analytics' four, which #2235 names, and five more in
+/// four other views; L131 grouped all of them. What it cannot see: a count under another name, a count passed through a
+/// call, and a count interpolated into a plain `String` that a `Text` shows later.
+///
 /// ## Coverage (`proseHasABlockOrAProof`)
 /// **Prose length**, which the strategy leaves undefined: a `defaultValue:` whose text, its placeholders taken out, holds
 /// six words or more, a word being a run of letters with any apostrophe or hyphen inside it (`CopyChecks.isProse`).
@@ -3401,6 +3415,11 @@ extension CodingStandardsAuditTests {
 ///         block, leaves `coverageBaseline`, 599 → 598; the Word Cloud's rows group theirs too (answer 451), 65 → 63
 ///   1.4 — 2026-12-10: row 1.1's copy pass — the keyword fallback's sentence on filters, whose words the owner chose
 ///         (answer 464), now has a block, so it leaves `coverageBaseline`, 598 → 597
+///   1.5 — L131 (#2235): a fourth check, `verbatimTextGroupsItsCounts`, for a count interpolated bare into
+///         `Text(verbatim:)`, with no baseline; and the Word Cloud's *Distinctive* note groups its candidates under a new
+///         key, so `numberBaseline`'s ceiling goes 63 → 62, and with a block for the new key, `coverageBaseline`'s 596 → 595
+///   1.6 — L136 (#2259): the iCloud line for an account the app couldn't check is under a new key with a block, so
+///         `coverageBaseline` loses `cloudkit.account.couldNotDetermine`, and its ceiling goes 595 → 594
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3454,6 +3473,30 @@ extension CodingStandardsAuditTests {
             ceiling: Self.numberBaselineCeiling, exemptionCeiling: Self.numberScanExemptionsCeiling)
         #expect(violations.isEmpty, """
             \(violations.map { Self.describe($0, of: .numbers, at: flagged) }.joined(separator: "\n\n"))
+            """)
+    }
+
+    /// No `Text(verbatim:)` interpolates a count bare, which it would print ungrouped (L131, #2235).
+    @Test("CodingStandardsAudit: no Text(verbatim:) prints a count ungrouped (L131, #2235)")
+    func verbatimTextGroupsItsCounts() throws {
+        let files = try Self.lexedAppSources()
+        var verbatim = 0
+        var flagged: [String] = []
+        for (path, lexed) in files {
+            for literal in lexed.literals where CopyChecks.isVerbatimText(literal) {
+                verbatim += 1
+                guard !CopyScan.countsBeforeANoun(literal) else { continue }
+                for count in CopyChecks.bareCounts(literal) {
+                    flagged.append("\(path) line \(literal.line): \\(\(count)) in “\(literal.sourceText)”")
+                }
+            }
+        }
+        // A floor well under the 59 literals read when the check was written (L131) catches a lexer that stopped reading them.
+        #expect(verbatim >= 40, "Only \(verbatim) Text(verbatim:) literal(s) read: the check is broken, not the tree clean.")
+        #expect(flagged.isEmpty, """
+            Of the \(verbatim) Text(verbatim:) literals read, \(flagged.count) interpolate a count bare, which prints \
+            ungrouped: “79227” where the reader's format reads “79,227” (#2235). Interpolate each as \\(n.formatted()), \
+            or pass it through CountCopy where a noun follows it: \(flagged.joined(separator: "; "))
             """)
     }
 
@@ -3678,6 +3721,30 @@ extension CodingStandardsAuditTests {
             }
         }
 
+        /// A name that says its value is a count: `count` or `total`, or a name ending `Count` or `Total`
+        /// (`volumeCount`, `engagedCount`).
+        static let countName = try! NSRegularExpression(pattern: #"^(?:count|total)$|[a-z0-9](?:Count|Total)$"#)
+
+        /// Whether `literal` is a `Text(verbatim:)`'s own, whose interpolations nothing formats.
+        static func isVerbatimText(_ literal: LexedSource.Literal) -> Bool {
+            literal.calleeIsVerbatim && (literal.callee == "Text" || literal.callee == "SwiftUI.Text")
+        }
+
+        /// The counts a `Text(verbatim:)` literal interpolates bare, in order: each interpolation that is a path and
+        /// nothing else (`CopyScan.barePath`) and whose last name is a count's (`countName`). Empty for any other literal.
+        static func bareCounts(_ literal: LexedSource.Literal) -> [String] {
+            guard isVerbatimText(literal) else { return [] }
+            return literal.segments.compactMap { segment -> String? in
+                guard case .interpolation(let raw) = segment else { return nil }
+                let code = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard CopyScan.barePath.firstMatch(in: code, range: NSRange(code.startIndex..., in: code)) != nil,
+                      let last = code.components(separatedBy: ".").last,
+                      countName.firstMatch(in: last, range: NSRange(last.startIndex..., in: last)) != nil
+                else { return nil }
+                return code
+            }
+        }
+
         /// Whether `text` is of prose length: six words or more once its specifiers are taken out.
         static func isProse(_ text: String) -> Bool {
             let bare = specifier.stringByReplacingMatches(
@@ -3745,6 +3812,29 @@ extension CodingStandardsAuditTests {
         #expect(flagged == ["a %lld", "c %lld %lld"])
     }
 
+    /// The verbatim count rule reads a `Text(verbatim:)`'s bare counts: not a count formatted where it is interpolated,
+    /// a `Text` that takes a key, a number under another name, or an expression.
+    @Test("CodingStandardsAudit: the verbatim count rule reads a Text(verbatim:)'s bare counts alone (L131)")
+    func verbatimCountRuleReadsBareCounts() {
+        let source = #"""
+            let a = Text(verbatim: "\(series.total)")
+            let b = Text(verbatim: "\(group.count) · \(entry.coverage.engagedCount)/\(entry.coverage.totalCount)")
+            let c = Text(verbatim: "\(group.count.formatted())")
+            let d = Text(verbatim: "\(count, format: .number)")
+            let e = Text("\(group.count)")
+            let f = Text(verbatim: "\(year)–\(range.upperBound)")
+            let g = Text(verbatim: "\(number). \(index + 1)")
+            let h = String(localized: "h", defaultValue: "\(total) in all")
+            let i = row.accessibilityValue(Text(verbatim: "\(point?.count)"))
+            let j = Text(verbatim: shown ? "\(model.placedCount) documents" : "none")
+            let k = Text(verbatim: "\(account) \(discount) \(subtotal)")
+            let l = SwiftUI.Text(verbatim: "\(total)")
+            """#
+        let found = LexedSource(source).literals.flatMap(CopyChecks.bareCounts)
+        #expect(found == ["series.total", "group.count", "entry.coverage.engagedCount", "entry.coverage.totalCount",
+                          "point?.count", "model.placedCount", "total"])
+    }
+
     // MARK: - The baselines
 
     /// Entries in `internalNameBaseline`. Lower it with every entry deleted.
@@ -3757,7 +3847,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 63
+    static let numberBaselineCeiling = 62
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3822,7 +3912,6 @@ extension CodingStandardsAuditTests {
         #"Analytics/AnalyticsChartChrome.swift | analytics.scope.subject.indexed %@ %lld %lld"#,
         #"Analytics/ArchivalAnalyticsView.swift | archival.families.count %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | analytics.scope.customScope %@ %lld %lld"#,
-        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.caveat.truncated %lld"#,
         #"App/AppState.swift | settings.model.error.length %lld %lld"#,
         #"App/MacCorpusBrowserWindow.swift | corpus.section.documents %lld"#,
         #"Browser/VolumeSourcesView.swift | browser.sources.lotFile.divided %lld"#,
@@ -3875,7 +3964,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 595
+    static let coverageBaselineCeiling = 594
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4450,7 +4539,6 @@ extension CodingStandardsAuditTests {
         #"volumeGraph.resetView.help"#,
         #"wordCloudWindow.empty.detail"#,
         #"wordcloud.keyness.caveat.complete %lld"#,
-        #"wordcloud.keyness.caveat.truncated %lld"#,
         #"wordcloud.keyness.mismatch.boilerplate"#,
         #"wordcloud.keyness.mismatch.length"#,
         #"wordcloud.keyness.mismatch.payload"#,

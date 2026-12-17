@@ -58,6 +58,10 @@ Every text here was built under one fixed host: FRUS Explorer 1.1, in English (U
 
 ¶3 · the sentence under it, with nothing chosen · `onboarding.ready.body.empty`
 
+> Nothing new is downloading. You can search the volumes already on this device. If you don’t have a project yet, one named “My Research” is ready.
+
+¶4 · the sentence under it, with nothing chosen on a device that already holds volumes · `onboarding.ready.body.held`
+
 ## 4. Offline
 
 > You’re offline. The volumes you choose will download once you’re back online.

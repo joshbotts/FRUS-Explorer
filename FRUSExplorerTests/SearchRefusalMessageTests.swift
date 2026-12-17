@@ -17,7 +17,8 @@ import Foundation
 /// `SearchService` throws `FTS5Error.emptyQuery` for a query the parser refuses — `-korea`, `NOT korea`, a group
 /// nested past `FTS5InlineQueryParser.maximumGroupDepth` — and until #1299 neither host mapped it. `FTS5Error` has no
 /// `LocalizedError` conformance, so iOS's Search Error screen read "The operation couldn’t be completed.
-/// (FRUSExplorer.FTS5Error error 5.)", and the macOS view model stored the raw error.
+/// (FRUSExplorer.FTS5Error error 5.)", and the macOS view model stored the raw error. Since L129 a query of exclusions
+/// alone reads as the owner's sentence for it (#2226, decision 753), and every other refusal as 1.0's.
 ///
 /// The iOS half is driven at runtime, through a real `SearchViewModel` over a real (empty) index, because the whole
 /// path — the view model's guard, the service's throw, the catch — is what decides the string. The macOS view model
@@ -33,6 +34,10 @@ import Foundation
 ///         the same Search Scope header, is still on; it must name document text, summaries and research notes instead
 ///   1.3 — #1405 review round 1: the malformed-NEAR test takes `try #require`, not the banned `try? #require`, so a
 ///         nil description fails at the require rather than only at the `#expect` after it
+///   1.4 — L129: a query of exclusions alone shows the owner's sentence for it, and the other refusals keep the one that
+///         points at Search Tips (#2226), so the runtime test of every refusal checks that it is readable and the two
+///         tests after it which sentence it is; and the Mac's Search window counts and shows the zero-result state for any
+///         search that ran, whether or not it had words (#2227)
 @Suite("A refused keyword query reads as a message, not an error code")
 @MainActor
 struct SearchRefusalMessageTests {
@@ -65,7 +70,9 @@ struct SearchRefusalMessageTests {
 
     // MARK: - iOS, at runtime
 
-    @Test("iOS: a refused query shows a readable message that points at Search Tips")
+    /// Which sentence each refusal shows is the two #2226 tests' below: since L129 a query of exclusions alone shows the
+    /// owner's sentence for it, which doesn't point at Search Tips, and the other refusals keep the one that does.
+    @Test("iOS: a refused query shows a readable message, not an error code")
     func iOSRefusedQueryShowsTheMessage() async throws {
         let (dir, vm) = try makeViewModel()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -83,7 +90,7 @@ struct SearchRefusalMessageTests {
             refused += 1
             #expect(!message.contains("FTS5Error"), "\(query.prefix(40)) shows an error code: \(message)")
             #expect(!message.contains("couldn’t be completed"), "\(query.prefix(40)) shows the system message")
-            #expect(message.contains("Search Tips"), "\(query.prefix(40)) does not point at Search Tips: \(message)")
+            #expect(!message.hasPrefix("search."), "\(query.prefix(40)) renders its key: \(message)")
             #expect(vm.results.isEmpty)
         }
         #expect(refused == Self.refusedQueries.count)
@@ -213,12 +220,16 @@ struct SearchRefusalMessageTests {
             """)
     }
 
-    @Test("A query with no NEAR still gets the general refusal")
-    func anOrdinaryRefusalIsUnchanged() {
+    /// L129 (#2226): `-korea` was this test's general refusal until a query of exclusions alone was given its own.
+    @Test("A query with no NEAR gets a general refusal: exclusions alone their own, any other 1.0's")
+    func aRefusalWithNoNEARIsAGeneralOne() {
         var parameters = SearchParameters()
         parameters.keywords = "-korea"
         let error = SearchQueryRefusal.readable(FTS5Error.emptyQuery, for: parameters)
-        #expect(error as? SearchQueryRefusal == .nothingToSearch, "got \(error)")
+        #expect(error as? SearchQueryRefusal == .exclusionsOnly, "got \(error)")
+        parameters.keywords = String(repeating: "(", count: 33) + "korea" + String(repeating: ")", count: 33)
+        let nested = SearchQueryRefusal.readable(FTS5Error.emptyQuery, for: parameters)
+        #expect(nested as? SearchQueryRefusal == .nothingToSearch, "got \(nested)")
     }
 
     @Test("A well-formed NEAR is not refused")
@@ -226,5 +237,113 @@ struct SearchRefusalMessageTests {
         var parameters = SearchParameters()
         parameters.keywords = "NEAR(military europe, 5)"
         #expect(SearchService.parsedQuery(for: parameters).malformedProximity == nil)
+    }
+
+    // MARK: - #2226: a query of exclusions alone
+
+    /// The sentence the owner gave a search of exclusions alone (decision 753, answer 406), written out so that this
+    /// test reads the words a reader reads.
+    private static let exclusionsAloneSentence = "A search can’t run on exclusions alone. Add a term to search for."
+
+    /// Queries made of exclusions alone, each spelled differently: one word, a phrase, several words, `NOT`, a group.
+    private static let exclusionsAlone: [String] = [
+        "-Berlin",
+        "-\"Berlin Wall\"",
+        "-Berlin -Moscow",
+        "NOT korea",
+        "-(korea OR vietnam)",
+    ]
+
+    @Test("iOS: a query of exclusions alone shows the owner's sentence for it, under Search Error (#2226)")
+    func iOSExclusionsAloneShowTheOwnersSentence() async throws {
+        let (dir, vm) = try makeViewModel()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        var shown = 0
+        for query in Self.exclusionsAlone {
+            vm.keywords = query
+            await vm.search()
+            let message = try #require(vm.searchError, "\(query) should not run")
+            shown += 1
+            #expect(message == Self.exclusionsAloneSentence, "\(query) shows: \(message)")
+            #expect(vm.results.isEmpty)
+        }
+        #expect(shown == Self.exclusionsAlone.count)
+    }
+
+    @Test("iOS: a refusal that isn't exclusions alone keeps the sentence that points at Search Tips (#2226)")
+    func iOSOtherRefusalsKeepTheirSentence() async throws {
+        let (dir, vm) = try makeViewModel()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        // Groups nested past the parser's limit, and text with nothing searchable in it.
+        let others = [String(repeating: "(", count: 33) + "cold" + String(repeating: ")", count: 33), "\"", "("]
+        var shown = 0
+        for query in others {
+            vm.keywords = query
+            await vm.search()
+            let message = try #require(vm.searchError, "\(query.prefix(40)) should not run")
+            shown += 1
+            #expect(message != Self.exclusionsAloneSentence, "\(query.prefix(40)) is not exclusions alone")
+            #expect(message.contains("Search Tips"), "\(query.prefix(40)) shows: \(message)")
+        }
+        #expect(shown == others.count)
+    }
+
+    // MARK: - #2227: a search with no words, on the Mac
+
+    /// `SearchSheet.swift`, read from the repository.
+    private static func macSearchWindowSource() throws -> String {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        return try String(contentsOf: root.appending(path: "FRUSExplorer/App/SearchSheet.swift"), encoding: .utf8)
+    }
+
+    /// The Search window asked whether there were words, in the field for its count and submitted for its zero-result
+    /// state, so a search with none showed neither: a person's Find all mentions listed its documents under no count,
+    /// and, limited to a volume the person isn't in, left the window blank. Emptying the field after a search took the
+    /// count from rows still on screen. iPhone and iPad ask whether a search ran (`SearchViewModel.hasSearched`), and the
+    /// Mac now asks its own (`MacSearchViewModel.hasSearched`). The view model is compiled only into the Mac app, so this
+    /// is a source pin, each read scoped to one declaration.
+    @Test("macOS: the count and the zero-result state ask whether a search ran, not whether it had words (#2227)")
+    func macCountAndZeroStateAskWhatRan() throws {
+        let window = try Self.macSearchWindowSource()
+        let zero = try Self.declaration("private var hasZeroResults: Bool {", in: window)
+        #expect(zero.contains("searchVM.results.isEmpty"), "precondition: the slice is the property")
+        #expect(zero.contains("&& searchVM.hasSearched"), "the zero-result state must ask whether a search ran")
+        #expect(!zero.contains("submittedQuery") && !zero.contains("queryText"),
+                "the zero-result state still asks for words")
+        let sortBar = try Self.declaration("private var sortBar: some View {", in: window)
+        #expect(sortBar.contains("resultCountLabel"), "precondition: the slice holds the count")
+        #expect(sortBar.contains("} else if searchVM.hasSearched || searchVM.pinnedBase != nil {"),
+                "the count must show for any search that ran, and for a held list's rows")
+        #expect(!sortBar.contains("queryText"), "the count still asks for words in the field")
+
+        let model = try Self.macViewModelSource()
+        // Cleared where a submitted search has nothing to run, in both engines, and where the window empties the rows
+        // for a rebuilt index.
+        let keyword = try Self.declaration("private func performSearch(run: Int, service: SearchService?) async -> Bool {",
+                                           in: model)
+        let keywordGuard = try Self.declaration("guard (!query.isEmpty || hasStandaloneFilter), let service else {",
+                                                in: keyword)
+        #expect(keywordGuard.contains("hasSearched = false"), "a keyword search with nothing to run keeps a count")
+        let meaning = try Self.declaration("private func performMeaningSearch(run: Int) async -> Bool {", in: model)
+        let meaningGuard = try Self.declaration("guard !query.isEmpty else {", in: meaning)
+        #expect(meaningGuard.contains("hasSearched = false"), "a meaning search with no question keeps a count")
+        let rebuilt = try Self.declaration("func replaceSearchesUnderWay() {", in: model)
+        #expect(rebuilt.contains("hasSearched = false"), "rows emptied for a rebuilt index keep a count")
+
+        // Set wherever a run writes its rows: each bump of the executed-search version comes straight after it.
+        let lines = model.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        let bumps = lines.indices.filter { lines[$0] == "executedSearchVersion &+= 1" }
+        // Seven at L129, as at 1.1: the keyword search's rows; the Meaning search's rows, its model not downloaded and its
+        // failure; a held list ranked, and its whole match ranked; and a held list's rows put back.
+        #expect(bumps.count == 7, "precondition: the runs and the held list's rows, as counted at L129")
+        for index in bumps {
+            #expect(lines[index - 1] == "hasSearched = true",
+                    "line \(index + 1) writes a run's rows without saying a search ran")
+        }
+        // And where a run's outcome is an error: the keyword search's two, which a refused query is one of.
+        #expect(keyword.components(separatedBy: "hasSearched = true").count - 1 == 3,
+                "the keyword search sets it for its rows, a scope with nowhere to search and a failure")
     }
 }

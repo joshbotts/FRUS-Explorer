@@ -617,6 +617,8 @@ public enum CollectionApparatusShortcut: Hashable, Sendable {
 ///
 /// Version history:
 ///   1.0 — L44: initial implementation
+///   1.1 — L134 (#2249): a list that holds *Documents Cited, Not Included* is joined by semicolons
+///          (`CollectionTemplateWords`), so it reads as the blocks it names
 public struct CollectionApparatusChange: Equatable, Sendable {
     /// The blocks added, in step 2's order.
     public let added: [CollectionGeneratedBlockType]
@@ -689,12 +691,24 @@ public struct CollectionApparatusChange: Equatable, Sendable {
 // MARK: - CollectionTemplateWords
 
 /// How the two steps' lines join a list: "a", "a and b", "a, b and c", as the Note on the Text writes one.
+///
+/// **Where an item holds a comma of its own, semicolons join them, with one before the last "and"** (#2249, L134; the
+/// voice guide's rule 12, as the *Chicago Manual of Style* separates such items, 6.60): "Added Bibliography; Documents
+/// Cited, Not Included; and Note on the Text." Joined by commas, a block whose name holds one read as two, so step 2's line
+/// after *All* named nine blocks and read as ten; and every item of step 1's line holds one ("Archival source note, Off").
+///
+/// Version history:
+///   1.0 — L44: initial implementation
+///   1.1 — L134 (#2249): semicolons where an item holds a comma
 enum CollectionTemplateWords {
     /// `items` joined into one phrase.
     static func joined(_ items: [String]) -> String {
         guard let last = items.last else { return "" }
         guard items.count > 1 else { return last }
         let andWord = String(localized: "collection.template.and", defaultValue: "and")
+        if items.contains(where: { $0.contains(",") }) {
+            return items.dropLast().joined(separator: "; ") + "; \(andWord) " + last
+        }
         return items.dropLast().joined(separator: ", ") + " \(andWord) " + last
     }
 }

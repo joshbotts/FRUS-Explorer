@@ -47,6 +47,8 @@ import FoundationNetworking
 ///          the caller as `ZoteroAPIError.unavailable` (#2044); a write Zotero took though it answered
 ///          that 503 is read as taken, as a finish reads one; and a `Backoff` on any answer, a refusal
 ///          included, sets the account's deadline, as one on a 2xx does (#2045)
+///   1.6 — L134 of the plan of record from 2026-12-12 (#2254): a `Backoff` on the key check's answer sets the
+///          account's deadline too, so the first send after connecting an account waits what is left of it
 public actor ZoteroAPIClient {
 
     private let session: URLSession
@@ -109,6 +111,11 @@ public actor ZoteroAPIClient {
 
     /// Resolves the owner and permissions of an API key (`GET /keys/<key>`).
     ///
+    /// A `Backoff` on the answer holds the account's next request, as one on a send's answer does (#2254, L134):
+    /// Zotero may include one in any response, and the first send can follow the key check at once. The check itself
+    /// waits on no deadline, since the key names no account until Zotero answers, and a refused key, which names
+    /// none, sets none.
+    ///
     /// - Throws: `.invalidKey` on 403/404, `.insufficientPermissions` if the key
     ///   can't write notes, or a network/decoding error.
     public func resolveAccount(key: String) async throws -> ZoteroKeyInfo {
@@ -118,6 +125,9 @@ public actor ZoteroAPIClient {
         try Self.checkStatus(response, invalidKeyOn: [403, 404], localNow: wallClock())
         guard let info = try? JSONDecoder().decode(ZoteroKeyInfo.self, from: data) else {
             throw ZoteroAPIError.decoding
+        }
+        if let backoff = Self.backoffSeconds(response), backoff > 0 {
+            await deadlines.hold(info.userID, until: now().advanced(by: .seconds(min(backoff, Self.longestWait))))
         }
         guard info.canWriteNotes else { throw ZoteroAPIError.insufficientPermissions }
         return info
@@ -982,9 +992,10 @@ public actor ZoteroAPIClient {
 /// The app makes a new `ZoteroAPIClient` for each send — the reader's Share menu, the Mac's Share
 /// popover and a collection's export sheet — so a deadline one client kept would be gone when the
 /// next send began. Zotero asks for no request until a `Backoff` ends, and a deadline kept here holds
-/// every client's writes to it; a key's account is resolved (`resolveAccount(key:)`) without it. An
-/// account is its numeric user ID, which every write names in its path: two keys to one library share
-/// its deadline, and two users of one server do not.
+/// every client's writes to it. A key's account is resolved (`resolveAccount(key:)`) without waiting on
+/// one, since the key names no account until Zotero answers, and that answer's own `Backoff` sets the
+/// account's deadline (#2254). An account is its numeric user ID, which every write names in its path:
+/// two keys to one library share its deadline, and two users of one server do not.
 ///
 /// A deadline is at most `ZoteroAPIClient.longestWait` away when it is set, and is dropped when it is read
 /// after it has passed. One for an account that never writes again stays, an instant under a user ID, until
@@ -992,6 +1003,7 @@ public actor ZoteroAPIClient {
 ///
 /// Version history:
 ///   1.0 — L41 of the plan of record from 2026-11-25 (#1924)
+///   1.1 — L134 of the plan of record from 2026-12-12 (#2254): the key check's answer sets a deadline too
 actor ZoteroBackoffDeadlines {
 
     /// The process's deadlines, which every client made by `ZoteroAPIClient.init(session:)` holds to.

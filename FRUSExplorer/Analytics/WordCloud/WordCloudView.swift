@@ -548,6 +548,8 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///   1.15 — 2026-12-05 (row Copy-1b): the CSV's statement and the image's caption are the kit's
 ///          (`WordCloudAnalyticsExport`), over what this screen holds and the settings it reads
 ///   1.16 — 2026-12-13 (row L126): an exported image's caption, metadata and file name give one time
+///   1.17 — L131 (#2235): Distinctive's note groups how many words it ranked
+///          (`wordcloud.keyness.caveat.truncated %@`), where it read "this scope’s 1000 most frequent words"
 
 struct WordCloudView: View {
 
@@ -876,10 +878,11 @@ struct WordCloudView: View {
     private func keynessCaveat(_ ranking: KeynessCloud.Ranking) -> String {
         var parts: [String] = []
         if ranking.rankedAmongTopFrequent {
+            // Its count grouped, as the reference's note below groups its own (L131, #2235).
             parts.append(String(format: String(
-                localized: "wordcloud.keyness.caveat.truncated %lld",
-                defaultValue: "Ranked among this scope’s %lld most frequent words."),
-                Int64(ranking.candidateCount)))
+                localized: "wordcloud.keyness.caveat.truncated %@",
+                defaultValue: "Ranked among this scope’s %@ most frequent words."),
+                ranking.candidateCount.formatted()))
         } else {
             parts.append(String(format: String(
                 localized: "wordcloud.keyness.caveat.complete %lld",

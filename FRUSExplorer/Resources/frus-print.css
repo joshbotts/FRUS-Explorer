@@ -11,6 +11,7 @@
  *   1.1 — L107 (#2015): a note prints once, in the list under its document's text, and its call prints
  *   1.2 — L112: the new page falls after each document's section, its notes with it, not after its text, and the
  *         list of notes may break across pages, its heading kept with its first note
+ *   1.3 — L134 (#2219): a section's heading and a block of the reader's own text are kept with what follows them
  */
 
 @media print {
@@ -40,4 +41,8 @@
      stays with its first note where the browser honours it (Chromium; WebKit does not). */
   section.footnotes-section { break-inside: auto; }
   .fn-section-heading { page-break-after: avoid; break-after: avoid; }
+
+  /* A section's heading and a block of the reader's own text stay with what follows them, so neither stands alone at
+     the foot of a page or on a page of its own, where the browser honours it (Chromium; WebKit does not) (L134). */
+  .section-heading, .prose-block { page-break-after: avoid; break-after: avoid; }
 }

@@ -1298,6 +1298,49 @@ struct ChronologyVolumeLabelTests {
         #expect(offenders.isEmpty, "\(offenders.count) topics begin with punctuation: \(offenders)")
     }
 
+    /// The two of the manifest's titles whose dates are a range of days (#2221): the trailing date was removed from the
+    /// range's second date, the first that a year follows, so the topic kept the first date and its dash, and Series
+    /// Maps labelled a landmark "Arab-Israeli Dispute, January 1– · 1955-57 v15". The manifest's own titles.
+    @Test("A range of days leaves the topic whole, not ending in its first date and a dash (#2221)")
+    func dayRangeLeavesNoHalf() {
+        #expect(label("frus1955-57v15", "1955-57",
+                      "Foreign Relations of the United States, 1955–1957, Arab-Israeli Dispute, January 1–July 26, 1956, Volume XV")
+                == "Arab-Israeli Dispute · 1955-57 v15")
+        #expect(label("frus1955-57v16", "1955-57",
+                      "Foreign Relations of the United States, 1955–1957, Suez Crisis, July 26–December 31, 1956, Volume XVI")
+                == "Suez Crisis · 1955-57 v16")
+    }
+
+    /// The seven volumes whose topic keeps a range of months (#2221's count): six Vietnam volumes, each holding part of a
+    /// year, which the range alone tells apart before the tag ("Vietnam, January–August · 1961-63 v3"), and the second
+    /// edition of 1977–1980 vol. IX, whose range ("August 1978–December 1980") stands before its edition.
+    private static let monthRangeVolumes = ["frus1961-63v03", "frus1961-63v04", "frus1964-68v02", "frus1964-68v03",
+                                            "frus1964-68v06", "frus1969-76v08", "frus1977-80v09Ed2"]
+
+    /// Over every title of the bundled manifest (#2221): no topic ends in a dash or in a day of a month, which only a
+    /// range of days cut in two leaves, and the ranges of months stay whole ("Vietnam, January–August").
+    @Test("No bundled volume's topic ends in half a date range, and the ranges of months stay whole (#2221)")
+    @MainActor
+    func noBundledTopicEndsInHalfARange() throws {
+        let entries = try testManifestEntries()
+        try #require(entries.count > 500, "the bundled manifest must load — an empty one makes this vacuous")
+        let month = "(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+        var offenders: [String] = []
+        var monthRanges: [String] = []
+        for entry in entries {
+            let topic = ChronologyViewModel.distilledVolumeLabelParts(
+                volumeId: entry.volumeId, subseries: entry.subseries, title: entry.displayTitle).topic
+            if topic.range(of: "(?:[–-]|\\b\(month) [0-9]{1,2})\\s*$", options: .regularExpression) != nil {
+                offenders.append("\(entry.volumeId): '\(topic)'")
+            }
+            if topic.range(of: "\\b\(month)(?: [0-9]{4})?[–-]\(month)\\b", options: .regularExpression) != nil {
+                monthRanges.append(entry.volumeId)
+            }
+        }
+        #expect(offenders.isEmpty, "\(offenders.count) topics end in half a date range: \(offenders)")
+        #expect(monthRanges.sorted() == Self.monthRangeVolumes, "the ranges of months kept whole")
+    }
+
     /// The shape table below reads only bundled ids, whose subseries always prefixes the id, so
     /// no row of it reaches `volumeTag`'s verbatim fallback. The app does: ChronologyView and the
     /// Cross-Reference matrix pass `entry?.subseries ?? ""` for a volume the manifest lacks.

@@ -74,6 +74,7 @@ import SwiftData
 ///          Scopes* says how many scopes it holds, where it called them selected (#2242)
 ///   1.10 — 2026-12-13: L124 — on iPhone and iPad, *Person*'s field comes to the top of the form over the people it finds,
 ///          which the keyboard covered
+///   1.11 — L131 (#2235): a subseries' count of volumes groups its digits
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -1298,7 +1299,7 @@ struct SearchFilterView: View {
             DisclosureGroup {
                 ForEach(orderedSubseries, id: \.subseries) { group in
                     Toggle(isOn: subseriesBinding(group.subseries)) {
-                        Text(verbatim: "\(group.subseries) (\(group.volumes.count))")
+                        Text(verbatim: "\(group.subseries) (\(group.volumes.count.formatted()))")
                     }
                 }
             } label: {
