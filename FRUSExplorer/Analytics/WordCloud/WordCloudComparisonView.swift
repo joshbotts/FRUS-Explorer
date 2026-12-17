@@ -65,6 +65,7 @@ struct WordCloudComparisonView: View {
 ///          language-analysis verdict (`TaskKey.language`), so that note does not outlive its cause.
 ///   1.3 — 2026-11-29: L65 — a working corpus's column says how many of its documents are indexed on this device,
 ///          under its count, as the Word Cloud's header does
+///   1.4 — L131 (#2235): the list VoiceOver reads in place of the cloud groups each word's count
 struct ComparativeCloudColumn: View {
 
     /// The scope this column visualises.
@@ -171,7 +172,7 @@ struct ComparativeCloudColumn: View {
         }
         .accessibilityRepresentation {
             List(Array(result.terms.enumerated()), id: \.element.id) { index, term in
-                Text(verbatim: "\(index + 1). \(term.term) — \(term.count)")
+                Text(verbatim: "\(index + 1). \(term.term) — \(term.count.formatted())")
             }.measuresLastRows()
         }
     }

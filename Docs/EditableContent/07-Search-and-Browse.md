@@ -555,7 +555,7 @@ The app read the source notes of %@ of %@ matches. Of those, %@ name a record gr
 #### Subject facet — footer
 
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1042–1043 | key: search.subject.facet.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1043–1044 | key: search.subject.facet.footer -->
 
 Choose a sub-category: categories themselves are headings, because each one reaches most of the series. The volume count beside each row says how many it selects, and the volume picker then fills with the matches you have indexed.
 
@@ -566,7 +566,7 @@ Choose a sub-category: categories themselves are headings, because each one reac
 #### Subject facet — picker footer
 
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1570–1571 | key: search.subject.facet.picker.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1571–1572 | key: search.subject.facet.picker.footer -->
 
 A volume appears when any document in it carries the subject — mentioned is enough. Categories are headings, not filters — every one of them reaches most of the series — so open a category and choose a sub-category, and check the volume count beside each. For finer subjects, browse the Subject index.
 
@@ -1042,13 +1042,13 @@ Opening a result does not hide it while Log Research Sessions is off in Settings
 
 <!-- END SOURCE: search.checklist.hiddenBanner.v2 %@ -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 882–883 | key: search.corpus.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 883–884 | key: search.corpus.footer -->
 
 A working corpus is a fixed set of documents. Applying one searches only inside it. Manage them in Settings or in Browse, where corpora can be combined into new ones.
 
 <!-- END SOURCE: search.corpus.footer -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 952–953 | key: search.corpus.noneIndexed %@ -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 953–954 | key: search.corpus.noneIndexed %@ -->
 
 *Interpolated with the corpus name.*
 
@@ -1570,7 +1570,7 @@ Every search you ran, in a Markdown table and a CSV. Each row gives the scope th
 
 *Source: `FRUSCoreKit/Analytics/OccurrenceAvailability.swift, FRUSExplorer/Analytics/AnalyticsView.swift`*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3002–3003 | key: analytics.measure.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3004–3005 | key: analytics.measure.help -->
 
 Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences — the two can move in opposite directions.
 
@@ -3207,7 +3207,7 @@ The person filter was cleared — \(before.label ?? "that person") is no longer 
 <!-- END SOURCE: search.person.filterDropped -->
 
 #### Person row — Also printed as “\(…)”
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | PersonMatchRow.spelling | lines: 1657–1658 | key: search.personref.match.printed -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | PersonMatchRow.spelling | lines: 1658–1659 | key: search.personref.match.printed -->
 
 Also printed as “\($0)”
 
@@ -3216,7 +3216,7 @@ Also printed as “\($0)”
 <!-- END SOURCE: search.personref.match.printed -->
 
 #### These are \(…) of the \(…) whose names match. Type more…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 639–640 | key: search.personref.matches.cut -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 640–641 | key: search.personref.matches.cut -->
 
 These are \(matches.people.count.formatted()) of the \(CountCopy.people(matches.total)) whose names match. Type more of the name to see the others.
 
@@ -3225,7 +3225,7 @@ These are \(matches.people.count.formatted()) of the \(CountCopy.people(matches.
 <!-- END SOURCE: search.personref.matches.cut -->
 
 #### No name in your volumes’ lists of persons matches “\(…)”.
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 634–635 | key: search.personref.matches.none -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 635–636 | key: search.personref.matches.none -->
 
 No name in your volumes’ lists of persons matches “\(name)”.
 
@@ -3234,7 +3234,7 @@ No name in your volumes’ lists of persons matches “\(name)”.
 <!-- END SOURCE: search.personref.matches.none -->
 
 #### People appear here once the app finishes indexing your…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.findPeople | lines: 589–590 | key: search.personref.matches.notYet -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.findPeople | lines: 590–591 | key: search.personref.matches.notYet -->
 
 People appear here once the app finishes indexing your volumes.
 
@@ -3252,7 +3252,7 @@ One of \(CountCopy.people(people))
 <!-- END SOURCE: search.narrowing.person.oneOf -->
 
 #### This search was saved with a filter that can’t tell…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 627–628 | key: search.personref.choose -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 628–629 | key: search.personref.choose -->
 
 This search was saved with a filter that can’t tell \(CountCopy.people(vm.peopleToChooseFrom.count)) apart. Choose the one you meant, and the search finds every document that mentions them. The app updates your saved search with your choice.
 
@@ -3261,7 +3261,7 @@ This search was saved with a filter that can’t tell \(CountCopy.people(vm.peop
 <!-- END SOURCE: search.personref.choose -->
 
 #### The app updated your saved search with the person you chose.…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 623–624 | key: search.personref.chosen -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 624–625 | key: search.personref.chosen -->
 
 The app updated your saved search with the person you chose. If you meant someone else, choose them from this list.
 
@@ -3335,42 +3335,42 @@ Ranks the collections behind all %lld volumes these matches sit in — whole vol
 <!-- END SOURCE: search.empty.severalEmpty -->
 
 #### History limits results to the 1 document you’ve collected…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 393–394 | key: search.projectscope.footer.history.one -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 394–395 | key: search.projectscope.footer.history.one -->
 
 History limits results to the 1 document you’ve collected, annotated, or opened in this project.
 
 <!-- END SOURCE: search.projectscope.footer.history.one -->
 
 #### History limits results to the \(…) documents you’ve…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 395–396 | key: search.projectscope.footer.history.other -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 396–397 | key: search.projectscope.footer.history.other -->
 
 History limits results to the \(n) documents you’ve collected, annotated, or opened in this project.
 
 <!-- END SOURCE: search.projectscope.footer.history.other -->
 
 #### Choose History to search only what you’ve engaged, or Focus…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 419–420 | key: search.projectscope.footer.off -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 420–421 | key: search.projectscope.footer.off -->
 
 Choose History to search only what you’ve engaged, or Focus to discover across the volumes your project’s subjects define.
 
 <!-- END SOURCE: search.projectscope.footer.off -->
 
 #### Documents without a parseable date are excluded. Documents…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.dateRangeSection | lines: 454–455 | key: search.daterange.help -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.dateRangeSection | lines: 455–456 | key: search.daterange.help -->
 
 Documents without a parseable date are excluded. Documents with only a year or month in their dateline are treated as January 1 of that period and may appear as false positives near range boundaries.
 
 <!-- END SOURCE: search.daterange.help -->
 
 #### Counts are how many of your closest matches carry that tag.
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.countFooterText | lines: 709–710 | key: search.usertags.countFooter.meaning -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.countFooterText | lines: 710–711 | key: search.usertags.countFooter.meaning -->
 
 Counts are how many of your closest matches carry that tag.
 
 <!-- END SOURCE: search.usertags.countFooter.meaning -->
 
 #### My Volume Scopes — \(…) saved
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 849–850 | key: search.scope.custom.saved -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 850–851 | key: search.scope.custom.saved -->
 
 \(customScopes.count.formatted()) saved
 
@@ -3379,14 +3379,14 @@ Counts are how many of your closest matches carry that tag.
 <!-- END SOURCE: search.scope.custom.saved -->
 
 #### Footer — Applying a scope fills the volume picker with its indexed…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 852–853 | key: search.scope.custom.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 853–854 | key: search.scope.custom.footer -->
 
 Applying a scope fills the volume picker with its indexed members. Manage scopes in Settings.
 
 <!-- END SOURCE: search.scope.custom.footer -->
 
 #### Subseries and volumes combine: results include every…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.volumeScopeFooter | lines: 1177–1178 | key: search.scope.volume.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.volumeScopeFooter | lines: 1178–1179 | key: search.scope.volume.footer -->
 
 Subseries and volumes combine: results include every document in the chosen subseries plus any individually chosen volumes. Only indexed volumes are listed.
 

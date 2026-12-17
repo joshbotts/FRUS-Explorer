@@ -40,6 +40,8 @@ import SwiftUI
 ///          its key as a string
 ///   1.6 — 2026-11-27 (#1990, L42): a Save As bar under the list, the toolbar's menu of the graph's two
 ///          saves, since the list is the graph an iPhone opens on
+///   1.7 — L131 (#2222): a node picked on the graph takes the list to its row at once on the Mac
+///          (`ScrollViewProxy.scrollList(to:anchor:)`), where an animated scroll could stop short of it
 struct ReferenceListPanel: View {
 
     @Bindable var vm: CrossReferenceGraphViewModel
@@ -148,7 +150,7 @@ struct ReferenceListPanel: View {
             .listStyle(.plain)
             .onChange(of: vm.selectedNodeKey) { _, newKey in
                 guard let newKey else { return }
-                withAnimation { proxy.scrollTo(newKey, anchor: .center) }
+                proxy.scrollList(to: newKey, anchor: .center)
             }
         }
     }

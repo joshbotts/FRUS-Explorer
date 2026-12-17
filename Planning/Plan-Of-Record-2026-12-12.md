@@ -530,6 +530,58 @@ They are the planning session's, and the owner can change any of them.
     - **The finding:** 1.0's refusal sentence, `search.error.refusedQuery`, now shows only for the rarer refusals, such as groups nested too deeply or a lone quotation mark, since a query of exclusions alone gets the owner's sentence (decisions 753 and 926). Its first example, "it only excludes words", names a case that no longer leads to it. §6 quotes it.
     - Its new wording goes to the owner with the copy work. Nothing L129 tested changes.
 
+### L131's, 2026-12-17
+
+*932 to 937 are L131's own choices, where the issues and the brief left them to the row, provisional until the owner keeps them. 938 to 940 are the owner's answers 601, 605 and 607.*
+
+932. **On the Mac, a list goes to a row at once, not by an animation** (#2222).
+    - **The fault:** a Mac `List` estimates a row it hasn't drawn at 24 points, and Chronology's are about 62. An animated `scrollTo` aims by that estimate and stops short. In a small test app on macOS 27.3, October 24's heading stopped 444 points below the list's top and needed a second click, and October 31's a third.
+    - **The change:** `ScrollViewProxy.scrollList(to:anchor:)`, in `FRUSTheme.swift`, scrolls at once on the Mac and with an animation on iPhone and iPad. Chronology's bars and chips call it, and so does the cross-reference graph's list (`ReferenceListPanel`), which scrolled the same way.
+    - **Why at once:** in the same test app every unanimated scroll landed on its row at the first click, up or down the list and centred too. It is SwiftUI's own call, where L115's way, asking the table behind the list for the row, reaches into AppKit.
+    - **What a reader sees:** on the Mac the list jumps to the day rather than gliding there.
+
+933. **A chip takes the list to its section once the section is in the list** (#2222).
+    - **The fault:** a chip showed its section and asked for the scroll in the same action. The list didn't hold the section yet, so the scroll found nothing and the list stayed where it was. Both sections are at the foot of the list, after every day.
+    - **The change:** a chip only shows or hides its section. The list goes to it from `.onChange` of the chip's state, on every platform.
+    - The chips stay functions (`spanningChip()`, `overflowChip()`), because `ChronologyQueryTests` finds them by that name.
+
+934. **The chart is drawn over what follows it, so that the Mac's card reads to its foot** (#2237).
+    - `.zIndex(1)` on the chart's pane. In a small test app, a card 380 points tall showed its top 215 points without it, cut at the list's top, and all of it with it.
+    - iPhone and iPad draw no card, and the chart's pane overlaps nothing there.
+
+935. **A volume the chart folds into *Other volumes* is gray on the card too** (#2237).
+    - **The rule** is the view model's (`magnifierSeriesKey(for:among:)`), held by a test over values: a volume in the chart's series keeps its color, a folded one takes *Other volumes'* gray, and a bar that is a date, not a volume, keeps the accent color.
+    - **Until now** a folded volume was drawn in the accent color, as a date's bar is.
+
+936. **The copy scan reads the counts in `Text(verbatim:)`, with no baseline** (#2235).
+    - **The check** (`verbatimTextGroupsItsCounts`): a bare interpolation whose last name is `count` or `total`, or ends in `Count` or `Total`, in a `Text(verbatim:)` literal. On `v2` it read 59 literals and found 14 counts in 13 of them: the issue's nine in Chronology and Corpus Analytics, and five more in four other views. All are grouped here, so it starts with no baseline.
+    - **A literal the count scan already reads,** a count before a noun, is left to that scan's baseline, so that one count isn't held to two lists.
+    - **The Word Cloud's note takes a new key:** `wordcloud.keyness.caveat.truncated %@`, where it was `… %lld`, as 1.1's copy pass re-keyed the reference's note. Its words are the same, and the new key has an EditableContent block.
+    - **What the check leaves alone:** an `Int` interpolated into `String(localized:)`. The reader's locale formats it, so Chronology's headline over a capped list already reads *the first 5,000*. Only a `Text(verbatim:)`, or `String(format:)` of a `%lld`, prints the bare digits.
+
+937. **A key typed in a date field of Chronology's window leaves the pointer shown, so the card goes on following it** (#2236).
+    - **The fault is the system's.** On macOS 27.3, AppKit hides the pointer for a typed key until it moves, and once the pointer has come back that way a SwiftUI `.onContinuousHover` follows it no more, until the app is left and returned to. The window still gets each move, and a plain AppKit tracking area in the same window still follows.
+    - **How it was found:** with the real pointer, in a test app of one compact date field and one hover area, plain or a chart like Chronology's. With nothing done, a typed digit stopped the hover three times in three tries, and leaving the app and coming back restored it.
+    - **The way round:** tell AppKit at once, on the main queue's next turn after the key, that the pointer is shown (`NSCursor.setHiddenUntilMouseMoves(false)`). The hover then followed after a digit, three times, and after Tab, twice. Told at the first move after the key, or with every view's tracking areas made again, the hover stayed stopped.
+    - **In the app,** the range bar carries `PointerStaysShownWhileTyping` on the Mac. Its local key monitor does this for a key typed in a date field of its own window, lets every key through, and is taken out when the view leaves the window.
+    - **The cost:** while a date is typed in Chronology's window, the pointer stays shown where it is, where the system would hide it until it moved.
+    - **Not chosen:** restarting the tracking when the window becomes key, the go file's example. It doesn't apply, since the window stays key throughout.
+
+938. **Chronology's headline count over a capped list is mended in a row of its own after L131: L148** (the owner's answer 601, at 03:02:47 UTC on 2026-12-17: "A row after L131").
+    - **Chosen over** mending it within L131, and over leaving it.
+    - **The finding, L131's:** once the list passes its cap of 5,000, the headline also counts the documents whose dates reach past the range. In the check copy's library, March 15, 1961 to June 15, 1963 says 7,757 documents, where the list's own rule gives 7,715.
+    - **The row:** L148, *Chronology's headline counts what its list counts*, which L131's session builds once L131 has landed (§1, Wave 2). It changes the kit's shared query, and the chart's bars with it.
+
+939. **The bar clicks and the count screens were walked with the owner at the Mac, before the check copy went back** (the owner's answer 605, at 04:16:55 UTC on 2026-12-17: "Yes, now").
+    - **Chosen over** walking them later.
+    - **When:** the owner said "Go ahead" in L131's own session at 04:04:21 UTC, and answered a macOS pop-up there at 04:09:01. The walks ran from 04:05 to 04:12 UTC, in `v2`'s build and then the row's. "Yes, now", in the answers file, came after they had ended and confirmed them.
+    - **What it held up:** L129's scripted walk, which waited for the check copy until L131 handed it back at 04:12 UTC, with both date stamps at 78.
+
+940. **The card that stops after a letter is typed in another window is mended in L148** (the owner's answer 607, at 04:31:38 UTC on 2026-12-17: "Add it to L148").
+    - **Chosen over** leaving it, and over an issue for later.
+    - **The finding, L131's:** with L131's fix, a letter typed in the Search window's field stops Chronology's card once Chronology is in front again, until the app is left and returned to. L131's fix covers Chronology's own date fields, which is what #2236 names.
+    - **The limit:** L148 looks for a way round within Chronology, such as the card following again when Chronology's window comes back to the front. A change for the whole app, such as keeping the pointer shown for a key typed anywhere, waits for the owner's word, and L148 brings it to the orchestrator before building it.
+
 ---
 
 ## 1. The rows, in landing order
@@ -558,6 +610,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L131 | #2222, #2236, #2237, #2235 | Chronology on the Mac, and counts without commas | — | — |
 | L132 | #2230, #2231 | The Corpus Browser shows a volume as it is now | — | L125 |
 | L145 | #2264 | A saved search counts what's new on each device | Two choices | L124 |
+| L148 | — | Chronology's headline counts what its list counts, and the card follows the pointer after typing in another window | — | L131 |
 | **Wave 3** | | **Collections and the first run** | | |
 | L134 | #2217, #2219, #2221, #2228, #2249, #2241, #2254, #2277 | What a collection prints and links, and a send to Zotero | Two sentences and three choices | — |
 | L135 | #2220, #2233, #2238, #2240, #2267, #2268 | The Mac's Collections window, and the first run | A sentence | — |
@@ -581,13 +634,13 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - `MainWindowView.swift`: L125, L133.
 - `New-Volume-Release-Plan.md`: L128, L133.
 - `MacCorpusBrowserWindow.swift`: L125, L132, L139.
-- `IndexingPipeline.swift`: L124, L130, and both of Wave 6's.
+- `IndexingPipeline.swift`: L124, L130, L148, and both of Wave 6's.
 - `SearchFilterView.swift`: L124, L139.
 - `ResearchView.swift`: L136, L139.
 - `QueryMethodAppendix.swift`: L126, L139.
 - `SavedSearchFreshness.swift`: L124, L145.
 - `CollectionItemHTMLRenderer.swift`: L134, L146.
-- `ChronologyView.swift`: L131, and L147, whose tile opens it.
+- `ChronologyView.swift`: L131, L147, whose tile opens it, and L148, for its headline and its card.
 
 ### Wave 1
 
@@ -935,6 +988,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
   - **The landing set,** at `ee0804e7` (tree `bf902eaf`), from 04:25 to 04:46 UTC on 2026-12-17, under Xcode 27.3 on macOS 27.3: the kit's build; `swift test`, 6,020 tests in 717 suites in all 40 test runs, all passed, with no proof written again; build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known ones; there the unit target, 9,515 tests in 1,201 suites: 9,498 passed and 17 skipped, none failed and none run again; the Mac build, with the two known warnings alone; and hygiene, seven of seven. Only records changed after it: these two bullets, the owner's answers 606, 608 and 609 (decisions 929 to 931, the findings above and §6's copy line), and the session log.
   - **At the head (2026-12-17):** `v2` at `d6d1ae73` (#2283, L134's squash) merged in as `b074d63d`. Its tree is L134's head's, which differs from L134's tested commit, merged here before the landing set, only in the plan and the session log. So the four records files that conflicted took this row's side and gained only L134's later lines, and the code is the tested tree's: EditableContent and every file outside `Planning/` are as at `ee0804e7`. #2283's Merged line is in L134's record.
   - **Owed after the merge:** the web edition's note, on this row's pull request, and the memory hub's record.
+  - **Merged** as #2284, `9d23b6a7`, a squash onto `d6d1ae73` (#2283, L134's) at 05:56:34 UTC on 2026-12-17, from its head `31aede40`, whose tree, `a5e8a3a3`, it keeps; auto-merge was off, and it closed #2223, #2226 and #2227. Recorded by L131, at its head.
 
 **L130. Collocates, Facets and the Concordance** (#2218, #2224, #2225). Medium; shared code.
 - #2225's cause isn't known. It is seen first, by resizing the Search window in the check copy.
@@ -945,6 +999,34 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - The first three are one window's (decision 829). #2235 joins because most of its lines are in the same file. The copy scan gains a check for a bare count in `Text(verbatim:)`.
 - **#2236 starts in a small test app** with one picker and one hover area, to learn whether the fault is the system's.
 - **Also meets:** after a change of time zone the chart may draw each bar a day off until *Show* (L102); and the headline counts one way while the list is under its cap, and another once it is over (L56).
+- **Record (2026-12-17, `claude/l131-chronology-mac`).** From `v2` at `fafe77b3` (#2281), in the worktree `zealous-tu-546433`. Commits: `4bb8e6b2`, the tests first for #2222, #2237 and #2235; `65f50a6c`, their fixes, with the Mac manual and EditableContent; `999e95c0` and `c3a9af50`, #2236's test and its fix; and the records.
+    - **The case, in the check copy's library** of 298 volumes: October 1–31, 1962 holds 525 documents dated to a day, in 21 volumes. October 24 has 39 of them and October 31 has 29. The range also holds 594 documents dated over more than a year and 25 whose dates reach past it.
+    - **The sitting:** each fix was walked in the check copy, `v2`'s build and then the row's, with the owner at the Mac and the real pointer, from 03:51 to 03:57 UTC on 2026-12-17 for the card and the hover and from 04:05 to 04:12 UTC for the bars and the counts (decision 939). The chips and the headline were walked from inside the copy, with no pointer. The pictures are in the notes folder, as `L131-*.jpg`.
+    - **#2222, the jump.** On `v2` the first click on October 24's bar took the list to October 16, and a second to October 20. October 31's bar took it to October 27, then October 29. With the fix, each bar's first click put its day's heading at the top, over its first document, and a second click left it there. October 1's bar went back to the top in both. On `v2` a press on either chip left the list at its top. With the fix the list went to *Spans more than a year* (row 492 of 1,091) and to *Extends beyond this range* (row 1,089 of 1,119).
+    - **#2237, the card.** October 4's bar mixes six volumes the chart keeps with five it folds into *Other volumes*. On `v2` its card, *October 4, 1962* with 15 documents, was cut off where the list begins, below its seventh row, and the chips' text ran across it. Its two folded volumes still in view, Vietnam v2 and Kennedy-Khrushchev v6, were drawn in the accent blue. With the fix the card read to its eleventh row over the chips and the list, and its five folded volumes were gray, as on the chart.
+    - **#2236, the hover.** The sitting with the test app, with the owner at the Mac and the real pointer, from 02:30 to 02:40 UTC on 2026-12-17, under macOS 27.3: in a test app of one compact date field and one hover area, a typed digit stopped the hover in each of three tries with nothing done, and the way round kept it going after a digit three times and after Tab twice (decision 937). The test app and its log are in the notes folder. In the check copy, on `v2`, a click in the From field's day and a typed *5* left no card at October 24 or at October 4, where one had shown a moment before. With the fix the card followed to both after the digit, and again after Tab.
+    - **#2235, the commas.** On `v2` the new check read 59 literals in `Text(verbatim:)` and found 14 counts in 13 of them: the issue's nine in Chronology and Corpus Analytics, and five in four other views (Glossary Lookup, Search's Filters, Project Home and the Word Cloud's comparison). All are grouped (decision 936). The Word Cloud's note took a new key, so two baselines fell by one: the `%lld` numbers' ceiling, from 63 to 62, and the coverage ceiling, from 596 to 595.
+        - **In the check copy:** over January 1, 1945 to December 31, 1963, Chronology's legend gave *Other volumes* as *8358* on `v2` and *8,358* with the fix. Corpus Analytics' table for *soviet* gave 1961 to 1963 as *1365*, *1657* and *1046*, then *1,365*, *1,657* and *1,046*. Distinctive's note over the volume for 1861 named *this scope’s 1000 most frequent words*, then *1,000*.
+        - **Dropped before review:** two commits that grouped the cap in the headline's note over a capped list, after `c3a9af50`. The walk showed that `v2` already prints *list shows the first 5,000*, since an `Int` interpolated into `String(localized:)` is formatted for the reader's locale.
+    - **EditableContent:** a block for the Word Cloud's new key. 65 ranges are re-pointed, counted against `fafe77b3`: 32 in `05-Analytics.md`, 19 in `07-Search-and-Browse.md` and 14 in `08-Reading-Research-Collections.md`. The Amendment Log has the row's bullet, and the README gives `05-Analytics.md` as 265 KB and 502 blocks.
+    - **Checks:**
+        - **Before,** at `4bb8e6b2` with the tests and none of the fixes, on the iPhone 17 under iOS 27.0: 83 tests, and the six that fail are the six the row wrote to show its defects.
+        - **After,** at `c3a9af50`, on the same simulator: the 27 suites, 280 tests, all passed, in one `Scripts/heavy.sh` job from 04:49 to 05:04 UTC. The build for testing printed no warning but the two known ones.
+        - **Chronology's UI suites,** on the same build: on the iPhone 17 under iOS 27.0, 5 tests, all passed. On the iPad Pro 13-inch (M5) under iOS 27.2, each test alone on a fresh boot, the two hand-off tests passed and the other three failed before Chronology opened: *Could not reach the 'Browse' tab*. The app had opened on Chronology's window, which the second hand-off test left alive (below). Run again each alone on a fresh boot, with the app uninstalled first, all three passed, in 53, 41 and 43 s, from 05:20 to 05:24 UTC. The app was left uninstalled from that simulator.
+        - **The Mac build,** at `c3a9af50`: `** BUILD SUCCEEDED **` with the check copy's script, which prints the two known warnings and the check build's own, in `ModelContainer+FRUS.swift` (`tools/mac-check-copy/README.md`).
+        - **The landing set,** at `46eae169` (tree `4c73a236`), L131's merge of `v2` at `d6d1ae73` and of L129's head `31aede40`, from 05:30 to 05:50 UTC on 2026-12-17, in one `Scripts/heavy.sh` job under Xcode 27.3 on macOS 27.3: the build for testing on the iPhone 17 under iOS 27.0, with no warning but the two known ones; the unit target, 9,526 tests in 1,203 suites, 9,509 passed and 17 skipped, none failed; the Mac build; and the hygiene check, 7 of 7. No kit build and no `swift test`, since the diff names no package input.
+    - **The check copy's settings, left at 78:** its two date stamps, `frusExplorer.dateIndexVersion` and `frusExplorer.personRollupDateIndexVersion`, read 77 when L131 took the copy at 03:42 UTC, over a home whose index is at 78: version 78's column, `document_cache.dateline_apparent_typo`, is filled in all 174,776 rows. A copy launched on them would have re-indexed the whole library, since `needsDateReindex` holds whenever a stamp is below `currentDateIndexVersion`, which is 78 on `v2` since L105 (`65366768`). L131 ran at 78 and, on the orchestrator's word, left both at 78 when it handed the copy back at 04:12 UTC. Every other setting went back as it was found.
+    - **Captures:** `Docs/screenshots/macos/analytics-table.png` is stale: its 1945 row prints *1323*, which now reads *1,323*. Read and not stale: `macos/chronology.png`, `macos/chronology-save-corpus.png`, `macos/analytics.png`, `macos/word-cloud.png`, iPad's Analytics and Word Cloud captures, and the website's `tour/img/chronology.jpg`.
+    - **TestFlight:** "Chronology on the Mac: a click on a bar or a chip takes the list to its day or section, and the card over the chart reads whole and keeps following the pointer after you type a date. Counts in Chronology, Corpus Analytics and the Word Cloud group their digits."
+    - **Found, and offered:**
+        - **The headline over the cap** counts what the list doesn't: L148, on the owner's answer 601 (decision 938).
+        - **A letter typed in another window still stops the card.** With the fix, after a letter in the Search window's field, the card followed neither to October 24 nor to October 4 once Chronology was in front again, until the app was left and returned to. The fix covers what #2236 names, the date fields in Chronology's own window. Keeping the pointer shown for a key typed anywhere in the app would cover the rest, but it changes typing everywhere, so it was offered, not taken. The owner added it to L148 (answer 607, decision 940).
+        - **On an iPad, Chronology's window outlives a hand-off.** The suite's note says *Search in this range* closes it (#1368). Yet both hand-off tests' teardowns found its Done still in the tree, with no hit point. The next launch after the second test opened on that window, so the three tests after it failed at Browse. Since L125, an iPad under iOS 27.2 opens the app on the window left in front, as itself (`.claude/rules/ui-tests.md`). The branch touches neither the window nor the hand-off. Whether a reader's iPad opens on Chronology after a hand-off is not checked. It goes to the owner as question 610.
+        - **After a change of time zone** (L102): mended by L106, which makes the chart's dates again (`deviceTimeZoneChanged()`). Nothing is owed.
+        - **Other views call `scrollTo` without the new helper:** 14 calls in seven files, eight of them inside `withAnimation`. They are `CollectionPreviewView` (five), `CollectionCompositionRows` (three), `CollectionEntryInspector` (two), and one each in `SearchFilterView`, `ResearchRailView`, `CollectionSameSettingsSheet` and `CollectionExportSheet`. An animated one in a Mac `List` may stop short as Chronology's did. None was walked.
+        - **A count in the semantic map's debug panel prints bare,** *`\(model.placedCount)` documents* (`SemanticMapSpikeView`, inside `#if DEBUG`). Only a debug build shows it, and the count scan's baseline already lists it.
+    - **At the head (2026-12-17):** `v2` at `9d23b6a7` (#2284, L129's squash) merged in as `d5b563f3`. Its tree is L129's head's, which the landing set had merged, so the three records files that conflicted took this row's side, and the whole tree is the tested tree, `4c73a236`. #2284's Merged line is in L129's record, and the decisions are numbered 932 to 940 here.
+    - **Owed after the merge:** the memory hub's record. No web edition's note is owed, since the row changes no shared code.
 
 **L132. The Corpus Browser shows a volume as it is now** (#2230, #2231). Medium.
 - It comes this early because updating a volume is what the Office's release makes a reader do. On the Mac the window then goes on showing the old state.
@@ -953,6 +1035,26 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **The stored field stays:** one count for each device, inside `SavedSearch.freshnessData`, so iCloud's schema doesn't change. A device with no count of its own takes one, and shows nothing new that time.
 - **Asks the owner:** how a device is named, and what becomes of the count of a device no longer used.
 - **After L124,** which changed `SavedSearchFreshness` and has merged. **Tested** with two devices' runs over one stored field, since no simulator here signs into iCloud.
+
+**L148. Chronology's headline counts what its list counts, and the card follows the pointer after typing in another window** (no issue yet). Medium; shared code. The owner's answers 601 and 607 (decisions 938 and 940).
+- **The finding, L131's:**
+  - **Under the list's cap** of 5,000 documents, the headline counts the documents dated inside the range, the ones the list's days hold (`ChronologyGrouping.splitOverflow`).
+  - **Over the cap,** it adds up the kit's `IndexingPipeline.dateBucketVolumeCounts`. That query keeps every document whose dates overlap the range and span 366 days or less, so the headline also counts the ones the chip says *extend beyond this range*.
+  - **In the check copy's library** of 298 volumes, March 15, 1961 to June 15, 1963 says 7,757 documents, where the list's rule gives 7,715: 40 begin before the range, and 2 end after it. Over the whole years 1961 to 1963 the two agree, at 9,939.
+- **And the card, after typing in another window** (answer 607): with L131's fix, a letter typed in the Search window's field stops Chronology's card once Chronology is in front again, until the app is left and returned to. L131's fix covers Chronology's own date fields only.
+  - **Look for a way round within Chronology,** such as the card following again when Chronology's window comes back to the front. L131's test app, in the notes folder, is the place to start, with a second window that holds a text field.
+  - **No change for the whole app** without the owner's word, such as keeping the pointer shown for a key typed anywhere. If only that works, bring it to the orchestrator before building it.
+- **It changes** the kit's query, and the three things the view model makes from it over the cap: the chart's bars (`makeChart(fromCounts:)`), the headline's total, and the card's breakdown (`magnifierBars`). For the card, it changes Chronology's view on the Mac.
+- **Done looks like:**
+  - Over the cap, the headline, the bars and the card count the documents dated inside the range, as they do under it.
+  - A kit test over documents that begin before a range, end after it, and sit inside it.
+  - With the real pointer, in the check copy: a letter typed in the Search window's field, then Chronology in front again, and the card follows, where it stopped before.
+  - `swift build --target FRUSCoreKit`, `swift test` and the unit target, and the check copy over March 15, 1961 to June 15, 1963, before and after.
+  - The web edition's note after the merge, since the query is shared code.
+- **Where rows meet:**
+  - `ChronologyView.swift`, which draws the headline and the card, and `ChronologyViewModel.swift`: L131 changes both, and L147's tile opens the screen on a week.
+  - The kit's `IndexingPipeline.swift`, with L124, L130 and Wave 6's rows.
+- **After L131.**
 
 ### Wave 3
 
