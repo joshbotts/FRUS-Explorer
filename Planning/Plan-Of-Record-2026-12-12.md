@@ -408,7 +408,7 @@ They are the planning session's, and the owner can change any of them.
 
 ### L135's, 2026-12-17
 
-*L135's own choices, and the go file's, where the issues and the brief left them to the row. They are the owner's to keep or change. 910's sentence was put to the owner as question 598, at 02:01:54 UTC on 2026-12-17; the row built it as written, and another wording is a change to one line.*
+*L135's own choices, and the go file's, where the issues and the brief left them to the row. They are the owner's to keep or change. 910's sentence is the owner's, as L135 wrote it (answer 598, at 02:57:11 UTC on 2026-12-17).*
 
 907. **The Collections window's line about other projects sits inside the collection's pane, across its column** (#2220; the row's own choice of where).
     - **What a reader sees:** with a project open, the line *Showing collections from every project, including ones outside “…”* sits just above the collection's two columns, and its gray spans the window. Before, a blank band about 52 points tall lay between them, over the *Contents* label and the first row.
@@ -425,10 +425,10 @@ They are the planning session's, and the owner can change any of them.
     - **Before:** the choice sat beside the question in 320 points and drew about 326, past the panel's margin, where the issue measured 368. The question broke onto two lines.
     - **After:** it sits under the question, 368 points wide in a column of 488, and the question keeps one line. The Mac's first run is always 560 points wide, so no window size changes that.
 
-910. **The Ready step reads two facts, and a device that already holds volumes gets a sentence of its own** (#2240; the issue's third sentence, in the row's words until the owner's).
+910. **The Ready step reads two facts, and a device that already holds volumes gets a sentence of its own** (#2240; the issue's third sentence, in the row's words, which the owner kept: answer 598).
     - **The facts:** whether the device holds a volume, and whether anything is queued to download, the two the finish stores its outcome from (`OnboardingCompletion.finishedEmpty`). Before, the step read only whether the finish left the reader with nothing to read. So a *Skip* on a device that held volumes was told *Your volumes will download and index automatically. You can start searching in minutes.*
     - **The sentence,** for nothing queued on a device that holds volumes: *Nothing new is downloading. You can search the volumes already on this device. If you don’t have a project yet, one named “My Research” is ready.* The other two are unchanged. A reader meets it after Settings ▸ Data & Recovery ▸ *Fix iCloud Sync*, which keeps the volumes and starts the first run again.
-    - **Put to the owner** as question 598, with an alternative that counts the volumes, as the check copy would show it: *You can search the 298 volumes already on this device.*
+    - **The owner kept the sentence as L135 wrote it** (answer 598, "As L135 wrote it", at 02:57:11 UTC on 2026-12-17). It was chosen over the same sentence with the count the check copy would show, *You can search the 298 volumes already on this device.*, and over words of the owner's own.
     - **It is shared code:** `FRUSCoreKit/Onboarding/OnboardingCopy.swift`, with `readyBodyHeld`, and `readyBody(hasVolumes:hasQueuedDownloads:)` in place of `readyBody(nothingDownloading:)`. So the web edition's note is owed after the merge.
 
 911. **A document's graph window names the document the graph is centered on, under its title** (#2267; the issue's fix, by decision 871's rule).
@@ -868,7 +868,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - On the iPhone 17 under iOS 27.0: 421 tests in 25 suites, every suite that reads a file the row changed, passed. After the subtitle moved into the graph view, 268 tests in 15 suites, every suite that reads either of the graph's views or the ranges that moved, passed.
     - `ConfigurePillSizeTests` over the button without its two modifiers fails in all four cases.
     - The Mac check copy built with no warning but the two known ones and one at `ModelContainer+FRUS.swift:331`, which the copy of `v2` gives too.
-- **Found, and offered to the owner:**
+- **Found, and offered to the owner** (queued for the owner as questions 602 to 604, in this order; none is taken until the owner says so):
     - The iPhone and iPad line about other projects (`CollectionListView.projectFilterBanner`) takes no width before its gray when no collection is hidden, so its gray would hug the text, centered in the column. Read, not seen.
     - File ▸ New's *New Project Home Window* and *New Research Note Window* open on *No Project Selected* and *No Note Being Composed*.
     - At the Mac's narrowest, 849 points, with the inspector open, the collection's preview column is a few letters wide.
