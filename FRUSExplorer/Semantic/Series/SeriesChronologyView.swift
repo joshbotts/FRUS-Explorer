@@ -171,7 +171,7 @@ struct SeriesChronologyRows: View {
         max(0, width - labelColumn - spacing)
     }
 
-    /// The rows' height, for a figure: 88 points a row. That holds a row of about 85, its mark's lane, its strip, the
+    /// The rows' height, for a figure: 88 points a row. That holds a row of 85.5, its mark's lane, its strip, the
     /// line under it and the space before the next (row L137, #2245), as it held the 81 a row took with its line above.
     /// - Parameter rows: The decades.
     /// - Returns: The height in points.
