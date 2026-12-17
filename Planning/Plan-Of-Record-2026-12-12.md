@@ -406,6 +406,54 @@ They are the planning session's, and the owner can change any of them.
     - **The cost:** about two minutes of the lock. No text, proof or picture was found that quotes the figures it moves.
     - **And the Office's notices for documents not yet released leave its count of source notes** (the same answer). The file counts each as a note that cites nothing: 696 when L128 counted them, 397 in `frus1981-88v16` and 299 in `frus1977-80v27`, all under *Other / Unclassified*. The rule that leaves them out isn't written: it is R14's first commit, or R15's if the Office publishes first, unless a row before them opens the tool.
 
+### L135's, 2026-12-17
+
+*L135's own choices, and the go file's, where the issues and the brief left them to the row. They are the owner's to keep or change. 910's sentence is the owner's, as L135 wrote it (answer 598, at 02:57:11 UTC on 2026-12-17), and 913 to 915 are the owner's answers 602 to 604.*
+
+907. **The Collections window's line about other projects sits inside the collection's pane, across its column** (#2220; the row's own choice of where).
+    - **What a reader sees:** with a project open, the line *Showing collections from every project, including ones outside “…”* sits just above the collection's two columns, and its gray spans the window. Before, a blank band about 52 points tall lay between them, over the *Contents* label and the first row.
+    - **Why there:** on the Mac, `.inspector` wraps its view in a split container, and a view stacked above that container left the columns laid out as though they began under the toolbar. Drawn inside the pane that carries `.inspector`, above its two columns, the line moves the columns down with it.
+    - **Its gray spans the column** because the line takes the column's width before its background, as the go file asked. With no collection chosen, the line stays over the page that asks for one. With no project there is no line, and no band, before or after.
+
+908. ***Configure* keeps one line at its own width, and the row's text gives way** (#2233; the issue's first fix, as the go file asked, over its other, the icon alone in a narrow row).
+    - **The change:** `ConfigurePill` takes `.lineLimit(1)` and `.fixedSize(horizontal: true, vertical: false)`. A section's *Section defaults* is the same button.
+    - **On the Mac,** with the inspector open, the button keeps one line at the window's default width (1,140 points), at 900 and at its narrowest (849). At 849 the row's title wraps and its volume is cut short.
+    - **On an iPad:** the iPad mini (A17 Pro) under iOS 27.0, full screen in portrait (744 points). The contents column is about 372 points, *Section defaults* keeps one line, and the heading's text is cut short. There the inspector opens as a sheet, so the column doesn't narrow under it. A window up to about 652 points wide is compact, and shows the row's chevron instead of the button.
+    - **Its test hosts the button** as iPhone and iPad lay it out (`ConfigurePillSizeTests`). Without the two modifiers it fails in all four cases: offered 60 points, *Configure* took three lines and *Section defaults* five.
+
+909. **On the Mac, the first run's choice of what to download sits under its question, at its own width** (#2238; the issue's first fix, as the go file offered, over its second, the short labels the iPhone and iPad use).
+    - **Before:** the choice sat beside the question in 320 points and drew about 326, past the panel's margin, where the issue measured 368. The question broke onto two lines.
+    - **After:** it sits under the question, 368 points wide in a column of 488, and the question keeps one line. The Mac's first run is always 560 points wide, so no window size changes that.
+
+910. **The Ready step reads two facts, and a device that already holds volumes gets a sentence of its own** (#2240; the issue's third sentence, in the row's words, which the owner kept: answer 598).
+    - **The facts:** whether the device holds a volume, and whether anything is queued to download, the two the finish stores its outcome from (`OnboardingCompletion.finishedEmpty`). Before, the step read only whether the finish left the reader with nothing to read. So a *Skip* on a device that held volumes was told *Your volumes will download and index automatically. You can start searching in minutes.*
+    - **The sentence,** for nothing queued on a device that holds volumes: *Nothing new is downloading. You can search the volumes already on this device. If you don’t have a project yet, one named “My Research” is ready.* The other two are unchanged. A reader meets it after Settings ▸ Data & Recovery ▸ *Fix iCloud Sync*, which keeps the volumes and starts the first run again.
+    - **The owner kept the sentence as L135 wrote it** (answer 598, "As L135 wrote it", at 02:57:11 UTC on 2026-12-17). It was chosen over the same sentence with the count the check copy would show, *You can search the 298 volumes already on this device.*, and over words of the owner's own.
+    - **It is shared code:** `FRUSCoreKit/Onboarding/OnboardingCopy.swift`, with `readyBodyHeld`, and `readyBody(hasVolumes:hasQueuedDownloads:)` in place of `readyBody(nothingDownloading:)`. So the web edition's note is owed after the merge.
+
+911. **A document's graph window names the document the graph is centered on, under its title** (#2267; the issue's fix, by decision 871's rule).
+    - **What a reader sees:** *Cross-References*, with *1961-63 v5 · Doc 10* under it, as the document's own window is titled (`MacDocumentTitle`). The Window menu lists *Cross-References (1961-63 v5 · Doc 10)*, so two graphs read apart there.
+    - **It follows the graph.** A double-click on a node, or its menu's *Recenter Graph*, recenters the graph on another document, and *Back* returns it; the window's name moves with it. The row's first build named the document the window opened on, and the row found that by reading its own change. So the subtitle is the graph view's, read from its center, and the window view is `v2`'s.
+    - **A volume's graph** (`VolumeConnectionGraphView`) and the window's list of volumes are unchanged.
+
+912. **File ▸ New loses its two odd entries by `.commandsRemoved()`, and the File menu gains *New Project…*** (#2267; the issue's suggestion, which the brief called untried, and the row's own choice of the new item).
+    - **Tried here,** on the New Project and About window groups. File ▸ New lists neither, and *About FRUS Explorer*, in the app's menu, and *Research ▸ New Project…* still open their windows.
+    - ***File ▸ New Project…*** opens the New Project window under the Research menu item's key and words (`menu.research.newProject`), so it adds no string.
+    - **Left:** File ▸ New's *New Project Home Window* and *New Research Note Window*, which open on *No Project Selected* and *No Note Being Composed*. They were offered to the owner, not taken, and are L149's (914).
+
+913. **L135's first finding gets a row of its own, L149, after L135** (answer 602, "A row after L135", at 03:05:00 UTC on 2026-12-17, over leaving the line as it is).
+    - **The row:** L149, *Collections' project line fills its width on iPhone and iPad*. No issue is filed: the findings are L135's, in its record.
+    - **The finding:** on iPhone and iPad, Collections' line about other projects takes no width before its gray. Scoped to a project with no collection hidden, its gray would be only as wide as its words. L135 read it in the code and didn't see it.
+    - **Lands** after L135, which offered to take it but was landing. L135's session builds it once L135 has merged: it sees the line on screen first, then takes the Mac's fix (907) with a test like the Mac's.
+
+914. **L135's second finding joins L149** (answer 603, "Add it to L149", at 03:07:10 UTC on 2026-12-17, over leaving it).
+    - **The finding:** on the Mac, File ▸ New lists *New Project Home Window* and *New Research Note Window*, which open on *No Project Selected* and *No Note Being Composed*. Both of L135's walks saw it.
+    - **L149** shows the gap first, then puts its remedy to the owner before building it: take the two items out of the menu, or make them open on something.
+
+915. **L135's third finding joins L149** (answer 604, "Add it to L149", at 03:12:25 UTC on 2026-12-17, over leaving it).
+    - **The finding:** on the Mac, at the Collections window's narrowest width, 849 points, with the inspector open, the collection's preview column is a few letters wide. Both of L135's walks saw it.
+    - **L149** shows it first, then gives the preview a usable width there.
+
 ---
 
 ## 1. The rows, in landing order
@@ -437,6 +485,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | **Wave 3** | | **Collections and the first run** | | |
 | L134 | #2217, #2219, #2221, #2228, #2249, #2241, #2254, #2277 | What a collection prints and links, and a send to Zotero | Two sentences and three choices | — |
 | L135 | #2220, #2233, #2238, #2240, #2267, #2268 | The Mac's Collections window, and the first run | A sentence | — |
+| L149 | — | Collections' project line fills its width on iPhone and iPad | A choice | L135 |
 | **Wave 4** | | **iPhone and iPad, figures, Source Explorer** | | |
 | L136 | #2215, #2243, #2244, #2259, #2261 | Bars and titles on iPhone and iPad | A line, and two details | — |
 | L137 | #2239, #2245, #2246, #2265 | Figures that don't say what they show, and a label in its ring | A choice and a sentence | — |
@@ -815,6 +864,47 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - Walked in the check copy, with the first run in its last launch.
 - **Asks the owner:** the first run's closing sentence on a device that already holds volumes (#2240).
 - **Also meets:** the inspector column's *Done* closes the whole Collections window (L84's walk, twice in two; the 2026-11-15 review's MAC-11).
+
+**L135's record, 2026-12-17.** Built on `claude/l135-mac-collections` from `fafe77b3`.
+
+- **Each defect seen first,** in a check copy of `v2` at `fafe77b3` built on this Mac, with 298 volumes indexed (decision 183). Then the same steps over this branch, run from inside the copy by L125's driver, with the first run in the copy's last launch. The pictures and logs are kept for the owner in `~/Library/Caches/FRUS-Explorer/l135/walk/`.
+    - **#2220:** with a project open, a blank band about 52 points tall lay under the line about other projects, over the *Contents* label and the first row. After: none, and the line's gray spans the window. With no project there is no line and no band, before and after.
+    - **#2233:** with the inspector open, *Configure* broke to *Con-fig-ure* at 1,140 points and to a letter a line at 849. After: one line at 1,140, 900 and 849.
+    - **#2267, the graphs:** two document graphs were both *Cross-References* in the Window menu. After: *Cross-References (1961-63 v5 · Doc 10)* and *Cross-References (1961-63 v5 · Doc 11)*, with the document drawn under the title. Recentered on Doc 9, by that node's button in the list VoiceOver reads, the window read *Cross-References (1961-63 v5 · Doc 9)* there and drew *1961-63 v5 · Doc 9* under its title; after *Go back*, *Doc 10* again.
+    - **#2267, File ▸ New:** it listed *New New Project Window* and *New About FRUS Explorer Window*. After: *New Window*, *New Project Home Window*, *New Research Note Window* and *New FRUS Research Guide Window*. *File ▸ New Project…* and *Research ▸ New Project…* open New Project, and *About FRUS Explorer* opens its window.
+    - **#2268:** one message showed, *Couldn’t Open Collection* without its reason, and nothing followed its *OK*. The owner, in 1.1, saw both. After: one message with its reason, *The data couldn’t be read because it isn’t in the correct format.*, which *OK* closes. The main window had declared two alerts on one error, and AppKit attaches one sheet at a time.
+    - **#2238:** the choice drew about 326 points in 320, its right edge 2.5 points past the column. After: 367.5 points wide under the question, in a column of 488, with 120.5 to spare; the question on one line.
+    - **#2240:** after *Skip*, the held sentence, in the copy's last launch, at 02:59 UTC.
+- **Also meets, settled:** the inspector's *Done* closes only the inspector. L109 made it so (#2178, `90ca5d11`), and both walks confirmed it at the window's narrowest.
+- **The iPad,** as decision 908 has it: the iPad mini in portrait, *Section defaults* on one line, and the inspector a sheet there. No document row was tried, since that iPad held no volumes, and no window narrower than the screen.
+- **Checks during development,** under Xcode 27.3 on macOS 27.3:
+    - The kit's build, and `swift test --filter FRUSCoreKitTests`: 3,864 tests in 476 suites, passed, once the first run's proof had been written with the new sentence.
+    - On the iPhone 17 under iOS 27.0: 421 tests in 25 suites, every suite that reads a file the row changed, passed. After the subtitle moved into the graph view, 268 tests in 15 suites, every suite that reads either of the graph's views or the ranges that moved, passed.
+    - `ConfigurePillSizeTests` over the button without its two modifiers fails in all four cases.
+    - The Mac check copy built with no warning but the two known ones and one at `ModelContainer+FRUS.swift:331`, which the copy of `v2` gives too.
+- **Found, and offered to the owner** as questions 602 to 604, in this order. None is taken in L135: the owner made all three a row of their own, L149 (answers 602 to 604, decisions 913 to 915).
+    - The iPhone and iPad line about other projects (`CollectionListView.projectFilterBanner`) takes no width before its gray. Scoped to a project with no collection hidden, it has no spacer, so its gray would hug the text, centered over the list. Read, not seen.
+    - File ▸ New's *New Project Home Window* and *New Research Note Window* open on *No Project Selected* and *No Note Being Composed*.
+    - At the Mac's narrowest, 849 points, with the inspector open, the collection's preview column is a few letters wide.
+- **Captures made stale, the owner's to retake:**
+    - `Docs/screenshots/macos/collections.png`, the blank band: the Mac manual's §12.1, the Mac Quick Start, the website's Mac Quick Start (which loads it from `v2`), and the store's Mac frame `09-collections`.
+    - `macos/cross-reference-graph.png`, the graph's title bar: §8.5, the README, and the store's Mac frame `05-cross-reference`. `macos/graph-save-corpus.png` and `macos/graph-save-visit.png` (§8.5) show it too.
+    - No capture shows the Mac's first run.
+- **At the head (2026-12-17):** `v2` at `fafe77b3`, which this branch already held, so nothing was merged in. No pull request landed before this row's, so its decisions stay 907 to 915.
+- **The landing set,** at `306d4f19` (tree `b37a93fc`), from 03:06 to 03:25 UTC on 2026-12-17, under Xcode 27.3 on macOS 27.3: the kit's build; `swift test`, 6,004 tests in 716 suites, all passed, with no proof written again; build-for-testing on the iPhone 17 under iOS 27.0, which compiled nothing: no Swift had changed after development's build of the same source, whose only warnings were the two known ones; there the unit target, 9,493 tests in 1,199 suites: 9,476 passed and 17 skipped, none failed and none run again; the Mac build, which compiled, with the two known warnings alone; and hygiene, seven of seven. Only records changed after it: these two bullets, decisions 913 to 915 and L149's row.
+- **Owed after the merge:** the web edition's note, on this row's pull request.
+
+**L149. Collections' project line fills its width on iPhone and iPad** (decisions 913 to 915; no issue). Small to medium; both platforms.
+- **Three findings of L135's,** which the owner made one row (answers 602 to 604). Each is seen on screen before it's changed.
+- **The project line, on iPhone and iPad** (913), read in the code and not seen: the line about other projects over the Collections list (`CollectionListView.projectFilterBanner`) takes no width before its gray. Scoped to a project with no collection hidden, it has no *Show All* and no spacer, so its gray would be only as wide as its words, centered over the list. Showing every project's collections, or with one hidden, a spacer stretches it across.
+    - **Seen first,** on an iPhone and an iPad, scoped to a project, with no collection hidden and with one. If the gray already spans the list, the row says so before it changes anything.
+    - **The Mac's fix:** `.frame(maxWidth: .infinity, alignment: .leading)` before its `.background`, as the Mac's line takes it (decision 907).
+    - **A test,** as `MacCollectionsWindowSourceTests.theBannerSpansTheColumn` reads the Mac's line: the frame comes before the gray. It fails without the change.
+- **File ▸ New's two empty windows, on the Mac** (914): *New Project Home Window* and *New Research Note Window* open on *No Project Selected* and *No Note Being Composed*. Both of L135's walks saw them.
+    - **Shown first,** then the remedy goes to the owner, through the orchestrator, before it's built: take the two items out of the menu, as L135 did for New Project and About (decision 912), or make them open on something.
+- **The Collections preview at the Mac's narrowest** (915): at 849 points with the inspector open, the collection's preview column is a few letters wide. Both of L135's walks saw it.
+    - **Shown first,** then the row gives the preview a usable width there.
+- **After L135,** whose fixes and tests it follows. L135's session builds it once L135 has merged.
 
 ### Wave 4
 

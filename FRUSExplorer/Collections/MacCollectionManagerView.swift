@@ -186,6 +186,9 @@ import UniformTypeIdentifiers
 ///          Collection menu asked for while it was closed or behind another (`pendingCollectionsWindowRequest`)
 ///   1.37 — L109 (L84's finding): the inspector column's **Done** closes the column (`onCloseColumn`), where its
 ///          `dismiss()` closed the whole Collections window
+///   1.38 — L135 (#2220): with a collection open, the project banner is drawn inside the pane, above its columns
+///          (`CollectionDetailPane.banner`), where above the view that carries `.inspector` it left a blank strip the
+///          toolbar's height over the Contents label and the first row; and the banner spans the column
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -331,12 +334,18 @@ struct MacCollectionManagerView: View {
         VStack(spacing: 0) {
             // #213 project-scope banner, rehomed from the removed sidebar (Composer v2 §B) — a slim
             // strip above the detail so the all-projects default and "Scope to project" survive.
-            projectFilterBanner
+            // With a collection open it is drawn INSIDE the pane, above its columns (#2220, L135): drawn
+            // here, above the view that carries `.inspector`, it left that view laid out as though it began
+            // under the toolbar, so while the inspector was closed a blank strip the toolbar's height covered
+            // the Contents label and the top of the first row, and the banner's gray rose under the toolbar.
             if let c = selectedCollection {
                 CollectionDetailPane(collection: c, allNotes: allNotes, allTags: allTags,
+                                     banner: projectFilterBanner,
                                      onSnapshot: { smart in Task { await snapshotSmartCollection(smart) } })
                     .id(c.id)
             } else {
+                // No collection, no inspector: the banner sits under the toolbar as it should.
+                projectFilterBanner
                 ContentUnavailableView {
                     // Its own key: `collections.empty.title` means "you have no collections" in
                     // CollectionListView. This is the detail pane with nothing selected — the
@@ -586,6 +595,9 @@ struct MacCollectionManagerView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
+            // The column's width, before the gray: with no Show All after the words (nothing hidden), the
+            // banner was only as wide as its words, a gray patch centred over the pane (#2220).
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.secondary.opacity(0.1))
         }
     }
@@ -860,11 +872,14 @@ private struct ManageCollectionRow: View {
 // MARK: - CollectionDetailPane
 
 /// Detail pane that lets the user edit a single selected collection.
-private struct CollectionDetailPane: View {
+private struct CollectionDetailPane<Banner: View>: View {
 
     let collection: Collection
     let allNotes: [ResearchNote]
     let allTags: [UserTag]
+    /// The window's project-scope banner, drawn above the pane's columns, inside the view that carries `.inspector`
+    /// (#2220, L135): drawn above that view, it left a blank strip over the Contents label while the inspector was closed.
+    let banner: Banner
 
     @Environment(AppState.self) private var appState
     /// #755: opens a collection entry in the reader, minting a window when no host is live.
@@ -978,11 +993,12 @@ private struct CollectionDetailPane: View {
     /// does, from the sentence that opens a smart collection's outline.
     let onSnapshot: (Collection) -> Void
 
-    init(collection: Collection, allNotes: [ResearchNote], allTags: [UserTag],
+    init(collection: Collection, allNotes: [ResearchNote], allTags: [UserTag], banner: Banner,
          onSnapshot: @escaping (Collection) -> Void) {
         self.collection = collection
         self.allNotes = allNotes
         self.allTags = allTags
+        self.banner = banner
         self.onSnapshot = onSnapshot
         _name = State(initialValue: collection.name)
         _note = State(initialValue: collection.note ?? "")
@@ -999,28 +1015,31 @@ private struct CollectionDetailPane: View {
     // MARK: - Body
 
     var body: some View {
-        HStack(spacing: 0) {
-            // Composer v2 (§B): the single middle column is the Contents outline (bounded ~372 so the
-            // live preview takes the rest). Name / note / front matter / composition all moved to the
-            // ⚙ Collection popover; the editor column and control ribbon are gone.
-            documentsSection
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .frame(minWidth: 340, idealWidth: 372, maxWidth: showPreview ? 460 : .infinity)
+        VStack(spacing: 0) {
+            banner
+            HStack(spacing: 0) {
+                // Composer v2 (§B): the single middle column is the Contents outline (bounded ~372 so the
+                // live preview takes the rest). Name / note / front matter / composition all moved to the
+                // ⚙ Collection popover; the editor column and control ribbon are gone.
+                documentsSection
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .frame(minWidth: 340, idealWidth: 372, maxWidth: showPreview ? 460 : .infinity)
 
-            // Live preview pane (Authoring Phase 2b) — side-by-side, toolbar-toggled.
-            if showPreview {
-                Divider()
-                CollectionPreviewView(collection: collection,
-                                      entries: sortedEntries,
-                                      allNotes: allNotes,
-                                      renderAll: $previewRenderAll, place: previewPlace,
-                                      // L45: the settings are a column beside the page here, so a part can be pointed at.
-                                      pointing: CollectionPreviewPointing(
-                                          showsParts: $showParts,
-                                          onPoint: { point(at: $0, part: $1) },
-                                          onPointAtFrontMatter: { point(atFrontMatter: $0) }))
-                    .frame(maxWidth: .infinity)
+                // Live preview pane (Authoring Phase 2b) — side-by-side, toolbar-toggled.
+                if showPreview {
+                    Divider()
+                    CollectionPreviewView(collection: collection,
+                                          entries: sortedEntries,
+                                          allNotes: allNotes,
+                                          renderAll: $previewRenderAll, place: previewPlace,
+                                          // L45: the settings are a column beside the page here, so a part can be pointed at.
+                                          pointing: CollectionPreviewPointing(
+                                              showsParts: $showParts,
+                                              onPoint: { point(at: $0, part: $1) },
+                                              onPointAtFrontMatter: { point(atFrontMatter: $0) }))
+                        .frame(maxWidth: .infinity)
+                }
             }
         }
         .navigationTitle(CollectionEditorNaming.navigationTitle(savedName: name, isNewCollection: false))
