@@ -197,3 +197,51 @@ struct CollectionZoteroSendNotesTests {
         withExtendedLifetime(container) {}
     }
 }
+
+// MARK: - CollectionZoteroSendClearsTheLineTests
+
+/// A Zotero send clears the export sheet's last error as it starts, as an export does (#2241, L134).
+///
+/// The owner saw it on the iPhone in 1.1 (1865): a send that lost its connection left *Couldn’t reach Zotero. Check
+/// your connection and try again.* in red, and the send that then finished, in the same sheet, left it there. An export
+/// clears the line as it starts (`runExport`, `runNativeExport`); the two Zotero routes did not, so any error in the
+/// sheet outlived a send that succeeded, a failed PDF's too. They are `private` functions of a view, which no test can
+/// call, so the test reads them: each clears the line, and the file route offered after a failed send, before it does
+/// anything else, and so before the guard that sets them again. It failed on the code before the fix.
+///
+/// Version history:
+///   1.0 — 2026-12-16: L134 (#2241): initial implementation
+@Suite("A Zotero send clears the export sheet's last error as it starts (#2241)")
+struct CollectionZoteroSendClearsTheLineTests {
+
+    private func source(_ path: String) throws -> String {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+        return try String(contentsOf: root.appending(path: path), encoding: .utf8)
+    }
+
+    /// The text of `signature`'s function in `code`, to its closing brace at the same indentation.
+    private func body(of signature: String, in code: String) throws -> Substring {
+        let start = try #require(code.range(of: signature), "no \(signature)")
+        let end = try #require(code.range(of: "\n    }\n", range: start.upperBound..<code.endIndex),
+                               "\(signature) has no closing brace at its indentation")
+        return code[start.lowerBound..<end.upperBound]
+    }
+
+    @Test("Each Zotero route clears the line and the file route's offer before it does anything else")
+    func eachRouteClearsTheLineFirst() throws {
+        let sheet = try source("FRUSExplorer/Collections/CollectionExportSheet.swift")
+        for signature in ["private func exportZoteroRIS() async {", "private func sendToZoteroLibrary() async {"] {
+            let route = try body(of: signature, in: sheet)
+            let first = route.dropFirst(signature.count).split(separator: "\n")
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .first { !$0.isEmpty && !$0.hasPrefix("//") }
+            #expect(first == "clearLastError()", "\(signature) starts with \(first ?? "nothing")")
+        }
+        // The one route to both: the row's action.
+        let send = try body(of: "private func sendToZotero() async {", in: sheet)
+        #expect(send.contains("await sendToZoteroLibrary()") && send.contains("await exportZoteroRIS()"))
+        let clear = try body(of: "private func clearLastError() {", in: sheet)
+        #expect(clear.contains("exportError = nil") && clear.contains("zoteroFileRecoveryOffered = false"), "\(clear)")
+    }
+}
