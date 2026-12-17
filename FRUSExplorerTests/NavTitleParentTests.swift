@@ -6,6 +6,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import Foundation
 import Testing
 @testable import FRUSExplorer
 
@@ -79,5 +80,125 @@ struct NavTitleParentTests {
         #expect(!distilled.contains("Foreign Relations"))
         #expect(distilled.contains("1969-76"))
         #expect(distilled.contains("v20"))
+    }
+}
+
+/// The words a volume's page draws in its bar (L150, the owner's answers 614, 634 and 636): the volume's title
+/// without the series' name. `VolumeBarTitleTests` reads the bar itself on an iPhone and an iPad (answer 635), and
+/// the whole title VoiceOver reads there. Its crumb in Browse's breadcrumb bar draws the same words (answer 649).
+///
+/// Version history:
+///   1.0 — L150 (answers 614, 634, 635 and 636)
+///   1.1 — L150 (answer 649): the crumb, and no two volumes given the same words
+@Suite("A volume's bar title")
+struct VolumeBarTitleRuleTests {
+    /// The series' name since 1932.
+    private static let name = "Foreign Relations of the United States, "
+
+    /// The series' name of 1870 to 1931.
+    private static let olderName = "Papers Relating to the Foreign Relations of the United States, "
+
+    @Test("each name is left off where a year or a topic follows it, and the words after it are drawn")
+    func namesLeftOff() {
+        let cases = [
+            // Answer 614: a year, and a topic.
+            (Self.name + "1961–1963, Volume VI, Kennedy-Khrushchev Exchanges",
+             "1961–1963, Volume VI, Kennedy-Khrushchev Exchanges"),
+            (Self.name + "The Soviet Union, 1933–1939", "The Soviet Union, 1933–1939"),
+            // Answer 634: *Diplomatic Papers* goes with the name, 1932 to 1945.
+            (Self.name + "Diplomatic Papers, 1932, General, Volume I", "1932, General, Volume I"),
+            (Self.name + "Diplomatic Papers, Conferences at Malta and Yalta, 1945",
+             "Conferences at Malta and Yalta, 1945"),
+            // Answer 636: the older name, before a year or a topic.
+            (Self.olderName + "1914, Supplement, The World War", "1914, Supplement, The World War"),
+            (Self.olderName + "The Paris Peace Conference, 1919, Volume I",
+             "The Paris Peace Conference, 1919, Volume I"),
+            (Self.olderName + "The Lansing Papers, 1914–1920, Volume I", "The Lansing Papers, 1914–1920, Volume I"),
+            (Self.olderName + "Japan, 1931–1941, Volume I", "Japan, 1931–1941, Volume I"),
+        ]
+        for (title, drawn) in cases {
+            #expect(VolumeBarTitle.drawnTitle(for: title) == drawn, "\(title)")
+        }
+    }
+
+    @Test("the older name keeps its words where they go on to say how the papers reached Congress")
+    func olderNameKept() {
+        for title in [
+            Self.olderName + "Transmitted to Congress with the Annual Message of the President, December 5, 1870",
+            Self.olderName + "With the Address of the President to Congress December 2, 1913",
+            Self.olderName
+                + "For the Year 1887, Transmitted to Congress, With a Message of the President, June 26, 1888",
+        ] {
+            #expect(VolumeBarTitle.drawnTitle(for: title) == title)
+        }
+    }
+
+    @Test("a title under no name the bar knows is drawn whole")
+    func otherNamesWhole() {
+        for title in [
+            "Message of the President of the United States to the Two Houses of Congress, at the Commencement of the "
+                + "Second Session of the Thirty-seventh Congress",
+            "Papers Relating to Foreign Affairs, Accompanying the Annual Message of the President to the Third Session "
+                + "Thirty-seventh Congress",
+            "Kennedy-Khrushchev Exchanges",
+        ] {
+            #expect(VolumeBarTitle.drawnTitle(for: title) == title)
+        }
+    }
+
+    @Test("the name alone, or the name before a lower-case word, is drawn whole")
+    func nothingToDrawInItsPlace() {
+        // No catalogue title is either; a title the Office publishes later might be, and the bar would then draw
+        // nothing, or begin mid-sentence.
+        for title in [Self.name, Self.name + "supplement"] {
+            #expect(VolumeBarTitle.drawnTitle(for: title) == title)
+        }
+    }
+
+    @Test("the catalogue: 474 titles lose a name, and 79 keep their words")
+    func theCatalogue() throws {
+        let url = try #require(Bundle.main.url(forResource: "manifest", withExtension: "json"))
+        let entries = try JSONDecoder().decode([VolumeManifestEntry].self, from: Data(contentsOf: url))
+        var leftOff: [String: Int] = [:]
+        var whole = 0
+        for title in entries.map(\.displayTitle) {
+            let drawn = VolumeBarTitle.drawnTitle(for: title)
+            guard drawn != title else {
+                whole += 1
+                continue
+            }
+            // What's drawn is the title's own words, from where the name it leaves off ends.
+            let name = VolumeBarTitle.openings.map(\.text).first { title == $0 + drawn }
+            #expect(name != nil, "\(title) is drawn as \(drawn)")
+            leftOff[name ?? drawn, default: 0] += 1
+        }
+        // Counted by L150 over the 553 titles of the bundled manifest (2026-12-17), as the owner was shown them; a
+        // manifest with new volumes moves them.
+        #expect(leftOff == [Self.name: 325, Self.name + "Diplomatic Papers, ": 85, Self.olderName: 64], "\(leftOff)")
+        #expect(whole == 79)
+        // No two volumes are given the same words to draw (answer 649). The bar and the crumb draw them, each cut
+        // where its room runs out, and the page's heading and VoiceOver give the whole title.
+        let drawn = entries.map { VolumeBarTitle.drawnTitle(for: $0.displayTitle) }
+        #expect(Set(drawn).count == entries.count,
+                "\(entries.count - Set(drawn).count) volumes are given words another volume is given")
+        // The two the owner was shown as reading oddly, and kept (answer 636).
+        let year1918 = try #require(entries.first { $0.volumeId == "frus1918" }?.displayTitle)
+        #expect(VolumeBarTitle.drawnTitle(for: year1918) == "1918")
+        let year1894 = try #require(entries.first { $0.volumeId == "frus1894" }?.displayTitle)
+        #expect(VolumeBarTitle.drawnTitle(for: year1894)
+                == "1894, With the Annual Message of the President, Transmitted to Congress, December 3, 1894")
+    }
+
+    @MainActor
+    @Test("a volume's crumb draws the words its bar draws, VoiceOver reads the whole title, and other crumbs draw theirs")
+    func theCrumbDrawsTheBarsWords() throws {
+        let url = try #require(Bundle.main.url(forResource: "manifest", withExtension: "json"))
+        let entries = try JSONDecoder().decode([VolumeManifestEntry].self, from: Data(contentsOf: url))
+        let entry = try #require(entries.first { $0.volumeId == "frus1961-63v06" })
+        let crumb = BrowserViewModel.BrowserLevel.volume(entry)
+        #expect(crumb.breadcrumbDrawnLabel == "1961–1963, Volume VI, Kennedy-Khrushchev Exchanges")
+        #expect(crumb.breadcrumbLabel == entry.displayTitle)
+        let corpus = BrowserViewModel.BrowserLevel.corpus
+        #expect(corpus.breadcrumbDrawnLabel == corpus.breadcrumbLabel)
     }
 }
