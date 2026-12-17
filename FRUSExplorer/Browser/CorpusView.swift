@@ -125,6 +125,9 @@ struct CorpusView: View {
 
     @Environment(AppState.self) private var appState
 
+    /// This window's scene, which the notice's *View Volume* hands the volume's page to (L133).
+    @Environment(\.sceneID) private var sceneID
+
     /// The user's scopes, for the Your Sets row's count (#1051 B-3) and to resolve the browse-within
     /// filter the Subseries tile's caption reports (#1364) — live, as the subseries list resolves it.
     @Query private var scopes: [CustomVolumeScope]
@@ -139,6 +142,17 @@ struct CorpusView: View {
         nonmutating set { vm.rootSearch = newValue }
     }
 
+    /// What a new version brings (L133, decisions 848 and 849), beside Continue reading: see `WhatsNewRow`.
+    /// Renders nothing when there is no note to show. Its *View Volume* hands the volume's page to this window
+    /// as any other producer does, rather than selecting a root as a door does: the row goes once taken, so
+    /// there is nothing for it to mark.
+    private var whatsNewRow: some View {
+        WhatsNewRow { volumeId in
+            appState.openBrowseVolume(volumeId, from: sceneID)
+        }
+        .accessibilityIdentifier("browse.root.whatsNewRow")
+    }
+
     /// The field's binding to ``searchText``.
     private var searchBinding: Binding<String> {
         Binding(get: { vm.rootSearch }, set: { vm.rootSearch = $0 })
@@ -150,10 +164,15 @@ struct CorpusView: View {
             // `ResumeReadingRow`. Renders nothing when there is no resumable read.
             // A door like the rest (#1431): it SELECTS its document, so it marks itself while that
             // document is the open root — which only it can tell, since only it knows its entry.
+            if WhatsNewPlacement.isAbove { whatsNewRow }  // L133, TEMPORARY: the owner's pictures
+
             ResumeReadingRow(openRoot: openRoot) { entry in
                 vm.select(.document(entry))
             }
             .accessibilityIdentifier("browse.root.resumeRow")
+
+            // L133: what a new version brings, below Continue reading, which stays first of all.
+            if !WhatsNewPlacement.isAbove { whatsNewRow }
 
             searchFieldSection
 

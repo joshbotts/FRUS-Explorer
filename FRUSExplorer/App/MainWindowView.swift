@@ -164,7 +164,8 @@ struct MainWindowView: View {
                 // L21 (MAC-6): the empty window offers the two ways in, each the toolbar's own action.
                 DocumentPlaceholderView(onResume: { navigationPath.append($0) },
                                         onSearch: openSearch,
-                                        onBrowse: openCorpusBrowser)
+                                        onBrowse: openCorpusBrowser,
+                                        onShowVolume: { openVolumeInCorpusBrowser($0) })
                     .navigationDestination(for: DocumentBrowserEntry.self) { entry in
                         MacDocumentView(
                             entry: entry,
@@ -313,6 +314,15 @@ struct MainWindowView: View {
     private func openCorpusBrowser() {
         appState.bindTool(.corpusBrowser, to: hostID)
         openWindow.fronting(id: "frus.corpusBrowser")
+    }
+
+    /// Opens a volume's page in the Corpus Browser for this window: the notice's *View Volume* (L133), through
+    /// the `pendingBrowseVolume` hand-off the browser consumes, as a cross-reference to a whole volume does.
+    ///
+    /// - Parameter volumeId: The volume.
+    private func openVolumeInCorpusBrowser(_ volumeId: String) {
+        appState.openBrowseVolume(volumeId, from: nil)
+        openCorpusBrowser()
     }
 
     // MARK: - Trailing Tools
@@ -533,6 +543,8 @@ private struct DocumentPlaceholderView: View {
     let onSearch: () -> Void
     /// Opens the Corpus Browser for this window, as the toolbar's Browse button does (L21, MAC-6).
     let onBrowse: () -> Void
+    /// Opens a volume's page in the Corpus Browser: the notice's *View Volume* (L133).
+    let onShowVolume: (String) -> Void
 
     /// Hero-glyph scaling (Mac W-11): tracks the text-size setting, capped so an
     /// accessibility size does not blow the empty state off the column.
@@ -577,14 +589,27 @@ private struct DocumentPlaceholderView: View {
             .controlSize(.large)
             .padding(.top, 4)
 
+            if WhatsNewPlacement.isAbove { whatsNewRow }  // L133, TEMPORARY: the owner's pictures
+
             // #754: resume the last document read, offered rather than auto-opened.
             ResumeReadingRow { entry in
                 onResume(entry)
             }
             .padding(.top, 8)
             .frame(maxWidth: 420)
+
+            // L133 (decisions 848 and 849): what a new version brings, below Continue reading. See
+            // `WhatsNewRow`, which renders nothing when there is no note to show.
+            if !WhatsNewPlacement.isAbove { whatsNewRow }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// What a new version brings (L133), sized as Continue reading is.
+    private var whatsNewRow: some View {
+        WhatsNewRow(onShowVolume: onShowVolume)
+            .padding(.top, 8)
+            .frame(maxWidth: 420)
     }
 }
 
