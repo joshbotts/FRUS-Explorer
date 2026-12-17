@@ -207,7 +207,9 @@ struct CollectionZoteroSendNotesTests {
 /// clears the line as it starts (`runExport`, `runNativeExport`); the two Zotero routes did not, so any error in the
 /// sheet outlived a send that succeeded, a failed PDF's too. They are `private` functions of a view, which no test can
 /// call, so the test reads them: each clears the line, and the file route offered after a failed send, before it does
-/// anything else, and so before the guard that sets them again. It failed on the code before the fix.
+/// anything else, and so before the guard that sets them again. On the code before the fix (`fafe77b3`) both routes fail
+/// its first check, one beginning `isExporting = true` and the other `let store = ZoteroAccountStore.shared`, and there is
+/// no `clearLastError()`: a port of the test found it over that commit's file, since the test reads the tree it runs in.
 ///
 /// Version history:
 ///   1.0 — 2026-12-16: L134 (#2241): initial implementation
