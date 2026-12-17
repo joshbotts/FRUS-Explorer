@@ -26,6 +26,11 @@ import Testing
 #if canImport(WordCloudKit)
 @testable import WordCloudKit
 #endif
+// The package builds FTS5Store as a module of its own; Xcode compiles it into the app. For the index a case below
+// builds.
+#if canImport(FTS5Store)
+import FTS5Store
+#endif
 
 // MARK: - KeynessCloudTests
 
@@ -42,6 +47,8 @@ import Testing
 ///   1.0 — S-1: initial implementation
 ///   1.1 — 2026-11-24 (FRUS Explorer Light, S29b): moved into the kit's suites with the ranking
 ///   1.2 — L106 (#2080): the floor a ranking states, at minimum counts from the settings' lowest (1) to their highest (20), shown first
+///   1.3 — 2026-12-17 (row L137, #2239): ``DistinctiveSeriesCountTests``, which ranks a volume's Distinctive over an
+///          index that holds its front matter and a chapter's note
 @Suite("Keyness cloud", .serialized)
 @MainActor
 struct KeynessCloudTests {
@@ -459,6 +466,123 @@ struct CollectionDistinctiveTermsTests {
         ]
         for (reason, said) in cases {
             #expect(CollectionWordCloud.Distinctive(.unavailable(reason)) == .unavailable(said), "\(reason)")
+        }
+    }
+}
+
+
+// MARK: - Distinctive counts the series' documents alone (row L137, #2239)
+
+/// What a volume's Distinctive ranks (row L137, #2239, the owner's answer 652): the series' documents alone, as the
+/// bundled reference counts them. A volume's index also holds its front matter, such as the President's message that
+/// opens a nineteenth-century volume, and the editors' note that opens a chapter ("For previous documentation, see…"),
+/// and the reference counted neither.
+///
+/// The fixture's volume speaks one word in each: "proclamation" five times in its message, "armistice" five times
+/// in its chapter's note, and "envoy" six times in its two documents. The reference prices "envoy" and neither of the
+/// others, so a count that holds the message or the note ranks their words as the scope's most distinctive, unpriced,
+/// and above the words of its documents.
+///
+/// `.serialized`, as `KeynessCloudTests` is: every case injects a reference into one shared static.
+@Suite("Distinctive counts the series' documents alone (#2239)", .serialized)
+@MainActor
+struct DistinctiveSeriesCountTests {
+
+    private static let lexicons = "lex-2239"
+    private static let stopwords = "stop-2239"
+
+    /// A volume of the shape #2239 measured: a message in its front matter, a chapter whose heading carries the
+    /// editors' note, and two documents. None of the words the cases read is a bundled stopword.
+    static let volumeXML = """
+    <?xml version="1.0"?>
+    <TEI><text>
+    <front>
+      <div type="section" xml:id="message"><head>Message</head>
+        <p>The proclamation went to Congress. The proclamation was read aloud. The proclamation was printed.
+        The proclamation was signed. The proclamation was answered.</p></div>
+    </front>
+    <body>
+      <div type="chapter" xml:id="ch1"><head>Korea<note n="1" xml:id="ch1fn1">For the armistice, see the papers on the
+        armistice. The armistice was signed. The armistice held. The armistice is printed above.</note></head>
+        <div type="document" xml:id="d1" n="1"><head>1. Memorandum</head>
+          <p>The envoy met the delegates. The envoy wrote home. The envoy waited. The envoy left the city.</p></div>
+        <div type="document" xml:id="d2" n="2"><head>2. Memorandum</head>
+          <p>The envoy reported the treaty terms. The envoy accepted the treaty.</p></div>
+      </div>
+    </body></text></TEI>
+    """
+
+    /// The reference: "envoy" and "treaty" priced as ordinary series vocabulary, the other two words not priced at all.
+    private func injectReference() {
+        let file = KeynessBaselineFile(
+            version: 1, generated: "2026-10-12",
+            provenance: .init(volumeCount: 553, documentCount: 314_616, tuning: .standard, topTermsPerList: 50),
+            termsPerLens: 20_000,
+            configuration: .init(tuning: .standard, includeDiplomatic: true,
+                                 lexiconsDigest: Self.lexicons, stopwordsDigest: Self.stopwords),
+            lenses: [WordCloudLens.allTerms.rawValue: .init(
+                totalTokens: 1_000_000, distinctTerms: 250_000,
+                terms: ["envoy": 60, "treaty": 400, "government": 200_000], cutoffCount: 12)])
+        KeynessFixtureReferences.inject(file, digests: (lexicons: Self.lexicons, stopwords: Self.stopwords))
+    }
+
+    /// An index of ``volumeXML`` in a temporary directory, with its pipeline.
+    private func withIndex(_ body: @MainActor (IndexingPipeline) async throws -> Void) async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSDistinctive2239-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data(Self.volumeXML.utf8).write(to: volumes.appendingPathComponent("vol1.xml"))
+        let databaseURL = dir.appendingPathComponent("test.sqlite")
+        let store = try FTS5Store(databaseURL: databaseURL)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: databaseURL,
+                                            volumesDirectory: volumes, concurrencyLimit: 1)
+        try await pipeline.indexVolume("vol1")
+        try await body(pipeline)
+    }
+
+    /// The count of every row of the fixture's index, as the corpus cloud counts its index, at the standard settings
+    /// over the bundled lists.
+    private func count(_ pipeline: IndexingPipeline,
+                       keys: [WordCloudDocumentKey]) async throws -> WordCloudResult {
+        _ = await WordCloudTestTagging.readyHealth()
+        return try await WordCloudCount.count(
+            keys: keys, pipeline: pipeline,
+            tokenizer: WordCloudTokenizer.configured(
+                tuning: .standard, lens: .allTerms, includeDiplomatic: true, wordForm: .dictionary,
+                stopwords: try WordCloudResources.stopwords(), lexicons: try WordCloudResources.lexicons()),
+            tagger: WordCloudTestTagging.tagger, countedUnder: .fullyWorking,
+            indexVersion: pipeline.installedDateIndexVersion, limit: 220, minimumCount: 1)
+    }
+
+    @Test("A volume's Distinctive ranks its documents' words, and none of its front matter's or its chapter note's")
+    func frontMatterAndChapterNotesAreLeftOut() async throws {
+        // Every word the cases read is printed in its dictionary form, so a host with no lemmatiser counts them alike.
+        try await withIndex { pipeline in
+            let keys = try await pipeline.allDocumentKeys()
+            // The control: the index holds the message and the chapter's note beside the two documents.
+            #expect(Set(keys.map(\.documentId)) == ["message", "ch1", "d1", "d2"], "\(keys)")
+            let result = try await count(pipeline, keys: keys)
+            let counts = Dictionary(uniqueKeysWithValues: result.terms.map { ($0.term, $0.count) })
+            // Frequency counts everything the scope holds.
+            #expect(counts["proclamation"] == 5 && counts["armistice"] == 5 && counts["envoy"] == 6, "\(counts)")
+
+            // Distinctive, as the Word Cloud ranks it. No await from here to the end.
+            injectReference()
+            defer { KeynessFixtureReferences.clear() }
+            let outcome = KeynessFixtureReferences.rank(
+                terms: result.terms, scopeTotal: result.totalTokenCount,
+                fetchedTermCount: result.terms.count, termLimit: 220, lens: .allTerms,
+                tuning: .standard, includeDiplomatic: true, languageAnalysis: .fullyWorking)
+            guard case .ranked(let ranking) = outcome else {
+                Issue.record("the volume has no Distinctive ranking: \(outcome)")
+                return
+            }
+            let ranked = ranking.scores.map(\.term)
+            #expect(ranked.contains("envoy"), "\(ranked)")
+            #expect(!ranked.contains("proclamation"), "the President's message was ranked: \(ranked)")
+            #expect(!ranked.contains("armistice"), "the chapter's note was ranked: \(ranked)")
         }
     }
 }
