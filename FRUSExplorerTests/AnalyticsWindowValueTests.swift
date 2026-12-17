@@ -1372,8 +1372,9 @@ struct ChronologyChartPickTests {
 
 // MARK: - ChronologyMacListAndCardTests (L131)
 
-/// L131 (#2222, #2237): on the Mac, a bar of Chronology's chart and the two chips under it take the list to their day or
-/// section, and the card a hover shows can be read to its foot, in the colours the chart draws.
+/// L131 (#2222, #2236, #2237): on the Mac, a bar of Chronology's chart and the two chips under it take the list to their
+/// day or section, and the card a hover shows can be read to its foot, in the colours the chart draws, and still follows
+/// the pointer after a date is typed.
 ///
 /// ## The defects
 /// - **#2222, the jump.** A Mac `List` counts each row it hasn't drawn as 24 pt, and Chronology's rows are about 62. A bar
@@ -1384,6 +1385,9 @@ struct ChronologyChartPickTests {
 /// - **#2237, the card.** The card hangs from the 150-pt chart, the first item of a column whose later items draw over
 ///   it: the chips' lines printed over the card, and the list covered the rest. A volume the chart folds into *Other
 ///   volumes*, which the chart draws gray, took the accent colour on the card.
+/// - **#2236, the card after a typed date.** A key typed in a date field hides the pointer until it moves (AppKit's
+///   `NSCursor.setHiddenUntilMouseMoves(_:)`). Once the pointer had come back that way, the chart's `.onContinuousHover`
+///   followed it no more, until the app was left and returned to, so the card stayed on the bar it showed.
 ///
 /// ## How it is shown
 /// No test target runs on the Mac, and the list and the card are views no unit test makes. The scroll was measured in a
@@ -1392,7 +1396,11 @@ struct ChronologyChartPickTests {
 /// day at the first click, in either direction; a chip's scroll landed once its section was in the list. Here the
 /// screens' wiring is read from their source, and the card's colour rule is read over values. The rule is the view
 /// model's (`ChronologyViewModel.magnifierSeriesKey(for:among:)`), moved there unchanged from the view first, so that
-/// its test failed on the old rule (decision 183). The check copy shows each, before and after.
+/// its test failed on the old rule (decision 183). #2236 was found with the real pointer in a test app of one date field
+/// and one hover area, plain or a chart like Chronology's, on macOS 27.3: a typed digit stopped the hover each time, and
+/// telling AppKit at once after the key that the pointer is shown kept it following, after a digit and after Tab; told
+/// at the first move after, or with every view's tracking areas made again, the hover stayed stopped. The check copy
+/// shows each, before and after.
 ///
 /// Version history:
 ///   1.0 — L131: initial implementation, the defects first
@@ -1519,6 +1527,25 @@ struct ChronologyMacListAndCardTests {
         #expect(list.contains("proxy.scrollList(to: newKey, anchor: .center)"),
                 "the list does not go to a pinned node's row through scrollList(to:anchor:): \(list)")
         #expect(!list.contains("scrollTo("), "the list scrolls to a row itself: \(list)")
+    }
+
+    // MARK: The card after a typed date (#2236)
+
+    /// The range bar carries, on the Mac, a view whose key monitor tells AppKit the pointer is shown once a key typed in a
+    /// date field of its own window has been handled, and lets every key through; it takes its monitor out when it leaves
+    /// the window. The keeper is a Mac view no unit test makes, so its wiring is read from the source.
+    @Test("#2236: on the Mac, a key typed in a date field of Chronology's window leaves the pointer shown, so the card follows it")
+    func aTypedDateLeavesThePointerShown() throws {
+        let bar = try Self.collapsed(Self.body(of: "private var rangeBar: some View", in: Self.chronologyView))
+        #expect(bar.contains("#if os(macOS) .background(PointerStaysShownWhileTyping()) #endif"),
+                "the range bar does not keep the pointer shown while a date is typed: \(bar)")
+        let keeper = try Self.collapsed(Self.body(of: "override func viewDidMoveToWindow()", in: Self.chronologyView))
+        for part in ["NSEvent.addLocalMonitorForEvents(matching: .keyDown)", "event.window === window",
+                     "window.firstResponder is NSDatePicker",
+                     "DispatchQueue.main.async { NSCursor.setHiddenUntilMouseMoves(false) }", "return event",
+                     "NSEvent.removeMonitor(monitor)"] {
+            #expect(keeper.contains(part), "the keeper's monitor lacks `\(part)`: \(keeper)")
+        }
     }
 
     // MARK: Reading the source
