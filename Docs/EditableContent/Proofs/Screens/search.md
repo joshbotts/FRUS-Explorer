@@ -176,49 +176,61 @@ The Facets panel describes the 412 documents “Berlin” finds. Its section nam
 
 ¶7 · under Years · `facets.undated.many`
 
+> 1 matched document carries no date and appears in no year above.
+
+¶8 · under Years, when one match has no date · `facets.undated.one`
+
 > The top three volumes hold 62% of the match.
 
-¶8 · under Volumes, when three volumes hold most of the match · `facets.concentration`
+¶9 · under Volumes, when three volumes hold most of the match · `facets.concentration`
 
 > Showing 1–25 of 96
 
-¶9 · a section's page · `facets.page.range`
+¶10 · a section's page · `facets.page.range`
 
 > 1–12 of 12 matching, 96 in all
 
-¶10 · a section's page, with its filter field set · `facets.page.rangeFiltered`
+¶11 · a section's page, with its filter field set · `facets.page.rangeFiltered`
 
 > No row matches your filter. Clear it to see all 1,240.
 
-¶11 · a section whose filter field matches no row · `facets.filter.noMatches`
+¶12 · a section whose filter field matches no row · `facets.filter.noMatches`
 
 > This breakdown stops at 500 of its 1,204 rows.
 
-¶12 · a section cut at the fetch's ceiling · `facets.bound.many`
+¶13 · a section cut at the fetch's ceiling · `facets.bound.many`
 
 > Subject data covers 371 of 412 matches.
 
-¶13 · under Subjects · `facets.subjects.coverage.many`
+¶14 · under Subjects · `facets.subjects.coverage.many`
 
 > The app is still preparing subjects for your library, so this breakdown isn’t complete yet.
 
-¶14 · under Subjects, while subjects are still being prepared · `facets.subjects.preparing`
+¶15 · under Subjects, while subjects are still being prepared · `facets.subjects.preparing`
+
+> Subject data covers 1 of 1 match.
+
+¶16 · under Subjects, over one match · `facets.subjects.coverage.one`
 
 > The app read the source notes of 380 of 412 matches. Of those, 301 name a record group.
 
-¶15 · under Provenance · `facets.provenance.coverage.many` · `facets.provenance.coverage.recordGroup.many`
+¶17 · under Provenance · `facets.provenance.coverage.many` · `facets.provenance.coverage.recordGroup.many`
+
+> The app read the source notes of 1 of 1 match. Of those, 1 names a record group.
+
+¶18 · under Provenance, over one match whose source note names a record group · `facets.provenance.coverage.one` · `facets.provenance.coverage.recordGroup.one`
 
 > These rows describe the match but can’t narrow it: Search has no provenance filter.
 
-¶16 · under Provenance, the second line · `facets.provenance.descriptiveOnly`
+¶19 · under Provenance, the second line · `facets.provenance.descriptiveOnly`
 
 > 1–20 of 96 results
 
-¶17 · the count line after Facets narrowed the search to 1961, on the Mac · `search.count.page %1$@ %2$@ %3$@`
+¶20 · the count line after Facets narrowed the search to 1961, on the Mac · `search.count.page %1$@ %2$@ %3$@`
 
 > · narrowed from 412
 
-¶18 · beside it, while Facets is open, on the Mac · `search.narrowedFrom`
+¶21 · beside it, while Facets is open, on the Mac · `search.narrowedFrom`
 
 ## 4. The Query Inspector
 
@@ -304,35 +316,39 @@ The reader types `Berlin negotiations -Khrushchev "Checkpoint Charlie"` and open
 
 ¶7 · the tooltip of the mark beside it, on the Mac · `search.cap.tooltip.unknownTotal.many`
 
+> Showing the first 1 match. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
+
+¶8 · the same tooltip, when the checklist hides all but one of the rows, on the Mac · `search.cap.tooltip.unknownTotal.one`
+
 > 12 loaded · total unavailable
 
-¶8 · the count line of a short list whose count did not come back, on the Mac · `search.count.loaded %@` · `search.count.total.unavailable`
+¶9 · the count line of a short list whose count did not come back, on the Mac · `search.count.loaded %@` · `search.count.total.unavailable`
 
 The Mac also draws a banner under the count line of a search cut at its ceiling. Its sentences are still the window's own (`SearchSheet.overCapAdvisory`).
 
 > These are the highest-scoring matches, not a sample across time, so the whole match may fall differently over the years.
 
-¶9 · under the timeline · `search.timeline.bias`
+¶10 · under the timeline · `search.timeline.bias`
 
 > Measured over every result this search loaded, not the page on screen: 4,861 occurrences of your terms, in 1,000 documents that had indexed text. Those are the highest-scoring matches, not a sample of all of them.
 
-¶10 · the note under Collocates, its first sentences · `search.collocation.caveat.measured.capped %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@`
+¶11 · the note under Collocates, its first sentences · `search.collocation.caveat.measured.capped %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@`
 
 > These 1,000 documents are the highest-scoring of a larger match, not all of it. Counts you take inside this corpus cover only these documents.
 
-¶11 · the warning as it is saved as a working corpus, on iPhone and iPad · `corpus.save.truncated.unknown %@`
+¶12 · the warning as it is saved as a working corpus, on iPhone and iPad · `corpus.save.truncated.unknown %@`
 
 > Search results — the highest-scoring 1,000 of a larger match
 
-¶12 · the working corpus's record, on iPhone and iPad · `corpus.save.source.truncated.unknown %@`
+¶13 · the working corpus's record, on iPhone and iPad · `corpus.save.source.truncated.unknown %@`
 
 > These 7,500 documents are the highest-scoring of 195,519 matching documents. Counts you take inside this corpus cover only these documents.
 
-¶13 · the warning as it is saved as a working corpus, on the Mac · `corpus.save.truncated.total %@ %@`
+¶14 · the warning as it is saved as a working corpus, on the Mac · `corpus.save.truncated.total %@ %@`
 
 > Search results — the highest-scoring 7,500 of 195,519 matches
 
-¶14 · the working corpus's record, on the Mac · `corpus.save.source.truncated.total %@ %@`
+¶15 · the working corpus's record, on the Mac · `corpus.save.source.truncated.total %@ %@`
 
 ## 6. Checklist Mode
 
