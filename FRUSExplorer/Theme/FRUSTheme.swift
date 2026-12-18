@@ -451,6 +451,7 @@ extension FeatureInfoButton where Footer == EmptyView {
 ///         moved, through `ReaderAppearance(_:)`
 ///   1.5 — #1918 (L18, A11Y-1): `searchMatchText` and `searchMatchBackground`, a search snippet's matched
 ///         words drawn as the reader draws a highlight
+///   1.6 — L140 (#2260): `warningText` and `warningPlatformColor`, the one color the app draws a warning in
 enum FRUSTheme {
 
     // MARK: Typography
@@ -752,6 +753,29 @@ enum FRUSTheme {
     static func provenanceFill(_ tint: Color) -> Color { tint.opacity(0.12) }
     /// Hairline border for a provenance chip.
     static func provenanceBorder(_ tint: Color) -> Color { tint.opacity(0.32) }
+
+    // MARK: - Warnings (#2260, L140)
+
+    #if canImport(UIKit)
+    /// The color the app draws a warning in, as UIKit takes it: a warning's words, and the icon beside them.
+    ///
+    /// **Today it is the system's orange in both appearances, the color every warning has been drawn in.** In light
+    /// appearance that is #FF8D28 on iOS 27.0 and macOS 27.3, 2.31:1 on white, under the 4.5:1 WCAG asks of text, so
+    /// `WarningColorContrastTests` fails on it. The owner chooses the color that replaces it (L140's question).
+    static let warningPlatformColor: UIColor = .systemOrange
+    #elseif canImport(AppKit)
+    /// The color the app draws a warning in, as AppKit takes it: the colors of UIKit's, above.
+    static let warningPlatformColor: NSColor = .systemOrange
+    #endif
+
+    /// The color the app draws a warning in, as a SwiftUI view takes it: ``warningPlatformColor``.
+    static let warningText: Color = {
+        #if canImport(UIKit)
+        return Color(uiColor: FRUSTheme.warningPlatformColor)
+        #elseif canImport(AppKit)
+        return Color(nsColor: FRUSTheme.warningPlatformColor)
+        #endif
+    }()
 
     // MARK: - Cloud surfaces — backdrop, splash, indexing strip, pending backdrop, semantic map
 
