@@ -182,6 +182,7 @@ struct ResearchRailInfoItemsTests {
         case "graph": return RailTileCopy.graph
         case "related": return RailTileCopy.related
         case "semanticMap": return RailTileCopy.semanticMap
+        case "week": return RailTileCopy.week
         case "share": return RailTileCopy.share
         default: return nil
         }

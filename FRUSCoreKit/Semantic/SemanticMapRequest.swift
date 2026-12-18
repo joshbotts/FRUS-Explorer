@@ -49,6 +49,8 @@ import Foundation
 ///         encodings
 ///   1.5 — 2026-12-05: row L100 — the comment says the app's other analytics request types are `Codable` too, to key an
 ///         iPad window, where it said none was (L102's finding)
+///   1.6 — 2026-12-18: row L147 (#2272) — ``seriesMapRawValue``, the map the window shows when the request opens it,
+///         in the JSON encoding alone
 public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
 
     /// The volumes the map is scoped to, or `nil` for the whole series, or for a map scoped to one of the reader's own
@@ -126,6 +128,18 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
     /// L97, which decodes with `nil`.
     public var administrationID: String?
 
+    /// Which of the window's three maps it shows when the request opens it (row L147, #2272): the raw value of the app's
+    /// choice among *Meaning*, *Timeline* and *Cross-References*, `"map"`, `"chronology"` or `"crossReferences"`, or
+    /// `nil` to leave the window on the map it shows. A document's rail sends it, from its *On the Map* menu.
+    ///
+    /// Kept as the raw string, as ``lensRawValue`` keeps the lens, so a build that meets a map it does not have opens the
+    /// window on the map it shows rather than failing to decode the request. **Part of the window identity**, as every
+    /// other field is: a document's *Timeline* and its *Meaning* are two windows on the iPad, and on the Mac, whose map
+    /// window is one, the second request turns it to its map. Not in ``userInfo``, as ``focusDocumentKey`` is not:
+    /// Handoff continues the scope and the lens the reader chose. Absent from every payload written before L147, which
+    /// decodes with `nil`.
+    public var seriesMapRawValue: String?
+
     /// Creates a request.
     /// - Parameters:
     ///   - volumeIDs: Scope, or `nil` for the whole series.
@@ -133,11 +147,13 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
     ///   - lensRawValue: The colour lens's raw value.
     ///   - scopeRecord: One of the reader's own sets the map is scoped to (L77), or `nil`.
     ///   - administrationID: The president whose term the map is scoped to (L97), or `nil`.
+    ///   - seriesMapRawValue: The map the window shows when the request opens it (L147), or `nil`.
     public init(volumeIDs: [String]?, scopeLabel: String?, lensRawValue: String,
                 focusDocumentKey: String? = nil,
                 focusClusterID: Int? = nil, focusClusterDigest: String? = nil,
                 axisNegativeVolumeID: String? = nil, axisPositiveVolumeID: String? = nil,
-                scopeRecord: SemanticMapScopeRecord? = nil, administrationID: String? = nil) {
+                scopeRecord: SemanticMapScopeRecord? = nil, administrationID: String? = nil,
+                seriesMapRawValue: String? = nil) {
         self.volumeIDs = volumeIDs
         self.scopeLabel = scopeLabel
         self.lensRawValue = lensRawValue
@@ -148,6 +164,7 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
         self.axisPositiveVolumeID = axisPositiveVolumeID
         self.scopeRecord = scopeRecord
         self.administrationID = administrationID
+        self.seriesMapRawValue = seriesMapRawValue
     }
 
     /// The unscoped whole-series map at the default lens — what the Browse menu's Semantic

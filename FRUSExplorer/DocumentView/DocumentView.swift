@@ -101,7 +101,7 @@ enum DocumentSheet: Identifiable {
         case .glossNotFound:                   return "glossNotFound"
         case .naraLookup:                      return "naraLookup"
         case .relatedDocuments(let r):         return "relatedDocs-\(r.anchor.compositeString)"
-        case .semanticMap(let r):              return "semanticMap-\(r.focusDocumentKey ?? "all")"
+        case .semanticMap(let r):              return "semanticMap-\(r.focusDocumentKey ?? "all")-\(r.seriesMapRawValue ?? "")"
         case .chronology(let p):               return "chronology-\(p.startDay ?? "")-\(p.endDay ?? "")"
         case .wordCloud(let scope):            return "wordCloud-\(scope.id)"
         case .researchRail:                    return "researchRail"
@@ -1388,14 +1388,17 @@ struct DocumentView: View {
         }
     }
 
-    /// Opens the semantic map with this document revealed on it.
+    /// Opens Series Maps on one of its maps, with this document revealed on the map and held on the
+    /// other two (row L147, #2272, the owner's answer 674: the rail's *On the Map* menu).
     ///
     /// Multi-window where there is one (Stage Manager on iPad), the in-place sheet otherwise —
     /// the same split `openRelatedDocuments` makes, and for the same reason.
-    private func openSemanticMap() {
+    ///
+    /// - Parameter map: The map the window opens on, which the request names.
+    private func openSemanticMap(_ map: SeriesViewsModel.Kind) {
         let request = SemanticMapRequest(
             volumeIDs: nil, scopeLabel: nil, lensRawValue: SemanticMapLens.cluster.rawValue,
-            focusDocumentKey: "\(entry.volumeId)/\(entry.documentId)")
+            focusDocumentKey: "\(entry.volumeId)/\(entry.documentId)", seriesMapRawValue: map.rawValue)
         if opensAuxWindows {
             appState.openAuxWindow(request, from: sceneID, using: openWindow)
         } else {
@@ -1405,7 +1408,7 @@ struct DocumentView: View {
 
     /// Opens Chronology on the days around this document (row L147, #2276): in a window where there is
     /// one, as Browse's Analysis Tools opens it (`BrowserView.presentChronology`), and in the in-place
-    /// sheet otherwise, the split ``openSemanticMap()`` makes.
+    /// sheet otherwise, the split ``openSemanticMap(_:)`` makes.
     ///
     /// - Parameter parameters: The document's days and a week either side (`ChronologyAroundDocument`).
     private func openChronology(_ parameters: ChronologyParameters) {
@@ -1920,8 +1923,8 @@ struct DocumentView: View {
             openCrossReferenceGraph()
         case .related:
             openRelatedDocuments()
-        case .semanticMap:
-            openSemanticMap()
+        case .semanticMap(let map):
+            openSemanticMap(map)
         case .chronology(let parameters):
             openChronology(parameters)
         case .summarize:

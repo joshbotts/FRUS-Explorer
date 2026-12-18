@@ -1325,6 +1325,10 @@ final class SemanticMapModel {
 ///   1.13 — 2026-12-13: row L126 (#2213, the owner's answer 567) — a figure of the map or the graph gives its
 ///         statement the documents in its view (`SemanticMapExport.FigureFrame`), so a figure of a part says so, and
 ///         it explains a small scope's markers only where it shows one
+///   1.14 — 2026-12-18: row L147 (#2272, the owner's answers 674 and 676) — the window turns to the map a request
+///         names (`turnToMap(of:)`), and the map's cards scroll in the map's room where it is shorter than they are
+///         (`cardsInTheMapsRoom`): a document's card made the window taller than an iPhone's sheet, and Meaning's
+///         header rose under the bar
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1457,6 +1461,9 @@ struct SemanticMapSpikeView: View {
     /// the original guarantee (a rebuild with an unchanged request must not fight the reader's own
     /// scope changes) and fixes the second reveal.
     @State private var appliedContinuation: SemanticMapRequest?
+    /// The request whose map the window last turned to (row L147, #2272), so a request turns it once and the reader's
+    /// own choice in the picker stands until another request comes (`turnToMap(of:)`).
+    @State private var turnedToMapFor: SemanticMapRequest?
     /// A document the reader asked to see that the map cannot place, or `nil`.
     ///
     /// **Was a `Bool` that nothing rendered.** #941's commit claimed a failed reveal "is reported,
@@ -1592,7 +1599,7 @@ struct SemanticMapSpikeView: View {
                 // **Stacked rather than layered.** All three are bottom-leading in this ZStack, so as
                 // bare siblings a lasso result drew exactly on top of a selection card — hiding Open
                 // Document and the pole buttons behind a card that looked like the only thing there.
-                cardStack
+                cardsInTheMapsRoom
                 revealFailureNotice
             }
             provenanceCaveat
@@ -1825,6 +1832,9 @@ struct SemanticMapSpikeView: View {
         // `.task` above has already run and will not run again. Without this the first "On the Map"
         // worked and every later one silently did nothing.
         .onChange(of: continued) { _, _ in applyContinuedRequestIfNeeded() }
+        // L147: the map a request names, at once, before the map's artifact has loaded, so a document's Timeline opens
+        // on the Timeline; the document is held for it when the continuation applies, after the load.
+        .onChange(of: continued, initial: true) { _, request in turnToMap(of: request) }
         // L77: a saved search, or a collection linked to one, read for the map. A new choice changes the id, which
         // cancels the search before it.
         .task(id: pendingSetSearch) { await runPendingSetSearch() }
@@ -2657,6 +2667,28 @@ struct SemanticMapSpikeView: View {
         let volumeID = String(key.split(separator: "/", maxSplits: 1).first ?? "")
         let title = appState.manifestStore.entry(forVolumeId: volumeID)?.displayTitle
         return (title?.isEmpty == false ? title : nil) ?? volumeID
+    }
+
+    /// The action cards as they fit in the map's room, and scrolling there where they don't (row L147, the owner's
+    /// answer 676).
+    ///
+    /// **A ZStack is never shorter than its tallest child**, so the map's room could not be shorter than its card,
+    /// and a tall card made the window's whole stack taller than the window: SwiftUI centred what overflowed, so the
+    /// header rose under the bar and the controls' last row fell below the screen. Measured on an iPhone 17 under iOS
+    /// 27.0 on the code before L147, with a document's card from its rail's *On the Map* (the card lists the
+    /// document's neighbours) and the header whole: Meaning's header stood 37 points higher than Timeline's, under the
+    /// bar's Done. Opened without a card, the map takes up the slack, so nothing overflowed.
+    ///
+    /// The plain cards come FIRST, so where they fit they are laid out and placed as they were, at the room's foot;
+    /// the scroll view is only the fallback, as `InfoPopoverScrolling` does for an info popover. It is as wide as the
+    /// cards, so the map beside them still pans.
+    private var cardsInTheMapsRoom: some View {
+        ViewThatFits(in: .vertical) {
+            cardStack
+            ScrollView { cardStack }
+                .scrollBounceBehavior(.basedOnSize)
+                .fixedSize(horizontal: true, vertical: false)
+        }
     }
 
     /// The action cards: all of them at regular width, one at a time at compact (P-13).
@@ -4554,7 +4586,25 @@ private struct SemanticMapFigureContent: View {
 /// Version history:
 ///   1.0 — 2026-12-18 (row L147, #2272): the document a request reveals on the map is held on the
 ///         chronology and the graph too
+///   1.1 — 2026-12-18 (row L147, #2272, the owner's answer 674): the window turns to the map a request names
+///         (`turnToMap(of:)`)
 extension SemanticMapSpikeView {
+
+    /// Turns the window to the map a request names (row L147, #2272, the owner's answer 674): a document's rail opens
+    /// Series Maps on *Meaning*, *Timeline* or *Cross-References*, from its *On the Map* menu.
+    ///
+    /// Once for each request, so the reader's own choice in the picker stands until another request comes. A request
+    /// equal to the last raises its window as the reader left it, as a second reveal of the same document always has
+    /// (`appliedContinuation`). A request that names no map, or a map this build does not have, leaves the window on
+    /// the map it shows.
+    ///
+    /// - Parameter request: The request the window was handed, or `nil`.
+    private func turnToMap(of request: SemanticMapRequest?) {
+        guard let request, request != turnedToMapFor else { return }
+        turnedToMapFor = request
+        guard let raw = request.seriesMapRawValue, let kind = SeriesViewsModel.Kind(rawValue: raw) else { return }
+        shownView = kind
+    }
 
     /// Reveals a request's document on the map, and holds it on the chronology and the graph, which
     /// show it when the reader turns to them (`SeriesViewsModel.hold(documentKey:of:)`).
