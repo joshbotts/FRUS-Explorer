@@ -961,19 +961,24 @@ final class OnboardingBackCancelsDownloadsTests: XCTestCase {
 /// window, and at Add Volumes the question and the choices inside the window's width too. The walk ends
 /// when Finish closes onboarding. AX1 is the first size at which the buttons stack.
 ///
-/// **The fifth opens each list at AX5.** *Subseries* and *Volume* open a list above the dock, and there the
-/// step's words scroll above its buttons. L152's first build scrolled them in two regions, the question
-/// with its choices and the caption. On an iPhone SE the caption's region had no height, so a reader
-/// couldn't reach its words, and on an iPhone 17 it was 47 points, under one line of them. The test
-/// requires at least one scrolling region of the dock's words, each at least one line of the reader's text
-/// tall, and then drags each until its last line shows, with the choices whole on the way.
+/// **The fifth opens each list at AX5.** *Subseries* and *Volume* open a list above the dock, and on a phone
+/// the step's words scroll above its buttons there. L152's first build scrolled them in two regions, the
+/// question with its choices and the caption. On an iPhone SE the caption's region had no height, so a reader
+/// couldn't reach its words, and on an iPhone 17 it was 47 points, under one line of them. Where a scroll view
+/// holds the dock's words, the test requires each such region at least one line of the reader's text tall, and
+/// drags each until its last line shows, with the choices whole on the way. Where none does, as on an iPad mini,
+/// whose words fit with a list open, it requires them whole on the screen and ending above the top of the
+/// buttons less the dock's spacing, past it by no more than the point the dock may draw them past their frame.
 ///
 /// **A scroll view only where the words don't fit.** L152's first builds drew Welcome's and Ready's words in a
 /// scroll view at the default size on an iPhone 17, and Welcome's at AX3, though they fit: each view's texts ended
-/// within a point of its foot. Its bar flashed with nothing to scroll, and it bounced when dragged. Each walk
-/// first finds the step's words by its title, so a step it didn't read can't pass. It then requires that no step draws
-/// them in a scroll view at the default size, as 1.1 drew none there, and that at every size a scroll view holding them
-/// has more of them below its foot. Each step's line also prints where its words end, against the top of its buttons.
+/// within a point of its foot. Its bar flashed with nothing to scroll, and it bounced when dragged. A later build
+/// still drew Welcome's at AX3 there, in a scroll view a point short of them (L152's run o7). Each walk first finds
+/// the step's words by its title, so a step it didn't read can't pass. It then requires that no step draws them in
+/// a scroll view at the default size, as 1.1 drew none there, and that at every size a scroll view holding them has
+/// more than a point and a half of them below its foot: the dock draws words within two points of fitting as they
+/// are, and a pixel's rounding is at most half a point. Each step's line also prints where its words end, against
+/// the top of its buttons.
 ///
 /// **Each accessibility size proves it took effect** by the welcome's title, which must be taller there
 /// than at the default size: a category name the system doesn't know draws at the default size, and a
@@ -985,6 +990,8 @@ final class OnboardingBackCancelsDownloadsTests: XCTestCase {
 /// Devices: an iPhone SE (3rd generation) and an iPhone 17, both under iOS 27.0. It never skips.
 ///
 /// Version history:
+///   1.3 — L152: a scroll view holding the words must have more than a point and a half of them below its foot;
+///         where none holds them with a list open, the fifth test requires them whole above the buttons
 ///   1.2 — L152: each walk finds the step's words, then requires no scroll view holding them at the default size,
 ///         and none holding words that fit; each step's line prints where its words end
 ///   1.1 — L152 (the orchestrator's go on L152's finding): the fifth test, each list open at AX5, whose regions hold
@@ -1099,17 +1106,17 @@ final class OnboardingTextSizeFitTests: XCTestCase {
         }
     }
 
-    /// With `choice`'s list open: at least one scrolling region of the dock's words, each at least one line of the
-    /// reader's text tall and never under `leastDragHeight`, and the buttons whole. Then each region is dragged until
-    /// its last text shows, and the choices must have shown whole on the way, with `choice` still chosen.
+    /// With `choice`'s list open: each scrolling region of the dock's words at least one line of the reader's text
+    /// tall and never under `leastDragHeight`, or, where none holds them, the words whole above the buttons; and the
+    /// buttons whole. Then each region is dragged until its last text shows, and the choices must have shown whole on
+    /// the way, with `choice` still chosen.
     private func requireTheWordsWithinReach(with choice: String, at size: String) throws {
         let name = "Add Volumes, \(choice)"
         var reading = try step(name, at: size, waitingFor: "Skip")
         let regions = reading.wordRegions
-        XCTAssertFalse(regions.isEmpty, """
-            With \(choice)'s list open at \(size), no scroll view holds the dock's words, so where they don't fit a \
-            reader can't reach them.
-            """)
+        if regions.isEmpty {
+            reading.requireTheWordsWholeAboveTheButtons()
+        }
         // One line of the reader's text: Skip's label is one line in the body style, and the dock's words are in it,
         // the question, or smaller, the caption.
         let line = try reading.frame(ofButton: "Skip").height
@@ -1214,6 +1221,11 @@ struct OnboardingFitReading {
     static let titles = ["Welcome": welcomeTitle, "Add Volumes": scopeTitle, "Ready": readyTitle]
     /// The dock's buttons, on every step.
     static let dockButtons = ["Get Started", "Continue", "Skip", "Back", "Finish"]
+    /// The space between the dock's words and its buttons (`OnboardingView.dockLayout`).
+    static let dockSpacing: CGFloat = 14
+    /// How much shorter than they draw `OnboardingView.dockLayout`'s middle choice reports the dock's words: words
+    /// within this of fitting are drawn as they are, at most half of it past their frame above and below.
+    static let fitTolerance: CGFloat = 2
 
     private struct Item {
         let type: XCUIElement.ElementType
@@ -1345,9 +1357,10 @@ struct OnboardingFitReading {
     }
 
     /// Fails when the step's words aren't in the tree, so a step the snapshot didn't read can't pass. Then fails for
-    /// each scroll view holding them whose texts end within half a point of its foot: it has nothing to scroll to, yet
-    /// its bar flashes as the step appears and it bounces when dragged. At the default size it fails for any scroll
-    /// view holding them, since 1.1 drew the dock's words as they are there.
+    /// each scroll view holding them whose texts end within a point and a half of its foot. The dock draws words within
+    /// `fitTolerance` of fitting as they are, and a pixel's rounding is at most half a point, so such a scroll view
+    /// holds words that fit: its bar flashes as the step appears, with next to nothing to scroll. At the default size
+    /// it fails for any scroll view holding them, since 1.1 drew the dock's words as they are there.
     func requireAScrollViewOnlyWhereTheWordsDontFit(atTheDefaultSize: Bool,
                                                     file: StaticString = #filePath, line: UInt = #line) {
         let words = self.words
@@ -1365,12 +1378,32 @@ struct OnboardingFitReading {
                     \(region.frame.maxY), its texts' foot at y \(foot)), where 1.1 drew them as they are.
                     """, file: file, line: line)
             } else {
-                XCTAssertGreaterThan(foot, region.frame.maxY + 0.5, """
-                    At \(size) \(step)'s words fit (their foot at y \(foot), the scroll view's at y \
-                    \(region.frame.maxY)), yet they're in a scroll view, whose bar flashes with nothing to scroll.
+                // Less half a point: a pixel's rounding at 2x.
+                XCTAssertGreaterThan(foot, region.frame.maxY + Self.fitTolerance - 0.5, """
+                    At \(size) \(step)'s words end at y \(foot), within \(Self.fitTolerance - 0.5) points of the foot \
+                    of the scroll view holding them (y \(region.frame.maxY)): they fit, yet its bar flashes.
                     """, file: file, line: line)
             }
         }
+    }
+
+    /// Where no scroll view holds the step's words: fails unless they're whole on the screen and end above the top of
+    /// its buttons less the dock's spacing, past it by no more than half of `fitTolerance`. On an iPad mini at AX5
+    /// they fit there with a list open; where they don't, a reader can't reach all of them.
+    func requireTheWordsWholeAboveTheButtons(file: StaticString = #filePath, line: UInt = #line) {
+        guard let top = words.map({ $0.frame.minY }).min(), let measured = wordsFootAndButtonsTop else {
+            XCTFail("\(step) at \(size) has no title or no buttons in the tree, so its words weren't read",
+                    file: file, line: line)
+            return
+        }
+        XCTAssertTrue(top >= window.minY - 0.5 && measured.foot <= window.maxY + 0.5, """
+            At \(size) \(step) holds its words in no scroll view, and they run from y \(top) to \(measured.foot), \
+            past the screen's y \(window.minY) to \(window.maxY): a reader can't reach all of them.
+            """, file: file, line: line)
+        XCTAssertLessThanOrEqual(measured.foot, measured.top - Self.dockSpacing + Self.fitTolerance / 2, """
+            At \(size) \(step) holds its words in no scroll view, and they end at y \(measured.foot), under the top \
+            of its buttons (y \(measured.top)) less the dock's spacing: a reader can't reach their last line.
+            """, file: file, line: line)
     }
 
     /// The frame of the text that reads `label`.
