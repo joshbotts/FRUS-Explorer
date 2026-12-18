@@ -4504,10 +4504,12 @@ struct CollectionRowChipContrastSourceTests {
 /// icon beside words in the text's color: #FF8D28 in light appearance, 2.31:1 on white.
 ///
 /// ## What it reads
-/// Every Swift file the app and its widgets compile (``AppSourceTree/compiledDirectories`` and
-/// `FRUSExplorerWidgets/`), with comments and string literals blanked and every `#if` branch kept. Each line that names
-/// `.orange` or `systemOrange` must be one of ``allowed``, by its file and its code with whitespace collapsed, as many
-/// times as the entry says, and each entry must still be found: the list is exact, not a permission.
+/// Every Swift file under `FRUSExplorer/` and `FRUSExplorerWidgets/`, with comments and string literals blanked and
+/// every `#if` branch kept. Each line that names `.orange` or `systemOrange` must be one of ``allowed``, by its file and
+/// its code with whitespace collapsed, as many times as the entry says, and each entry must still be found: the list is
+/// exact, not a permission. The kit and the other shared code the app compiles are Foundation only, as
+/// `FRUSCoreKitBoundaryTests` and `SharedKitsBoundaryTests` hold them, so none of them can name a SwiftUI, UIKit or
+/// AppKit color: the scan reads the app's folder alone, and #1604's list of such walks gives this file's reason.
 ///
 /// ## Where it can fail
 /// It reads names, so an orange spelled by its components passes it. And it can't tell an allowed line's use from a
@@ -4629,13 +4631,19 @@ struct SystemOrangeAuditTests {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
-    /// The directories read: every one the app targets compile, and the widgets'.
-    static let directories = AppSourceTree.compiledDirectories + ["FRUSExplorerWidgets"]
+    /// The folders read: the app's and the widgets', whose code is the only code that can draw a color.
+    static let directories = ["FRUSExplorer", "FRUSExplorerWidgets"]
 
     /// How many files the walk read, and every line naming `.orange` or `systemOrange` outside comments and strings.
     static func uses() throws -> (files: Int, uses: [Use]) {
         let pattern = try NSRegularExpression(pattern: #"\.orange(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])systemOrange(?![A-Za-z0-9_])"#)
-        let files = AppSourceTree.swiftFiles(in: repoRoot, directories: directories)
+        let files = try directories.flatMap { directory in
+            let root = repoRoot.appendingPathComponent(directory)
+            return try FileManager.default.subpathsOfDirectory(atPath: root.path)
+                .filter { $0.hasSuffix(".swift") }
+                .map { root.appendingPathComponent($0) }
+        }
+        .sorted { $0.path < $1.path }
         var found: [Use] = []
         for file in files {
             let raw = try String(contentsOf: file, encoding: .utf8)
@@ -4656,8 +4664,8 @@ struct SystemOrangeAuditTests {
     @Test("#2260: no line names the system's orange but those allowed, each with its reason")
     func theSystemOrangeStaysOnlyWhereAllowed() throws {
         let (files, uses) = try Self.uses()
-        // A walk that reads nothing finds nothing.
-        #expect(files > 500, "read only \(files) Swift files: the walk is broken")
+        // A walk that reads nothing finds nothing: 431 files on 2026-12-18.
+        #expect(files > 300, "read only \(files) Swift files: the walk is broken")
         let key = { (path: String, code: String) in "\(path)\t\(code)" }
         let found = Dictionary(grouping: uses) { key($0.path, $0.code) }
         let allowedCounts = Dictionary(Self.allowed.map { (key($0.path, $0.code), $0.count) }, uniquingKeysWith: +)
