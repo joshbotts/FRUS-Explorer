@@ -24,13 +24,18 @@ import XCTest
 ///   with no document, so the reader had to find it again in a series of 314,616.
 /// - **No way from a document to what else happened around it (#2276).** Chronology lists the documents on this device
 ///   by day, and the rail had no door to it: the reader had to open Analysis Tools and type the two days.
+/// - **The Timeline never brought a chosen day into view.** Its strips stayed where they were, and nothing but a tap
+///   on a strip chose a day until L147 held the document's, so its decade could sit below the strips or behind the
+///   day's card: in L147's pictures the card named November 9, 1960, over strips that showed the 1860s.
 ///
 /// ## What it reads
 /// The fixture volume (`frus1961-63v06`, seeded by `FRUS_UI_TEST_SEED_VOLUME`), whose first document Browse opens.
 /// - The two map tests open *On the Map* and choose a map by its name (`SeriesMapsPicker`). *Timeline* must show its
 ///   day's card (`seriesMaps.dayCard`) on November 9, 1960, the day the series' dates give the volume's `d1`, Khrushchev's
 ///   message to the President-elect: the series maps are bundled, so they date the real volume's document, not the
-///   fixture's. *Cross-References* must show its document's card (`seriesMaps.documentCard`) naming `frus1961-63v06 · d1`.
+///   fixture's. Its strips must then show the 1960s' row whole: inside their scroll view, and above the day's card
+///   where the card stands over the strips' foot, as on an iPad. *Cross-References* must show its document's card
+///   (`seriesMaps.documentCard`) naming `frus1961-63v06 · d1`.
 /// - The Chronology test taps the rail's tile by its identifier (`researchRail.tile.chronology`), whose words are the
 ///   owner's, and reads the two date pickers' days, as `ChronologyFirstRangeTests` does. The fixture's `d1` is dated
 ///   January 1, 1962 on this device, by its dateline, so Chronology must open on December 25, 1961 to January 8, 1962,
@@ -67,6 +72,10 @@ final class ResearchRailMapsTests: XCTestCase {
     private static let documentsSeriesDay = "November 9, 1960"
     /// How the document's card names it (`SeriesDocumentCard`: its volume and its id).
     private static let documentsSeriesName = "frus1961-63v06 · d1"
+    /// The Timeline (`SeriesChronologyView.identifier`), whose strips scroll.
+    private static let timeline = "seriesMaps.chronology"
+    /// How VoiceOver's reading of the day's decade row begins (`SeriesMapsExport.decadeName` and a colon).
+    private static let documentsDecadeRow = "1960s:"
     /// The two days Chronology must open on: a week before and after January 1, 1962, the fixture's `d1`.
     private static let weekStart = "1961-12-25"
     private static let weekEnd = "1962-01-08"
@@ -98,7 +107,7 @@ final class ResearchRailMapsTests: XCTestCase {
 
     // MARK: - Tests
 
-    /// *On the Map* ▸ *Timeline* shows the document's day, chosen, with its card.
+    /// *On the Map* ▸ *Timeline* shows the document's day, chosen, with its card, and its decade's row in view.
     func testOnTheMapHoldsTheDocumentsDayOnTheTimeline() throws {
         try openTheMapFromTheRail()
         SeriesMapsPicker.choose("Timeline", in: app, timeout: Self.mapPatience)
@@ -111,6 +120,7 @@ final class ResearchRailMapsTests: XCTestCase {
         XCTAssertTrue(texts(in: card).contains(Self.documentsSeriesDay), """
             Timeline's card is not the document's day, \(Self.documentsSeriesDay). Its texts: \(texts(in: card))
             """)
+        expectTheDaysDecadeInView(card: card)
     }
 
     /// *On the Map* ▸ *Cross-References* shows the document, chosen, with its card.
@@ -175,6 +185,41 @@ final class ResearchRailMapsTests: XCTestCase {
             \(Self.onTheMap) opened no Series Maps offering its maps. Buttons on screen: \(buttonLabels())
             """)
         keepScreenshot(named: "Series Maps, from On the Map")
+    }
+
+    /// Requires the Timeline's row for the document's decade, the 1960s, whole in view: inside the strips' scroll view,
+    /// and above the day's card where the card stands over the strips' foot (an iPad's width; on an iPhone the card
+    /// stands under the view, clear of the strips). It waits, since the strips scroll once the day is chosen.
+    ///
+    /// The rows are in a plain stack, so XCUI holds every one of them with its frame, the ones out of view too.
+    /// - Parameter card: The day's card, already found.
+    private func expectTheDaysDecadeInView(card: XCUIElement) {
+        let strips = element(Self.timeline).scrollViews.firstMatch
+        XCTAssertTrue(strips.waitForExistence(timeout: Self.patience), """
+            Timeline shows no strips. Texts on screen: \(texts())
+            """)
+        let row = strips.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", Self.documentsDecadeRow)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: Self.patience), """
+            Timeline has no row that VoiceOver reads as \(Self.documentsDecadeRow)… Texts on screen: \(texts())
+            """)
+        var seen = ""
+        let inView = waitUntil(timeout: 10) {
+            // The screen bounds it too, should the strips' own frame run past it in a sheet that scrolls.
+            let rowFrame = row.frame, stripsFrame = strips.frame.intersection(app.frame)
+            let cardFrame: CGRect? = card.exists ? card.frame : nil
+            let cardText = cardFrame.map { "\($0)" } ?? "gone"
+            seen = "the row \(rowFrame), the strips on screen \(stripsFrame), the card \(cardText)"
+            guard !stripsFrame.isNull, rowFrame.minY >= stripsFrame.minY - 1, rowFrame.maxY <= stripsFrame.maxY + 1
+            else { return false }
+            if let cardFrame, cardFrame.intersects(stripsFrame), rowFrame.maxY > cardFrame.minY + 1 { return false }
+            return true
+        }
+        keepScreenshot(named: "Timeline, the day's decade")
+        XCTAssertTrue(inView, """
+            Timeline holds the document's day, \(Self.documentsSeriesDay), and its decade's row is not in view: the \
+            strips did not scroll to it. Frames, in points: \(seen)
+            """)
     }
 
     /// Browse ▸ Subseries ▸ the fixture's subseries ▸ its volume ▸ its compilation ▸ its first document, indexing on
