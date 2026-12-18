@@ -33,6 +33,8 @@ import TipKit
 ///         document-level subject taxonomy was retired).
 ///   1.3 — Session 7 / #240B: `brokenRefExplanation` — the explanation sheet for
 ///          unresolvable cross-references degraded by the broken-refs index.
+///   1.4 — 2026-12-18 (row L147, #2276): `chronology` — Chronology on the days around this document, where
+///          there are no extra windows to open it in
 enum DocumentSheet: Identifiable {
     case personDetail(PersonEntry)
     case glossDetail(GlossEntry)
@@ -66,6 +68,9 @@ enum DocumentSheet: Identifiable {
     case relatedDocuments(RelatedDocumentsRequest)
     /// The semantic map focused on this document, where there are no extra windows to open one in.
     case semanticMap(SemanticMapRequest)
+    /// Chronology on the days around this document (row L147, #2276), where there are no extra windows to
+    /// open it in.
+    case chronology(ChronologyParameters)
 
     /// This document's word cloud, presented in place when multi-window is unavailable (#752).
     /// The four sibling rail tools already had this shape; the cloud rode an app-level hand-off
@@ -97,6 +102,7 @@ enum DocumentSheet: Identifiable {
         case .naraLookup:                      return "naraLookup"
         case .relatedDocuments(let r):         return "relatedDocs-\(r.anchor.compositeString)"
         case .semanticMap(let r):              return "semanticMap-\(r.focusDocumentKey ?? "all")"
+        case .chronology(let p):               return "chronology-\(p.startDay ?? "")-\(p.endDay ?? "")"
         case .wordCloud(let scope):            return "wordCloud-\(scope.id)"
         case .researchRail:                    return "researchRail"
         case .reviewChanges:                   return "reviewChanges"
@@ -271,6 +277,8 @@ enum DocumentSheet: Identifiable {
 ///          history.state.gov to offer (`FollowedPageLink.printedPage`), where the site has it
 ///   3.24 — 2026-12-09 (row Copy-6m): the missing volume's sentence, the cross-reference's download message and a
 ///          person's mention count are FRUSCoreKit's `ReaderCopy`, word for word
+///   3.25 — 2026-12-18 (row L147, #2276): the rail opens Chronology on the days around this document, in a window
+///          where there is one and in the reader's sheet where there is not
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -1160,6 +1168,13 @@ struct DocumentView: View {
                 SemanticAnalyticsView(appState: appState, continued: request,
                                       onNavigate: { activeSheet = nil })
                     .environment(\.sceneID, sceneID)
+            case .chronology(let parameters):
+                // L147: as Browse presents Chronology (`BrowserView`), with the store its range's save writes
+                // through, and this window's scene id, which a sheet does not reliably inherit.
+                ChronologyView(initialParameters: parameters)
+                    .environment(appState)
+                    .modelContainer(modelContext.container)
+                    .environment(\.sceneID, sceneID)
             case .wordCloud(let scope):
                 // #752: publish this window's scene id, exactly as the MainTabView presentation
                 // this replaces did — the cloud's own Analyze / Chronology producers address it,
@@ -1385,6 +1400,19 @@ struct DocumentView: View {
             appState.openAuxWindow(request, from: sceneID, using: openWindow)
         } else {
             activeSheet = .semanticMap(request)
+        }
+    }
+
+    /// Opens Chronology on the days around this document (row L147, #2276): in a window where there is
+    /// one, as Browse's Analysis Tools opens it (`BrowserView.presentChronology`), and in the in-place
+    /// sheet otherwise, the split ``openSemanticMap()`` makes.
+    ///
+    /// - Parameter parameters: The document's days and a week either side (`ChronologyAroundDocument`).
+    private func openChronology(_ parameters: ChronologyParameters) {
+        if opensAuxWindows {
+            appState.openAuxWindow(parameters, from: sceneID, using: openWindow)
+        } else {
+            activeSheet = .chronology(parameters)
         }
     }
 
@@ -1865,7 +1893,7 @@ struct DocumentView: View {
     }
 
     /// Fulfils a rail tile/summary tap with `DocumentView`'s existing iOS presentation. Cite and
-    /// Summarize present consolidated sheets; Sources/Graph/Related/Semantic Map/Word Cloud open a
+    /// Summarize present consolidated sheets; Sources/Graph/Related/Semantic Map/Word Cloud/Chronology open a
     /// Stage-Manager window when available, else an in-place sheet; a topic chip leaves for the
     /// Browse tab's Topic index.
     private func openRailTool(_ tool: ResearchRailTool, vm: DocumentViewModel) {
@@ -1894,6 +1922,8 @@ struct DocumentView: View {
             openRelatedDocuments()
         case .semanticMap:
             openSemanticMap()
+        case .chronology(let parameters):
+            openChronology(parameters)
         case .summarize:
             activeSheet = .summarizePromptPicker
         case .topic(let request):

@@ -456,4 +456,71 @@ final class SeriesViewsModel {
                           defaultValue: "The series maps could not be read.")
         }
     }
+
+    // MARK: - A document held on both views (row L147, #2272)
+
+    /// The document *On the Map* brought from a reader's rail, waiting for the series maps and the
+    /// index that numbers their rows to load (``hold(documentKey:of:)``).
+    @ObservationIgnored private var heldDocument: (volumeID: String, documentID: String)?
+    /// The request last handed to ``hold(documentKey:of:)``, so the same request asked again holds nothing.
+    @ObservationIgnored private var lastHeldRequest: SemanticMapRequest?
+}
+
+// MARK: - A document held on both views (row L147, #2272)
+
+/// *On the Map* holds its document on the chronology and the graph as well as on the map.
+///
+/// Version history:
+///   1.0 — 2026-12-18 (row L147, #2272): initial implementation
+extension SeriesViewsModel {
+
+    /// Holds a document on the chronology and the graph (row L147, #2272): on the chronology its day
+    /// selected, when it is dated to a single day, and on the graph the document selected and the
+    /// camera brought to it, as the map's reveal brings the map's.
+    ///
+    /// **Held until the series maps are loaded.** The window loads them the first time the reader
+    /// turns to the chronology or the graph (`prepare()`), which can be long after the map revealed the
+    /// document, so the document waits here and ``applyHeldDocument()`` lands it once they are.
+    ///
+    /// **A document dated to a span selects no day** (decision D-L147-2): the chronology draws only the
+    /// documents dated to a single day, and the day card lists only those, so a span's first day would
+    /// open a card the document is not on. Its day is cleared rather than left on an earlier choice.
+    ///
+    /// **A request holds once**, as the window applies it once (`appliedContinuation`). The window asks
+    /// the map again while the map loads, and the series maps can load first: a second hold would take
+    /// the reader's own choice on the chronology or the graph back to the document. A new request holds
+    /// again, the same document's included.
+    ///
+    /// - Parameters:
+    ///   - key: `"volumeId/documentId"`. A key with no separator holds nothing.
+    ///   - request: The request that names it.
+    func hold(documentKey key: String, of request: SemanticMapRequest) {
+        guard request != lastHeldRequest, let parts = SemanticMapReveal.documentKey(key) else { return }
+        lastHeldRequest = request
+        heldDocument = parts
+        applyHeldDocument()
+    }
+
+    /// Lands the held document once the series maps and the vector index are loaded; before then it
+    /// keeps waiting, and a document neither places is let go.
+    ///
+    /// **The finer ask, as on the map** (L80): a document landed takes the place of a set's frame still
+    /// owed, as the map's reveal does (`SemanticMapModel.reveal(documentKey:isReadable:)`), so a request
+    /// carrying both shows the document on the graph as it does on the map.
+    func applyHeldDocument() {
+        guard let held = heldDocument, let maps, let index = BundledSemanticVectors.index else { return }
+        heldDocument = nil
+        guard let row = index.row(documentID: held.documentID, volumeID: held.volumeID) else { return }
+        if let days = maps.dates.range(at: row), days.isSingleDay {
+            selectDay(days.first)
+        } else {
+            clearDay()
+        }
+        guard row < graphPositions.count else { return clearGraphSelection() }
+        selectGraphRow(row)
+        dropScopeFrame()
+        let place = graphPositions[row]
+        moveCamera(to: SemanticMapCamera(centre: SIMD2<Float>(Float(place.x), Float(place.y)),
+                                         halfExtent: SemanticMapReveal.documentHalfExtent))
+    }
 }

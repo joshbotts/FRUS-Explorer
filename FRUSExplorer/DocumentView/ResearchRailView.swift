@@ -31,6 +31,9 @@ enum ResearchRailTool {
     case related
     /// Reveal this document on the semantic map.
     case semanticMap
+    /// Open Chronology on the days around this document (row L147, #2276): a window where there is one, else the
+    /// reader's `.chronology` sheet.
+    case chronology(ChronologyParameters)
     /// Generate a summary (iOS: the `.summarizePromptPicker` sheet).
     case summarize
     /// Open the Topic index at one of this document's topics (iOS: close the rail sheet, hand the
@@ -1302,3 +1305,25 @@ extension ResearchRailView {
     /// badge read this, so a note stored twice is listed and counted once.
     private var documentNotes: [ResearchNote] { ResearchNote.oneCopyEach(documentNoteCopies) }
 }
+
+#if os(macOS)
+// MARK: - Chronology on the document's days (row L147, #2276)
+
+/// The Mac's opener for Chronology on the days around the rail's document.
+///
+/// Version history:
+///   1.0 — 2026-12-18 (row L147, #2276): initial implementation
+extension ResearchRailView {
+
+    /// Opens Chronology on the days around this document, bound to this rail's host window so a document opened
+    /// from its list routes back here: Word Cloud's Chronology button's hand-off (`WordCloudView.viewInChronology()`)
+    /// to the singleton `frus.chronology` window, then the window raised.
+    ///
+    /// - Parameter parameters: The document's days and a week either side (`ChronologyAroundDocument`).
+    private func openChronology(_ parameters: ChronologyParameters) {
+        appState.bindTool(.chronology, to: documentHostID)
+        appState.openChronology(parameters, from: nil)
+        openWindow.fronting(id: "frus.chronology")
+    }
+}
+#endif

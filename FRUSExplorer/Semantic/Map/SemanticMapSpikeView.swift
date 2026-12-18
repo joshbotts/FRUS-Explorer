@@ -1832,7 +1832,7 @@ struct SemanticMapSpikeView: View {
         // at every change; the graph takes the point size the reader set.
         .task(id: shownView) {
             guard showsSeriesView else { return }
-            await seriesModel.prepare()
+            await prepareSeriesViews()
             seriesModel.graphRenderer?.pointSize = Float(pointSize)
             syncSeriesViews()
         }
@@ -2209,7 +2209,7 @@ struct SemanticMapSpikeView: View {
         // never moves it.
         var outcome: SemanticMapModel.RevealOutcome?
         if let key = continued.focusDocumentKey {
-            outcome = model.reveal(documentKey: key, isReadable: isReadable)
+            outcome = revealOnEveryMap(documentKey: key, of: continued)
             revealFailedKey = outcome == .notFound ? key : nil
         } else if let clusterID = continued.focusClusterID {
             // The cluster focus (#1051 B-7), only when no document focus rides the same
@@ -4541,5 +4541,40 @@ private struct SemanticMapFigureContent: View {
         }
         .frame(width: size.width, height: size.height)
         .clipped()
+    }
+}
+
+// MARK: - A document on every map (row L147, #2272)
+
+/// The request's document, held on all three of the window's views.
+///
+/// **In an extension at the end of the file, and called from two lines changed in place**, so no line
+/// an EditableContent block cites moves.
+///
+/// Version history:
+///   1.0 — 2026-12-18 (row L147, #2272): the document a request reveals on the map is held on the
+///         chronology and the graph too
+extension SemanticMapSpikeView {
+
+    /// Reveals a request's document on the map, and holds it on the chronology and the graph, which
+    /// show it when the reader turns to them (`SeriesViewsModel.hold(documentKey:of:)`).
+    ///
+    /// Held whatever the map answers. The map's `.notReady` is asked again, and the series model holds
+    /// each request only once.
+    ///
+    /// - Parameters:
+    ///   - key: `"volumeId/documentId"`.
+    ///   - request: The request that names it.
+    /// - Returns: The map's answer.
+    private func revealOnEveryMap(documentKey key: String,
+                                  of request: SemanticMapRequest) -> SemanticMapModel.RevealOutcome {
+        seriesModel.hold(documentKey: key, of: request)
+        return model.reveal(documentKey: key, isReadable: isReadable)
+    }
+
+    /// Loads the series maps, then lands a document held for them.
+    private func prepareSeriesViews() async {
+        await seriesModel.prepare()
+        seriesModel.applyHeldDocument()
     }
 }
