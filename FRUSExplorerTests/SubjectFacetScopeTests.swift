@@ -1423,9 +1423,9 @@ struct SubjectDataCaptionTests {
         ("DocumentView/ResearchRailView.swift", "leading", "panel.subjects.caveat"),
         ("Search/SearchFilterView.swift", "leading", "search.subject.facet.footer"),
         ("Search/SearchFilterView.swift", "leading", "search.subject.facet.picker.footer"),
-        ("Browser/SubjectIndexView.swift", "trailing", "subjects.index.coverage.v2 %lld %lld"),
+        ("Browser/SubjectIndexView.swift", "trailing", "subjects.index.coverage.v2.one"),
         ("Browser/SubjectIndexView.swift", "trailing", "subjects.detail.footer"),
-        ("Browser/VolumeSubjectsView.swift", "trailing", "browser.volume.subjectVolumes.archival.footer %lld"),
+        ("Browser/VolumeSubjectsView.swift", "trailing", "browser.volume.subjectVolumes.archival.footer.one"),
         // Gave no account before #1905; the owner asked for the caption here too.
         ("Browser/PersonIndexView.swift", "trailing", "people.detail.subjects.note"),
     ]
@@ -1435,9 +1435,10 @@ struct SubjectDataCaptionTests {
         for surface in Self.surfaces {
             let source = try Self.appSource(surface.path)
             let call = "SubjectDataCaption.\(surface.join)("
-            // The surface's key is the first localized string inside the call.
+            // The surface's key is the first localized string inside the call. Row L139 (#2229) put two of them inside
+            // a `CountCopy.phrase(` for their singulars, so the window reaches past its count and indentation.
             let carried = source.ranges(of: call).contains { range in
-                source[range.upperBound...].prefix(120).contains("localized: \"\(surface.key)\"")
+                source[range.upperBound...].prefix(240).contains("localized: \"\(surface.key)\"")
             }
             #expect(carried, """
                 \(surface.path) shows \(surface.key) without \(call)…). Every surface that explains \

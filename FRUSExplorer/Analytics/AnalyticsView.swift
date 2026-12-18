@@ -191,6 +191,7 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///          this screen holds
 ///   1.18 — L131 (#2235): the bars' counts, the table's and a term's point read aloud group their digits
 ///          (`formatted()`), where they printed "1234"
+///   1.19 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -1439,9 +1440,11 @@ struct AnalyticsView: View {
                         .background(Capsule().fill(.quaternary.opacity(0.4)))
                     }
                     if atCompareCap {
-                        Text(String(format: String(localized: "analytics.compare.cap %lld",
-                                                   defaultValue: "Comparing %lld terms (the maximum)."),
-                                    Int64(Self.maxCompareTerms)))
+                        Text(CountCopy.phrase(Self.maxCompareTerms,
+                                              one: String(localized: "analytics.compare.cap.one",
+                                                          defaultValue: "Comparing %@ term (the maximum)."),
+                                              many: String(localized: "analytics.compare.cap.many",
+                                                           defaultValue: "Comparing %@ terms (the maximum).")))
                             .font(.caption2).foregroundStyle(.secondary)
                     }
                 }
@@ -1811,10 +1814,12 @@ struct AnalyticsView: View {
                     Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(Text(String(
-                    format: String(localized: "analytics.chart.source.legend.a11y %@ %lld",
-                                   defaultValue: "%@, %lld documents"),
-                    sourceTitle(s.key), Int64(s.total))))
+                .accessibilityLabel(Text(CountCopy.phrase(s.total,
+                                                          one: String(localized: "analytics.chart.source.legend.a11y.one",
+                                                                      defaultValue: "%2$@, %1$@ document"),
+                                                          many: String(localized: "analytics.chart.source.legend.a11y.many",
+                                                                       defaultValue: "%2$@, %1$@ documents"),
+                                                          then: [sourceTitle(s.key)])))
             }
         }
         .padding(.horizontal)
@@ -2165,9 +2170,16 @@ struct AnalyticsView: View {
     /// looks to learn what the colours mean.
     private func segmentLegendLabel(total: Int) -> String {
         valueUnit == .occurrences
-            ? String(localized: "analytics.figure.legend.occurrences",
-                     defaultValue: "\(total) mentions")
-            : String(localized: "analytics.figure.legend.docs", defaultValue: "\(total) docs")
+            ? CountCopy.phrase(total,
+                               one: String(localized: "analytics.figure.legend.occurrences.one",
+                                           defaultValue: "%@ mention"),
+                               many: String(localized: "analytics.figure.legend.occurrences.many",
+                                            defaultValue: "%@ mentions"))
+            : CountCopy.phrase(total,
+                               one: String(localized: "analytics.figure.legend.docs.one",
+                                           defaultValue: "%@ doc"),
+                               many: String(localized: "analytics.figure.legend.docs.many",
+                                            defaultValue: "%@ docs"))
     }
 
     /// The per-(year, volume) series the bar SEGMENTS are drawn from, following the Measure
@@ -2594,8 +2606,12 @@ struct AnalyticsView: View {
     /// - Parameter d: The dispersion to describe.
     /// - Returns: The line.
     private static func dispersionLine(_ d: CorpusDispersion) -> String {
-        let volumes = String(localized: "analytics.dispersion.volumes",
-                             defaultValue: "Spread across \(d.volumes) of \(d.indexedVolumeCount) indexed volumes")
+        let volumes = CountCopy.phrase(d.indexedVolumeCount,
+                                       one: String(localized: "analytics.dispersion.volumes.one",
+                                                   defaultValue: "Spread across %2$@ of %1$@ indexed volume"),
+                                       many: String(localized: "analytics.dispersion.volumes.many",
+                                                    defaultValue: "Spread across %2$@ of %1$@ indexed volumes"),
+                                       then: [d.volumes.formatted()])
         guard d.showsConcentration else { return volumes }
         let concentration = String(localized: "analytics.dispersion.concentration",
                                    defaultValue: "top 3 hold \(d.topThreePercent)%")

@@ -140,6 +140,7 @@ import SwiftData
 ///          nothing to run, which the Search window reads for its count and its zero-result state in place of the
 ///          words in the field, as iPhone and iPad read theirs; and `workingCorpusNameAlone`, the name the last line
 ///          under No Results gives a search the applied working corpus alone narrowed (#2223)
+///   1.22 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 @Observable
 @MainActor
 final class MacSearchViewModel {
@@ -1252,8 +1253,11 @@ final class MacSearchViewModel {
     var tagFilterLabel: String? {
         guard !parameters.userTagIds.isEmpty else { return nil }
         guard parameters.userTagIds.count == 1 else {
-            return String(localized: "search.filter.tags.count",
-                          defaultValue: "\(parameters.userTagIds.count) tags")
+            return CountCopy.phrase(parameters.userTagIds.count,
+                                    one: String(localized: "search.filter.tags.count.one",
+                                                defaultValue: "%@ tag"),
+                                    many: String(localized: "search.filter.tags.count.many",
+                                                 defaultValue: "%@ tags"))
         }
         // Resolve to the tag's name. This used to return the raw id, so the chip read
         // "Tagged 37A4D180-4990-4C2A-A0F9-BB41B4116EC2" — already the case for the shipped
@@ -1426,8 +1430,11 @@ final class MacSearchViewModel {
             return String(localized: "search.filter.years.none", defaultValue: "none")
         }
         if years.count <= 3 { return years.sorted().joined(separator: ", ") }
-        return String(format: String(localized: "search.filter.years.count %lld",
-                                     defaultValue: "%lld years"), Int64(years.count))
+        return CountCopy.phrase(years.count,
+                                one: String(localized: "search.filter.years.count.one",
+                                            defaultValue: "%@ year"),
+                                many: String(localized: "search.filter.years.count.many",
+                                             defaultValue: "%@ years"))
     }
 
     func clearYearFilter() {

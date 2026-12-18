@@ -183,17 +183,19 @@ public struct DisplayNode: Identifiable, Sendable {
                 metadata?.header ?? id, Int64(degree)
             )
         case .clusterInbound(let vol, let count):
-            String(
-                format: String(localized: "graph.a11y.clusterInbound %lld %@",
-                               defaultValue: "%lld inbound documents from volume %@"),
-                Int64(count), vol
-            )
+            CountCopy.phrase(count,
+                             one: String(localized: "graph.a11y.clusterInbound.one",
+                                         defaultValue: "%1$@ inbound document from volume %2$@"),
+                             many: String(localized: "graph.a11y.clusterInbound.many",
+                                          defaultValue: "%1$@ inbound documents from volume %2$@"),
+                             then: [vol])
         case .clusterOutbound(let vol, let count):
-            String(
-                format: String(localized: "graph.a11y.clusterOutbound %lld %@",
-                               defaultValue: "%lld outbound documents to volume %@"),
-                Int64(count), vol
-            )
+            CountCopy.phrase(count,
+                             one: String(localized: "graph.a11y.clusterOutbound.one",
+                                         defaultValue: "%1$@ outbound document to volume %2$@"),
+                             many: String(localized: "graph.a11y.clusterOutbound.many",
+                                          defaultValue: "%1$@ outbound documents to volume %2$@"),
+                             then: [vol])
         case .centralFileClass(let key, let gloss):
             // The key alone is not speech. A VoiceOver reader gets "central file 763.72, China and
             // Japan" rather than a string of digits, and the canvas is accessibilityHidden so this
@@ -216,11 +218,12 @@ public struct DisplayNode: Identifiable, Sendable {
                 name
             )
         case .dateCluster(let label, let count, _):
-            String(
-                format: String(localized: "graph.a11y.dateCluster %lld %@",
-                               defaultValue: "%lld documents around %@ — expands"),
-                Int64(count), label
-            )
+            CountCopy.phrase(count,
+                             one: String(localized: "graph.a11y.dateCluster.one",
+                                         defaultValue: "%1$@ document around %2$@ — expands"),
+                             many: String(localized: "graph.a11y.dateCluster.many",
+                                          defaultValue: "%1$@ documents around %2$@ — expands"),
+                             then: [label])
         }
     }
 }
@@ -382,6 +385,8 @@ public struct GraphPoint: Equatable, Sendable {
 ///          every column the band takes (``undatedBand(count:canvasWidth:canvasHeight:)``), where
 ///          the columns past the first stood over the axis's last dates. `dateClusteredDisplay`
 ///          takes the canvas's height, to fold under the same margins
+///   1.5 — 2026-12-18 (row L139, #2229): `DisplayNode`'s spoken labels read their counts in the singular at one,
+///          through `CountCopy.phrase`
 public enum CrossReferenceGraphDisplay {
 
     // MARK: - Timeline eligibility

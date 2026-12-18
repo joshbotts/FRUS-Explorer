@@ -79,6 +79,8 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///          device lacks a volume FRUS Explorer offers (`archival.export.caveat.library.partial`, L118's second
 ///          finding); and the ranking carries a short plate (``rankingPlate(band:lens:weight:hiddenUmbrella:bandVolumeCount:scopeLabel:counted:locale:)``;
 ///          D1), which its figure prints in place of the method block, which the CSV keeps
+///   2.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///          verb or pronoun a count governs agrees with it (the owner's answer 668)
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
@@ -468,10 +470,21 @@ public enum ArchivalAnalyticsExport {
                 baseCaveat,
                 String(localized: "archival.export.caveat.network.grain",
                        defaultValue: "What a link means: two collections are linked because the same volumes drew on both. Each document carries exactly one source note, so no document can cite two collections. The shared-documents measure takes, for each volume the two share, the smaller of their two document counts, and sums them. It does not count documents citing both. A blank Jointly supplied documents cell means the count is unknown, not zero: no document source note resolves to one of the two collections, or the document-usage index could not be loaded."),
-                String(format: String(
-                    localized: "archival.export.caveat.network.scope %lld %lld %lld",
-                    defaultValue: "Scope: this table lists %1$lld of the %2$lld units above the current threshold. In all, %3$lld collections share two or more volumes with the focus. The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew."),
-                    Int64(drawn), Int64(aboveThreshold), Int64(partnersTotal)),
+                // Row L139 (the owner's answer 668): each count agrees with its own words, so one partner "shares".
+                CountCopy.phrase(
+                    aboveThreshold,
+                    one: String(localized: "archival.export.caveat.network.scope.one",
+                                defaultValue: "Scope: this table lists %2$@ of the %1$@ unit above the current threshold. %3$@ The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew."),
+                    many: String(localized: "archival.export.caveat.network.scope.many",
+                                 defaultValue: "Scope: this table lists %2$@ of the %1$@ units above the current threshold. %3$@ The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew."),
+                    then: [drawn.formatted(.number.locale(locale)),
+                           CountCopy.phrase(partnersTotal,
+                                            one: String(localized: "archival.export.caveat.network.partners.one",
+                                                        defaultValue: "In all, %@ collection shares two or more volumes with the focus."),
+                                            many: String(localized: "archival.export.caveat.network.partners.many",
+                                                         defaultValue: "In all, %@ collections share two or more volumes with the focus."),
+                                            locale: locale)],
+                    locale: locale),
             ])
     }
 
@@ -532,10 +545,13 @@ public enum ArchivalAnalyticsExport {
             ]
         }
         if data.sameUnitReferences > 0 {
-            caveats.append(String(format: String(
-                localized: "archival.export.caveat.flows.sameUnit %lld",
-                defaultValue: "Excluded: %lld references from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible."),
-                Int64(data.sameUnitReferences)))
+            caveats.append(CountCopy.phrase(
+                data.sameUnitReferences,
+                one: String(localized: "archival.export.caveat.flows.sameUnit.one",
+                            defaultValue: "Excluded: %@ reference from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible."),
+                many: String(localized: "archival.export.caveat.flows.sameUnit.many",
+                             defaultValue: "Excluded: %@ references from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible."),
+                locale: locale))
         }
         return AnalyticsProvenance(
             figureTitle: title,

@@ -41,6 +41,7 @@ import SwiftData
 ///         shared text recipe, with no per-summary standing claimed (design Q-8 b)
 ///   1.5 — #1462: on the Mac, Open the plan opens it in the Archives Visits window (`openPlan(_:)`);
 ///         the editor's sheet, which the Mac drew as a strip holding only Done, is iOS only
+///   1.6 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct DocumentChangeReviewSheet: View {
 
     let volumeId: String
@@ -509,14 +510,26 @@ struct DocumentChangeReviewSheet: View {
         let documentEntries = entries.filter { $0.kind == CollectionEntryKind.document.rawValue }.count
         let liveSummaries = liveSummaryRows.count
         let parts: [String] = [
-            notes.isEmpty ? nil : String(localized: "document.review.other.notes %lld",
-                                         defaultValue: "\(notes.count) notes"),
-            tagAssignments.isEmpty ? nil : String(localized: "document.review.other.tags %lld",
-                                                  defaultValue: "\(tagAssignments.count) tags"),
-            documentEntries == 0 ? nil : String(localized: "document.review.other.collections %lld",
-                                                defaultValue: "in \(documentEntries) collections"),
-            liveSummaries == 0 ? nil : String(localized: "document.review.other.summaries %lld",
-                                              defaultValue: "\(liveSummaries) summaries"),
+            notes.isEmpty ? nil : CountCopy.phrase(notes.count,
+                                                   one: String(localized: "document.review.other.notes.one",
+                                                               defaultValue: "%@ note"),
+                                                   many: String(localized: "document.review.other.notes.many",
+                                                                defaultValue: "%@ notes")),
+            tagAssignments.isEmpty ? nil : CountCopy.phrase(tagAssignments.count,
+                                                            one: String(localized: "document.review.other.tags.one",
+                                                                        defaultValue: "%@ tag"),
+                                                            many: String(localized: "document.review.other.tags.many",
+                                                                         defaultValue: "%@ tags")),
+            documentEntries == 0 ? nil : CountCopy.phrase(documentEntries,
+                                                          one: String(localized: "document.review.other.collections.one",
+                                                                      defaultValue: "in %@ collection"),
+                                                          many: String(localized: "document.review.other.collections.many",
+                                                                       defaultValue: "in %@ collections")),
+            liveSummaries == 0 ? nil : CountCopy.phrase(liveSummaries,
+                                                        one: String(localized: "document.review.other.summaries.one",
+                                                                    defaultValue: "%@ summary"),
+                                                        many: String(localized: "document.review.other.summaries.many",
+                                                                     defaultValue: "%@ summaries")),
             visitDocuments.isEmpty ? nil : String(localized: "document.review.other.visit",
                                                   defaultValue: "in an archive-visit plan"),
         ].compactMap { $0 }
@@ -1025,9 +1038,11 @@ struct DocumentChangeReviewSheet: View {
             return String(localized: "document.review.search.notFound",
                           defaultValue: "Not found in the current text. The passage may have been edited, or this document may have been renumbered.")
         case .ambiguous(let count):
-            return String(format: String(localized: "document.review.search.ambiguous %lld",
-                                         defaultValue: "Found %lld times, so the app cannot tell which one is yours."),
-                          Int64(count))
+            return CountCopy.phrase(count,
+                                    one: String(localized: "document.review.search.ambiguous.one",
+                                                defaultValue: "Found %@ time, so the app cannot tell which one is yours."),
+                                    many: String(localized: "document.review.search.ambiguous.many",
+                                                 defaultValue: "Found %@ times, so the app cannot tell which one is yours."))
         case .refused(.tooShort):
             return String(localized: "document.review.search.tooShort.v2",
                           defaultValue: "Too short to look for: a passage this brief can repeat, so finding it once would not prove anything.")

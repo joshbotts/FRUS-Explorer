@@ -121,6 +121,7 @@ public struct VolumeListSpec: Hashable, Sendable {
 ///          the axis identity)
 ///   1.2 — row L101: a spec that asks (`VolumeListSpec.namesItselfInPage`, a custom scope's) begins
 ///          with its title on an iPad at a regular width (`nameIdentifier`, ``BrowsePageNameRow``)
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct VolumeListView: View {
 
     /// The identifier of the row that names the list on an iPad, which `BrowsePageNameTests` reads
@@ -212,8 +213,12 @@ struct VolumeListView: View {
                 Button {
                     let count = spec.volumeIds
                         .filter { appState.manifestStore.entry(forVolumeId: $0) != nil }.count
-                    captureName = String(localized: "browser.scopes.capture.prefill",
-                                         defaultValue: "\(spec.title) (\(count) volumes)")
+                    captureName = CountCopy.phrase(count,
+                                                   one: String(localized: "browser.scopes.capture.prefill.one",
+                                                               defaultValue: "%2$@ (%1$@ volume)"),
+                                                   many: String(localized: "browser.scopes.capture.prefill.many",
+                                                                defaultValue: "%2$@ (%1$@ volumes)"),
+                                                   then: [spec.title])
                     showingCapturePrompt = true
                 } label: {
                     Label(String(localized: "browser.scopes.capture", defaultValue: "Save as Scope…"),

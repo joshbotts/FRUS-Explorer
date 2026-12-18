@@ -65,6 +65,7 @@ import SwiftUI
 ///          nearest-document badge is gone with its strategy
 ///   1.8 — #1977: the Document no. field takes a number as printed — a letter, a dash — on iOS,
 ///          where its number pad typed digits alone
+///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct CitationLookupView: View {
 
     @Environment(AppState.self) private var appState
@@ -502,9 +503,11 @@ struct CitationLookupView: View {
         } else if matches.isEmpty {
             announcement = String(localized: "citation.noMatch.title", defaultValue: "No Matches Found")
         } else {
-            announcement = String(format: String(localized: "citation.results.count.a11y",
-                                                  defaultValue: "%lld matches found"),
-                                  Int64(matches.count))
+            announcement = CountCopy.phrase(matches.count,
+                                            one: String(localized: "citation.results.count.a11y.one",
+                                                        defaultValue: "%@ match found"),
+                                            many: String(localized: "citation.results.count.a11y.many",
+                                                         defaultValue: "%@ matches found"))
         }
         AccessibilityNotification.Announcement(announcement).post()
     }
@@ -596,8 +599,11 @@ struct CitationLookupView: View {
         case .ambiguous(let count):
             // A lone candidate the engine does not vouch for says what it is (#1474).
             Label(row.loneCandidateLabel
-                  ?? String(format: String(localized: "citation.batch.ambiguous %lld",
-                                           defaultValue: "%lld possible documents"), Int64(count)),
+                  ?? CountCopy.phrase(count,
+                                      one: String(localized: "citation.batch.ambiguous.one",
+                                                  defaultValue: "%@ possible document"),
+                                      many: String(localized: "citation.batch.ambiguous.many",
+                                                   defaultValue: "%@ possible documents")),
                   systemImage: "questionmark.circle.fill")
                 .font(.caption).foregroundStyle(.orange)
         case .bestGuess:

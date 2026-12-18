@@ -64,6 +64,8 @@ import UniformTypeIdentifiers
 ///          measured again: about as much as the XML, not 2.8 times it
 ///   1.3 — L20 (#1920, HCD-2): a queue line under the hero's buttons while anything is queued, with
 ///          Cancel All, which asks first
+///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///          verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
 struct MacVolumesStorageHub: View {
 
     // MARK: - Batch tracking
@@ -677,8 +679,11 @@ struct MacVolumesStorageHub: View {
                                 defaultValue: "Volume \(current) of \(total)"))
                         .fontWeight(.medium)
                 case .rebuildAll(let total):
-                    Text(String(localized: "settings.storage.rebuilding.all",
-                                defaultValue: "Rebuilding index for all \(total) volumes"))
+                    Text(CountCopy.phrase(total,
+                                          one: String(localized: "settings.storage.rebuilding.all.one",
+                                                      defaultValue: "Rebuilding index for %@ volume"),
+                                          many: String(localized: "settings.storage.rebuilding.all.many",
+                                                       defaultValue: "Rebuilding index for all %@ volumes")))
                         .fontWeight(.medium)
                 case nil:
                     Text(String(localized: "settings.storage.indexing.generic",
@@ -711,8 +716,12 @@ struct MacVolumesStorageHub: View {
                         .progressViewStyle(.linear)
 
                     HStack {
-                        Text(String(localized: "settings.storage.indexing.docCount",
-                                    defaultValue: "\(update.completedDocuments) / \(update.totalDocuments) documents"))
+                        Text(CountCopy.phrase(update.totalDocuments,
+                                              one: String(localized: "settings.storage.indexing.docCount.one",
+                                                          defaultValue: "%2$@ / %1$@ document"),
+                                              many: String(localized: "settings.storage.indexing.docCount.many",
+                                                           defaultValue: "%2$@ / %1$@ documents"),
+                                              then: [update.completedDocuments.formatted()]))
                             .font(.caption2)
                             .monospacedDigit()
                             .foregroundStyle(.secondary)

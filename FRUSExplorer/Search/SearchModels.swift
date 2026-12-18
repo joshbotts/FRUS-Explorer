@@ -261,9 +261,11 @@ public enum SearchDefaults {
     /// A localized "1 line" / "N lines" label for a snippet length, shared by the settings and
     /// per-surface override pickers.
     public static func snippetLinesLabel(_ n: Int) -> String {
-        n == 1
-            ? String(localized: "settings.search.snippet.oneLine", defaultValue: "1 line")
-            : String(format: String(localized: "settings.search.snippet.nLines %lld", defaultValue: "%lld lines"), Int64(n))
+        CountCopy.phrase(n,
+                         one: String(localized: "settings.search.snippet.oneLine",
+                                     defaultValue: "1 line"),
+                         many: String(localized: "settings.search.snippet.nLines",
+                                      defaultValue: "%@ lines"))
     }
 }
 

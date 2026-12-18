@@ -63,6 +63,7 @@ public struct PersonCoMentionEdge: Equatable, Sendable {
 ///          (`PersonCoMentionGraphView.swift`, a SwiftUI file): `partnerLimit`, the two halves of
 ///          `load(from:volumeIds:)`'s reading of the store, the partners' order and the cap's
 ///          sentence, line for line; the view model's names forward here
+///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 public enum PersonCoMentionNetwork {
 
     /// The disclosed top-N partner cap (decision CA-8-1). Mirrors the volume graph's degree
@@ -163,7 +164,11 @@ public enum PersonCoMentionNetwork {
     ///   - partnerCount: The partners shown.
     ///   - totalPartnerCount: The probe's count.
     public static func capDisclosure(partnerCount: Int, totalPartnerCount: Int) -> String {
-        String(localized: "personCoMention.cap.disclosed",
-               defaultValue: "Showing the top \(partnerCount) co-mentioned people (of \(totalPartnerCount)+) by shared-document count.")
+        CountCopy.phrase(partnerCount,
+                         one: String(localized: "personCoMention.cap.disclosed.one",
+                                     defaultValue: "Showing the top %1$@ co-mentioned person (of %2$@+) by shared-document count."),
+                         many: String(localized: "personCoMention.cap.disclosed.many",
+                                      defaultValue: "Showing the top %1$@ co-mentioned people (of %2$@+) by shared-document count."),
+                         then: [totalPartnerCount.formatted()])
     }
 }

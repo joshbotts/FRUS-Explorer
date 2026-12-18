@@ -363,10 +363,11 @@ struct ArchivalNeighborsContent: View {
                                 documents: docs.map { (volumeId: $0.volumeId,
                                                        documentId: $0.documentId) },
                                 includeSource: true, includeExternalRefs: false,
-                                basis: String(format: String(
-                                    localized: "archiveVisit.basis.neighbors %lld",
-                                    defaultValue: "the %lld neighbors shown"),
-                                    Int64(docs.count)))
+                                basis: CountCopy.phrase(docs.count,
+                                                        one: String(localized: "archiveVisit.basis.neighbors.one",
+                                                                    defaultValue: "the %@ neighbor shown"),
+                                                        many: String(localized: "archiveVisit.basis.neighbors.many",
+                                                                     defaultValue: "the %@ neighbors shown")))
                         } label: {
                             Label(String(format: String(
                                 localized: "archivalNeighbors.addToVisit %lld",
@@ -581,6 +582,7 @@ struct ArchivalNeighborsContent: View {
 ///          a false, permanent "No Archival Neighbors"; (b) guards the load with
 ///          `didLoad` — the `.task` sits on a branch-swapping `Group`, so per the
 ///          documented Group gotcha every query ran twice.
+///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct ArchivalNeighborsSheet: View {
 
     /// Shared app state, used to navigate to a tapped neighbor.

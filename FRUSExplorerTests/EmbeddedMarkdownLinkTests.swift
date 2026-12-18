@@ -171,10 +171,18 @@ struct EmbeddedMarkdownLinkTests {
         "settings.hub.remove.message.sideloaded": (
             "FRUSExplorer/Settings/MacVolumesStorageHub.swift",
             #"Text(AttributedString(markdownBody: String(localized: "settings.hub.remove.message.sideloaded""#),
-        "archival.library.intro %lld %lld": (
+        // Row L139 (#2229): library mode's intro and the unprinted outgoing caption's second sentence each have a
+        // singular, so each is two keys, drawn by the same call.
+        "archival.library.intro.one": (
             "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
-            #"Text(AttributedString(markdownBody: String(format: String(localized: "archival.library.intro %lld %lld""#),
-        "archival.flows.caption.unprinted.outgoing %lld %lld": (
+            "Text(AttributedString(markdownBody: CountCopy.phrase(profile.noteCount,"),
+        "archival.library.intro.many": (
+            "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
+            "Text(AttributedString(markdownBody: CountCopy.phrase(profile.noteCount,"),
+        "archival.flows.caption.unprinted.outgoing.sameUnit.one": (
+            "FRUSExplorer/Analytics/ArchivalFlowsView.swift",
+            "Text(AttributedString(markdownBody: diagramCaption(data)))"),
+        "archival.flows.caption.unprinted.outgoing.sameUnit.many": (
             "FRUSExplorer/Analytics/ArchivalFlowsView.swift",
             "Text(AttributedString(markdownBody: diagramCaption(data)))"),
         "about.frus.description": (

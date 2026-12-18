@@ -214,6 +214,9 @@ public final class BackgroundSummarizationProgress {
 ///   1.1 — Session 32: `start` takes `promptSnapshot: SummarizationPromptSnapshot` instead of
 ///          a live `SummarizationPrompt` model, eliminating a cross-actor SwiftData reference
 ///   1.2 — 2026-11-29 (CI fix): no completion notice from a unit test's host, ``postsNotifications(_:)``
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///      verb or pronoun a count governs agrees with it (the owner's answer 668), so one failed document is not "All
+///      1"
 public actor BackgroundSummarizationService {
 
     // MARK: - Public progress model (nonisolated — observed by views on @MainActor)
@@ -633,10 +636,12 @@ public actor BackgroundSummarizationService {
         }
 
         if modelBecameUnavailable {
-            let message = String(
-                localized: "bg.summarizer.failed.unavailable",
-                defaultValue: "Apple Intelligence became unavailable. Stopped after \(tally.succeeded) of \(tally.attemptable) documents."
-            )
+            let message = CountCopy.phrase(tally.attemptable,
+                                           one: String(localized: "bg.summarizer.failed.unavailable.one",
+                                                       defaultValue: "Apple Intelligence became unavailable. Stopped after %2$@ of %1$@ document."),
+                                           many: String(localized: "bg.summarizer.failed.unavailable.many",
+                                                        defaultValue: "Apple Intelligence became unavailable. Stopped after %2$@ of %1$@ documents."),
+                                           then: [tally.succeeded.formatted()])
             await MainActor.run { p.state = .failed(errorDescription: message) }
             #if DEBUG
             print("[BackgroundSummarizer] Stopped — provider unavailable after \(tally.succeeded)/\(tally.attemptable)")
@@ -646,10 +651,11 @@ public actor BackgroundSummarizationService {
 
         // A run where nothing succeeded and something failed is a failure, whatever the bar said.
         if tally.succeeded == 0, tally.failed > 0 {
-            let message = String(
-                localized: "bg.summarizer.failed.allFailed",
-                defaultValue: "No summaries were produced. All \(tally.failed) documents failed."
-            )
+            let message = CountCopy.phrase(tally.failed,
+                                           one: String(localized: "bg.summarizer.failed.allFailed.one",
+                                                       defaultValue: "No summaries were produced. %@ document failed."),
+                                           many: String(localized: "bg.summarizer.failed.allFailed.many",
+                                                        defaultValue: "No summaries were produced. All %@ documents failed."))
             await MainActor.run { p.state = .failed(errorDescription: message) }
             #if DEBUG
             let reasons = await ledger.failures.map(\.reason)
@@ -772,10 +778,11 @@ public actor BackgroundSummarizationService {
                 defaultValue: "\(tally.succeeded) summarized, \(tally.failed) failed."
             )
         } else {
-            content.body = String(
-                localized: "background.summarizer.notification.body.succeeded",
-                defaultValue: "\(tally.succeeded) documents summarized."
-            )
+            content.body = CountCopy.phrase(tally.succeeded,
+                                            one: String(localized: "background.summarizer.notification.body.succeeded.one",
+                                                        defaultValue: "%@ document summarized."),
+                                            many: String(localized: "background.summarizer.notification.body.succeeded.many",
+                                                         defaultValue: "%@ documents summarized."))
         }
         let request = UNNotificationRequest(
             identifier: "com.frusexplorer.summarization.complete.\(UUID().uuidString)",

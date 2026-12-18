@@ -125,6 +125,7 @@ import SwiftData
 ///          the heading; the rule is the kit's (`CollectionSelectedPassages.selection(afterSetting:…)`), and "none
 ///          chosen" stored there by 1.1 prints the file's passages too (`choosesNoHighlight(_:)`); the caption over such
 ///          an entry's highlights says so (`collection.inspector.highlight.passagesCaption.fileKept`)
+///   1.25 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -680,10 +681,11 @@ struct CollectionEntryInspector: View {
             }
 
             Label {
-                Text(highlightCount == 1
-                     ? String(localized: "collection.inspector.highlight.one", defaultValue: "1 highlight")
-                     : String(localized: "collection.inspector.highlight.many",
-                              defaultValue: "\(highlightCount) highlights"))
+                Text(CountCopy.phrase(highlightCount,
+                                      one: String(localized: "collection.inspector.highlight.one",
+                                                  defaultValue: "1 highlight"),
+                                      many: String(localized: "collection.inspector.highlight.many",
+                                                   defaultValue: "%@ highlights")))
                     .font(.callout)
                     .foregroundStyle(highlightCount == 0 ? .secondary : .primary)
             } icon: { Image(systemName: "highlighter") }
@@ -1664,11 +1666,11 @@ struct CollectionEntryInspector: View {
             }
             if crossRefCount > 0 {
                 Label {
-                    Text(crossRefCount == 1
-                         ? String(localized: "collection.inspector.crossRef.one",
-                                  defaultValue: "1 cross-reference")
-                         : String(localized: "collection.inspector.crossRef.many",
-                                  defaultValue: "\(crossRefCount) cross-references"))
+                    Text(CountCopy.phrase(crossRefCount,
+                                          one: String(localized: "collection.inspector.crossRef.one",
+                                                      defaultValue: "1 cross-reference"),
+                                          many: String(localized: "collection.inspector.crossRef.many",
+                                                       defaultValue: "%@ cross-references")))
                         .font(.callout)
                 } icon: { Image(systemName: "arrow.triangle.branch") }
             }

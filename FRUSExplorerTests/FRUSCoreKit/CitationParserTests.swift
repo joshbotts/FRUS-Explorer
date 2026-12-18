@@ -1052,7 +1052,10 @@ struct CitationLookupViewWiringTests {
     func batchRowShowsALoneCandidatesLabel() throws {
         let body = try #require(Self.body(after: "private func batchOutcomeLabel(_ row: BatchCitationRow)",
                                           in: try Self.viewSource()))
-        #expect(body.contains("Label(row.loneCandidateLabel ?? String(format:"), "\(body)")
+        // Row L139 (#2229): the fallback, the candidates' count, says one in the singular through `CountCopy.phrase`, and
+        // its call spans lines, so the match ignores the spaces between them.
+        #expect(body.filter { !$0.isWhitespace }.contains("Label(row.loneCandidateLabel??CountCopy.phrase(count,"),
+                "\(body)")
     }
 
     /// Batch parses each pasted note on its own and never reads the Parsed Fields, so the form does

@@ -43,6 +43,8 @@ import WordCloudKit
 ///          series only with the day the app checked it online, and otherwise names the volumes this version offers
 ///   1.3 — 2026-12-17 (row L137, #2239, the owner's answer 652): under a Distinctive ranking the Population caveat and
 ///          the caption count the series' documents the ranking counted, and the caveats say what it leaves out
+///   1.4 — 2026-12-18 (row L139, #2229): the keyness candidates' caveat says *at least 1 time* at one, through
+///          `CountCopy.phrase`
 public enum WordCloudAnalyticsExport {
 
     // MARK: The statement
@@ -159,10 +161,13 @@ public enum WordCloudAnalyticsExport {
                     localized: "wordcloud.export.caveat.keyness.truncated %@",
                     defaultValue: "Keyness candidates: only this scope’s %@ most frequent words were scored, so a word that is rare here but unique to it is outside this ranking."),
                     ranking.candidateCount.formatted(.number.locale(locale)))
-                : String(format: String(
-                    localized: "wordcloud.export.caveat.keyness.complete %lld",
-                    defaultValue: "Keyness candidates: every word occurring at least %lld times in this scope was scored."),
-                    Int64(ranking.minimumScopeCount)))
+                : CountCopy.phrase(
+                    ranking.minimumScopeCount,
+                    one: String(localized: "wordcloud.export.caveat.keyness.complete.one",
+                                defaultValue: "Keyness candidates: every word occurring at least %@ time in this scope was scored."),
+                    many: String(localized: "wordcloud.export.caveat.keyness.complete.many",
+                                 defaultValue: "Keyness candidates: every word occurring at least %@ times in this scope was scored."),
+                    locale: locale))
             if ranking.referenceCutoffCount > 1 {
                 caveats.append(String(format: String(
                     localized: "wordcloud.export.caveat.keyness.cutoff %@",

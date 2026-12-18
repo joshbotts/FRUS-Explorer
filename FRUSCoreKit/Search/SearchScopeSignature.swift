@@ -68,6 +68,7 @@ import FTS5Store
 ///          which the app's `layered(_:parameters:base:)` passes. The quoting rule is ``QueryQuoting``
 ///   1.7 — 2026-12-13: L124 (#2210) — `describe(_:)` says both faults of a filter by one volume's code for a person,
 ///          where it called the code a spelling of the name
+///   1.8 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 public enum SearchScopeSignature {
 
     /// The signature for `parameters`.
@@ -343,22 +344,38 @@ public enum SearchScopeSignature {
                                   defaultValue: "subject \(named ?? subject)"))
         }
         phrases += countPhrase(pairs["vols"],
-                               some: { String(localized: "appendix.scope.volumes %lld",
-                                              defaultValue: "\($0) volumes", locale: locale) },
+                               some: { CountCopy.phrase($0,
+                                                         one: String(localized: "appendix.scope.volumes.one",
+                                                                     defaultValue: "%@ volume"),
+                                                         many: String(localized: "appendix.scope.volumes.many",
+                                                                      defaultValue: "%@ volumes"),
+                                                         locale: locale) },
                                empty: String(localized: "appendix.scope.volumes.empty",
                                              defaultValue: "no volumes selected"))
         phrases += countPhrase(pairs["docs"],
-                               some: { String(localized: "appendix.scope.documents %lld",
-                                              defaultValue: "\($0) documents", locale: locale) },
+                               some: { CountCopy.phrase($0,
+                                                         one: String(localized: "appendix.scope.documents.one",
+                                                                     defaultValue: "%@ document"),
+                                                         many: String(localized: "appendix.scope.documents.many",
+                                                                      defaultValue: "%@ documents"),
+                                                         locale: locale) },
                                empty: String(localized: "appendix.scope.documents.empty",
                                              defaultValue: "no documents selected"))
         phrases += countPhrase(pairs["exdocs"],
-                               some: { String(localized: "appendix.scope.excludedDocuments %lld",
-                                              defaultValue: "\($0) documents excluded", locale: locale) },
+                               some: { CountCopy.phrase($0,
+                                                         one: String(localized: "appendix.scope.excludedDocuments.one",
+                                                                     defaultValue: "%@ document excluded"),
+                                                         many: String(localized: "appendix.scope.excludedDocuments.many",
+                                                                      defaultValue: "%@ documents excluded"),
+                                                         locale: locale) },
                                empty: nil)
         phrases += countPhrase(pairs["stags"],
-                               some: { String(localized: "appendix.scope.subjectTags %lld",
-                                              defaultValue: "\($0) subject tags", locale: locale) },
+                               some: { CountCopy.phrase($0,
+                                                         one: String(localized: "appendix.scope.subjectTags.one",
+                                                                     defaultValue: "%@ subject tag"),
+                                                         many: String(localized: "appendix.scope.subjectTags.many",
+                                                                      defaultValue: "%@ subject tags"),
+                                                         locale: locale) },
                                empty: nil)
         phrases += countPhrase(pairs["utags"],
                                some: { String(localized: "appendix.scope.userTags %lld",

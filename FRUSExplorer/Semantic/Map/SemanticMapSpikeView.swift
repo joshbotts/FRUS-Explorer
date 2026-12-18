@@ -1325,6 +1325,7 @@ final class SemanticMapModel {
 ///   1.13 — 2026-12-13: row L126 (#2213, the owner's answer 567) — a figure of the map or the graph gives its
 ///         statement the documents in its view (`SemanticMapExport.FigureFrame`), so a figure of a part says so, and
 ///         it explains a small scope's markers only where it shows one
+///   1.14 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -2407,7 +2408,7 @@ struct SemanticMapSpikeView: View {
     /// half the time.** `FloatingPointFormatStyle` takes no varargs, so it cannot recur here.
     private var statsOverlay: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: "\(model.placedCount) documents")
+            Text(verbatim: CountCopy.documents(model.placedCount))
             Text(verbatim: "\(Self.milliseconds(model.stats.frameMilliseconds)) ms mean · "
                  + "\(Self.milliseconds(model.stats.worstMilliseconds)) ms worst")
             Text(verbatim: Self.framesPerSecond(model.stats.frameMilliseconds))

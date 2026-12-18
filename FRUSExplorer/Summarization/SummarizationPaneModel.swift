@@ -28,6 +28,7 @@ import SwiftData
 ///
 /// Version history:
 ///   1.0 — S-3d: initial implementation
+///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct PromptSummaryTally: Equatable, Sendable {
 
     /// Document summaries per prompt id. A prompt that has produced none is absent.
@@ -74,12 +75,12 @@ struct PromptSummaryTally: Equatable, Sendable {
         case 0:
             return String(localized: "settings.summarization.prompt.unused",
                           defaultValue: "Not used yet")
-        case 1:
-            return String(localized: "settings.summarization.prompt.count.one",
-                          defaultValue: "1 summary generated")
         default:
-            return String(format: String(localized: "settings.summarization.prompt.count.many %lld",
-                                         defaultValue: "%lld summaries generated"), Int64(count))
+            return CountCopy.phrase(count,
+                                    one: String(localized: "settings.summarization.prompt.count.one",
+                                                defaultValue: "1 summary generated"),
+                                    many: String(localized: "settings.summarization.prompt.count.many",
+                                                 defaultValue: "%@ summaries generated"))
         }
     }
 }
@@ -100,6 +101,7 @@ struct PromptSummaryTally: Equatable, Sendable {
 ///
 /// Version history:
 ///   1.0 — S-3d: initial implementation
+///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 enum BatchRunReceipt {
 
     /// What the row's trailing value reads.
@@ -121,10 +123,11 @@ enum BatchRunReceipt {
                 return String(localized: "settings.summarization.lastRun.allSkipped",
                               defaultValue: "Nothing to do · all already summarized")
             }
-            let docs = tally.succeeded == 1
-                ? String(localized: "settings.summarization.lastRun.doc.one", defaultValue: "1 document")
-                : String(format: String(localized: "settings.summarization.lastRun.doc.many %lld",
-                                        defaultValue: "%lld documents"), Int64(tally.succeeded))
+            let docs = CountCopy.phrase(tally.succeeded,
+                                        one: String(localized: "settings.summarization.lastRun.doc.one",
+                                                    defaultValue: "1 document"),
+                                        many: String(localized: "settings.summarization.lastRun.doc.many",
+                                                     defaultValue: "%@ documents"))
             // A run with failures is not "Completed" — the word is the whole point of #560.
             if tally.failed > 0 {
                 return String(format: String(localized: "settings.summarization.lastRun.partial %lld %lld",

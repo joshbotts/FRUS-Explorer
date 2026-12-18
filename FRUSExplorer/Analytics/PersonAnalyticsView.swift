@@ -138,6 +138,7 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///         (`CategoryAxisTitles`); under iOS 27.2 and macOS 27.2 Swift Charts drew them half a row up
 ///   1.9 — 2026-12-05 (row Copy-1b): the exports' statement and the decade-share caveat are the kit's
 ///         (`PersonAnalyticsExport`), over what this screen holds
+///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -865,8 +866,11 @@ struct PersonAnalyticsView: View {
                 }
             }
             .accessibilityLabel(Text(axisLabels[rowKey(row)] ?? row.canonicalName))
-            .accessibilityValue(Text(String(localized: "personAnalytics.axis.mentionsValue",
-                                             defaultValue: "\(row.mentionCount) mentions")))
+            .accessibilityValue(Text(CountCopy.phrase(row.mentionCount,
+                                                      one: String(localized: "personAnalytics.axis.mentionsValue.one",
+                                                                  defaultValue: "%@ mention"),
+                                                      many: String(localized: "personAnalytics.axis.mentionsValue.many",
+                                                                   defaultValue: "%@ mentions"))))
         }
         // Highest mention count at the top: `ranking` is sorted descending, and the first domain
         // element is placed at the top of a horizontal-bar categorical y-axis.
@@ -935,8 +939,11 @@ struct PersonAnalyticsView: View {
             }
 
             if selectedPeople.isEmpty {
-                Text(String(localized: "personAnalytics.comparison.empty",
-                            defaultValue: "Add up to \(Self.maxComparisonPeople) people — from the ranking above or the search field — to compare how often each is tagged over time."))
+                Text(CountCopy.phrase(Self.maxComparisonPeople,
+                                      one: String(localized: "personAnalytics.comparison.empty.one",
+                                                  defaultValue: "Add up to %@ person — from the ranking above or the search field — to compare how often each is tagged over time."),
+                                      many: String(localized: "personAnalytics.comparison.empty.many",
+                                                   defaultValue: "Add up to %@ people — from the ranking above or the search field — to compare how often each is tagged over time.")))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
@@ -1160,8 +1167,11 @@ struct PersonAnalyticsView: View {
             .padding(.horizontal)
 
             if atComparisonCap {
-                Text(String(localized: "personAnalytics.search.cap",
-                            defaultValue: "Comparison is limited to \(Self.maxComparisonPeople) people. Remove one to add another."))
+                Text(CountCopy.phrase(Self.maxComparisonPeople,
+                                      one: String(localized: "personAnalytics.search.cap.one",
+                                                  defaultValue: "Comparison is limited to %@ person. Remove one to add another."),
+                                      many: String(localized: "personAnalytics.search.cap.many",
+                                                   defaultValue: "Comparison is limited to %@ people. Remove one to add another.")))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)

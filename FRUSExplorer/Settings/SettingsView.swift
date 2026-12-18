@@ -644,6 +644,7 @@ private struct ProjectHomeReadingHost: View {
 ///   1.2 — S-3b: row → editor, counts on rows, "New Project…" ends the list, Related group
 ///   1.3 — #1275: the reader's own order, set here by drag in Reorder mode or by Move to Top / Up /
 ///          Down, and shared by the Active Project picker
+///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 private struct ProjectsSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -882,10 +883,11 @@ private struct ProjectsSettingsView: View {
     private var tagsDetail: String {
         tags.isEmpty
             ? String(localized: "settings.projects.related.tags.none", defaultValue: "None yet")
-            : (tags.count == 1
-               ? String(localized: "settings.projects.related.tags.one", defaultValue: "1 tag")
-               : String(format: String(localized: "settings.projects.related.tags.many %lld",
-                                       defaultValue: "%lld tags"), Int64(tags.count)))
+            : (CountCopy.phrase(tags.count,
+                                one: String(localized: "settings.projects.related.tags.one",
+                                            defaultValue: "1 tag"),
+                                many: String(localized: "settings.projects.related.tags.many",
+                                             defaultValue: "%@ tags")))
     }
 
     /// The corpora row's detail: how many, and how many this device cannot fully reach.
@@ -913,10 +915,11 @@ private struct ProjectsSettingsView: View {
                                                   indexed: appState.indexedVolumeIds)
                 == .noIndexedMembers
         }.count
-        let base = scopes.count == 1
-            ? String(localized: "settings.projects.related.scopes.one", defaultValue: "1 scope")
-            : String(format: String(localized: "settings.projects.related.scopes.many %lld",
-                                    defaultValue: "%lld scopes"), Int64(scopes.count))
+        let base = CountCopy.phrase(scopes.count,
+                                    one: String(localized: "settings.projects.related.scopes.one",
+                                                defaultValue: "1 scope"),
+                                    many: String(localized: "settings.projects.related.scopes.many",
+                                                 defaultValue: "%@ scopes"))
         guard unindexed > 0 else { return base }
         return base + " · " + String(format: String(
             localized: "settings.projects.related.scopes.unindexed %lld",
