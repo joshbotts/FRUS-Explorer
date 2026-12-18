@@ -89,8 +89,9 @@ final class IndexSeeLinkTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", part)).firstMatch
     }
 
-    /// Whether `frame` lies inside the window and above the tab shell's banner, which a simulator
-    /// with no iCloud account always shows.
+    /// Whether `frame` lies inside the window and above the tab shell's banner. The banner is always
+    /// up here, whatever account the simulator has: a UI test's store opens without iCloud, so the
+    /// banner reads Local Only.
     private func isOnScreen(_ frame: CGRect) -> Bool {
         let window = app.windows.firstMatch.frame
         let banner = app.descendants(matching: .any).matching(identifier: "tabShell.syncBanner").firstMatch

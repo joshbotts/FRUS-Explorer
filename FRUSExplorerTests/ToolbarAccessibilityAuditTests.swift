@@ -3283,6 +3283,8 @@ struct CollectionListBannerSourceTests {
 ///
 /// Version history:
 ///   1.0 — L135 (#2238, #2240): initial implementation
+///   1.1 — L152: the dock's actions must be empty on the Mac alone, whose dock is a row; on iOS, where L152 put the
+///         question, the choices and the caption in one region above the buttons, the caption must follow the choice
 @Suite("Onboarding — the choice of what to download, and the Ready sentence")
 struct OnboardingDockSourceTests {
 
@@ -3300,8 +3302,11 @@ struct OnboardingDockSourceTests {
         return (code, found[0].body)
     }
 
-    /// The control is drawn once, in the dock's content under the question, and the dock's actions hold nothing; its own
-    /// modifiers set no maximum width, which a segmented control draws past, and on the Mac hold it at its own width.
+    /// The control is drawn once, in the dock's content under the question; its own modifiers set no maximum width, which
+    /// a segmented control draws past, and on the Mac hold it at its own width. On the Mac, whose dock is a row, the
+    /// dock's actions hold nothing, so no button sits beside the choice. On iOS the actions sit under the content, and
+    /// since L152 the caption is in it too, after the choice, so the question, the choices and the caption scroll as one
+    /// region above the buttons.
     @Test("#2238: the choice of what to download sits under the question, at its own width",
           arguments: SegmentedPickerAccessibilityAuditTests.Platform.allCases)
     func theChoiceSitsUnderTheQuestion(_ platform: SegmentedPickerAccessibilityAuditTests.Platform) throws {
@@ -3316,9 +3321,16 @@ struct OnboardingDockSourceTests {
         #expect(content.contains(controls[0]), "\(platform): the choice is not in the dock's content, under the question")
         let title = code.wordOffsets("scopeTitle", in: content)
         #expect(title.count == 1 && title.allSatisfy { $0 < controls[0] }, "\(platform): the choice is not under the question")
-        let actions = try #require(code.topLevelArgument("actions", in: arguments), "the dock's layout has no actions")
-        #expect(ArchiveVisitMacToolbarFitTests.collapse(code.text(actions)) == "{ EmptyView() }",
-                "\(platform): the dock's actions are «\(ArchiveVisitMacToolbarFitTests.collapse(code.text(actions)))», not empty")
+        switch platform {
+        case .macOS:
+            let actions = try #require(code.topLevelArgument("actions", in: arguments), "the dock's layout has no actions")
+            #expect(ArchiveVisitMacToolbarFitTests.collapse(code.text(actions)) == "{ EmptyView() }",
+                    "\(platform): the dock's actions are «\(ArchiveVisitMacToolbarFitTests.collapse(code.text(actions)))», not empty")
+        case .iOS:
+            let captions = code.wordOffsets("scopeCaption", in: content)
+            #expect(captions.count == 1 && captions.allSatisfy { $0 > controls[0] },
+                    "iOS: the caption is not in the dock's content after the choice, so the words don't scroll as one region (L152)")
+        }
 
         let (controlCode, control) = try Self.member("scopeSegmentedControl", for: platform)
         let picker = try #require(controlCode.call(named: "Picker", at: controlCode.skipBlanks(from: control.lowerBound + 1)),

@@ -316,6 +316,7 @@ struct SyncStatusBannerTests {
 ///
 /// Version history:
 ///   1.0 — L136 (#2259): initial implementation
+///   1.1 — L152: `everyDrawnState` is shared with `SyncStatusBannerTextSizeTests`
 @Suite("The iCloud banner's lines fit two lines on the narrowest iPhone")
 @MainActor
 struct SyncStatusBannerLineFitTests {
@@ -324,8 +325,9 @@ struct SyncStatusBannerLineFitTests {
     private static let narrowestWidth: CGFloat = 375
 
     /// Every state the banner draws a line for: local only, each unavailable account, a missing zone, a
-    /// stopped sync and a failure. Healthy and in-flight states draw nothing.
-    private static let everyDrawnState: [ICloudStatusSummary] = [
+    /// stopped sync and a failure. Healthy and in-flight states draw nothing. `SyncStatusBannerTextSizeTests`
+    /// measures the same states.
+    static let everyDrawnState: [ICloudStatusSummary] = [
         .localOnly(diagnostic: nil),
         .accountUnavailable(.noAccount), .accountUnavailable(.restricted),
         .accountUnavailable(.couldNotDetermine), .accountUnavailable(.temporarilyUnavailable),
@@ -359,6 +361,86 @@ struct SyncStatusBannerLineFitTests {
     private func height(of banner: SyncStatusBanner) -> CGFloat {
         UIHostingController(rootView: banner)
             .sizeThatFits(in: CGSize(width: Self.narrowestWidth, height: .greatestFiniteMagnitude))
+            .height
+    }
+}
+#endif
+
+// MARK: - SyncStatusBannerTextSizeTests (L152)
+
+#if os(iOS)
+/// The iCloud banner's text stops growing at the first accessibility size, on iPhone and iPad (L152, the owner's
+/// answer 671).
+///
+/// ## The defect
+/// The banner rides the tab shell's foot on every tab, and nothing dismisses it. Its glyph, title, line and **Details**
+/// grew with the reader's text size without limit. On an iPhone SE (3rd generation), 375 points wide, at the largest
+/// accessibility size the banner a reader with iCloud off sees was 356 points tall, its title broken "iCloud / Ac- /
+/// count / Issue" over "This device i…", and **Local Only** was 240. Search's fixed rows take the rest of the screen:
+/// under **Local Only** 10 to 22 points were left for results (the runbook's figures, which the UI review's IPH-6
+/// cites), and under the account's banner none.
+///
+/// ## Oracle
+/// Each state the banner draws, at the narrowest iPhone's width and at an iPad mini's upright, is no taller at any
+/// accessibility size above the first than at the first. It is also taller at the first than at the default size,
+/// which proves that the size reached the banner: a banner that ignored the reader's size would pass the first check.
+///
+/// ## On the code before L152
+/// It failed all 64 of its comparisons, the nine states' 16 rows at AX2 to AX5 (L152's run g1, iOS 27.0, 2026-12-18).
+/// At 375 points from AX1 to AX5, **Local Only** grew from 104.5 to 240 points, the account's banner from 135.5 to 356,
+/// a missing zone's from 135.5 to 414, a stopped sync's to 356 and a failure's to 298. At 744 points each grew to 182,
+/// and a missing zone's to 240.
+///
+/// Version history:
+///   1.0 — L152: initial implementation
+@Suite("The iCloud banner's text stops growing at the first accessibility size")
+@MainActor
+struct SyncStatusBannerTextSizeTests {
+
+    /// The narrowest iPhone, 375 pt (iPhone SE (3rd generation)), and an iPad mini (A17 Pro) upright and full screen,
+    /// 744 pt.
+    private static let widths: [CGFloat] = [375, 744]
+
+    /// The accessibility sizes above the first, AX2 to AX5.
+    private static let largerAccessibilitySizes: [DynamicTypeSize] = [
+        .accessibility2, .accessibility3, .accessibility4, .accessibility5,
+    ]
+
+    /// Draws each state's banner at both widths and at the default size, AX1 and the four sizes above it, and requires
+    /// it to grow from the default size to AX1 and no further.
+    @Test("Every state's banner is no taller at AX2 to AX5 than at AX1, and taller at AX1 than at the default size")
+    func textStopsGrowingAtTheFirstAccessibilitySize() throws {
+        for width in Self.widths {
+            for summary in SyncStatusBannerLineFitTests.everyDrawnState {
+                _ = try #require(SyncStatusBanner.content(for: summary),
+                                 "the banner draws nothing for \(summary), which the list says it draws")
+                let atDefault = height(of: summary, at: .large, width: width)
+                let atFirst = height(of: summary, at: .accessibility1, width: width)
+                print("[L152] \(Int(width)) pt \(summary): default \(atDefault), AX1 \(atFirst)")
+                #expect(atFirst > atDefault + 1, """
+                    SIZE NOT APPLIED: at \(Int(width)) pt the banner for \(summary) is \(atFirst) pt tall at AX1 and \
+                    \(atDefault) pt at the default size, so the reader's text size did not reach it and the check \
+                    below measures nothing.
+                    """)
+                for size in Self.largerAccessibilitySizes {
+                    let atLarger = height(of: summary, at: size, width: width)
+                    print("[L152] \(Int(width)) pt \(summary): \(size) \(atLarger)")
+                    #expect(atLarger <= atFirst + 0.5, """
+                        STILL GROWING: at \(Int(width)) pt the banner for \(summary) is \(atLarger) pt tall at \
+                        \(size) and \(atFirst) pt at AX1. Its text must stop growing at the first accessibility size, \
+                        or on an iPhone SE it takes the room Search's results need (L152).
+                        """)
+                }
+            }
+        }
+    }
+
+    /// The height the banner takes at `width` with the reader's text size at `size`, laid out by SwiftUI as it is on
+    /// screen.
+    private func height(of summary: ICloudStatusSummary, at size: DynamicTypeSize, width: CGFloat) -> CGFloat {
+        UIHostingController(rootView: SyncStatusBanner(summary: summary, onOpenSettings: {})
+            .environment(\.dynamicTypeSize, size))
+            .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
             .height
     }
 }

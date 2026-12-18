@@ -247,8 +247,9 @@ final class KeyboardDismissBarReachTests: XCTestCase {
             NSPredicate(format: "label ==[c] 'Done'")).count
 
         // #1070's occluder as it stands BEFORE focus. The gate can only be measured on a run
-        // where the inset has something in it to yield — on a simulator signed in to iCloud it
-        // is empty and there is nothing to hide, which is a skipped check, not a passed one.
+        // where the inset has something in it to yield. A UI test's store opens without iCloud, so
+        // the Local Only banner is in it whatever account the simulator has; were the inset ever
+        // empty, there would be nothing to hide, which is a skipped check, not a passed one.
         let inset = tabShellInset
         let insetWasUpBeforeFocus = inset.exists
 
@@ -284,8 +285,10 @@ final class KeyboardDismissBarReachTests: XCTestCase {
                 """)
         } else {
             print("[#1070] the bottom inset was already empty before focus, so this run cannot "
-                  + "judge whether the keyboard gate works. Sign the simulator out of iCloud to "
-                  + "put the Local Only banner there.")
+                  + "judge whether the keyboard gate works. In a UI test the Local Only banner "
+                  + "should always be there, since the test's store opens without iCloud, so "
+                  + "something hid it or the app was not launched in UI-test mode: look at that, "
+                  + "and at whether the banner still has the identifier tabShell.syncBanner.")
         }
 
         bar.done?.tap()

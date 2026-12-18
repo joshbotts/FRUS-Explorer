@@ -216,11 +216,12 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
         add(shot)
     }
 
-    /// Drags the list up until `row`'s foot is just above the tab shell's banner, which a simulator
-    /// with no iCloud account always shows, so that a screenshot shows the end of the row's wrapped
-    /// text, and the whole row where it fits. At AX5 on an iPhone 17 the strip between the pinned
-    /// breadcrumb and the banner is about 190 pt, shorter than the row (2026-11-06). The drag holds
-    /// before it lifts, so that the list does not coast on (`CollectionEditorTitleTests.reveal`).
+    /// Drags the list up until `row`'s foot is just above the tab shell's banner, so that a screenshot
+    /// shows the end of the row's wrapped text, and the whole row where it fits. The banner is always up
+    /// here, whatever account the simulator has: a UI test's store opens without iCloud, so the banner
+    /// reads Local Only. At AX5 on an iPhone 17 the strip between the pinned breadcrumb and the banner
+    /// is about 190 pt, shorter than the row (2026-11-06). The drag holds before it lifts, so that the
+    /// list does not coast on (`CollectionEditorTitleTests.reveal`).
     private func liftAboveTheBanner(_ row: XCUIElement) {
         let banner = app.descendants(matching: .any).matching(identifier: "tabShell.syncBanner").firstMatch
         guard banner.exists else { return }
