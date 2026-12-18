@@ -28,9 +28,9 @@ import SwiftUI
 ///
 /// **The chosen day's decade comes into view** (row L147): whenever the day changes, and when the strips first show
 /// with a day already chosen, they scroll as little as it takes to show its row whole. Until L147 only a tap on a strip
-/// chose a day, on a row the reader could see. *On the Map* now holds its document's day for the Timeline, chosen while
-/// the window shows Meaning, and the card's step to the next or previous day can cross into a decade out of view: in
-/// L147's pictures the card named November 9, 1960, over strips that still showed the 1860s.
+/// chose a day, on a row the reader could see. *On the Map* now holds its document's day for the Timeline, often before
+/// the strips are drawn, and the card's step to the next or previous day can cross into a decade out of view: in L147's
+/// pictures the card named November 9, 1960, over strips that still showed the 1860s.
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
@@ -145,7 +145,7 @@ struct SeriesChronologyView: View {
 ///          caption (``lineGap``); over the strip it sat as near the strip above, and read as that one's. The mark's
 ///          lane stays over the strip (``markerLane``, once `labelSpacing`), and under a scope a decade with none of
 ///          the scope's documents says so (``labels(_:isScoped:)``)
-///   1.5 — 2026-12-18 (row L147): a row's identity is its decade, which the view scrolls to, and
+///   1.5 — 2026-12-18 (row L147): the rows are keyed by their decade, which the view scrolls to, and
 ///          ``decade(holding:in:)`` finds the row that holds a day
 struct SeriesChronologyRows: View {
 
@@ -225,10 +225,11 @@ struct SeriesChronologyRows: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Self.rowSpacing) {
-            ForEach(Array(zip(chronology.rows.indices, strips.images)), id: \.0) { index, image in
-                row(chronology.rows[index], image: image)
-                    // What the view scrolls to when a day of this decade is chosen (row L147).
-                    .id(chronology.rows[index].decade)
+            // Keyed by the decade, which the view scrolls to when a day of it is chosen (row L147): a
+            // `ScrollViewReader` finds a row by its `ForEach` key. Keyed by position, with the decade as each row's
+            // `.id`, the scroll found no row, and the strips stayed on the 1860s.
+            ForEach(Array(zip(chronology.rows, strips.images)), id: \.0.decade) { decadeRow, image in
+                row(decadeRow, image: image)
             }
         }
     }
