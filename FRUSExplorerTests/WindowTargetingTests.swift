@@ -1147,8 +1147,8 @@ struct WindowTargetingTests {
         let anchor = try #require(appState.range(of: "struct AuxWindowOriginModifier: ViewModifier"))
         let body = try #require(Self.balancedBlock(in: appState, from: anchor.lowerBound))
         let code = Self.codeLines(String(body)).map(\.text)
-        #expect(code.contains(".environment(\\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw))"),
-                "the close payload must be published whether or not the scene identity is, and carry the launcher")
+        #expect(code.contains(".environment(\\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw, windowToken: windowToken))"),
+                "the close payload must be published whether or not the scene identity is, and carry the launcher and this window's own token (#2247), by which Done reads its width")
         #expect(code.contains("if republishesSceneID {"),
                 "the scene identity is published only by the windows that borrow it")
         // Review round 1: an aux window is a launcher too.

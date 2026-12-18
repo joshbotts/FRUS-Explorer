@@ -4514,8 +4514,7 @@ struct AuxWindowOriginModifier: ViewModifier {
                 content
             }
         }
-        .environment(\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw,
-                                                                     windowToken: windowToken))
+        .environment(\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw, windowToken: windowToken))
         // An empty set matches nothing: what comes from outside the app is a main window's to open (L125).
         .handlesExternalEvents(preferring: [], allowing: [])
         // The session a window launched from here asks iPadOS for when it closes (round 1).
