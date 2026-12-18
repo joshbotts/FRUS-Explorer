@@ -324,7 +324,7 @@ struct TripPacketEntryPointParityTests {
     @Test("The collection detail offers the unit-grain add")
     func collectionDetailOffersUnitGrainAdd() throws {
         let text = try Self.source("FRUSExplorer/SourceExplorer/CollectionDetailView.swift")
-        #expect(text.contains("collection.detail.addToVisit %lld"),
+        #expect(text.contains("collection.detail.addToVisit.many"),
                 "the count-disclosing control is missing")
         #expect(text.contains("collectionNeighbors("),
                 "the citing set must come from the Neighbors list's own clause")
@@ -332,7 +332,7 @@ struct TripPacketEntryPointParityTests {
             The fetch ceiling must clear the measured per-unit maximum (17,613) — a lower \
             ceiling silently truncates the unit.
             """)
-        #expect(text.contains("archiveVisit.basis.unit.partial %lld %lld %@"),
+        #expect(text.contains("archiveVisit.basis.unit.partial.many"),
                 "a capped fetch must disclose itself in the basis, never present as whole")
         #expect(text.contains("PlanPickerSheet(request:"),
                 "the control offers the add but presents no picker")

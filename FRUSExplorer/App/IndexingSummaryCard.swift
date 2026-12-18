@@ -39,6 +39,7 @@ import SwiftUI
 ///          once per volume, so it can say how many volumes became searchable.
 ///   1.4 — 2026-11-29 (L72, #2046): the date range's two days printed through the kit's
 ///          `DateRange.monthLabel(ofDay:in:locale:)`.
+///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct IndexingSummaryCard: View {
 
     /// Aggregate metrics from the completed indexing pass.
@@ -86,11 +87,13 @@ struct IndexingSummaryCard: View {
 
     /// "27 volumes ready to search" — the thing the user was actually waiting to learn.
     private func queueHeadline(_ count: Int) -> String {
-        String(
-            localized: "indexing.summary.queue.title",
-            defaultValue: "\(count) volumes ready to search",
-            comment: "Shown when a whole download queue finishes indexing; count is always > 1"
-        )
+        CountCopy.phrase(count,
+                         one: String(localized: "indexing.summary.queue.title.one",
+                                     defaultValue: "%@ volume ready to search",
+                                     comment: "Shown when a whole download queue finishes indexing; count is always > 1"),
+                         many: String(localized: "indexing.summary.queue.title.many",
+                                      defaultValue: "%@ volumes ready to search",
+                                      comment: "Shown when a whole download queue finishes indexing; count is always > 1"))
     }
 
     // MARK: - iOS Banner Layout
@@ -197,22 +200,25 @@ struct IndexingSummaryCard: View {
     private var statsSummaryLine: String? {
         var segments: [String] = []
         if metadata.totalDocuments > 0 {
-            segments.append(String(
-                localized: "indexing.summary.docs",
-                defaultValue: "\(metadata.totalDocuments) documents"
-            ))
+            segments.append(CountCopy.phrase(metadata.totalDocuments,
+                                             one: String(localized: "indexing.summary.docs.one",
+                                                         defaultValue: "%@ document"),
+                                             many: String(localized: "indexing.summary.docs.many",
+                                                          defaultValue: "%@ documents")))
         }
         if metadata.uniquePersonCount > 0 {
-            segments.append(String(
-                localized: "indexing.summary.persons",
-                defaultValue: "\(metadata.uniquePersonCount) persons"
-            ))
+            segments.append(CountCopy.phrase(metadata.uniquePersonCount,
+                                             one: String(localized: "indexing.summary.persons.one",
+                                                         defaultValue: "%@ person"),
+                                             many: String(localized: "indexing.summary.persons.many",
+                                                          defaultValue: "%@ persons")))
         }
         if metadata.crossReferenceCount > 0 {
-            segments.append(String(
-                localized: "indexing.summary.links",
-                defaultValue: "\(metadata.crossReferenceCount) links"
-            ))
+            segments.append(CountCopy.phrase(metadata.crossReferenceCount,
+                                             one: String(localized: "indexing.summary.links.one",
+                                                         defaultValue: "%@ link"),
+                                             many: String(localized: "indexing.summary.links.many",
+                                                          defaultValue: "%@ links")))
         }
         return segments.isEmpty ? nil : segments.joined(separator: " · ")
     }

@@ -72,6 +72,7 @@ struct SeriesScope: Sendable, Equatable {
 ///         close the Research Guide sheet first, and is withheld where the hand-off cannot
 ///         be delivered
 ///   1.3 — 2026-11-15: #1905 (L15) — *By Subject*, *Subjects — experimental*, *Browse all subjects…*
+///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct SeriesScopeBar: View {
 
     /// Shared app state — for the Topic-index door (#1040).
@@ -188,10 +189,12 @@ struct SeriesScopeBar: View {
             Button {
                 setScope(SeriesScope(volumeIds: resolved, label: customScope.name))
             } label: {
-                let title = String(format: String(
-                    localized: "series.scope.customScope %@ %lld",
-                    defaultValue: "%@ (%lld volumes)"),
-                    customScope.name, Int64(resolved.count))
+                let title = CountCopy.phrase(resolved.count,
+                                             one: String(localized: "series.scope.customScope.one",
+                                                         defaultValue: "%2$@ (%1$@ volume)"),
+                                             many: String(localized: "series.scope.customScope.many",
+                                                          defaultValue: "%2$@ (%1$@ volumes)"),
+                                             then: [customScope.name])
                 if isActive {
                     Label(title, systemImage: "checkmark")
                 } else {

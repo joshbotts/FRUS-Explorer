@@ -34,6 +34,8 @@ import SwiftUI
 ///   1.0 — #1051 B-5: initial implementation
 ///   1.1 — 2026-10-12: #1643 — `volumeAccessory(documents:sourcedDocuments:locale:)`, the one
 ///         "N docs · P%" both drills show, singular at one
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///         verb or pronoun a count governs agrees with it (the owner's answer 668)
 enum ArchivesAxis {
 
     /// One provenance-type door: a category and its series-wide reach.
@@ -84,10 +86,16 @@ enum ArchivesAxis {
     static func indexCaption(coverage: CollectionUsageIndex.Coverage) -> String {
         let percent = collectionSharePercent(coverage: coverage)
         let noteless = coverage.volumesScanned - coverage.volumesWithNotes
-        return String(
-            localized: "browser.archives.coverage",
-            defaultValue: "FRUS’s editors printed a source note under \(coverage.noteCount) documents across \(coverage.volumesWithNotes) of \(coverage.volumesScanned) volumes — the archival record this axis browses. About \(percent)% of those notes name an archival collection; most of the rest cite a State Department central-file number. \(noteless) volumes, mostly the pre-1906 annuals, print no notes and cannot appear here."
-        )
+        return CountCopy.phrase(coverage.noteCount,
+                                one: String(localized: "browser.archives.coverage.one",
+                                            defaultValue: "FRUS’s editors printed a source note under %1$@ document across %2$@ of %3$@ — the archival record this axis browses. About %4$@%% of those notes name an archival collection; most of the rest cite a State Department central-file number. %5$@"),
+                                many: String(localized: "browser.archives.coverage.many",
+                                             defaultValue: "FRUS’s editors printed a source note under %1$@ documents across %2$@ of %3$@ — the archival record this axis browses. About %4$@%% of those notes name an archival collection; most of the rest cite a State Department central-file number. %5$@"),
+                                then: [coverage.volumesWithNotes.formatted(), CountCopy.volumes(coverage.volumesScanned), percent.formatted(), CountCopy.phrase(noteless,
+                                                        one: String(localized: "browser.archives.coverage.noteless.one",
+                                                                    defaultValue: "%@ volume, mostly the pre-1906 annuals, prints no notes and cannot appear here."),
+                                                        many: String(localized: "browser.archives.coverage.noteless.many",
+                                                                     defaultValue: "%@ volumes, mostly the pre-1906 annuals, print no notes and cannot appear here."))])
     }
 
     /// The share of notes that resolve to a named collection, as a whole percent.
@@ -149,9 +157,12 @@ enum ArchivesAxis {
             axisKey: "archives:category:\(slug)",
             title: name,
             volumeIds: ordered.map(\.key),
-            caption: String(
-                localized: "browser.archives.drill.caption",
-                defaultValue: "\(byVolume.count) volumes with documents drawn from \(name), largest count first. Percentages are each volume’s share of its own sourced documents — the notes printed under documents, not every document in the volume."),
+            caption: CountCopy.phrase(byVolume.count,
+                                      one: String(localized: "browser.archives.drill.caption.one",
+                                                  defaultValue: "%1$@ volume with documents drawn from %2$@, largest count first. Percentages are each volume’s share of its own sourced documents — the notes printed under documents, not every document in the volume."),
+                                      many: String(localized: "browser.archives.drill.caption.many",
+                                                   defaultValue: "%1$@ volumes with documents drawn from %2$@, largest count first. Percentages are each volume’s share of its own sourced documents — the notes printed under documents, not every document in the volume."),
+                                      then: [name]),
             accessories: accessories
         )
     }

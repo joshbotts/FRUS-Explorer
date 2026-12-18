@@ -149,6 +149,8 @@ public enum EmptyLibraryCopy {
 ///
 /// Version history:
 ///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from `SearchSheet.resultCountLabel`
+///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///      verb or pronoun a count governs agrees with it (the owner's answer 668)
 public enum MacResultCountCopy {
 
     /// The count line.
@@ -234,16 +236,20 @@ public enum MacResultCountCopy {
     /// - Returns: The tooltip.
     public static func capTooltip(loaded: Int, total: Int?, locale: Locale = .autoupdatingCurrent) -> String {
         total.map {
-            String(
-                localized: "search.cap.tooltip",
-                defaultValue:
-                    "Showing \(loaded.formatted(.number.locale(locale))) of \($0.formatted(.number.locale(locale))) matches. Narrow your search with a date range, volume filter, or more specific terms to see every result."
-            )
-        } ?? String(
-            localized: "search.cap.tooltip.unknownTotal",
-            defaultValue:
-                "Showing the first \(loaded.formatted(.number.locale(locale))) matches. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms."
-        )
+            CountCopy.phrase(
+                $0,
+                one: String(localized: "search.cap.tooltip.one",
+                            defaultValue: "Showing %2$@ of %1$@ match. Narrow your search with a date range, volume filter, or more specific terms to see every result."),
+                many: String(localized: "search.cap.tooltip.many",
+                             defaultValue: "Showing %2$@ of %1$@ matches. Narrow your search with a date range, volume filter, or more specific terms to see every result."),
+                then: [loaded.formatted(.number.locale(locale))], locale: locale)
+        } ?? CountCopy.phrase(
+            loaded,
+            one: String(localized: "search.cap.tooltip.unknownTotal.one",
+                        defaultValue: "Showing the first %@ match. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms."),
+            many: String(localized: "search.cap.tooltip.unknownTotal.many",
+                         defaultValue: "Showing the first %@ matches. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms."),
+            locale: locale)
     }
 }
 
@@ -520,6 +526,8 @@ public enum ZeroResultScope: Equatable, Sendable {
 /// Version history:
 ///   1.0 — Q-2b: initial implementation, in `QueryInspectorView`
 ///   1.1 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///      verb or pronoun a count governs agrees with it (the owner's answer 668)
 public enum QueryInspectorCopy {
 
     /// Under the expression, when part of the query was left out because it only excludes.
@@ -596,8 +604,13 @@ public enum QueryInspectorCopy {
         // exact when shown. Both figures are corpus-wide; the denominator line carries that.
         if let occurrences = item.corpusOccurrences,
            let perDocument = item.corpusOccurrencesPerDocument, perDocument >= 1.5 {
-            parts.append(String(localized: "search.inspector.corpusOccurrences",
-                                defaultValue: "\(occurrences.formatted(.number.locale(locale))) occurrences, \(perDocument.formatted(.number.precision(.fractionLength(1)).locale(locale))) per document"))
+            parts.append(CountCopy.phrase(
+                occurrences,
+                one: String(localized: "search.inspector.corpusOccurrences.one",
+                            defaultValue: "%1$@ occurrence, %2$@ per document"),
+                many: String(localized: "search.inspector.corpusOccurrences.many",
+                             defaultValue: "%1$@ occurrences, %2$@ per document"),
+                then: [perDocument.formatted(.number.precision(.fractionLength(1)).locale(locale))], locale: locale))
         }
         if parts.isEmpty {
             // A phrase, a prefix or a NEAR: the row beside it says "6,812 across everything you’ve indexed" for a word
@@ -651,6 +664,8 @@ public enum QueryInspectorCopy {
 ///
 /// Version history:
 ///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from `FacetPanelView`
+///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///      verb or pronoun a count governs agrees with it (the owner's answer 668)
 public enum FacetPanelCopy {
 
     /// The preamble's first line: what the panel describes, counted.
@@ -706,9 +721,10 @@ public enum FacetPanelCopy {
                                         defaultValue: "Describing the %@ closest matches"),
                          matchCount.formatted(.number.locale(locale)))
         }
-        return matchCount == 1
-            ? String(localized: "facets.preamble.one", defaultValue: "Describing the 1 match")
-            : String(localized: "facets.preamble", defaultValue: "Describing all \(matchCount.formatted(.number.locale(locale))) matches")
+        return CountCopy.phrase(matchCount,
+                                one: String(localized: "facets.preamble.one", defaultValue: "Describing the 1 match"),
+                                many: String(localized: "facets.preamble", defaultValue: "Describing all %@ matches"),
+                                locale: locale)
     }
 
     /// The preamble's second line: what the counts are over.
@@ -793,8 +809,12 @@ public enum FacetPanelCopy {
     ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
     /// - Returns: The line.
     public static func undated(_ undatedCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
-        String(localized: "facets.undated",
-               defaultValue: "\(undatedCount.formatted(.number.locale(locale))) matched documents carry no date and appear in no year above.")
+        CountCopy.phrase(undatedCount,
+                         one: String(localized: "facets.undated.one",
+                                     defaultValue: "%@ matched document carries no date and appears in no year above."),
+                         many: String(localized: "facets.undated.many",
+                                      defaultValue: "%@ matched documents carry no date and appear in no year above."),
+                         locale: locale)
     }
 
     /// A section cut at the fetch's ceiling: the house rule is no silent truncation.
@@ -804,8 +824,12 @@ public enum FacetPanelCopy {
     ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
     /// - Returns: The line.
     public static func stoppedAt(_ bound: FacetBound, locale: Locale = .autoupdatingCurrent) -> String {
-        String(localized: "facets.bound",
-               defaultValue: "This breakdown stops at \(bound.shown.formatted(.number.locale(locale))) of its \(bound.total.formatted(.number.locale(locale))) rows.")
+        CountCopy.phrase(bound.total,
+                         one: String(localized: "facets.bound.one",
+                                     defaultValue: "This breakdown stops at %2$@ of its %1$@ row."),
+                         many: String(localized: "facets.bound.many",
+                                      defaultValue: "This breakdown stops at %2$@ of its %1$@ rows."),
+                         then: [bound.shown.formatted(.number.locale(locale))], locale: locale)
     }
 
     /// Under Volumes, how much of the match the three largest volumes hold, said only when it is a concentration.
@@ -840,8 +864,12 @@ public enum FacetPanelCopy {
     /// - Returns: The line.
     public static func subjectsCoverage(_ facets: ResultSetFacets, locale: Locale = .autoupdatingCurrent) -> String {
         if facets.subjectsPrepared {
-            return String(localized: "facets.subjects.coverage",
-                          defaultValue: "Subject data covers \(facets.subjectCoverage.formatted(.number.locale(locale))) of \(facets.matchCount.formatted(.number.locale(locale))) matches.")
+            return CountCopy.phrase(facets.matchCount,
+                                    one: String(localized: "facets.subjects.coverage.one",
+                                                defaultValue: "Subject data covers %2$@ of %1$@ match."),
+                                    many: String(localized: "facets.subjects.coverage.many",
+                                                 defaultValue: "Subject data covers %2$@ of %1$@ matches."),
+                                    then: [facets.subjectCoverage.formatted(.number.locale(locale))], locale: locale)
         }
         // NOT "0 of 1,234" — that would state as a fact about the corpus what is really
         // the backfill not having finished.
@@ -856,8 +884,17 @@ public enum FacetPanelCopy {
     ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
     /// - Returns: The line.
     public static func provenanceCoverage(_ coverage: ProvenanceCoverage, locale: Locale = .autoupdatingCurrent) -> String {
-        String(localized: "facets.provenance.coverage",
-               defaultValue: "The app read the source notes of \(coverage.parsed.formatted(.number.locale(locale))) of \(coverage.matchCount.formatted(.number.locale(locale))) matches. Of those, \(coverage.withRecordGroup.formatted(.number.locale(locale))) name a record group.")
+        CountCopy.phrase(coverage.matchCount,
+                         one: String(localized: "facets.provenance.coverage.one",
+                                     defaultValue: "The app read the source notes of %2$@ of %1$@ match. %3$@"),
+                         many: String(localized: "facets.provenance.coverage.many",
+                                      defaultValue: "The app read the source notes of %2$@ of %1$@ matches. %3$@"),
+                         then: [coverage.parsed.formatted(.number.locale(locale)), CountCopy.phrase(coverage.withRecordGroup,
+                                                 one: String(localized: "facets.provenance.coverage.recordGroup.one",
+                                                             defaultValue: "Of those, %@ names a record group."),
+                                                 many: String(localized: "facets.provenance.coverage.recordGroup.many",
+                                                              defaultValue: "Of those, %@ name a record group."),
+                                                 locale: locale)], locale: locale)
     }
 
     /// Under Provenance, that the section describes and cannot narrow.

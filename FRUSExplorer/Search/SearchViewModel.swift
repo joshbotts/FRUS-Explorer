@@ -137,6 +137,7 @@ import Observation
 ///          reader's choice, which the saved search keeps
 ///   2.22 — L129 (#2223): `workingCorpusNameAlone`, the name the last line under No Results gives a search the applied
 ///          working corpus alone narrowed, on both platforms
+///   2.23 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -2787,17 +2788,22 @@ final class SearchViewModel {
                              defaultValue: "No years")
                     : years.count <= 3
                     ? years.sorted().joined(separator: ", ")
-                    : String(format: String(localized: "search.narrowing.years %lld",
-                                            defaultValue: "%lld years"),
-                             Int64(years.count))))
+                    : CountCopy.phrase(years.count,
+                                       one: String(localized: "search.narrowing.years.one",
+                                                   defaultValue: "%@ year"),
+                                       many: String(localized: "search.narrowing.years.many",
+                                                    defaultValue: "%@ years"))))
         }
         if !selectedVolumeIds.isEmpty {
             out.append(ActiveNarrowing(
                 id: "volume",
                 label: selectedVolumeIds.count == 1
                     ? selectedVolumeIds[0]
-                    : String(localized: "search.narrowing.volumes",
-                             defaultValue: "\(selectedVolumeIds.count) volumes")))
+                    : CountCopy.phrase(selectedVolumeIds.count,
+                                       one: String(localized: "search.narrowing.volumes.one",
+                                                   defaultValue: "%@ volume"),
+                                       many: String(localized: "search.narrowing.volumes.many",
+                                                    defaultValue: "%@ volumes"))))
         }
         if !selectedSubseriesIds.isEmpty {
             out.append(ActiveNarrowing(
@@ -2820,10 +2826,11 @@ final class SearchViewModel {
             out.append(ActiveNarrowing(
                 id: "tag",
                 label: onlyName
-                    ?? (selectedUserTagIds.count == 1
-                        ? String(localized: "search.narrowing.tag.one", defaultValue: "1 tag")
-                        : String(localized: "search.narrowing.tags",
-                                 defaultValue: "\(selectedUserTagIds.count) tags"))))
+                    ?? (CountCopy.phrase(selectedUserTagIds.count,
+                                         one: String(localized: "search.narrowing.tag.one",
+                                                     defaultValue: "1 tag"),
+                                         many: String(localized: "search.narrowing.tags",
+                                                      defaultValue: "%@ tags")))))
         }
         if documentTypeFilter != .all {
             out.append(ActiveNarrowing(

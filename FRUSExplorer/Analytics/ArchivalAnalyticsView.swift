@@ -46,6 +46,8 @@ import Charts
 ///         hand-off before this view mounts; and the load task is keyed on the scope, which
 ///         is what #827 shipped without (the chip changed, the chart did not)
 /// The uncapped "Every Unit" sheet's whole input, captured at the moment it opens (#833 review).
+///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///         verb or pronoun a count governs agrees with it (the owner's answer 668)
 ///
 /// The sheet used to read the host's live `collectionsData`, `band`, `unitLens`, `weight` and
 /// `hidesUmbrella`. Since a scope change drops the derivation, a hand-off arriving from another
@@ -1380,10 +1382,16 @@ struct ArchivalAnalyticsView: View {
     }
 
     private func libraryIntro(_ profile: ArchivalLibraryProfile) -> some View {
-        Text(AttributedString(markdownBody: String(format: String(
-            localized: "archival.library.intro %lld %lld",
-            defaultValue: "The archival profile of **your** library — computed from the %1$lld source notes across the %2$lld indexed volumes that carry them, not from the bundled corpus-wide aggregates."),
-            Int64(profile.noteCount), Int64(profile.volumeCount))))
+        Text(AttributedString(markdownBody: CountCopy.phrase(profile.noteCount,
+                                                             one: String(localized: "archival.library.intro.one",
+                                                                         defaultValue: "The archival profile of **your** library — computed from the %1$@ source note across the 1 indexed volume that carries it, not from the bundled corpus-wide aggregates."),
+                                                             many: String(localized: "archival.library.intro.many",
+                                                                          defaultValue: "The archival profile of **your** library — computed from the %1$@ source notes across %2$@, not from the bundled corpus-wide aggregates."),
+                                                             then: [CountCopy.phrase(profile.volumeCount,
+                                                                                     one: String(localized: "archival.library.intro.volumes.one",
+                                                                                                 defaultValue: "the %@ indexed volume that carries them"),
+                                                                                     many: String(localized: "archival.library.intro.volumes.many",
+                                                                                                  defaultValue: "the %@ indexed volumes that carry them"))])))
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -1444,11 +1452,12 @@ struct ArchivalAnalyticsView: View {
                     String(localized: "archival.table.provenance", defaultValue: "Provenance"),
                     item.category.displayName))
                 .accessibilityLabel(Text(item.category.displayName))
-                .accessibilityValue(Text(String(
-                    format: String(localized: "archival.library.composition.a11y %lld %@",
-                                   defaultValue: "%1$lld documents, %2$@"),
-                    Int64(item.documentCount),
-                    percentString(item.documentCount, of: profile.noteCount))))
+                .accessibilityValue(Text(CountCopy.phrase(item.documentCount,
+                                                          one: String(localized: "archival.library.composition.a11y.one",
+                                                                      defaultValue: "%1$@ document, %2$@"),
+                                                          many: String(localized: "archival.library.composition.a11y.many",
+                                                                       defaultValue: "%1$@ documents, %2$@"),
+                                                          then: [percentString(item.documentCount, of: profile.noteCount)])))
             }
         }
         .provenanceCategoryColorScale()
@@ -1562,11 +1571,16 @@ struct ArchivalAnalyticsView: View {
         return SeriesChartCard(
             title: String(localized: "archival.library.collections.title",
                           defaultValue: "Your most-cited collections"),
-            caption: String(format: String(
-                localized: "archival.library.collections.caption.v2 %lld %lld",
-                defaultValue: "Matched from your own source notes against the archival authority list in the app. %1$lld notes cite the central files, which are filing systems rather than collections. Another %2$lld name something the list does not recognize. Neither group is listed here."),
-                Int64(profile.centralFileNoteCount),
-                Int64(profile.unresolvedCollectionNoteCount)),
+            caption: CountCopy.phrase(profile.centralFileNoteCount,
+                                      one: String(localized: "archival.library.collections.caption.v2.one",
+                                                  defaultValue: "Matched from your own source notes against the archival authority list in the app. %1$@ note cites the central files, which are filing systems rather than collections. %2$@ Neither group is listed here."),
+                                      many: String(localized: "archival.library.collections.caption.v2.many",
+                                                   defaultValue: "Matched from your own source notes against the archival authority list in the app. %1$@ notes cite the central files, which are filing systems rather than collections. %2$@ Neither group is listed here."),
+                                      then: [CountCopy.phrase(profile.unresolvedCollectionNoteCount,
+                                                              one: String(localized: "archival.library.collections.caption.unrecognized.one",
+                                                                          defaultValue: "Another %@ names something the list does not recognize."),
+                                                              many: String(localized: "archival.library.collections.caption.unrecognized.many",
+                                                                           defaultValue: "Another %@ name something the list does not recognize."))]),
             inspector: libraryCollectionsTable(profile),
             onInspect: { inspectorData = $0 },
             controls: {
@@ -1594,9 +1608,11 @@ struct ArchivalAnalyticsView: View {
                                     }
                                 }
                                 Spacer(minLength: 8)
-                                Text(String(format: String(
-                                    localized: "archival.library.collections.count %lld",
-                                    defaultValue: "%lld docs"), Int64(item.documentCount)))
+                                Text(CountCopy.phrase(item.documentCount,
+                                                      one: String(localized: "archival.library.collections.count.one",
+                                                                  defaultValue: "%@ doc"),
+                                                      many: String(localized: "archival.library.collections.count.many",
+                                                                   defaultValue: "%@ docs")))
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(.secondary)
                                 Image(systemName: "chevron.right")
@@ -1641,18 +1657,29 @@ struct ArchivalAnalyticsView: View {
             Text(String(localized: "archival.caveats.measured", defaultValue: "Measured here"))
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Text(String(format: String(
-                localized: "archival.library.footer %lld %lld",
-                defaultValue: "Counted from the %1$lld volumes you have indexed. %2$lld more exist in the series."),
-                Int64(indexed), Int64(max(total - indexed, 0))))
+            Text(CountCopy.phrase(indexed,
+                                  one: String(localized: "archival.library.footer.one",
+                                              defaultValue: "Counted from the %1$@ volume you have indexed. %2$@"),
+                                  many: String(localized: "archival.library.footer.many",
+                                               defaultValue: "Counted from the %1$@ volumes you have indexed. %2$@"),
+                                  then: [CountCopy.phrase(max(total - indexed, 0),
+                                                          one: String(localized: "archival.library.footer.more.one",
+                                                                      defaultValue: "%@ more exists in the series."),
+                                                          many: String(localized: "archival.library.footer.more.many",
+                                                                       defaultValue: "%@ more exist in the series."))]))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(String(format: String(
-                localized: "archival.library.footer.detail %lld %lld",
-                defaultValue: "%1$lld notes cite the central files, counted in the composition above. Another %2$lld name something the app’s archival authority list does not recognize."),
-                Int64(profile.centralFileNoteCount),
-                Int64(profile.unresolvedCollectionNoteCount)))
+            Text(CountCopy.phrase(profile.centralFileNoteCount,
+                                  one: String(localized: "archival.library.footer.detail.one",
+                                              defaultValue: "%1$@ note cites the central files, counted in the composition above. %2$@"),
+                                  many: String(localized: "archival.library.footer.detail.many",
+                                               defaultValue: "%1$@ notes cite the central files, counted in the composition above. %2$@"),
+                                  then: [CountCopy.phrase(profile.unresolvedCollectionNoteCount,
+                                                          one: String(localized: "archival.library.footer.detail.unrecognized.one",
+                                                                      defaultValue: "Another %@ names something the app’s archival authority list does not recognize."),
+                                                          many: String(localized: "archival.library.footer.detail.unrecognized.many",
+                                                                       defaultValue: "Another %@ name something the app’s archival authority list does not recognize."))]))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

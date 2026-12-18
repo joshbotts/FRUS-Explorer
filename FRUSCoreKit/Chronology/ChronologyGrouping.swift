@@ -80,6 +80,7 @@ public struct ChronologyDateGroup: Identifiable, Sendable {
 ///   1.2 — #1387 second review: `==` compares the three parts and leaves the locale out
 ///   1.3 — 2026-11-12 (FRUS Explorer Light, S24b): out of `ChronologyViewModel.swift` into FRUSCoreKit,
 ///          public
+///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 public struct ChronologyOverflowCounts: Equatable, Sendable {
     /// Rows that begin before the range and end inside it.
     public let beginsBeforeOnly: Int
@@ -102,11 +103,12 @@ public struct ChronologyOverflowCounts: Equatable, Sendable {
 
     /// The chip's headline, "26 documents extend beyond this range".
     public var chipTitle: String {
-        total == 1
-            ? String(localized: "chronology.overflow.chip.one",
-                     defaultValue: "1 document extends beyond this range")
-            : String(localized: "chronology.overflow.chip.many",
-                     defaultValue: "\(grouped(total)) documents extend beyond this range")
+        CountCopy.phrase(total,
+                         one: String(localized: "chronology.overflow.chip.one",
+                                     defaultValue: "1 document extends beyond this range"),
+                         many: String(localized: "chronology.overflow.chip.many",
+                                      defaultValue: "%@ documents extend beyond this range"),
+                         locale: locale)
     }
 
     /// The non-zero parts in the order before, after, both: "2 begin before", "24 reach past both
@@ -155,11 +157,12 @@ public struct ChronologyOverflowCounts: Equatable, Sendable {
     /// commas, as a sentence lists them, rather than by the screen's middle dots.
     public var chipAccessibilityLabel: String {
         let breakdown = parts.joined(separator: ", ")
-        return total == 1
-            ? String(localized: "chronology.overflow.chip.a11y.one",
-                     defaultValue: "1 document has an uncertain date that extends beyond this range: \(breakdown). Toggle to show it.")
-            : String(localized: "chronology.overflow.chip.a11y.many",
-                     defaultValue: "\(grouped(total)) documents have uncertain dates that extend beyond this range: \(breakdown). Toggle to show them.")
+        return CountCopy.phrase(total,
+                                one: String(localized: "chronology.overflow.chip.a11y.one",
+                                            defaultValue: "%1$@ document has an uncertain date that extends beyond this range: %2$@. Toggle to show it."),
+                                many: String(localized: "chronology.overflow.chip.a11y.many",
+                                             defaultValue: "%1$@ documents have uncertain dates that extend beyond this range: %2$@. Toggle to show them."),
+                                then: [breakdown], locale: locale)
     }
 
     /// Two counts are equal when their three parts are. A synthesized `==` compared `locale` too,
@@ -201,6 +204,7 @@ public struct ChronologyOverflowCounts: Equatable, Sendable {
 ///          `ChronologyChartBucket.redated(in:)` make them again in another. The default is the process's zone, which
 ///          they were made in before, so a host that passes none is unchanged. A label reads its key in GMT, so it names
 ///          its key's day in every zone, as it did in the process's
+///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 public enum ChronologyGrouping {
 
     /// Hard cap on rows materialised per load. The date pickers bound the working set;
@@ -405,21 +409,23 @@ public enum ChronologyGrouping {
     ///   begin or end inside it. What every counted row does is span more than a year — the rule
     ///   that put it here.
     public nonisolated static func spanningChipTitle(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
-        count == 1
-            ? String(localized: "chronology.spanning.chip.one",
-                     defaultValue: "1 document spans more than a year")
-            : String(localized: "chronology.spanning.chip.many",
-                     defaultValue: "\(count.formatted(.number.locale(locale))) documents span more than a year")
+        CountCopy.phrase(count,
+                         one: String(localized: "chronology.spanning.chip.one",
+                                     defaultValue: "1 document spans more than a year"),
+                         many: String(localized: "chronology.spanning.chip.many",
+                                      defaultValue: "%@ documents span more than a year"),
+                         locale: locale)
     }
 
     /// The spanning chip's VoiceOver label, singular at one and grouped like its headline, in the
     /// headline's words (#1422).
     public nonisolated static func spanningChipAccessibilityLabel(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
-        count == 1
-            ? String(localized: "chronology.spanning.chip.a11y.one",
-                     defaultValue: "1 document spans more than a year. Toggle to show it.")
-            : String(localized: "chronology.spanning.chip.a11y.many",
-                     defaultValue: "\(count.formatted(.number.locale(locale))) documents span more than a year. Toggle to show them.")
+        CountCopy.phrase(count,
+                         one: String(localized: "chronology.spanning.chip.a11y.one",
+                                     defaultValue: "1 document spans more than a year. Toggle to show it."),
+                         many: String(localized: "chronology.spanning.chip.a11y.many",
+                                      defaultValue: "%@ documents span more than a year. Toggle to show them."),
+                         locale: locale)
     }
 
     /// The header of the section the spanning chip opens, "Spans more than a year" — the chip's

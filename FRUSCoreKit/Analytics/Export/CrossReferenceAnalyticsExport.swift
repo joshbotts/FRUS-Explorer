@@ -35,6 +35,7 @@ import Foundation
 ///          series only with the day the app checked it online, and otherwise names the volumes this version offers
 ///   1.3 — 2026-12-08 (row Copy-5; D1): the ranking's, the distribution's and the matrix's figures print a short
 ///          plate (`Figure`, `plate(...)`) in place of the method block, which the CSV keeps
+///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 public enum CrossReferenceAnalyticsExport {
 
     /// Which of Cross-Reference Analytics' three figures a statement is printed under, with what its short plate says
@@ -183,9 +184,11 @@ public enum CrossReferenceAnalyticsExport {
     /// - Returns: The selection caveat, then the axes caveat.
     public static func matrixCaveats(volumeLimit: Int) -> [String] {
         [
-            String(format: String(localized: "crossRefAnalytics.export.caveat.matrixLimit %lld",
-                                  defaultValue: "Selection: the matrix covers the %lld volumes with the most references in and out. The CSV lists only pairs with at least one reference between them. The figure draws the whole grid and leaves the rest of the cells blank."),
-                   Int64(volumeLimit)),
+            CountCopy.phrase(volumeLimit,
+                             one: String(localized: "crossRefAnalytics.export.caveat.matrixLimit.one",
+                                         defaultValue: "Selection: the matrix covers the %@ volume with the most references in and out. The CSV lists only pairs with at least one reference between them. The figure draws the whole grid and leaves the rest of the cells blank."),
+                             many: String(localized: "crossRefAnalytics.export.caveat.matrixLimit.many",
+                                          defaultValue: "Selection: the matrix covers the %@ volumes with the most references in and out. The CSV lists only pairs with at least one reference between them. The figure draws the whole grid and leaves the rest of the cells blank.")),
             String(localized: "crossRefAnalytics.export.caveat.matrixAxes",
                    defaultValue: "Axes: rows cite columns. In the figure the column headings are abbreviated volume codes and the row labels are shortened descriptive labels; both volumes’ full titles appear in this CSV.")
         ]

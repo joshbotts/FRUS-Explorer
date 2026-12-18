@@ -24,6 +24,7 @@ import Foundation
 ///   1.1 — Wave R-6: counts how many of today's errors the app could not describe. The row
 ///          collapsed every failed event to "an error", so #488 — a `partialFailure` with no
 ///          sub-errors and no named record type — read exactly like a fully diagnosed one.
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct SyncLogSummary: Equatable, Sendable {
 
     /// One recorded event, reduced to what the row needs.
@@ -93,20 +94,19 @@ struct SyncLogSummary: Equatable, Sendable {
         case (0, _):
             return String(localized: "settings.dataRecovery.sync.noErrors",
                           defaultValue: "no errors today")
-        case (1, 0):
-            return String(localized: "settings.dataRecovery.sync.oneError",
-                          defaultValue: "1 error today")
-        case (1, _):
-            return String(localized: "settings.dataRecovery.sync.oneErrorNoDetail",
-                          defaultValue: "1 error today, no detail recorded")
         case (_, 0):
-            return String(format: String(localized: "settings.dataRecovery.sync.manyErrors %lld",
-                                         defaultValue: "%lld errors today"), Int64(errorsToday))
+            return CountCopy.phrase(errorsToday,
+                                    one: String(localized: "settings.dataRecovery.sync.oneError",
+                                                defaultValue: "1 error today"),
+                                    many: String(localized: "settings.dataRecovery.sync.manyErrors",
+                                                 defaultValue: "%@ errors today"))
         default:
-            return String(
-                format: String(localized: "settings.dataRecovery.sync.manyErrorsSomeNoDetail %lld %lld",
-                               defaultValue: "%1$lld errors today, %2$lld with no detail"),
-                Int64(errorsToday), Int64(undiagnosedToday))
+            return CountCopy.phrase(errorsToday,
+                                    one: String(localized: "settings.dataRecovery.sync.oneErrorNoDetail",
+                                                defaultValue: "1 error today, no detail recorded"),
+                                    many: String(localized: "settings.dataRecovery.sync.manyErrorsSomeNoDetail",
+                                                 defaultValue: "%1$@ errors today, %2$@ with no detail"),
+                                    then: [undiagnosedToday.formatted()])
         }
     }
 

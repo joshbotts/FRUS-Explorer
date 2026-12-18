@@ -416,14 +416,15 @@ struct ArchivalAnalyticsEntryPointTests {
 
         // The three sentences the card owes its reader.
         #expect(card.contains("four custodians, not the eleven categories above"))
-        #expect(card.contains("series.provenance.topCollections.method.v4 %lld %lld"))
+        // Row L139 (#2229): the sentence has a singular, so its key is `.one` and `.many`, and its counts are `%@`.
+        #expect(card.contains("series.provenance.topCollections.method.v4.many"))
         // R-3: both numbers are DERIVED now, never literals. This pin used to assert
         // "reaches 356 of them" as the measured value — and the shipped authority had named
         // 365 since its 2026-08-19 re-clustering. A literal pinned by a source scan is a number
         // that can go stale without either the code or the test noticing; the value test
         // `authorityReachIsDerivedFromTheShippedRecords` below is what actually measures it.
-        #expect(card.contains("covering all %1$lld cataloged volumes with no 1900 floor"))
-        #expect(card.contains("reaches %2$lld of them"))
+        #expect(card.contains("covering all %1$@ cataloged volumes with no 1900 floor"))
+        #expect(card.contains("reaches %2$@ of them"))
         #expect(card.contains("data.authorityVolumeReach"), "the reach must come from the data")
         #expect(card.contains("data.volumesScanned ?? entries.count"),
                 "the catalog count must come from the index, falling back to the entries")

@@ -82,17 +82,19 @@ struct CorpusScaleLiteralsTests {
     /// in it. The `seen == 9` guard is what keeps this from passing on a renamed key.
     @Test("No corpus-scale literal has returned to any of the nine strings")
     func noLiteralInTheNineStrings() throws {
+        // Row L139 (#2229) gave seven of them a singular: each is read by its `.many` key, the form a count of the
+        // series takes.
         let sites: [(file: String, key: String)] = [
             // The first run's words are FRUSCoreKit's since row Copy-6m, beside the app's folder.
             ("../FRUSCoreKit/Onboarding/OnboardingCopy.swift", "onboarding.scope.caption.corpus.v3 %@"),
-            ("Browser/SubjectIndexView.swift", "subjects.index.coverage.v2 %lld %lld"),
+            ("Browser/SubjectIndexView.swift", "subjects.index.coverage.v2.many"),
             ("Theme/FRUSTheme.swift", "archival.info.flows.detail.v2"),
-            ("SeriesAnalytics/AdministrationProfilesDashboard.swift", "series.admin.caveats.body.v2 %lld"),
-            ("SeriesAnalytics/SeriesProductionDashboard.swift", "series.chart.cumulative.caption.v2 %lld"),
-            ("SeriesAnalytics/SeriesProductionDashboard.swift", "series.caveats.body.v2 %lld"),
-            ("SeriesAnalytics/SourceProvenanceDashboard.swift", "series.provenance.caveats.body.v3 %lld %lld"),
-            ("SeriesAnalytics/SeriesGeographyDashboard.swift", "series.geography.caveats.body.v2 %lld %lld"),
-            ("SeriesAnalytics/TopCollectionsCard.swift", "series.provenance.topCollections.method.v4 %lld %lld"),
+            ("SeriesAnalytics/AdministrationProfilesDashboard.swift", "series.admin.caveats.body.v2.many"),
+            ("SeriesAnalytics/SeriesProductionDashboard.swift", "series.chart.cumulative.caption.v2.many"),
+            ("SeriesAnalytics/SeriesProductionDashboard.swift", "series.caveats.body.v2.many"),
+            ("SeriesAnalytics/SourceProvenanceDashboard.swift", "series.provenance.caveats.body.v3.many"),
+            ("SeriesAnalytics/SeriesGeographyDashboard.swift", "series.geography.caveats.body.v2.many"),
+            ("SeriesAnalytics/TopCollectionsCard.swift", "series.provenance.topCollections.method.v4.many"),
         ]
         // The literals that shipped: the catalog count and the four ratios measured against it.
         let literals = ["552", "522", "551", "254", "356"]

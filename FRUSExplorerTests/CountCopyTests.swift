@@ -135,6 +135,8 @@ struct CountCopyTests {
 ///          on the map and on a slice (#2086)
 ///   1.8 — 2026-12-06: row Copy-2a of the plan of record from 2026-12-05 — the same two rows' captions, on screen (the
 ///          owner's answer 259)
+///   1.9 — 2026-12-18: row L139 (#2229) — the issue's own strings (History's result count, Volume Scopes' footer and
+///          row, Research's summary count) and the zeros the owner gave sentences of their own (answer 669)
 struct CountCopySiteTests {
 
     /// 12,067 as this host groups it.
@@ -614,6 +616,51 @@ struct CountCopySiteTests {
         #expect(WorkingCorpusResolution(indexedKeys: [], totalCount: 1, missingVolumeIds: ["v1"]).coverageDescription
                 == "0 of 1 document indexed on this device", "the noun follows the corpus's size")
     }
+
+    // MARK: Row L139 (#2229)
+
+    /// #2229's own strings, as History, Volume Scopes and Research print them: "1 results", "1 volumes selected",
+    /// "1 of 1 volumes indexed" and "1 summaries".
+    @Test("History, Volume Scopes and Research say one in the singular, and group many (#2229)")
+    func theIssuesOwnStrings() {
+        #expect(HistoryView.resultCountLine(1) == "1 result")
+        #expect(HistoryView.resultCountLine(12_067) == "\(Self.big) results")
+        #expect(CustomScopeEditorView.footerLine(selected: 1, indexed: 1).hasPrefix("1 volume selected · 1 indexed. "))
+        #expect(CustomScopeEditorView.footerLine(selected: 12_067, indexed: 1_204)
+                    .hasPrefix("\(Self.big) volumes selected · \(1_204.formatted()) indexed. "))
+        #expect(CustomScopesView.indexedLine(members: 1, indexed: 1) == "1 of 1 volume indexed")
+        #expect(CustomScopesView.indexedLine(members: 12_067, indexed: 1) == "1 of \(Self.big) volumes indexed",
+                "the noun follows the scope's size")
+        #expect(ResearchView.summaryCountLine(1) == "1 summary")
+        #expect(ResearchView.summaryCountLine(12_067) == "\(Self.big) summaries")
+    }
+
+    /// A scope of one volume with nothing indexed: "none" gives way at one (the owner's answer 668).
+    @Test("A one-volume scope with nothing indexed is not indexed yet, and a larger one has none indexed")
+    func scopeWithNothingIndexed() {
+        #expect(CustomScopesView.indexedLine(members: 1, indexed: nil) == "1 volume — not indexed yet")
+        #expect(CustomScopesView.indexedLine(members: 12_067, indexed: nil) == "\(Self.big) volumes — none indexed yet")
+    }
+
+    /// Three of the four zeros the owner gave sentences of their own (answer 669), at none, one and many;
+    /// `VolumeUpdateReviewTests` holds the fourth, the updates review's summary.
+    @Test("The export's summaries, Delete Section and a priority's Delete each say none in a sentence of its own")
+    func theZeros() {
+        #expect(DataExportSections.summariesFooter(0) == "You have no generated summaries to add yet.")
+        #expect(DataExportSections.summariesFooter(1)
+                == "Adds 1 generated summary to the JSON export. Off by default since AI output can be large.")
+        #expect(DataExportSections.summariesFooter(12_067)
+                == "Adds all \(Self.big) generated summaries to the JSON export. Off by default since AI output can be large.")
+        #expect(CollectionHeadingRow.deleteSectionMessage(entries: 0) == "Deletes this heading. It contains no entries.")
+        #expect(CollectionHeadingRow.deleteSectionMessage(entries: 1) == "Deletes this heading and the 1 entry it contains.")
+        #expect(CollectionHeadingRow.deleteSectionMessage(entries: 12_067)
+                == "Deletes this heading and the \(Self.big) entries it contains.")
+        #expect(ArchiveVisitTierSheet.tierDeleteMessage(targets: 0) == "It has no targets. Nothing is removed from the plan.")
+        #expect(ArchiveVisitTierSheet.tierDeleteMessage(targets: 1)
+                == "Its 1 target moves to Unprioritized. Nothing is removed from the plan.")
+        #expect(ArchiveVisitTierSheet.tierDeleteMessage(targets: 12_067)
+                == "Its \(Self.big) targets move to Unprioritized. Nothing is removed from the plan.")
+    }
 }
 
 // MARK: - CountCopyWiringTests
@@ -635,6 +682,8 @@ struct CountCopySiteTests {
 ///          (`WordCloudAnalyticsExport`), where they moved, and two more hold the view to calling them
 ///   1.5 — 2026-12-05: row L110 — the VoiceOver labels of a scope's, a working corpus's and a person's rows, of Archival
 ///          Neighbors, and of the semantic map's region list
+///   1.6 — 2026-12-18: row L139 (#2229) — History's result count, Volume Scopes' footer and both scope rows, Research's
+///          summary count, and the three zeros' messages
 struct CountCopyWiringTests {
 
     private typealias Scan = NaturalLanguageReadinessScanTests
@@ -742,6 +791,37 @@ struct CountCopyWiringTests {
         Site(path: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
              declaration: "private var accessibilitySummary: String",
              needle: "return Self.spokenSummary(regions: listed.count, covered: coverage.inRegions, between: coverage.between,"),
+        // Row L139 (#2229): the issue's own strings and the owner's zeros (answer 669), each driven by its own test above.
+        Site(path: "FRUSExplorer/History/HistoryView.swift",
+             declaration: "private func searchRow(_ row: HistoryPaneSnapshot.SearchRow) -> some View",
+             needle: "Text(Self.resultCountLine(row.resultCount))"),
+        Site(path: "FRUSExplorer/Research/ResearchView.swift",
+             declaration: "private func documentRow(_ entry: ResearchDocumentEntry) -> some View",
+             needle: "Label(Self.summaryCountLine(entry.summaryCount),"),
+        Site(path: "FRUSExplorer/Settings/CustomScopesView.swift",
+             declaration: "private var footerText: String",
+             needle: "Self.footerLine(selected: selection.count, indexed: indexedSelectedCount)"),
+        Site(path: "FRUSExplorer/Settings/CustomScopesView.swift",
+             declaration: "private func scopeRow(_ scope: CustomVolumeScope) -> some View",
+             needle: "Text(Self.indexedLine(members: scope.volumeIds.count, indexed: ids.count))"),
+        Site(path: "FRUSExplorer/Settings/CustomScopesView.swift",
+             declaration: "private func scopeRow(_ scope: CustomVolumeScope) -> some View",
+             needle: "Label(Self.indexedLine(members: scope.volumeIds.count, indexed: nil),"),
+        Site(path: "FRUSExplorer/Settings/FRUSSettingsView.swift",
+             declaration: "private func scopeRow(_ scope: CustomVolumeScope) -> some View",
+             needle: "Text(CustomScopesView.indexedLine(members: scope.volumeIds.count, indexed: ids.count))"),
+        Site(path: "FRUSExplorer/Settings/FRUSSettingsView.swift",
+             declaration: "private func scopeRow(_ scope: CustomVolumeScope) -> some View",
+             needle: "Text(CustomScopesView.indexedLine(members: scope.volumeIds.count, indexed: nil))"),
+        Site(path: "FRUSExplorer/Export/ResearchDataExportView.swift",
+             declaration: "struct DataExportSections: View {",
+             needle: "Text(Self.summariesFooter(summaries.count))"),
+        Site(path: "FRUSExplorer/Collections/CollectionEntryRows.swift",
+             declaration: "struct CollectionHeadingRow: View {",
+             needle: "Text(Self.deleteSectionMessage(entries: sectionEntryCount))"),
+        Site(path: "FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift",
+             declaration: "private var deleteMessage: String",
+             needle: "return Self.tierDeleteMessage(targets: members)"),
     ]
 
     /// `text` with every whitespace character removed.

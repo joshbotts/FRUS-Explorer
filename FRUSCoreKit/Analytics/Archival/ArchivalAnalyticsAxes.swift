@@ -82,6 +82,7 @@ public enum ArchivalAnalyticsMode: String, CaseIterable, Identifiable, Sendable 
 ///   1.1 — 2026-09-25 (#1467): `detail(shared:documents:)` takes an optional count and says an
 ///          unknown one is not counted
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 public enum ArchivalEdgeMeasure: String, CaseIterable, Identifiable, Sendable {
     /// Jaccard over citing volumes: shared ÷ the volumes citing **either**. Unlike the overlap
     /// coefficient this cannot be won by being small, because a partner's own breadth is in the
@@ -119,16 +120,21 @@ public enum ArchivalEdgeMeasure: String, CaseIterable, Identifiable, Sendable {
     public func detail(shared: Int, documents: Int?) -> String {
         switch self {
         case .sharedVolumes:
-            return String(format: String(localized: "archival.measure.detail.volumes %lld",
-                                         defaultValue: "%lld volumes cite both"), Int64(shared))
+            return CountCopy.phrase(shared,
+                                    one: String(localized: "archival.measure.detail.volumes.one",
+                                                defaultValue: "%@ volume cites both"),
+                                    many: String(localized: "archival.measure.detail.volumes.many",
+                                                 defaultValue: "%@ volumes cite both"))
         case .sharedDocuments:
             guard let documents else {
                 return String(localized: "archival.measure.detail.documents.uncounted",
                               defaultValue: "jointly supplied documents not counted")
             }
-            return String(format: String(localized: "archival.measure.detail.documents %lld",
-                                         defaultValue: "%lld documents jointly supplied"),
-                          Int64(documents))
+            return CountCopy.phrase(documents,
+                                    one: String(localized: "archival.measure.detail.documents.one",
+                                                defaultValue: "%@ document jointly supplied"),
+                                    many: String(localized: "archival.measure.detail.documents.many",
+                                                 defaultValue: "%@ documents jointly supplied"))
         }
     }
 }

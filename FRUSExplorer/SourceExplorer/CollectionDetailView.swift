@@ -217,6 +217,8 @@ struct CollectionDetailLoad {
 ///   1.8 — 2026-12-06 (row L118, the owner's answers 237 and 260): the Cited Over Time export names the
 ///          authority's count and the day it was counted (`CollectionAuthorityStore.seriesCount`), where it named the
 ///          volumes indexed on this device
+///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///          verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
 struct CollectionDetailView: View {
 
     /// Which of the detail's lists the reader has expanded past their preview of
@@ -540,10 +542,12 @@ struct CollectionDetailView: View {
         WrappingFooterSection {
             if let stats = localStats {
                 if stats.documentCount > 0 {
-                    Text(String(format: String(
-                        localized: "collection.detail.local.counts %lld %lld",
-                        defaultValue: "%lld documents in %lld of your indexed volumes cite this collection."),
-                        Int64(stats.documentCount), Int64(stats.volumeCount)))
+                    Text(CountCopy.phrase(stats.documentCount,
+                                          one: String(localized: "collection.detail.local.counts.one",
+                                                      defaultValue: "%1$@ document in %2$@ of your indexed volumes cites this collection."),
+                                          many: String(localized: "collection.detail.local.counts.many",
+                                                       defaultValue: "%1$@ documents in %2$@ of your indexed volumes cite this collection."),
+                                          then: [stats.volumeCount.formatted()]))
                         .font(.callout)
                     Button {
                         // S6/#241: window wherever windows exist (macOS; iPad with Stage
@@ -578,10 +582,11 @@ struct CollectionDetailView: View {
                     Button {
                         Task { await fetchCitingDocumentsForPlan(expected: stats.documentCount) }
                     } label: {
-                        Label(String(format: String(
-                            localized: "collection.detail.addToVisit %lld",
-                            defaultValue: "Add the %lld citing documents to an Archives Visit…"),
-                            Int64(stats.documentCount)),
+                        Label(CountCopy.phrase(stats.documentCount,
+                                               one: String(localized: "collection.detail.addToVisit.one",
+                                                           defaultValue: "Add the %@ citing document to an Archives Visit…"),
+                                               many: String(localized: "collection.detail.addToVisit.many",
+                                                            defaultValue: "Add the %@ citing documents to an Archives Visit…")),
                               systemImage: "building.columns")
                     }
                     .disabled(isFetchingPlanSeeds)
@@ -636,10 +641,12 @@ struct CollectionDetailView: View {
         // maximum, but a capped fetch must never present itself as the whole unit.
         let basis: String
         if result.totalCount > result.documents.count {
-            basis = String(format: String(
-                localized: "archiveVisit.basis.unit.partial %lld %lld %@",
-                defaultValue: "the first %lld of %lld documents citing “%@”"),
-                Int64(result.documents.count), Int64(result.totalCount), record.name)
+            basis = CountCopy.phrase(result.totalCount,
+                                     one: String(localized: "archiveVisit.basis.unit.partial.one",
+                                                 defaultValue: "the first %2$@ of %1$@ document citing “%3$@”"),
+                                     many: String(localized: "archiveVisit.basis.unit.partial.many",
+                                                  defaultValue: "the first %2$@ of %1$@ documents citing “%3$@”"),
+                                     then: [result.documents.count.formatted(), record.name])
         } else {
             basis = String(format: String(
                 localized: "archiveVisit.basis.unit %@",
@@ -683,10 +690,11 @@ struct CollectionDetailView: View {
                             Text(showsAllRelated
                                  ? String(localized: "collection.detail.related.showFewer",
                                           defaultValue: "Show fewer")
-                                 : String(format: String(
-                                    localized: "collection.detail.related.showAll %lld",
-                                    defaultValue: "Show all %lld related collections"),
-                                    Int64(related.count)))
+                                 : CountCopy.phrase(related.count,
+                                                    one: String(localized: "collection.detail.related.showAll.one",
+                                                                defaultValue: "Show %@ related collection"),
+                                                    many: String(localized: "collection.detail.related.showAll.many",
+                                                                 defaultValue: "Show all %@ related collections")))
                         }
                     }
                 }
@@ -729,10 +737,11 @@ struct CollectionDetailView: View {
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 4) {
-                Text(String(format: String(
-                    localized: "collection.detail.related.shared %lld",
-                    defaultValue: "%lld shared vols"),
-                    Int64(item.sharedVolumeCount)))
+                Text(CountCopy.phrase(item.sharedVolumeCount,
+                                      one: String(localized: "collection.detail.related.shared.one",
+                                                  defaultValue: "%@ shared vol"),
+                                      many: String(localized: "collection.detail.related.shared.many",
+                                                   defaultValue: "%@ shared vols")))
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -953,10 +962,11 @@ struct CollectionDetailView: View {
             Text(String(localized: "collection.detail.divided.header",
                         defaultValue: "Divided at NARA"))
         } footer: {
-            Text(String(format: String(
-                localized: "collection.detail.divided.footer %lld",
-                defaultValue: "From the bundled lot-claimants index — %lld lots series-wide are claimed by more than one NARA series. Offline; no API key required."),
-                Int64(LotClaimantsIndexStore.shared?.lots.count ?? 0)))
+            Text(CountCopy.phrase(LotClaimantsIndexStore.shared?.lots.count ?? 0,
+                                  one: String(localized: "collection.detail.divided.footer.one",
+                                              defaultValue: "From the bundled lot-claimants index — %@ lot series-wide is claimed by more than one NARA series. Offline; no API key required."),
+                                  many: String(localized: "collection.detail.divided.footer.many",
+                                               defaultValue: "From the bundled lot-claimants index — %@ lots series-wide are claimed by more than one NARA series. Offline; no API key required.")))
         }
     }
 
@@ -996,10 +1006,12 @@ struct CollectionDetailView: View {
     private var unprintedPointersSection: some View {
         let pointers = unprintedPointers
         WrappingFooterSection {
-            Text(String(format: String(
-                localized: "collection.detail.unprinted.counts %lld %lld",
-                defaultValue: "FRUS editors point at unprinted material here %lld times, across %lld volumes."),
-                Int64(pointers.total), Int64(pointers.volumes.count)))
+            Text(CountCopy.phrase(pointers.total,
+                                  one: String(localized: "collection.detail.unprinted.counts.one",
+                                              defaultValue: "FRUS editors point at unprinted material here %1$@ time, across %2$@."),
+                                  many: String(localized: "collection.detail.unprinted.counts.many",
+                                               defaultValue: "FRUS editors point at unprinted material here %1$@ times, across %2$@."),
+                                  then: [CountCopy.volumes(pointers.volumes.count)]))
                 .font(.callout)
             ForEach(showsAllPointerVolumes
                     ? pointers.volumes
@@ -1038,10 +1050,11 @@ struct CollectionDetailView: View {
                     Text(showsAllPointerVolumes
                          ? String(localized: "collection.detail.unprinted.showFewer",
                                   defaultValue: "Show fewer")
-                         : String(format: String(
-                            localized: "collection.detail.unprinted.showAll %lld",
-                            defaultValue: "Show all %lld volumes"),
-                            Int64(pointers.volumes.count)))
+                         : CountCopy.phrase(pointers.volumes.count,
+                                            one: String(localized: "collection.detail.unprinted.showAll.one",
+                                                        defaultValue: "Show %@ volume"),
+                                            many: String(localized: "collection.detail.unprinted.showAll.many",
+                                                         defaultValue: "Show all %@ volumes")))
                 }
             }
         } header: {
@@ -1088,17 +1101,19 @@ struct CollectionDetailView: View {
                     Text(showsAllVolumes
                          ? String(localized: "collection.detail.volumes.showFewer",
                                   defaultValue: "Show fewer")
-                         : String(format: String(
-                            localized: "collection.detail.volumes.showAll %lld",
-                            defaultValue: "Show all %lld volumes"),
-                            Int64(record.volumeIds.count)))
+                         : CountCopy.phrase(record.volumeIds.count,
+                                            one: String(localized: "collection.detail.volumes.showAll.one",
+                                                        defaultValue: "Show %@ volume"),
+                                            many: String(localized: "collection.detail.volumes.showAll.many",
+                                                         defaultValue: "Show all %@ volumes")))
                 }
             }
         } header: {
-            Text(String(format: String(
-                localized: "collection.detail.volumes.header %lld",
-                defaultValue: "Cited Across the Series (%lld volumes)"),
-                Int64(record.volumeIds.count)))
+            Text(CountCopy.phrase(record.volumeIds.count,
+                                  one: String(localized: "collection.detail.volumes.header.one",
+                                              defaultValue: "Cited Across the Series (%@ volume)"),
+                                  many: String(localized: "collection.detail.volumes.header.many",
+                                               defaultValue: "Cited Across the Series (%@ volumes)")))
         }
     }
 
@@ -1114,10 +1129,11 @@ struct CollectionDetailView: View {
                             .font(.callout)
                             .textSelection(.enabled)
                         if child.volumeIds.count > 1 {
-                            Text(String(format: String(
-                                localized: "collection.detail.child.volumes %lld",
-                                defaultValue: "Cited in %lld volumes"),
-                                Int64(child.volumeIds.count)))
+                            Text(CountCopy.phrase(child.volumeIds.count,
+                                                  one: String(localized: "collection.detail.child.volumes.one",
+                                                              defaultValue: "Cited in %@ volume"),
+                                                  many: String(localized: "collection.detail.child.volumes.many",
+                                                               defaultValue: "Cited in %@ volumes")))
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }

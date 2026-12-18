@@ -60,6 +60,8 @@ import Foundation
 ///          (``markdown(for:)``, ``csv(for:)``, ``plainTextLines(for:)``); the app's renderings pass its own
 ///   1.3 — 2026-12-13 (row L126, #2216): the CSV's method lines are each in one cell after a `#`, as an analytics
 ///          export's are (`ChartInspectorData.csvMethodLines(_:)`); a spreadsheet split them at their commas
+///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`; the
+///          results part is built by `resultsPhrase`
 public struct QueryMethodAppendix: Sendable, Equatable {
 
     /// One recorded search, already resolved against the models it points at.
@@ -507,8 +509,12 @@ public struct QueryMethodAppendix: Sendable, Equatable {
             var parts = [row.executedAt.map { Self.tableDate($0, for: host) } ?? "—", "“\(row.queryText)”"]
             parts.append(Self.resultsPart(row.count, locale: host.locale))
             if let indexed = row.indexedVolumeCount {
-                parts.append(String(localized: "appendix.line.indexed %lld",
-                                    defaultValue: "\(indexed) volumes indexed", locale: host.locale))
+                parts.append(CountCopy.phrase(indexed,
+                                              one: String(localized: "appendix.line.indexed.one",
+                                                          defaultValue: "%@ volume indexed"),
+                                              many: String(localized: "appendix.line.indexed.many",
+                                                           defaultValue: "%@ volumes indexed"),
+                                              locale: host.locale))
             }
             parts.append(row.scopeProse(resources: host.resources, locale: host.locale))
             lines.append(parts.joined(separator: " · "))
@@ -635,20 +641,22 @@ public struct QueryMethodAppendix: Sendable, Equatable {
                          locale: locale))
         }
         if floorRowCount > 0 {
-            caveats.append(floorRowCount == 1
-                ? String(localized: "appendix.caveat.floor.one",
-                         defaultValue: "One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.")
-                : String(localized: "appendix.caveat.floor.many %lld",
-                         defaultValue: "\(floorRowCount) searches reached the limit on how many documents FRUS Explorer lists for a search. Their counts, shown as “at least N,” are lower bounds, not totals. Do not add them to the other counts.",
-                         locale: locale))
+            caveats.append(CountCopy.phrase(
+                floorRowCount,
+                one: String(localized: "appendix.caveat.floor.one",
+                            defaultValue: "One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts."),
+                many: String(localized: "appendix.caveat.floor.many",
+                             defaultValue: "%@ searches reached the limit on how many documents FRUS Explorer lists for a search. Their counts, shown as “at least N,” are lower bounds, not totals. Do not add them to the other counts."),
+                locale: locale))
         }
         if unrecordedRowCount > 0 {
-            caveats.append(unrecordedRowCount == 1
-                ? String(localized: "appendix.caveat.unrecorded.one",
-                         defaultValue: "One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.")
-                : String(localized: "appendix.caveat.unrecorded.many %lld",
-                         defaultValue: "\(unrecordedRowCount) searches were run in an earlier version of FRUS Explorer, which saved only their counts. It did not save their scopes, the limits on their lists, or how many volumes were indexed. Their counts are marked “as reported” and cannot be checked against the others.",
-                         locale: locale))
+            caveats.append(CountCopy.phrase(
+                unrecordedRowCount,
+                one: String(localized: "appendix.caveat.unrecorded.one",
+                            defaultValue: "One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others."),
+                many: String(localized: "appendix.caveat.unrecorded.many",
+                             defaultValue: "%@ searches were run in an earlier version of FRUS Explorer, which saved only their counts. It did not save their scopes, the limits on their lists, or how many volumes were indexed. Their counts are marked “as reported” and cannot be checked against the others."),
+                locale: locale))
         }
         return caveats
     }
@@ -667,11 +675,13 @@ public struct QueryMethodAppendix: Sendable, Equatable {
         "FRUS Explorer \(version ?? "")".trimmingCharacters(in: .whitespaces)
     }
 
-    /// A row's count with its noun, as the PDF's and Word's lines print it: "212 results", "at least 1,000 results".
-    /// A count an earlier version reported takes its mark after the noun, "41 results (as reported)" (the owner's
-    /// wording in row *1.1's copy pass*, answer 378), and the table's cell keeps "41 (as reported)".
+    /// A row's count with its noun, as the PDF's and Word's lines print it: "212 results", "1 result", "at least 1,000
+    /// results". A count an earlier version reported takes its mark after the noun, "41 results (as reported)" (the
+    /// owner's wording in row *1.1's copy pass*, answer 378), and the table's cell keeps "41 (as reported)". Each
+    /// takes its noun's form from the number it prints (row L139, #2229: it printed "1 results").
     private static func resultsPart(_ count: RecordedSearch.RecordedCount, locale: Locale) -> String {
-        if case let .unrecorded(reported) = count {
+        switch count {
+        case let .unrecorded(reported):
             return CountCopy.phrase(
                 reported,
                 one: String(localized: "appendix.line.results.unrecorded.one",
@@ -679,9 +689,27 @@ public struct QueryMethodAppendix: Sendable, Equatable {
                 many: String(localized: "appendix.line.results.unrecorded.many",
                              defaultValue: "%@ results (as reported)"),
                 locale: locale)
+        case let .floor(loaded, _):
+            return CountCopy.phrase(
+                loaded,
+                one: String(localized: "appendix.line.results.floor.one",
+                            defaultValue: "at least %@ result"),
+                many: String(localized: "appendix.line.results.floor.many",
+                             defaultValue: "at least %@ results"),
+                locale: locale)
+        case let .exact(match, _):
+            return resultsPhrase(match, locale: locale)
+        case let .completeWithoutTotal(loaded):
+            return resultsPhrase(loaded, locale: locale)
         }
-        return String(localized: "appendix.line.results %@",
-                      defaultValue: "\(count.appendixDescription(locale: locale)) results")
+    }
+
+    /// "1 result" / "212 results": a count a search found.
+    private static func resultsPhrase(_ count: Int, locale: Locale) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "appendix.line.results.one", defaultValue: "%@ result"),
+                         many: String(localized: "appendix.line.results.many", defaultValue: "%@ results"),
+                         locale: locale)
     }
 
     /// The source attribution every export carries.

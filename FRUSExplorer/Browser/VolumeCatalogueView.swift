@@ -315,6 +315,7 @@ struct VolumeCatalogueStatus {
 ///   1.0 — #1051 B-1: initial implementation
 ///   1.1 — #1363: the `search` seam — a host may keep the search, which Browse does so the iPad
 ///          two-pane's Back returns it; `nil` keeps it here
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct VolumeCatalogueView: View {
 
     /// The volume universe, in manifest order.
@@ -400,8 +401,11 @@ struct VolumeCatalogueView: View {
             // Above the rows, not in a footer — a caveat below 553 rows cannot do its job
             // (the Topic Index pattern). "Publication year" is the print year, deliberately:
             // promising release/declassification semantics would be a false-premise repeat.
-            Text(String(localized: "browser.catalogue.coverage",
-                        defaultValue: "\(entries.count) volumes. Publication year is the print year. Document counts are FRUS document divs from the bundled index; Search over the same volume can return more rows."))
+            Text(CountCopy.phrase(entries.count,
+                                  one: String(localized: "browser.catalogue.coverage.one",
+                                              defaultValue: "%@ volume. Publication year is the print year. Document counts are FRUS document divs from the bundled index; Search over the same volume can return more rows."),
+                                  many: String(localized: "browser.catalogue.coverage.many",
+                                               defaultValue: "%@ volumes. Publication year is the print year. Document counts are FRUS document divs from the bundled index; Search over the same volume can return more rows.")))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

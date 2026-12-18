@@ -23,12 +23,12 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
 | [01-About-and-Onboarding.md](01-About-and-Onboarding.md) | About & Onboarding | 15 KB | 13 | 0 | — |
 | [02-Research-Guide.md](02-Research-Guide.md) | FRUS Research Guide | 40 KB | 11 | 0 | — |
 | [03-Repository-README.md](03-Repository-README.md) | Repository README | 12 KB | 1 | 0 | — |
-| [04-Series-Analytics.md](04-Series-Analytics.md) | Series Analytics (About the Series dashboards) | 23 KB | 33 | 0 | — |
-| [05-Analytics.md](05-Analytics.md) | Analytics — Corpus, Person, Cross-Reference, Chronology, Word Cloud, and Series Maps: the semantic map and the series' chronology and cross-references | 265 KB | 502 | 0 | — |
-| [06-Archives.md](06-Archives.md) | Archives — Archival Analytics, Source Explorer, Archives Visits | 136 KB | 276 | 0 | — |
-| [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 269 KB | 630 | 0 | — |
-| [08-Reading-Research-Collections.md](08-Reading-Research-Collections.md) | Reading, Research & Collections (and export method statements) | 430 KB | 786 | 0 | — |
-| [09-Settings-and-App.md](09-Settings-and-App.md) | Settings & app-wide messages | 161 KB | 354 | 0 | — |
+| [04-Series-Analytics.md](04-Series-Analytics.md) | Series Analytics (About the Series dashboards) | 27 KB | 33 | 0 | — |
+| [05-Analytics.md](05-Analytics.md) | Analytics — Corpus, Person, Cross-Reference, Chronology, Word Cloud, and Series Maps: the semantic map and the series' chronology and cross-references | 267 KB | 504 | 0 | — |
+| [06-Archives.md](06-Archives.md) | Archives — Archival Analytics, Source Explorer, Archives Visits | 143 KB | 281 | 0 | — |
+| [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 276 KB | 635 | 0 | — |
+| [08-Reading-Research-Collections.md](08-Reading-Research-Collections.md) | Reading, Research & Collections (and export method statements) | 432 KB | 787 | 0 | — |
+| [09-Settings-and-App.md](09-Settings-and-App.md) | Settings & app-wide messages | 163 KB | 354 | 0 | — |
 
 **Proofs.** [Proofs/](Proofs/) holds each analytics export as a reader gets it: the plate under its figure and the head of its CSV, with real values, under one fixed host, and after each paragraph the keys of the strings it was built from. A test writes them, so they are for reading, not editing: change a block here, and once it is written back the proof shows the finished text. [Proofs/Screens/](Proofs/Screens/) holds the same for the text of the main paths' screens, Search, the reader, Collections and the first run, in each state a reader can be in. Its [README](Proofs/README.md) lists them.
 

@@ -27,6 +27,11 @@ import Foundation
 /// `String(localized:defaultValue:)` strings with a `%@` where the number goes, so each keeps its
 /// own key and its own place in `Docs/EditableContent.md`.
 ///
+/// A form need not print every argument it is handed, because `String(format:)` leaves out one a form
+/// does not name: a one form may be the literal "1 entry", or a sentence that drops a clause only its
+/// plural needs. A form is a format string, so a percent sign in its text is written `%%`: "100%
+/// across" as written printed "100 0x0p+0cross", its `% a` read as a conversion (row L139, #2229).
+///
 /// ## What it is not for
 /// A **year** is not a count and must never go through here: "1,961" is the defect #1382 fixed.
 /// Years are wrapped in `String(_:)`, which `CodingStandardsAuditTests`' year scan enforces.
@@ -44,6 +49,8 @@ import Foundation
 ///         the analytics, archival and word cloud surfaces' counts as the app does; `StatusBarCopy`
 ///         stays internal
 ///   1.3 — 2026-12-12: L124 (#2210) — `people(_:locale:)`, for the Person filter's sentences
+///   1.4 — 2026-12-18 (row L139, #2229): the type's doc says what a form may leave out, and that a percent sign in
+///         one is written `%%`
 public enum CountCopy {
 
     /// "1 document" / "12,067 documents": `count` formatted for `locale` and placed in `one` when it

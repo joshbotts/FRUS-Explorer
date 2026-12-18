@@ -51,6 +51,9 @@ import Charts
 ///         year range together (#236 plan item 7).
 ///   1.4 — 2026-12-06 (row L118, the owner's answer 261): the exports pass the artifact's own count and
 ///         day (`AdministrationProfilesData.seriesCount`), which their corpus line names
+///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`; and the
+///         caveat's lone `%` is doubled, where "100% across" drew as "100 0x0p+0cross" (a lone `% a` is a hex-float
+///         conversion)
 struct AdministrationProfilesDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead of
@@ -525,8 +528,11 @@ struct AdministrationProfilesDashboard: View {
                 Text(volumeTitle(for: row.id))
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(String(localized: "series.admin.volumes.docCount",
-                            defaultValue: "\(row.documentCount) documents"))
+                Text(CountCopy.phrase(row.documentCount,
+                                      one: String(localized: "series.admin.volumes.docCount.one",
+                                                  defaultValue: "%@ document"),
+                                      many: String(localized: "series.admin.volumes.docCount.many",
+                                                   defaultValue: "%@ documents")))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -573,9 +579,11 @@ struct AdministrationProfilesDashboard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             // R-3: the total the sums exceed is the index's own `volumesCovered`, never a literal.
-            Text(String(format: String(localized: "series.admin.caveats.body.v2 %lld",
-                        defaultValue: "A document counts toward an administration if its dates overlap that president’s term at all. A volume spanning two administrations therefore counts in both. That is why the volume counts add up to more than the series’ %lld volumes. It is also why one volume’s proportions can total over 100% across administrations. Editorial notes carry a range of dates rather than a single date. The toggle above decides whether they are counted, and it is off by default. Each president is counted separately: Nixon and Ford are distinct, as are Grover Cleveland’s two non-consecutive terms. Administrations the series has not yet published do not appear."),
-                        Int64(data.volumesCovered)))
+            Text(CountCopy.phrase(data.volumesCovered,
+                                  one: String(localized: "series.admin.caveats.body.v2.one",
+                                              defaultValue: "A document counts toward an administration if its dates overlap that president’s term at all. A volume spanning two administrations therefore counts in both. That is why the volume counts add up to more than the series’ %@ volume. It is also why one volume’s proportions can total over 100%% across administrations. Editorial notes carry a range of dates rather than a single date. The toggle above decides whether they are counted, and it is off by default. Each president is counted separately: Nixon and Ford are distinct, as are Grover Cleveland’s two non-consecutive terms. Administrations the series has not yet published do not appear."),
+                                  many: String(localized: "series.admin.caveats.body.v2.many",
+                                               defaultValue: "A document counts toward an administration if its dates overlap that president’s term at all. A volume spanning two administrations therefore counts in both. That is why the volume counts add up to more than the series’ %@ volumes. It is also why one volume’s proportions can total over 100%% across administrations. Editorial notes carry a range of dates rather than a single date. The toggle above decides whether they are counted, and it is off by default. Each president is counted separately: Nixon and Ford are distinct, as are Grover Cleveland’s two non-consecutive terms. Administrations the series has not yet published do not appear.")))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -684,8 +692,12 @@ struct AdministrationProfilesDashboard: View {
     /// - Returns: The formatted documents description.
     private func documentsText(_ profile: AdministrationProfilesData.Profile) -> String {
         if includeEditorialNotes {
-            return String(localized: "series.admin.docs.pointPlusRange",
-                          defaultValue: "\(profile.documentCount) (\(profile.pointDocCount) dated + \(profile.rangeDocCount) editorial notes)")
+            return CountCopy.phrase(profile.rangeDocCount,
+                                    one: String(localized: "series.admin.docs.pointPlusRange.one",
+                                                defaultValue: "%2$@ (%3$@ dated + %1$@ editorial note)"),
+                                    many: String(localized: "series.admin.docs.pointPlusRange.many",
+                                                 defaultValue: "%2$@ (%3$@ dated + %1$@ editorial notes)"),
+                                    then: [profile.documentCount.formatted(), profile.pointDocCount.formatted()])
         }
         return profile.pointDocCount.formatted(.number)
     }

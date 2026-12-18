@@ -719,6 +719,9 @@ final class PersonNetworkFocus {
 ///   1.6 — 2026-10-01: #1434, the partner labels wait for the settled layout; #1517, a drag, pinch
 ///          or double-tap can start on empty canvas (`GraphEmptyCanvas`); #1518, a node's context
 ///          menu comes before `.position(pos)`, so iOS lifts the node and not the canvas
+///   1.7 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///          verb or pronoun a count governs agrees with it (the owner's answer 668), so one co-mentioned person is
+///          not "all"
 struct PersonCoMentionGraphView: View {
 
     /// The graph's view model. The host owns it (`PersonNetworkFocus`, #1433) and reads its focus
@@ -997,9 +1000,12 @@ struct PersonCoMentionGraphView: View {
                 // canvas, and the topmost hit area took every hover.
                 .position(pos)
                 .accessibilityLabel(node.name)
-                .accessibilityValue(String(
-                    localized: "personCoMention.node.a11yValue",
-                    defaultValue: "\(node.sharedWithFocus) shared documents with \(vm.focusName)"))
+                .accessibilityValue(CountCopy.phrase(node.sharedWithFocus,
+                                                     one: String(localized: "personCoMention.node.a11yValue.one",
+                                                                 defaultValue: "%1$@ shared document with %2$@"),
+                                                     many: String(localized: "personCoMention.node.a11yValue.many",
+                                                                  defaultValue: "%1$@ shared documents with %2$@"),
+                                                     then: [vm.focusName]))
                 // Activating the node selects or deselects it (`toggleSelection`); only Explore
                 // connections re-centres (#1383 corrected the old claim that a tap re-centred).
                 .accessibilityHint(String(localized: "personCoMention.node.hint",
@@ -1140,8 +1146,11 @@ struct PersonCoMentionGraphView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             } else {
-                Text(String(localized: "personCoMention.cap.all",
-                            defaultValue: "Showing all \(vm.partners.count) co-mentioned people, sized by shared documents. Edge thickness = documents mentioning both."))
+                Text(CountCopy.phrase(vm.partners.count,
+                                      one: String(localized: "personCoMention.cap.all.one",
+                                                  defaultValue: "Showing %@ co-mentioned person, sized by shared documents. Edge thickness = documents mentioning both."),
+                                      many: String(localized: "personCoMention.cap.all.many",
+                                                   defaultValue: "Showing all %@ co-mentioned people, sized by shared documents. Edge thickness = documents mentioning both.")))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

@@ -166,6 +166,8 @@ struct VolumeSubjectsChips: View {
 ///         archival-profile button — the list was the top-15 profiles while the button was
 ///         complete membership, so the sheet stated two counts for one subject
 ///   1.4 — 2026-11-15: #1905 (L15) — the archival footer ends with the caption; *Browse this subject in the index*
+///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///      verb or pronoun a count governs agrees with it (the owner's answer 668)
 struct VolumeSubjectVolumesSheet: View {
 
     /// The subject being pivoted on.
@@ -237,19 +239,17 @@ struct VolumeSubjectVolumesSheet: View {
     /// the person-affinity pivot (`currentVolumeId == ""`) lists ALL covering volumes.
     private var countHeader: String {
         if currentVolumeId.isEmpty {
-            return otherVolumeIds.count == 1
-                ? String(localized: "browser.volume.subjectVolumes.header.all.one",
-                         defaultValue: "1 volume covers this subject")
-                : String(format: String(localized: "browser.volume.subjectVolumes.header.all.many %lld",
-                                        defaultValue: "%lld volumes cover this subject"),
-                         Int64(otherVolumeIds.count))
+            return CountCopy.phrase(otherVolumeIds.count,
+                                    one: String(localized: "browser.volume.subjectVolumes.header.all.one",
+                                                defaultValue: "1 volume covers this subject"),
+                                    many: String(localized: "browser.volume.subjectVolumes.header.all.many",
+                                                 defaultValue: "%@ volumes cover this subject"))
         }
-        return otherVolumeIds.count == 1
-            ? String(localized: "browser.volume.subjectVolumes.header.one",
-                     defaultValue: "1 other volume covers this subject")
-            : String(format: String(localized: "browser.volume.subjectVolumes.header.many %lld",
-                                    defaultValue: "%lld other volumes cover this subject"),
-                     Int64(otherVolumeIds.count))
+        return CountCopy.phrase(otherVolumeIds.count,
+                                one: String(localized: "browser.volume.subjectVolumes.header.one",
+                                            defaultValue: "1 other volume covers this subject"),
+                                many: String(localized: "browser.volume.subjectVolumes.header.many",
+                                             defaultValue: "%@ other volumes cover this subject"))
     }
 
     var body: some View {
@@ -353,10 +353,11 @@ struct VolumeSubjectVolumesSheet: View {
                 // scope is now every volume that mentions the subject at all.
                 // The caption stands last, where the old account did (#1905): it is the clause #833
                 // requires this door to inherit, that the subjects are not editorial headings.
-                Text(SubjectDataCaption.trailing(String(format: String(
-                    localized: "browser.volume.subjectVolumes.archival.footer %lld",
-                    defaultValue: "Ranks the collections and file series the %lld volumes covering this subject draw on. The scope is whole volumes, not the documents about this subject inside them."),
-                    Int64(coveringVolumeIds.count))))
+                Text(SubjectDataCaption.trailing(CountCopy.phrase(coveringVolumeIds.count,
+                                                                  one: String(localized: "browser.volume.subjectVolumes.archival.footer.one",
+                                                                              defaultValue: "Ranks the collections and file series the %@ volume covering this subject draws on. The scope is whole volumes, not the documents about this subject inside them."),
+                                                                  many: String(localized: "browser.volume.subjectVolumes.archival.footer.many",
+                                                                               defaultValue: "Ranks the collections and file series the %@ volumes covering this subject draw on. The scope is whole volumes, not the documents about this subject inside them."))))
             }
         }
     }

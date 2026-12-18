@@ -75,6 +75,7 @@ import SwiftData
 ///   1.10 — 2026-12-13: L124 — on iPhone and iPad, *Person*'s field comes to the top of the form over the people it finds,
 ///          which the keyboard covered
 ///   1.11 — L131 (#2235): a subseries' count of volumes groups its digits
+///   1.12 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -390,27 +391,27 @@ struct SearchFilterView: View {
         switch vm.projectScope {
         case .history:
             let n = vm.projectEngagedDocumentKeys.count
-            Text(n == 1
-                ? String(localized: "search.projectscope.footer.history.one",
-                         defaultValue: "History limits results to the 1 document you’ve collected, annotated, or opened in this project.")
-                : String(localized: "search.projectscope.footer.history.other",
-                         defaultValue: "History limits results to the \(n) documents you’ve collected, annotated, or opened in this project."))
+            Text(CountCopy.phrase(n,
+                                  one: String(localized: "search.projectscope.footer.history.one",
+                                              defaultValue: "History limits results to the 1 document you’ve collected, annotated, or opened in this project."),
+                                  many: String(localized: "search.projectscope.footer.history.other",
+                                               defaultValue: "History limits results to the %@ documents you’ve collected, annotated, or opened in this project.")))
         case .focus:
             // A manual volume selection overrides the subject-derived scope (owner
             // refinement); the footer names whichever is driving the search.
             let usingManual = !vm.effectiveVolumeIds.isEmpty
             let count = usingManual ? vm.effectiveVolumeIds.count : vm.projectFocusVolumeIds.count
             let volumesClause: String = usingManual
-                ? (count == 1
-                    ? String(localized: "search.projectscope.focus.manual.one",
-                             defaultValue: "your 1 selected volume")
-                    : String(localized: "search.projectscope.focus.manual.other",
-                             defaultValue: "your \(count) selected volumes"))
-                : (count == 1
-                    ? String(localized: "search.projectscope.focus.subjects.one",
-                             defaultValue: "the 1 volume your project’s subjects define")
-                    : String(localized: "search.projectscope.focus.subjects.other",
-                             defaultValue: "the \(count) volumes your project’s subjects define"))
+                ? (CountCopy.phrase(count,
+                                    one: String(localized: "search.projectscope.focus.manual.one",
+                                                defaultValue: "your 1 selected volume"),
+                                    many: String(localized: "search.projectscope.focus.manual.other",
+                                                 defaultValue: "your %@ selected volumes")))
+                : (CountCopy.phrase(count,
+                                    one: String(localized: "search.projectscope.focus.subjects.one",
+                                                defaultValue: "the 1 volume your project’s subjects define"),
+                                    many: String(localized: "search.projectscope.focus.subjects.other",
+                                                 defaultValue: "the %@ volumes your project’s subjects define")))
             Text(vm.projectOnlyNew
                  ? String(localized: "search.projectscope.footer.focus.onlynew",
                           defaultValue: "Focus searches \(volumesClause), excluding documents you’ve already engaged.")
@@ -722,8 +723,12 @@ struct SearchFilterView: View {
             return String(localized: "search.usertags.a11y.meaning",
                           defaultValue: "\(tag.name): \(count) of your closest matches")
         }
-        return String(localized: "search.usertags.a11y",
-                      defaultValue: "\(tag.name): \(count) documents in your current results")
+        return CountCopy.phrase(count,
+                                one: String(localized: "search.usertags.a11y.one",
+                                            defaultValue: "%2$@: %1$@ document in your current results"),
+                                many: String(localized: "search.usertags.a11y.many",
+                                             defaultValue: "%2$@: %1$@ documents in your current results"),
+                                then: [tag.name])
     }
 
     // MARK: - Custom Scopes (#258 Phase 1)
@@ -998,10 +1003,12 @@ struct SearchFilterView: View {
                     Text(scope.name)
                     Group {
                         if case .resolved(let ids) = resolution {
-                            Text(String(format: String(
-                                localized: "search.scope.custom.indexed %lld %lld",
-                                defaultValue: "%lld of %lld volumes indexed"),
-                                Int64(ids.count), Int64(scope.volumeIds.count)))
+                            Text(CountCopy.phrase(scope.volumeIds.count,
+                                                  one: String(localized: "search.scope.custom.indexed.one",
+                                                              defaultValue: "%2$@ of %1$@ volume indexed"),
+                                                  many: String(localized: "search.scope.custom.indexed.many",
+                                                               defaultValue: "%2$@ of %1$@ volumes indexed"),
+                                                  then: [ids.count.formatted()]))
                         } else {
                             Text(String(localized: "search.scope.custom.none",
                                         defaultValue: "No indexed volumes"))
@@ -1225,9 +1232,11 @@ struct SearchFilterView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(group.subseries)
                                 .foregroundStyle(.primary)
-                            Text(String(format: String(localized: "search.scope.volumeCount %lld",
-                                                        defaultValue: "%lld volumes"),
-                                        Int64(group.volumes.count)))
+                            Text(CountCopy.phrase(group.volumes.count,
+                                                  one: String(localized: "search.scope.volumeCount.one",
+                                                              defaultValue: "%@ volume"),
+                                                  many: String(localized: "search.scope.volumeCount.many",
+                                                               defaultValue: "%@ volumes")))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -1598,8 +1607,11 @@ private struct SubjectCategoryFacetPicker: View {
         HStack {
             Text(title).font(emphasize ? .body.weight(.medium) : .callout)
             Spacer()
-            Text(String(format: String(localized: "search.subject.facet.reach %lld",
-                                       defaultValue: "%lld vols"), Int64(reach)))
+            Text(CountCopy.phrase(reach,
+                                  one: String(localized: "search.subject.facet.reach.one",
+                                              defaultValue: "%@ vol"),
+                                  many: String(localized: "search.subject.facet.reach.many",
+                                               defaultValue: "%@ vols")))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
         }

@@ -2486,6 +2486,7 @@ struct DocumentView: View {
 ///   1.2 — L64 (#1923): a send that stops part-way is kept on this device; the alert says which part
 ///          stopped and offers Finish Sending, and the row reads Finish Sending to Zotero Library… until it
 ///          is finished
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct DocumentShareMenu<LabelContent: View>: View {
     let vm: DocumentViewModel
     /// The `Menu`'s tap target. The default construction (see the extension below) uses the standard
@@ -2648,9 +2649,12 @@ struct DocumentShareMenu<LabelContent: View>: View {
     private func zoteroResultMessage(_ result: ZoteroSendResult) -> String {
         // #1923: the finish of a send that stopped at the document's notes adds notes alone.
         if let notesOnly = StoppedZoteroSend.notesOnlyMessage(result) { return notesOnly }
-        return String(format: String(localized: "document.share.zotero.result %lld %lld",
-                              defaultValue: "Added %lld document and %lld notes to Zotero."),
-               Int64(result.addedItems), Int64(result.addedNotes))
+        return CountCopy.phrase(result.addedNotes,
+                                one: String(localized: "document.share.zotero.result.one",
+                                            defaultValue: "Added %2$@ and %1$@ note to Zotero."),
+                                many: String(localized: "document.share.zotero.result.many",
+                                             defaultValue: "Added %2$@ and %1$@ notes to Zotero."),
+                                then: [CountCopy.documents(result.addedItems)])
     }
 
     /// Writes the BibTeX and RIS exports to temporary files for `ShareLink`, and
@@ -3129,7 +3133,11 @@ private struct CrossProjectNoteIndicator: View {
                 HStack {
                     Image(systemName: "note.text")
                         .foregroundStyle(.secondary)
-                    Text("\(notes.count) notes from other projects")
+                    Text(CountCopy.phrase(notes.count,
+                                         one: String(localized: "document.crossProject.notes.one",
+                                                     defaultValue: "%@ note from other projects"),
+                                         many: String(localized: "document.crossProject.notes.many",
+                                                      defaultValue: "%@ notes from other projects")))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -3139,7 +3147,11 @@ private struct CrossProjectNoteIndicator: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(notes.count) research notes from other projects")
+            .accessibilityLabel(CountCopy.phrase(notes.count,
+                                                 one: String(localized: "document.crossProject.notes.a11y.one",
+                                                             defaultValue: "%@ research note from other projects"),
+                                                 many: String(localized: "document.crossProject.notes.a11y.many",
+                                                              defaultValue: "%@ research notes from other projects")))
             .accessibilityHint(
                 isExpanded
                     ? String(localized: "document.crossProject.collapse.hint",

@@ -736,9 +736,10 @@ struct ArchivalExportWiringTests {
         // #1905 that caveat is the one caption every subject surface carries, joined after the
         // footer's own sentence; the caption's text, "they are not editorial headings" among it,
         // is `SubjectDataCaptionTests`' to hold.
+        // Row L139 (#2229): the footer has a singular, through `CountCopy.phrase`.
         #expect(sheet.contains("""
-            Text(SubjectDataCaption.trailing(String(format: String(
-                                localized: "browser.volume.subjectVolumes.archival.footer %lld",
+            Text(SubjectDataCaption.trailing(CountCopy.phrase(coveringVolumeIds.count,
+                                                              one: String(localized: "browser.volume.subjectVolumes.archival.footer.one",
             """), """
             The scope rests on subject tags matched by name, not editorial headings. A chart \
             offered without the caption presents a derived subject set as if it were an editorial \

@@ -32,6 +32,7 @@ import SwiftData
 ///          delete button); and ``isSessionCountExact`` says when the session count came off a
 ///          truncated scan, so neither the row nor the confirmation dialog can understate an
 ///          irreversible action by an order of magnitude
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct ResearchSessionsSummary: Equatable, Sendable {
 
     /// How many sessions have been recorded — derived, not stored. Approximate when
@@ -99,24 +100,26 @@ struct ResearchSessionsSummary: Equatable, Sendable {
     ///     a key with different text is a silent collision without a catalogue.
     static func sessions(_ count: Int, exact: Bool = true) -> String {
         guard exact else {
-            return count == 1
-                ? String(localized: "settings.sessions.count.atLeast.one",
-                         defaultValue: "at least 1 session")
-                : String(format: String(localized: "settings.sessions.count.atLeast.many %lld",
-                                        defaultValue: "at least %lld sessions"), Int64(count))
+            return CountCopy.phrase(count,
+                                    one: String(localized: "settings.sessions.count.atLeast.one",
+                                                defaultValue: "at least 1 session"),
+                                    many: String(localized: "settings.sessions.count.atLeast.many",
+                                                 defaultValue: "at least %@ sessions"))
         }
-        return count == 1
-            ? String(localized: "settings.sessions.count.one", defaultValue: "1 session")
-            : String(format: String(localized: "settings.sessions.count.many %lld",
-                                    defaultValue: "%lld sessions"), Int64(count))
+        return CountCopy.phrase(count,
+                                one: String(localized: "settings.sessions.count.one",
+                                            defaultValue: "1 session"),
+                                many: String(localized: "settings.sessions.count.many",
+                                             defaultValue: "%@ sessions"))
     }
 
     /// "1 event" / "N events".
     static func events(_ count: Int) -> String {
-        count == 1
-            ? String(localized: "settings.sessions.events.one", defaultValue: "1 event")
-            : String(format: String(localized: "settings.sessions.events.many %lld",
-                                    defaultValue: "%lld events"), Int64(count))
+        CountCopy.phrase(count,
+                         one: String(localized: "settings.sessions.events.one",
+                                     defaultValue: "1 event"),
+                         many: String(localized: "settings.sessions.events.many",
+                                      defaultValue: "%@ events"))
     }
 
     // MARK: - Building

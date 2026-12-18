@@ -59,6 +59,7 @@ import UIKit
 ///          FRUSCoreKit's `CollectionExportSentence`, word for word
 ///   1.11 — 2026-12-16 (L134, #2241): a Zotero send clears the sheet's last error, and the file route's offer, as it
 ///          starts, as an export does (`clearLastError()`)
+///   1.12 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct ExportSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -1137,9 +1138,12 @@ struct ExportSheetView: View {
 
     /// Localised body for the Zotero result alert.
     private func zoteroResultMessage(_ result: ZoteroSendResult) -> String {
-        var line = String(format: String(localized: "export.zotero.result %lld %lld",
-                                          defaultValue: "Added %lld documents and %lld notes to Zotero."),
-                          Int64(result.addedItems), Int64(result.addedNotes))
+        var line = CountCopy.phrase(result.addedNotes,
+                                    one: String(localized: "export.zotero.result.one",
+                                                defaultValue: "Added %2$@ and %1$@ note to Zotero."),
+                                    many: String(localized: "export.zotero.result.many",
+                                                 defaultValue: "Added %2$@ and %1$@ notes to Zotero."),
+                                    then: [CountCopy.documents(result.addedItems)])
         if result.failedItems > 0 {
             line += " " + String(format: String(localized: "export.zotero.result.failed %lld",
                                                 defaultValue: "%lld failed."),

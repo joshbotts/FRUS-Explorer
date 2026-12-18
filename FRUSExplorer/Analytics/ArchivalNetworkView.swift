@@ -55,6 +55,8 @@ import SwiftUI
 ///   1.8 — 2026-12-06 (row L118: no count of the device's, since the whole-series export it builds states the whole published series)
 ///   1.9 — 2026-12-06 (row L118, the owner's answer 260): the export names the authority's count and the day it was
 ///          counted (`CollectionAuthorityStore.seriesCount`)
+///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///          verb or pronoun a count governs agrees with it (the owner's answer 668)
 struct ArchivalNetworkView: View {
 
     /// Every authority record, for the neighbourhood scan and the focus search.
@@ -794,14 +796,25 @@ struct ArchivalNetworkView: View {
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
-            Text(String(format: String(
-                localized: "archival.network.group.detail %lld %lld %@ %@ %lld",
-                defaultValue: "%1$lld of this focus’s %2$lld partners are held by %3$@. Strongest: %4$@, %5$lld shared volumes."),
-                Int64(partners.count), Int64(graph.nodes.count),
-                category.displayName.lowercased(),
-                // Cut like every name inside a panel sentence (#1468).
-                ArchivalNetworkBuilder.sentenceName(strongest?.label ?? ""),
-                Int64(strongest?.sharedVolumeCount ?? 0)))
+            // Row L139 (the owner's answer 668): one partner "is held", and each count's noun agrees with it.
+            Text(CountCopy.phrase(partners.count,
+                                  one: String(localized: "archival.network.group.detail.one",
+                                              defaultValue: "%1$@ of %2$@ is held by %3$@. Strongest: %4$@, %5$@."),
+                                  many: String(localized: "archival.network.group.detail.many",
+                                               defaultValue: "%1$@ of %2$@ are held by %3$@. Strongest: %4$@, %5$@."),
+                                  then: [CountCopy.phrase(graph.nodes.count,
+                                                          one: String(localized: "archival.network.group.partners.one",
+                                                                      defaultValue: "this focus’s %@ partner"),
+                                                          many: String(localized: "archival.network.group.partners.many",
+                                                                       defaultValue: "this focus’s %@ partners")),
+                                         category.displayName.lowercased(),
+                                         // Cut like every name inside a panel sentence (#1468).
+                                         ArchivalNetworkBuilder.sentenceName(strongest?.label ?? ""),
+                                         CountCopy.phrase(strongest?.sharedVolumeCount ?? 0,
+                                                          one: String(localized: "archival.network.group.sharedVolumes.one",
+                                                                      defaultValue: "%@ shared volume"),
+                                                          many: String(localized: "archival.network.group.sharedVolumes.many",
+                                                                       defaultValue: "%@ shared volumes"))]))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if showsOnlySelectedSector {
@@ -976,11 +989,12 @@ struct ArchivalNetworkView: View {
                             .lineLimit(3)
                             .help(record.name)
                             .accessibilityLabel(record.name)
-                        Text(String(format: String(
-                            localized: "archival.network.picker.caption %@ %lld",
-                            defaultValue: "%1$@ · cited by %2$lld volumes"),
-                            record.repository ?? ArchivalRepositoryCategory.from(record).displayName,
-                            Int64(record.volumeIds.count)))
+                        Text(CountCopy.phrase(record.volumeIds.count,
+                                              one: String(localized: "archival.network.picker.caption.one",
+                                                          defaultValue: "%2$@ · cited by %1$@ volume"),
+                                              many: String(localized: "archival.network.picker.caption.many",
+                                                           defaultValue: "%2$@ · cited by %1$@ volumes"),
+                                              then: [record.repository ?? ArchivalRepositoryCategory.from(record).displayName]))
                             .font(.caption2).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

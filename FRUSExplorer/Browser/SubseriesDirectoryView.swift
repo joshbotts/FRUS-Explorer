@@ -155,6 +155,7 @@ struct SubseriesDirectoryView: View {
 ///   1.1 — #1051 B-1: moved here; `documentCount` is a parameter fed by the R-2 accessor
 ///          instead of the dead `group.totalDocuments` sum, so "N docs" renders for the
 ///          first time
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct SubseriesRowLabel: View {
     let group: SubseriesGroup
     /// The subseries' total document count, or `nil` to omit the caption.
@@ -167,7 +168,7 @@ struct SubseriesRowLabel: View {
             HStack(spacing: 12) {
                 Text("\(group.totalVolumes) vol.")
                 if let documentCount {
-                    Text("\(documentCount) docs")
+                    Text(CountCopy.docs(documentCount))
                 }
                 if let e = group.earliestDate, let l = group.latestDate {
                     Text("\(e.prefix(4))–\(l.prefix(4))")

@@ -169,6 +169,7 @@ private enum CompactGraphContent {
 ///          document's own window is titled (`MacDocumentTitle`), *1961-63 v5 · Doc 10*, and a re-centre or Back
 ///          renames it (`windowSubtitle(centralDocumentId:centralVolumeId:openingEntry:volume:)`). Every document's
 ///          graph window was *Cross-References* alone, so two read alike in the Window menu
+///   2.18 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct CrossReferenceGraphView: View {
 
     @Environment(AppState.self) private var appState
@@ -1261,11 +1262,11 @@ struct CrossReferenceGraphView: View {
                 .foregroundStyle(.secondary)
 
                 if edge.referenceCount > 1 {
-                    Text(String(
-                        format: String(localized: "graph.edge.refCount %lld",
-                                       defaultValue: "%lld separate references"),
-                        Int64(edge.referenceCount)
-                    ))
+                    Text(CountCopy.phrase(edge.referenceCount,
+                                          one: String(localized: "graph.edge.refCount.one",
+                                                      defaultValue: "%@ separate reference"),
+                                          many: String(localized: "graph.edge.refCount.many",
+                                                       defaultValue: "%@ separate references")))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                 }
@@ -2108,17 +2109,18 @@ struct CrossReferenceGraphView: View {
     private func labelText(for node: DisplayNode) -> String {
         switch node.kind {
         case .clusterInbound(_, let count), .clusterOutbound(_, let count):
-            return String(
-                format: String(localized: "graph.node.cluster.docsLabel %lld",
-                               defaultValue: "%lld docs"),
-                Int64(count)
-            )
+            return CountCopy.phrase(count,
+                                    one: String(localized: "graph.node.cluster.docsLabel.one",
+                                                defaultValue: "%@ doc"),
+                                    many: String(localized: "graph.node.cluster.docsLabel.many",
+                                                 defaultValue: "%@ docs"))
         case .dateCluster(let periodLabel, let count, _):
-            return String(
-                format: String(localized: "graph.node.dateCluster.label %lld %@",
-                               defaultValue: "%lld docs · %@"),
-                Int64(count), periodLabel
-            )
+            return CountCopy.phrase(count,
+                                    one: String(localized: "graph.node.dateCluster.label.one",
+                                                defaultValue: "%1$@ doc · %2$@"),
+                                    many: String(localized: "graph.node.dateCluster.label.many",
+                                                 defaultValue: "%1$@ docs · %2$@"),
+                                    then: [periodLabel])
         default:
             if let page = node.metadata?.citedPage {
                 // A page the index left on its volume (#1799), named as a document is by its
