@@ -719,8 +719,9 @@ public actor IndexingPipeline {
     /// device with `twoParserMemoryFloor` of memory or more, until a memory warning, and one otherwise.
     /// Never more than `requested`, the pipeline's `concurrencyLimit`, and never fewer than one.
     ///
-    /// On the Mac, measured at iOS's settings (batches of 50 documents) over the whole series, two parsers
-    /// took 41% off the pass and raised its peak memory from 443 MB to 588 MB (L82, 2026-12-02).
+    /// On the Mac, at iOS's settings (batches of 50 documents) over the whole series, two parsers took 45%
+    /// off the pass, 363 seconds against 656, and raised its peak memory from 423 MB to 525 MB, over two
+    /// runs of each (L143, 2026-12-18; L82 had measured 41%).
     ///
     /// - Parameters:
     ///   - requested: The pipeline's `concurrencyLimit`.
