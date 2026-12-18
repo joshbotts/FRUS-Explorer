@@ -890,6 +890,7 @@ final class RecordingLiveActivityHost: LiveActivityHosting {
 ///
 /// Version history:
 ///   1.0 — 2026-10-20 (#1695): initial implementation
+///   1.1 — 2026-12-18 (L156): a wait for a queue's end waits first for the app to read its volumes' ends
 @Suite("One Live Activity follows a whole queue, and says what is true (#1695)")
 @MainActor
 struct LiveActivityQueueTests {
@@ -1134,6 +1135,31 @@ struct LiveActivityQueueTests {
         return predicate()
     }
 
+    /// Whether `AppState` has read the end of each of `volumeIds` within ten seconds. Each is then in
+    /// `indexedVolumeIds`. Outside a whole-library pass, which fills it from the database, only the
+    /// progress stream's `.complete` adds to it, and nothing in these tests takes from it: once in,
+    /// it stays, so a late look cannot miss it.
+    private func appStateRead(_ volumeIds: [String], in appState: AppState) async throws -> Bool {
+        try await eventually { volumeIds.allSatisfy { appState.indexedVolumeIds.contains($0) } }
+    }
+
+    /// Whether the queue that indexed `volumeIds` ended within `timeout`, after `AppState` had read
+    /// each volume's end.
+    ///
+    /// `indexingBatch == nil` holds before a queue begins as well as after it ends, and `AppState`
+    /// can read the stream's first update after `indexVolume` has returned. On a slow runner a wait
+    /// for that alone passed at its first look, and the test went on to read an activity nobody had
+    /// asked for yet (L156). Once the last volume's end has been read nothing more is coming, so the
+    /// next `nil` is the queue's end.
+    private func queueEnded(after volumeIds: [String], in appState: AppState,
+                            within timeout: Duration = .seconds(10)) async throws -> Bool {
+        guard try await appStateRead(volumeIds, in: appState) else {
+            Issue.record("AppState never read the end of \(volumeIds.joined(separator: ", "))")
+            return false
+        }
+        return try await eventually(within: timeout) { appState.indexingBatch == nil }
+    }
+
     /// `volumeId`'s title as the activity shows it.
     private static func title(_ volumeId: String, in appState: AppState) -> String {
         appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
@@ -1145,7 +1171,7 @@ struct LiveActivityQueueTests {
         try await withLibrary(volumeIds) { pipeline, appState, host, _ in
             // One volume after another, as the launch's pass over waiting volumes indexes them.
             for volumeId in volumeIds { try await pipeline.indexVolume(volumeId) }
-            #expect(try await eventually { appState.indexingBatch == nil }, "the queue never ended")
+            #expect(try await queueEnded(after: volumeIds, in: appState), "the queue never ended")
 
             #expect(host.requests.count == 1, "asked for \(host.requests.count) activities")
             let id = try #require(host.grantedIDs.first)
@@ -1172,11 +1198,14 @@ struct LiveActivityQueueTests {
         let volumeIds = ["frus1969-76v01", "frus1969-76v02", "frus1969-76v03"]
         try await withLibrary(volumeIds) { pipeline, appState, host, _ in
             try await pipeline.indexVolume(volumeIds[0])
+            // The premise: the queue was given its activity in the foreground. `indexVolume` can return
+            // before the app has read the volume's first update (L156), so wait for its end.
+            #expect(try await appStateRead([volumeIds[0]], in: appState), "the app never read the first volume's end")
             // The reader leaves the app, and the system starts no activity from the background.
             host.isInForeground = false
             host.refusesRequests = true
             for volumeId in volumeIds.dropFirst() { try await pipeline.indexVolume(volumeId) }
-            #expect(try await eventually { appState.indexingBatch == nil }, "the queue never ended")
+            #expect(try await queueEnded(after: volumeIds, in: appState), "the queue never ended")
 
             #expect(host.requests.count == 1, "the queue asked again from the background")
             let id = try #require(host.grantedIDs.first)
@@ -1191,14 +1220,14 @@ struct LiveActivityQueueTests {
     func aNewQueueDoesNotTakeOverAnEndedActivity() async throws {
         try await withLibrary(["frus1969-76v01"]) { pipeline, appState, host, volumes in
             try await pipeline.indexVolume("frus1969-76v01")
-            #expect(try await eventually { appState.indexingBatch == nil }, "the first queue never ended")
+            #expect(try await queueEnded(after: ["frus1969-76v01"], in: appState), "the first queue never ended")
             let first = try #require(host.grantedIDs.first)
             // The premise: its activity lingers, ended, and the system still lists it.
             #expect(host.listed.contains { $0.id == first && $0.phase == .ended })
 
             try Self.writeVolume("frus1969-76v02", in: volumes)
             try await pipeline.indexVolume("frus1969-76v02")
-            #expect(try await eventually { appState.indexingBatch == nil }, "the second queue never ended")
+            #expect(try await queueEnded(after: ["frus1969-76v02"], in: appState), "the second queue never ended")
             #expect(host.grantedIDs.count == 2, "the second queue took over the first queue's ended activity")
             #expect(host.updates.allSatisfy { $0.reachedALiveOne }, "an update went to an ended activity")
         }
@@ -1211,7 +1240,7 @@ struct LiveActivityQueueTests {
             // killed in the seconds its activity lingered, or the system ended it at eight hours.
             host.leave(Self.listed("earlier", .indexing, .ended))
             try await pipeline.indexVolume("frus1969-76v01")
-            let ended = try await eventually { appState.indexingBatch == nil }
+            let ended = try await queueEnded(after: ["frus1969-76v01"], in: appState)
             #expect(ended, "the queue never ended")
             #expect(host.grantedIDs.count == 1, "the queue took over the ended activity")
             #expect(!host.updates.contains { $0.id == "earlier" }, "a state was sent to the ended activity")
@@ -1223,7 +1252,7 @@ struct LiveActivityQueueTests {
         try await withLibrary(["frus1969-76v01"]) { pipeline, appState, host, _ in
             host.leave(Self.listed("earlier"))
             try await pipeline.indexVolume("frus1969-76v01")
-            let ended = try await eventually { appState.indexingBatch == nil }
+            let ended = try await queueEnded(after: ["frus1969-76v01"], in: appState)
             #expect(ended, "the queue never ended")
             #expect(host.requests.isEmpty, "the queue asked for an activity of its own")
             #expect(host.updates.contains { $0.id == "earlier" && $0.reachedALiveOne },
@@ -1237,14 +1266,14 @@ struct LiveActivityQueueTests {
         try await withLibrary(["frus1969-76v01"]) { pipeline, appState, host, volumes in
             host.endsLand = false
             try await pipeline.indexVolume("frus1969-76v01")
-            #expect(try await eventually { appState.indexingBatch == nil }, "the first queue never ended")
+            #expect(try await queueEnded(after: ["frus1969-76v01"], in: appState), "the first queue never ended")
             let first = try #require(host.grantedIDs.first)
             // The premise: the system still lists it as live.
             #expect(host.listed.contains { $0.id == first && $0.phase == .live })
 
             try Self.writeVolume("frus1969-76v02", in: volumes)
             try await pipeline.indexVolume("frus1969-76v02")
-            #expect(try await eventually { appState.indexingBatch == nil }, "the second queue never ended")
+            #expect(try await queueEnded(after: ["frus1969-76v02"], in: appState), "the second queue never ended")
             #expect(host.grantedIDs.count == 2, "the second queue took over an activity about to go")
             let second = host.grantedIDs.last
             let endOfFirst = try #require(host.calls.firstIndex(of: .end(.init(id: first, dismissal: .afterLinger))))
@@ -1261,9 +1290,12 @@ struct LiveActivityQueueTests {
             struct Stop: Error {}
             await pipeline.setDocumentBatchStoredTestHook { _, _ in throw Stop() }
             await #expect(throws: Stop.self) { try await pipeline.indexVolume("frus1969-76v02") }
-            // The premise: the volume had been shown as under way.
+            // The premise: the volume had been shown as under way. Waited for, as the pass can throw
+            // before the app has read the volume's first update (L156), it is also the sign the two
+            // waits below need: after it, each `nil` below can only follow the failure.
             let second = Self.title("frus1969-76v02", in: appState)
-            #expect(host.shown.contains { $0.volumeTitle == second && $0.progressFraction != 1 })
+            #expect(try await eventually { host.shown.contains { $0.volumeTitle == second && $0.progressFraction != 1 } },
+                    "the volume was never shown as under way")
 
             #expect(try await eventually { appState.currentIndexingProgress == nil },
                     "the banner went on showing the volume as under way")
@@ -1284,7 +1316,7 @@ struct LiveActivityQueueTests {
             // again at its next updates.
             host.refusesState = { $0.progressFraction != 1 }
             try await pipeline.indexVolume("frus1969-76v01")
-            let ended = try await eventually { appState.indexingBatch == nil }
+            let ended = try await queueEnded(after: ["frus1969-76v01"], in: appState)
             #expect(ended, "the queue never ended")
             #expect(!host.requests.isEmpty, "the premise: the queue asked while the volume indexed")
             #expect(host.grantedIDs.isEmpty, "the volume's end asked for an activity, and was given one")
@@ -1304,7 +1336,9 @@ struct LiveActivityQueueTests {
                     "the premise: the volume is still waiting")
             // The backlog's settle is two seconds; the stall timeout, fifteen (not read here:
             // `IndexingBatchLifecycleTests` shortens it while one of its tests runs).
-            let ended = try await eventually(within: .seconds(8)) { appState.indexingBatch == nil }
+            // Waiting first for the first volume's end (L156): the failed volume stays in the backlog
+            // until the app has read its failure, so the queue cannot end before that either.
+            let ended = try await queueEnded(after: ["frus1969-76v01"], in: appState, within: .seconds(8))
             #expect(ended, "the queue went on waiting for the volume whose parse failed")
             #expect(appState.currentIndexingProgress == nil)
             #expect(host.ends.map(\.dismissal) == [.afterLinger], "the activity did not end with the queue")
@@ -1318,7 +1352,7 @@ struct LiveActivityQueueTests {
             host.isInForeground = false
             host.refusesRequests = true
             for volumeId in volumeIds { try await pipeline.indexVolume(volumeId) }
-            #expect(try await eventually { appState.indexingBatch == nil }, "the queue never ended")
+            #expect(try await queueEnded(after: volumeIds, in: appState), "the queue never ended")
             #expect(host.requests.count == 1, "asked \(host.requests.count) times in one background run")
 
             // In the foreground again, the next queue asks, and is given one.
@@ -1326,7 +1360,7 @@ struct LiveActivityQueueTests {
             host.refusesRequests = false
             try Self.writeVolume("frus1969-76v04", in: volumes)
             try await pipeline.indexVolume("frus1969-76v04")
-            #expect(try await eventually { appState.indexingBatch == nil }, "the second queue never ended")
+            #expect(try await queueEnded(after: ["frus1969-76v04"], in: appState), "the second queue never ended")
             #expect(host.grantedIDs.count == 1, "the foreground's queue was given no activity")
         }
     }
@@ -1335,6 +1369,13 @@ struct LiveActivityQueueTests {
     func theFinishingMergeIsTitled() async throws {
         try await withLibrary(["frus1969-76v01", "frus1969-76v02"]) { pipeline, appState, host, _ in
             await appState.indexAllVolumes(with: pipeline)
+            // The pass reports no volume's end, only its own at the last, and its queue cannot end
+            // before the app has read that; so once the app has read the pass's first update, which
+            // asks for the activity, the next `nil` is the queue's end (L156). Read first, as the wait
+            // below is: written inside `#expect`, this closure was given the same symbol as that wait's,
+            // and the test target did not build.
+            let began = try await eventually { !host.calls.isEmpty }
+            #expect(began, "the pass's queue never began")
             // Read first: a closure whose only `try` is inside `#expect` is not taken to throw.
             let ended = try await eventually { appState.indexingBatch == nil }
             #expect(ended, "the pass's queue never ended")
