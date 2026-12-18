@@ -48,6 +48,9 @@ import SwiftData
 ///         private `ScopeChoice` became `OnboardingScopeChoice`. Behaviour is
 ///         unchanged but for the now-deterministic subseries tiebreak, which is
 ///         documented at `OnboardingScopeResolver.subseries`.
+///   4.10 — L152: on iOS the words scroll only from the first accessibility size, where the buttons stack, and only
+///          when they overflow by more than a point; L152's first builds drew words that fit in a scroll view on an
+///          iPhone 17, at the default size and AX3, whose bar flashed with nothing to scroll
 ///   4.9 — L152 (the orchestrator's go on L152's finding): on iOS Add Volumes' question, choices and caption scroll
 ///         in one region above the buttons, where in two a list open above the dock left the caption's region no
 ///         height on an iPhone SE at AX5; the Mac compiles the code it compiled before L152
@@ -621,7 +624,8 @@ struct OnboardingView: View {
     // MARK: - Dock chrome
 
     #if !os(macOS)
-    /// Whether the dock's buttons stack, from the first accessibility size on iOS (L152, the owner's answer 672).
+    /// Whether the dock's buttons stack, and its words may scroll above them, from the first accessibility size on iOS
+    /// (L152, the owner's answer 672).
     ///
     /// In one row, Add Volumes' Back, Skip and Continue keep their own width (`.fixedSize`), and at those sizes they
     /// made its card wider than an iPhone SE: 396 points at AX3, and 504 at AX5, where its buttons were below the
@@ -634,9 +638,18 @@ struct OnboardingView: View {
     /// macOS lays the dock out in one row (content left, actions right); iOS stacks them
     /// with a full-width primary button. Hand-off 4a.
     ///
-    /// On iOS the words keep the reader's size, and scroll above the actions where they don't fit (L152, the owner's
-    /// answer 672). Where they fit, the first of the two views is the one drawn, as before L152. The scroll
-    /// indicator flashes as a scrolling view appears, so a reader sees there is more to read.
+    /// On iOS, from the first accessibility size, where the buttons stack, the words keep the reader's size and scroll
+    /// above the actions where they don't fit (L152, the owner's answer 672). The scroll indicator flashes as a
+    /// scrolling view appears, so a reader sees there is more to read. Below that size the dock is drawn as it was
+    /// before L152, with no scroll view.
+    ///
+    /// The middle choice is the words reported a point shorter than they draw. In a stack that hugs its content,
+    /// `ViewThatFits` can be offered a fraction of a point less than the words' own height when the stack places it.
+    /// Without that choice, words that fit were drawn in a scroll view on an iPhone 17, at the default size and at
+    /// AX3, whose bar flashed with nothing to scroll (L152). Now words within a point of fitting are drawn as they
+    /// are, at most half a point past their frame above and below. Should words that fit reach the scroll view all
+    /// the same, it doesn't bounce (`.basedOnSize`), as an info button's popover (`InfoPopoverScrolling`) and
+    /// Search's fixed rows don't.
     @ViewBuilder
     private func dockLayout<C: View, A: View>(
         @ViewBuilder content: () -> C,
@@ -650,12 +663,18 @@ struct OnboardingView: View {
         }
         #else
         VStack(alignment: .leading, spacing: 14) {
-            ViewThatFits(in: .vertical) {
-                content()
-                ScrollView {
-                    content().frame(maxWidth: .infinity, alignment: .leading)
+            if stacksActions {
+                ViewThatFits(in: .vertical) {
+                    content()
+                    content().padding(.vertical, -0.5)
+                    ScrollView {
+                        content().frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicatorsFlash(onAppear: true)
                 }
-                .scrollIndicatorsFlash(onAppear: true)
+            } else {
+                content()
             }
             actions().frame(maxWidth: .infinity)
         }
