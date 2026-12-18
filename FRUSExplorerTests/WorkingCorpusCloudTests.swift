@@ -35,6 +35,8 @@ import Testing
 //          fingerprint as it now reads (`WordCloudDiskCache.fingerprint(of:)`)
 //   1.6 — L117 (answer 242): a store pass between a count's reading of the documents and its end
 //          (`aStorePassDuringTheCount`), and the order the callers read in, from their source, shown first
+//   1.7 — 2026-12-17 (row L137, #2239): the series' cloud planted on disk carries the tally of the series' documents
+//          that a count made with the series' list carries, so that only the index's change has it counted again
 
 // MARK: - The gap, shown first
 
@@ -543,13 +545,16 @@ struct WordCloudDiskAfterIndexChangeTests {
                                       fingerprint: try await WordCloudDiskCache.fingerprint(of: pipeline))
     }
 
-    /// The series' cloud of the index before the change, as a count made as designed at `indexVersion` stores it.
+    /// The series' cloud of the index before the change, as a count made as designed at `indexVersion` stores it, with
+    /// the tally of the series' documents that a count made with the series' list carries (row L137, #2239).
     private func planted(indexVersion: Int) -> WordCloudResult {
         var stored = WordCloudResult(terms: [TermCount(term: Self.plantedWord, count: 12)], documentCount: 6,
                                      totalTokenCount: 12)
         stored.lens = .allTerms
         stored.languageAnalysis = .fullyWorking
         stored.indexVersion = indexVersion
+        stored.series = WordCloudResult.Series(terms: stored.terms, documentCount: 6, totalTokenCount: 12,
+                                               holdsWholeSeries: false, holdsNoSeriesDocument: false)
         return stored
     }
 

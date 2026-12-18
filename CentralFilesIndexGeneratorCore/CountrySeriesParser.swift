@@ -125,6 +125,8 @@ public struct ParsedCountryRoll: Sendable, Equatable {
 ///   1.0 — Session 2026-06-15: Phase 2 — Despatches, Instructions, Notes from/to
 ///   1.1 — W-8: the three chronological-run consular-tail series (Consular Instructions,
 ///         Notes to/from Foreign Consuls) — date-only, file-unit grain
+///   1.2 — 2026-12-17 (L138, #2258): the Despatches lead takes a spelled-out `United States`, as
+///         Argentina's file unit prints it
 public enum CountrySeriesParser {
 
     /// Parses a resolution record for `category`. Returns `nil` when the record is not a
@@ -303,11 +305,17 @@ public enum CountrySeriesParser {
     }
 
     /// `Despatches from U.S. Ministers to {Country}, {dates}` /
+    /// `Despatches from United States Ministers to {Country}, {dates}` /
     /// `Despatches from Diplomatic Officers, {Country}` → canonical keys.
+    ///
+    /// Argentina's file unit spells the agency out (#2258). The lead stripped `U.S.` alone, so its 40
+    /// rolls were keyed by the whole title, `despatches from united states ministers to argentina`, and
+    /// no lookup of Argentina's despatches found one.
     static func despatchesCountryKeys(fromParent title: String) -> [String] {
         var phrase = title
-        if let r = phrase.range(of: #"^Despatches from (?:U\.?S\.? Ministers to (?:the )?|Diplomatic Officers,\s*)"#,
-                                options: [.regularExpression]) {
+        if let r = phrase.range(
+            of: #"^Despatches from (?:(?:U\.?\s?S\.?|United States) Ministers to (?:the )?|Diplomatic Officers,\s*)"#,
+            options: [.regularExpression]) {
             phrase = String(phrase[r.upperBound...])
         }
         return splitCountryKeys(stripTrailingDateRange(phrase))

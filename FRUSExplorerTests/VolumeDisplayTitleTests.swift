@@ -50,7 +50,8 @@ struct VolumeDisplayTitleTests {
         ("frus1872p2v5", "Part II, Volume V, Papers Relating to the Treaty of Washington"),
     ]
 
-    /// The title Browse shows a volume by: its crumb in the breadcrumb bar, which is also its page's name.
+    /// The title Browse names a volume by: its crumb's label in the breadcrumb bar, which VoiceOver reads, and its
+    /// page's name. The crumb draws it without the series' name (L150, `VolumeBarTitleRuleTests`).
     private func browseTitle(_ entry: VolumeManifestEntry) -> String {
         BrowserViewModel.BrowserLevel.volume(entry).breadcrumbLabel
     }

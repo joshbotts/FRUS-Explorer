@@ -41,6 +41,8 @@ import WordCloudKit
 ///   1.2 — 2026-12-06 (row L118, the owner's answer 263, "Date online check"): passes what the device's volumes
 ///          cover of the series (`AnalyticsProvenance.IndexedVolumes.coverage`), so the corpus caveat claims the whole
 ///          series only with the day the app checked it online, and otherwise names the volumes this version offers
+///   1.3 — 2026-12-17 (row L137, #2239, the owner's answer 652): under a Distinctive ranking the Population caveat and
+///          the caption count the series' documents the ranking counted, and the caveats say what it leaves out
 public enum WordCloudAnalyticsExport {
 
     // MARK: The statement
@@ -60,7 +62,9 @@ public enum WordCloudAnalyticsExport {
     ///
     /// - Parameters:
     ///   - title: The scope's title, which names the figure and is the statement's scope.
-    ///   - result: The loaded result: the documents and the words it counted, and how its words were counted.
+    ///   - result: The loaded result: the documents and the words it counted, and how its words were counted. Under a
+    ///     Distinctive ranking the Population caveat states its count of the series' documents, which the ranking
+    ///     counted (row L137, #2239).
     ///   - lens: The lens in force.
     ///   - lensLabel: The lens's name, as its chip names it.
     ///   - coverage: What a working corpus amounts to on the device, or `nil` for a scope that is not one.
@@ -80,11 +84,14 @@ public enum WordCloudAnalyticsExport {
                                   excludeBoilerplate: Bool, hiddenByHand: Int, globalStops: Int, lensStops: Int,
                                   ranking: KeynessCloud.Ranking?, indexedVolumes: AnalyticsProvenance.IndexedVolumes,
                                   locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+        // Under a Distinctive ranking, the series' documents the ranking counted (row L137, #2239).
+        let counted = ranking == nil ? nil : result.series
         var caveats: [String] = [
             // The denominator is LENS-SCOPED: under every lens but "All terms" the tokenizer only
             // counts words that pass the lens gate, so this total — and every share computed from
             // it — describes that lens's vocabulary, not the scope's whole text.
-            populationCaveat(documentCount: result.documentCount, totalTokens: result.totalTokenCount,
+            populationCaveat(documentCount: counted?.documentCount ?? result.documentCount,
+                             totalTokens: counted?.totalTokenCount ?? result.totalTokenCount,
                              lensLabel: lensLabel, locale: locale),
         ]
         // A working corpus's coverage (L65), beside the Population caveat it qualifies: the counts are of the documents
@@ -142,6 +149,9 @@ public enum WordCloudAnalyticsExport {
                     defaultValue: "Keyness: each word is scored against a built-in reference for the whole FRUS series. That reference covers %1$@ of the series’ %2$@ distinct words for this lens. Only words used more here than in the series are listed. A word this scope conspicuously avoids is a real finding, and this table does not carry it."),
                     retained, distinct))
             }
+            // What Distinctive counts, as the reference does (row L137, #2239, the owner's answer 652).
+            caveats.append(String(localized: "wordcloud.export.caveat.keyness.documents",
+                                  defaultValue: "Distinctive counts the scope’s documents alone, as the reference does. It leaves out each volume’s front matter and the editors’ notes that open its chapters."))
             // The floor is the one the ranking held (`KeynessCloud.minimumScopeCount(for:)`, #2080), which the ranking
             // carries; it is not restated here.
             caveats.append(ranking.rankedAmongTopFrequent
@@ -218,7 +228,8 @@ public enum WordCloudAnalyticsExport {
     /// - Parameters:
     ///   - statement: The cloud's statement (``provenance(title:result:lens:lensLabel:coverage:tuning:excludeBoilerplate:hiddenByHand:globalStops:lensStops:ranking:indexedVolumes:locale:)``),
     ///     whose export date the caption prints.
-    ///   - result: The loaded result.
+    ///   - result: The loaded result. Under a Distinctive ranking the caption counts its series' documents, which the
+    ///     ranking counted (row L137, #2239).
     ///   - lens: The lens in force.
     ///   - coverage: What a working corpus amounts to on the device, or `nil` for a scope that is not one.
     ///   - drawnTerms: How many words the layout actually placed. The cloud can rank many more than the plate draws,
@@ -232,8 +243,10 @@ public enum WordCloudAnalyticsExport {
                                      coverage: WorkingCorpusResolution?, drawnTerms: Int, offeredTerms: Int,
                                      ranking: KeynessCloud.Ranking?, host: AnalyticsProvenance.Host) -> String {
         [
-            // Through `CountCopy` (#1374): the ungrouped number reached the exported PNG.
-            CountCopy.documents(result.documentCount, locale: host.locale),
+            // Through `CountCopy` (#1374): the ungrouped number reached the exported PNG. Under a Distinctive ranking,
+            // the series' documents it counted (row L137, #2239).
+            CountCopy.documents((ranking == nil ? nil : result.series?.documentCount) ?? result.documentCount,
+                                locale: host.locale),
             // A working corpus's own sentence (L65): how many of its documents this device had indexed when the
             // plate was made. `nil`, and so absent, for every other scope.
             coverage?.coverageDescription,

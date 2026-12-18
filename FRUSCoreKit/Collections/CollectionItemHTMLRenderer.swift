@@ -1535,7 +1535,7 @@ public struct CollectionItemHTMLRenderer {
     /// the pre-Phase-2b output (`htmlExportMatchesSharedRenderer` holds this line).
     private static let previewCSS = """
     /* ── Untitled section heading (preview only: every export leaves it out, #1465) ── */
-    .untitled-section { font-style: italic; opacity: 0.55; }
+    .untitled-section { font-style: italic; /* #2274: #555 is 7.46:1 on the page and 6.95:1 in the contents; opacity 0.55 was 3.55:1 and 3.51:1. */ color: #555; }
 
     /* ── Citation-only card (preview: volume not downloaded) ──────────────── */
     .citation-card {

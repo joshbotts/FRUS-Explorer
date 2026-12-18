@@ -14,6 +14,8 @@ import Foundation
 @testable import FRUSCoreKit
 #else
 @testable import FRUSExplorer
+// `ClassificationChipRenderTests` sizes the reader's web view to a phone's width.
+import UIKit
 #endif
 
 // MARK: - FRUSRenderNodeHTMLSerializerTests
@@ -1064,6 +1066,10 @@ struct FRUSRenderNodeHTMLSerializerTests {
 ///   1.1 — Session 2026-09-23: `sourceWithMarking` is static, shared with the render test (#1386)
 ///   1.2 — FRUSCoreKit, part 1: compiled by the package's FRUSCoreKitTests too, against FRUSCoreKit
 ///          alone
+///   1.3 — L146 (#2275): the words a screen reader says before the marking are text, hidden from sight, just
+///          before each chip, and the chip carries no `aria-label`; `sourceWithLongestMarking` is the corpus's
+///          longest marking, which `ClassificationChipRenderTests` lays out; the words leave Look Up in NARA's
+///          candidates as they were; and a host's page, with its own figure links, is the app's, words and rule
 @Suite("FRUSRenderNodeHTMLSerializer — classification chip")
 struct ClassificationChipSerializationTests {
 
@@ -1079,12 +1085,40 @@ struct ClassificationChipSerializationTests {
             "Source: National Archives, RG 59, Central Files 1967-69, POL 27 ARAB-ISR. Secret; Nodis. Drafted by Read.")])]
     )
 
+    /// The longest marking a source note prints, 93 characters, in `frus1964-68v12/d95` and four other documents
+    /// (#2275, read from 1.1 (1865)'s index of the whole corpus: 1,904 markings in 71,171 documents).
+    static let longestMarking =
+        "Secret; Priority; No Foreign Dissem; Controlled Dissem; No Dissem Abroad; Background Use Only"
+
+    /// `frus1964-68v12/d95`'s source note, as the volume prints it.
+    static let sourceWithLongestMarking = FRUSRenderNode.footnoteBody(
+        id: "fn1", type: .source, printedNumber: nil,
+        sequentialNumber: 1, displayLabel: nil,
+        children: [.paragraph([.plainText(
+            "Source: Johnson Library, National Security File, Country File, Italy, Vol. 1. \(longestMarking). "
+            + "Sent to Army Staff Command, DIA, State Department, and NSA.")])]
+    )
+
+    /// The words a screen reader says before a chip's marking, as the chip's `aria-label` began until #2275.
+    static let chipWords = "Classification markings: "
+
+    /// The markup of a chip and the words before it, for `marking`.
+    static func chipHTML(_ marking: String) -> String {
+        "<span class=\"visually-hidden\" data-skip=\"1\">\(chipWords)</span>"
+            + "<span class=\"classification-chip\" data-skip=\"1\">\(marking)</span>"
+    }
+
     private func serialize(_ footnote: FRUSRenderNode, annotate: Bool) -> String {
         FRUSRenderNodeHTMLSerializer(annotateSourceClassification: annotate)
             .serialize(FRUSDocumentRenderModel(documentId: "doc-1", bodyNodes: [], footnotes: [footnote]))
     }
 
-    @Test("Annotated source footnote gets the chip in aside AND footnotes section")
+    /// #2275: the chip's words were an `aria-label` on a plain `<span>`, which ARIA says can't be named, so whether a
+    /// screen reader said them was up to the screen reader (axe-core lists it as `aria-prohibited-attr`); one that
+    /// skipped them read the marking twice, in the note and in the chip, with nothing to say why. Now they are text,
+    /// hidden from sight, just before each chip and in the same parent: the note's item in the Footnotes list, whose
+    /// own children take no hanging indent, and its popover.
+    @Test("Annotated source footnote gets the chip in aside AND footnotes section, each after its words for a screen reader")
     func chipPresentWhenAnnotated() {
         let out = serialize(Self.sourceWithMarking, annotate: true)
         let occurrences = out.components(separatedBy: "class=\"classification-chip\"").count - 1
@@ -1092,8 +1126,83 @@ struct ClassificationChipSerializationTests {
                 "the chip must appear in the popover aside and the visible footnotes section; got \(occurrences)")
         #expect(out.contains(">Secret; Nodis</span>"),
                 "the chip text is the extracted marking sentence")
-        #expect(out.contains("aria-label=\"Classification markings: Secret; Nodis\""),
-                "assistive tech gets an explicit prefix")
+        let chip = Self.chipHTML("Secret; Nodis")
+        #expect(out.components(separatedBy: chip + "</aside>").count - 1 == 1,
+                "the popover must end with the chip, its words just before it: \(out)")
+        #expect(out.components(separatedBy: chip + "</li>").count - 1 == 1,
+                "the Footnotes list's item must end with the chip, its words just before it: \(out)")
+        #expect(!out.contains("aria-label=\"Classification markings"),
+                "the words are text now; an aria-label on a span may go unheard")
+    }
+
+    /// #2275: a host outside the app writes the reader's page with its own figure links
+    /// (`FRUSRenderNodeHTMLSerializer.reader(figureURL:)`, `ReaderRendering.swift`). For a document with no figure its
+    /// page is the app's byte for byte, so it has the words before each chip and the rule that hides them.
+    @Test("A host's reader page, with its own figure links, has the words before each chip and the rule that hides them")
+    func aHostsPageHasTheWordsAndTheirRule() {
+        let model = FRUSDocumentRenderModel(
+            documentId: "frus1964-68v12/d95",
+            bodyNodes: [.paragraph([.plainText("The Ambassador called at noon.")])],
+            footnotes: [Self.sourceWithLongestMarking]
+        )
+        let hosted = ReaderPage.build(model: model, serializer: .reader(figureURL: { _ in nil }))
+        #expect(hosted == ReaderPage.build(model: model), "a host's page differs from the app's")
+        #expect(hosted.components(separatedBy: Self.chipHTML(Self.longestMarking)).count - 1 == 2,
+                "the host's page must hold the words before both chips")
+        #expect(hosted.contains(ReaderPage.documentCSS) && ReaderPage.documentCSS.contains("\n.visually-hidden {\n"),
+                "the host's page lacks the rule that hides the words")
+    }
+
+    /// #2275: a selection in a note that the offset engine can't map sends Look Up in NARA the note's whole text, its
+    /// item's or its popover's `textContent` (`enclosingBlockText`), and the chip's words are in it now, before the
+    /// marking that was in it already. For notes that name a lot, a decimal file and a library, each with its marking,
+    /// the lookup offers the same candidates with the words and without them, from the item and from the popover.
+    @Test("The words before the chip leave what Look Up in NARA offers for a note as it was")
+    func chipWordsLeaveTheLookupAlone() throws {
+        let notes: [(note: String, marking: String, citation: String)] = [
+            // frus1961-63v06/d96, which FRUS Explorer Light tried the change on.
+            ("Source: Department of State, Presidential Correspondence, Lot 66 D 204. "
+             + "Secret; Verbatim Text; Operational Immediate; Eyes Only. Drafted and approved by James E. Goodby of ACDA "
+             + "and cleared by Bundy, Foster (ACDA), and Davis (EUR). Repeated to Geneva and London.",
+             "Secret; Verbatim Text; Operational Immediate; Eyes Only", "Lot 66 D 204"),
+            // frus1955-57v10/d42.
+            ("Source: Department of State, Central Files, 460.509/1–755. Secret; Priority. Repeated to Paris.",
+             "Secret; Priority", "460.509/1–755"),
+            // frus1964-68v12/d95.
+            ("Source: Johnson Library, National Security File, Country File, Italy, Vol. 1. \(Self.longestMarking). "
+             + "Sent to Army Staff Command, DIA, State Department, and NSA.",
+             Self.longestMarking, "Johnson Library, National Security File, Country File, Italy"),
+        ]
+        var offered = 0
+        for (note, marking, citation) in notes {
+            let footnote = FRUSRenderNode.footnoteBody(id: "fn1", type: .source, printedNumber: nil, sequentialNumber: 1,
+                                                       displayLabel: nil, children: [.paragraph([.plainText(note)])])
+            let html = serialize(footnote, annotate: true)
+            for (open, close) in [("<aside ", "</aside>"), ("<li class=\"fn-list-item\"", "</li>")] {
+                let start = try #require(html.range(of: open), "no \(open)")
+                let end = try #require(html.range(of: close, range: start.upperBound..<html.endIndex), "no \(close)")
+                let text = Self.textContent(String(html[start.lowerBound..<end.upperBound]))
+                #expect(text.contains(Self.chipWords + marking), "\(open): the words are not before the marking: \(text)")
+                let before = text.replacingOccurrences(of: Self.chipWords, with: "")
+                for selection in [citation, marking, note] {
+                    let now = NARALookupAnalyzer.candidates(selection: selection, context: text)
+                    #expect(now == NARALookupAnalyzer.candidates(selection: selection, context: before),
+                            "\(open) “\(selection)”: the words change what the lookup offers")
+                    offered += now.count
+                }
+            }
+        }
+        // Vacuity: the notes' citations are ones the lookup reads, so the comparisons compare candidates.
+        #expect(offered > 0, "the lookup offered nothing for any note, so the comparison proves nothing")
+    }
+
+    /// The text of an element's markup, as the DOM's `textContent` reads it: its tags dropped and its five entities
+    /// read, which is all the serializer writes.
+    static func textContent(_ html: String) -> String {
+        html.replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">")
+            .replacingOccurrences(of: "&quot;", with: "\"").replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&amp;", with: "&")
     }
 
     @Test("Default serializer (exports) emits no chip")
@@ -1342,6 +1451,168 @@ struct FootnoteListIndentRenderTests {
                 "\(textSize): the text must start at the chip's padding edge \(contentLeft), not \(chip.textLeft)")
         #expect(chip.textRight <= chip.borderRight + 0.5,
                 "\(textSize): the text must end inside the border (text \(chip.textRight), border \(chip.borderRight))")
+    }
+}
+
+// MARK: - ClassificationChipRenderTests (#2275)
+
+/// Lays out the corpus's longest classification marking in the reader's own web view, at an iPhone 17's width
+/// (402 px) and at the 320 px WCAG 2.2's 1.4.10 (Reflow) asks a page to fit without scrolling sideways, and reads
+/// what the chip's words do there.
+///
+/// The chip never wrapped (`white-space: nowrap`), so a long marking ran past its note and, in some documents, off an
+/// iPhone's screen: FRUS Explorer Light's audit, which measured the 1,904 markings of 1.1 (1865)'s index in Chromium
+/// with the reader's own styles, counted 50 documents whose page scrolled sideways at Medium at 402 px, 373 at 320 px,
+/// and 3,283 at Extra Large at 320 px, and the popover, at most 340 px wide, scrolled sideways inside itself for 59
+/// at Medium. The 93-character marking here is the longest of them.
+///
+/// Version history:
+///   1.0 — L146 (#2275): initial implementation
+@Suite("Reader footnotes — a long classification chip wraps inside the page and its popover (#2275)")
+@MainActor
+struct ClassificationChipRenderTests {
+
+    /// What the layout script returns.
+    private struct Layout: Decodable {
+        /// The width the page is laid out at, `document.documentElement.clientWidth`.
+        let viewWidth: Double
+        /// The page's scrolling width, `document.documentElement.scrollWidth`: wider than `viewWidth` when it scrolls
+        /// sideways.
+        let pageWidth: Double
+        /// The open popover's inner width and its scrolling width.
+        let popoverWidth: Double
+        let popoverScrollWidth: Double
+        /// Each chip's text and the right edge of its box: the Footnotes list's, then the popover's.
+        let chipTexts: [String]
+        let chipRights: [Double]
+    }
+
+    /// The reader's page for a document whose source note prints the longest marking, loaded into the production
+    /// web view at `width` by 874 px, an iPhone 17's height.
+    private func loaded(textSize: TextSizePreference, width: Double) async throws -> OffsetEngineTestHarness {
+        let model = FRUSDocumentRenderModel(
+            documentId: "frus1964-68v12/d95",
+            bodyNodes: [.paragraph([.plainText("The Ambassador called at noon.")])],
+            footnotes: [ClassificationChipSerializationTests.sourceWithLongestMarking]
+        )
+        let harness = OffsetEngineTestHarness()
+        harness.webView.frame = CGRect(x: 0, y: 0, width: width, height: 874)
+        try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light, textSize: textSize))
+        return harness
+    }
+
+    @Test("At an iPhone 17's width and at 320 px, the longest marking scrolls neither the page nor its popover sideways",
+          arguments: TextSizePreference.allCases, [402.0, 320.0])
+    func theLongestMarkingWraps(textSize: TextSizePreference, width: Double) async throws {
+        let harness = try await loaded(textSize: textSize, width: width)
+        let raw = try await harness.evaluateString("""
+        (() => {
+          const root = document.documentElement;
+          const aside = document.querySelector('aside.footnote');
+          aside.showPopover();
+          const chips = [document.querySelector('li.fn-list-item .classification-chip'),
+                         aside.querySelector('.classification-chip')].filter(Boolean);
+          return JSON.stringify({
+            viewWidth: root.clientWidth, pageWidth: root.scrollWidth,
+            popoverWidth: aside.clientWidth, popoverScrollWidth: aside.scrollWidth,
+            chipTexts: chips.map(c => c.textContent), chipRights: chips.map(c => c.getBoundingClientRect().right)
+          });
+        })()
+        """)
+        let json = try #require(raw, "the layout script must return a string")
+        let layout = try JSONDecoder().decode(Layout.self, from: Data(json.utf8))
+        let key = "\(textSize) at \(Int(width)) px"
+
+        // Vacuity: both chips are drawn, each the whole marking, and the page is laid out at the width asked for.
+        #expect(layout.chipTexts == Array(repeating: ClassificationChipSerializationTests.longestMarking, count: 2),
+                "\(key): measured the wrong chips: \(layout.chipTexts)")
+        #expect(layout.viewWidth == width, "\(key): the page is laid out \(layout.viewWidth) px wide")
+
+        #expect(layout.pageWidth <= width,
+                "\(key): the page scrolls sideways, \(layout.pageWidth) px wide in a view \(Int(width)) px wide")
+        #expect(layout.popoverScrollWidth <= layout.popoverWidth,
+                "\(key): the popover scrolls sideways, \(layout.popoverScrollWidth) px of content in \(layout.popoverWidth) px")
+        #expect(layout.chipRights.first.map { $0 <= width } ?? false,
+                "\(key): the Footnotes list's chip ends at \(layout.chipRights.first ?? .nan) px, past the page's edge")
+    }
+
+    /// What the words script returns, for the Footnotes list's item and for the popover.
+    private struct Words: Decodable {
+        /// The element just before each chip: its class, its text and its box.
+        let classes: [String]
+        let texts: [String]
+        let widths: [Double]
+        let heights: [Double]
+        /// The text a selection of the whole note's item gives, which Copy and Look Up receive, and its `textContent`,
+        /// which a screen reader and Look Up's context read.
+        let selected: String
+        let itemText: String
+    }
+
+    /// #2275: the words a screen reader says before the marking are hidden from sight, take no room, and stay out of
+    /// what a reader selects and copies (`user-select: none`), while the note's text, which a screen reader reads, has
+    /// them.
+    @Test("The words before each chip are text a screen reader has, drawn nowhere and left out of a selection of the note")
+    func theWordsAreHiddenAndUncopied() async throws {
+        let harness = try await loaded(textSize: .medium, width: 402)
+        let raw = try await harness.evaluateString("""
+        (() => {
+          const item = document.querySelector('li.fn-list-item');
+          const aside = document.querySelector('aside.footnote');
+          aside.showPopover();
+          const before = [item, aside].map(p => p.querySelector('.classification-chip').previousElementSibling);
+          const range = document.createRange();
+          range.selectNodeContents(item);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          const selected = selection.toString();
+          selection.removeAllRanges();
+          return JSON.stringify({
+            classes: before.map(e => e ? (e.getAttribute('class') || '') : 'none'),
+            texts: before.map(e => e ? e.textContent : ''),
+            widths: before.map(e => e ? e.getBoundingClientRect().width : -1),
+            heights: before.map(e => e ? e.getBoundingClientRect().height : -1),
+            selected, itemText: item.textContent
+          });
+        })()
+        """)
+        let json = try #require(raw, "the words script must return a string")
+        let words = try JSONDecoder().decode(Words.self, from: Data(json.utf8))
+        let marking = ClassificationChipSerializationTests.longestMarking
+        let chipWords = ClassificationChipSerializationTests.chipWords
+
+        #expect(words.classes == ["visually-hidden", "visually-hidden"], "the elements before the chips: \(words.classes)")
+        #expect(words.texts == [chipWords, chipWords], "the words before the chips: \(words.texts)")
+        #expect(words.widths.allSatisfy { $0 >= 0 && $0 <= 1 } && words.heights.allSatisfy { $0 >= 0 && $0 <= 1 },
+                "the words take room: widths \(words.widths), heights \(words.heights)")
+        #expect(words.itemText.contains(chipWords + marking), "the note's text lacks the words: \(words.itemText)")
+        #expect(words.selected.contains(marking) && words.selected.contains("Johnson Library"),
+                "the selection missed the note: \(words.selected.debugDescription)")
+        #expect(!words.selected.contains("Classification markings"),
+                "a selection of the note takes the hidden words: \(words.selected.debugDescription)")
+    }
+
+    /// #2275: the words, like the chip, are `data-skip`, so the page's flat text, which every offset and stored
+    /// highlight counts in, is the model's, as `buildFlatText(from:)` writes it, with the words in the page.
+    @Test("The words before the chip leave the page's flat text, and so its offsets and highlights, as they were")
+    func theWordsLeaveTheOffsetsAlone() async throws {
+        let model = FRUSDocumentRenderModel(
+            documentId: "frus1964-68v12/d95",
+            bodyNodes: [.paragraph([
+                .plainText("The Ambassador called at noon."),
+                .footnoteMarker(id: "fn1", type: .source, sequentialNumber: 1, displayLabel: nil)
+            ])],
+            footnotes: [ClassificationChipSerializationTests.sourceWithLongestMarking]
+        )
+        let harness = OffsetEngineTestHarness()
+        try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light, textSize: .medium))
+        let words = try await harness.evaluateString(
+            "String(document.querySelectorAll('.visually-hidden').length)")
+        #expect(words == "2", "the page holds \(words ?? "no") hidden words, so the check proves nothing")
+        let flat = try await harness.evalFlatText()
+        #expect(flat == buildFlatText(from: model), "the page's flat text: \(flat.debugDescription)")
+        #expect(!flat.contains("Classification markings"), "the flat text takes the words: \(flat.debugDescription)")
     }
 }
 #endif
