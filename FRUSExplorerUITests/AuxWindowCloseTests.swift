@@ -710,10 +710,11 @@ final class AuxWindowCloseTests: XCTestCase {
     ///
     /// A document's own window has no Done. Its card is the one whose scene the app switcher did not list before the
     /// window opened (``readTheScenesBeforeTheDocumentWindow(file:line:)``), since the switcher's order is not fixed
-    /// (L153): until L153 the teardown took the card at one end, and once L142's floating case had left the app's
-    /// windows 899 points wide, the main window's card came first with the main window in front. The swipe closed the
-    /// main window, and the next twelve cases opened on the document (iPadOS 27.2). So it swipes no card it has to
-    /// guess: it closes the window only when exactly one card is new and a card listed before is still there.
+    /// (L153): until L153 the teardown took the card at one end, and in a whole-suite run, after L142's floating case had
+    /// narrowed its window and the link case's document window had opened 899 points wide, the main window's card came
+    /// first with the main window in front. The swipe closed the main window, and the next twelve cases opened on the
+    /// document (iPadOS 27.2). So it swipes no card it has to guess: it closes the window only when exactly one card is
+    /// new and a card listed before is still there.
     ///
     /// The main window is left because a launch opens on the window that was in front, or on the one closed last: with
     /// every card swiped away and the document's last, the next test found a document and no tab bar.
