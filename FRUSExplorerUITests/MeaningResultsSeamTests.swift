@@ -1170,7 +1170,7 @@ final class MeaningStripFitTests: XCTestCase {
         askUntilTheStripDiscloses(screen, at: size)
         // The layout a reader reads the list in: the keyboard the search raised put away, and the banner back.
         screen.putTheKeyboardAway()
-        // Up for as long as no iCloud account syncs, with the keyboard away: the banner of a reader with iCloud off,
+        // Up whatever account the simulator has, with the keyboard away: the banner of a reader with iCloud off,
         // which the launch names (L152). `ResultSelectionBarFitTests` relies on it the same way.
         XCTAssertTrue(screen.element("tabShell.syncBanner").waitForExistence(timeout: LayerScreen.patience),
                       "The tab shell's banner is not showing, so nothing here is measured against it")

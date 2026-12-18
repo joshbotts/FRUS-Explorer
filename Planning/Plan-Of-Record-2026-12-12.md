@@ -1205,7 +1205,7 @@ They are the planning session's, and the owner can change any of them.
 
 ### L152's, 2026-12-18
 
-*D-L152-1 to D-L152-3 are the owner's: answers 622, 671 and 672. D-L152-4 to D-L152-7 are L152's own choices, where its brief left them to the row, and each stands until the owner keeps it or says otherwise.*
+*D-L152-1 to D-L152-3 are the owner's: answers 622, 671 and 672. D-L152-4 to D-L152-7 are L152's own choices, where its brief left them to the row, and each stands until the owner keeps it or says otherwise. D-L152-8 is the orchestrator's call, on test comments and runbook text alone.*
 
 D-L152-1. **The iCloud banner gets a short row in 1.1.1** (IPH-6, never filed; the owner's answer 622, "Short row in 1.1.1", at 13:10:39 UTC on 2026-12-17, the second of its choices, from L136's offer).
     - **The finding, the review's** (`Planning/UI-UX-Adversarial-Review-2026-11-15.md:386`, re-rated S3 at :455): on a small iPhone at the accessibility sizes, with no iCloud, the banner that can't be dismissed and Search's fixed rows leave 10 to 22 points for results in Search's heavy modes.
@@ -1246,6 +1246,13 @@ D-L152-6. **The unit test reads every state the banner draws, at two widths** (L
 D-L152-7. **The cap holds the whole row, and the Large Content Viewer isn't added** (L152's own).
     - The glyph and *Details* stop with the title and the line, as the selection bar's controls do (#1576). Held at the title and the line alone, the glyph and *Details* would grow on: on `v2` at AX5, *Details* broke as *De- / tails*.
     - The Meaning strip's notes record that the Large Content Viewer doesn't scroll, and that a caption ran off it at AX5 (`SemanticMeaningModeViews.swift:32`). The banner's sentence would too. VoiceOver reads the whole text, and *Details* opens it at the reader's own size.
+
+D-L152-8. **Every copy of a wrong reason for the banner a UI test draws is mended, in comments and runbook text alone** (the orchestrator's call, sent by 06:33 UTC on 2026-12-18, on L152's offer).
+    - **The reason they gave:** that the banner is up because "a simulator with no iCloud account always shows" it, or in other words that a simulator signed in to iCloud draws none. A UI test's store opens without iCloud (`ModelContainer.makeFRUSContainer`), so the banner reads *Local Only* whatever account the simulator has.
+    - **Where:** on `v2` at `d47d940c` the phrase is in the comments of `IndexSeeLinkTests.swift`, `VolumeAnnotationsSectionTests.swift` and `MeaningResultsSeamTests.swift`, and in the runbook's entries for `SearchLayerBaseRowFitTests` and `MeaningStripFitTests`. A search for other wordings found two more: "Up for as long as no iCloud account syncs, so always on a test simulator", in `MeaningStripFitTests` and `SearchLayerBaseRowFitTests`, and "on a simulator signed in to iCloud it is empty", in `KeyboardDismissBarReachTests`.
+    - **What changed:** in the files L152 changes anyway, the comments and entries were mended with its other edits. `IndexSeeLinkTests.swift`, `VolumeAnnotationsSectionTests.swift` and `KeyboardDismissBarReachTests.swift` gain a comment fix and nothing else. No test does anything differently, and the landing set's build-for-testing compiles all five files.
+    - **Why it isn't the owner's:** it's test comments and runbook text, not an app fault, so the row rules' §3 doesn't apply.
+    - **TBD-L152:** `KeyboardDismissBarReachTests`' log line reads "Sign the simulator out of iCloud to put the Local Only banner there". It's code, not a comment, so it's offered rather than mended.
 
 ---
 
@@ -2231,7 +2238,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Found on the way,** each offered, not taken:
     - **The Collocates test** (`ResultSelectionBarFitTests`' sixth) reads the mode picker's frame more than once, and the frame can move between the reads. In m3 it failed, its comparison reading the picker's top as 116 against the field's foot at 143.5 while its message read 160. In g1 and g2 it passed. It's kept for after the release, to be filed as an issue after 1.1.1's submission with the owner's word on its text, and the suite's runbook entry says it. L152 left the test as it was.
     - **No suite measures the keyword list,** the state every search opens in (question 679, queued). With C, under the account's banner, it has 36 points at AX5 on the SE. On `v2`, under *Local Only*, it had 9. TBD-L152: the owner's answer.
-    - **Two other suites' doc comments** give the same wrong reason for the banner a UI test draws, "which a simulator with no iCloud account always shows" (`IndexSeeLinkTests.swift:92`, `VolumeAnnotationsSectionTests.swift:219`). TBD-L152: offered.
+    - **A wrong reason for the banner a UI test draws,** "which a simulator with no iCloud account always shows", offered with two suites' doc comments. The orchestrator had every copy mended, in comments and runbook text alone (D-L152-8): three suites outside the row gain a comment fix and nothing else. TBD-L152: `KeyboardDismissBarReachTests`' log line, which repeats it, offered.
 - **Records:** EditableContent and the manuals give no size for the banner. The iOS manual's :58 and :1567 name its states, and the Mac manual's :186 describes the Mac's chip, which doesn't change. In `09-Settings-and-App.md`, three blocks' ranges were re-pointed for `ICloudStatusSummary.swift`'s keys. The three suites' rows in `.claude/rules/ui-tests.md` and their runbook entries say they draw the account's banner, with g1's and g2's runs.
 - **Captures made stale:** none. The banner draws as before up to AX1.
 - **For the TestFlight notes:** "On iPhone and iPad, the iCloud banner's text stops growing at the first accessibility text size, so Search's results show under it on a small iPhone." TBD-L152: onboarding's line.

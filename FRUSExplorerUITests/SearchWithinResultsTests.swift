@@ -677,7 +677,7 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
         let barFrames = bar.map { ($0.0, $0.1.frame) }
         let baseFrame = base.frame
         let leaveFrame = leave.frame
-        // Up for as long as no iCloud account syncs, with the keyboard away: the banner of a reader with iCloud off,
+        // Up whatever account the simulator has, with the keyboard away: the banner of a reader with iCloud off,
         // which the launch names (L152). `ResultSelectionBarFitTests` relies on it the same way.
         let banner = screen.element("tabShell.syncBanner")
         XCTAssertTrue(banner.waitForExistence(timeout: LayerScreen.patience),
