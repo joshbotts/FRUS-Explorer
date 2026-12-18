@@ -54,6 +54,9 @@ import Testing
 ///         its parameters give, as the screen builds it (#2223)
 ///   1.3 — L130: section 2 shows Collocates' note without the definition of *unpriced*, and the definition as the row of
 ///         its own the list now draws above the first word marked so (#2218)
+///   1.4 — L139 (#2229): section 3 shows the undated line and the two coverage lines over one match, and section 5
+///         the Mac's tooltip when the checklist leaves one row of a search cut at its ceiling; `notProofed` gives the
+///         reason for the three singulars the screens never draw
 @Suite("Screen proofs: the main paths' text under a fixed host")
 struct ScreenProofTests {
 
@@ -243,6 +246,7 @@ struct ScreenProofTests {
             included: ["frus1961-63v14"], excluded: ["frus1961-63v15"]), locale: locale),
                        "a staged choice, under Volumes", separators: [": ", " · "])
         document.shows(FacetPanelCopy.undated(7, locale: locale), "under Years")
+        document.shows(FacetPanelCopy.undated(1, locale: locale), "under Years, when one match has no date")
         document.shows(FacetPanelCopy.concentration(0.62), "under Volumes, when three volumes hold most of the match")
         let rows = (1...25).map { FacetBucket(key: "row\($0)", label: "Row \($0)", count: 1) }
         document.shows(FacetPanelCopy.pageRange(FacetPage(rows: rows, matchingCount: 96, totalCount: 96, pageIndex: 0,
@@ -264,7 +268,14 @@ struct ScreenProofTests {
             document.shows(FacetPanelCopy.subjectsCoverage(facets, locale: locale),
                            prepared ? "under Subjects" : "under Subjects, while subjects are still being prepared")
         }
+        let single = ProvenanceCoverage(parsed: 1, withRecordGroup: 1, matchCount: 1)
+        let oneMatch = ResultSetFacets(matchCount: 1, years: [], undatedCount: 0, volumes: [], people: [],
+                                       documentTypes: [], provenance: [], provenanceCoverage: single, subjects: [],
+                                       subjectCoverage: 1, subjectsPrepared: true, bounds: [:])
+        document.shows(FacetPanelCopy.subjectsCoverage(oneMatch, locale: locale), "under Subjects, over one match")
         document.shows(FacetPanelCopy.provenanceCoverage(coverage, locale: locale), "under Provenance")
+        document.shows(FacetPanelCopy.provenanceCoverage(single, locale: locale),
+                       "under Provenance, over one match whose source note names a record group")
         document.shows(FacetPanelCopy.provenanceDescriptiveOnly, "under Provenance, the second line")
         let narrowed = mac(loaded: 96, total: 96)
         document.shows(macLine(narrowed, loaded: 96, total: 96),
@@ -326,6 +337,8 @@ struct ScreenProofTests {
                        "the count line when the whole match could not be counted, on the Mac")
         document.shows(MacResultCountCopy.capTooltip(loaded: 7_500, total: nil, locale: locale),
                        "the tooltip of the mark beside it, on the Mac")
+        document.shows(MacResultCountCopy.capTooltip(loaded: 1, total: nil, locale: locale),
+                       "the same tooltip, when the checklist hides all but one of the rows, on the Mac")
         document.shows(macLine(mac(loaded: 12, total: nil), loaded: 12, total: nil),
                        "the count line of a short list whose count did not come back, on the Mac")
         document.note("The Mac also draws a banner under the count line of a search cut at its ceiling. Its sentences are still the window's own (`SearchSheet.overCapAdvisory`).")
@@ -905,10 +918,19 @@ struct ScreenProofTests {
                 "No test writes \(Set(names).subtracting(Self.proofFiles).sorted()): remove it, or add its test.")
     }
 
-    /// Keys of the screens' files that no proof can name, each with the reason.
+    /// Keys of the screens' files that no proof can name, or that the screens never draw, each with the reason.
+    ///
+    /// The last three are singulars row L139 (#2229) gave every count the copy scan listed, the counts that never reach
+    /// one included, so that each string has both forms.
     static let notProofed: [String: String] = [
         "facets.selection.summary %@ %@": "“%1$@: %2$@” has no word of its own, so no text can be matched to it",
         "corpus.save.source.narrowed %@ %@": "“%1$@ (%2$@)” has no word of its own, so no text can be matched to it",
+        "facets.bound.one": "a breakdown is cut only when it holds more rows than it fetched, and it fetches at least "
+            + "one, so a cut breakdown never holds one row",
+        "search.inspector.corpusOccurrences.one": "a term's occurrences are drawn only at 1.5 or more per document, so "
+            + "never for one occurrence",
+        "search.cap.tooltip.one": "the mark is drawn over a list cut short of its count, so a count of one would need a "
+            + "list of none, which only a fetch and a count that disagree could give",
     ]
 
     /// The marks between the Collocates note's parts: its sentences, and the occurrences its count joins to the

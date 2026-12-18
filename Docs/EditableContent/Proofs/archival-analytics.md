@@ -371,7 +371,7 @@ The Network mode focused on the Whitman File, linked by shared volumes above a q
 | 10 | `archival.export.caveat.corpus.counted %@ %@` |
 | 11 | `archival.export.caveat.base` |
 | 12 | `archival.export.caveat.network.grain` |
-| 13 | `archival.export.caveat.network.scope %lld %lld %lld` |
+| 13 | `archival.export.caveat.network.scope.many` · `archival.export.caveat.network.partners.many` |
 | 14 | `provenance.method.frusText` |
 | 16 | `analytics.export.attribution` |
 

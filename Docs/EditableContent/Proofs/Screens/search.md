@@ -120,7 +120,7 @@ The reader searches on a device that holds no volume, and then on one whose firs
 
 > Scoped to 3 volumes
 
-¶18 · the chip over the results, scoped to three volumes, on iPhone and iPad · `count.volumes.many` = `appendix.scope.volumes %lld` · `search.volumeScope.single %@` = `search.volumeScope.multiple %@`
+¶18 · the chip over the results, scoped to three volumes, on iPhone and iPad · `count.volumes.many` = `appendix.scope.volumes.many` · `search.volumeScope.single %@` = `search.volumeScope.multiple %@`
 
 Saved as a working corpus, the search warns of nothing: it holds every match. The corpus keeps a record of where its documents came from:
 
@@ -174,7 +174,7 @@ The Facets panel describes the 412 documents “Berlin” finds. Its section nam
 
 > 7 matched documents carry no date and appear in no year above.
 
-¶7 · under Years · `facets.undated`
+¶7 · under Years · `facets.undated.many`
 
 > The top three volumes hold 62% of the match.
 
@@ -194,11 +194,11 @@ The Facets panel describes the 412 documents “Berlin” finds. Its section nam
 
 > This breakdown stops at 500 of its 1,204 rows.
 
-¶12 · a section cut at the fetch's ceiling · `facets.bound`
+¶12 · a section cut at the fetch's ceiling · `facets.bound.many`
 
 > Subject data covers 371 of 412 matches.
 
-¶13 · under Subjects · `facets.subjects.coverage`
+¶13 · under Subjects · `facets.subjects.coverage.many`
 
 > The app is still preparing subjects for your library, so this breakdown isn’t complete yet.
 
@@ -206,7 +206,7 @@ The Facets panel describes the 412 documents “Berlin” finds. Its section nam
 
 > The app read the source notes of 380 of 412 matches. Of those, 301 name a record group.
 
-¶15 · under Provenance · `facets.provenance.coverage`
+¶15 · under Provenance · `facets.provenance.coverage.many` · `facets.provenance.coverage.recordGroup.many`
 
 > These rows describe the match but can’t narrow it: Search has no provenance filter.
 
@@ -226,7 +226,7 @@ The reader types `Berlin negotiations -Khrushchev "Checkpoint Charlie"` and open
 
 > 412 in your current scope · 6,812 across everything you’ve indexed · 15,330 occurrences, 2.3 per document
 
-¶1 · a term's counts, when it is many times in each document · `search.inspector.scopedCount` · `search.inspector.corpusCount` · `search.inspector.corpusOccurrences`
+¶1 · a term's counts, when it is many times in each document · `search.inspector.scopedCount` · `search.inspector.corpusCount` · `search.inspector.corpusOccurrences.many`
 
 > 96 in your current scope · 4,388 across everything you’ve indexed
 
@@ -294,7 +294,7 @@ The reader types `Berlin negotiations -Khrushchev "Checkpoint Charlie"` and open
 
 > Showing 7,500 of 195,519 matches. Narrow your search with a date range, volume filter, or more specific terms to see every result.
 
-¶5 · the tooltip of the mark beside it, on the Mac · `search.cap.tooltip`
+¶5 · the tooltip of the mark beside it, on the Mac · `search.cap.tooltip.many`
 
 > 1–20 of 7,500 loaded · total unavailable
 
@@ -302,7 +302,7 @@ The reader types `Berlin negotiations -Khrushchev "Checkpoint Charlie"` and open
 
 > Showing the first 7,500 matches. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
 
-¶7 · the tooltip of the mark beside it, on the Mac · `search.cap.tooltip.unknownTotal`
+¶7 · the tooltip of the mark beside it, on the Mac · `search.cap.tooltip.unknownTotal.many`
 
 > 12 loaded · total unavailable
 

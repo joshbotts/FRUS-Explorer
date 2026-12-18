@@ -64,6 +64,8 @@ import Foundation
 ///   2.8 — #1423 review, round 1: the app constructs the packet sheet in exactly one place, the
 ///          Archives Visit editor (``onlyTheEditorPresentsThePacketSheet()``); the sheet's header
 ///          cited this suite for that, and it had read only two files
+///   2.9 — 2026-12-18 (row L139, #2229): the measured-sparsity counts are grouped through `CountCopy.phrase`,
+///          which also says one in the singular, where they interpolated `.formatted()`
 @Suite("Archives Visit entry-point parity (#830 / Phase 3)")
 struct TripPacketEntryPointParityTests {
 
@@ -414,13 +416,16 @@ struct TripPacketEntryPointParityTests {
                 "the Documents-tab row lost its header-first label anatomy")
     }
 
-    /// The measured-sparsity counts go through `.formatted()` — the shipped build printed
-    /// "13750 of 316839" beside a static sentence that grouped its own digits.
+    /// The measured-sparsity counts are grouped — the shipped build printed "13750 of 316839" beside a static
+    /// sentence that grouped its own digits. They went through `.formatted()` until row L139 (#2229), and through
+    /// `CountCopy.phrase` since, which groups them and says one in the singular.
     @Test("Sparsity counts are grouped")
     func sparsityCountsAreGrouped() throws {
         let editor = try Self.source("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift")
-        #expect(editor.contains("sparsity.withReferences.formatted()"),
-                "the measured-sparsity line stopped formatting its counts")
+        #expect(editor.contains("CountCopy.phrase(sparsity.withReferences,"),
+                "the measured-sparsity line stopped grouping the documents that carry references")
+        #expect(editor.contains("CountCopy.phrase(sparsity.indexed,"),
+                "the measured-sparsity line stopped grouping the indexed documents")
         #expect(!editor.contains("archiveVisit.info.sparsity.measured %lld"),
                 "the old ungrouped %lld sparsity key came back")
     }

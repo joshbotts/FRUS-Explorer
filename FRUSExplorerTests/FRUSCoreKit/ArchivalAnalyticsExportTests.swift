@@ -314,6 +314,8 @@ struct ArchivalAnalyticsExportTests {
 /// Version history:
 ///   1.0 — Session 2026-08-09: #787
 ///   1.1 — 2026-11-15: #1905 (L15) — the subject footer's clause is its join to the subject data's caption
+///   1.2 — 2026-12-18 (row L139, #2229): the subject footer's needle has its singular's indentation, and the
+///         collections card is read to its own end
 @Suite("Archival analytics — export wiring")
 struct ArchivalExportWiringTests {
 
@@ -348,7 +350,12 @@ struct ArchivalExportWiringTests {
         // inspector nor an export, and the one whose rows a reader is most likely to want.
         let source = try Self.source("Analytics/ArchivalAnalyticsView.swift")
         let start = try #require(source.range(of: "private func libraryCollectionsCard"))
-        let body = source[start.lowerBound...].prefix(2_000)
+        // Read to the card's own end (row L139, #2229). Its sentences' singulars moved the table's call past the 2,000
+        // characters this read, and a wider read would reach `libraryCollectionsTable`'s own declaration, which follows
+        // the card and names the table without mounting it.
+        let end = try #require(source.range(of: "private func libraryCollectionsTable(",
+                                            range: start.upperBound..<source.endIndex))
+        let body = source[start.lowerBound..<end.lowerBound]
         #expect(body.contains("SeriesChartCard"))
         #expect(body.contains("libraryCollectionsTable"))
     }
@@ -739,7 +746,7 @@ struct ArchivalExportWiringTests {
         // Row L139 (#2229): the footer has a singular, through `CountCopy.phrase`.
         #expect(sheet.contains("""
             Text(SubjectDataCaption.trailing(CountCopy.phrase(coveringVolumeIds.count,
-                                                              one: String(localized: "browser.volume.subjectVolumes.archival.footer.one",
+                                                                              one: String(localized: "browser.volume.subjectVolumes.archival.footer.one",
             """), """
             The scope rests on subject tags matched by name, not editorial headings. A chart \
             offered without the caption presents a derived subject set as if it were an editorial \
