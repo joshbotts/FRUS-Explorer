@@ -1203,6 +1203,50 @@ They are the planning session's, and the owner can change any of them.
     - **What a reader saw in 1.1:** Administration Profiles' caveat said a volume's proportions *can total over 100 0x0p+0cross administrations*, since `% a` is a conversion of `String(format:)`; Geography's said *every decade totals 100.*, its `%` lost. Both strings were on the list, and each went through `String(format:)`.
     - **What a reader sees:** *can total over 100% across administrations* and *every decade totals 100%.* The words are the ones the strings were written with.
 
+### L152's, 2026-12-18
+
+*D-L152-1 to D-L152-3 are the owner's: answers 622, 671 and 672. D-L152-4 to D-L152-7 are L152's own choices, where its brief left them to the row, and each stands until the owner keeps it or says otherwise.*
+
+D-L152-1. **The iCloud banner gets a short row in 1.1.1** (IPH-6, never filed; the owner's answer 622, "Short row in 1.1.1", at 13:10:39 UTC on 2026-12-17, the second of its choices, from L136's offer).
+    - **The finding, the review's** (`Planning/UI-UX-Adversarial-Review-2026-11-15.md:386`, re-rated S3 at :455): on a small iPhone at the accessibility sizes, with no iCloud, the banner that can't be dismissed and Search's fixed rows leave 10 to 22 points for results in Search's heavy modes.
+    - **Chosen over** a row after 1.1.1, filed as an issue after the release, which was the recommendation; leaving it as it is; and hearing more.
+    - **Two corrections to what 622 said,** told to the owner with question 671:
+        1. The 10 to 22 points are today's figures: L152's run m1 read each again exactly. 622 said they were measured before L136 held the banner's line to two lines, but the line has been held to two lines since #734 (`0c4e85e3`, 2026-08-07). L136 made the limit a parameter, `detailLineLimit`.
+        2. They're *Local Only*'s figures, the banner a UI test draws, since a UI test's store opens without iCloud. A reader with iCloud off sees *iCloud Account Issue*, which is taller: 135.5, 227.5 and 356 points at AX1, AX3 and AX5, against 104.5, 184.5 and 240, drawn 375 points wide. With it, at AX5 on an iPhone SE, no result showed in any of Search's states.
+
+D-L152-2. **The banner's text stops growing at the first accessibility size, on iPhone and iPad** (IPH-6; the owner's answer 671, "Take C", at 03:36:40 UTC on 2026-12-18, the first of its choices).
+    - **What a reader sees:** up to AX1 the banner is as it was. From AX2 on it stays as at AX1: 135.5 points tall for *iCloud Account Issue* and 104.5 for *Local Only*, drawn 375 points wide. On an iPhone SE at AX5 it reads *iCloud Account / Issue*, then *This device isn’t / signed in to iCloud,…*, with *Details* whole. Before, its title took four lines, with *Account* broken as *Ac- / count*, and the rest ran under the tab bar.
+    - **What it gives back:** on the SE at AX5, 36 to 73 points of Search's results show under the banner, where none did. In the keyword list that's the top edge of the first result. At AX3 it's 80 to 128 points.
+    - **Where:** one modifier on the banner's row in `SyncStatusBanner`. `detailLineLimit` stays 2. An iPad draws the same view.
+    - **What stays:** VoiceOver reads the whole title and line, as before, since the label is set from the whole text. *Details* opens Settings, whose iCloud row says it at the reader's own size.
+    - **Search's own rule** for the bars around its results: the selection bar's text and the actions bar's glyphs stop at AX1 (#1576, #1307), and the Meaning strip's row and the within-results row stop at XXXL.
+    - **Chosen over** the text stopping at XXXL, 91 points; C with the title alone at the accessibility sizes, 81 points; the review's one line, 305 points at AX5; and hearing more.
+    - **A correction, told to the owner at once (05:35 UTC):** 671 said C leaves about 112 to 126 points of results at AX5 on the SE. Measured in place, it leaves 36 to 73. L152 had added the height C frees to the room its run m1 measured, where the rows above the list were squeezed: given room, they take their full height first. The other choices' figures came from the same sum. Measured in place, the text stopping at XXXL leaves 58 to 117 points, against 157 to 171, and the title alone 63 to 127, against 167 to 181. **TBD-L152: the owner is asked again (671, again), with every figure measured in place.**
+
+D-L152-3. **Onboarding at the accessibility sizes is mended in L152, after the banner** (L152's finding; the owner's answer 672, "In L152", at 03:38:19 UTC on 2026-12-18, the first of its choices).
+    - **The finding:** at AX5 on an iPhone SE, onboarding's welcome cut its title to *Welcome t…* and pushed *Get Started* to the screen's bottom edge.
+    - **What L152 measured** on its SE under iOS 27.0, at `862bdb85` (run o1b): the three steps are whole at L, XXXL and AX1. At AX3, Add Volumes' card is 396 points wide on the 375-point screen, so its question and choices are cut at both edges and *Back* and *Continue* are clipped, though all three buttons can be tapped. At AX5, 10 of *Get Started*'s 155 points show, and a tap there reaches Add Volumes. There the card is 504 points wide and *Continue*, *Back* and *Skip* are all below the screen, so a reader can't go on.
+    - **Chosen over** a short row of its own in 1.1.1, after L152; filing it after the release; and hearing more.
+    - **TBD-L152: the remedy, the owner's to choose** from L152's report (`L152-report-671-672.md`).
+
+D-L152-4. **A UI test can draw the banner a reader with iCloud off sees** (L152's own).
+    - **How:** in a DEBUG build, `FRUS_UI_TEST_ICLOUD_OFF=1` has `AppState.iCloudStatusSummary` report the account unavailable, as CloudKit reports it with no account and with iCloud off for the app. The banner, Settings' iCloud row and the Mac's chip read it. It's read once, at launch (`ICloudStatusSummary.isUITestICloudOff`).
+    - **Why:** a UI test's store opens without iCloud, so it draws *Local Only*. Every fit suite measured that, never the taller banner a reader sees.
+    - **Where:** the summary's one reader in `AppState`, not `ICloudStatusSummary.resolve`, so the rule's own tests read the rule as it is.
+    - **Not chosen:** signing a simulator into iCloud, which §0 forbids, and which draws the banner only once iCloud is turned off for the app, which a test can't do; and a status faked in the health check, which more code reads.
+
+D-L152-5. **Three fit suites draw it, and fail on any other banner** (L152's own; it corrects the count of four in L152's report).
+    - `ResultSelectionBarFitTests`, `SearchLayerBaseRowFitTests` and `MeaningStripFitTests` launch with the switch and require the banner they measure to read *iCloud Account Issue* (`UITestLaunch.assertICloudOffBanner`), so a run can't measure the shorter banner unnoticed.
+    - `SearchActionsBarFitTests`, which the report counted as a fourth, measures the actions bar's width and never reads the banner. It passed 6 of 6 on `v2` with the account's banner (run m3), so it's left as it is.
+
+D-L152-6. **The unit test reads every state the banner draws, at two widths** (L152's own).
+    - `SyncStatusBannerTextSizeTests` draws each of the nine states `SyncStatusBannerLineFitTests` reads, at 375 points (an iPhone SE) and 744 (an iPad mini upright). It requires each no taller at AX2 to AX5 than at AX1, within half a point.
+    - It also requires each taller at AX1 than at the default size, by more than a point, so a size that didn't take effect can't pass.
+
+D-L152-7. **The cap holds the whole row, and the Large Content Viewer isn't added** (L152's own).
+    - The glyph and *Details* stop with the title and the line, as the selection bar's controls do (#1576). Held at the title and the line alone, the glyph and *Details* would grow on: on `v2` at AX5, *Details* broke as *De- / tails*.
+    - The Meaning strip's notes record that the Large Content Viewer doesn't scroll, and that a caption ran off it at AX5 (`SemanticMeaningModeViews.swift:32`). The banner's sentence would too. VoiceOver reads the whole text, and *Details* opens it at the reader's own size.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1244,6 +1288,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L146 | #2274, #2275 | Two faults the web's accessibility audit found in pages the app draws | The chip's size, and Find over its words (answers 659 and 665) | L134 |
 | L147 | #2272, #2276 | The reader's rail opens the three Series Maps and a week of Chronology | A line and a choice | L131 |
 | L150 | — | A volume's page names it in the bar and its crumb without the series' name | Four choices and the older titles (answers 634 to 637, 649, 657 and 658) | L136 |
+| L152 | — | The iCloud banner gives Search room back at accessibility sizes on a small iPhone | Its remedy, and onboarding at the same sizes (answers 671 and 672) | L150 |
 | **Wave 5** | | **Sweeps, last because they open many files** | | |
 | L139 | #2229 | Counts of one | The words at one, four zeros, and two lines more (answers 668 to 670) | L124, L132, L136 |
 | L140 | #2260 | The warning color | The color | L139 |
@@ -2146,6 +2191,54 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **At the head (2026-12-17):** `v2` at `b18db67d` (#2294, L142's squash) merged in as `272c1eff`. `v2`'s tree was L142's head's, which the landing set's merge already held, so where the two conflicted, in `.claude/rules/ui-tests.md` and the session log, L150's side is kept, and outside `Planning/` the tree is the landing set's. The decisions are numbered 993 to 1001, and #2294's Merged line is under L142's record.
 - **Owed:** after the merge, the memory hub's record. No web edition's note is owed, since the row changes no shared code.
 - **Merged** as #2295, `0ca1df3e`, a squash onto `b18db67d` (#2294, L142's) at 22:43:51 UTC on 2026-12-17, from its head `cce68897`, whose tree, `54fb152aa`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L138, at its head.
+
+**L152. The iCloud banner gives Search room back at accessibility sizes on a small iPhone** (IPH-6, never filed; after L150; decisions D-L152-1 to D-L152-7). Small; iPhone and iPad.
+- **The owner's answer 622** to L136's offer (IPH-6, among L136's *Also meets*): a short row in 1.1.1, in L136's and L150's session, after L150. Answer 671 chose the remedy: the banner's text stops growing at the first accessibility size. Answer 672 put onboarding at the same sizes, L152's finding, in the row, after the banner.
+- **Shown first** by a unit test that requires the banner no taller at AX2 to AX5 than at AX1, and by the three fit suites at AX5, once they draw the banner a reader with iCloud off sees.
+- **Owes:** the room Search's results have, measured 375 points wide in each of Search's states; the remedies' figures; pictures before and after on an iPhone SE under iOS 27.0; the three suites' rows and runbook entries; onboarding's measure, remedy and test (answer 672). No shared code.
+
+**L152's record, 2026-12-18.** Built on `claude/l152-icloud-banner-room` from `0ca1df3e` (#2295, L150's), brought up to `1d63db1d` before its first commit, in L136's and L150's worktree, `clever-carson-79e136`. `v2` at `d47d940c` (#2302, L139's) was merged in as `1aa0933e`. Commits: `1147f016` (the gap) and `862bdb85` (the banner's cap). TBD-L152: onboarding's.
+
+- **Where it measured.** L152's own iPhone SE (3rd generation), 375 × 667 points, and its own iPhone 17, 402 × 874, both under iOS 27.0 and signed into no account. The banner's own height was read in the unit target with `UIHostingController.sizeThatFits` at 375 points wide, as L136 measured it. The room is from the first result's top to the banner's head, read by the fit suites' own lines. The keyword list, which no suite measures, was read by a throwaway test.
+- **What was left** (run m1, 22:56 to 23:07 UTC on 2026-12-17, at `0ca1df3e`, on the SE). The review's 10 to 22 points are the runbook's figures for three suites at AX5 on the SE: `ResultSelectionBarFitTests` 10, `SearchLayerBaseRowFitTests` 15, and 8 with Swap, and `MeaningStripFitTests` 22. m1 read every one again exactly, and run m2 found 9 in the keyword list. The review dated them before L136's limit, but the banner's line has been held to two lines since #734 (D-L152-1).
+- **Which banner.** A UI test's store opens without iCloud (`ModelContainer.makeFRUSContainer`), so `ICloudStatusSummary.resolve` gives *Local Only*, and every fit suite measured that. On a device signed into no account, or with iCloud off for the app, the store opens with CloudKit, which reports no account, and the banner is *iCloud Account Issue*. The iCloud switch's assessment (`Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`, §7) saw CloudKit report no account on a simulator signed in with iCloud off for the app.
+    - **Drawn 375 points wide** (run m2, 02:15 to 02:20 UTC), it is 69.5, 91, 135.5, 192.5, 227.5, 310 and 356 points tall at L, XXXL and AX1 to AX5. *Local Only* is 69.5, 91, 104.5, 120.5, 184.5, 210 and 240.
+    - **At AX5** its title took four lines, with *Account* broken as *Ac- / count*, and *Details* broke as *De- / tails*.
+    - **With it in place** (run m3, 03:10 to 03:28 UTC, by a throwaway switch), no result showed in any of Search's states at AX5 on the SE, and three fit suites failed at AX5, in four tests. A fifth failure, the Collocates test's, is under *Found on the way*.
+- **The remedies,** brought to the owner before any was built (question 671): the text stopping at AX1 (C) or at XXXL (D); C with the title alone at the accessibility sizes; and the review's one line. At AX5, 375 points wide, the account's banner is 135.5, 91, 81 and 305 points tall with each. The owner chose C (D-L152-2).
+- **The gap, shown first** (decision 183), in commit `1147f016`:
+    - `SyncStatusBannerTextSizeTests` (unit target, iOS) draws each of the nine states `SyncStatusBannerLineFitTests` reads, at 375 and 744 points. It requires each no taller at AX2 to AX5 than at AX1, and taller at AX1 than at the default size (D-L152-6).
+    - `FRUS_UI_TEST_ICLOUD_OFF=1` has the three fit suites draw *iCloud Account Issue*, and each fails on another banner (D-L152-4, D-L152-5).
+    - **Run g1** (04:01 to 04:21 UTC, at `1147f016`, on the SE): build-for-testing, with no warning but the two known ones. `SyncStatusBannerTextSizeTests` failed 64 of 64, every state at both widths at AX2 to AX5. At 375 points, *iCloud Account Issue* grew from 135.5 points at AX1 to 356 at AX5, *Local Only* from 104.5 to 240, and the missing zone's line from 135.5 to 414. The other banner suites passed. `ResultSelectionBarFitTests` failed 1 of 6 tests, `SearchLayerBaseRowFitTests` 1 of 5 and `MeaningStripFitTests` 2 of 6, all at AX5.
+- **Built** (commit `862bdb85`): `.dynamicTypeSize(...DynamicTypeSize.accessibility1)` on the banner's row, which holds the glyph, the title, the line and *Details* (D-L152-7). The label VoiceOver reads is unchanged.
+    - **Run g2** (05:00 to 05:22 UTC, at `862bdb85`): the five banner unit suites' 50 tests passed. On the SE and on the iPhone 17 alike, `ResultSelectionBarFitTests` passed 6 of 6, `SearchLayerBaseRowFitTests` 5 of 5 and `MeaningStripFitTests` 6 of 6.
+    - **The room it leaves,** from the first result's top to the banner's head, in points, at L, XXXL, AX1, AX3 and AX5:
+
+      | Search's state | iPhone SE | iPhone 17 |
+      |---|---|---|
+      | The keyword list | —, —, 143, 82, 36 | not measured |
+      | Selecting results | 215, 138, 102, 82, 36 | 381, 303, 220, 165, 119 |
+      | Searching within results | 271, 220, 154, 114, 72 | 436, 384, 319, 278, 237 |
+      | The same, with Swap | 278, 165, 110, 80, 60 | 443, 329, 275, 163, 142 |
+      | Meaning | 172, 234, 168, 128, 73 | 353, 398, 333, 292, 251 |
+
+    - **At AX5 on the SE** only the top edge of the first result shows in the keyword list. Given room, the rows above the list take their full height first: the search-term line wraps to two lines, and the count line is whole.
+    - **Pictures,** in the orchestrator's notes folder: `L152-SE-AX1-search-before-after.png`, with AX3's and AX5's, and `L152-SE-AX1-real-app-before-after.png`, with AX3's and AX5's.
+- **671, again.** L152 had told the owner C leaves about 112 to 126 points at AX5; measured, it leaves 36 to 73 (D-L152-2).
+    - **D and the title alone, measured in place** on both iPhones (runs o1b, 05:33 to 05:44 UTC, and v1, 05:48 to 06:12 UTC, by throwaway switches; v1's 36 fit tests passed). At AX5, D leaves 58 to 117 points on the SE and 142 to 296 on the iPhone 17, and the title alone 63 to 127 and 147 to 306. The whole tables are in `L152-report-671-672.md`, in the orchestrator's notes folder.
+    - **TBD-L152:** the owner's answer.
+- **Onboarding** (answer 672, D-L152-3). TBD-L152: the remedy, its gap and its runs. Run o1b measured `v2`'s onboarding first, at L, XXXL, AX1, AX3 and AX5 on the SE: at AX5 a reader is stuck at Add Volumes, with its three buttons below the screen.
+- **Found on the way,** each offered, not taken:
+    - **The Collocates test** (`ResultSelectionBarFitTests`' sixth) reads the mode picker's frame more than once, and the frame can move between the reads. In m3 it failed, its comparison reading the picker's top as 116 against the field's foot at 143.5 while its message read 160. In g1 and g2 it passed. It's kept for after the release, to be filed as an issue after 1.1.1's submission with the owner's word on its text, and the suite's runbook entry says it. L152 left the test as it was.
+    - **No suite measures the keyword list,** the state every search opens in (question 679, queued). With C, under the account's banner, it has 36 points at AX5 on the SE. On `v2`, under *Local Only*, it had 9. TBD-L152: the owner's answer.
+    - **Two other suites' doc comments** give the same wrong reason for the banner a UI test draws, "which a simulator with no iCloud account always shows" (`IndexSeeLinkTests.swift:92`, `VolumeAnnotationsSectionTests.swift:219`). TBD-L152: offered.
+- **Records:** EditableContent and the manuals give no size for the banner. The iOS manual's :58 and :1567 name its states, and the Mac manual's :186 describes the Mac's chip, which doesn't change. In `09-Settings-and-App.md`, three blocks' ranges were re-pointed for `ICloudStatusSummary.swift`'s keys. The three suites' rows in `.claude/rules/ui-tests.md` and their runbook entries say they draw the account's banner, with g1's and g2's runs.
+- **Captures made stale:** none. The banner draws as before up to AX1.
+- **For the TestFlight notes:** "On iPhone and iPad, the iCloud banner's text stops growing at the first accessibility text size, so Search's results show under it on a small iPhone." TBD-L152: onboarding's line.
+- **Checks:** TBD-L152.
+- **The landing set:** TBD-L152.
+- **At the head:** TBD-L152.
+- **Owed:** after the merge, the memory hub's record. No web edition's note is owed, since the row changes no shared code.
 
 ### Wave 5
 

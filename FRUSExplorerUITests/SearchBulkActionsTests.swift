@@ -448,7 +448,8 @@ final class SearchBulkActionsTests: XCTestCase {
 /// Checklist Mode is on, and the test waits for its strip, so the strip is among the rows above
 /// the results: the first result must still start above the banner, which it does only because
 /// those rows scroll where they do not fit (`SearchView.resultsColumn`). A start is all that is
-/// required: on the iPhone SE at AX5 the list has 10 pt.
+/// required: on the iPhone SE at AX5, under the banner a reader with iCloud off sees, the list
+/// has 36 pt (L152).
 ///
 /// **The sixth test is the Collocates reading at the largest size.** The list gives way to the
 /// rows above it, so nothing in the five tests above is taller than its room. The Collocates
