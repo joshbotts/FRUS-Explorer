@@ -456,4 +456,125 @@ final class SeriesViewsModel {
                           defaultValue: "The series maps could not be read.")
         }
     }
+
+    // MARK: - A document held on both views (row L147, #2272)
+
+    /// The document *On the Map* brought from a reader's rail, waiting for the series maps and the
+    /// index that numbers their rows to load (``hold(documentKey:of:)``).
+    @ObservationIgnored private var heldDocument: (volumeID: String, documentID: String)?
+    /// The request last handed to ``hold(documentKey:of:)``, so the same request asked again holds nothing.
+    @ObservationIgnored private var lastHeldRequest: SemanticMapRequest?
+}
+
+// MARK: - A document held on both views (row L147, #2272)
+
+/// *On the Map* holds its document on the chronology and the graph as well as on the map.
+///
+/// Version history:
+///   1.0 — 2026-12-18 (row L147, #2272): initial implementation
+extension SeriesViewsModel {
+
+    /// Holds a document on the chronology and the graph (row L147, #2272): on the chronology its day
+    /// selected, when it is dated to a single day, and on the graph the document selected and the
+    /// camera brought to it, as the map's reveal brings the map's.
+    ///
+    /// **Held until the series maps are loaded.** The window loads them the first time the reader
+    /// turns to the chronology or the graph (`prepare()`), which can be long after the map revealed the
+    /// document, so the document waits here and ``applyHeldDocument()`` lands it once they are.
+    ///
+    /// **A document dated to a span selects no day** (decision 1053): the chronology draws only the
+    /// documents dated to a single day, and the day card lists only those, so a span's first day would
+    /// open a card the document is not on. Its day is cleared rather than left on an earlier choice.
+    ///
+    /// **A request holds once**, as the window applies it once (`appliedContinuation`). The window asks
+    /// the map again while the map loads, and the series maps can load first: a second hold would take
+    /// the reader's own choice on the chronology or the graph back to the document. A new request holds
+    /// again, the same document's included, and so does the same request chosen again from the document's
+    /// *On the Map* menu, after ``letGoOfHeldRequest()``.
+    ///
+    /// - Parameters:
+    ///   - key: `"volumeId/documentId"`. A key with no separator holds nothing.
+    ///   - request: The request that names it.
+    func hold(documentKey key: String, of request: SemanticMapRequest) {
+        guard request != lastHeldRequest, let parts = SemanticMapReveal.documentKey(key) else { return }
+        lastHeldRequest = request
+        heldDocument = parts
+        applyHeldDocument()
+    }
+
+    /// Lets go of the last request held, so that the same request, handed to ``hold(documentKey:of:)`` again, holds
+    /// its document again (row L147, #2272): the reader chose the same map from the same document's *On the Map* menu,
+    /// and the window open on it has nothing new to apply (`SemanticMapSpikeView.takeChosenMap(arriving:)`).
+    func letGoOfHeldRequest() {
+        lastHeldRequest = nil
+    }
+
+    /// Lands the held document once the series maps and the vector index are loaded; before then it
+    /// keeps waiting, and a document neither places is let go.
+    ///
+    /// **The finer ask, as on the map** (L80): a document landed takes the place of a set's frame still
+    /// owed, as the map's reveal does (`SemanticMapModel.reveal(documentKey:isReadable:)`), so a request
+    /// carrying both shows the document on the graph as it does on the map.
+    func applyHeldDocument() {
+        guard let held = heldDocument, let maps, let index = BundledSemanticVectors.index else { return }
+        heldDocument = nil
+        guard let row = index.row(documentID: held.documentID, volumeID: held.volumeID) else { return }
+        if let days = maps.dates.range(at: row), days.isSingleDay {
+            selectDay(days.first)
+        } else {
+            clearDay()
+        }
+        guard row < graphPositions.count else { return clearGraphSelection() }
+        selectGraphRow(row)
+        dropScopeFrame()
+        let place = graphPositions[row]
+        moveCamera(to: SemanticMapCamera(centre: SIMD2<Float>(Float(place.x), Float(place.y)),
+                                         halfExtent: SemanticMapReveal.documentHalfExtent))
+    }
+}
+
+// MARK: - A map chosen from a document's rail (row L147, #2272)
+
+/// A map a reader chose from a document's *On the Map* menu, waiting for the window its request opens
+/// (`AppState.seriesMapChoice`).
+///
+/// Version history:
+///   1.0 — 2026-12-18 (row L147, #2272): initial implementation
+struct SeriesMapChoice: Equatable {
+    /// The request the menu opened Series Maps with: the document, revealed on the map.
+    let request: SemanticMapRequest
+    /// The map chosen.
+    let map: SeriesViewsModel.Kind
+    /// New at every choice, so the same map chosen again from the same document is a new choice.
+    let token = UUID()
+
+    /// What a map window does with a choice that names its request.
+    enum Take: Equatable {
+        /// Turn to the map chosen. The request has just reached the window, which reveals the document as it applies it.
+        case turn
+        /// Turn to the map chosen, and reveal and hold the document again: the window was open on the request already.
+        case turnAndRevealAgain
+    }
+
+    /// What the window showing `continued` does with this choice (`SemanticMapSpikeView.takeChosenMap(arriving:)`).
+    ///
+    /// **Not whether the window has applied the request.** The Mac's one window never records its request applied:
+    /// the map's load runs in a task begun on the view as it was before the request was handed to it, with none, and
+    /// the map reveals the document from its own memory instead (`SemanticMapModel.pendingRevealKey`). Asked that, the
+    /// Mac's window only turned at the same map chosen again, and the Timeline kept the day the reader had moved to
+    /// (measured in L147's walk of the check copy). A window that hasn't applied its request yet, as while the map
+    /// loads, reveals the document again to no harm: the hold lands once the series maps load, and the map's reveal
+    /// waits for the map.
+    ///
+    /// - Parameters:
+    ///   - continued: The window's request, or `nil` before it has one.
+    ///   - arriving: Whether the window was just handed `continued`, rather than hearing the choice while open on it.
+    /// - Returns: `nil` for a choice that names another request, which is left for its own window. Otherwise
+    ///   ``Take/turnAndRevealAgain`` when the choice reached a window open on its request that names a document, and
+    ///   ``Take/turn`` when it didn't.
+    func take(in continued: SemanticMapRequest?, arriving: Bool) -> Take? {
+        guard let continued, request == continued else { return nil }
+        guard !arriving, continued.focusDocumentKey != nil else { return .turn }
+        return .turnAndRevealAgain
+    }
 }

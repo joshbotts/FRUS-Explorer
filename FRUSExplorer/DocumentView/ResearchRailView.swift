@@ -29,8 +29,12 @@ enum ResearchRailTool {
     case graph
     /// Find related documents.
     case related
-    /// Reveal this document on the semantic map.
-    case semanticMap
+    /// Open Series Maps on one of its three maps, *Meaning*, *Timeline* or *Cross-References*, with this document
+    /// held on each (row L147, #2272, the owner's answer 674: the *On the Map* menu).
+    case semanticMap(SeriesViewsModel.Kind)
+    /// Open Chronology on the days around this document (row L147, #2276): a window where there is one, else the
+    /// reader's `.chronology` sheet.
+    case chronology(ChronologyParameters)
     /// Generate a summary (iOS: the `.summarizePromptPicker` sheet).
     case summarize
     /// Open the Topic index at one of this document's topics (iOS: close the rail sheet, hand the
@@ -94,7 +98,7 @@ private extension View {
 /// C1 mounted the rail on macOS (inside `MacDocumentView.webKitDocumentView`), where the tiles open
 /// their own windows and popovers. Phase D mounted it on iOS through `DocumentView.researchRail(vm:)`
 /// — the iPad `.inspector` and the iPhone sheet — where the tiles route through `onOpenTool`. Both
-/// grids show the same seven tiles; the chrome (header, accordion headers, rows) is shared.
+/// grids show the same eight tiles; the chrome (header, accordion headers, rows) is shared.
 ///
 /// Owner decision D1 retired the old panels' Subjects accordion; #308 restored it at document level
 /// as Topics (`subjectsAccordion`). `VolumeSubjectsChips` still serves the volume pages.
@@ -192,6 +196,9 @@ struct ResearchRailView: View {
     @State private var showCitePopover = false
     @State private var showSharePopover = false
     #endif
+    /// What the week's tile opens Chronology on, or why it has nothing to open (row L147, #2276): read from the
+    /// index for each document, and again when its volume is indexed or removed (`weekKey`).
+    @State private var week: RailWeek = .loading
 
     /// Horizontal inset for the rail's content (tighter than the full-width panel's
     /// `documentHorizontalPadding`, since the rail is ~300 pt wide).
@@ -269,6 +276,7 @@ struct ResearchRailView: View {
             }
         }
         .task(id: entry.id) { await loadClassification() }
+        .task(id: weekKey) { await loadWeek() }
         .sheet(isPresented: $showTagPicker) {
             UserTagPickerSheet(
                 entry: entry,
@@ -357,8 +365,12 @@ struct ResearchRailView: View {
             railTile("archivebox", RailTileCopy.sources, action: openSources)
             railTile("point.3.connected.trianglepath.dotted", RailTileCopy.graph, action: openGraph)
             railTile("doc.on.doc", RailTileCopy.related, action: openRelated)
-            railTile(SemanticGlyph.document, RailTileCopy.semanticMap,
-                     action: openSemanticMap)
+            seriesMapsMenu {
+                tileLabel(SemanticGlyph.document, RailTileCopy.semanticMap.title)
+            }
+            railTile(RailTileCopy.weekGlyph, RailTileCopy.week, unavailable: week.unavailableReason,
+                     action: openWeek)
+            .accessibilityIdentifier(RailTileCopy.weekIdentifier)
             railTile("square.and.arrow.up", RailTileCopy.share) {
                 showSharePopover = true
             }
@@ -370,14 +382,18 @@ struct ResearchRailView: View {
             // iOS has no `openWindow` for the reading-scoped tools, so the tiles route through the
             // host (`onOpenTool` → `DocumentView`'s existing sheet/window presentations). Share is the
             // exception — it's a `Menu`, so it stays self-owned here (mirroring the macOS Share tile).
+            // On the Map is a menu too since L147, whose three maps route through the host.
             railTile("quote.closing", RailTileCopy.cite) { onOpenTool(.cite) }
             railTile(WordCloudGlyph.symbol, RailTileCopy.wordCloud) { onOpenTool(.wordCloud) }
             railTile("archivebox", RailTileCopy.sources) { onOpenTool(.sources) }
             railTile("point.3.connected.trianglepath.dotted", RailTileCopy.graph) { onOpenTool(.graph) }
             railTile("doc.on.doc", RailTileCopy.related) { onOpenTool(.related) }
-            railTile(SemanticGlyph.document, RailTileCopy.semanticMap) {
-                onOpenTool(.semanticMap)
+            seriesMapsMenu {
+                tileLabel(SemanticGlyph.document, RailTileCopy.semanticMap.title)
             }
+            railTile(RailTileCopy.weekGlyph, RailTileCopy.week, unavailable: week.unavailableReason,
+                     action: openWeek)
+            .accessibilityIdentifier(RailTileCopy.weekIdentifier)
             DocumentShareMenu(vm: vm) {
                 tileLabel("square.and.arrow.up", RailTileCopy.share.title)
             }
@@ -423,14 +439,61 @@ struct ResearchRailView: View {
     /// The `accessibilityLabel` `controlHelp` sets is the same string the tile already displays,
     /// so the VoiceOver name is unchanged — worth stating because a blind conversion elsewhere in
     /// the app could overwrite a better-chosen label with a tooltip's subject.
-    private func railTile(_ glyph: String, _ copy: RailTileCopy.Entry,
+    ///
+    /// **A tile with nothing to open is dimmed, not hidden** (row L147, #2276): it keeps its place in the
+    /// grid, so no other tile moves from one document to the next, and its reason takes its help's place,
+    /// so the Mac's tooltip and VoiceOver's hint say why.
+    ///
+    /// - Parameters:
+    ///   - glyph: The tile's SF Symbol.
+    ///   - copy: Its caption and help.
+    ///   - unavailable: Why it has nothing to open, or `nil` when it has.
+    ///   - action: What a tap or click does.
+    private func railTile(_ glyph: String, _ copy: RailTileCopy.Entry, unavailable: String? = nil,
                           action: @escaping () -> Void) -> some View {
         Button(action: action) {
             tileLabel(glyph, copy.title)
+                .opacity(unavailable == nil ? 1 : 0.4)
         }
         .buttonStyle(.plain)
-        .controlHelp(copy.title, detail: copy.detail, systemImage: glyph)
+        .disabled(unavailable != nil)
+        .controlHelp(copy.title, detail: unavailable ?? copy.detail, systemImage: glyph)
         .railStop(.tile(copy.title), $focusedStop)
+    }
+
+    /// The *On the Map* tile: a menu of Series Maps' three maps, *Meaning*, *Timeline* and *Cross-References*, each
+    /// opening the window on that map with this document held on all three (row L147, #2272, the owner's answer 674:
+    /// one tile with a choice, so the rail keeps its three rows).
+    ///
+    /// The items are named as the window's picker names its maps (`SeriesViewsModel.Kind.title`). On the Mac the menu
+    /// draws as a plain tile, as the other tiles do; on iOS a menu's label takes the accent colour, as Share's does.
+    /// Its name and help are the tile's, as `railTile` gives them, so VoiceOver, the Mac's tooltip and the header's
+    /// info popover read it as before.
+    ///
+    /// - Parameter label: The tile's face, `tileLabel`, written at the call so `ResearchRailInfoItemsTests` reads it.
+    /// - Returns: The menu.
+    private func seriesMapsMenu(@ViewBuilder label: () -> some View) -> some View {
+        Menu {
+            ForEach(SeriesViewsModel.Kind.allCases) { map in
+                Button(map.title) {
+                    #if os(macOS)
+                    openSemanticMap(map)
+                    #else
+                    onOpenTool(.semanticMap(map))
+                    #endif
+                }
+            }
+        } label: {
+            label()
+        }
+        #if os(macOS)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        #endif
+        .controlHelp(RailTileCopy.semanticMap.title, detail: RailTileCopy.semanticMap.detail,
+                     systemImage: SemanticGlyph.document)
+        .railStop(.tile(RailTileCopy.semanticMap.title), $focusedStop)
     }
 
     // MARK: - Accordions
@@ -1063,7 +1126,8 @@ struct ResearchRailView: View {
         openWindow(value: request)
     }
 
-    /// Opens the semantic map focused on this document.
+    /// Opens Series Maps on one of its maps, with this document revealed on the map and held on the other two (row
+    /// L147, #2272, the owner's answer 674): the *On the Map* menu's three items.
     ///
     /// **Not `openWindow(value:)`, and that mistake shipped once.** The other tool windows on this
     /// rail are value-based `WindowGroup(for:)` scenes, so opening them by value is right; the
@@ -1075,14 +1139,17 @@ struct ResearchRailView: View {
     ///
     /// The request therefore rides `AppState.openSemanticMap(_:from:)` — the same hand-off slot the
     /// iPad continuation uses, consumed both by `.task` and `.onChange` so it works whether or not
-    /// the window already exists — and the window is raised separately.
-    private func openSemanticMap() {
+    /// the window already exists — and the window is raised separately. The map rides beside the request
+    /// (`AppState.seriesMapChoice`), which the window takes whether it opens or is open already.
+    ///
+    /// - Parameter map: The map the window turns to.
+    private func openSemanticMap(_ map: SeriesViewsModel.Kind) {
+        let request = SemanticMapRequest(
+            volumeIDs: nil, scopeLabel: nil, lensRawValue: SemanticMapLens.cluster.rawValue,
+            focusDocumentKey: "\(entry.volumeId)/\(entry.documentId)")
         appState.bindTool(.semanticAnalytics, to: documentHostID)
-        appState.openSemanticMap(
-            SemanticMapRequest(
-                volumeIDs: nil, scopeLabel: nil, lensRawValue: SemanticMapLens.cluster.rawValue,
-                focusDocumentKey: "\(entry.volumeId)/\(entry.documentId)"),
-            from: nil)
+        appState.seriesMapChoice = SeriesMapChoice(request: request, map: map)
+        appState.openSemanticMap(request, from: nil)
         openWindow.fronting(id: "frus.semanticAnalytics")
     }
     #endif
@@ -1090,7 +1157,7 @@ struct ResearchRailView: View {
 
 // MARK: - RailTileCopy
 
-/// The seven document tools' names and explanations, defined once.
+/// The eight document tools' names and explanations, defined once.
 ///
 /// **This exists because the strings had two copies and F-9 needed a third.** Each
 /// `railTile` call spelled its caption and sentence inline, and the macOS and
@@ -1105,6 +1172,10 @@ struct ResearchRailView: View {
 ///   1.0 — CW-6b (UI review F-9): extracted from the tile call sites
 ///   1.1 — #1351: `infoItems` lists On the Map, a tile both grids have shown since #941 and the
 ///         popover never explained
+///   1.2 — 2026-12-18 (row L147, #2276): the week's tile, which opens Chronology on the days around the
+///         document, and the two reasons it is dimmed
+///   1.3 — 2026-12-18 (row L147, #2272, the owner's answer 674): On the Map is a menu of Series Maps' three
+///         maps, and its help says so (`researchRail.tile.semanticMap.help.v2`)
 enum RailTileCopy {
 
     /// One tool's caption and its one-sentence explanation.
@@ -1122,11 +1193,11 @@ enum RailTileCopy {
         let detail: String
     }
 
-    /// Semantic Map — where this document sits in the corpus's language.
+    /// On the Map — a menu of Series Maps' three maps, each opened with this document on it (row L147).
     static var semanticMap: Entry {
         Entry(title: String(localized: "researchRail.tile.semanticMap", defaultValue: "On the Map"),
-              detail: String(localized: "researchRail.tile.semanticMap.help",
-                             defaultValue: "Show where this document sits on the semantic map, among the documents whose language is most like it"))
+              detail: String(localized: "researchRail.tile.semanticMap.help.v2",
+                             defaultValue: "Show this document on one of the series maps: Meaning, Timeline, or Cross-References"))
     }
 
     /// Cite — the citation popover / sheet.
@@ -1164,6 +1235,31 @@ enum RailTileCopy {
                              defaultValue: "Find related documents by archival provenance, cross-references, date, and shared people"))
     }
 
+    /// The week's tile — Chronology on the days around this document (row L147, #2276).
+    static var week: Entry {
+        Entry(title: String(localized: "researchRail.tile.week", defaultValue: "Meanwhile"),
+              detail: String(localized: "researchRail.tile.week.help",
+                             defaultValue: "Show the documents dated within a week of this one, in Chronology"))
+    }
+
+    /// Why the week's tile is dimmed for a document the index holds no date for.
+    static var weekUndated: String {
+        String(localized: "researchRail.tile.week.undated",
+               defaultValue: "This document has no date, so there’s no week to show")
+    }
+
+    /// Why the week's tile is dimmed for a document whose volume is not indexed on this device.
+    static var weekUnindexed: String {
+        String(localized: "researchRail.tile.week.unindexed",
+               defaultValue: "Index this volume to see what else was happening that week")
+    }
+
+    /// The week tile's glyph: Chronology's, as the Mac's sidebar, Browse and Word Cloud show it.
+    static let weekGlyph = "calendar.day.timeline.left"
+
+    /// The week tile's identifier, which the UI tests find it by (`ResearchRailMapsTests`).
+    static let weekIdentifier = "researchRail.tile.chronology"
+
     /// Share — the share/export menu.
     static var share: Entry {
         Entry(title: String(localized: "researchRail.tile.share", defaultValue: "Share"),
@@ -1184,7 +1280,7 @@ enum RailTileCopy {
     /// add such a tile and the suite fails until it is added here too. A tile built from neither
     /// helper, or moved out of `tileGrid`, is invisible to it — see the suite's own limits.
     static var infoItems: [FeatureInfoItem] {
-        [cite, wordCloud, sources, graph, related, semanticMap, share]
+        [cite, wordCloud, sources, graph, related, semanticMap, week, share]
             .map { FeatureInfoItem(title: $0.title, detail: $0.detail) }
     }
 }
@@ -1301,4 +1397,99 @@ extension ResearchRailView {
     /// (`DuplicateCopies`), newest first as the query sorts them. The Notes accordion's rows and
     /// badge read this, so a note stored twice is listed and counted once.
     private var documentNotes: [ResearchNote] { ResearchNote.oneCopyEach(documentNoteCopies) }
+}
+
+#if os(macOS)
+// MARK: - Chronology on the document's days (row L147, #2276)
+
+/// The Mac's opener for Chronology on the days around the rail's document.
+///
+/// Version history:
+///   1.0 — 2026-12-18 (row L147, #2276): initial implementation
+extension ResearchRailView {
+
+    /// Opens Chronology on the days around this document, bound to this rail's host window so a document opened
+    /// from its list routes back here: Word Cloud's Chronology button's hand-off (`WordCloudView.viewInChronology()`)
+    /// to the singleton `frus.chronology` window, then the window raised.
+    ///
+    /// - Parameter parameters: The document's days and a week either side (`ChronologyAroundDocument`).
+    private func openChronology(_ parameters: ChronologyParameters) {
+        appState.bindTool(.chronology, to: documentHostID)
+        appState.openChronology(parameters, from: nil)
+        openWindow.fronting(id: "frus.chronology")
+    }
+}
+#endif
+
+// MARK: - The week's tile (row L147, #2276)
+
+/// What the rail's week tile opens Chronology on, or why it has nothing to open (row L147, #2276).
+///
+/// Version history:
+///   1.0 — 2026-12-18 (row L147, #2276): initial implementation
+enum RailWeek: Equatable {
+    /// The index hasn't answered yet for this document.
+    case loading
+    /// A week either side of the document's days (`ChronologyAroundDocument`).
+    case days(ChronologyParameters)
+    /// The index holds the document's volume but no date for the document.
+    case undated
+    /// The document's volume is not indexed on this device, so the index holds none of its dates.
+    case unindexed
+
+    /// The days to open, once read.
+    var range: ChronologyParameters? {
+        if case .days(let days) = self { return days }
+        return nil
+    }
+
+    /// Why the tile is dimmed, in the reader's words, or `nil` when it isn't: while the index answers, the
+    /// tile stays bright, and a tap waits for the answer (`ResearchRailView.openWeek()`).
+    var unavailableReason: String? {
+        switch self {
+        case .loading, .days: return nil
+        case .undated: return RailTileCopy.weekUndated
+        case .unindexed: return RailTileCopy.weekUnindexed
+        }
+    }
+}
+
+/// The week's tile: Chronology on the days around the rail's document.
+///
+/// Version history:
+///   1.0 — 2026-12-18 (row L147, #2276): initial implementation
+extension ResearchRailView {
+
+    /// What the week is read again on: the document, and whether its volume is indexed, so a volume indexed
+    /// or removed while its document is open is read again.
+    private var weekKey: [String] {
+        [entry.volumeId, entry.documentId, appState.isVolumeIndexed(entry.volumeId) ? "indexed" : "not indexed"]
+    }
+
+    /// Reads the document's days from the index (`ChronologyAroundDocument`).
+    private func loadWeek() async {
+        guard appState.isVolumeIndexed(entry.volumeId), let pipeline = appState.indexingPipeline else {
+            week = .unindexed
+            return
+        }
+        week = .loading
+        let days = await ChronologyAroundDocument.parameters(volumeID: entry.volumeId,
+                                                             documentID: entry.documentId, in: pipeline)
+        guard !Task.isCancelled else { return }
+        week = days.map { .days($0) } ?? .undated
+    }
+
+    /// Opens Chronology on the document's days, reading them first when the index hasn't answered yet, so a
+    /// tap as the document opens isn't lost.
+    private func openWeek() {
+        Task {
+            if week == .loading { await loadWeek() }
+            guard let days = week.range else { return }
+            #if os(macOS)
+            openChronology(days)
+            #else
+            onOpenTool(.chronology(days))
+            #endif
+        }
+    }
 }

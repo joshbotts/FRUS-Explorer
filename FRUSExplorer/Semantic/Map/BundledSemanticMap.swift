@@ -31,6 +31,8 @@ import Foundation
 ///   1.1 — 2026-11-24: FRUS Explorer Light's S28a — the load and its refusals are SemanticVectorsKit's,
 ///          by URL (`SemanticBundledMap`); this keeps the bundle's lookup, the vectors' gate and the
 ///          statics
+///   1.2 — 2026-12-18 (row L147, #2272): a second caller of ``prepare()`` waits for the load in flight; a test may
+///          load the map again keeping what was loaded (`reloadForTesting()`), and count the loads finished
 @MainActor
 public enum BundledSemanticMap {
 
@@ -42,6 +44,8 @@ public enum BundledSemanticMap {
     private static var loadStarted = false
     /// Why the load failed, when it did.
     private static var failure: SemanticUnavailable?
+    /// The load running now, which a second caller waits for.
+    private static var inFlight: Task<Void, Never>?
 
     /// Whether the map is ready to draw.
     public static var isAvailable: Bool { loadedIndex != nil && loadedVectors != nil }
@@ -61,8 +65,29 @@ public enum BundledSemanticMap {
     ///
     /// Requires `BundledSemanticVectors` to have loaded first, because the vectors carry the
     /// provenance the map is checked against and the row keying every placement is indexed by.
+    ///
+    /// **A second caller waits for a load in flight** (row L147, #2272), as `BundledSemanticVectors`' (L125) and
+    /// `BundledSeriesMaps`' (L97) do. It returned at once until then, to a loader that still held nothing. A map's
+    /// window loads the map and the series maps at once when it opens on Timeline or Cross-References, as a document's
+    /// *On the Map* menu opens it, and the series maps need the map's index: whichever load asked second went without,
+    /// and its view said it was loading and never drew.
     public static func prepare() async {
+        if let inFlight {
+            await inFlight.value
+            return
+        }
         guard !loadStarted else { return }
+        let task = Task { await load() }
+        inFlight = task
+        await task.value
+        inFlight = nil
+    }
+
+    /// The load itself, which ``prepare()`` runs one at a time.
+    private static func load() async {
+        #if DEBUG
+        defer { loadsFinishedForTesting += 1 }
+        #endif
         await BundledSemanticVectors.prepare()
         guard let vectorIndex = BundledSemanticVectors.index else {
             failure = BundledSemanticVectors.availability == .available ? .noArtifact : .pending
@@ -113,6 +138,19 @@ public enum BundledSemanticMap {
         loadedVectors = nil
         loadStarted = false
         failure = nil
+        inFlight = nil
+    }
+
+    /// How many loads have finished, so a test can tell a caller that waited for a load from one that returned before
+    /// it (row L147).
+    public private(set) static var loadsFinishedForTesting = 0
+
+    /// Lets the next ``prepare()`` load the map again, keeping what was loaded (row L147). Unlike
+    /// ``resetForTesting()``, it empties nothing under the suites that read the map meanwhile, since Swift Testing runs
+    /// suites side by side, and the map's model reads the loaded map at each step.
+    public static func reloadForTesting() {
+        loadStarted = false
+        inFlight = nil
     }
     #endif
 }
