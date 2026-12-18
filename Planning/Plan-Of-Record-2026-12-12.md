@@ -850,7 +850,7 @@ They are the planning session's, and the owner can change any of them.
 
 ### L146's, 2026-12-17
 
-*D-L146-1 to D-L146-5 are L146's own choices, where its brief and its two issues left them to the row, and each stands until the owner keeps it or says otherwise. D-L146-6 and D-L146-7 are the owner's: answers 659 and 660. The row asked 659 before building on it, and 660 when it found what Find does with the words it built. Their numbers are given at the head.*
+*D-L146-1 to D-L146-5 are L146's own choices, where its brief and its two issues left them to the row, and each stands until the owner keeps it or says otherwise. D-L146-6 and D-L146-7 are the owner's: answers 659 and 665. The row asked 659 before building on it, and question 660, answered as 665, when it found what Find does with the words it built. Their numbers are given at the head.*
 
 D-L146-1. **Collections' live preview draws *Untitled section* in `#555`, with no `opacity`** (#2274, the issue's recommendation).
     - **What a reader sees:** the line is darker, in the page and in the Contents: 7.46:1 and 6.95:1, where 55% of the page's text was 3.55:1 and 3.51:1. It stays italic, and lighter than a named section. No export changes, since every export leaves an untitled section out.
@@ -871,7 +871,7 @@ D-L146-3. **The chip's words for a screen reader are text, just before the chip,
 D-L146-4. **A selection of a note leaves the words out, and Look Up in NARA reads them beside it** (#2275).
     - **Copy:** `user-select: none` keeps the words out of a selection's text, so a copied note, and the selection Look Up in NARA receives, are what they were. The lists' labels are the other way round: their text stays in a selection.
     - **Look Up in NARA** reads the note's whole text beside a selection, and the words are in it now. For three real notes, `frus1961-63v06/d96`, `frus1955-57v10/d42` and `frus1964-68v12/d95`, it offers for the citation, the marking and the whole note what it offered without them (`chipWordsLeaveTheLookupAlone`).
-    - **Find matches them,** which question 660 puts to the owner (D-L146-7).
+    - **Find matches them,** which the owner kept (answer 665, D-L146-7).
 
 D-L146-5. **The chip wraps, and its corners are 1em round** (#2275).
     - **What a reader sees:** a chip wider than its note wraps to two or three lines, and breaks a word only where the word alone is wider than the note. The page and the popover no longer scroll sideways. A short chip is drawn as before.
@@ -882,9 +882,10 @@ D-L146-6. **The chip takes its note's size** (the owner's answer 659, "At the no
     - **Asked with three pictures,** `frus1961-63v06/d96`, `frus1955-57v10/d42` and `frus1964-68v12/d95` at an iPhone 17's width at Small, Medium and Extra Large: today, wrapping at 85%, and wrapping at the note's size.
     - **The choice not taken:** wrapping at 85%. The issue recommended the note's size, and L146 asked, since a chip of a different size is a change a reader sees beyond the wrap.
 
-D-L146-7. **Find and the chip's words** (question 660, put to the owner with `L146-find-question.md` and three pictures; its answer is recorded here when it comes).
-    - **What a reader sees:** with the words as text, the reader's Find matches them. A search for "classification" or "markings" stops once more in each of the 71,171 documents with a chip: the page moves to the Footnotes, and nothing a reader can read is highlighted. The Mac's find bar shows no count; iOS 27's find panel shows none either, but counts the words. Before L146, Find found nothing there.
-    - **As built:** the question's first choice, its recommendation: keep the words as text. A chip named by its role, `group` or `img`, with the `aria-label`, keeps Find off the words, at a cost to what a screen reader says. Any other choice changes the markup, two tests and the eleven pins again.
+D-L146-7. **The chip's words stay text, though the reader's Find matches them** (the owner's answer 665, "Keep the hidden words", at 00:20:04 UTC on 2026-12-18, the first of its four choices, on question 660, which L146 put with `L146-find-question.md` and three pictures).
+    - **What a reader sees:** a search for "classification" or "markings" stops once more in each of the 71,171 documents with a chip: the page moves to the Footnotes, and nothing a reader can read is highlighted. The Mac's find bar shows no count; iOS 27's find panel shows none either, but counts the words. Before L146, Find found nothing there.
+    - **What a reader hears:** VoiceOver has the words as text, *Classification markings:*, just before the marking, as #2275 recommends. R14's device pass checks it by hand.
+    - **Chosen over:** naming the chip with `role="group"` and the `aria-label`, #2275's smaller change, which keeps Find off the words but relies on each screen reader saying a group's name; naming it as an image, `role="img"`, which VoiceOver calls an image and a reader can't move through word by word; and hearing more.
 
 ---
 
@@ -924,7 +925,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L136 | #2215, #2243, #2244, #2259, #2261 | Bars and titles on iPhone and iPad | A line, and two details | — |
 | L137 | #2239, #2245, #2246, #2265 | Figures that don't say what they show, and a label in its ring | A choice and a sentence | — |
 | L138 | #2255, #2258 | Source Explorer's two letters and a despatch | — | — |
-| L146 | #2274, #2275 | Two faults the web's accessibility audit found in pages the app draws | The chip's size, and Find over its words (answers 659 and 660) | L134 |
+| L146 | #2274, #2275 | Two faults the web's accessibility audit found in pages the app draws | The chip's size, and Find over its words (answers 659 and 665) | L134 |
 | L147 | #2272, #2276 | The reader's rail opens the three Series Maps and a week of Chronology | A line and a choice | L131 |
 | **Wave 5** | | **Sweeps, last because they open many files** | | |
 | L139 | #2229 | Counts of one | — | L124, L132, L136 |
@@ -1693,7 +1694,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - Neither issue had been reproduced in the app: the web edition measured both in Chromium on a Mac.
   - **Asked of the orchestrator, before building on them:**
     - **The chip's size** (question 659, with three pictures from macOS WebKit at 402 points: today's chip, the wrap at 85%, and the wrap at the note's size). The owner answered "At the note's size" at 20:56:06 UTC (D-L146-6).
-    - **Find and the hidden words** (question 660, with `L146-find-question.md` and three pictures, written at 00:15:35 UTC on 2026-12-18 by its file's own time): awaiting the owner's answer. The row is built for its first choice, the recommendation (D-L146-7).
+    - **Find and the hidden words** (question 660, with `L146-find-question.md` and three pictures, written at 00:15:35 UTC on 2026-12-18 by its file's own time). The owner kept the hidden words, its first choice, as built: "Keep the hidden words" (answer 665, at 00:20:04 UTC on 2026-12-18; D-L146-7).
     - The words VoiceOver says are unchanged, so no copy question was asked.
   - **The change** (decisions D-L146-1 to D-L146-7):
     - `CollectionItemHTMLRenderer.previewCSS`: `.untitled-section { font-style: italic; color: #555; }`, its reason inside the rule.
@@ -1704,7 +1705,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
   - **Files:** the kit: `TEI/ReaderPage.swift`, `TEI/FRUSRenderNodeHTMLSerializer.swift`, `Collections/CollectionItemHTMLRenderer.swift`. The tests: `FRUSExplorerTests/FRUSCoreKit/ReaderPageTests.swift`, `FRUSRenderNodeHTMLSerializerTests.swift` and `CollectionRenderingTests.swift`.
   - **EditableContent:** nothing. No text the app shows or says changed its words, and `CollectionItemHTMLRenderer.swift` keeps its line count, so its 19 ranged blocks don't move.
   - **The manuals:** unchanged. Both call the chip "a quiet capsule chip" (iOS §14.3, Mac §14.7), which a short one still is, and the untitled section "grey italics", which it still is.
-  - **Found, and put to the owner:** the reader's Find, on the Mac and on an iPhone, stops at the hidden words (question 660, D-L146-7).
+  - **Found, and put to the owner:** the reader's Find, on the Mac and on an iPhone, stops at the hidden words (question 660). The owner kept it (answer 665, D-L146-7).
   - **Captures it makes stale:** none, by the captions: no capture shows a reader's classification chip or an untitled section. The Mac's `document.png` shows a footnotes section, of `frus1948v02/d399`, which prints its marking above the dateline and has no chip.
   - **Shared code,** and no index version and no new stored property: the chip and its words are drawn under `data-skip`, outside the text the index stores.
   - **Checks:**
