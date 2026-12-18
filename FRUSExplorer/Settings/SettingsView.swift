@@ -254,7 +254,7 @@ struct SettingsView: View {
             iCloudStatusCell(
                 label: String(localized: "settings.icloud.localOnly", defaultValue: "Local Only"),
                 systemImage: "icloud.slash",
-                color: .orange,
+                color: FRUSTheme.warningText,
                 detail: detail
             )
 
@@ -262,7 +262,7 @@ struct SettingsView: View {
             iCloudStatusCell(
                 label: String(localized: "settings.icloud.accountIssue", defaultValue: "Account Issue"),
                 systemImage: "person.crop.circle.badge.exclamationmark",
-                color: .orange,
+                color: FRUSTheme.warningText,
                 detail: AppState.accountStatusDescription(status)
             )
 
@@ -293,7 +293,7 @@ struct SettingsView: View {
             iCloudStatusCell(
                 label: String(localized: "settings.icloud.error", defaultValue: "Sync Error"),
                 systemImage: "exclamationmark.icloud",
-                color: .orange,
+                color: FRUSTheme.warningText,
                 detail: message
             )
 

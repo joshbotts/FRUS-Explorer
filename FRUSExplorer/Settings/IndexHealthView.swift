@@ -117,7 +117,7 @@ struct IndexHealthView: View {
                 .controlSize(.small)
         case .updatePending:
             Image(systemName: "clock.arrow.circlepath")
-                .foregroundStyle(.orange)
+                .foregroundStyle(FRUSTheme.warningText)
         case .upToDate:
             Image(systemName: "checkmark.seal")
                 .foregroundStyle(.green)

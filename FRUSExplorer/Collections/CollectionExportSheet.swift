@@ -176,7 +176,7 @@ struct ExportSheetView: View {
             } icon: {
                 // The icon carries the colour; the words keep the text's, which orange on white would not keep legible.
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
             }
             // One element, the icon's and the words' frame: the identifier fell to the icon alone without it.
             .accessibilityElement(children: .combine)
@@ -752,7 +752,7 @@ struct ExportSheetView: View {
     private func verificationLabel(_ summary: String) -> some View {
         Label(summary, systemImage: verification?.hasFailures == true
               ? "exclamationmark.triangle" : "info.circle")
-            .foregroundStyle(verification?.hasFailures == true ? Color.orange : Color.secondary)
+            .foregroundStyle(verification?.hasFailures == true ? FRUSTheme.warningText : Color.secondary)
             .font(.callout)
     }
 

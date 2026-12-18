@@ -446,7 +446,7 @@ struct ScopeIndexView: View {
             if isNarrowedTo {
                 // The banner's glyph and colour, so the row reads as the source of that banner.
                 Image(systemName: "line.3.horizontal.decrease.circle.fill")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
                     .accessibilityHidden(true)
                     .help(narrowedNote)
             }
@@ -587,7 +587,7 @@ struct BrowseScopeFilterSection: View {
             Section {
                 HStack(spacing: 8) {
                     Image(systemName: "line.3.horizontal.decrease.circle.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                         .accessibilityHidden(true)
                     Text(message)
                         .font(.caption)

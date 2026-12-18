@@ -159,7 +159,7 @@ struct WorkingCorporaView: View {
             Text(corpus.name).font(.body)
             Text(resolution.coverageDescription)
                 .font(.caption)
-                .foregroundStyle(resolution.isComplete ? Color.secondary : Color.orange)
+                .foregroundStyle(resolution.isComplete ? Color.secondary : FRUSTheme.warningText)
             if let provenance = Self.provenanceLine(corpus) {
                 Text(provenance)
                     .font(.caption2)

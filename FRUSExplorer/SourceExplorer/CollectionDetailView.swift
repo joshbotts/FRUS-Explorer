@@ -494,7 +494,7 @@ struct CollectionDetailView: View {
                             defaultValue: "%lld more variant forms"),
                             Int64(record.aliases.count - Self.aliasDisplayCap)))
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 2)

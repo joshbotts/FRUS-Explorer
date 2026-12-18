@@ -1927,7 +1927,7 @@ struct AnalyticsView: View {
             Text(String(localized: "analytics.normalize.caption",
                         defaultValue: "Share of indexed documents per period. Only downloaded, indexed volumes are counted, so this is a share of your local corpus, not the entire FRUS series."))
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

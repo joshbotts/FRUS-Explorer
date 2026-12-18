@@ -1289,7 +1289,7 @@ struct WordCloudView: View {
                 if let coverage {
                     Text(coverage.coverageDescription)
                         .font(.caption)
-                        .foregroundStyle(coverage.isComplete ? Color.secondary : Color.orange)
+                        .foregroundStyle(coverage.isComplete ? Color.secondary : FRUSTheme.warningText)
                         // The cloud's own line, which a UI test tells from the row's same sentence under the sheet.
                         .accessibilityIdentifier("wordcloud.header.coverage")
                 }
