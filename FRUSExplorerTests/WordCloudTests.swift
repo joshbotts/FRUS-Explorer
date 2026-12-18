@@ -1642,14 +1642,21 @@ struct WordFrequencyServiceStampWiringTests {
     }
 
     /// A stored All-terms cloud of one planted word, stamped with `analysis`, counted at the
-    /// installed index version unless `indexVersion` says otherwise.
+    /// installed index version unless `indexVersion` says otherwise. It carries a tally of the series' documents, as
+    /// every count the service makes with the series' list does (row L137, #2239), unless `withSeriesTally` is false:
+    /// so a case that expects a recount gets one for its stamp alone.
     private func planted(_ word: String, analysis: NaturalLanguageHealth?,
-                         indexVersion: Int? = IndexingPipeline.currentDateIndexVersion) -> WordCloudResult {
+                         indexVersion: Int? = IndexingPipeline.currentDateIndexVersion,
+                         withSeriesTally: Bool = true) -> WordCloudResult {
         var stored = WordCloudResult(terms: [TermCount(term: word, count: 9)], documentCount: 3,
                                      totalTokenCount: 9)
         stored.lens = .allTerms
         stored.languageAnalysis = analysis
         stored.indexVersion = indexVersion
+        if withSeriesTally {
+            stored.series = WordCloudResult.Series(terms: stored.terms, documentCount: 3, totalTokenCount: 9,
+                                                   holdsWholeSeries: false, holdsNoSeriesDocument: false)
+        }
         return stored
     }
 
@@ -1768,11 +1775,12 @@ struct WordFrequencyServiceStampWiringTests {
     }
 
     /// Plants a one-word All-terms result stamped `analysis` in `service`'s memory cache under the key
-    /// ``countInMemory(_:_:)`` reads.
+    /// ``countInMemory(_:_:)`` reads, with the series' tally unless `withSeriesTally` is false.
     private func plantInMemory(_ service: WordFrequencyService, _ word: String, analysis: NaturalLanguageHealth,
-                               signature: String) async {
-        await service.storeInMemoryForTesting(planted(word, analysis: analysis), signature: signature,
-                                              limit: Self.limit, includeDiplomaticStopwords: true)
+                               signature: String, withSeriesTally: Bool = true) async {
+        await service.storeInMemoryForTesting(planted(word, analysis: analysis, withSeriesTally: withSeriesTally),
+                                              signature: signature, limit: Self.limit,
+                                              includeDiplomaticStopwords: true)
     }
 
     @Test("A count this process made without its lens's tagger is counted again once the verdict has changed (#1539)")
@@ -1829,6 +1837,47 @@ struct WordFrequencyServiceStampWiringTests {
             await plantInMemory(service, "plantedsame", analysis: current, signature: signature)
             let served = try await countInMemory(service, signature)
             #expect(served.terms.map(\.term) == ["plantedsame"], "\(served.terms)")
+        }
+    }
+
+    // MARK: Row L137 (#2239): a count made with the series' list
+
+    /// Row L137 (#2239, the owner's answer 652), driven through the service: the service counts with the series' list
+    /// (`WordFrequencyService.seriesList()`, the bundled semantic index), so a count carries its own tally of the
+    /// series' documents, which Distinctive ranks. A cloud kept before 1.1.1 carries none, and would leave Distinctive
+    /// nothing to rank, so it is counted again once, from disk and from memory. Each half has its control: an entry
+    /// with the tally, under a key built the same way, is served. Fails on a service that serves a cloud without it.
+    @Test("A cloud kept without the series' tally is counted again, from disk and from memory (row L137, #2239)")
+    func cloudWithoutTheSeriesTallyIsRecounted() async throws {
+        let listLoaded = await WordFrequencyService.seriesList() != nil
+        try #require(listLoaded, "the bundled series' list did not load, so the service counts without it")
+        try await withService { service, pipeline in
+            let tallied = "test-2239-tallied-\(UUID().uuidString)"
+            let untallied = "test-2239-untallied-\(UUID().uuidString)"
+            let talliedKey = try await diskKey(tallied, pipeline: pipeline)
+            let untalliedKey = try await diskKey(untallied, pipeline: pipeline)
+            // Both keys, because the service may write its fresh count over the entry without the tally.
+            defer { discardWordCloudDiskEntries([talliedKey, untalliedKey]) }
+            WordCloudDiskCache.save(planted("plantedtallied", analysis: .fullyWorking), key: talliedKey)
+            #expect(try await count(service, tallied).terms.map(\.term) == ["plantedtallied"],
+                    "control: an entry with the series' tally was not served, so the key is not the service's")
+            WordCloudDiskCache.save(planted("planteduntallied", analysis: .fullyWorking, withSeriesTally: false),
+                                    key: untalliedKey)
+            let fresh = try await count(service, untallied)
+            #expect(!fresh.terms.contains { $0.term == "planteduntallied" },
+                    "a cloud kept on disk without the series' tally was served, with nothing for Distinctive to rank")
+            #expect(fresh.series != nil, "a count made with the series' list carries no tally of the series' documents")
+
+            let held = "test-2239-memory-held-\(UUID().uuidString)"
+            let bare = "test-2239-memory-bare-\(UUID().uuidString)"
+            await plantInMemory(service, "plantedheld", analysis: .fullyWorking, signature: held)
+            #expect(try await countInMemory(service, held).terms.map(\.term) == ["plantedheld"],
+                    "control: a count in memory with the series' tally was not served")
+            await plantInMemory(service, "plantedbare", analysis: .fullyWorking, signature: bare,
+                                withSeriesTally: false)
+            let recounted = try await countInMemory(service, bare)
+            #expect(!recounted.terms.contains { $0.term == "plantedbare" },
+                    "a count in memory without the series' tally was served, with nothing for Distinctive to rank")
         }
     }
 }

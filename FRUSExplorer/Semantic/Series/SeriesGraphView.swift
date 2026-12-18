@@ -434,6 +434,8 @@ struct SeriesGraphLabelLayer: View {
 ///          phone cuts the topic sooner and leaves the placing room; an iPad, the Mac and every figure keep 260
 ///   1.3 — 2026-12-05 (row L100): no label on the key (`SeriesGraphKey.box`), which the screen and the figure draw over
 ///          the graph's top leading corner, where it had lain on the names placed there
+///   1.4 — 2026-12-17 (row L137, #2265): no label on the marker around a small scope's documents, at the size the
+///          frame draws it, where a figure made at a phone's graph had set each label inside its document's marker
 @MainActor
 enum SeriesGraphLabels {
 
@@ -507,8 +509,9 @@ enum SeriesGraphLabels {
 
     /// The labels for a frame: each named document projected through the camera, its label measured, and the labels
     /// placed by the kit's rule (`SeriesGraph.LabelLayout`): above a document where they fit, else beside it with a
-    /// line to it, documents drawn on top of one another sharing one, a document out of frame not named, and none on
-    /// the key, which the screen and the figure draw in the frame's corner (`SeriesGraphKey.box`, row L100).
+    /// line to it, documents drawn on top of one another sharing one, a document out of frame not named, none on
+    /// the key, which the screen and the figure draw in the frame's corner (`SeriesGraphKey.box`, row L100), and none
+    /// on the marker around a small scope's documents, at the size the frame draws it (row L137, #2265).
     /// - Parameters:
     ///   - model: The views' model.
     ///   - size: The frame, in points.
@@ -534,7 +537,16 @@ enum SeriesGraphLabels {
             return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor,
                                                      size: measure(entry, maximumWidth: widest))
         }
-        return SeriesGraph.LabelLayout.place(candidates, in: size, avoiding: [SeriesGraphKey.box]).map { placement in
+        // #2265 (row L137): the marker around each of a small scope's documents, at this frame's scale. The screen
+        // draws it 12 points across, where the layout moves nothing; a figure's plate draws it the share of its height
+        // that the screen's is of the graph's, 28.6 points on a plate made at an iPhone 17's graph, and a label above
+        // it at the screen's spacing lay inside it. A scope too large to mark draws none
+        // (`SemanticMapMarkers.rows(scopeFlags:)`).
+        let markerDiameter = model.markedDocumentCount > 0
+            ? model.graphRenderer?.markerDiameter(inFrameOfHeight: size.height) ?? 0
+            : 0
+        return SeriesGraph.LabelLayout.place(candidates, in: size, avoiding: [SeriesGraphKey.box],
+                                             markerDiameter: markerDiameter).map { placement in
             SeriesGraphLabel(entries: placement.ranks.compactMap { entries[$0] }, frame: placement.frame,
                              anchors: placement.anchors, leaderEnd: placement.leaderEnd)
         }

@@ -238,7 +238,8 @@ extension SeriesGraph {
     ///   from the frame's centre first, at the nearest of ``reaches`` where it fits, and **a line joins it to each**.
     /// - **It fits** where it lies inside the frame by ``inset``, keeps ``padding`` from every label placed before it
     ///   and from every box the host draws over the frame, its key among them (row L100), and covers no named document
-    ///   by ``clearance``; a label that fits nowhere is left out, with its ranks.
+    ///   by ``clearance``, or by the radius of the marker drawn around it where that is more (row L137); a label that
+    ///   fits nowhere is left out, with its ranks.
     /// - The most cited are placed first, so where two labels want the same room the more cited has it. A label left
     ///   out need not be the least cited's: one whose documents are drawn near the frame's edge can find no room that a
     ///   less cited one, drawn elsewhere, finds. A figure names the ranks it draws for that reason
@@ -252,6 +253,9 @@ extension SeriesGraph {
     ///   1.1 — 2026-12-05 (row L100): a label keeps clear of the boxes a host draws over the frame (`avoiding`): the
     ///          graph's key, in its top leading corner, lay on the names placed there, on an iPhone SE (3rd generation)
     ///          two of them at the whole series
+    ///   1.2 — 2026-12-17 (row L137, #2265): a label keeps clear of the marker a host draws around each of a small
+    ///          scope's documents (`markerDiameter`). A figure made at an iPhone 17's graph draws the screen's 12-point
+    ///          marker 28.6 points wide, and the label above a document, 10 points over its centre, lay inside it
     public enum LabelLayout {
 
         /// A document the graph would name: its rank among the scope's most cited, 1 the most, where it is drawn,
@@ -301,6 +305,11 @@ extension SeriesGraph {
         public static let clearance: CGFloat = 6
         /// The space between a label above its documents and the documents, in points.
         public static let lift: CGFloat = 10
+        /// The space between a label above its documents and the marker drawn around them, in points, where the
+        /// marker reaches past ``lift`` (row L137, #2265). At the screen's 12-point marker
+        /// (`SemanticMapMarkers.diameter`) the two agree: its edge is 6 points from a document's centre, and 6 and 4
+        /// make the 10 of ``lift``.
+        public static let markerGap: CGFloat = 4
         /// The space between a shared label's entries, in points.
         public static let entrySpacing: CGFloat = 2
         /// How far beside its documents a label may be set, in points, the nearest tried first.
@@ -314,10 +323,18 @@ extension SeriesGraph {
         ///   - reserved: Boxes the host draws over the frame, in its points, which a label keeps ``padding`` from as it
         ///     does from another label: the graph's key (row L100). A document under one is still named where its
         ///     label fits beside it.
+        ///   - markerDiameter: The diameter, in the frame's points, of the marker the host draws around each named
+        ///     document, or `0`, the default, where it draws none (row L137, #2265). A label above its documents keeps
+        ///     ``markerGap`` from the marker's edge where that is higher than ``lift``, and every label keeps out of
+        ///     every named document's marker where that is wider than ``clearance``. The app's graph draws a small
+        ///     scope's documents as markers 12 points across, and a figure draws them the share of its height the
+        ///     screen's are of the graph's: 28.6 points on a 900-point plate made at an iPhone 17's graph, 377.67
+        ///     points tall. At 12 points or less nothing moves.
         /// - Returns: The labels placed, in the order placed.
         public static func place(_ candidates: [Candidate], in size: CGSize,
-                                 avoiding reserved: [CGRect] = []) -> [Placement] {
+                                 avoiding reserved: [CGRect] = [], markerDiameter: CGFloat = 0) -> [Placement] {
             guard size.width > 0, size.height > 0 else { return [] }
+            let spacing = Spacing(markerDiameter: markerDiameter)
             let shown = candidates.filter {
                 $0.anchor.x >= 0 && $0.anchor.x <= size.width && $0.anchor.y >= 0 && $0.anchor.y <= size.height
             }
@@ -338,7 +355,7 @@ extension SeriesGraph {
                                  height: group.map(\.size.height).reduce(0, +)
                                     + entrySpacing * CGFloat(group.count - 1))
                 guard let frame = firstFit(box: box, centre: centre, in: size, named: named,
-                                           placed: reserved + placed.map(\.frame)) else { continue }
+                                           placed: reserved + placed.map(\.frame), spacing: spacing) else { continue }
                 placed.append(Placement(ranks: group.map(\.rank), anchors: group.map(\.anchor), frame: frame.rect,
                                         leaderEnd: frame.isAbove ? nil : leaderEnd(of: frame.rect, from: centre)))
             }
@@ -352,14 +369,33 @@ extension SeriesGraph {
             placements.flatMap(\.ranks).sorted()
         }
 
+        /// How far a label keeps from its documents: ``lift`` and ``clearance``, or more where the marker drawn around
+        /// each reaches past them (row L137, #2265).
+        private struct Spacing {
+            /// The space between a label above its documents and their centre, in points.
+            let lift: CGFloat
+            /// How far a label keeps from every named document's centre, in points.
+            let clearance: CGFloat
+
+            /// The spacing around documents each drawn with a marker `markerDiameter` points across.
+            /// - Parameter markerDiameter: The marker's diameter, in points; `0` for none.
+            init(markerDiameter: CGFloat) {
+                let radius = max(markerDiameter, 0) / 2
+                lift = max(LabelLayout.lift, radius + markerGap)
+                clearance = max(LabelLayout.clearance, radius)
+            }
+        }
+
         /// The first place a label fits: above its documents, then beside them.
         private static func firstFit(box: CGSize, centre: CGPoint, in size: CGSize, named: [CGPoint],
-                                     placed: [CGRect]) -> (rect: CGRect, isAbove: Bool)? {
+                                     placed: [CGRect], spacing: Spacing) -> (rect: CGRect, isAbove: Bool)? {
             // Above, centred, kept inside the frame as the label above a document always was.
             let half = box.width / 2
             let aboveX = min(max(centre.x - half, inset), max(size.width - inset - box.width, inset))
-            let above = CGRect(x: aboveX, y: centre.y - lift - box.height, width: box.width, height: box.height)
-            if fits(above, in: size, named: named, placed: placed) { return (above, true) }
+            let above = CGRect(x: aboveX, y: centre.y - spacing.lift - box.height, width: box.width, height: box.height)
+            if fits(above, in: size, named: named, placed: placed, clearance: spacing.clearance) {
+                return (above, true)
+            }
             let outward: CGFloat = centre.x >= size.width / 2 ? 1 : -1
             for reach in reaches {
                 for side in [outward, -outward] {
@@ -367,16 +403,20 @@ extension SeriesGraph {
                     for top in [centre.y - box.height - 6 - reach * 0.3, centre.y + 6 + reach * 0.3,
                                 centre.y - box.height / 2 - reach * 0.9, centre.y - box.height / 2 + reach * 0.9] {
                         let rect = CGRect(x: x, y: top, width: box.width, height: box.height)
-                        if fits(rect, in: size, named: named, placed: placed) { return (rect, false) }
+                        if fits(rect, in: size, named: named, placed: placed, clearance: spacing.clearance) {
+                            return (rect, false)
+                        }
                     }
                 }
             }
             return nil
         }
 
-        /// Whether a label fits: inside the frame, clear of the labels placed and of every named document. Written over
-        /// the rectangles' edges, which every Foundation's geometry has, rather than `CGRect`'s own tests.
-        private static func fits(_ rect: CGRect, in size: CGSize, named: [CGPoint], placed: [CGRect]) -> Bool {
+        /// Whether a label fits: inside the frame, clear of the labels placed and of every named document by
+        /// `clearance`. Written over the rectangles' edges, which every Foundation's geometry has, rather than
+        /// `CGRect`'s own tests.
+        private static func fits(_ rect: CGRect, in size: CGSize, named: [CGPoint], placed: [CGRect],
+                                 clearance: CGFloat) -> Bool {
             guard rect.minX >= inset, rect.minY >= inset,
                   rect.maxX <= size.width - inset, rect.maxY <= size.height - inset else { return false }
             let coversADocument = named.contains { point in

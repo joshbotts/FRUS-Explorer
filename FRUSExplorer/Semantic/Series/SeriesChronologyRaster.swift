@@ -33,6 +33,8 @@ import simd
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-17 (row L137, #2245): the strips say whether they were drawn under a scope (``Strips/isScoped``),
+///          which a row's line reads
 enum SeriesChronologyRaster {
 
     /// The ground the strips are drawn on: the semantic map's clear colour
@@ -48,6 +50,9 @@ enum SeriesChronologyRaster {
     struct Strips: @unchecked Sendable {
         /// One image a decade, in the chronology's row order.
         let images: [CGImage]
+        /// Whether they were drawn under a scope, the whole series in gray beneath the scope's documents, so that a
+        /// decade the scope doesn't reach still shows the series' columns (row L137, #2245).
+        var isScoped = false
     }
 
     /// The lens's colours as the bars draw them: opaque, each composited over the ground at its own
@@ -79,7 +84,7 @@ enum SeriesChronologyRaster {
                   scoped: scoped.flatMap { index < $0.rows.count ? $0.rows[index] : nil },
                   peak: whole.peakDayDocuments, colours: colours)
         }
-        return Strips(images: images)
+        return Strips(images: images, isScoped: scoped != nil)
     }
 
     /// Draws one decade.

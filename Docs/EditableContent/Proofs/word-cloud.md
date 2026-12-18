@@ -171,16 +171,22 @@ Line 4 of its CSV · `analytics.export.field.groupedBy` · `wordcloud.export.axi
 Line 14 of its CSV · `wordcloud.export.caveat.keyness %@ %@ %@`
 
 ```text
+# Distinctive counts the scope’s documents alone, as the reference does. It leaves out each volume’s front matter and the editors’ notes that open its chapters.
+```
+
+Line 15 of its CSV · `wordcloud.export.caveat.keyness.documents`
+
+```text
 # Keyness candidates: only this scope’s 1,000 most frequent words were scored, so a word that is rare here but unique to it is outside this ranking.
 ```
 
-Line 15 of its CSV · `wordcloud.export.caveat.keyness.truncated %@`
+Line 16 of its CSV · `wordcloud.export.caveat.keyness.truncated %@`
 
 ```text
 # Reference coverage: the reference counts only words occurring at least 110 times across the series. A rarer word is marked unpriced rather than absent. It is scored as though the series never used it. Treat a high score on a rare word with care.
 ```
 
-Line 16 of its CSV · `wordcloud.export.caveat.keyness.cutoff %@`
+Line 17 of its CSV · `wordcloud.export.caveat.keyness.cutoff %@`
 
 Its CSV does not print: `# Grouped by: Ranked by frequency across the scope’s documents`
 
