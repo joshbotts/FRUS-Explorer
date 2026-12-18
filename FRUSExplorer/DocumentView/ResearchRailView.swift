@@ -195,10 +195,10 @@ struct ResearchRailView: View {
     #if os(macOS)
     @State private var showCitePopover = false
     @State private var showSharePopover = false
+    #endif
     /// What the week's tile opens Chronology on, or why it has nothing to open (row L147, #2276): read from the
     /// index for each document, and again when its volume is indexed or removed (`weekKey`).
     @State private var week: RailWeek = .loading
-    #endif
 
     /// Horizontal inset for the rail's content (tighter than the full-width panel's
     /// `documentHorizontalPadding`, since the rail is ~300 pt wide).
