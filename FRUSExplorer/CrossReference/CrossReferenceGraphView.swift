@@ -1436,7 +1436,7 @@ struct CrossReferenceGraphView: View {
             systemImage: "icloud.slash"
         )
         .font(.caption)
-        .foregroundStyle(.orange)
+        .foregroundStyle(FRUSTheme.warningText)
 
         if let volumeId = node.volumeId {
             if requestedDownloadVolumeIds.contains(volumeId) {
@@ -1800,7 +1800,7 @@ struct CrossReferenceGraphView: View {
     private var undownloadedBanner: some View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.circle")
-                .foregroundStyle(.orange)
+                .foregroundStyle(FRUSTheme.warningText)
             // #262: this used to hedge — "some volumes that MAY reference this document" — because
             // the app could not know. The bundled resolved-edge index makes the count exact, and
             // naming the volumes is what tells a reader which one to download.

@@ -663,7 +663,7 @@ struct FacetPanelView: View {
             FacetPanelCopy.checklistNote(displayedCount: displayedCount),
             systemImage: "checklist")
             .font(.caption2)
-            .foregroundStyle(.orange)
+            .foregroundStyle(FRUSTheme.warningText)
             .padding(.horizontal)
     }
 

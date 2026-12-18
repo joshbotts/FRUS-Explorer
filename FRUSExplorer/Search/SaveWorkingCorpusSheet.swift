@@ -96,7 +96,7 @@ struct SaveWorkingCorpusSheet: View {
                                      defaultValue: "You already have a corpus with this name. Both will be kept."),
                               systemImage: "exclamationmark.triangle")
                             .font(.caption)
-                            .foregroundStyle(Color.orange)
+                            .foregroundStyle(FRUSTheme.warningText)
                     }
                 } header: {
                     Text(String(localized: "corpus.save.name.header", defaultValue: "Name"))
@@ -130,13 +130,13 @@ struct SaveWorkingCorpusSheet: View {
                     if let truncation = scope.captureTruncationWarning {
                         Label(truncation, systemImage: "exclamationmark.triangle")
                             .font(.caption)
-                            .foregroundStyle(Color.orange)
+                            .foregroundStyle(FRUSTheme.warningText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let checklist = scope.captureChecklistWarning {
                         Label(checklist, systemImage: "checklist")
                             .font(.caption)
-                            .foregroundStyle(Color.orange)
+                            .foregroundStyle(FRUSTheme.warningText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 } header: {

@@ -2184,7 +2184,7 @@ struct SourceExplorerView: View {
             } else if let error = loadError {
                 VStack(alignment: .leading, spacing: 6) {
                     Label(error, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                         .font(.callout)
                     if let fb = fallbackURL {
                         Button {

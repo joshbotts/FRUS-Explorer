@@ -1014,7 +1014,7 @@ struct SubseriesVolumeListView: View {
                     if let note, let text = note(vol) {
                         Text(text)
                             .font(.caption2)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(FRUSTheme.warningText)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1747,7 +1747,7 @@ private struct CorpusVolumeDetailView: View {
     private var indexStatusBanner: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: isInterrupted ? "exclamationmark.triangle.fill" : "magnifyingglass.circle")
-                .foregroundStyle(isInterrupted ? .orange : .secondary)
+                .foregroundStyle(isInterrupted ? FRUSTheme.warningText : .secondary)
                 .imageScale(.large)
             VStack(alignment: .leading, spacing: 2) {
                 Text(isInterrupted

@@ -508,7 +508,7 @@ struct GraphNodeDetailView: View {
             systemImage: "icloud.slash"
         )
         .font(.caption)
-        .foregroundStyle(.orange)
+        .foregroundStyle(FRUSTheme.warningText)
 
         if let volumeId = node.volumeId {
             if requestedDownloadVolumeIds.contains(volumeId) {

@@ -2620,7 +2620,7 @@ struct SemanticMapSpikeView: View {
         if let key = revealFailedKey, model.selection == nil {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "mappin.slash")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "semanticMap.reveal.notOnMap",
                                 defaultValue: "This document has no place on the map"))
@@ -2779,7 +2779,7 @@ struct SemanticMapSpikeView: View {
                 if let notice = model.axisNotice {
                     Text(notice)
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -2904,7 +2904,7 @@ struct SemanticMapSpikeView: View {
                                        defaultValue: "Saved the first %1$lld of %2$lld."),
                         Int64(truncated.documentKeys.count), Int64(truncated.total)))
                         .font(.caption2)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -3143,7 +3143,7 @@ struct SemanticMapSpikeView: View {
                     Text(String(localized: "semanticMap.selection.notDownloaded",
                                 defaultValue: "This volume is not on this device."))
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                 }
             }
             .padding(12)
@@ -3269,7 +3269,7 @@ struct SemanticMapSpikeView: View {
                     Text(verbatim: Self.truncationNote(kept: result.documentKeys.count,
                                                        total: result.total))
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                 }
                 // **A lasso is the first capture path that can enclose documents this device cannot
                 // search.** Every corpus before it came from a search result set, so its members
@@ -3280,7 +3280,7 @@ struct SemanticMapSpikeView: View {
                     Text(verbatim: coverage(for: result).coverageDescription)
                         .font(.caption)
                         .foregroundStyle(coverage(for: result).isComplete
-                                         ? Color.secondary : Color.orange)
+                                         ? Color.secondary : FRUSTheme.warningText)
                 } else {
                     Text(String(localized: "semanticMap.lasso.emptyInScope.detail",
                                 defaultValue: """
@@ -3446,7 +3446,7 @@ struct SemanticMapSpikeView: View {
                 // L97: a president's term, which names the documents dated in it and never whole volumes.
                 Text(verbatim: sentence)
                     .font(.caption2)
-                    .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? Color.orange : Color.secondary)
+                    .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? FRUSTheme.warningText : Color.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier(Self.scopeCaptionIdentifier)
             } else if let scope = model.scope {
@@ -3458,7 +3458,7 @@ struct SemanticMapSpikeView: View {
                                                  volumes: scope.volumeCount,
                                                  ofVolumes: scopable.count))
                     .font(.caption2)
-                    .foregroundStyle(scope.documentCount == 0 ? Color.orange : Color.secondary)
+                    .foregroundStyle(scope.documentCount == 0 ? FRUSTheme.warningText : Color.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier(Self.scopeCaptionIdentifier)
             } else if model.hasUnappliedScope {
@@ -3478,7 +3478,7 @@ struct SemanticMapSpikeView: View {
         Text(String(localized: "semanticMap.scope.notApplied",
                     defaultValue: "The map is not loaded, so this scope is not applied yet."))
             .font(.caption2)
-            .foregroundStyle(.orange)
+            .foregroundStyle(FRUSTheme.warningText)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -3491,7 +3491,7 @@ struct SemanticMapSpikeView: View {
         if let sentence = readerSetScopeSentence {
             Text(verbatim: sentence)
                 .font(.caption2)
-                .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? Color.orange : Color.secondary)
+                .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? FRUSTheme.warningText : Color.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier(Self.scopeCaptionIdentifier)
         } else if scopeReading == nil {

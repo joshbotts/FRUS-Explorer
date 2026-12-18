@@ -96,7 +96,7 @@ struct SeriesChronologyView: View {
             if let chronology = model.chronology {
                 Text(verbatim: SeriesMapsExport.chronologySummary(chronology, isScoped: model.scopeFlags != nil))
                     .font(.caption2)
-                    .foregroundStyle(chronology.placed == 0 ? Color.orange : Color.secondary)
+                    .foregroundStyle(chronology.placed == 0 ? FRUSTheme.warningText : Color.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 4)

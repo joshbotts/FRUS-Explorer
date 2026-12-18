@@ -390,7 +390,7 @@ struct VolumeRowLabel: View {
                 if appState.interruptedVolumeIds.contains(volume.volumeId),
                    appState.currentIndexingProgress?.volumeId != volume.volumeId {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                         .font(.caption)
                         .accessibilityLabel(
                             String(localized: "browser.volume.interrupted.a11y",
@@ -438,7 +438,7 @@ struct VolumeRowLabel: View {
                 }
                 if volume.status == .partiallyPublished {
                     Text(String(localized: "browser.volume.partial", defaultValue: "Partial"))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                 }
                 // #777: the row says on-screen what only the remove dialog said before. The
                 // reader who added the file knows; the reader on the SAME iCloud account who

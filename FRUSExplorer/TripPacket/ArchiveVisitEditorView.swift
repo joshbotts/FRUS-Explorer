@@ -774,7 +774,7 @@ struct ArchiveVisitEditorView: View {
                         Text(String(localized: "archiveVisit.editor.coverage.v3",
                                     defaultValue: "\(derived.indexedDocumentCount.formatted()) of \(seeding) indexed on this device — targets from unindexed documents may be missing below."))
                             .font(.caption)
-                            .foregroundStyle(Color.orange)
+                            .foregroundStyle(FRUSTheme.warningText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     #if os(iOS)
@@ -991,7 +991,7 @@ struct ArchiveVisitEditorView: View {
                 // rule); a localized mirror would be a second sentence to drift. The claim
                 // counts above localize because they are arithmetic labels, not quotations.
                 ForEach(TripPacketExporter.restrictionLines(target.restriction), id: \.self) {
-                    Text($0).font(.caption2).foregroundStyle(.orange)
+                    Text($0).font(.caption2).foregroundStyle(FRUSTheme.warningText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 // A collection whose documents cite several lots: each lot's own lines, which the
@@ -1008,7 +1008,7 @@ struct ArchiveVisitEditorView: View {
                             Text(line).font(.caption).foregroundStyle(.secondary)
                         }
                         ForEach(TripPacketExporter.restrictionLines(lot.restriction), id: \.self) {
-                            Text($0).font(.caption2).foregroundStyle(.orange)
+                            Text($0).font(.caption2).foregroundStyle(FRUSTheme.warningText)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -1378,7 +1378,7 @@ struct ArchiveVisitEditorView: View {
                 Text(String(localized: "archiveVisit.document.nothing",
                             defaultValue: "Contributes nothing to this plan"))
                     .font(.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
             }
             // The source half — a switch when the note exists, a caption when it does not.
             if facts?.hasSourceNote != false {

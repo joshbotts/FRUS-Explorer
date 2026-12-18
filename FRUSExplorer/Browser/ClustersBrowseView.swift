@@ -597,7 +597,7 @@ struct ClusterDocumentsView: View {
             if !keys.isEmpty {
                 Text(resolution.coverageDescription)
                     .font(.caption)
-                    .foregroundStyle(resolution.isComplete ? Color.secondary : Color.orange)
+                    .foregroundStyle(resolution.isComplete ? Color.secondary : FRUSTheme.warningText)
             }
         } footer: {
             // The map card's two mandatory sentences, in this surface's vocabulary: a
@@ -647,7 +647,7 @@ struct ClusterDocumentsView: View {
                                           many: String(localized: "browser.clusters.saved.truncated.many",
                                                        defaultValue: "Saved “%2$@” with the first %3$@ of %1$@ documents."),
                                           then: [savedCorpusName, savedCapture.documentKeys.count.formatted()]))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                 } else {
                     Text(String(localized: "browser.clusters.saved",
                                 defaultValue: "Saved “\(savedCorpusName)”."))

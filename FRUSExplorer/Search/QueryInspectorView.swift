@@ -284,7 +284,7 @@ struct QueryInspectorStrip: View {
                         QueryInspectorCopy.stemWarning(term: item.operand.text, stem: stem),
                         systemImage: "exclamationmark.triangle")
                         .font(.caption2)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                 }
             }
         }

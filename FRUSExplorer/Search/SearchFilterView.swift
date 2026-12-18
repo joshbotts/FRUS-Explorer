@@ -930,7 +930,7 @@ struct SearchFilterView: View {
                     Text(corpus.name)
                     Text(resolution.coverageDescription)
                         .font(.caption)
-                        .foregroundStyle(resolution.isComplete ? Color.secondary : Color.orange)
+                        .foregroundStyle(resolution.isComplete ? Color.secondary : FRUSTheme.warningText)
                     // What the set IS, beneath what this device can reach of it. These are two
                     // different facts and both matter here: coverage is about this device, while
                     // `sourceDescription` says whether the corpus was ever the whole answer to its
@@ -959,7 +959,7 @@ struct SearchFilterView: View {
                 defaultValue: "None of “%@” is indexed on this device yet — download and index its volumes first."),
                 corpus.name), systemImage: "exclamationmark.triangle")
                 .font(.caption)
-                .foregroundStyle(.orange)
+                .foregroundStyle(FRUSTheme.warningText)
         }
     }
 
@@ -974,7 +974,7 @@ struct SearchFilterView: View {
             name),
               systemImage: "exclamationmark.triangle")
             .font(.caption)
-            .foregroundStyle(.orange)
+            .foregroundStyle(FRUSTheme.warningText)
     }
 
     /// One scope row: name + "N of M indexed", applying on tap per the invariant above.

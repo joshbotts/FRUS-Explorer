@@ -57,7 +57,7 @@ struct DocumentChangeBanner: View {
         if let line = Self.line(revision: revision, highlightsStale: highlightsStale) {
             HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
                 Text(line)
                     .font(.caption)
                     .foregroundStyle(.secondary)

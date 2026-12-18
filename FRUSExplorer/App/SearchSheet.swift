@@ -1895,7 +1895,7 @@ struct MacSearchWindowView: View {
             if truncated {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.caption2)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
                     .help(MacResultCountCopy.capTooltip(loaded: loaded, total: total))
             }
 
@@ -2171,7 +2171,7 @@ struct MacSearchWindowView: View {
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.subheadline)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
                 VStack(alignment: .leading, spacing: 1) {
                     // The warning must survive an unavailable count — that combination is
                     // exactly the case that used to render as "complete".

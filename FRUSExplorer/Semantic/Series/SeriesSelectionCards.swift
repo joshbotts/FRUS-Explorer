@@ -282,7 +282,7 @@ struct SeriesDocumentCard: View {
                     Text(String(localized: "seriesMaps.card.graph.notOnDevice",
                                 defaultValue: "This volume is not on this device, so its cross-reference graph shows only the documents in other volumes that cite it."))
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 ScrollView {
