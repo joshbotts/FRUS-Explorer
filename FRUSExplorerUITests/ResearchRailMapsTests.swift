@@ -179,11 +179,24 @@ final class ResearchRailMapsTests: XCTestCase {
 
     /// Browse ▸ Subseries ▸ the fixture's subseries ▸ its volume ▸ its compilation ▸ its first document, indexing on
     /// the way if this is a cold run: `RailAtCompactWidthTests`' walk, which needs `-frus.filterDownloadedOnly YES`.
+    ///
+    /// **The guide can take the walk's first tap.** A fresh install's first launch indexes the fixture, and the FRUS
+    /// Research Guide opens over Browse 0.6 s after the queue begins (`IndexingGuideSheetModifier`). In L147's first
+    /// gap run it took the Subseries tile's tap in the first test on the iPhone 17 and in one of the three on the iPad,
+    /// each on a fresh install, and the walk stopped at the subseries' row. So the walk closes the guide before the
+    /// tile and before each row, and taps the tile until the subseries' directory opens.
     private func openTheFixtureDocumentInBrowse() {
         XCTAssertTrue(navigator.select(.browse, resolveTimeout: 15).tapped, "no Browse tab")
         let tile = app.buttons["browse.root.subseriesTile"].firstMatch
         XCTAssertTrue(tile.waitForExistence(timeout: Self.patience), "Browse's root shows no Subseries tile")
-        tile.tap()
+        // A row of the directory, and not the root's tile, whose label also begins with the word.
+        let directory = app.buttons.matching(NSPredicate(
+            format: "label BEGINSWITH 'Subseries ' AND identifier != 'browse.root.subseriesTile'")).firstMatch
+        for attempt in 0..<3 where !directory.exists {
+            WindowedAppsGrip.closeTheGuideIfPresent(in: app)
+            if tile.isHittable { tile.tap() }
+            _ = directory.waitForExistence(timeout: attempt == 0 ? 5 : 10)
+        }
         openRow(beginningWith: "Subseries 1961-63", "the fixture's subseries")
         openRow(containing: "Kennedy-Khrushchev", "the fixture volume")
         openRow(containing: "UI Test Compilation", "the fixture's compilation")
@@ -232,10 +245,12 @@ final class ResearchRailMapsTests: XCTestCase {
     /// taken in the window's own frame at 80% of its width, which is the detail pane whether or not a list pane is
     /// drawn.
     private func tapRow(_ row: XCUIElement, _ what: String) {
+        WindowedAppsGrip.closeTheGuideIfPresent(in: app)
         var found = row.waitForExistence(timeout: 5) && row.isHittable
         var scrolls = 0
         let window = app.windows.firstMatch
         while !found && scrolls < 16 {
+            WindowedAppsGrip.closeTheGuideIfPresent(in: app)
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.75))
                 .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.35)),
                        withVelocity: .slow, thenHoldForDuration: 0.1)
