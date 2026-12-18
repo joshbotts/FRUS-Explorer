@@ -617,7 +617,7 @@ final class SeriesMapsViewsTests: XCTestCase {
             The bar leaves \(Int(space)) points above \(kind)'s header: picker \(bar), its content from \(top)
             """)
         XCTAssertGreaterThanOrEqual(space, 0, """
-            \(kind)'s header begins \(Int((-space).rounded(.up))) points above the picker's foot, under the bar: picker \
+            \(kind)'s header begins \(Int((-space).rounded())) points above the picker's foot, under the bar: picker \
             \(bar), its content from \(top)
             """)
     }

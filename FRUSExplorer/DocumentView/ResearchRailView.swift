@@ -29,8 +29,8 @@ enum ResearchRailTool {
     case graph
     /// Find related documents.
     case related
-    /// Open Series Maps on one of its three maps, *Meaning*, *Timeline* or *Cross-References*, with this document held on
-    /// each (row L147, #2272, the owner's answer 674: the *On the Map* menu).
+    /// Open Series Maps on one of its three maps, *Meaning*, *Timeline* or *Cross-References*, with this document
+    /// held on each (row L147, #2272, the owner's answer 674: the *On the Map* menu).
     case semanticMap(SeriesViewsModel.Kind)
     /// Open Chronology on the days around this document (row L147, #2276): a window where there is one, else the
     /// reader's `.chronology` sheet.
@@ -1139,17 +1139,17 @@ struct ResearchRailView: View {
     ///
     /// The request therefore rides `AppState.openSemanticMap(_:from:)` — the same hand-off slot the
     /// iPad continuation uses, consumed both by `.task` and `.onChange` so it works whether or not
-    /// the window already exists — and the window is raised separately. A request that names another map turns the
-    /// open window to it (`SemanticMapSpikeView.turnToMap(of:)`).
+    /// the window already exists — and the window is raised separately. The map rides beside the request
+    /// (`AppState.seriesMapChoice`), which the window takes whether it opens or is open already.
     ///
-    /// - Parameter map: The map the window turns to, which the request names.
+    /// - Parameter map: The map the window turns to.
     private func openSemanticMap(_ map: SeriesViewsModel.Kind) {
+        let request = SemanticMapRequest(
+            volumeIDs: nil, scopeLabel: nil, lensRawValue: SemanticMapLens.cluster.rawValue,
+            focusDocumentKey: "\(entry.volumeId)/\(entry.documentId)")
         appState.bindTool(.semanticAnalytics, to: documentHostID)
-        appState.openSemanticMap(
-            SemanticMapRequest(
-                volumeIDs: nil, scopeLabel: nil, lensRawValue: SemanticMapLens.cluster.rawValue,
-                focusDocumentKey: "\(entry.volumeId)/\(entry.documentId)", seriesMapRawValue: map.rawValue),
-            from: nil)
+        appState.seriesMapChoice = SeriesMapChoice(request: request, map: map)
+        appState.openSemanticMap(request, from: nil)
         openWindow.fronting(id: "frus.semanticAnalytics")
     }
     #endif

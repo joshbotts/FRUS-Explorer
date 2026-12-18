@@ -14,8 +14,8 @@
 
 import XCTest
 
-/// The reader's rail opens the three Series Maps on its document, and Chronology on the weeks around its date (row L147,
-/// #2272 and #2276).
+/// The reader's rail opens the three Series Maps on its document, and Chronology a week either side of its date
+/// (row L147, #2272 and #2276).
 ///
 /// ## The gaps
 /// - **On the Map held the document on Meaning alone (#2272).** The rail's *On the Map* opens Series Maps with its
@@ -36,9 +36,10 @@ import XCTest
 ///   open on the map chosen, by its header (`seriesMaps.header.<map>`). *Meaning* must show its card for the document
 ///   revealed, naming `frus1961-63v06 · d1`. *Timeline* must show its day's card (`seriesMaps.dayCard`) on November 9,
 ///   1960, the day the series' dates give the volume's `d1`, Khrushchev's message to the President-elect: the series
-///   maps are bundled, so they date the real volume's document, not the fixture's. Its strips must then show the 1960s' row whole: inside their scroll view, and above the day's card
-///   where the card stands over the strips' foot, as on an iPad. *Cross-References* must show its document's card
-///   (`seriesMaps.documentCard`) naming `frus1961-63v06 · d1`.
+///   maps are bundled, so they date the real volume's document, not the fixture's. Its strips must then show the
+///   1960s' row whole, inside their scroll view, and above the day's card where the card stands over the strips' foot,
+///   as on an iPad. *Cross-References* must show its document's card (`seriesMaps.documentCard`) naming
+///   `frus1961-63v06 · d1`.
 /// - The Chronology test taps the rail's tile by its identifier (`researchRail.tile.chronology`), whose words are the
 ///   owner's, and reads the two date pickers' days, as `ChronologyFirstRangeTests` does. The fixture's `d1` is dated
 ///   January 1, 1962 on this device, by its dateline, so Chronology must open on December 25, 1961 to January 8, 1962,
@@ -47,9 +48,10 @@ import XCTest
 ///   `SeriesMapsViewsTests` reads it.
 ///
 /// ## Devices
-/// iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2`, in Full Screen Apps; nothing skips. On an iPhone the rail,
-/// the map and Chronology are sheets; on an iPad the rail is a column and the map and Chronology open in windows of
-/// their own. The runbook's entry has the measurements.
+/// iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps, as a simulator made for the run is;
+/// nothing skips. On an iPhone the rail, the map and Chronology are sheets; on an iPad the rail is a column and the map
+/// and Chronology open in windows of their own, which the next launch restores, so each iPad test runs alone on a
+/// fresh boot with the app removed first. The runbook's entry has the measurements.
 ///
 /// Version history:
 ///   1.0 — L147 (#2272, #2276): initial implementation

@@ -48,6 +48,8 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 ///          them; and under a scope, what a decade with none of its documents says
 ///   1.4 — 2026-12-18 (row L147): the row a chosen day scrolls the strips to (`aDaysRowIsItsDecade`), which reads
 ///          no pixel; the strips' scroll itself is `ResearchRailMapsTests`' to watch
+///   1.5 — 2026-12-18 (row L147, #2272): what a map window does with the map a reader chose from a document's rail
+///          (`SeriesMapChoiceTests`), which draws nothing
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
 struct SeriesViewsOffscreenTests {
 
@@ -853,5 +855,70 @@ struct SeriesViewsPhoneTests {
                 }
             }
         }
+    }
+}
+
+// MARK: - SeriesMapChoiceTests (row L147, #2272)
+
+/// The map a reader chose from a document's *On the Map* menu, and what a map window does with it (row L147, #2272):
+/// `SeriesMapChoice.take(in:applied:arriving:)`, by which `SemanticMapSpikeView.takeChosenMap(arriving:)` turns the
+/// window and reveals the document again. The window itself is `ResearchRailMapsTests`' to watch on an iPhone and an
+/// iPad, and the Mac's is walked in the check copy, where the same choice again matters most: it has one window.
+@Suite("Series views — the map chosen from a document's rail (L147)")
+@MainActor
+struct SeriesMapChoiceTests {
+
+    /// A document's request, as the rail's menu opens Series Maps with it.
+    private static func request(_ key: String?) -> SemanticMapRequest {
+        SemanticMapRequest(volumeIDs: nil, scopeLabel: nil, lensRawValue: SemanticMapLens.cluster.rawValue,
+                           focusDocumentKey: key)
+    }
+
+    /// The document the reader chose a map for.
+    private let document = Self.request("frus1961-63v06/d1")
+    /// Another document, whose request another window shows.
+    private let other = Self.request("frus1961-63v06/d2")
+
+    /// A window open on the request hears a choice only when it changes, so the same map chosen twice must differ.
+    @Test("The same map chosen twice from the same document is two choices")
+    func eachChoiceIsNew() {
+        let first = SeriesMapChoice(request: document, map: .chronology)
+        let second = SeriesMapChoice(request: document, map: .chronology)
+        #expect(first != second, "a second choice equal to the first never reaches the window open on it")
+        #expect(first.request == second.request && first.map == second.map)
+    }
+
+    @Test("A choice that names another request is left for its own window")
+    func anotherWindowsChoice() {
+        let choice = SeriesMapChoice(request: document, map: .crossReferences)
+        #expect(choice.take(in: other, applied: other, arriving: false) == nil)
+        #expect(choice.take(in: other, applied: nil, arriving: true) == nil)
+        #expect(choice.take(in: nil, applied: nil, arriving: true) == nil)
+    }
+
+    /// A window handed the request applies it, the reveal among it, so the choice only turns it.
+    @Test("A window handed the request turns to the map, and its own apply reveals the document")
+    func aWindowHandedTheRequest() {
+        let choice = SeriesMapChoice(request: document, map: .chronology)
+        #expect(choice.take(in: document, applied: nil, arriving: true) == .turn)
+        // The Mac's one window, handed this document's request while it showed another's.
+        #expect(choice.take(in: document, applied: other, arriving: true) == .turn)
+    }
+
+    /// The same map chosen again for a window open on the request, applied already: nothing new arrives to apply,
+    /// so the choice reveals and holds the document again.
+    @Test("A window open already on the request turns, and reveals the document again")
+    func aWindowOpenOnTheRequest() {
+        let choice = SeriesMapChoice(request: document, map: .chronology)
+        #expect(choice.take(in: document, applied: document, arriving: false) == .turnAndRevealAgain)
+        // Before the window has applied it, as while the map loads, its own apply reveals the document.
+        #expect(choice.take(in: document, applied: nil, arriving: false) == .turn)
+        #expect(choice.take(in: document, applied: other, arriving: false) == .turn)
+    }
+
+    @Test("A request that names no document turns the window and has nothing to reveal again")
+    func noDocument() {
+        let whole = Self.request(nil)
+        #expect(SeriesMapChoice(request: whole, map: .map).take(in: whole, applied: whole, arriving: false) == .turn)
     }
 }

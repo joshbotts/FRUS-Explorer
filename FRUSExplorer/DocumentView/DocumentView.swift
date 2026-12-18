@@ -101,7 +101,7 @@ enum DocumentSheet: Identifiable {
         case .glossNotFound:                   return "glossNotFound"
         case .naraLookup:                      return "naraLookup"
         case .relatedDocuments(let r):         return "relatedDocs-\(r.anchor.compositeString)"
-        case .semanticMap(let r):              return "semanticMap-\(r.focusDocumentKey ?? "all")-\(r.seriesMapRawValue ?? "")"
+        case .semanticMap(let r):              return "semanticMap-\(r.focusDocumentKey ?? "all")"
         case .chronology(let p):               return "chronology-\(p.startDay ?? "")-\(p.endDay ?? "")"
         case .wordCloud(let scope):            return "wordCloud-\(scope.id)"
         case .researchRail:                    return "researchRail"
@@ -279,6 +279,8 @@ enum DocumentSheet: Identifiable {
 ///          person's mention count are FRUSCoreKit's `ReaderCopy`, word for word
 ///   3.25 — 2026-12-18 (row L147, #2276): the rail opens Chronology on the days around this document, in a window
 ///          where there is one and in the reader's sheet where there is not
+///   3.26 — 2026-12-18 (row L147, #2272): the rail's On the Map menu opens Series Maps on the map chosen
+///          (`AppState.seriesMapChoice`)
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -1394,11 +1396,15 @@ struct DocumentView: View {
     /// Multi-window where there is one (Stage Manager on iPad), the in-place sheet otherwise —
     /// the same split `openRelatedDocuments` makes, and for the same reason.
     ///
-    /// - Parameter map: The map the window opens on, which the request names.
+    /// The map rides beside the request (`AppState.seriesMapChoice`), so the document has one window on an iPad, which
+    /// the choice turns whether it opens the window or raises it.
+    ///
+    /// - Parameter map: The map the window turns to.
     private func openSemanticMap(_ map: SeriesViewsModel.Kind) {
         let request = SemanticMapRequest(
             volumeIDs: nil, scopeLabel: nil, lensRawValue: SemanticMapLens.cluster.rawValue,
-            focusDocumentKey: "\(entry.volumeId)/\(entry.documentId)", seriesMapRawValue: map.rawValue)
+            focusDocumentKey: "\(entry.volumeId)/\(entry.documentId)")
+        appState.seriesMapChoice = SeriesMapChoice(request: request, map: map)
         if opensAuxWindows {
             appState.openAuxWindow(request, from: sceneID, using: openWindow)
         } else {

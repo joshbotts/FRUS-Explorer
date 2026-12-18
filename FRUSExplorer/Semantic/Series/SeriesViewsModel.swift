@@ -482,14 +482,15 @@ extension SeriesViewsModel {
     /// turns to the chronology or the graph (`prepare()`), which can be long after the map revealed the
     /// document, so the document waits here and ``applyHeldDocument()`` lands it once they are.
     ///
-    /// **A document dated to a span selects no day** (decision D-L147-2): the chronology draws only the
+    /// **A document dated to a span selects no day** (decision D-L147-6): the chronology draws only the
     /// documents dated to a single day, and the day card lists only those, so a span's first day would
     /// open a card the document is not on. Its day is cleared rather than left on an earlier choice.
     ///
     /// **A request holds once**, as the window applies it once (`appliedContinuation`). The window asks
     /// the map again while the map loads, and the series maps can load first: a second hold would take
     /// the reader's own choice on the chronology or the graph back to the document. A new request holds
-    /// again, the same document's included.
+    /// again, the same document's included, and so does the same request chosen again from the document's
+    /// *On the Map* menu, after ``letGoOfHeldRequest()``.
     ///
     /// - Parameters:
     ///   - key: `"volumeId/documentId"`. A key with no separator holds nothing.
@@ -499,6 +500,13 @@ extension SeriesViewsModel {
         lastHeldRequest = request
         heldDocument = parts
         applyHeldDocument()
+    }
+
+    /// Lets go of the last request held, so that the same request, handed to ``hold(documentKey:of:)`` again, holds
+    /// its document again (row L147, #2272): the reader chose the same map from the same document's *On the Map* menu,
+    /// and the window open on it has nothing new to apply (`SemanticMapSpikeView.takeChosenMap(arriving:)`).
+    func letGoOfHeldRequest() {
+        lastHeldRequest = nil
     }
 
     /// Lands the held document once the series maps and the vector index are loaded; before then it
@@ -522,5 +530,44 @@ extension SeriesViewsModel {
         let place = graphPositions[row]
         moveCamera(to: SemanticMapCamera(centre: SIMD2<Float>(Float(place.x), Float(place.y)),
                                          halfExtent: SemanticMapReveal.documentHalfExtent))
+    }
+}
+
+// MARK: - A map chosen from a document's rail (row L147, #2272)
+
+/// A map a reader chose from a document's *On the Map* menu, waiting for the window its request opens
+/// (`AppState.seriesMapChoice`).
+///
+/// Version history:
+///   1.0 — 2026-12-18 (row L147, #2272): initial implementation
+struct SeriesMapChoice: Equatable {
+    /// The request the menu opened Series Maps with: the document, revealed on the map.
+    let request: SemanticMapRequest
+    /// The map chosen.
+    let map: SeriesViewsModel.Kind
+    /// New at every choice, so the same map chosen again from the same document is a new choice.
+    let token = UUID()
+
+    /// What a map window does with a choice that names its request.
+    enum Take: Equatable {
+        /// Turn to the map chosen. The request is new to the window, which reveals the document as it applies it.
+        case turn
+        /// Turn to the map chosen, and reveal and hold the document again: the window applied the request already.
+        case turnAndRevealAgain
+    }
+
+    /// What the window showing `continued` does with this choice (`SemanticMapSpikeView.takeChosenMap(arriving:)`).
+    ///
+    /// - Parameters:
+    ///   - continued: The window's request, or `nil` before it has one.
+    ///   - applied: The request the window applied last (`appliedContinuation`), or `nil`.
+    ///   - arriving: Whether the window was just handed `continued`, rather than hearing the choice while open on it.
+    /// - Returns: `nil` for a choice that names another request, which is left for its own window. Otherwise
+    ///   ``Take/turnAndRevealAgain`` when the choice reached a window open on its request, already applied, that names
+    ///   a document, and ``Take/turn`` when it didn't.
+    func take(in continued: SemanticMapRequest?, applied: SemanticMapRequest?, arriving: Bool) -> Take? {
+        guard let continued, request == continued else { return nil }
+        guard !arriving, continued == applied, continued.focusDocumentKey != nil else { return .turn }
+        return .turnAndRevealAgain
     }
 }

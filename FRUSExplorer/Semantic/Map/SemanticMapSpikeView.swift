@@ -1325,10 +1325,10 @@ final class SemanticMapModel {
 ///   1.13 — 2026-12-13: row L126 (#2213, the owner's answer 567) — a figure of the map or the graph gives its
 ///         statement the documents in its view (`SemanticMapExport.FigureFrame`), so a figure of a part says so, and
 ///         it explains a small scope's markers only where it shows one
-///   1.14 — 2026-12-18: row L147 (#2272, the owner's answers 674 and 676) — the window turns to the map a request
-///         names (`turnToMap(of:)`), and the map's cards scroll in the map's room where it is shorter than they are
-///         (`cardsInTheMapsRoom`): a document's card made the window taller than an iPhone's sheet, and Meaning's
-///         header rose under the bar
+///   1.14 — 2026-12-18: row L147 (#2272, the owner's answers 674 and 676) — the window turns to the map a reader
+///         chose from a document's On the Map menu (`takeChosenMap(arriving:)`), and the map's cards scroll in the
+///         map's room where it is shorter than they are (`cardsInTheMapsRoom`): a document's card made the window
+///         taller than an iPhone's sheet, and Meaning's header rose under the bar
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1461,9 +1461,6 @@ struct SemanticMapSpikeView: View {
     /// the original guarantee (a rebuild with an unchanged request must not fight the reader's own
     /// scope changes) and fixes the second reveal.
     @State private var appliedContinuation: SemanticMapRequest?
-    /// The request whose map the window last turned to (row L147, #2272), so a request turns it once and the reader's
-    /// own choice in the picker stands until another request comes (`turnToMap(of:)`).
-    @State private var turnedToMapFor: SemanticMapRequest?
     /// A document the reader asked to see that the map cannot place, or `nil`.
     ///
     /// **Was a `Bool` that nothing rendered.** #941's commit claimed a failed reveal "is reported,
@@ -1832,9 +1829,11 @@ struct SemanticMapSpikeView: View {
         // `.task` above has already run and will not run again. Without this the first "On the Map"
         // worked and every later one silently did nothing.
         .onChange(of: continued) { _, _ in applyContinuedRequestIfNeeded() }
-        // L147: the map a request names, at once, before the map's artifact has loaded, so a document's Timeline opens
-        // on the Timeline; the document is held for it when the continuation applies, after the load.
-        .onChange(of: continued, initial: true) { _, request in turnToMap(of: request) }
+        // L147: the map chosen from a document's On the Map menu, at once, before the map's artifact has loaded, so a
+        // document's Timeline opens on the Timeline; the document is held for it when the continuation applies, after
+        // the load. A window open already on the request hears the choice itself, since its request doesn't change.
+        .onChange(of: continued, initial: true) { _, _ in takeChosenMap(arriving: true) }
+        .onChange(of: appState.seriesMapChoice) { _, _ in takeChosenMap(arriving: false) }
         // L77: a saved search, or a collection linked to one, read for the map. A new choice changes the id, which
         // cancels the search before it.
         .task(id: pendingSetSearch) { await runPendingSetSearch() }
@@ -4586,24 +4585,30 @@ private struct SemanticMapFigureContent: View {
 /// Version history:
 ///   1.0 — 2026-12-18 (row L147, #2272): the document a request reveals on the map is held on the
 ///         chronology and the graph too
-///   1.1 — 2026-12-18 (row L147, #2272, the owner's answer 674): the window turns to the map a request names
-///         (`turnToMap(of:)`)
+///   1.1 — 2026-12-18 (row L147, #2272, the owner's answer 674): the window turns to the map a reader chose from a
+///         document's On the Map menu, and the same choice again reveals and holds the document again
+///         (`takeChosenMap(arriving:)`)
 extension SemanticMapSpikeView {
 
-    /// Turns the window to the map a request names (row L147, #2272, the owner's answer 674): a document's rail opens
-    /// Series Maps on *Meaning*, *Timeline* or *Cross-References*, from its *On the Map* menu.
+    /// Turns the window to the map a reader chose from a document's *On the Map* menu (row L147, #2272, the owner's
+    /// answer 674), when the choice names this window's request, and takes the choice (`AppState.seriesMapChoice`).
     ///
-    /// Once for each request, so the reader's own choice in the picker stands until another request comes. A request
-    /// equal to the last raises its window as the reader left it, as a second reveal of the same document always has
-    /// (`appliedContinuation`). A request that names no map, or a map this build does not have, leaves the window on
-    /// the map it shows.
+    /// **The same choice again:** a window open already on the request, the Mac's one window or an iPad's, has nothing
+    /// new to apply, so it reveals and holds the document again, as a first open does, under the reader's own scope and
+    /// colors. A new request is applied by ``applyContinuedRequestIfNeeded()``, the reveal with it. A choice that names
+    /// another request is left for its own window.
     ///
-    /// - Parameter request: The request the window was handed, or `nil`.
-    private func turnToMap(of request: SemanticMapRequest?) {
-        guard let request, request != turnedToMapFor else { return }
-        turnedToMapFor = request
-        guard let raw = request.seriesMapRawValue, let kind = SeriesViewsModel.Kind(rawValue: raw) else { return }
-        shownView = kind
+    /// - Parameter arriving: Whether the window was just handed its request, rather than hearing the choice while
+    ///   open on it.
+    private func takeChosenMap(arriving: Bool) {
+        guard let choice = appState.seriesMapChoice,
+              let take = choice.take(in: continued, applied: appliedContinuation, arriving: arriving) else { return }
+        appState.seriesMapChoice = nil
+        shownView = choice.map
+        guard take == .turnAndRevealAgain, let continued, let key = continued.focusDocumentKey else { return }
+        seriesModel.letGoOfHeldRequest()
+        let outcome = revealOnEveryMap(documentKey: key, of: continued)
+        revealFailedKey = outcome == .notFound ? key : nil
     }
 
     /// Reveals a request's document on the map, and holds it on the chronology and the graph, which
