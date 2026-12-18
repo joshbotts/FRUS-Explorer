@@ -2433,7 +2433,8 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - the UI suites, booted afresh after two: `OnboardingTextSizeFitTests` 5 of 5 on the SE, the iPhone 17 and the iPad mini (A17 Pro), every step's line run o8's or run m9's; `ResultSelectionBarFitTests` 6 of 6, `SearchLayerBaseRowFitTests` 5 of 5 and `MeaningStripFitTests` 6 of 6 on the SE and the iPhone 17; and `OnboardingBackCancelsDownloadsTests` 1 of 1 on the iPhone 17;
     - the Mac build exited 0, with 718 compile steps and the known warnings alone;
     - hygiene passed 7 of 7;
-    - the tree had 0 dirty files at the end.
+    - the tree had 0 dirty files at the end;
+    - after the set, at the orchestrator's check, `OnboardingBackCancelsDownloadsTests` passed 1 of 1 on an iPad Pro 13-inch (M5) under iOS 27.0, made for the run and deleted after it, in Full Screen Apps and booted first, from the set's build products (`test-without-building`), in a `Scripts/heavy.sh` call of its own from 15:52:35 to 15:54:05 UTC; its logs are in `~/Library/Caches/FRUS-Explorer/l152/bcpro-20261218T155235Z`.
 - **At the head (2026-12-18):** `v2` at `0fe734ee` (#2304, L140's squash) merged in as `6b7a7482`, before the landing set. Only the plan and the session log conflicted, where both sides added records at the same place, and both sides' records are kept whole, `v2`'s first. `SyncStatusBanner.swift`, which L140 changed too, merged cleanly, with L140's two tints and L152's cap. The decisions are numbered 1063 to 1074, and #2304's Merged line is under L140's record. Nothing merged into `v2` after the landing set, so outside `Planning/` the head's tree is the landing set's.
 - **Owed:** after the merge, the memory hub's record. No web edition's note is owed, since the row changes no shared code.
 
