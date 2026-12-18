@@ -215,6 +215,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          move the signal
 ///   4.38 — L147 (#2272): `seriesMapChoice`, the map a reader chose from a document's On the Map menu, which the
 ///          window whose request it names takes
+///   4.39 — L143 (#2250): `runLaunchReindex(with:then:)` runs the passes that follow the launch's index inside its
+///          hold, so on the Mac App Nap no longer slows the person roll-up behind other windows
 
 // MARK: - CloudKitSyncState
 
@@ -357,16 +359,18 @@ protocol LaunchReindexWakeHosting: AnyObject {
 ///   however it ends, and when the app leaves the front (`didEnterBackgroundNotification`), and
 ///   taken again when the app is in front with the pass still running
 ///   (`didBecomeActiveNotification`, decision 400): a pass begun in a background run takes it at
-///   the app's first activation.
+///   the app's first activation. Since L143 (#2250), "the pass" is the index pass and the passes
+///   the boot runs after it, the person roll-up among them.
 /// - **The Mac**, which does not suspend an app in the background: the hold is an activity that
 ///   keeps App Nap from slowing the app while its windows are behind others', from the pass's
-///   start to its end. It lets an idle Mac sleep (decision 401).
+///   start to the end of the passes that follow it. It lets an idle Mac sleep (decision 401).
 ///
-/// Only the launch's pass holds it (`AppState.runLaunchReindex(with:)`). Settings ▸ Rebuild
+/// Only the launch's pass holds it (`AppState.runLaunchReindex(with:then:)`). Settings ▸ Rebuild
 /// Index, a download's pass and the reconcile of unindexed volumes hold nothing.
 ///
 /// Version history:
 ///   1.0 — L82 (#2118): initial implementation
+///   1.1 — L143 (#2250): held through the passes that follow the index pass, as well as the pass
 @MainActor
 final class LaunchReindexWake {
 
@@ -2952,19 +2956,28 @@ final class AppState {
     }
 
     /// The launch's whole-library re-index, the pass a new index version asks for at the first
-    /// launch after an update: ``indexAllVolumes(with:)``, which re-reads the set after it (#1526).
+    /// launch after an update: ``indexAllVolumes(with:)``, which re-reads the set after it (#1526),
+    /// then `passesThatFollow`, the stamps and the passes the boot runs after the index.
     /// The boot's one whole-library call; Settings ▸ Rebuild Index calls ``indexAllVolumes(with:)``
     /// itself.
     ///
-    /// The device is kept awake while the pass runs (L82, #2118; plan of record decision 399): the
-    /// pass holds ``launchReindexWake`` and gives it back when it returns, however it ended, since
-    /// `indexAllVolumes(with:)` swallows a failed pass's error and the kit's pass does not stop for
-    /// a cancelled task. The wake gives it back too while the app is out of the front.
-    func runLaunchReindex(with pipeline: IndexingPipeline) async {
+    /// The device is kept awake while the pass and the passes that follow run (L82, #2118; plan of
+    /// record decision 399; L143, #2250): the call holds ``launchReindexWake`` and gives it back
+    /// when it returns, however it ended, since `indexAllVolumes(with:)` swallows a failed pass's
+    /// error and the kit's pass does not stop for a cancelled task. The wake gives it back too
+    /// while the app is out of the front. Until L143 the hold was given back when the index pass
+    /// returned, so on the Mac App Nap slowed the person roll-up behind other windows (#2250).
+    ///
+    /// - Parameters:
+    ///   - pipeline: The app's pipeline.
+    ///   - passesThatFollow: What the boot runs after the index, inside the hold. Default: nothing.
+    func runLaunchReindex(with pipeline: IndexingPipeline,
+                          then passesThatFollow: @MainActor () async -> Void = {}) async {
         let wake = launchReindexWake
         wake.passBegan()
         defer { wake.passEnded() }
         await indexAllVolumes(with: pipeline)
+        await passesThatFollow()
     }
 
     /// Settings ▸ Rebuild Index: wipes the search index, rebuilds it from every downloaded volume,

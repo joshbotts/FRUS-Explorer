@@ -643,6 +643,13 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         which of a word cloud's pages the index numbers and doesn't mark as front matter, the pages a volume the
 ///         series' list doesn't name counts as its documents for Distinctive. A statement of its own; nothing stored
 ///         changes
+///  4.81 — 2026-12-18 (plan of record row L143, #2145): an iPhone or iPad with 5 GiB of memory or more parses two
+///         volumes at once in a whole-library pass (`iOSParserLimit(requested:physicalMemory:memoryWarningReceived:)`,
+///         D-L143-1), and one from a memory warning on, as its batches drop to 20 (D-L143-2). `indexAllVolumes()`
+///         counts the volumes it's parsing, so a limit that falls during the pass narrows the window from then on.
+///         Volumes are still stored as they finish, as the Mac's four parsers always have: on this Mac, at iOS's
+///         settings, two parsers wrote the same rows as one, the ids of `cross_references`, `page_ranges` and
+///         `person_mentions` and the FTS5 segment's number apart (D-L143-4). Nothing stored changes
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -686,15 +693,49 @@ public actor IndexingPipeline {
     ///
     /// On iOS, parallel XML parsing of multiple large volumes simultaneously can
     /// exhaust the process memory budget even when each individual volume is processed
-    /// in small FTS5 write batches. Capping to 1 on iOS ensures only one volume's
-    /// parsed data is in memory at a time during bulk re-index operations.
+    /// in small FTS5 write batches: Session 54 capped iOS to one parser after a run with four
+    /// overran memory. Since L143 (#2145) an iPhone or iPad with the memory parses two volumes at
+    /// once, and one after a memory warning (`iOSParserLimit(requested:physicalMemory:memoryWarningReceived:)`).
     private var effectiveConcurrencyLimit: Int {
         #if os(iOS)
-        return 1
+        return Self.iOSParserLimit(requested: concurrencyLimit,
+                                   physicalMemory: ProcessInfo.processInfo.physicalMemory,
+                                   memoryWarningReceived: memoryWarningReceived)
         #else
         return concurrencyLimit
         #endif
     }
+
+    /// The physical memory from which an iPhone or iPad parses two volumes at once in a whole-library
+    /// pass: 5 GiB (L143, #2145; D-L143-1).
+    ///
+    /// The issue asked for "about 6 GB or more". A device reports a little less memory than it's sold with,
+    /// since the system keeps some for itself, so the floor sits between the two sizes sold, a gibibyte
+    /// below 6: a device with 4 GB can't report more than 4 GiB, so it keeps one parser. A device that
+    /// reported less than the floor would keep one too, as every iPhone and iPad did before L143.
+    public static let twoParserMemoryFloor: UInt64 = 5 * 1_073_741_824
+
+    /// How many volumes an iPhone or iPad parses at once in a whole-library pass (L143, #2145): two on a
+    /// device with `twoParserMemoryFloor` of memory or more, until a memory warning, and one otherwise.
+    /// Never more than `requested`, the pipeline's `concurrencyLimit`, and never fewer than one.
+    ///
+    /// On the Mac, measured at iOS's settings (batches of 50 documents) over the whole series, two parsers
+    /// took 41% off the pass and raised its peak memory from 443 MB to 588 MB (L82, 2026-12-02).
+    ///
+    /// - Parameters:
+    ///   - requested: The pipeline's `concurrencyLimit`.
+    ///   - physicalMemory: `ProcessInfo.processInfo.physicalMemory`.
+    ///   - memoryWarningReceived: Whether the system has warned of memory pressure since the pipeline began.
+    /// - Returns: The number of volumes to parse at once.
+    public static func iOSParserLimit(requested: Int, physicalMemory: UInt64, memoryWarningReceived: Bool) -> Int {
+        let byMemory = physicalMemory >= twoParserMemoryFloor && !memoryWarningReceived ? 2 : 1
+        return max(1, min(requested, byMemory))
+    }
+
+    /// Whether the system has warned of memory pressure since the pipeline began (`reduceForMemoryPressure()`).
+    /// A whole-library pass then parses one volume at a time for the rest of the pipeline's life, as its
+    /// batches stay at 20 documents (D-L143-2).
+    private var memoryWarningReceived = false
 
     // MARK: - Batch-size throttle (Session 51)
 
@@ -718,11 +759,13 @@ public actor IndexingPipeline {
     /// The batch size currently in effect for FTS5 insertions.
     var effectiveBatchSize: Int { _dynamicBatchSize ?? Self.platformDefaultBatchSize }
 
-    /// Reduces the effective batch size to 20 when the system reports memory pressure.
+    /// Reduces the effective batch size to 20 when the system reports memory pressure, and a
+    /// whole-library pass to one parser (`memoryWarningReceived`, L143).
     /// Called on the actor from the notification observer.
     private func reduceForMemoryPressure() {
         _dynamicBatchSize = 20
-        logger.warning("Memory warning received — batch size reduced to 20")
+        memoryWarningReceived = true
+        logger.warning("Memory warning received — batch size reduced to 20, one parser")
     }
 
     /// Test hook: overrides the effective batch size.
@@ -3085,27 +3128,31 @@ public actor IndexingPipeline {
         // because parseAndExtract never throws IndexingError.volumeNotFound).
         await withTaskGroup(of: (String, Result<VolumeIndexData, Error>).self) { group in
             var iterator = files.makeIterator()
+            // How many volumes are being parsed. The window is filled up to `effectiveConcurrencyLimit`
+            // at the start and again after each volume is stored, so a limit that falls during the pass
+            // (on iOS, after a memory warning: L143, #2145) narrows the window from then on.
+            var parsing = 0
 
             // Seed the initial window.
-            // On iOS effectiveConcurrencyLimit == 1, keeping only one volume's parsed
-            // data in memory at a time; on macOS the caller-supplied concurrencyLimit
-            // is used for throughput.
-            for _ in 0..<min(effectiveConcurrencyLimit, total) {
-                if let file = iterator.next() {
-                    await stateTracker?.markStarted(volumeId: file.volumeId)
-                    group.addTask { [self] in
-                        do {
-                            let data = try await self.parseAndExtract(volumeId: file.volumeId, url: file.url)
-                            return (file.volumeId, .success(data))
-                        } catch {
-                            return (file.volumeId, .failure(error))
-                        }
+            // On iOS effectiveConcurrencyLimit is 1, or 2 on a device with the memory (L143,
+            // #2145), bounding how many volumes' parsed data are in memory at a time; on macOS the
+            // caller-supplied concurrencyLimit is used for throughput.
+            while parsing < effectiveConcurrencyLimit, let file = iterator.next() {
+                await stateTracker?.markStarted(volumeId: file.volumeId)
+                group.addTask { [self] in
+                    do {
+                        let data = try await self.parseAndExtract(volumeId: file.volumeId, url: file.url)
+                        return (file.volumeId, .success(data))
+                    } catch {
+                        return (file.volumeId, .failure(error))
                     }
                 }
+                parsing += 1
             }
 
             // Process results and slide the window forward.
             for await (taskVolumeId, result) in group {
+                parsing -= 1
                 switch result {
                 case .success(let data):
                     // Emit a .reading update now that the total document count is known.
@@ -3170,7 +3217,7 @@ public actor IndexingPipeline {
                     logger.error("indexAllVolumes: parseAndExtract failed for \(taskVolumeId, privacy: .public) — \(error.localizedDescription, privacy: .public)")
                 }
 
-                if let file = iterator.next() {
+                while parsing < effectiveConcurrencyLimit, let file = iterator.next() {
                     await stateTracker?.markStarted(volumeId: file.volumeId)
                     group.addTask { [self] in
                         do {
@@ -3180,6 +3227,7 @@ public actor IndexingPipeline {
                             return (file.volumeId, .failure(error))
                         }
                     }
+                    parsing += 1
                 }
             }
         }

@@ -1489,6 +1489,29 @@ struct LaunchReindexWakeTests {
         await pipeline.setVolumeStoredTestHook { _ in await script.volumeStored() }
     }
 
+    /// L143 (#2250): the stamps and passes the boot runs after the index run inside the hold, which is
+    /// given back once they end. Until L143 the boot ran them after `runLaunchReindex(with:)` returned,
+    /// with the hold given back, so on the Mac App Nap slowed the person roll-up behind other windows.
+    @Test("The hold is kept through the passes that follow the launch's index, and given back after them")
+    func theHoldSpansThePassesThatFollow() async throws {
+        let host = RecordingWakeHost()
+        let script = AtEachVolume(host)
+        try await Self.withLibrary(["frus1969-76v01", "frus1969-76v02"]) { pipeline, appState, _ in
+            await Self.arm(appState, pipeline, host: host, center: NotificationCenter(), script: script)
+            var heldThroughThePassesThatFollow: [Bool] = []
+            await appState.runLaunchReindex(with: pipeline) {
+                heldThroughThePassesThatFollow.append(host.isHeld)
+                _ = await pipeline.runPostIndexPasses()
+                heldThroughThePassesThatFollow.append(host.isHeld)
+            }
+            #expect(script.heldAtStore == [true, true])
+            #expect(heldThroughThePassesThatFollow == [true, true],
+                    "The hold was given back before the passes that follow the index ended")
+            #expect(host.calls == [true, false], "The hold was taken or given back more than once: \(host.calls)")
+            #expect(appState.launchReindexWake.passesRunning == 0)
+        }
+    }
+
     @Test("In front, the hold is taken when the launch's pass begins and given back when it ends")
     func theHoldSpansThePass() async throws {
         let host = RecordingWakeHost()
