@@ -67,6 +67,8 @@ import XCTest
 ///         sampling once, the two ways it can fail are told apart, and the #1070 gate is
 ///         asserted directly rather than inferred from a hit test that cannot see it
 ///   1.3 — 2026-09-18: the year field is found by identifier; iOS 27 reordered the tree
+///   1.4 — L142 (#2248): the year range's Done is tapped once at its middle, after the keyboard's place and
+///         Done's are read, and the year range must close with the keyboard, each timed from the tap
 @MainActor
 final class KeyboardDismissBarReachTests: XCTestCase {
 
@@ -163,8 +165,58 @@ final class KeyboardDismissBarReachTests: XCTestCase {
         let popoverDone = app.buttons["yearRangeDone"].firstMatch
         XCTAssertTrue(popoverDone.waitForExistence(timeout: 3), "The year popover offers no way to dismiss its keyboard. It has none of its own (Reset is hidden on a default range) and both inherited mechanisms are inert in a popover: see the note in rangePickerPopover.")
 
-        popoverDone.tap()
-        XCTAssertTrue(waitForKeyboardGone(), "Tapping the popover's Done left the keyboard up.")
+        // Where the keyboard is drawn, and whether Done can take a tap, read before ONE tap at Done's middle, where a
+        // reader's lands (#2248, L142). Under iPadOS 26.5 the number pad was once drawn as a popover of its own under
+        // the year fields, and the first tap on Done closed only the number pad: the year range stayed open, XCTest
+        // finding no hit point on Done (R11, iPad mini (A17 Pro), 2026-12-11). A tap by coordinate leaves XCTest no
+        // hit point of its own to look for, so a pass says one tap closed both.
+        let window = app.windows.firstMatch.frame
+        let keyboard = app.keyboards.firstMatch
+        let keyboardFrame = keyboard.exists ? keyboard.frame : CGRect.null
+        // Told apart by height, then width: with a hardware keyboard the software one is zero points high at the window's
+        // foot (L142, with R11's two keyboard settings on the iPad mini under 26.5), a keyboard docked there spans the
+        // window (744 by 282 points under 26.5, its foot 3 points above the window's), and R11's number pad was about 268
+        // points wide.
+        let keyboardPlace = !keyboard.exists ? "not found"
+            : keyboardFrame.height < 1 ? "zero points high, as with a hardware keyboard"
+            : keyboardFrame.width < window.width - 1 ? "narrower than the window, a keypad of its own"
+            : "docked across the window's foot"
+        let regions = app.otherElements.matching(identifier: UITestPresentation.dismissRegionIdentifier)
+            .allElementsBoundByIndex.map(\.frame)
+        let doneFrame = popoverDone.frame
+        let doneTakesATap = popoverDone.isHittable
+        print("[#2248] before Done: the keyboard \(keyboardFrame), \(keyboardPlace); Done \(doneFrame), hittable "
+              + "\(doneTakesATap); dismiss regions \(regions); window \(window)")
+
+        // The year range and the keyboard are each timed from the tap, for up to 15 s, so that the log says how long
+        // each took; the test requires both within 5. Under iOS 27.0 the simulator put the keyboard away about 8 s after
+        // Done (#2024, closed as not planned on 2026-11-30, a device under 27.2.1 putting it away at once).
+        let tapped = Date()
+        popoverDone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        var yearRangeClosedAfter: TimeInterval?
+        var keyboardGoneAfter: TimeInterval?
+        repeat {
+            if yearRangeClosedAfter == nil, !popoverDone.exists { yearRangeClosedAfter = Date().timeIntervalSince(tapped) }
+            if keyboardGoneAfter == nil, app.keyboards.count == 0 { keyboardGoneAfter = Date().timeIntervalSince(tapped) }
+            if yearRangeClosedAfter != nil, keyboardGoneAfter != nil { break }
+            usleep(200_000)
+        } while Date().timeIntervalSince(tapped) < 15
+        func line(_ after: TimeInterval?, _ done: String, _ notDone: String) -> String {
+            after.map { String(format: "\(done) %.1f s after the tap", $0) } ?? "\(notDone) 15 s after it"
+        }
+        let yearRangeLine = line(yearRangeClosedAfter, "closed", "still open")
+        let keyboardLine = line(keyboardGoneAfter, "gone", "still up")
+        print("[#2248] after one tap on Done: the year range \(yearRangeLine), the keyboard \(keyboardLine)")
+        XCTAssertLessThanOrEqual(yearRangeClosedAfter ?? .infinity, 5, """
+            One tap on the year range's Done left the year range open (\(yearRangeLine)), the keyboard \(keyboardLine), \
+            so a reader taps it twice (#2248). Before the tap the keyboard was \(keyboardPlace) (\(keyboardFrame)), \
+            Done \(doneTakesATap ? "could" : "could not") take a tap (\(doneFrame)), and the dismiss regions were \
+            \(regions).
+            """)
+        XCTAssertLessThanOrEqual(keyboardGoneAfter ?? .infinity, 5, """
+            Tapping the popover's Done left the keyboard up: \(keyboardLine), against the test's 5 s. Under iOS 27.0 \
+            the simulator put it away about 8 s after Done (#2024, closed as not planned: a device put it away at once).
+            """)
     }
 
     /// The Browse root's inline volume search (#1070): the field that trapped a reader.

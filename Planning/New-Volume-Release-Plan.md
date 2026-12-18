@@ -301,15 +301,19 @@ packer checked only `model` and `dim` per volume. So a resumed harvest that forg
 
 **Three checks have stood in its way since 2026-09-02** (W-1, below): the harvester refuses to
 resume under another contract, the packer checks each volume's own record of it, and
-`EXPECT_DIGEST` refuses a pack under another digest. **The first is skipped when `VOLUMES` names
-only the volume to embed** (found by L128, 2026-12-13, and shown with a stand-in server):
-`refuse_if_contract_changed` returns at once when none of the volumes *asked for* is already done. A
-run with `VOLUMES=frus1981-88v16` and no `PREFIX` exited 0 and rewrote the store's manifest with an
-empty prefix, where the same run without `VOLUMES` refused before it embedded anything. **So leave
-`VOLUMES` unset:** the harvester finds the volume that lacks an entry by itself.
+`EXPECT_DIGEST` refuses a pack under another digest. **Until L142 the first was skipped when
+`VOLUMES` named only the volume to embed** (found by L128, 2026-12-13, and shown with a stand-in
+server; #2266): `refuse_if_contract_changed` returned at once when none of the volumes *asked for*
+was already done. A run with `VOLUMES=frus1981-88v16` and no `PREFIX` exited 0 and rewrote the
+store's manifest with an empty prefix, where the same run without `VOLUMES` refused before it
+embedded anything. **Since L142 the check counts the complete volumes the store holds**, whichever
+volumes the run asks for (`selftest_harvest_contract.py`, its eighth scenario), so `VOLUMES` may
+name the new volume. Left unset, it still serves: the harvester then finds the volume that lacks an
+entry by itself.
 
 **The harvest, as B2 ran it** (the settings are EmbeddingGemma 2's, and the script's defaults are the
-300m's, so every path is named). In one terminal, or in one script with the run that uses it:
+300m's, so every path is named; the tool's README gives the same since L142). In one terminal, or in
+one script with the run that uses it:
 
 ```
 ~/Development/llama.cpp-eg2/build/bin/llama-server \

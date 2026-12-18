@@ -14,7 +14,10 @@
 #                                Mac app compiled; and no compiler warning but the two known ones.
 #   C · unit tests               FRUSExplorerTests on the iPhone 17 under iOS 27.0, but not on a
 #                                pull request; when it fails, what the result bundle records of
-#                                each failure.
+#                                each failure; when its log stops for 25 minutes, a sample of the
+#                                stuck test host, which it then ends, with xcodebuild at a second
+#                                stop; and every five minutes, a line in the job's own log of how
+#                                far the run has got.
 #
 # C runs after the merge, on the owner's word of 2026-11-26 ("Yes move C"). On the runner it takes
 # 60 to 77 minutes, about five times the Mac's 12 or 13 for the same work (B takes 37 to 50,
@@ -167,9 +170,34 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/logs"
           xcodebuild -version
-      # The target named, so no UI suite runs; a stalled test ends at its allowance, not the job's. The
-      # allowance is 20 minutes: on this workflow's third run (2026-11-26) a DocumentRevisionsTests test
-      # took 407 s of the 600 it then had, where the run before took 265 s.
+      # The target named, so no UI suite runs. A test that stalls ends at its allowance, not the job's,
+      # for as long as the test host's thread pool runs: Swift Testing keeps each test's limit with a
+      # task on that pool. The allowance is 20 minutes: on this workflow's third run (2026-11-26) a
+      # DocumentRevisionsTests test took 407 s of the 600 it then had, where the run before took 265 s.
+      # When the pool itself stops, no limit fires. At 2a588a82 (run 50114610984, 2026-12-17) the
+      # simulator's RunningBoard and asset services stopped answering, the host's pool stalled for 86
+      # and then 52 minutes, and the job ran to its 240-minute cap with nothing kept.
+      # So a watchdog reads, once a minute (STALL_TICK), the log's size and which test host is running.
+      # After 25 minutes with neither changing (STALL_QUIET), five more than the allowance so that a
+      # test reaching its own limit prints first, it acts. Before any host has run, as while the app
+      # builds, the simulator boots or the app installs, it ends nothing and says so once. With a
+      # host, it keeps in logs/stall-K/ the simulator's processes and a 10-second sample of the host,
+      # then ends the host with SIGABRT, whose crash report holds every thread's stack and is kept by
+      # "What a failure left"; a host still running a minute later (STALL_GRACE) gets SIGKILL. Only
+      # then does it keep the simulator's last 35 minutes of log for RunningBoard, the asset service
+      # and the host, since the simulator may be wedged in the same stall; that read and each sample
+      # stop after two minutes (STALL_LIMIT). xcodebuild starts a new host for the tests not yet run.
+      # The test the host was running fails as a crash, and "Rerun the runner's own failures once"
+      # reruns nothing after an act, so C fails with the evidence kept, even if xcodebuild returns 0.
+      # A stall that repeats would run to the cap, where the step is cancelled and "What a failure
+      # left" skipped, so the watchdog's second act ends xcodebuild as well, with SIGINT, as Ctrl-C
+      # would, and SIGKILL a minute later. So does a silence with no host once a host has run, after a
+      # sample of xcodebuild. One stall costs C about 26 minutes, and a second about 26 more, not the
+      # rest of its 240. A host that starts during a silence gets its own 25 minutes. The step's
+      # summary says how many times the watchdog fired. Every five minutes (STALL_BEAT) it also prints
+      # one line to the job's own log: the time, the test log's size, the host, and the test log's
+      # last line. When the runner is lost, the job's log is all that can remain: at b18db67d (run
+      # 50164690665) the runner was lost 74 minutes into this step, and no later step ran.
       # One test is skipped here and runs on the Mac alone: RichTextRestingCapTests' colour-picker test.
       # On this workflow's first full run (2026-11-26) the formatting bar's Text Color presented no
       # colour picker in the 15 s the test allows, and UIKit logged no warning. The suite's version
@@ -179,10 +207,159 @@ jobs:
       - name: FRUSExplorerTests on the iPhone 17 under iOS 27.0
         id: unit
         continue-on-error: true
+        env:
+          STALL_TICK: 60
+          STALL_QUIET: 1500
+          STALL_GRACE: 60
+          STALL_BEAT: 300
+          STALL_LIMIT: 120
         run: |
           log="$RUNNER_TEMP/logs/unit-tests.log"
           status=0
           touch "$RUNNER_TEMP/test-start"
+          # Three helpers for the watchdog. bounded SECONDS COMMAND... runs COMMAND, and ends it if it
+          # runs longer than SECONDS (STALL_LIMIT), since a wedged simulator can hold a read forever.
+          bounded() {
+            local left=$1 pid
+            shift
+            "$@" &
+            pid=$!
+            while [ "$left" -gt 0 ] && kill -0 "$pid" 2> /dev/null; do
+              sleep 1
+              left=$((left - 1))
+            done
+            if kill -0 "$pid" 2> /dev/null; then
+              pkill -KILL -P "$pid" 2> /dev/null || true
+              kill -KILL "$pid" 2> /dev/null || true
+              wait "$pid" 2> /dev/null || true
+              return 124
+            fi
+            wait "$pid"
+          }
+          # unread WHAT STATUS NOTES writes in NOTES that a read failed, and whether its limit ended it.
+          unread() {
+            if [ "$2" = 124 ]; then
+              echo "$1: stopped after $STALL_LIMIT s" >> "$3"
+            else
+              echo "$1: exit $2" >> "$3"
+            fi
+          }
+          # end_after_grace SIGNAL PIDS NOTES sends SIGNAL to PIDS, and SIGKILL to any still running
+          # STALL_GRACE seconds later, which it writes in NOTES.
+          end_after_grace() {
+            local alive=$2 left=$STALL_GRACE pid
+            kill -"$1" $alive 2> /dev/null || true
+            while [ -n "$alive" ] && [ "$left" -gt 0 ]; do
+              sleep 1
+              left=$((left - 1))
+              alive=$(for pid in $alive; do kill -0 "$pid" 2> /dev/null && echo "$pid"; done || true)
+            done
+            if [ -n "$alive" ]; then
+              kill -KILL $alive 2> /dev/null || true
+              echo "ended with SIGKILL: $(echo $alive)" >> "$3"
+            fi
+            return 0
+          }
+          # The stall watchdog, described above. Its own output goes to the job's log, never to $log,
+          # whose growth it measures. STALL_HOST, unset here, lets a scratch run point it at a stand-in
+          # process: on a developer's Mac the default pattern matches any simulator's FRUS Explorer.
+          stall_watch() {
+            local log out host size=-1 hosts=none seen=0 last beat fired=0 told=0 now grown running
+            local minutes pid dir udid=booted found pids line xcb final ends
+            log=$1
+            out=$2
+            host='CoreSimulator/Devices/[-0-9A-F]+/data/Containers/Bundle/Application/[-0-9A-F]+/'
+            host+='FRUS Explorer\.app/FRUS Explorer( |$)'
+            [ -z "${STALL_HOST:-}" ] || host=$STALL_HOST
+            last=$(date +%s)
+            beat=$last
+            while kill -0 "$$" 2> /dev/null; do
+              sleep "$STALL_TICK"
+              now=$(date +%s)
+              grown=$(stat -f %z "$log" 2> /dev/null || echo 0)
+              running=$(pgrep -f "$host" | tr '\n' ' ' || true)
+              if [ $((now - beat)) -ge "$STALL_BEAT" ]; then
+                beat=$now
+                pids=$(echo $running)
+                line=$(tail -n 1 "$log" 2> /dev/null | cut -c 1-160 || true)
+                echo "stall watchdog heartbeat at $(date -u +%TZ): test log $grown bytes," \
+                  "test host ${pids:-none}; last line: $line"
+              fi
+              # The silence starts again when the log grows or the hosts change, so a new host is
+              # never ended for a silence that began before it.
+              if [ "$grown" != "$size" ] || [ "$running" != "$hosts" ]; then
+                size=$grown
+                hosts=$running
+                last=$now
+                told=0
+                if [ -n "$hosts" ]; then
+                  seen=1
+                  found=$(ps -o command= -p "${hosts%%[!0-9]*}" \
+                    | sed -n 's|.*/CoreSimulator/Devices/\([-0-9A-F]*\)/.*|\1|p' || true)
+                  [ -z "$found" ] || udid=$found
+                fi
+                continue
+              fi
+              [ $((now - last)) -ge "$STALL_QUIET" ] || continue
+              minutes=$(( (now - last) / 60 ))
+              if [ -z "$hosts" ] && [ "$seen" = 0 ]; then
+                [ "$told" = 1 ] || echo "stall watchdog: $minutes min with no output and no test host yet, so nothing to end"
+                told=1
+                continue
+              fi
+              # Its second act ends xcodebuild as well, and so does a silence with no host once one has
+              # run: the run can't go on, and at the job's cap the step would be cancelled, not failed.
+              fired=$((fired + 1))
+              if [ "$fired" -ge 2 ] || [ -z "$hosts" ]; then final=1; else final=0; fi
+              xcb=$(pgrep -P "$$" -f xcodebuild | tr '\n' ' ' || true)
+              ends=
+              [ -z "$hosts" ] || ends="the test host"
+              [ "$final" = 0 ] || ends="${ends:+$ends and }xcodebuild"
+              dir="$out/stall-$fired"
+              mkdir -p "$dir"
+              echo "stall $fired at $(date -u +%FT%TZ): no output for $minutes min, test host" \
+                "$(echo ${hosts:-none}); it ends $ends" >> "$out/stall-watchdog.txt"
+              echo "::warning::stall watchdog: no output for $minutes min, so it keeps logs/stall-$fired and ends $ends"
+              ps -ax -o pid,ppid,stat,etime,time,command \
+                | grep -E 'launchd_sim|runningboardd|mobileassetd|FRUS Explorer|xcodebuild' \
+                > "$dir/processes.txt" 2>&1 || true
+              # A sample of each host, or of xcodebuild when no host runs. Then the host is ended, and
+              # only then is the simulator's log read, since a wedged simulator can hold that read.
+              for pid in ${hosts:-$xcb}; do
+                bounded "$STALL_LIMIT" sample "$pid" 10 -file "$dir/sample-$pid.txt" > /dev/null 2>&1 \
+                  || unread "sample of $pid" $? "$dir/notes.txt"
+              done
+              [ -z "$hosts" ] || end_after_grace ABRT "$hosts" "$dir/notes.txt"
+              bounded "$STALL_LIMIT" xcrun simctl spawn "$udid" log show --last 35m --style compact \
+                --predicate 'process == "runningboardd" OR process == "mobileassetd" OR process == "FRUS Explorer"' \
+                > "$dir/simulator-log.txt" 2>&1 \
+                || unread "the simulator's log" $? "$dir/notes.txt"
+              if [ "$final" = 1 ] && [ -n "$xcb" ]; then
+                end_after_grace INT "$xcb" "$dir/notes.txt"
+              elif [ "$final" = 1 ]; then
+                echo "no xcodebuild found to end" >> "$dir/notes.txt"
+              fi
+              size=$(stat -f %z "$log" 2> /dev/null || echo 0)
+              last=$(date +%s)
+            done
+          }
+          # Disowned, so bash prints no notice when it is stopped; its errors go to a file kept only if
+          # it holds any.
+          record="$RUNNER_TEMP/logs/stall-watchdog.txt"
+          errors="$RUNNER_TEMP/logs/stall-watchdog-errors.txt"
+          stall_watch "$log" "$RUNNER_TEMP/logs" 2>> "$errors" &
+          watch=$!
+          disown "$watch" 2> /dev/null || true
+          # Stopped however the step ends: here once xcodebuild returns, and by the trap on any exit. The
+          # watchdog goes before its children (its sleep, a sample), so it is not there to report them.
+          stop_watch() {
+            local kids
+            kids=$(pgrep -P "$watch" || true)
+            kill "$watch" 2> /dev/null || true
+            [ -z "$kids" ] || kill $kids 2> /dev/null || true
+            [ -s "$errors" ] || rm -f "$errors"
+          }
+          trap stop_watch EXIT
           xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
             -destination "$SIMULATOR" -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/unit-tests.xcresult" \
@@ -191,9 +368,18 @@ jobs:
             -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 \
             -maximum-test-execution-time-allowance 1200 \
             $AD_HOC > "$log" 2>&1 || status=$?
+          stop_watch
+          fired=0
+          [ ! -f "$record" ] || fired=$(wc -l < "$record" | tr -d ' ')
           summary=$(grep -E '^(✔|✘) Test run with|Executed [0-9,]+ tests?, with' "$log" | tail -3 || true)
           echo "$summary"
-          { echo '```'; echo "unit tests: exit $status"; echo "$summary"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '```'; echo "unit tests: exit $status"; echo "$summary"; echo "stall watchdog: fired $fired time(s)"
+            [ "$fired" -eq 0 ] || cat "$record"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # A host the watchdog ended was running a test that never finished, whatever xcodebuild says.
+          if [ "$fired" -gt 0 ] && [ "$status" -eq 0 ]; then
+            echo "::error::the stall watchdog ended the test host, so a test did not run to its end"
+            status=1
+          fi
           if [ "$status" -ne 0 ]; then
             grep -m 100 -E '^(✘|↳)|error: -\[' "$log" || true
             tail -40 "$log"
@@ -259,10 +445,16 @@ jobs:
       #   test getting nothing, or one of these failing on its own expectation, is not this.
       # When every failure the bundle records is one of these, those tests run once more, and C passes
       # only if each passes again. Any other failure, or a rerun that fails or runs another number of
-      # tests than it asked for, keeps C failed.
+      # tests than it asked for, keeps C failed. So does a run in which the stall watchdog acted: once
+      # it has ended xcodebuild, the bundle holds only the tests run until then, and a rerun of their
+      # failures alone could pass C with the rest never run.
       - name: Rerun the runner's own failures once
         if: steps.unit.outcome == 'failure'
         run: |
+          if [ -s "$RUNNER_TEMP/logs/stall-watchdog.txt" ]; then
+            echo "::error::the stall watchdog acted in this run, so C stays failed"
+            exit 1
+          fi
           summary="$RUNNER_TEMP/logs/failure/summary.json"
           if ! tests=$(python3 - "$summary" <<'PY'
           import json, re, sys

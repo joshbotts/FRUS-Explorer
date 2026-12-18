@@ -32,6 +32,8 @@ import WordCloudKit
 //
 // Version history:
 //   1.0 — 2026-11-24 (FRUS Explorer Light, S29b): initial implementation
+//   1.1 — L142 (#2091): `KeynessFixtureReferences.inject` of no file clears, so no case leaves its fixture's
+//         digests in the app's loader
 
 // MARK: - WordCloudResources
 
@@ -255,10 +257,19 @@ enum KeynessFixtureReferences {
 
     /// Puts `dictionary` and `printed` in place with `digests`, each under the form its own stamp names,
     /// as `BundledKeynessBaseline.injectForTesting` puts them in the app's loader.
+    ///
+    /// An injection that leaves no file in place, as one of no file at all, is ``clear()``, digests included (#2091,
+    /// L142). The app's loader kept the digests of an injection of no file, which is how every
+    /// `BundledKeynessBaselineTests` case ended, and the next suite to load the bundled reference held the bundled
+    /// file to them and refused it as counted under other settings (`KeynessFixtureCleanupTests`).
     static func inject(_ dictionary: KeynessBaselineFile?, printed: KeynessBaselineFile? = nil,
                        digests: (lexicons: String, stopwords: String)) {
         current = KeynessReferences(dictionary: dictionary, printed: printed,
                                     lexiconsDigest: digests.lexicons, stopwordsDigest: digests.stopwords)
+        guard current.isAvailable else {
+            clear()
+            return
+        }
         #if !SWIFT_PACKAGE
         BundledKeynessBaseline.injectForTesting(dictionary, printed: printed, digests: digests)
         #endif
