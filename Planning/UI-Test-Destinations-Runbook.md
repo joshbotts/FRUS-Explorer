@@ -913,6 +913,33 @@ xcodebuild test \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
+**`OnboardingTextSizeFitTests` (L152, the owner's answer 672, in `VolumeRemovalTests.swift`) runs on an
+iPhone SE (3rd generation) and an iPhone 17, both under iOS 27.0, and never skips.** It launches into
+onboarding (`-hasCompletedOnboarding 0`) with the download seam holding every transfer
+(`FRUS_UI_TEST_DOWNLOADS=hold`) and animations off, and walks **Get Started**, **Skip** and **Finish** at
+the default size, AX1, AX3 and AX5. Before each tap it requires that step's buttons whole on the screen,
+and at Add Volumes the question and the choices inside the screen's width. At each accessibility size the
+welcome's title must be taller than at the default size, so a size that didn't take effect can't pass; an
+accessibility test that runs first reads the default size's height by a launch of its own. Each step
+prints its frames (`[Onboarding fit]`) and keeps a screenshot. **On the code before L152** (run o2, at
+`e9355a46`, 2026-12-18) it failed at AX3 and AX5 on the SE and at AX5 on the iPhone 17. On the SE at AX3,
+Add Volumes' *Continue* ended at x 386 on the 375-point screen, and at AX5 the welcome's *Get Started* sat
+at y 656 to 812 of 667. On the iPhone 17 at AX5, Add Volumes' card ran from x −51 to 453 on the 402-point
+screen. **On L152's fix** (run o3, at `88862bd8`): 4 tests, 4 passed on each, about 15 to 21 s a test. It
+never opens the list *Subseries* and *Volume* put above the dock. Allow 600 s a test.
+
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone SE (3rd generation),OS=27.0" \
+  -only-testing FRUSExplorerUITests/OnboardingTextSizeFitTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/OnboardingTextSizeFitTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
 **`ResearchSidebarSelectionTests` (#1362) needs an iPad whose Research tab is two-pane in BOTH
 tab-bar representations: iPad Pro 13-inch or iPad Air 13-inch, which the suite turns to landscape
 itself.** It asserts that the category open in the two-pane's detail is the only row in the list
