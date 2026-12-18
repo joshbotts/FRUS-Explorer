@@ -270,9 +270,9 @@ final class ResearchRailMapsTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// The labels of the texts inside `element`.
+    /// The labels of the texts inside `element`, read from one snapshot of it (see `labels(ofType:in:upTo:)`).
     private func texts(in element: XCUIElement) -> [String] {
-        element.staticTexts.allElementsBoundByIndex.map(\.label).filter { !$0.isEmpty }
+        labels(ofType: .staticText, in: element, upTo: .max)
     }
 
     /// Chronology's two compact date pickers, From before To: by row, then along it. A picker's calendar, while it is
@@ -315,12 +315,29 @@ final class ResearchRailMapsTests: XCTestCase {
 
     /// The labels of the first texts on screen, for a failure's message.
     private func texts() -> String {
-        app.staticTexts.allElementsBoundByIndex.prefix(40).map(\.label).filter { !$0.isEmpty }.joined(separator: " | ")
+        labels(ofType: .staticText, in: app, upTo: 40).joined(separator: " | ")
     }
 
     /// The labels of the first buttons on screen, for a failure's message.
     private func buttonLabels() -> String {
-        app.buttons.allElementsBoundByIndex.prefix(60).map(\.label).filter { !$0.isEmpty }.joined(separator: " | ")
+        labels(ofType: .button, in: app, upTo: 60).joined(separator: " | ")
+    }
+
+    /// The non-empty labels of the elements of `type` inside `root`, in the tree's order, at most `limit` of them.
+    ///
+    /// Read from one snapshot of the tree (`XCUIElement.snapshot()`), as `MeaningResultsSeamTests`' frames are.
+    /// `allElementsBoundByIndex` resolves each element in its turn, and in L147's second gap run (iPhone 17, iOS 27.0)
+    /// a text that went away between the count and its turn failed the test inside a failure's message, so the run
+    /// recorded *No matches found for Element at index 30* in place of the message.
+    private func labels(ofType type: XCUIElement.ElementType, in root: XCUIElement, upTo limit: Int) -> [String] {
+        guard let tree = try? root.snapshot() else { return ["(no snapshot of the screen)"] }
+        var found: [String] = []
+        var stack: [any XCUIElementSnapshot] = [tree]
+        while let next = stack.popLast(), found.count < limit {
+            if next.elementType == type, !next.label.isEmpty { found.append(next.label) }
+            stack.append(contentsOf: next.children.reversed())
+        }
+        return found
     }
 
     /// Polls `condition` every quarter second for up to `timeout` seconds.
