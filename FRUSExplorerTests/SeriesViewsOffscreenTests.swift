@@ -15,6 +15,8 @@
 import CoreGraphics
 import Foundation
 import Metal
+import MetalKit
+import SwiftUI
 import Testing
 @testable import FRUSExplorer
 
@@ -41,6 +43,9 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 ///   1.2 — 2026-12-04 (row L97, #2159): a footnote's line alone, against the ground at the graph's whole extent and
 ///          closer in; footnotes gathered on one path, on the screen and in a figure; and a figure's line against the
 ///          Mac's screen's
+///   1.3 — 2026-12-17 (row L137, #2245, the owner's answer 651): each decade's line under its own strip, at the
+///          figure's width and a phone's (`eachLineSitsUnderItsStrip`); a figure's rows within the height it gives
+///          them; and under a scope, what a decade with none of its documents says
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
 struct SeriesViewsOffscreenTests {
 
@@ -393,6 +398,135 @@ struct SeriesViewsOffscreenTests {
                                                                               - whole.rows[forties].firstDay)))
         #expect(other.coloured == 0 && other.grey == Int((Double(full) / 3).rounded()), "\(other)")
     }
+
+    // MARK: - The chronology's rows (row L137, #2245)
+
+    /// One flat blue for every strip, a colour no line, mark or ground is drawn in, so a row of pixels across the
+    /// strips' column says whether it is a strip's, a line's or the ground's.
+    private static func flatStrip() -> CGImage? {
+        guard let context = CGContext(
+            data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+        return context.makeImage()
+    }
+
+    /// The rows as the view and the figure draw them, at a width, on the chronology's ground, read down the strips'
+    /// column: where each strip lies, and every row of pixels a line's words reach, in points from the top.
+    ///
+    /// A strip is read at nine tenths of its width, and the words in its first two fifths, where every line starts.
+    /// The busiest day's mark, over July 21, 1945, more than half way along its decade, and the decades' names, left
+    /// of the strips, lie outside both.
+    /// - Parameters:
+    ///   - chronology: The decades.
+    ///   - rowsWidth: The rows' width in points.
+    /// - Returns: The strips' extents, top to bottom, the rows holding words, and the rows' height.
+    @MainActor
+    private func rowBands(_ chronology: SeriesChronology, rowsWidth: CGFloat)
+        throws -> (strips: [ClosedRange<CGFloat>], words: [CGFloat], height: CGFloat) {
+        let strip = try #require(Self.flatStrip())
+        let strips = SeriesChronologyRaster.Strips(images: Array(repeating: strip, count: chronology.rows.count))
+        let ground = SeriesChronologyRaster.ground
+        let stripWidth = SeriesChronologyRows.stripWidth(forRowsWidth: rowsWidth)
+        let renderer = ImageRenderer(content: SeriesChronologyRows(strips: strips, chronology: chronology,
+                                                                   stripWidth: stripWidth)
+            .frame(width: rowsWidth, alignment: .topLeading)
+            .background(Color(red: Double(ground.x), green: Double(ground.y), blue: Double(ground.z))))
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+        let (data, width, height) = try #require(pixels(of: image))
+        let left = Int((SeriesChronologyRows.labelColumn + SeriesChronologyRows.spacing) * 2)
+        let probe = left + Int(stripWidth * 0.9 * 2)
+        let wordColumns = left..<(left + Int(stripWidth * 0.4 * 2))
+        var extents: [ClosedRange<CGFloat>] = [], words: [CGFloat] = [], top: Int?
+        for y in 0..<height {
+            func colour(_ x: Int) -> (r: Int, g: Int, b: Int) {
+                let i = (y * width + x) * 4
+                return (Int(data[i]), Int(data[i + 1]), Int(data[i + 2]))
+            }
+            let here = colour(probe)
+            let isStrip = here.b > 200 && here.r < 60 && here.g < 60
+            if isStrip, top == nil { top = y }
+            if !isStrip, let first = top {
+                extents.append(CGFloat(first) / 2...CGFloat(y) / 2)
+                top = nil
+            }
+            // A line's words are grey on the ground, a strip blue: a pixel lighter than the ground, and grey.
+            if wordColumns.contains(where: { x in
+                let pixel = colour(x)
+                return pixel.r > 60 && abs(pixel.r - pixel.g) < 24 && abs(pixel.g - pixel.b) < 24
+            }) {
+                words.append(CGFloat(y) / 2)
+            }
+        }
+        if let first = top { extents.append(CGFloat(first) / 2...CGFloat(height) / 2) }
+        return (extents, words, CGFloat(height) / 2)
+    }
+
+    @Test("Each decade's line sits under its own strip, 4 points below it, and the next decade starts 10 points after")
+    @MainActor
+    func eachLineSitsUnderItsStrip() throws {
+        let chronology = SeriesChronology(dates: try Self.dates(), colours: nil, scope: nil)
+        // The figure's rows, inside its 12-point margins, and a phone's, where the 1940s' two labels stack.
+        for rowsWidth: CGFloat in [AnalyticsFigureExporter.defaultWidth - 56 - 24, 402 - 32] {
+            let (strips, words, _) = try rowBands(chronology, rowsWidth: rowsWidth)
+            try #require(strips.count == chronology.rows.count, "\(rowsWidth): \(strips.count) strips")
+            let above = words.filter { $0 < strips[0].lowerBound }
+            #expect(above.isEmpty, "\(rowsWidth): a line sits above the 1860s' strip, from \(above.first ?? 0) pt")
+            for (index, strip) in strips.enumerated() {
+                let decade = SeriesMapsExport.decadeName(chronology.rows[index].decade)
+                let next = index + 1 < strips.count ? strips[index + 1].lowerBound : .infinity
+                let line = words.filter { $0 > strip.upperBound && $0 < next }
+                guard let first = line.min(), let last = line.max() else {
+                    Issue.record("\(rowsWidth): no line under the \(decade)' strip")
+                    continue
+                }
+                // The line's frame starts 4 points under the strip, and its first words a few points into it.
+                let gap = first - strip.upperBound
+                #expect(gap <= 9, "\(rowsWidth): the line under the \(decade)' strip starts \(gap) pt below it")
+                // The next decade starts 10 points after the line, and its strip after the mark's lane.
+                if next.isFinite {
+                    let after = next - last
+                    #expect(after >= 18, "\(rowsWidth): the \(decade)' line ends \(after) pt above the next strip")
+                }
+            }
+        }
+    }
+
+    @Test("A figure's rows keep within the height it gives a row, with each line under its strip")
+    @MainActor
+    func aFiguresRowsFitItsHeight() throws {
+        let chronology = SeriesChronology(dates: try Self.dates(), colours: nil, scope: nil)
+        let (strips, _, height) = try rowBands(chronology, rowsWidth: AnalyticsFigureExporter.defaultWidth - 56 - 24)
+        try #require(strips.count == chronology.rows.count)
+        let perRow = SeriesChronologyRows.height(rows: 2) - SeriesChronologyRows.height(rows: 1)
+        let pitches = zip(strips, strips.dropFirst()).map { $1.lowerBound - $0.lowerBound }
+        print("[SeriesViewsOffscreenTests] the figure's rows are \(Set(pitches).sorted()) pt apart, of \(perRow)")
+        #expect(pitches.allSatisfy { $0 <= perRow }, "\(pitches)")
+        let allowed = SeriesChronologyRows.height(rows: chronology.rows.count)
+        #expect(height <= allowed, "the rows take \(height) pt, and the figure gives them \(allowed)")
+    }
+
+    @Test("Under a scope a decade with none of its documents says so; over the whole series, that none is placed")
+    func anEmptyDecadeSaysWhatItLacks() throws {
+        let dates = try Self.dates()
+        var scope = [UInt8](repeating: 1, count: 90)
+        scope[0] = 0
+        let whole = SeriesChronology(dates: dates, colours: nil, scope: nil)
+        let scoped = SeriesChronology(dates: dates, colours: nil, scope: scope)
+        // The strips say which they are, as the view's model and the figure take them.
+        #expect(!SeriesChronologyRaster.strips(whole: whole, scoped: nil, palette: Self.palette).isScoped)
+        #expect(SeriesChronologyRaster.strips(whole: whole, scoped: scoped, palette: Self.palette).isScoped)
+        let empty = try #require(scoped.rows.first { $0.documents == 0 })
+        #expect(SeriesChronologyRows.labels(empty, isScoped: true) == ["No document in scope placed in this decade"])
+        #expect(SeriesChronologyRows.labels(empty, isScoped: false) == ["No document placed in this decade"])
+        // A decade with documents names its densest month and its busiest day, either way.
+        let forties = try #require(scoped.rows.first { $0.decade == 1940 })
+        let labels = SeriesChronologyRows.labels(forties, isScoped: true)
+        #expect(labels.count == 2 && labels == SeriesChronologyRows.labels(forties, isScoped: false), "\(labels)")
+    }
 }
 
 /// What the morning sitting of 2026-12-03 found the series views drawing wrong (row L93): the graph naming three of
@@ -405,6 +539,8 @@ struct SeriesViewsOffscreenTests {
 ///   1.0 — 2026-12-03 (row L93): initial implementation
 ///   1.1 — 2026-12-05 (row L100): the labels off the key (`SeriesGraphKey.box`) at the figure's size and the two
 ///          windows (`labelsKeepClearOfOneAnother`)
+///   1.2 — 2026-12-17 (row L137, #2245): the busiest day's mark keeps to its lane above its strip, the row's line
+///          being under the strip since then (`busiestDayMarkHasItsOwnLane`)
 @Suite("Series views — what the graph names, the chronology's mark and the reader's entry (L93)", .serialized)
 @MainActor
 struct SeriesViewsSittingTests {
@@ -471,12 +607,14 @@ struct SeriesViewsSittingTests {
         #expect(parts.tag == "1945 Berlin v2", "\(parts.tag)")
     }
 
-    @Test("The busiest day's mark sits between its row's line and its strip, clear of both")
+    @Test("The busiest day's mark sits in its lane above its strip, clear of the strip and of the row above")
     func busiestDayMarkHasItsOwnLane() {
         let top = SeriesChronologyRows.markerLift + SeriesChronologyRows.markerSize / 2
         let bottom = SeriesChronologyRows.markerLift - SeriesChronologyRows.markerSize / 2
-        #expect(top < SeriesChronologyRows.labelSpacing,
-                "the mark reaches \(top) pt above the strip, and the row's line ends \(SeriesChronologyRows.labelSpacing) pt above it")
+        // Since row L137 (#2245) the lane is the strip's own, above it, and the line above the lane is the row
+        // above's, under its strip, a row's spacing further up.
+        #expect(top < SeriesChronologyRows.markerLane,
+                "the mark reaches \(top) pt above the strip, and its lane \(SeriesChronologyRows.markerLane) pt")
         #expect(bottom > 0, "the mark reaches \(bottom) pt above the strip's top")
     }
 
@@ -511,7 +649,9 @@ struct SeriesViewsSittingTests {
 /// two thirds of the screen; an iPad, the Mac and a figure, drawn 1,144 points wide, keep 260. At each phone's
 /// whole-series frame, as `SeriesMapsViewsTests` reads the graph's frame held upright, the labels lie inside the frame
 /// and on no other label, and the share names no fewer of the ten most cited than 260 would: the reason for it. At
-/// those frames and with a document's card open under the graph, no label lies on the key (`SeriesGraphKey.box`).
+/// those frames and with a document's card open under the graph, no label lies on the key (`SeriesGraphKey.box`). And
+/// a figure made at each of those frames names a small scope's documents clear of the rings the plate draws around them
+/// (#2265, row L137).
 ///
 /// Version history:
 ///   1.0 — 2026-12-04 (row L100): initial implementation
@@ -519,6 +659,7 @@ struct SeriesViewsSittingTests {
 ///          where on an iPhone SE (3rd generation) the key lay on two names at the whole series
 ///   1.2 — 2026-12-05 (row L100): the phones' frames measured again with the bar's title inline, each the height of the
 ///          bar's empty band taller (the owner's question)
+///   1.3 — 2026-12-17 (row L137, #2265): a figure made at a phone's frame names a marked document clear of its ring
 @Suite("Series views — the graph's names on a phone (L100)", .serialized)
 @MainActor
 struct SeriesViewsPhoneTests {
@@ -588,6 +729,110 @@ struct SeriesViewsPhoneTests {
             print("[SeriesViewsPhoneTests] at \(size), its key \(key), the graph names ranks \(ranks)")
             for label in placed {
                 #expect(!label.frame.intersects(key), "\(size): \(label.frame) lies on the key \(key)")
+            }
+        }
+    }
+
+    // MARK: - A figure's labels and the scope's rings (#2265, row L137)
+
+    /// The figure's plate, in points, as `exportGraphFigure` draws it.
+    private static let figurePlate = CGSize(width: AnalyticsFigureExporter.defaultWidth - 56, height: 900)
+
+    /// Three documents cited a few times each, drawn at least 250 points apart and 200 points or more inside the
+    /// figure's plate, so each is named above its own ring and no bright line lies on it.
+    private static func threeApart(_ model: SeriesViewsModel) -> [Int] {
+        var chosen: [(row: Int, at: CGPoint)] = []
+        for row in model.citedBy.indices where row < model.graphPositions.count && (1...5).contains(model.citedBy[row]) {
+            let grid = model.graphPositions[row]
+            let at = SemanticMapLabelLayout.project(SIMD2<Float>(Float(grid.x), Float(grid.y)),
+                                                    camera: model.graphCamera, size: figurePlate)
+            guard at.x > 300, at.x < figurePlate.width - 300, at.y > 200, at.y < figurePlate.height - 200,
+                  chosen.allSatisfy({ hypot($0.at.x - at.x, $0.at.y - at.y) >= 250 }) else { continue }
+            chosen.append((row: row, at: at))
+            if chosen.count == 3 { break }
+        }
+        return chosen.map(\.row)
+    }
+
+    /// An image's pixels as RGBA bytes, its first row its top.
+    private static func rgba(_ image: CGImage) -> (data: [UInt8], width: Int, height: Int)? {
+        let width = image.width, height = image.height
+        var data = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(
+            data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return (data, width, height)
+    }
+
+    /// How far above a marked document its ring reaches, in the plate's points, as the plate draws it: going up from the
+    /// document, the outer edge of the first light run, which is the ring's, since the marker's core is in the lens's
+    /// colour and the gap between them shows the map (`semanticMapMarkerFragment`).
+    private static func ringRadius(_ image: (data: [UInt8], width: Int, height: Int), at anchor: CGPoint,
+                                   scale: CGFloat) -> CGFloat? {
+        let x = Int((anchor.x * scale).rounded()), centre = Int((anchor.y * scale).rounded())
+        guard x >= 0, x < image.width, centre >= 0, centre < image.height else { return nil }
+        var inRing = false
+        for y in stride(from: centre, through: max(0, centre - 200), by: -1) {
+            let i = (y * image.width + x) * 4
+            let light = image.data[i] >= 180 && image.data[i + 1] >= 180 && image.data[i + 2] >= 180
+            if light {
+                inRing = true
+            } else if inRing {
+                return CGFloat(centre - (y + 1)) / scale
+            }
+        }
+        return nil
+    }
+
+    @Test("A figure made at a phone's graph names a small scope's documents clear of their rings (#2265)",
+          .enabled(if: seriesOffscreenHasMetal))
+    func aFiguresLabelsKeepOffTheRings() async throws {
+        let model = SeriesViewsModel()
+        await model.prepare()
+        try #require(model.maps != nil, "the bundled series maps did not load: \(model.unavailable ?? "no reason")")
+        let renderer = try #require(model.graphRenderer)
+        let rows = Self.threeApart(model)
+        try #require(rows.count == 3, "found \(rows) apart")
+        // A scope of the three alone, as the issue's tag on three documents: the graph draws each as a marker (L81).
+        var flags = [UInt8](repeating: 1, count: model.graphPositions.count)
+        for row in rows { flags[row] = 0 }
+        model.update(colours: [], lens: .cluster, scope: flags)
+        #expect(model.markedDocumentCount == 3)
+        let manifest = ManifestStore()
+        let scale = AnalyticsFigureExporter.scale
+        for frame in Self.phoneFrames + Self.phoneFramesWithACard {
+            // The phone's graph as its view reports it to the renderer: the drawable at three pixels a point. The plate
+            // draws a marker the share of its height the screen's is of the graph's (`renderOffscreen`).
+            let view = MTKView(frame: CGRect(origin: .zero, size: frame), device: renderer.device)
+            #if os(iOS)
+            view.contentScaleFactor = 3
+            #endif
+            renderer.mtkView(view, drawableSizeWillChange: CGSize(width: frame.width * 3, height: frame.height * 3))
+            let plate = try #require(renderer.renderOffscreen(
+                pixelSize: CGSize(width: Self.figurePlate.width * scale, height: Self.figurePlate.height * scale),
+                supersample: 2))
+            let image = try #require(Self.rgba(plate))
+            let labels = SeriesGraphLabels.labels(model: model, size: Self.figurePlate, volumeLabel: { volumeID in
+                manifest.entry(forVolumeId: volumeID).map(SeriesGraphLabels.volumeLabelParts(for:))
+            })
+            let ranks = SeriesGraphLabels.ranks(labels)
+            #expect(ranks == [1, 2, 3], "at \(frame) the figure names \(ranks)")
+            let anchors = labels.flatMap(\.anchors)
+            for anchor in anchors {
+                let radius = try #require(Self.ringRadius(image, at: anchor, scale: scale),
+                                          "at \(frame) no ring is drawn around \(anchor)")
+                for label in labels {
+                    // The label's box keeps out of every ring: its nearest point is at least the ring's radius away.
+                    let dx = max(label.frame.minX - anchor.x, 0, anchor.x - label.frame.maxX)
+                    let dy = max(label.frame.minY - anchor.y, 0, anchor.y - label.frame.maxY)
+                    let gap = (dx * dx + dy * dy).squareRoot()
+                    print("[SeriesViewsPhoneTests] at \(frame) the ring around \(anchor) reaches \(radius) pt, "
+                          + "and the label \(label.frame) lies \(gap) pt from it")
+                    #expect(gap >= radius,
+                            "at \(frame) the label \(label.frame) lies \(gap) pt from a ring reaching \(radius) pt")
+                }
             }
         }
     }

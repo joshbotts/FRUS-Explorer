@@ -108,8 +108,8 @@ struct SeriesChronologyView: View {
     }
 }
 
-/// The chronology's rows: a decade's name, the line naming its densest month and busiest day, and
-/// its strip, with the busiest day marked. Shared by the view and the figure, so the figure is a
+/// The chronology's rows: a decade's name, its strip, with the busiest day marked above it, and under the strip the
+/// line naming its densest month and busiest day. Shared by the view and the figure, so the figure is a
 /// picture of what the reader saw; the figure passes no selection and no taps.
 ///
 /// Version history:
@@ -117,8 +117,12 @@ struct SeriesChronologyView: View {
 ///   1.1 — 2026-12-01 (row L79): the selected day's mark, a strip's tap, and VoiceOver's way to a
 ///          decade's busiest day
 ///   1.2 — 2026-12-03 (row L93): the busiest day's mark has a lane of its own between the row's line and its
-///          strip (``labelSpacing``), where it sat on the line's words, on screen and in the figure (the sitting's A4)
+///          strip (`labelSpacing`), where it sat on the line's words, on screen and in the figure (the sitting's A4)
 ///   1.3 — 2026-12-04 (row L100): a row's labels stack, each whole, where their one line does not fit, as on a phone
+///   1.4 — 2026-12-17 (row L137, #2245, the owner's answer 651): a row's line sits under its own strip, as its
+///          caption (``lineGap``); over the strip it sat as near the strip above, and read as that one's. The mark's
+///          lane stays over the strip (``markerLane``, once `labelSpacing`), and under a scope a decade with none of
+///          the scope's documents says so (``labels(_:isScoped:)``)
 struct SeriesChronologyRows: View {
 
     /// The decades' strips.
@@ -141,10 +145,14 @@ struct SeriesChronologyRows: View {
     nonisolated static let spacing: CGFloat = 8
     /// A strip's height in points.
     nonisolated static let stripHeight: CGFloat = 48
-    /// The space between a row's line of labels and its strip: the busiest day's mark's lane (row L93, the sitting's
-    /// A4). It was 4 points, and the mark, centred 3 points above the strip and 6 tall, sat on the line's last points,
-    /// "16▼7 documents" in the 1900s row, wherever its day fell under the line's words.
-    nonisolated static let labelSpacing: CGFloat = 10
+    /// The busiest day's mark's lane above each strip (row L93, the sitting's A4). Until row L137 it was the space
+    /// between the row's line and its strip, and before L93 it was 4 points, where the mark, centred 3 points above
+    /// the strip and 6 tall, sat on the line's last points: "16▼7 documents" in the 1900s row.
+    nonisolated static let markerLane: CGFloat = 10
+    /// The space between a strip and its row's line under it (row L137, #2245, the owner's answer 651).
+    nonisolated static let lineGap: CGFloat = 4
+    /// The space between a row's line and the next row's lane, which sets the next decade apart from this one.
+    nonisolated static let rowSpacing: CGFloat = 10
     /// How far above the strip's top the busiest day's mark is centred: the middle of its lane.
     nonisolated static let markerLift: CGFloat = 5
     /// The busiest day's mark's size, its frame pinned to it so the lane holds it whatever the glyph's own bounds.
@@ -163,45 +171,33 @@ struct SeriesChronologyRows: View {
         max(0, width - labelColumn - spacing)
     }
 
-    /// The rows' height, for a figure.
+    /// The rows' height, for a figure: 88 points a row. That holds a row of 85.5, its mark's lane, its strip, the
+    /// line under it and the space before the next (row L137, #2245), as it held the 81 a row took with its line above.
     /// - Parameter rows: The decades.
     /// - Returns: The height in points.
     nonisolated static func height(rows: Int) -> CGFloat {
-        CGFloat(rows) * (stripHeight + labelSpacing + 30) + 8
+        CGFloat(rows) * (markerLane + stripHeight + 30) + 8
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Self.rowSpacing) {
             ForEach(Array(zip(chronology.rows.indices, strips.images)), id: \.0) { index, image in
                 row(chronology.rows[index], image: image)
             }
         }
     }
 
-    /// One decade.
+    /// One decade: its name at its strip's foot, the strip under the busiest day's mark's lane, and under the strip
+    /// the line, its caption.
     private func row(_ row: SeriesChronology.DecadeRow, image: CGImage) -> some View {
-        HStack(alignment: .bottom, spacing: Self.spacing) {
-            Text(verbatim: SeriesMapsExport.decadeName(row.decade))
-                .font(.caption.monospacedDigit().weight(.medium))
-                .foregroundStyle(Self.text)
-                .frame(width: Self.labelColumn, alignment: .trailing)
-                .padding(.bottom, 2)
-            VStack(alignment: .leading, spacing: Self.labelSpacing) {
-                // One line where it fits, as on an iPad, the Mac and every figure, whose height counts one
-                // (``height(rows:)``); else the labels one under another, each whole (row L100). At a phone's
-                // width the line held about 55 of its 90 characters, and cut the busiest day from nearly every row.
-                ViewThatFits(in: .horizontal) {
-                    Text(verbatim: labels(row).joined(separator: "  ·  "))
-                        .lineLimit(1)
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(labels(row), id: \.self) { label in
-                            Text(verbatim: label)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-                .font(.caption2)
-                .foregroundStyle(Self.dimText)
+        let labels = Self.labels(row, isScoped: strips.isScoped)
+        return VStack(alignment: .leading, spacing: Self.lineGap) {
+            HStack(alignment: .bottom, spacing: Self.spacing) {
+                Text(verbatim: SeriesMapsExport.decadeName(row.decade))
+                    .font(.caption.monospacedDigit().weight(.medium))
+                    .foregroundStyle(Self.text)
+                    .frame(width: Self.labelColumn, alignment: .trailing)
+                    .padding(.bottom, 2)
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .interpolation(.medium)
@@ -210,7 +206,28 @@ struct SeriesChronologyRows: View {
                     .overlay(alignment: .topLeading) { selectedDayMarker(row) }
                     .contentShape(Rectangle())
                     .onTapGesture(coordinateSpace: .local) { location in onTap?(row.decade, location.x) }
+                    // The mark's lane, over the strip whose day it points to.
+                    .padding(.top, Self.markerLane)
             }
+            // Under its own strip, as its caption (row L137, #2245, the owner's answer 651). Over it, the line sat as
+            // near the strip above as its own, 10 points from each, and read as the strip above's.
+            //
+            // One line where it fits, as on an iPad, the Mac and every figure, whose height counts one
+            // (``height(rows:)``); else the labels one under another, each whole (row L100). At a phone's
+            // width the line held about 55 of its 90 characters, and cut the busiest day from nearly every row.
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: labels.joined(separator: "  ·  "))
+                    .lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(labels, id: \.self) { label in
+                        Text(verbatim: label)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .font(.caption2)
+            .foregroundStyle(Self.dimText)
+            .padding(.leading, Self.labelColumn + Self.spacing)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel(row))
@@ -236,14 +253,24 @@ struct SeriesChronologyRows: View {
         }
     }
 
-    /// The row's labels: its densest month and its busiest day, or that it has none.
-    private func labels(_ row: SeriesChronology.DecadeRow) -> [String] {
+    /// A row's labels: its densest month and its busiest day, or that it has none.
+    ///
+    /// Under a scope a strip still draws the whole series' documents, in gray beneath the scope's, so a decade with
+    /// none of the scope's says that, and not that it has none at all (row L137, #2245, the owner's answer 651).
+    /// - Parameters:
+    ///   - row: The decade.
+    ///   - isScoped: Whether the row counts a scope's documents (``SeriesChronologyRaster/Strips/isScoped``).
+    /// - Returns: The labels, in the order the line gives them.
+    nonisolated static func labels(_ row: SeriesChronology.DecadeRow, isScoped: Bool) -> [String] {
         var labels: [String] = []
         if let month = row.densestMonth { labels.append(SeriesMapsExport.densestMonthLabel(month)) }
         if let day = SeriesMapsExport.busiestDayLabel(days: row.busiestDays, documents: row.busiestDayDocuments) {
             labels.append(day)
         }
-        if labels.isEmpty {
+        if labels.isEmpty, isScoped {
+            labels.append(String(localized: "seriesMaps.chronology.emptyDecade.scoped",
+                                 defaultValue: "No document in scope placed in this decade"))
+        } else if labels.isEmpty {
             labels.append(String(localized: "seriesMaps.chronology.emptyDecade",
                                  defaultValue: "No document placed in this decade"))
         }
@@ -269,6 +296,6 @@ struct SeriesChronologyRows: View {
     /// What the row says to VoiceOver: its decade, its documents and its two labels.
     private func accessibilityLabel(_ row: SeriesChronology.DecadeRow) -> String {
         ([SeriesMapsExport.decadeName(row.decade) + ": " + CountCopy.documents(row.documents)]
-            + labels(row)).joined(separator: ". ")
+            + Self.labels(row, isScoped: strips.isScoped)).joined(separator: ". ")
     }
 }

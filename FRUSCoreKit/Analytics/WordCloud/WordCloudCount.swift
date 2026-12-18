@@ -17,6 +17,11 @@ import Foundation
 #if canImport(WordCloudKit)
 import WordCloudKit
 #endif
+// SemanticVectorsKit is a module of its own in a package; Xcode compiles its sources into the app
+// target (project.yml), where its types are already in this module and the import is compiled out.
+#if canImport(SemanticVectorsKit)
+import SemanticVectorsKit
+#endif
 
 /// Progress callback for long-running word-cloud computation: `(documents
 /// processed, total documents)`. Invoked from the service's actor; handlers that
@@ -57,6 +62,10 @@ public typealias WordCloudProgress = @Sendable (Int, Int) -> Void
 ///          `finalize`, and the reuse and persistence rules of its results), public, over a host's tagger
 ///   1.1 — L117: docs only — `isReusable(_:for:indexVersion:)` names the disk key's fingerprint as it now
 ///          reads, the index's count of documents and the files its volumes were indexed from
+///   1.2 — 2026-12-17 (row L137, #2239, the owner's answers 652 and 655): given the series' list, the one pass also
+///          counts the scope's series documents in a tally of their own (`WordCloudResult.series`), which Distinctive
+///          ranks, and in a volume the list doesn't name the pages the index numbers outside its front matter; a
+///          stored result without it is not reused by a host that counts with the list (`countsSeries`)
 public enum WordCloudCount {
 
     /// Documents fetched and tokenised per chunk when folding a large scope, kept
@@ -72,6 +81,18 @@ public enum WordCloudCount {
     /// ranks the result against the reference counted in its stamp's form (#1608): the app builds both
     /// from one verdict, and a debug build checks it. A host's verdict is its tagger's health.
     ///
+    /// **Given the series' list** (row L137, #2239, the owner's answer 652), each chunk's documents on the list are
+    /// counted into a tally of their own, and the rest into another: the result's ``WordCloudResult/series`` keeps the
+    /// first, which Distinctive ranks, since the bundled keyness reference counted those documents and nothing
+    /// else, and its terms keep the two added together, as a count without the list keeps them. Each document is
+    /// counted once, so Frequency's count is the same with the list as without it.
+    ///
+    /// The list can't say which of a volume's pages are documents where it doesn't name the volume, such as one the
+    /// Office publishes after this build. There the pages the index numbers and doesn't mark as front matter are
+    /// counted as its documents (`IndexingPipeline.numberedPageKeys(among:)`, the owner's answer 655). Over the 553
+    /// volumes the list names, that rule picks every document it names, and 30 chapters besides that the index
+    /// numbers by their chapter.
+    ///
     /// - Parameters:
     ///   - keys: The documents whose text feeds the cloud.
     ///   - pipeline: The index the text is read from.
@@ -81,6 +102,8 @@ public enum WordCloudCount {
     ///   - indexVersion: `IndexingPipeline.installedDateIndexVersion` as the count began (#1421 review).
     ///   - limit: Maximum number of terms to return.
     ///   - minimumCount: The fewest occurrences a term needs to be kept (`WordCloudTuning.minimumCount`).
+    ///   - seriesList: The series' documents, the list the keyness reference was counted over: the bundled semantic
+    ///     index's, for the app. `nil`, the default, for a count with no tally of the series' own.
     ///   - progress: Optional per-chunk progress callback `(processed, total)`.
     ///   - isolation: Where the count runs: its caller's actor, by default.
     /// - Returns: The counted result.
@@ -94,6 +117,7 @@ public enum WordCloudCount {
         indexVersion: Int,
         limit: Int,
         minimumCount: Int,
+        seriesList: SemanticVectorIndex? = nil,
         progress: WordCloudProgress? = nil,
         isolation: isolated (any Actor)? = #isolation
     ) async throws -> WordCloudResult {
@@ -102,15 +126,57 @@ public enum WordCloudCount {
         assert(tokenizer.wordForm == languageAnalysis.wordForm,
                "the tokenizer counts in \(tokenizer.wordForm), its verdict in \(languageAnalysis.wordForm)")
         let total = keys.count
+        // The documents off the series' list, or every document where there is no list.
         var counts: [String: Int] = [:]
         var tokenTotal = 0
         var documentCount = 0
+        // The series' documents (row L137, #2239), tallied apart: those on its list, and in a volume it doesn't name,
+        // the pages the index numbers outside its front matter.
+        var seriesCounts: [String: Int] = [:]
+        var seriesTokenTotal = 0
+        var seriesDocumentCount = 0
+        var seriesKeyCount = 0
+        // Of them, those on the list, which alone say whether the scope holds the whole series.
+        var listedKeyCount = 0
         var index = 0
         while index < keys.count {
             try Task.checkCancellation()
             let chunk = Array(keys[index..<min(index + chunkSize, keys.count)])
             index += chunkSize
-            let texts = try await pipeline.documentBodyTexts(forKeys: chunk)
+            var others = chunk
+            if let seriesList {
+                var listed: [WordCloudDocumentKey] = []
+                var unnamed: [WordCloudDocumentKey] = []
+                others = []
+                for key in chunk {
+                    if seriesList.row(documentID: key.documentId, volumeID: key.volumeId) != nil {
+                        listed.append(key)
+                    } else if seriesList.volume(key.volumeId) == nil {
+                        unnamed.append(key)
+                    } else {
+                        others.append(key)
+                    }
+                }
+                listedKeyCount += listed.count
+                // A volume the list doesn't name: its documents are the pages the index numbers outside its front
+                // matter (the owner's answer 655).
+                var seriesKeys = listed
+                if !unnamed.isEmpty {
+                    let numbered = try await pipeline.numberedPageKeys(among: unnamed)
+                    for key in unnamed {
+                        if numbered.contains(key) { seriesKeys.append(key) } else { others.append(key) }
+                    }
+                }
+                seriesKeyCount += seriesKeys.count
+                let texts = try await pipeline.documentBodyTexts(forKeys: seriesKeys)
+                seriesDocumentCount += texts.count
+                for text in texts {
+                    seriesTokenTotal += autoreleasepool {
+                        tokenizer.accumulate(from: text, into: &seriesCounts, tagger: tagger)
+                    }
+                }
+            }
+            let texts = try await pipeline.documentBodyTexts(forKeys: others)
             documentCount += texts.count
             // A pool for each document (#1798): the tagger hands back autoreleased objects, and
             // nothing drains them between chunks, the `await` above included. Without one, the
@@ -121,9 +187,27 @@ public enum WordCloudCount {
             progress?(min(index, total), total)
         }
 
+        var series: WordCloudResult.Series?
+        if let seriesList {
+            series = WordCloudResult.Series(
+                terms: finalize(counts: seriesCounts, documentCount: seriesDocumentCount,
+                                totalTokens: seriesTokenTotal, limit: limit, minimumCount: minimumCount).terms,
+                documentCount: seriesDocumentCount, totalTokenCount: seriesTokenTotal,
+                holdsWholeSeries: seriesList.documentCount > 0 && listedKeyCount >= seriesList.documentCount,
+                holdsNoSeriesDocument: seriesKeyCount == 0)
+            // Frequency's tally is everything the scope holds: the other documents' words added to the series', in
+            // place, once the series' own terms are kept, so that neither tally is copied.
+            seriesCounts.merge(counts, uniquingKeysWith: +)
+            counts = seriesCounts
+            seriesCounts = [:]
+            tokenTotal += seriesTokenTotal
+            documentCount += seriesDocumentCount
+        }
+
         var result = finalize(counts: counts, documentCount: documentCount,
                               totalTokens: tokenTotal, limit: limit,
                               minimumCount: minimumCount)
+        result.series = series
         // Stamp the lens before persisting: the disk cache names files by a digest of the key,
         // so this is the only way a later reader (the settings bench) can tell an entity cloud
         // from a word cloud. See `WordCloudResult.lens`.
@@ -157,13 +241,18 @@ public enum WordCloudCount {
     /// from the old text from one read from the new. An entry written
     /// before the stamp has none, and is counted again once.
     ///
+    /// A host that counts with the series' list (row L137, #2239) reuses only a result that carries the series' count:
+    /// one written before the list, or by a count made without it, has nothing for Distinctive to rank, and is counted
+    /// again once.
+    ///
     /// - Parameters:
     ///   - stored: The result read back from the disk cache.
     ///   - lens: The lens the caller is counting under.
     ///   - indexVersion: `IndexingPipeline.installedDateIndexVersion` as the count begins.
+    ///   - countsSeries: Whether the caller counts with the series' list.
     public static func isReusable(_ stored: WordCloudResult, for lens: WordCloudLens,
-                                  indexVersion: Int) -> Bool {
-        isReusable(stored, for: lens) && stored.indexVersion == indexVersion
+                                  indexVersion: Int, countsSeries: Bool = false) -> Bool {
+        isReusable(stored, for: lens) && stored.indexVersion == indexVersion && (!countsSeries || stored.series != nil)
     }
 
     /// Whether a count this process made earlier, held in the in-memory cache, may answer a request
@@ -175,13 +264,18 @@ public enum WordCloudCount {
     /// verdict could not change within a process and the memory cache needed no rule; now a return
     /// to the foreground can adopt a better one, and the same scope would then count differently.
     ///
+    /// A caller that counts with the series' list reuses only a count that carries the series' count (row L137,
+    /// #2239), as ``isReusable(_:for:indexVersion:countsSeries:)`` does.
+    ///
     /// - Parameters:
     ///   - cached: The result the memory cache holds for the request's key.
     ///   - lens: The lens the caller is counting under.
     ///   - current: This process's verdict as the request begins.
+    ///   - countsSeries: Whether the caller counts with the series' list.
     public static func isReusableInMemory(_ cached: WordCloudResult, for lens: WordCloudLens,
-                                          countedUnder current: NaturalLanguageHealth) -> Bool {
-        isReusable(cached, for: lens) || cached.languageAnalysis == current
+                                          countedUnder current: NaturalLanguageHealth,
+                                          countsSeries: Bool = false) -> Bool {
+        (isReusable(cached, for: lens) || cached.languageAnalysis == current) && (!countsSeries || cached.series != nil)
     }
 
     /// Whether a result counted under `languageAnalysis` may be written to the disk cache.

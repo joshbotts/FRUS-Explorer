@@ -69,6 +69,8 @@ import XCTest
 ///   1.6 — 2026-12-05 (row L100, the owner's question): each map's header stands directly under the bar
 ///          (`expectTheHeaderUnderTheBar`), where a large title's band, empty, had stood over it; the header read
 ///          from one snapshot
+///   1.7 — 2026-12-17 (row L137, #2245): a decade's row is tapped at its strip's middle, 34 points under the row's
+///          top, since its line moved under the strip (`openADaysCard`)
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -388,6 +390,10 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// strip. The scroll, not the view: the view holds its line too, and on an iPhone SE a row reaching under the line
     /// was chosen and the tap landed on the line (row L100). At a compact width, an iPhone's or a narrowed iPad
     /// window's, the card stands under the view, which it covers none of (row L100).
+    ///
+    /// The tap lands at the strip's middle, 34 points under the row's top: the busiest day's mark's lane, 10 points,
+    /// and half the strip's 48 (row L137, #2245). The row's line is under its strip since then, and a tap at four
+    /// fifths of the row's height, as before, landed under the strip, where a tap opens nothing.
     /// - Parameter compact: Whether the timeline is laid out at a compact width.
     private func openADaysCard(compact: Bool) throws {
         let scroll = element(Self.chronology).scrollViews.firstMatch.frame
@@ -395,7 +401,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         let shown = rows.allElementsBoundByIndex
             .filter { $0.frame.minY >= scroll.minY && $0.frame.maxY <= scroll.maxY }
         let decade = try XCTUnwrap(shown.last, "No decade's row is wholly on screen. Texts: \(texts())")
-        decade.coordinate(withNormalizedOffset: CGVector(dx: 0.66, dy: 0.8)).tap()
+        decade.coordinate(withNormalizedOffset: CGVector(dx: 0.66, dy: 0)).withOffset(CGVector(dx: 0, dy: 34)).tap()
         XCTAssertTrue(element(Self.dayCard).waitForExistence(timeout: 30),
                       "A tap on \(decade.label) opened no day's card.")
         XCTAssertTrue(element(Self.dayCardChronology).exists, "The day's card offers no Chronology.")

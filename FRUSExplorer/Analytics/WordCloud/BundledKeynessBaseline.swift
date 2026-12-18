@@ -84,6 +84,8 @@ import Foundation
 ///          (``references``); `Availability` is the kit's; `KeynessCloud.rank` reads it here
 ///   1.5 — L106 (#2080): that ranking states the count's minimum as its floor where that is higher than the measure's
 ///          own, by the kit's rule (`KeynessCloud.minimumScopeCount(for:)`)
+///   1.6 — 2026-12-17 (row L137, #2239): Distinctive's reading of a count against these references, the kit's
+///          (`KeynessCloud.rank(distinctiveOf:hiding:termLimit:lens:tuning:includeDiplomatic:languageAnalysis:minimumScopeCount:)`)
 @MainActor
 enum BundledKeynessBaseline {
 
@@ -269,6 +271,42 @@ enum BundledKeynessBaseline {
 // MARK: - KeynessCloud, against the bundled references
 
 extension KeynessCloud {
+
+    /// Distinctive's reading of a count against the bundled references (row L137, #2239, the owner's answer 652): the
+    /// kit's (`rank(distinctiveOf:hiding:termLimit:availability:minimumScopeCount:)`), over what
+    /// ``BundledKeynessBaseline`` holds for the count's lens, settings and verdict. The count's tally of the scope's
+    /// series documents alone is ranked, and a scope that holds the whole series is not. On the main actor, as the
+    /// loader is.
+    ///
+    /// - Parameters:
+    ///   - result: The scope's count, with its tally of the series' documents.
+    ///   - hidden: The words hidden from the open cloud, lowercased.
+    ///   - termLimit: The limit the cloud requested.
+    ///   - lens: The lens the terms were counted under.
+    ///   - tuning: The **live** tuning the terms were counted under, as for
+    ///     ``rank(terms:scopeTotal:fetchedTermCount:termLimit:lens:tuning:includeDiplomatic:languageAnalysis:minimumScopeCount:)``.
+    ///   - includeDiplomatic: Whether the diplomatic stopword layer was active: `excludeBoilerplate` **verbatim**.
+    ///   - languageAnalysis: What the tagger could do when the terms were counted: the result's own stamp.
+    ///   - minimumScopeCount: The fewest occurrences in the scope a term needs to be scored, or `nil`, the default, for
+    ///     the floor that held in a count made under `tuning`.
+    /// - Returns: The ranking, or why there is none.
+    @MainActor
+    static func rank(
+        distinctiveOf result: WordCloudResult,
+        hiding hidden: Set<String>,
+        termLimit: Int,
+        lens: WordCloudLens,
+        tuning: WordCloudTuning,
+        includeDiplomatic: Bool,
+        languageAnalysis: NaturalLanguageHealth,
+        minimumScopeCount: Int? = nil
+    ) -> Outcome {
+        rank(distinctiveOf: result, hiding: hidden, termLimit: termLimit,
+             availability: BundledKeynessBaseline.baseline(
+                for: lens, tuning: tuning, includeDiplomatic: includeDiplomatic,
+                languageAnalysis: languageAnalysis),
+             minimumScopeCount: minimumScopeCount ?? Self.minimumScopeCount(for: tuning))
+    }
 
     /// Ranks a computed cloud's terms by keyness against the bundled corpus reference: the kit's ranking
     /// (FRUS Explorer Light, S29b) against the reference ``BundledKeynessBaseline`` holds for the scope,

@@ -635,6 +635,7 @@ struct CountCopySiteTests {
 ///          (`WordCloudAnalyticsExport`), where they moved, and two more hold the view to calling them
 ///   1.5 — 2026-12-05: row L110 — the VoiceOver labels of a scope's, a working corpus's and a person's rows, of Archival
 ///          Neighbors, and of the semantic map's region list
+///   1.6 — 2026-12-17: row L137 (#2239) — the Population caveat states the count Distinctive ranked
 struct CountCopyWiringTests {
 
     private typealias Scan = NaturalLanguageReadinessScanTests
@@ -673,7 +674,7 @@ struct CountCopyWiringTests {
              needle: "figureCaptionTerms(drawn: drawnTerms, of: offeredTerms, locale: host.locale),"),
         Site(path: "FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift",
              declaration: "public static func provenance(title: String, result: WordCloudResult, lens: WordCloudLens, lensLabel: String,",
-             needle: "populationCaveat(documentCount: result.documentCount, totalTokens: result.totalTokenCount,"),
+             needle: "populationCaveat(documentCount: counted?.documentCount ?? result.documentCount,\n totalTokens: counted?.totalTokenCount ?? result.totalTokenCount,"),
         // #1478's sites, each driven by its own test above.
         Site(path: "FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift",
              declaration: "public static func provenance(title: String, result: WordCloudResult, lens: WordCloudLens, lensLabel: String,",

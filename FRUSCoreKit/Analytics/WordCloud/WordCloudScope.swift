@@ -235,6 +235,9 @@ public enum WordCloudScope: Hashable, Sendable, Identifiable, Codable {
 ///   1.4 — 2026-11-24 (FRUS Explorer Light, S29b): moved into FRUSCoreKit, public, with
 ///          ``WordCloudCount``, which makes it
 ///   1.5 — L117: docs only — `indexVersion`'s note names the disk cache's fingerprint as it now reads
+///   1.6 — 2026-12-17 (row L137, #2239, the owner's answers 652, 654 and 655): optional `series`, the same pass's
+///          count of the scope's series documents alone, which Distinctive ranks, and whether it holds all of them or
+///          none
 public struct WordCloudResult: Sendable, Codable {
     /// The most frequent terms, sorted by descending count (ties broken
     /// alphabetically). Length is bounded by the requested limit.
@@ -279,16 +282,70 @@ public struct WordCloudResult: Sendable, Codable {
     /// on `.empty`.
     public var indexVersion: Int?
 
+    /// The same pass's count of the scope's documents that are in the series, and of nothing else it holds, which
+    /// Distinctive ranks (row L137, #2239, the owner's answer 652); `nil` for a count made without the series' list,
+    /// on `.empty`, and on every entry written before it.
+    ///
+    /// The bundled keyness reference counts the series' 314,616 documents, the ones the bundled semantic index lists,
+    /// and nothing else a volume's index holds: its front matter, such as the President's annual message to Congress
+    /// that opens many volumes from 1861 to 1932, and the editors' notes that open its chapters. Frequency counts
+    /// everything the scope holds (``terms``), and Distinctive ranks this, so that both sides of its comparison count
+    /// the same documents (`KeynessCloud.rank(distinctiveOf:hiding:termLimit:availability:minimumScopeCount:)`).
+    ///
+    /// A volume the list doesn't name, such as one the Office publishes after this build, has its documents counted
+    /// here too: the pages the index numbers and doesn't mark as front matter (the owner's answer 655).
+    public var series: Series?
+
+    /// A count of the series' documents in a scope (row L137, #2239): ``WordCloudResult/series``.
+    public struct Series: Sendable, Codable, Equatable {
+        /// The series' documents' most frequent terms, kept and ordered as ``WordCloudResult/terms`` keeps its own.
+        public let terms: [TermCount]
+        /// How many of the scope's series documents had text to count.
+        public let documentCount: Int
+        /// Every word counted in them: the keyness ranking's denominator.
+        public let totalTokenCount: Int
+        /// Whether the scope holds every document on the series' list, whatever else it holds, so that Distinctive has
+        /// nothing to compare it with (`KeynessCloud.Unavailable.wholeSeries`).
+        public let holdsWholeSeries: Bool
+        /// Whether the scope holds none of the series' documents, only pages such as front matter and the editors'
+        /// notes that open a chapter, so that Distinctive has nothing to rank
+        /// (`KeynessCloud.Unavailable.noSeriesDocuments`, the owner's answer 654).
+        public let holdsNoSeriesDocument: Bool
+
+        /// A count of `documentCount` series documents' `totalTokenCount` words, whose most frequent are `terms`, and
+        /// whether the scope holds every document on the series' list, or none of them.
+        public init(terms: [TermCount], documentCount: Int, totalTokenCount: Int, holdsWholeSeries: Bool,
+                    holdsNoSeriesDocument: Bool) {
+            self.terms = terms
+            self.documentCount = documentCount
+            self.totalTokenCount = totalTokenCount
+            self.holdsWholeSeries = holdsWholeSeries
+            self.holdsNoSeriesDocument = holdsNoSeriesDocument
+        }
+
+        /// The terms without the words hidden from the open cloud, compared as
+        /// ``WordCloudResult/visibleTerms(excluding:)`` compares them.
+        ///
+        /// - Parameter hidden: The hidden words, lowercased.
+        /// - Returns: The terms that are left.
+        public func visibleTerms(excluding hidden: Set<String>) -> [TermCount] {
+            guard !hidden.isEmpty else { return terms }
+            return terms.filter { !hidden.contains($0.term.lowercased()) }
+        }
+    }
+
     /// A result of `terms`, counted from `documentCount` documents' `totalTokenCount` surviving tokens, with
-    /// the stamps a count sets; spelt out so a host can make one (FRUS Explorer Light, S29b).
+    /// the stamps a count sets and its count of the series' documents; spelt out so a host can make one (FRUS
+    /// Explorer Light, S29b).
     public init(terms: [TermCount], documentCount: Int, totalTokenCount: Int, lens: WordCloudLens? = nil,
-                languageAnalysis: NaturalLanguageHealth? = nil, indexVersion: Int? = nil) {
+                languageAnalysis: NaturalLanguageHealth? = nil, indexVersion: Int? = nil, series: Series? = nil) {
         self.terms = terms
         self.documentCount = documentCount
         self.totalTokenCount = totalTokenCount
         self.lens = lens
         self.languageAnalysis = languageAnalysis
         self.indexVersion = indexVersion
+        self.series = series
     }
 
     /// An empty result (no documents in scope, or no surviving tokens).
@@ -316,7 +373,8 @@ extension WordCloudResult {
     /// counted, which a hide does not change. The view used to rebuild the result from its three
     /// counts alone, which dropped the stamps — harmless while only the settings bench read `lens`,
     /// and not once the keyness gate read `languageAnalysis` (#1373): a hide would have switched it
-    /// from the result's verdict to this process's.
+    /// from the result's verdict to this process's. The series' count is kept without the word too (row L137,
+    /// #2239), since Distinctive ranks it.
     public func removingTerm(_ term: String) -> WordCloudResult {
         let lower = term.lowercased()
         var trimmed = WordCloudResult(
@@ -327,6 +385,11 @@ extension WordCloudResult {
         trimmed.lens = lens
         trimmed.languageAnalysis = languageAnalysis
         trimmed.indexVersion = indexVersion
+        trimmed.series = series.map { counted in
+            Series(terms: counted.terms.filter { $0.term.lowercased() != lower }, documentCount: counted.documentCount,
+                   totalTokenCount: counted.totalTokenCount, holdsWholeSeries: counted.holdsWholeSeries,
+                   holdsNoSeriesDocument: counted.holdsNoSeriesDocument)
+        }
         return trimmed
     }
 }

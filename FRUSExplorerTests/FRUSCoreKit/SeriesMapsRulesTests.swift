@@ -38,6 +38,7 @@ import SemanticVectorsKit
 ///          owner's answer 287, the owner's text and a scope's sentences
 ///   1.6 — 2026-12-08 (row Copy-4, the owner's answers 304, 306 and 307): the labels sentence under a scope, the era
 ///          and archival lenses' color sentences, and a scope's name that ends in punctuation
+///   1.7 — 2026-12-17 (row L137, #2265): a graph's name kept off the marker drawn around a small scope's documents
 @Suite("Series maps — the chronology and the graph under a scope")
 struct SeriesMapsRulesTests {
 
@@ -816,6 +817,50 @@ struct SeriesMapsRulesTests {
         for label in placed {
             #expect(!Self.overlap(label.frame, key, by: SeriesGraph.LabelLayout.padding),
                     "\(label.frame) lies on \(key)")
+        }
+    }
+
+    /// How far a box's nearest point lies from a point.
+    private static func distance(_ box: CGRect, _ point: CGPoint) -> CGFloat {
+        let dx = max(box.minX - point.x, 0, point.x - box.maxX)
+        let dy = max(box.minY - point.y, 0, point.y - box.maxY)
+        return (dx * dx + dy * dy).squareRoot()
+    }
+
+    @Test("A label above a document keeps clear of the marker around it, and the screen's marker moves nothing (#2265)")
+    func aLabelKeepsClearOfItsMarker() {
+        let anchor = CGPoint(x: 300, y: 200)
+        let size = CGSize(width: 600, height: 400)
+        // The screen's 12-point marker, as the app's graph draws a small scope's documents, and none: as before.
+        for diameter in [0, CGFloat(SemanticMapMarkers.diameter)] {
+            let label = SeriesGraph.LabelLayout.place(Self.candidates([anchor]), in: size,
+                                                       markerDiameter: diameter).first
+            #expect(label?.frame.maxY == 200 - SeriesGraph.LabelLayout.lift, "at \(diameter): \(label?.frame as Any)")
+        }
+        // The same marker on a figure made at an iPhone 17's graph, 28.6 points across: the label above it keeps the
+        // marker's gap from its edge, where at the screen's spacing it lay 4.3 points inside it.
+        let figure = SeriesGraph.LabelLayout.place(Self.candidates([anchor]), in: size, markerDiameter: 28.6)
+        #expect(figure.count == 1 && figure.first?.leaderEnd == nil)
+        let bottom = figure.first?.frame.maxY ?? 0
+        #expect(abs(bottom - (200 - 14.3 - SeriesGraph.LabelLayout.markerGap)) < 0.001, "\(bottom)")
+    }
+
+    @Test("Every label keeps out of every named document's marker as a figure draws it, which clearance alone did not")
+    func everyLabelKeepsOutOfTheMarkers() {
+        // Two documents, the second 85 points right of the first and 15 above it: the first's label above it, at the
+        // screen's spacing, ends 10 points from the second, inside a marker 28.6 points across.
+        let anchors = [CGPoint(x: 300, y: 200), CGPoint(x: 385, y: 185)]
+        let size = CGSize(width: 600, height: 400)
+        let radius: CGFloat = 14.3
+        let unmarked = SeriesGraph.LabelLayout.place(Self.candidates(anchors), in: size)
+        #expect(unmarked.contains { label in anchors.contains { Self.distance(label.frame, $0) < radius } },
+                "the fixture's labels keep out of the markers without them: \(unmarked.map(\.frame))")
+        let placed = SeriesGraph.LabelLayout.place(Self.candidates(anchors), in: size, markerDiameter: 2 * radius)
+        #expect(SeriesGraph.LabelLayout.ranks(placed) == [1, 2])
+        for label in placed {
+            for anchor in anchors {
+                #expect(Self.distance(label.frame, anchor) >= radius, "\(label.frame) lies in the marker at \(anchor)")
+            }
         }
     }
 
