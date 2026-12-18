@@ -44,7 +44,7 @@ struct ChronologyAroundDocumentTests {
         #expect(range("1963-03-03", nil) == ["1963-02-24", "1963-03-10"])
     }
 
-    @Test("A document dated to a span keeps the whole span, with a week either side (D-L147-2)")
+    @Test("A document dated to a span keeps the whole span, with a week either side (decision 1049)")
     func span() {
         // An editorial note of the Cuban missile crisis's volume, which the corpus dates by the volume's years.
         #expect(range("1962-10-01", "1963-12-20") == ["1962-09-24", "1963-12-27"])

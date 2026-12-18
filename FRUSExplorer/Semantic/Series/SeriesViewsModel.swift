@@ -482,7 +482,7 @@ extension SeriesViewsModel {
     /// turns to the chronology or the graph (`prepare()`), which can be long after the map revealed the
     /// document, so the document waits here and ``applyHeldDocument()`` lands it once they are.
     ///
-    /// **A document dated to a span selects no day** (decision D-L147-6): the chronology draws only the
+    /// **A document dated to a span selects no day** (decision 1053): the chronology draws only the
     /// documents dated to a single day, and the day card lists only those, so a span's first day would
     /// open a card the document is not on. Its day is cleared rather than left on an earlier choice.
     ///

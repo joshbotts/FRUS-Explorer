@@ -22,7 +22,7 @@ import Foundation
 /// holds no date for, because it is undated or its volume is not indexed yet, has no range, and the
 /// rail says so rather than opening Chronology on days it would have to guess.
 ///
-/// **A document dated to a span keeps its whole span** (decision D-L147-2). Measured on R12's full
+/// **A document dated to a span keeps its whole span** (decision 1049). Measured on R12's full
 /// index (version 78, 553 volumes), 15,247 of the 319,459 dated documents outside front matter are
 /// dated to a span rather than a day, and a week either side of the first day alone would leave the
 /// rest of each one's dates out of the list. Most long spans are not a document's own date: of the
