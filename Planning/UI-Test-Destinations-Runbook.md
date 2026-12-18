@@ -913,28 +913,45 @@ xcodebuild test \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
-**`OnboardingTextSizeFitTests` (L152, the owner's answer 672, in `VolumeRemovalTests.swift`) runs on an
-iPhone SE (3rd generation) and an iPhone 17, both under iOS 27.0, and never skips.** It launches into
-onboarding (`-hasCompletedOnboarding 0`) with the download seam holding every transfer
-(`FRUS_UI_TEST_DOWNLOADS=hold`) and animations off, and walks **Get Started**, **Skip** and **Finish** at
-the default size, AX1, AX3 and AX5. Before each tap it requires that step's buttons whole on the screen,
-and at Add Volumes the question and the choices inside the screen's width. At each accessibility size the
-welcome's title must be taller than at the default size, so a size that didn't take effect can't pass; an
-accessibility test that runs first reads the default size's height by a launch of its own. Each step
-prints its frames (`[Onboarding fit]`) and keeps a screenshot. **On the code before L152** (run o2, at
-`e9355a46`, 2026-12-18) it failed at AX3 and AX5 on the SE and at AX5 on the iPhone 17. On the SE at AX3,
-Add Volumes' *Continue* ended at x 386 on the 375-point screen, and at AX5 the welcome's *Get Started* sat
-at y 656 to 812 of 667. On the iPhone 17 at AX5, Add Volumes' card ran from x −51 to 453 on the 402-point
-screen. **On L152's fix** (run o3, at `88862bd8`): 4 tests, 4 passed on each, about 15 to 21 s a test.
-**The fifth test opens the list *Subseries* and *Volume* put above the dock,** at AX5, each on a launch of its
-own. It requires at least one scrolling region of the dock's words, each at least one line of the reader's
-text tall (*Skip*'s label, about 63 points at AX5) and never under 44, and *Continue*, *Back* and *Skip*
-whole. Then it drags each region, half its height at a time and never from the choices, until its last line
-shows, and requires the choices whole on the way and the choice kept. Its lines print each scroll region and
-its texts' foot. **On L152's first build** (run o4b, at `77098d47`, on `88862bd8`'s code) it failed on both:
-with *Subseries* open, the caption's region was 0 points tall on the SE and 47.3 on the iPhone 17. **On one
-region** (run o5, at `7c9e620e`): 5 tests, 5 passed on each, the fifth about 40 s; with either list open the
-region was 156 points tall on the SE and 287 on the iPhone 17. Allow 600 s a test.
+**`OnboardingTextSizeFitTests` (L152, the owner's answer 672, in `VolumeRemovalTests.swift`) runs on an iPhone
+SE (3rd generation) and an iPhone 17, both under iOS 27.0, and never skips.** It launches into onboarding
+(`-hasCompletedOnboarding 0`) with the download seam holding every transfer (`FRUS_UI_TEST_DOWNLOADS=hold`)
+and animations off, and walks **Get Started**, **Skip** and **Finish** at the default size, AX1, AX3 and AX5.
+Before each tap it requires that step's buttons whole on the screen, and at Add Volumes the question and the
+choices inside the screen's width. At each accessibility size the welcome's title must be taller than at the
+default size, so a size that didn't take effect can't pass; an accessibility test that runs first reads the
+default size's height by a launch of its own. **Each walk also finds the step's words by its title, then
+requires no scroll view holding them at the default size, and at every size, more than a point and a half of
+them below the foot of any scroll view holding them,** since the dock draws words within two points of fitting
+as they are. Each step prints its frames (`[Onboarding fit]`), with where its words end against the top of its
+buttons, and keeps a screenshot. **On the code before L152** (run o2, at `e9355a46`, 2026-12-18) it failed at
+AX3 and AX5 on the SE and at AX5 on the iPhone 17. On the SE at AX3, Add Volumes' *Continue* ended at x 386 on
+the 375-point screen, and at AX5 the welcome's *Get Started* sat at y 656 to 812 of 667. On the iPhone 17 at
+AX5, Add Volumes' card ran from x −51 to 453 on the 402-point screen. **On L152's fix** (run o3, at
+`88862bd8`): 4 tests, 4 passed on each, about 15 to 21 s a test. **The fifth test opens the list *Subseries*
+and *Volume* put above the dock,** at AX5, each on a launch of its own. Where a scroll view holds the dock's
+words, it requires each such region at least one line of the reader's text tall (*Skip*'s label, about 63
+points at AX5) and never under 44. Where none does, it requires the words whole on the screen, ending above
+the buttons' top less the dock's 14-point spacing, past it by no more than a point. It requires *Continue*,
+*Back* and *Skip* whole. Then it drags each region, half its height at a time and never from the choices,
+until its last line shows, and requires the choices whole on the way and the choice kept. Its lines print each
+scroll region and its texts' foot. **On L152's first build** (run o4b, at `77098d47`, on `88862bd8`'s code) it
+failed on both: with *Subseries* open, the caption's region was 0 points tall on the SE and 47.3 on the iPhone
+17. **On one region** (run o5, at `7c9e620e`): 5 tests, 5 passed on each, the fifth about 40 s; with either
+list open the region was 156 points tall on the SE and 287 on the iPhone 17. **Words that fit, in a scroll
+view:** `7c9e620e`'s code drew Welcome's words in one on the iPhone 17 at the default size and at AX3, though
+they fit, and run o6 failed at both; run g3 failed at AX3 on `91fe6bde`'s, whose words ended a point below its
+scroll view's foot. **Where no scroll view holds the words,** no build L152 measured fails the fifth test's
+checks: on `v2`'s onboarding (run g4, on the iPhone 17) the list shrinks and the words end 14.0 points above
+the buttons, and the fifth test fails at the width instead. With the dock's scroll view taken out (run g5, on
+the SE), the dock grows past the screen with the words whole in it, and the test fails at *Continue*, below
+the screen's foot. On scratch commits the branch's two checks failed on the iPad mini: with the plain choice's
+words drawn 10 points low (run g6) they ended 4 points above the buttons, and drawn 300 points low (run g7)
+they ran past the screen's foot. **On two points** (run o8, at `20049c9d`): 5 tests, 5 passed on each. Every
+step's words end 14.0 points above its buttons, and no scroll view holds words that fit: on the iPhone 17 none
+appears below AX5, and on the SE none below AX3. **On an iPad mini (A17 Pro) under iOS 27.0** (run m9, at
+`20049c9d`), which isn't one of the suite's devices: 5 tests, 5 passed. No scroll view holds the words at any
+size, and with either list open at AX5 they end 14.0 points above the buttons. Allow 600 s a test.
 
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
