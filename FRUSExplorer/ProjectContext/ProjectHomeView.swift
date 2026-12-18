@@ -90,6 +90,8 @@ struct ProjectCorpusCoverage: Identifiable, Equatable, Sendable {
 ///         it, and Plan a Visit creates no plan from a fresh read that comes back empty
 ///   1.3 — #1791: the summary's notes are one copy of each, however many are stored
 ///   1.4 — L131 (#2235): a working corpus's tile groups the digits of its two counts
+///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///      verb or pronoun a count governs agrees with it (the owner's answer 668)
 struct ProjectHomeView: View {
 
     /// The project this dashboard shows.
@@ -798,13 +800,16 @@ struct ProjectHomeView: View {
 
     /// The section's opening sentence.
     private var reachCaption: String {
-        String(format: String(
-            localized: "project.reach.caption %lld %lld",
-            defaultValue: """
-                %lld documents in volumes you have not downloaded read as close to one of this \
-                project's %lld documents as that document's nearest neighbours already on this device.
-                """),
-            Int64(reach.documentCount), Int64(reach.seedsProbed))
+        CountCopy.phrase(reach.documentCount,
+                         one: String(localized: "project.reach.caption.one",
+                                     defaultValue: "%1$@ document in volumes you have not downloaded reads as close to %2$@ as that document's nearest neighbours already on this device."),
+                         many: String(localized: "project.reach.caption.many",
+                                      defaultValue: "%1$@ documents in volumes you have not downloaded read as close to %2$@ as that document's nearest neighbours already on this device."),
+                         then: [CountCopy.phrase(reach.seedsProbed,
+                                                 one: String(localized: "project.reach.caption.seeds.one",
+                                                             defaultValue: "this project's %@ document"),
+                                                 many: String(localized: "project.reach.caption.seeds.many",
+                                                              defaultValue: "one of this project's %@ documents"))])
     }
 
     @ViewBuilder
@@ -1158,8 +1163,11 @@ struct ProjectHomeView: View {
                                      ? String(localized: "project.home.search.untitled", defaultValue: "(no query text)")
                                      : search.queryText)
                                 Spacer()
-                                Text(String(localized: "project.home.search.results",
-                                            defaultValue: "\(search.resultCount) results"))
+                                Text(CountCopy.phrase(search.resultCount,
+                                                      one: String(localized: "project.home.search.results.one",
+                                                                  defaultValue: "%@ result"),
+                                                      many: String(localized: "project.home.search.results.many",
+                                                                   defaultValue: "%@ results")))
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         } icon: {
@@ -1317,6 +1325,8 @@ struct ProjectHomeView: View {
 ///
 /// Version history:
 ///   1.0 — #377 Phase 5: initial implementation
+///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///      verb or pronoun a count governs agrees with it (the owner's answer 668)
 struct ProjectCollectionsEditor: View {
 
     /// The project whose collection membership is being edited.
@@ -1461,9 +1471,11 @@ struct ProjectCollectionsEditor: View {
                         .filter { $0.entryKind == .document && !$0.volumeId.isEmpty && !$0.documentId.isEmpty }
                         .map { "\($0.volumeId)/\($0.documentId)" }
                 ).count
-                Text(docCount == 1
-                     ? String(localized: "project.collections.manage.docCount.one", defaultValue: "1 document")
-                     : String(localized: "project.collections.manage.docCount.other", defaultValue: "\(docCount) documents"))
+                Text(CountCopy.phrase(docCount,
+                                      one: String(localized: "project.collections.manage.docCount.one",
+                                                  defaultValue: "1 document"),
+                                      many: String(localized: "project.collections.manage.docCount.other",
+                                                   defaultValue: "%@ documents")))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -1636,10 +1648,12 @@ private struct ProjectReachVolumeRow: View {
                 .font(.callout)
                 .multilineTextAlignment(.leading)
             HStack(spacing: 12) {
-                Text(String(format: String(
-                    localized: "project.reach.volumeDetail %lld %lld",
-                    defaultValue: "%lld documents · reached from %lld of yours"),
-                    Int64(lead.documentCount), Int64(lead.reachingSeeds)))
+                Text(CountCopy.phrase(lead.documentCount,
+                                      one: String(localized: "project.reach.volumeDetail.one",
+                                                  defaultValue: "%1$@ document · reached from %2$@ of yours"),
+                                      many: String(localized: "project.reach.volumeDetail.many",
+                                                   defaultValue: "%1$@ documents · reached from %2$@ of yours"),
+                                      then: [lead.reachingSeeds.formatted()]))
                     .font(.caption).foregroundStyle(.secondary)
                 if downloadQueued {
                     Text(String(localized: "project.reach.downloadQueued",

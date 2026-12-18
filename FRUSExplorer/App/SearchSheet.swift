@@ -179,6 +179,7 @@ import SwiftUI
 ///   1.38 — L129: the count and the zero-result state ask whether a search ran (`MacSearchViewModel.hasSearched`), not
 ///          whether the field holds words, so a search with no words is counted and its zero-result state shows (#2227);
 ///          the zero-result view's last line names what the search was narrowed to (`ZeroResultScope`, #2223)
+///   1.39 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -2165,8 +2166,8 @@ struct MacSearchWindowView: View {
     @ViewBuilder
     private var overCapAdvisory: some View {
         if searchVM.isResultSetTruncated, !resultSetScope.route.isLayer {
-            let loaded = searchVM.results.count.formatted()
-            let total  = searchVM.totalMatchCount?.formatted()
+            let loaded = searchVM.results.count
+            let total  = searchVM.totalMatchCount
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.subheadline)
@@ -2174,8 +2175,19 @@ struct MacSearchWindowView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     // The warning must survive an unavailable count — that combination is
                     // exactly the case that used to render as "complete".
-                    Text(total.map { "Showing \(loaded) of \($0) matches" }
-                         ?? "Showing the first \(loaded) matches — the total is unavailable")
+                    // Row L139: through CountCopy, so one match reads "match" and a count past 999 is grouped.
+                    Text(total.map {
+                        CountCopy.phrase($0,
+                                         one: String(localized: "search.overCap.loaded.one",
+                                                     defaultValue: "Showing %2$@ of %1$@ match"),
+                                         many: String(localized: "search.overCap.loaded.many",
+                                                      defaultValue: "Showing %2$@ of %1$@ matches"),
+                                         then: [loaded.formatted()])
+                    } ?? CountCopy.phrase(loaded,
+                                          one: String(localized: "search.overCap.firstLoaded.one",
+                                                      defaultValue: "Showing the first %@ match — the total is unavailable"),
+                                          many: String(localized: "search.overCap.firstLoaded.many",
+                                                       defaultValue: "Showing the first %@ matches — the total is unavailable")))
                         .font(.subheadline.weight(.medium))
                     Text("Narrow your search with a date range, volume filter, or more specific terms to load every match.")
                         .font(.caption2)

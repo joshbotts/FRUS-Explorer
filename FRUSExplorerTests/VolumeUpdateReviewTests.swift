@@ -19,6 +19,8 @@ import Foundation
 ///   1.0 — R-5 P2: initial implementation
 ///   1.1 — #1915 (L24): P3b-1's scan follows the launch's summary push into
 ///          `GeneratedSummary.reconcileSummaryText`, which Import from JSON runs too
+///   1.2 — 2026-12-18 (row L139, #2229): the summary and the volume line agree with each count at one, and the summary
+///          says none of the reader's documents in words (the owner's answers 668 and 669)
 @Suite("Volume update review — the hub's per-volume change set")
 struct VolumeUpdateReviewTests {
 
@@ -117,7 +119,7 @@ struct VolumeUpdateReviewTests {
         let unknownKind = VolumeUpdateReview.VolumeSummary(
             volumeId: "v1", changedDocuments: 2, annotatedDocuments: 1, body: 0, apparatus: 0, vanished: 0)
         #expect(VolumeUpdateReviewSection.volumeDetail(unknownKind)
-                == "1 of 2 changed documents carry your research.")
+                == "1 of 2 changed documents carries your research.", "one document agrees with its verb (row L139)")
     }
 
     @Test("The summary sentence carries the three totals in order")
@@ -126,6 +128,26 @@ struct VolumeUpdateReviewTests {
         let t = VolumeUpdateReview.Totals(changedDocuments: 12, volumes: 3, annotatedDocuments: 4)
         #expect(VolumeUpdateReviewSection.summaryDetail(t)
                 == "12 documents changed in 3 updated volumes. 4 of them carry your research.")
+    }
+
+    /// Row L139 (#2229): "1 documents changed in 1 updated volumes. 1 of them carry your research." At one, each count's
+    /// noun and verb agree with it and one changed document is "it" (the owner's answer 668); none of the reader's is
+    /// said in words rather than "0 of them" (answer 669).
+    @Test("The summary sentence agrees with each count at one, and says none in words")
+    @MainActor
+    func summaryDetailAtOneAndNone() {
+        typealias Totals = VolumeUpdateReview.Totals
+        #expect(VolumeUpdateReviewSection.summaryDetail(Totals(changedDocuments: 1, volumes: 1, annotatedDocuments: 1))
+                == "1 document changed in 1 updated volume. It carries your research.")
+        #expect(VolumeUpdateReviewSection.summaryDetail(Totals(changedDocuments: 1, volumes: 1, annotatedDocuments: 0))
+                == "1 document changed in 1 updated volume. It doesn’t carry your research.")
+        #expect(VolumeUpdateReviewSection.summaryDetail(Totals(changedDocuments: 12, volumes: 3, annotatedDocuments: 0))
+                == "12 documents changed in 3 updated volumes. None of them carry your research.")
+        #expect(VolumeUpdateReviewSection.summaryDetail(Totals(changedDocuments: 12, volumes: 3, annotatedDocuments: 1))
+                == "12 documents changed in 3 updated volumes. 1 of them carries your research.")
+        let big = 12_067.formatted()
+        #expect(VolumeUpdateReviewSection.summaryDetail(Totals(changedDocuments: 12_067, volumes: 1, annotatedDocuments: 12_067))
+                == "\(big) documents changed in 1 updated volume. \(big) of them carry your research.")
     }
 
     // MARK: - Mount parity (a source scan, and it says so)

@@ -192,6 +192,7 @@ private struct HeatCell: Identifiable, Equatable {
 ///          landmarks' score caveat are the kit's (`CrossReferenceAnalyticsExport`), over what this
 ///          screen holds
 /// What keys a Cross-Reference Analytics window (UI review F-11, CW-9e).
+///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///
 /// ## An empty marker, deliberately — and the assessment that chose it
 /// This surface takes no parameters, so a window value carries no information and every value is
@@ -1000,8 +1001,11 @@ struct CrossReferenceAnalyticsView: View {
     @ViewBuilder
     private var matrixSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            sectionSubtitle(String(localized: "crossRefAnalytics.matrix.subtitle",
-                                   defaultValue: "Citations between the \(Self.matrixVolumeLimit) volumes with the most references in and out. Rows cite columns. Darker cells mean more references. Select a volume label to open it."))
+            sectionSubtitle(CountCopy.phrase(Self.matrixVolumeLimit,
+                                             one: String(localized: "crossRefAnalytics.matrix.subtitle.one",
+                                                         defaultValue: "Citations between the %@ volume with the most references in and out. Rows cite columns. Darker cells mean more references. Select a volume label to open it."),
+                                             many: String(localized: "crossRefAnalytics.matrix.subtitle.many",
+                                                          defaultValue: "Citations between the %@ volumes with the most references in and out. Rows cite columns. Darker cells mean more references. Select a volume label to open it.")))
 
             if isLoading {
                 loadingRow
@@ -1190,16 +1194,24 @@ struct CrossReferenceAnalyticsView: View {
                 }
             }
             .help(count > 0
-                  ? String(localized: "crossRefAnalytics.matrix.cell.help",
-                           defaultValue: "\(shortVolumeLabel(source)) → \(shortVolumeLabel(target)): \(count) references")
+                  ? CountCopy.phrase(count,
+                                     one: String(localized: "crossRefAnalytics.matrix.cell.help.one",
+                                                 defaultValue: "%2$@ → %3$@: %1$@ reference"),
+                                     many: String(localized: "crossRefAnalytics.matrix.cell.help.many",
+                                                  defaultValue: "%2$@ → %3$@: %1$@ references"),
+                                     then: [shortVolumeLabel(source), shortVolumeLabel(target)])
                   : String(localized: "crossRefAnalytics.matrix.cell.none",
                            defaultValue: "\(shortVolumeLabel(source)) → \(shortVolumeLabel(target)): no references"))
             // Distinct keys from the `.help` tooltip above: same fact, but spoken with the volumes'
             // full titles rather than their compact ids (reusing the tooltip's key with different
             // text would be a silent localization collision).
             .accessibilityLabel(Text(count > 0
-                  ? String(localized: "crossRefAnalytics.matrix.cell.axLabel",
-                           defaultValue: "\(labels.titles[source] ?? source) cites \(labels.titles[target] ?? target): \(count) references")
+                  ? CountCopy.phrase(count,
+                                     one: String(localized: "crossRefAnalytics.matrix.cell.axLabel.one",
+                                                 defaultValue: "%2$@ cites %3$@: %1$@ reference"),
+                                     many: String(localized: "crossRefAnalytics.matrix.cell.axLabel.many",
+                                                  defaultValue: "%2$@ cites %3$@: %1$@ references"),
+                                     then: [labels.titles[source] ?? source, labels.titles[target] ?? target])
                   : String(localized: "crossRefAnalytics.matrix.cell.axLabel.none",
                            defaultValue: "\(labels.titles[source] ?? source) cites \(labels.titles[target] ?? target): no references")))
     }
@@ -1532,6 +1544,7 @@ struct CrossReferenceAnalyticsView: View {
 ///   1.3 — #1797: ``onOpen`` — a bar or its title opens its document, and VoiceOver can open it too
 ///   1.4 — R5 (1.0 (1823)): each title is drawn beside its own bar (`CategoryAxisTitles`); under
 ///          iOS 27.2 and macOS 27.2 Swift Charts drew the axis's labels half a row up, the first cut
+///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct CrossReferenceRankingChart: View {
 
     /// The ranked rows, highest in-degree first.
@@ -1643,8 +1656,11 @@ struct CrossReferenceRankingChart: View {
 
     /// What VoiceOver reads as a bar's value: its inbound-citation count.
     private static func inDegreeValue(_ row: InDegreeRow) -> String {
-        String(localized: "crossRefAnalytics.axis.inDegreeValue",
-               defaultValue: "\(row.inDegree) inbound citations")
+        CountCopy.phrase(row.inDegree,
+                         one: String(localized: "crossRefAnalytics.axis.inDegreeValue.one",
+                                     defaultValue: "%@ inbound citation"),
+                         many: String(localized: "crossRefAnalytics.axis.inDegreeValue.many",
+                                      defaultValue: "%@ inbound citations"))
     }
 
     /// The chart's tap targets, on screen only (#1797).

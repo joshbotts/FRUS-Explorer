@@ -41,6 +41,7 @@ import SwiftData
 ///          list and in the empty state, its link opening People tagged's page on the axis
 ///   1.6 — 2026-12-05: row L110 — a row's VoiceOver label says its mentions through `CountCopy`
 ///          (`spokenMentionCount(_:)`), "1 mention" at one, where it said "1 mentions"
+///   1.7 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct PersonIndexView: View {
 
     /// Whether the title is pinned `.inline` instead of this view's usual `.large` (#1367).
@@ -293,8 +294,11 @@ private struct PersonIndexRow: View {
         var parts: [String] = []
         if let roleEra = indexEntry.entry.roleEraSubtitle { parts.append(roleEra) }
         if indexEntry.volumeCount > 1 {
-            parts.append(String(localized: "people.row.volumeCount",
-                                defaultValue: "\(indexEntry.volumeCount) volumes"))
+            parts.append(CountCopy.phrase(indexEntry.volumeCount,
+                                          one: String(localized: "people.row.volumeCount.one",
+                                                      defaultValue: "%@ volume"),
+                                          many: String(localized: "people.row.volumeCount.many",
+                                                       defaultValue: "%@ volumes")))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

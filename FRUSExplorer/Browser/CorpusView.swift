@@ -88,6 +88,7 @@ import SwiftData
 ///   2.10 — 2026-11-15: #1905 (L15) — the root's row is *Subjects*, with its VoiceOver label and tooltip
 ///   2.11 — L21 (UI review A11Y-5, #1921): each "Browse by" tile is handed its VoiceOver label as
 ///          `spokenLabel`, and the tile gives Voice Control its visible word as a name as well
+///   2.12 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct CorpusView: View {
 
     let vm: BrowserViewModel
@@ -235,8 +236,11 @@ struct CorpusView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
                 TextField(
-                    String(localized: "browser.corpus.search.prompt",
-                           defaultValue: "Search \(vm.allVolumes.count) volumes by title or number"),
+                    CountCopy.phrase(vm.allVolumes.count,
+                                     one: String(localized: "browser.corpus.search.prompt.one",
+                                                 defaultValue: "Search %@ volume by title or number"),
+                                     many: String(localized: "browser.corpus.search.prompt.many",
+                                                  defaultValue: "Search %@ volumes by title or number")),
                     text: searchBinding
                 )
                 .textFieldStyle(.plain)

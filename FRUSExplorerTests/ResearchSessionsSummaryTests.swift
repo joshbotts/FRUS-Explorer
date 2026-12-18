@@ -23,6 +23,7 @@ import Testing
 ///          made the old delete correct is kept, because the migration still relies on it.
 ///   1.2 — Wave R-2a review fixes: the truncated-scan floor wording, the exactness flag, and the
 ///          undated-row store whose delete control disabled itself
+///   1.3 — 2026-12-18 (row L139, #2229): the floor's counts are grouped, *at least 1,000 sessions · 12,400 events*
 struct ResearchSessionsSummaryTests {
 
     private func makeContainer() throws -> ModelContainer {
@@ -98,7 +99,9 @@ struct ResearchSessionsSummaryTests {
         let approximate = ResearchSessionsSummary(sessionCount: 1_000, eventCount: 12_400,
                                                   lastSessionStart: nil,
                                                   isSessionCountExact: false)
-        #expect(approximate.text() == "at least 1000 sessions · 12400 events")
+        // Row L139 (#2229): both counts go through `CountCopy.phrase` now, which groups them, where `String(format:)`
+        // of `%lld` printed 1000 and 12400.
+        #expect(approximate.text() == "at least 1,000 sessions · 12,400 events")
     }
 
     /// The scan limit is where the flag flips, and the activity total stays exact on both sides of

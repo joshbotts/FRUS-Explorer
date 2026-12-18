@@ -68,6 +68,9 @@ import UniformTypeIdentifiers
 ///          `ResearchImportSheet`); a closed import prepares the export again
 ///   1.8 — R6a (F3): on the Mac the three file exports are saved where the reader chooses, beside
 ///          the share menu, with a line saying where they went
+///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`; with no
+///          generated summaries the footer says so in a sentence of its own (IPA-13, the owner's answer 669), and
+///          "all" gives way at one (668)
 struct DataExportSections: View {
 
     @Environment(AppState.self) private var appState
@@ -172,10 +175,7 @@ struct DataExportSections: View {
                     isOn: $includeGeneratedSummaries
                 )
             } footer: {
-                Text(String(
-                    localized: "settings.export.includeSummaries.footer",
-                    defaultValue: "Adds all \(summaries.count) generated summaries to the JSON export. Off by default since AI output can be large."
-                ))
+                Text(Self.summariesFooter(summaries.count))
             }
 
             Section {
@@ -800,5 +800,27 @@ enum ExportDestinationWriter {
     static func failedLine(_ error: any Error) -> String {
         String(localized: "settings.export.saveFailed",
                defaultValue: "Couldn’t save the export: \(error.localizedDescription)")
+    }
+}
+
+// MARK: - Counts
+
+extension DataExportSections {
+    /// The summaries switch's footer. It read "Adds all 0 generated summaries" with none to add (the review's IPA-13), and
+    /// "Adds all 1 generated summaries" with one (row L139, #2229): none is a sentence of its own, and "all" gives way at
+    /// one (the owner's answers 669 and 668).
+    ///
+    /// - Parameter count: The generated summaries the export can add.
+    /// - Returns: The footer, its count grouped for the locale.
+    nonisolated static func summariesFooter(_ count: Int) -> String {
+        guard count > 0 else {
+            return String(localized: "settings.export.includeSummaries.footer.none",
+                          defaultValue: "You have no generated summaries to add yet.")
+        }
+        return CountCopy.phrase(count,
+                                one: String(localized: "settings.export.includeSummaries.footer.one",
+                                            defaultValue: "Adds %@ generated summary to the JSON export. Off by default since AI output can be large."),
+                                many: String(localized: "settings.export.includeSummaries.footer.many",
+                                             defaultValue: "Adds all %@ generated summaries to the JSON export. Off by default since AI output can be large."))
     }
 }

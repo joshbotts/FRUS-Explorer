@@ -55,6 +55,8 @@ import SwiftData
 ///          Full document*), where it read *Default*; the section's sheet holds the section's seven. The pill's type
 ///          follows the reader's text size (#2006), so at the accessibility sizes it has a line of its own under the
 ///          title, where its words wrap at the space and never inside a word, as they did beside the title on an iPhone
+///   1.7 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`; deleting
+///          an empty heading says it contains no entries, in a sentence of its own (the owner's answer 669)
 struct CollectionHeadingRow: View {
     @Binding var entry: CollectionEntry
     /// Deletes the heading entry ONLY — its contents stay and any sub-headings bubble up
@@ -221,9 +223,7 @@ struct CollectionHeadingRow: View {
                 onDeleteSection?()
             }
         } message: {
-            Text(String(format: String(localized: "collection.section.delete.confirm.message %lld",
-                                       defaultValue: "Deletes this heading and the %lld entries it contains."),
-                        Int64(sectionEntryCount)))
+            Text(Self.deleteSectionMessage(entries: sectionEntryCount))
         }
     }
 
@@ -1212,6 +1212,7 @@ struct UnrecognizedEntryRow: View {
 /// Version history:
 ///   1.0 — Collections Manager M2 (D3): initial implementation
 ///   1.1 — #1477: drawn at the row's background prominence (``CollectionChipStyle``), so it reads on a selected Mac row
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct EntryStatusChip: View {
     /// The chip's short localized label.
     let text: String
@@ -1305,11 +1306,11 @@ func entryStatusChips(entry: CollectionEntry, availableNoteCount: Int) -> some V
             // Proper singular/plural: "1 note" vs "7 notes" (the earlier "%lld notes" printed
             // "1 notes"; the prototype's "1 documents" is likewise a mock bug not to replicate).
             EntryStatusChip(
-                text: noteCount == 1
-                    ? String(localized: "collection.entry.chip.notes.one", defaultValue: "1 note")
-                    : String(format: String(localized: "collection.entry.chip.notes.other %lld",
-                                            defaultValue: "%lld notes"),
-                             Int64(noteCount)))
+                text: CountCopy.phrase(noteCount,
+                                       one: String(localized: "collection.entry.chip.notes.one",
+                                                   defaultValue: "1 note"),
+                                       many: String(localized: "collection.entry.chip.notes.other",
+                                                    defaultValue: "%@ notes")))
         }
     }
 
@@ -1488,5 +1489,26 @@ struct InlineNoteCreateSheet: View {
         // chrome calling `KeyboardDismissBar.dismiss()`. Unlike the popover, this sheet at least
         // has visible Cancel/Save, so the failure mode is awkward rather than trapping.
         .keyboardDismissBar()
+    }
+}
+
+// MARK: - Counts
+
+extension CollectionHeadingRow {
+    /// Delete Section's message. It read "the 0 entries it contains" on an empty heading and "the 1 entries" on a heading
+    /// of one (row L139, #2229): no entries is a sentence of its own (the owner's answer 669).
+    ///
+    /// - Parameter entries: The entries under the heading.
+    /// - Returns: The message, its count grouped for the locale.
+    nonisolated static func deleteSectionMessage(entries: Int) -> String {
+        guard entries > 0 else {
+            return String(localized: "collection.section.delete.confirm.message.none",
+                          defaultValue: "Deletes this heading. It contains no entries.")
+        }
+        return CountCopy.phrase(entries,
+                                one: String(localized: "collection.section.delete.confirm.message.one",
+                                            defaultValue: "Deletes this heading and the %@ entry it contains."),
+                                many: String(localized: "collection.section.delete.confirm.message.many",
+                                             defaultValue: "Deletes this heading and the %@ entries it contains."))
     }
 }

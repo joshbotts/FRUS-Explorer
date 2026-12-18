@@ -56,11 +56,13 @@ Some categories are hidden. Each share below is a share of the categories still 
 
 #### "About these figures" methodology footnote
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | caveats body | lines: 663–664 | key: series.provenance.caveats.body.v3 %lld %lld -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | caveats body | lines: 665–668 | keys: series.provenance.caveats.body.v3.one, series.provenance.caveats.body.v3.many -->
 
-These figures come from parsing each document’s source note, the citation naming where its archival original was found. They are not drawn from a catalog of the archives. “Other / Unclassified” means a citation the parser could not classify, not a missing source note. Coverage spans %1$lld of the %2$lld cataloged volumes. Pre-1900 volumes are largely published diplomatic correspondence with no archival source notes, so the trend begins around 1900. The categories follow State Department filing practice. Between 1906 and 1910, the Department used a case-based Numerical File. After 1910, it adopted a classification-based Central Decimal File that persisted (with incremental revisions) until January 1963. The Subject-Numeric File replaced the decimal file in February 1963 and ran through 1973, and the Central Foreign Policy File followed from July 1973. A citation to the central files is placed by what it gives: a decimal file number, a Subject-Numeric file designation or its block of years, or the Central Foreign Policy File’s name or a film number. Lot files were kept by individual bureaus, offices, and posts. Presidential libraries hold the White House records that dominate modern volumes. Remember that these counts show where FRUS editors found the documents they selected for publication. That is an editorial and archival signal, not a full census of the underlying archives.
+**One:** These figures come from parsing each document’s source note, the citation naming where its archival original was found. They are not drawn from a catalog of the archives. “Other / Unclassified” means a citation the parser could not classify, not a missing source note. Coverage spans %2$@ of the %1$@ cataloged volume. Pre-1900 volumes are largely published diplomatic correspondence with no archival source notes, so the trend begins around 1900. The categories follow State Department filing practice. Between 1906 and 1910, the Department used a case-based Numerical File. After 1910, it adopted a classification-based Central Decimal File that persisted (with incremental revisions) until January 1963. The Subject-Numeric File replaced the decimal file in February 1963 and ran through 1973, and the Central Foreign Policy File followed from July 1973. A citation to the central files is placed by what it gives: a decimal file number, a Subject-Numeric file designation or its block of years, or the Central Foreign Policy File’s name or a film number. Lot files were kept by individual bureaus, offices, and posts. Presidential libraries hold the White House records that dominate modern volumes. Remember that these counts show where FRUS editors found the documents they selected for publication. That is an editorial and archival signal, not a full census of the underlying archives.
 
-<!-- END SOURCE: series.provenance.caveats.body.v3 %lld %lld -->
+**More:** These figures come from parsing each document’s source note, the citation naming where its archival original was found. They are not drawn from a catalog of the archives. “Other / Unclassified” means a citation the parser could not classify, not a missing source note. Coverage spans %2$@ of the %1$@ cataloged volumes. Pre-1900 volumes are largely published diplomatic correspondence with no archival source notes, so the trend begins around 1900. The categories follow State Department filing practice. Between 1906 and 1910, the Department used a case-based Numerical File. After 1910, it adopted a classification-based Central Decimal File that persisted (with incremental revisions) until January 1963. The Subject-Numeric File replaced the decimal file in February 1963 and ran through 1973, and the Central Foreign Policy File followed from July 1973. A citation to the central files is placed by what it gives: a decimal file number, a Subject-Numeric file designation or its block of years, or the Central Foreign Policy File’s name or a film number. Lot files were kept by individual bureaus, offices, and posts. Presidential libraries hold the White House records that dominate modern volumes. Remember that these counts show where FRUS editors found the documents they selected for publication. That is an editorial and archival signal, not a full census of the underlying archives.
+
+<!-- END SOURCE: series.provenance.caveats.body.v3.one/.many -->
 
 ---
 
@@ -69,7 +71,7 @@ The `AdministrationProfilesDashboard` is a single shared SwiftUI view (used via 
 ### Administration Profiles Dashboard
 
 #### Dashboard intro
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.intro | lines: 254–255 | key: series.admin.intro | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.intro | lines: 257–258 | key: series.admin.intro | shared: iOS+macOS (single edit point) -->
 
 Whose foreign policy does Foreign Relations of the United States document? Every dated document is assigned to the presidential administration in office when the events it records took place. These charts show how many documents each administration draws, and how densely the series covers each term. Select any administration to see which volumes carry its record.
 
@@ -77,21 +79,21 @@ Whose foreign policy does Foreign Relations of the United States document? Every
 Note: `AdministrationProfilesDashboard` is one shared SwiftUI view rendered on both iOS and macOS; editing this key changes both platforms.
 
 #### Narrowed-empty state — shown when scope and year range match no administration
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.narrowedEmptyState | lines: 220–221 | key: series.admin.narrowedEmpty.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.narrowedEmptyState | lines: 223–224 | key: series.admin.narrowedEmpty.message | shared: iOS+macOS (single edit point) -->
 
 No administration matches your current scope and year range. The subseries you selected may carry no attributed documents, or your years may fall outside every presidential term. Reset the scope or year range above to see the whole series.
 
 <!-- END SOURCE: series.admin.narrowedEmpty.message -->
 
 #### Editorial-notes toggle explainer
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.editorialNotesToggle | lines: 271–272 | key: series.admin.toggle.subtitle | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.editorialNotesToggle | lines: 274–275 | key: series.admin.toggle.subtitle | shared: iOS+macOS (single edit point) -->
 
 Editorial-note documents carry a span of dates rather than a single date; including them adds them to every count and proportion.
 
 <!-- END SOURCE: series.admin.toggle.subtitle -->
 
 #### Chart 1 subtitle — Documents per administration
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.documentsChart | lines: 293–294 | key: series.admin.docs.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.documentsChart | lines: 296–297 | key: series.admin.docs.caption | shared: iOS+macOS (single edit point) -->
 
 How many published documents concern each administration’s foreign policy, in chronological order. Any date overlap counts, so a volume spanning two terms counts in both.
 
@@ -100,7 +102,7 @@ Volumes covering the 1970s, 1980s, and 1990s are still in production. Coverage o
 <!-- END SOURCE: series.admin.docs.caption -->
 
 #### Chart 2 subtitle — Volumes per administration-year
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.volumesPerYearChart | lines: 354–355 | key: series.admin.perYear.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.volumesPerYearChart | lines: 357–358 | key: series.admin.perYear.caption | shared: iOS+macOS (single edit point) -->
 
 How many volumes cover each administration, divided by the length of its term in years. This measures how densely the series covers each presidency.
 
@@ -109,14 +111,14 @@ Volumes covering the 1970s, 1980s, and 1990s are still in production. Coverage o
 <!-- END SOURCE: series.admin.perYear.caption -->
 
 #### Volume-list subtitle — per-administration shares
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.volumeList | lines: 492–493 | key: series.admin.volumes.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.volumeList | lines: 495–496 | key: series.admin.volumes.caption | shared: iOS+macOS (single edit point) -->
 
 Each volume’s share is the fraction of that volume’s documents that fall in this administration — so shares can sum past 100% across administrations under any-overlap attribution.
 
 <!-- END SOURCE: series.admin.volumes.caption -->
 
 #### Subseries-scope caveat — shown while a subseries scope is active
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.caveats | lines: 568–569 | key: series.admin.caveats.scope %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.caveats | lines: 574–575 | key: series.admin.caveats.scope %@ | shared: iOS+macOS (single edit point) -->
 
 Scoped to the %@ subseries. Counts and proportions come from that subseries’ volumes alone. The coverage span for each administration is hidden here, because the source data pre-aggregates it for the whole series. Reset the scope above to see the whole series.
 
@@ -124,50 +126,54 @@ Scoped to the %@ subseries. Counts and proportions come from that subseries’ v
 Note: `%@` is filled with the active subseries label at runtime — keep the placeholder verbatim.
 
 #### Any-overlap attribution footnote — "About these figures"
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.caveats | lines: 576–577 | key: series.admin.caveats.body.v2 %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.caveats | lines: 583–586 | keys: series.admin.caveats.body.v2.one, series.admin.caveats.body.v2.many | shared: iOS+macOS (single edit point) -->
 
-A document counts toward an administration if its dates overlap that president’s term at all. A volume spanning two administrations therefore counts in both. That is why the volume counts add up to more than the series’ %lld volumes. It is also why one volume’s proportions can total over 100% across administrations. Editorial notes carry a range of dates rather than a single date. The toggle above decides whether they are counted, and it is off by default. Each president is counted separately: Nixon and Ford are distinct, as are Grover Cleveland’s two non-consecutive terms. Administrations the series has not yet published do not appear.
+**One:** A document counts toward an administration if its dates overlap that president’s term at all. A volume spanning two administrations therefore counts in both. That is why the volume counts add up to more than the series’ %@ volume. It is also why one volume’s proportions can total over 100%% across administrations. Editorial notes carry a range of dates rather than a single date. The toggle above decides whether they are counted, and it is off by default. Each president is counted separately: Nixon and Ford are distinct, as are Grover Cleveland’s two non-consecutive terms. Administrations the series has not yet published do not appear.
 
-<!-- END SOURCE: series.admin.caveats.body.v2 %lld -->
+**More:** A document counts toward an administration if its dates overlap that president’s term at all. A volume spanning two administrations therefore counts in both. That is why the volume counts add up to more than the series’ %@ volumes. It is also why one volume’s proportions can total over 100%% across administrations. Editorial notes carry a range of dates rather than a single date. The toggle above decides whether they are counted, and it is off by default. Each president is counted separately: Nixon and Ford are distinct, as are Grover Cleveland’s two non-consecutive terms. Administrations the series has not yet published do not appear.
+
+<!-- END SOURCE: series.admin.caveats.body.v2.one/.many -->
 
 ---
 
 ### Geographic Emphasis dashboard
 
 #### Intro paragraph
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.intro | lines: 174–175 | key: series.geography.intro -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.intro | lines: 177–178 | key: series.geography.intro -->
 
 Where in the world does Foreign Relations of the United States look? Every volume carries editorial place tags, which map roughly to the State Department’s six regional bureaus. These charts show how the series’ geographic emphasis shifted over time. Early volumes concentrate on Europe and the Western Hemisphere. Postwar volumes widen into Asia, the Near East, and Africa. The charts also show which regions and countries the series covers most.
 
 <!-- END SOURCE: series.geography.intro -->
 
 #### Chart 1 caption — Regional emphasis over time
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.regionTrendChart | lines: 211–212 | key: series.geography.trend.caption -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.regionTrendChart | lines: 214–215 | key: series.geography.trend.caption -->
 
 Each decade’s volumes divided among the regions they cover. A volume spanning several regions splits evenly between them, so every decade totals 100%. A volume’s decade is set by the midpoint of its coverage.
 
 <!-- END SOURCE: series.geography.trend.caption -->
 
 #### Chart 2 caption — Overall regional emphasis
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.regionTotalsChart | lines: 273–274 | key: series.geography.totals.caption -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.regionTotalsChart | lines: 276–277 | key: series.geography.totals.caption -->
 
 How many volumes touch each region across the whole series. A volume that covers several regions counts once in each, so these totals overlap.
 
 <!-- END SOURCE: series.geography.totals.caption -->
 
 #### Chart 3 caption — Most-covered countries
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.topCountriesChart | lines: 325–326 | key: series.geography.countries.caption -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.topCountriesChart | lines: 328–329 | key: series.geography.countries.caption -->
 
 The individual place tags carried by the most volumes — the concrete detail behind the regional picture.
 
 <!-- END SOURCE: series.geography.countries.caption -->
 
 #### Regional-bureau mapping footnote
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.caveats | lines: 398–399 | key: series.geography.caveats.body.v2 %lld %lld -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.caveats | lines: 402–405 | keys: series.geography.caveats.body.v2.one, series.geography.caveats.body.v2.many -->
 
-Place tags are editorial tags on the volume, not on the document. A volume touches a region if it carries a place tag that maps to that region. These are volume counts, not document counts, and a volume commonly spans several regions. The stacked chart splits each volume across its regions. A volume covering three regions contributes a third to each, so every decade totals 100%. The overall bars work differently: they count a multi-region volume once in every region it touches. Regions roughly follow the State Department’s six current regional bureaus, with dependencies and territories folded into “Other.” %1$lld of the %2$lld cataloged volumes carry a place tag that maps to a region. These figures cover the volumes the app currently catalogs, so the newest volumes may not appear yet.
+**One:** Place tags are editorial tags on the volume, not on the document. A volume touches a region if it carries a place tag that maps to that region. These are volume counts, not document counts, and a volume commonly spans several regions. The stacked chart splits each volume across its regions. A volume covering three regions contributes a third to each, so every decade totals 100%%. The overall bars work differently: they count a multi-region volume once in every region it touches. Regions roughly follow the State Department’s six current regional bureaus, with dependencies and territories folded into “Other.” %1$@ of %2$@ carries a place tag that maps to a region. These figures cover the volumes the app currently catalogs, so the newest volumes may not appear yet.
 
-<!-- END SOURCE: series.geography.caveats.body.v2 %lld %lld -->
+**More:** Place tags are editorial tags on the volume, not on the document. A volume touches a region if it carries a place tag that maps to that region. These are volume counts, not document counts, and a volume commonly spans several regions. The stacked chart splits each volume across its regions. A volume covering three regions contributes a third to each, so every decade totals 100%%. The overall bars work differently: they count a multi-region volume once in every region it touches. Regions roughly follow the State Department’s six current regional bureaus, with dependencies and territories folded into “Other.” %1$@ of %2$@ carry a place tag that maps to a region. These figures cover the volumes the app currently catalogs, so the newest volumes may not appear yet.
+
+<!-- END SOURCE: series.geography.caveats.body.v2.one/.many -->
 Note: while a subseries scope is active, this dashboard's caveats block also shows the shared scope line `series.caveats.scope %@` (`SeriesGeographyDashboard.swift` lines 321–322). Its canonical block lives in the Production & Timeliness subsection below; the same key and defaultValue appear in both files, so edit both occurrences together.
 
 ---
@@ -202,15 +208,17 @@ How many volumes reached print in each year, colored by era. Output has never be
 
 #### Chart 3 caption — Cumulative volumes published
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift | var cumulativeChart (caption) | lines: 341–342 | key: series.chart.cumulative.caption.v2 %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift | var cumulativeChart (caption) | lines: 343–346 | keys: series.chart.cumulative.caption.v2.one, series.chart.cumulative.caption.v2.many | shared: iOS+macOS (single edit point) -->
 
-The digitized corpus has grown to the %lld volumes this app catalogs — steeply in some decades, slowly in others.
+**One:** The digitized corpus has grown to the %@ volume this app catalogs — steeply in some decades, slowly in others.
 
-<!-- END SOURCE: series.chart.cumulative.caption.v2 %lld -->
+**More:** The digitized corpus has grown to the %@ volumes this app catalogs — steeply in some decades, slowly in others.
+
+<!-- END SOURCE: series.chart.cumulative.caption.v2.one/.many -->
 
 #### Subseries-scope caveat — shown while a subseries scope is active (shared with Geographic Emphasis)
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift | var caveats (scope line) | lines: 405–406 | key: series.caveats.scope %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift | var caveats (scope line) | lines: 408–409 | key: series.caveats.scope %@ | shared: iOS+macOS (single edit point) -->
 
 Scoped to the %@ subseries — reset the scope above for the whole series.
 
@@ -219,11 +227,13 @@ Note: `SeriesGeographyDashboard.swift` repeats the same key and defaultValue in 
 
 #### Publication-timeliness footnote ("About these figures")
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift | var caveats (body) | lines: 412–413 | key: series.caveats.body.v2 %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift | var caveats (body) | lines: 416–419 | keys: series.caveats.body.v2.one, series.caveats.body.v2.many | shared: iOS+macOS (single edit point) -->
 
-These figures cover only published, digitized volumes. A volume’s publication year is the print year in its TEI header, and its coverage is the span of its document dates. Lag is print year minus coverage-end year. For the near-contemporaneous early volumes that lag can be close to zero. The timeliness target changed over time. There was no formal target before 1961. It was then 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive and as codified by the 1991 statute. The step line is drawn against each volume’s publication year, so it shows exactly the target in force when that volume was published. These charts cover the %lld volumes the app currently catalogs, so the newest volumes may not appear yet.
+**One:** These figures cover only published, digitized volumes. A volume’s publication year is the print year in its TEI header, and its coverage is the span of its document dates. Lag is print year minus coverage-end year. For the near-contemporaneous early volumes that lag can be close to zero. The timeliness target changed over time. There was no formal target before 1961. It was then 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive and as codified by the 1991 statute. The step line is drawn against each volume’s publication year, so it shows exactly the target in force when that volume was published. These charts cover the %@ volume the app currently catalogs, so the newest volumes may not appear yet.
 
-<!-- END SOURCE: series.caveats.body.v2 %lld -->
+**More:** These figures cover only published, digitized volumes. A volume’s publication year is the print year in its TEI header, and its coverage is the span of its document dates. Lag is print year minus coverage-end year. For the near-contemporaneous early volumes that lag can be close to zero. The timeliness target changed over time. There was no formal target before 1961. It was then 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive and as codified by the 1991 statute. The step line is drawn against each volume’s publication year, so it shows exactly the target in force when that volume was published. These charts cover the %@ volumes the app currently catalogs, so the newest volumes may not appear yet.
+
+<!-- END SOURCE: series.caveats.body.v2.one/.many -->
 
 ---
 
@@ -243,46 +253,52 @@ This dashboard groups source notes into eleven broad categories. Archival Analyt
 <!-- END SOURCE: series.provenance.archivalLink.detail.v2 -->
 
 #### The years selected above fall outside the eras this ranking…
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | TopCollectionsCard.body | lines: 83–84 | key: series.provenance.topCollections.noBands -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | TopCollectionsCard.body | lines: 86–87 | key: series.provenance.topCollections.noBands -->
 
 The years selected above fall outside the eras this ranking covers, which run from 1861 to 1992. Widen the range to see the collections.
 
 <!-- END SOURCE: series.provenance.topCollections.noBands -->
 
 #### The charts above group source notes into broad kinds of…
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | TopCollectionsCard.header | lines: 171–172 | key: series.provenance.topCollections.caption -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | TopCollectionsCard.header | lines: 174–175 | key: series.provenance.topCollections.caption -->
 
 The charts above group source notes into broad kinds of record. These are the individual bodies of records inside them, ranked by how many documents each supplied.
 
 <!-- END SOURCE: series.provenance.topCollections.caption -->
 
 #### No named collection is recorded for the volumes in this…
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | TopCollectionsCard.emptyState | lines: 191–192 | key: series.provenance.topCollections.empty -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | TopCollectionsCard.emptyState | lines: 194–195 | key: series.provenance.topCollections.empty -->
 
 No named collection is recorded for the volumes in this scope. That is an answer about the scope, not a gap in the app — before 1948 the volumes cite filing-system classes far more often than named collections.
 
 <!-- END SOURCE: series.provenance.topCollections.empty -->
 
 #### The State Department’s central files are withheld from this…
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | TopCollectionsCard.footnotes | lines: 290–291 | key: series.provenance.topCollections.umbrella.v2 %lld %lld -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | TopCollectionsCard.footnotes | lines: 293–294 | key: series.provenance.topCollections.umbrella.v2 %lld %lld -->
 
 The State Department’s central files are withheld from this ranking — one undifferentiated in the NARA Catalog, carrying %1$lld here against %2$lld for the largest collection shown. Archival Analytics can show it.
 
 <!-- END SOURCE: series.provenance.topCollections.umbrella.v2 %lld %lld -->
 
 #### Counted in volumes, not documents: the document-level index…
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | TopCollectionsCard.footnotes | lines: 298–299 | key: series.provenance.topCollections.volumesFallback -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | TopCollectionsCard.footnotes | lines: 301–302 | key: series.provenance.topCollections.volumesFallback -->
 
 Counted in volumes, not documents: the document-level index is unavailable in this build, so these bars say how many volumes drew on each collection.
 
 <!-- END SOURCE: series.provenance.topCollections.volumesFallback -->
 
 #### Showing %1$lld of %2$lld collections reached across %3$@.…
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | TopCollectionsCard.coverageSentence | lines: 332–333 | key: series.provenance.topCollections.coverage %lld %lld %@ %@ -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | TopCollectionsCard.coverageSentence | lines: 337–351 | keys: series.provenance.topCollections.coverage.one, series.provenance.topCollections.coverage.many, series.provenance.topCollections.coverage.collections.one, series.provenance.topCollections.coverage.collections.many, series.provenance.topCollections.coverage.noShare.one, series.provenance.topCollections.coverage.noShare.many -->
 
-Showing %1$lld of %2$lld collections reached across %3$@. Together they account for %4$@ of the source notes those volumes carry.
+**One:** Showing %1$@ of %2$@ reached across %3$@. It accounts for %4$@ of the source notes those volumes carry.
 
-<!-- END SOURCE: series.provenance.topCollections.coverage %lld %lld %@ %@ -->
+**More:** Showing %1$@ of %2$@ reached across %3$@. Together they account for %4$@ of the source notes those volumes carry.
+
+**The collections reached (`%2$@`), one / more:** %@ collection / %@ collections
+
+**With no share to state, chosen by the collections reached, one / more:** Showing %2$@ of %1$@ collection reached across %3$@. / Showing %2$@ of %1$@ collections reached across %3$@.
+
+<!-- END SOURCE: series.provenance.topCollections.coverage -->
 
 
 #### VoiceOver label — Covers through \(…), published \(…), lag…

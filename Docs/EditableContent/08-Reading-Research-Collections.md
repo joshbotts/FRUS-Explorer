@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 790 blocks · no ⚑ wording issues
+**In this file:** 791 blocks · no ⚑ wording issues
 
 ---
 
@@ -184,28 +184,28 @@ Review…
 <!-- END SOURCE: document.changed.review -->
 
 #### Research row action
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1224–1224 | key: research.action.reviewChanges -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1223–1223 | key: research.action.reviewChanges -->
 
 Review Changes…
 
 <!-- END SOURCE: research.action.reviewChanges -->
 
 #### Done
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 186–186 | key: document.review.done | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 187–187 | key: document.review.done | shared: iOS+macOS (single edit point) -->
 
 Done
 
 <!-- END SOURCE: document.review.done -->
 
 #### Loading
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 282–282 | key: document.review.loading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 283–283 | key: document.review.loading | shared: iOS+macOS (single edit point) -->
 
 Reading the change record…
 
 <!-- END SOURCE: document.review.loading -->
 
 #### What Changed — header
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 309–309 | key: document.review.change.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 310–310 | key: document.review.change.header | shared: iOS+macOS (single edit point) -->
 
 What Changed
 
@@ -226,7 +226,7 @@ No change to this document is recorded on this device.
 <!-- END SOURCE: document.review.noChange -->
 
 #### Mark Reviewed button
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 302–302 | key: document.review.markReviewed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 303–303 | key: document.review.markReviewed | shared: iOS+macOS (single edit point) -->
 
 Mark Reviewed
 
@@ -240,7 +240,7 @@ Marking the document reviewed clears it from “Changed by an update”. With iC
 <!-- END SOURCE: document.review.change.footer.v2 -->
 
 #### Highlights — header
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 325–325 | key: document.review.highlights.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 326–326 | key: document.review.highlights.header | shared: iOS+macOS (single edit point) -->
 
 Highlights
 
@@ -254,161 +254,169 @@ Confirm keeps a highlight exactly where it is and clears its warning everywhere 
 <!-- END SOURCE: document.review.highlights.footer.v2 -->
 
 #### Highlight with no stored passage
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 341–341 | key: document.review.highlight.noPassage | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 342–342 | key: document.review.highlight.noPassage | shared: iOS+macOS (single edit point) -->
 
 Highlighted passage
 
 <!-- END SOURCE: document.review.highlight.noPassage -->
 
 #### Highlight — Confirm
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 368–368 | key: document.review.highlight.confirm | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 369–369 | key: document.review.highlight.confirm | shared: iOS+macOS (single edit point) -->
 
 Confirm
 
 <!-- END SOURCE: document.review.highlight.confirm -->
 
 #### Highlight — Remove
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 379–379 | key: document.review.highlight.remove | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 380–380 | key: document.review.highlight.remove | shared: iOS+macOS (single edit point) -->
 
 Remove…
 
 <!-- END SOURCE: document.review.highlight.remove -->
 
 #### Highlight standing — orphaned
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1042–1043 | key: document.review.highlight.orphaned | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1057–1058 | key: document.review.highlight.orphaned | shared: iOS+macOS (single edit point) -->
 
 The document it was made on is no longer in the volume.
 
 <!-- END SOURCE: document.review.highlight.orphaned -->
 
 #### Highlight standing — aligned
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1047–1048 | key: document.review.highlight.aligned | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1062–1063 | key: document.review.highlight.aligned | shared: iOS+macOS (single edit point) -->
 
 Matches the current text.
 
 <!-- END SOURCE: document.review.highlight.aligned -->
 
 #### Highlight standing — stale
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1050–1051 | key: document.review.highlight.stale | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1065–1066 | key: document.review.highlight.stale | shared: iOS+macOS (single edit point) -->
 
 Made against an earlier version of the text — its position may have moved.
 
 <!-- END SOURCE: document.review.highlight.stale -->
 
 #### Highlight standing — stale, no passage
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1053–1054 | key: document.review.highlight.stale.noPassage | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1068–1069 | key: document.review.highlight.stale.noPassage | shared: iOS+macOS (single edit point) -->
 
 Made against an earlier version of the text, and the words it covered were not stored — it can only be checked by eye.
 
 <!-- END SOURCE: document.review.highlight.stale.noPassage -->
 
 #### Highlight standing — unverifiable
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1056–1057 | key: document.review.highlight.unverifiable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1071–1072 | key: document.review.highlight.unverifiable | shared: iOS+macOS (single edit point) -->
 
 This device has no record to compare it against.
 
 <!-- END SOURCE: document.review.highlight.unverifiable -->
 
 #### Other Annotations — header
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 581–581 | key: document.review.other.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 594–594 | key: document.review.other.header | shared: iOS+macOS (single edit point) -->
 
 Other Annotations
 
 <!-- END SOURCE: document.review.other.header -->
 
 #### Other Annotations — none
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 525–525 | key: document.review.other.none | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 538–538 | key: document.review.other.none | shared: iOS+macOS (single edit point) -->
 
 No other annotations on this document.
 
 <!-- END SOURCE: document.review.other.none -->
 
 #### Other Annotations — notes
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 512–513 | key: document.review.other.notes %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 514–517 | keys: document.review.other.notes.one, document.review.other.notes.many | shared: iOS+macOS (single edit point) -->
 
-%lld notes
+**One:** %@ note
 
-<!-- END SOURCE: document.review.other.notes %lld -->
+**More:** %@ notes
+
+<!-- END SOURCE: document.review.other.notes.one/.many -->
 
 #### Other Annotations — tags
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 514–515 | key: document.review.other.tags %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 519–522 | keys: document.review.other.tags.one, document.review.other.tags.many | shared: iOS+macOS (single edit point) -->
 
-%lld tags
+**One:** %@ tag
 
-<!-- END SOURCE: document.review.other.tags %lld -->
+**More:** %@ tags
+
+<!-- END SOURCE: document.review.other.tags.one/.many -->
 
 #### Other Annotations — collections
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 516–517 | key: document.review.other.collections %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 524–527 | keys: document.review.other.collections.one, document.review.other.collections.many | shared: iOS+macOS (single edit point) -->
 
-in %lld collections
+**One:** in %@ collection
 
-<!-- END SOURCE: document.review.other.collections %lld -->
+**More:** in %@ collections
+
+<!-- END SOURCE: document.review.other.collections.one/.many -->
 
 #### Other Annotations — summaries
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 518–519 | key: document.review.other.summaries %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 529–532 | keys: document.review.other.summaries.one, document.review.other.summaries.many | shared: iOS+macOS (single edit point) -->
 
-%lld summaries
+**One:** %@ summary
 
-<!-- END SOURCE: document.review.other.summaries %lld -->
+**More:** %@ summaries
+
+<!-- END SOURCE: document.review.other.summaries.one/.many -->
 
 #### Other Annotations — visit plan
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 520–521 | key: document.review.other.visit | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 533–534 | key: document.review.other.visit | shared: iOS+macOS (single edit point) -->
 
 in an archive-visit plan
 
 <!-- END SOURCE: document.review.other.visit -->
 
 #### Other Annotations — footer
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 589–590 | key: document.review.other.footer.v3 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 602–603 | key: document.review.other.footer.v3 | shared: iOS+macOS (single edit point) -->
 
 These carry no position in the text, so the app cannot judge them against the change — it can take you to them, and it can summarize the document again. Review them by eye; a summary describes the text as it was when it was written, and the app cannot tell you which of these predate the correction.
 
 <!-- END SOURCE: document.review.other.footer.v3 -->
 
 #### Other Annotations — footer when no summary can be made
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 592–593 | key: document.review.other.footer.noSummarizer.v3 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 605–606 | key: document.review.other.footer.noSummarizer.v3 | shared: iOS+macOS (single edit point) -->
 
 These carry no position in the text, so the app cannot judge them against the change — it can only take you to them. Review them by eye; a summary describes the text as it was when it was written, and the app cannot tell you which of these predate the correction.
 
 <!-- END SOURCE: document.review.other.footer.noSummarizer.v3 -->
 
 #### Other Annotations — make another summary
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 664–665 | key: document.review.other.summarizeAgain | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 677–678 | key: document.review.other.summarizeAgain | shared: iOS+macOS (single edit point) -->
 
 Summarize Again
 
 <!-- END SOURCE: document.review.other.summarizeAgain -->
 
 #### Other Annotations — Summarize Again will substitute a prompt
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 653–654 | key: document.review.summarizeAgain.fallback %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 666–667 | key: document.review.summarizeAgain.fallback %@ | shared: iOS+macOS (single edit point) -->
 
 Summarize Again will use “%@” — the prompt that made the newest summary is no longer on this device.
 
 <!-- END SOURCE: document.review.summarizeAgain.fallback %@ -->
 
 #### Other Annotations — a new summary was added
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 749–750 | key: document.review.other.summarizeAgain.done | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 762–763 | key: document.review.other.summarizeAgain.done | shared: iOS+macOS (single edit point) -->
 
 A new summary was added. The earlier ones are kept — step through them in the document’s Summary panel.
 
 <!-- END SOURCE: document.review.other.summarizeAgain.done -->
 
 #### Other Annotations — Edit Tags
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 555–556 | key: document.review.other.editTags | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 568–569 | key: document.review.other.editTags | shared: iOS+macOS (single edit point) -->
 
 Edit Tags…
 
 <!-- END SOURCE: document.review.other.editTags -->
 
 #### Other Annotations — a note with nothing written in it yet
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 872–872 | key: document.review.other.note.untitled | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 885–885 | key: document.review.other.note.untitled | shared: iOS+macOS (single edit point) -->
 
 Open note
 
 <!-- END SOURCE: document.review.other.note.untitled -->
 
 #### Other Annotations — open an archive-visit plan
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 570–571 | key: document.review.other.openPlan %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 583–584 | key: document.review.other.openPlan %@ | shared: iOS+macOS (single edit point) -->
 
 Open the plan “%@”
 
@@ -562,14 +570,14 @@ Share or export this document
 <!-- END SOURCE: researchRail.tile.share.help -->
 
 #### Share (iOS) — the menu's VoiceOver name
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2618–2618 | key: document.toolbar.share | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2619–2619 | key: document.toolbar.share | shared: iOS only -->
 
 Share
 
 <!-- END SOURCE: document.toolbar.share -->
 
 #### Share (iOS) — the menu's VoiceOver hint
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2619–2620 | key: document.toolbar.share.help | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2620–2621 | key: document.toolbar.share.help | shared: iOS only -->
 
 Send this document to your Zotero library, export a Zotero file, or share its citation
 
@@ -662,49 +670,51 @@ a real correction changes is renumbering, where the document id now names a diff
 document and the passage is elsewhere rather than gone.
 
 #### Move button
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 358–358 | key: document.review.highlight.move | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 359–359 | key: document.review.highlight.move | shared: iOS+macOS (single edit point) -->
 
 Move Here
 
 <!-- END SOURCE: document.review.highlight.move -->
 
 #### Found, unmoved
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1016–1017 | key: document.review.search.here | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1029–1030 | key: document.review.search.here | shared: iOS+macOS (single edit point) -->
 
 Found once, still in this position.
 
 <!-- END SOURCE: document.review.search.here -->
 
 #### Found at a new position
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1019–1020 | key: document.review.search.moved | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1032–1033 | key: document.review.search.moved | shared: iOS+macOS (single edit point) -->
 
 Found once, at a new position in the corrected text.
 
 <!-- END SOURCE: document.review.search.moved -->
 
 #### Found far away
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1022–1023 | key: document.review.search.far | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1035–1036 | key: document.review.search.far | shared: iOS+macOS (single edit point) -->
 
 Found once, but far from where it was. This can mean the document was renumbered and this one is not the same document — check it before moving anything by hand.
 
 <!-- END SOURCE: document.review.search.far -->
 
 #### Not found
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1025–1026 | key: document.review.search.notFound | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1038–1039 | key: document.review.search.notFound | shared: iOS+macOS (single edit point) -->
 
 Not found in the current text. The passage may have been edited, or this document may have been renumbered.
 
 <!-- END SOURCE: document.review.search.notFound -->
 
 #### Found more than once
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1028–1029 | key: document.review.search.ambiguous %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1042–1045 | keys: document.review.search.ambiguous.one, document.review.search.ambiguous.many | shared: iOS+macOS (single edit point) -->
 
-Found %lld times, so the app cannot tell which one is yours.
+**One:** Found %@ time, so the app cannot tell which one is yours.
 
-<!-- END SOURCE: document.review.search.ambiguous %lld -->
+**More:** Found %@ times, so the app cannot tell which one is yours.
+
+<!-- END SOURCE: document.review.search.ambiguous.one/.many -->
 
 #### Too short to search
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1032–1033 | key: document.review.search.tooShort.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1047–1048 | key: document.review.search.tooShort.v2 | shared: iOS+macOS (single edit point) -->
 
 Too short to look for: a passage this brief can repeat, so finding it once would not prove anything.
 
@@ -782,7 +792,7 @@ Summary %lld of %lld
 <!-- END SOURCE: summary.history.position.a11y %lld %lld -->
 
 #### Regenerate — spoken
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 2963–2964 | key: summary.block.regenerate.a11y | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 2928–2929 | key: summary.block.regenerate.a11y | shared: iOS only -->
 
 Regenerate this summary
 
@@ -805,7 +815,7 @@ all, because a footnote selection reports text without offsets, and it is perfec
 its sentence has to say how it was taken, never that something moved.
 
 #### Quotations — header
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 427–427 | key: document.review.excerpts.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 428–428 | key: document.review.excerpts.header | shared: iOS+macOS (single edit point) -->
 
 Quotations
 
@@ -883,46 +893,50 @@ the only category saying something is wrong with the work; the rest are stated a
 check rather than as problems with the quotations.
 
 #### Export check — one quotation not found
-<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 307–308 | key: excerpt.verify.failures.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 309–310 | key: excerpt.verify.failures.one | shared: iOS+macOS (single edit point) -->
 
 One quotation was not found in the document it cites.
 
 <!-- END SOURCE: excerpt.verify.failures.one -->
 
 #### Export check — several not found
-<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 309–310 | key: excerpt.verify.failures.many %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 311–312 | key: excerpt.verify.failures.many | shared: iOS+macOS (single edit point) -->
 
-%lld quotations were not found in the documents they cite.
+%@ quotations were not found in the documents they cite.
 
-<!-- END SOURCE: excerpt.verify.failures.many %lld -->
+<!-- END SOURCE: excerpt.verify.failures.many -->
 
 #### Export check — one document removed by an update
-<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 314–315 | key: excerpt.verify.vanished.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 317–318 | key: excerpt.verify.vanished.one | shared: iOS+macOS (single edit point) -->
 
 One quotation cites a document that is no longer in its volume.
 
 <!-- END SOURCE: excerpt.verify.vanished.one -->
 
 #### Export check — several documents removed by an update
-<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 316–317 | key: excerpt.verify.vanished.many %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 319–320 | key: excerpt.verify.vanished.many | shared: iOS+macOS (single edit point) -->
 
-%lld quotations cite documents that are no longer in their volumes.
+%@ quotations cite documents that are no longer in their volumes.
 
-<!-- END SOURCE: excerpt.verify.vanished.many %lld -->
+<!-- END SOURCE: excerpt.verify.vanished.many -->
 
 #### Export check — volumes not downloaded
-<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 320–321 | key: excerpt.verify.unindexed %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 326–329 | keys: excerpt.verify.unindexed.one, excerpt.verify.unindexed.many | shared: iOS+macOS (single edit point) -->
 
-%lld could not be checked — their volumes are not downloaded.
+**One:** %@ could not be checked — its volume is not downloaded.
 
-<!-- END SOURCE: excerpt.verify.unindexed %lld -->
+**More:** %@ could not be checked — their volumes are not downloaded.
+
+<!-- END SOURCE: excerpt.verify.unindexed.one/.many -->
 
 #### Export check — too short to check
-<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 324–325 | key: excerpt.verify.inconclusive %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 334–335 | keys: excerpt.verify.inconclusive.one, excerpt.verify.inconclusive.many | shared: iOS+macOS (single edit point) -->
 
-%lld were too short to check.
+**One:** %@ was too short to check.
 
-<!-- END SOURCE: excerpt.verify.inconclusive %lld -->
+**More:** %@ were too short to check.
+
+<!-- END SOURCE: excerpt.verify.inconclusive.one/.many -->
 
 ### Collections Export
 
@@ -977,7 +991,7 @@ Note: the apostrophe in "don’t" is a curly quote (U+2019), copied verbatim fro
 
 #### Format — the export sheet's menu at the accessibility text sizes (L35)
 <!-- L35: on iPhone and iPad at the accessibility text sizes the export sheet chooses its format from a menu at its foot, beside this label, in place of the grid of cards. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.formatMenu, ExportSheetView.iOSExportBar | lines: 255–255, 610–610 | key: export.format.menu | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.formatMenu, ExportSheetView.iOSExportBar | lines: 256–256, 611–611 | key: export.format.menu | shared: iOS only -->
 
 Format
 
@@ -985,7 +999,7 @@ Format
 
 #### Paper size — under the PDF and Word cards (L48)
 <!-- L48 (2026-11-28; the owner's answer of 2026-11-27, "Split by who it follows"): the paper the PDF and the Word file are laid out on, shown under those two cards. It is the device's choice, kept for every collection, and not the collection's: a paper size follows the person who prints. The menu's first choice, until one is made, is *Not chosen*; the line under it depends on the card and on whether a paper is chosen. The two sizes' names and dimensions are the next block's. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | CollectionPaperSizeMemory | lines: 1453–1475 | keys: export.paper.label, export.paper.notChosen, export.paper.caption.notChosen.word, export.paper.caption.notChosen.pdf, export.paper.caption.chosen | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | CollectionPaperSizeMemory | lines: 1457–1480 | keys: export.paper.label, export.paper.notChosen, export.paper.caption.notChosen.word, export.paper.caption.notChosen.pdf, export.paper.caption.chosen | shared: iOS+macOS (single edit point) -->
 
 **The control:** Paper size
 
@@ -1111,7 +1125,7 @@ Research Note
 
 #### The chip — Apple Intelligence's draft, unedited
 <!-- 1.0's words, unchanged. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2100–2100 | key: collection.inspector.headnote.chip.ai | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2102–2102 | key: collection.inspector.headnote.chip.ai | shared: iOS+macOS (single edit point) -->
 
 AI draft
 
@@ -1119,7 +1133,7 @@ AI draft
 
 #### The chip — a person's headnote, by name (L69)
 <!-- L69, new: the name the headnote carries, the one it was stamped with, else the collection's author line (decision 234). So your own headnote shows your author line where it read *Yours*, and a colleague's the colleague's name. The name alone, since an author line can be a byline such as "Prepared for HIST 310", which reads badly after "By". -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2102–2102 | key: collection.inspector.headnote.chip.person | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2104–2104 | key: collection.inspector.headnote.chip.person | shared: iOS+macOS (single edit point) -->
 
 \(name)
 
@@ -1127,7 +1141,7 @@ AI draft
 
 #### The chip — Apple Intelligence's draft, edited by a person, by name (L69)
 <!-- L69, new: where the export prints *Headnote by Jane Doe, from a draft by Apple Intelligence*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2104–2105 | key: collection.inspector.headnote.chip.aiEditedBy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2106–2107 | key: collection.inspector.headnote.chip.aiEditedBy | shared: iOS+macOS (single edit point) -->
 
 AI · edited by \(name)
 
@@ -1135,7 +1149,7 @@ AI · edited by \(name)
 
 #### The chip — Apple Intelligence's draft, edited, where no one is named
 <!-- 1.0's words, now for an edit that names no one, where the export prints *Headnote drafted by Apple Intelligence and edited*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2107–2107 | key: collection.inspector.headnote.chip.aiEdited | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2109–2109 | key: collection.inspector.headnote.chip.aiEdited | shared: iOS+macOS (single edit point) -->
 
 AI · edited
 
@@ -1143,7 +1157,7 @@ AI · edited
 
 #### The chip — your headnote, where it names no one (L69)
 <!-- L69: 1.0's word, now for one case only: a headnote you wrote while the collection had no author line, which carries no name and has no line under it in an export. Give the collection an author line and the chip and the export both name it by that line. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2109–2109 | key: collection.inspector.headnote.chip.user | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2111–2111 | key: collection.inspector.headnote.chip.user | shared: iOS+macOS (single edit point) -->
 
 Yours
 
@@ -1151,7 +1165,7 @@ Yours
 
 #### The chip — a headnote whose collection file named no one (L69)
 <!-- L69, new: a person's headnote that came in a collection file which named no writer for it. No author line of yours claims it, and an export prints no line under it. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2111–2111 | key: collection.inspector.headnote.chip.unnamed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2113–2113 | key: collection.inspector.headnote.chip.unnamed | shared: iOS+macOS (single edit point) -->
 
 Writer not named
 
@@ -1163,7 +1177,7 @@ Writer not named
 
 #### The card's action that opens the editor blank (L83)
 <!-- L83, new: a button beside Edit and Regenerate, with the compose glyph, offered only over Apple Intelligence's draft or an edit of it: over your own headnote, or none, Edit's save is already yours. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteActions(summary:) | lines: 1384–1384 | key: collection.inspector.headnote.writeYourOwn | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteActions(summary:) | lines: 1386–1386 | key: collection.inspector.headnote.writeYourOwn | shared: iOS+macOS (single edit point) -->
 
 Write Your Own
 
@@ -1171,7 +1185,7 @@ Write Your Own
 
 #### Under Edit's editor, over Apple Intelligence's text (L83)
 <!-- L83, new: a small line between the editor and its Cancel and Save, shown only where Edit opened on Apple Intelligence's draft or an edit of it. It names the action above by its label, so keep the two alike. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1236–1237 | key: collection.inspector.headnote.editsDraft | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1238–1239 | key: collection.inspector.headnote.editsDraft | shared: iOS+macOS (single edit point) -->
 
 Saved as an edit of Apple Intelligence’s draft. To write your own instead, cancel and choose Write Your Own.
 
@@ -1179,7 +1193,7 @@ Saved as an edit of Apple Intelligence’s draft. To write your own instead, can
 
 #### Regenerate's question, over a headnote you wrote or edited (L94)
 <!-- L94 (D5 of the Mac sitting of 2026-12-03), new: an alert, with Replace and Cancel, before Apple Intelligence's new draft takes the place of a headnote you wrote or your edit of a draft; an untouched draft is redrafted at once, with no question. The words are yours, from your answer (148). -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.replaceHeadnoteQuestion | lines: 1286–1287 | key: collection.inspector.headnote.replace.question | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.replaceHeadnoteQuestion | lines: 1288–1289 | key: collection.inspector.headnote.replace.question | shared: iOS+macOS (single edit point) -->
 
 Replace your headnote with a new draft?
 
@@ -1187,7 +1201,7 @@ Replace your headnote with a new draft?
 
 #### Its button that replaces the headnote (L94)
 <!-- L94, new: the question's destructive button, beside Cancel. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1275–1275 | key: collection.inspector.headnote.replace | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1277–1277 | key: collection.inspector.headnote.replace | shared: iOS+macOS (single edit point) -->
 
 Replace
 
@@ -2735,7 +2749,7 @@ Opened the settings of %1$@: %2$@. %3$@ is in view.
 <!-- END SOURCE: collection.preview.pointed.opened %@ %@ %@ -->
 
 #### Opening, as it prints
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1917–1917 | key: collection.inspector.opening.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1919–1919 | key: collection.inspector.opening.caption -->
 
 *The small line over a document's opening, drawn in its settings under Title override and Date line: its first lines as every export prints them, changing as you type. At an accessibility text size it is the name the opening is closed under until opened. VoiceOver starts its reading of the opening with these words.*
 
@@ -2744,7 +2758,7 @@ Opening, as it prints
 <!-- END SOURCE: collection.inspector.opening.caption -->
 
 #### %1$@, the heading: %2$@
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2001–2002 | key: collection.inspector.opening.heading %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2003–2004 | key: collection.inspector.opening.heading %@ %@ -->
 
 *How VoiceOver reads the opening's line that leads: the part's name, from the blocks above (*Title*, *Citation* or *Volume’s heading*), then the line's words: *Title, the heading: The Long Telegram.**
 
@@ -2753,7 +2767,7 @@ Opening, as it prints
 <!-- END SOURCE: collection.inspector.opening.heading %@ %@ -->
 
 #### %1$@: %2$@
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2003–2004 | key: collection.inspector.opening.line %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2005–2006 | key: collection.inspector.opening.line %@ %@ -->
 
 *How VoiceOver reads each other line of the opening, the part's name then its words: *Volume’s heading: As published: The Chargé in the Soviet Union (Kennan) to the Secretary of State.**
 
@@ -2972,7 +2986,7 @@ Left out
 <!-- END SOURCE: collection.passages.sentence.many -->
 
 #### At Selected passages, the checked passages are this document’s text…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 766–767 | key: collection.inspector.highlight.passagesCaption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 768–769 | key: collection.inspector.highlight.passagesCaption | shared: iOS+macOS (single edit point) -->
 
 *Under a document's highlights in its settings, where the document prints in selected passages, in place of the caption that says the checked passages are annotated when highlights apply.*
 
@@ -2981,7 +2995,7 @@ At Selected passages, the selected passages are this document’s text, and the 
 <!-- END SOURCE: collection.inspector.highlight.passagesCaption -->
 
 #### At Selected passages… the passages from the collection file instead (L134)
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 768–769 | key: collection.inspector.highlight.passagesCaption.fileKept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 770–771 | key: collection.inspector.highlight.passagesCaption.fileKept | shared: iOS+macOS (single edit point) -->
 
 *L134 (#2217, 2026-12-17): the same caption, for a document whose entry keeps passages a collection file brought. Since L134, unselecting every highlight of yours prints those again, as the section under the list says, where it printed the heading only. The owner's answer 594 ("Change the behaviour", 02:46:27 UTC on 2026-12-17), over keeping the behaviour and changing the words.*
 
@@ -2990,7 +3004,7 @@ At Selected passages, the selected passages are this document’s text, and the 
 <!-- END SOURCE: collection.inspector.highlight.passagesCaption.fileKept -->
 
 #### From the collection file
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 813–814 | key: collection.inspector.passages.fromFile | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 815–816 | key: collection.inspector.passages.fromFile | shared: iOS+macOS (single edit point) -->
 
 *The label over the passages a collection file brought for a document, listed in its settings by their words.*
 
@@ -3252,7 +3266,7 @@ This document is no longer in the collection.
 
 #### The sentence every archival export carries
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 121–122 | key: archival.export.caveat.base -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 123–124 | key: archival.export.caveat.base -->
 
 Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
 
@@ -3266,7 +3280,7 @@ Method: these figures come from the source note on each published FRUS document.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.corpusStatement(counted:locale:) | lines: 113–114 | key: archival.export.caveat.corpus.counted %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.corpusStatement(counted:locale:) | lines: 115–116 | key: archival.export.caveat.corpus.counted %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: these figures cover the whole published FRUS series, %1$@, as counted on %2$@. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device. *(Interpolated with the volumes the data file counted, in the count's own noun — “553 volumes” — and the day it counted them, written as the reader writes a date, with no time — “October 20, 2026”, the same day in every time zone. “As counted on” because the day is when the file was counted, not a date of the series, which may have grown since.)*
 
@@ -3278,7 +3292,7 @@ Corpus: these figures cover the whole published FRUS series, %1$@, as counted on
 
 *Printed in place of the sentence above when the export's data file names no count of volumes or no day it was counted, so the export claims no whole series without a date (your answer 260). No file that ships reaches it.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.corpusStatement(counted:locale:) | lines: 109–110 | key: archival.export.caveat.corpus.undated | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.corpusStatement(counted:locale:) | lines: 111–112 | key: archival.export.caveat.corpus.undated | shared: iOS+macOS (single edit point) -->
 
 Corpus: these figures come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 
@@ -3293,7 +3307,7 @@ pointers (unprinted-references) export did not do — those figures are parsed f
 footnotes, not source notes. Two contradictory methods statements in one file would leave the
 reader trusting the first, so the pointers exports swap the base out entirely.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | pointerBaseCaveat | lines: 575–576 | key: archival.export.caveat.base.pointers -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | pointerBaseCaveat | lines: 591–592 | key: archival.export.caveat.base.pointers -->
 
 These figures are parsed from the editorial footnotes of published FRUS documents, not from the source notes that record where those documents came from, and not from an archive’s catalog. They count references pointing at material the editors did not print. A reference is an annotation practice, so the figures describe how FRUS annotated its volumes rather than a relation between archives.
 
@@ -3308,7 +3322,7 @@ for themselves, subject-numeric rows are folded to category+number. The sentence
 fold hides the designator a reader writes on a pull slip — it says the fold happened and points at
 the app's leaf listing. The POL 27 example is the explanation; keep a concrete pair.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | grainCaveat | lines: 133–134 | key: archival.export.caveat.grain.v2 -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | grainCaveat | lines: 135–136 | key: archival.export.caveat.grain.v2 -->
 
 Grain: central-file rows are one unit deep. A decimal file number (763.72) stands for itself; subject-numeric designators are grouped to their category and number (POL 27 VIET S and POL 27 ARAB-ISR both count under POL 27), or to their category alone when they have no number (POL US-USSR counts under POL). A grouped row’s own leaves, with their counts, are listed under the chart in the app. A volume citing two designators in one group counts once for the group.
 
@@ -3318,7 +3332,7 @@ Grain: central-file rows are one unit deep. A decimal file number (763.72) stand
 
 #### Why the three weights disagree
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 563–564 | key: archival.export.caveat.weight.v2 -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 579–580 | key: archival.export.caveat.weight.v2 -->
 
 The three weights count different things. A document counts only when its own source note names the collection. A volume counts when either its front matter or any document source note names the collection. So a collection named only in front matter has volumes but no documents. Unprinted pointers counts neither: it counts footnotes naming material FRUS did not print, and is never added to the other two. Switching the weight changes which collections appear in the ranking, not just their order.
 
@@ -3330,7 +3344,7 @@ The three weights count different things. A document counts only when its own so
 
 #### Why an era can look empty
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 581–582 | key: archival.export.caveat.coverage -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 597–598 | key: archival.export.caveat.coverage -->
 
 Coverage is uneven by era. Named collections are scarce before 1948, where central-file classes carry almost the whole record. Classes all but disappear after 1976, where the presidential libraries carry it. A thin ranking usually means you have the wrong unit selected, not a thin era.
 
@@ -3342,7 +3356,7 @@ Coverage is uneven by era. Named collections are scarce before 1948, where centr
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 176–177 | key: archival.export.caveat.scope.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 178–179 | key: archival.export.caveat.scope.v2 %@ %@ -->
 
 Scope: %1$@ in this era, and %2$@ ranked in all under the current weight. *(Interpolated with each count and its noun, grouped and singular at one (#1478, your close-out answer): %1$@ is the era’s volumes — “1 volume”, “120 volumes”; %2$@ is the units the ranking ranks, in the unit lens’s own noun, the forms the on-screen ranking caption uses — “1 collection”, “3,665 collections”, “1 class”, “5,893 classes”. “In all” because the count is not this table’s rows: the ranking card’s CSV lists at most 12, and the count leaves out a withheld Central Files umbrella, which the Withheld sentence states.)*
 
@@ -3354,7 +3368,7 @@ Scope: %1$@ in this era, and %2$@ ranked in all under the current weight. *(Inte
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 166–167 | key: archival.export.caveat.umbrella %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 168–169 | key: archival.export.caveat.umbrella %@ -->
 
 Withheld: this ranking leaves out the Central Files umbrella record. On its own it accounts for %@ in this era, and its bar would flatten the scale. The era-specific Central Files records are still included. *(Interpolated with the umbrella's count in the Count-by weight's own words — “12,067 documents”, “1 volume” — grouped and singular at one (#1374).)*
 
@@ -3364,109 +3378,109 @@ Withheld: this ranking leaves out the Central Files umbrella record. On its own 
 
 The ranking's figure prints these in place of the method block, which stays in the CSV (D1). The first paragraph joins the sentence on which volumes the figure covers with the sentence on a bar's length under the weight, the color sentence under the named collections, and the withheld Central Files when the filter is on. The second joins what the counts show with how FRUS Explorer groups a collection or a central-file class. The facts line names the era once. `Proofs/archival-analytics.md` shows them joined.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 253–254 | key: archival.plate.ranking.era.first %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 255–256 | key: archival.plate.ranking.era.first %@ -->
 
 %@ or earlier *(The era as the plate's first sentence says it for the open first era, whose title is “Through 1947”: that year, then “or earlier”.)*
 
 <!-- END SOURCE: archival.plate.ranking.era.first %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 258–259 | key: archival.plate.ranking.covers.series %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 260–261 | key: archival.plate.ranking.covers.series %@ %@ %@ %@ -->
 
 The figure covers the %1$@ whose middle year falls in %2$@, of the %3$@ FRUS Explorer counted in the series on %4$@. *(The plate's first sentence when a data file gave its day: the era's volume count, the era, the series' volume count and the day FRUS Explorer counted it.)*
 
 <!-- END SOURCE: archival.plate.ranking.covers.series %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 261–262 | key: archival.plate.ranking.covers %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 263–264 | key: archival.plate.ranking.covers %@ %@ -->
 
 The figure covers the %1$@ whose middle year falls in %2$@. *(The same sentence when no data file gave a day.)*
 
 <!-- END SOURCE: archival.plate.ranking.covers %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 266–266 | key: archival.plate.unit.collection -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 268–268 | key: archival.plate.unit.collection -->
 
 collection *(Joins the three length sentences below after “its”, under the named collections.)*
 
 <!-- END SOURCE: archival.plate.unit.collection -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 267–267 | key: archival.plate.unit.class -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 269–269 | key: archival.plate.unit.class -->
 
 central-file class *(The same, under the central-file classes.)*
 
 <!-- END SOURCE: archival.plate.unit.class -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 271–272 | key: archival.plate.ranking.length.documents %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 273–274 | key: archival.plate.ranking.length.documents %@ -->
 
 A bar’s length is the number of documents whose source note names its %@. *(Under the Documents weight.)*
 
 <!-- END SOURCE: archival.plate.ranking.length.documents %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 275–276 | key: archival.plate.ranking.length.volumes %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 277–278 | key: archival.plate.ranking.length.volumes %@ -->
 
 A bar’s length is the number of these volumes that name its %@. *(Under the Volumes weight.)*
 
 <!-- END SOURCE: archival.plate.ranking.length.volumes %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 279–280 | key: archival.plate.ranking.length.pointers %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 281–282 | key: archival.plate.ranking.length.pointers %@ -->
 
 A bar’s length is the number of footnotes that point to material in its %@ that the volumes do not print. *(Under the Unprinted pointers weight.)*
 
 <!-- END SOURCE: archival.plate.ranking.length.pointers %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 284–285 | key: archival.plate.ranking.color -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 286–287 | key: archival.plate.ranking.color -->
 
 A bar’s color shows its collection’s custodian, as the legend names them. *(Under the named collections only: a class's bars are all one color.)*
 
 <!-- END SOURCE: archival.plate.ranking.color -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 290–290 | key: archival.plate.count.footnotes.one -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 292–292 | key: archival.plate.count.footnotes.one -->
 
 %@ footnote *(The withheld count under the Unprinted pointers weight; the other two weights write theirs as documents or volumes.)*
 
 <!-- END SOURCE: archival.plate.count.footnotes.one -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 291–291 | key: archival.plate.count.footnotes.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 293–293 | key: archival.plate.count.footnotes.many -->
 
 %@ footnotes
 
 <!-- END SOURCE: archival.plate.count.footnotes.many -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 294–295 | key: archival.plate.ranking.umbrella %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 296–297 | key: archival.plate.ranking.umbrella %@ -->
 
 The ranking leaves out the Central Files cited without years, since a bar of %@ would flatten the scale. *(Said when the ranking withholds the Central Files cited without years, as the screen's filter does by default; its %@ is their count.)*
 
 <!-- END SOURCE: archival.plate.ranking.umbrella %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 300–301 | key: archival.plate.ranking.shows.pointers -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 302–303 | key: archival.plate.ranking.shows.pointers -->
 
 These counts show how the editors annotated the volumes, not what an archive holds. *(Opens the second paragraph under the Unprinted pointers weight.)*
 
 <!-- END SOURCE: archival.plate.ranking.shows.pointers -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 302–303 | key: archival.plate.ranking.shows -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 304–305 | key: archival.plate.ranking.shows -->
 
 These counts show where the editors drew documents from, not what an archive holds. *(Opens the second paragraph under the other two weights.)*
 
 <!-- END SOURCE: archival.plate.ranking.shows -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 305–306 | key: archival.plate.ranking.grouping -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 307–308 | key: archival.plate.ranking.grouping -->
 
 FRUS Explorer matches collections by name, so two spellings can make two bars. *(Closes it under the named collections.)*
 
 <!-- END SOURCE: archival.plate.ranking.grouping -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 307–308 | key: archival.plate.ranking.grain -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 309–310 | key: archival.plate.ranking.grain -->
 
 FRUS Explorer counts a subject-numeric file under its category and number, so POL 27 VIET S counts as POL 27. *(Closes it under the central-file classes.)*
 
 <!-- END SOURCE: archival.plate.ranking.grain -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 311–312 | key: archival.plate.ranking.scope %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 313–314 | key: archival.plate.ranking.scope %@ -->
 
 This figure only counts the volumes in “%@.” *(A paragraph of its own under a scope: the scope's name as the screen shows it.)*
 
 <!-- END SOURCE: archival.plate.ranking.scope %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 317–317 | key: archival.plate.coloring.custodian -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 319–319 | key: archival.plate.coloring.custodian -->
 
 Colored by custodian *(The facts line's color fragment, under the named collections.)*
 
@@ -3494,7 +3508,7 @@ Scope: the whole published series, not this device’s library. Each bar counts 
 
 *Your answer 260: that the chart covers the whole series is the corpus sentence's to say, with the day the collection authority was counted, so this sentence opens on what a bar counts. Its other sentences are the retired block's.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 380–381 | key: archival.export.caveat.timeline.v3 -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 382–383 | key: archival.export.caveat.timeline.v3 -->
 
 What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection. It counts volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950, and 1951–1954.
 
@@ -3504,7 +3518,7 @@ What a bar counts: the volumes in one coverage era whose front matter or documen
 
 #### Network — what a link means
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 469–470 | key: archival.export.caveat.network.grain -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 471–472 | key: archival.export.caveat.network.grain -->
 
 What a link means: two collections are linked because the same volumes drew on both. Each document carries exactly one source note, so no document can cite two collections. The shared-documents measure takes, for each volume the two share, the smaller of their two document counts, and sums them. It does not count documents citing both. A blank Jointly supplied documents cell means the count is unknown, not zero: no document source note resolves to one of the two collections, or the document-usage index could not be loaded.
 
@@ -3516,11 +3530,15 @@ What a link means: two collections are linked because the same volumes drew on b
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 472–473 | key: archival.export.caveat.network.scope %lld %lld %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 476–485| keys: archival.export.caveat.network.scope.one, archival.export.caveat.network.scope.many, archival.export.caveat.network.partners.one, archival.export.caveat.network.partners.many -->
 
-Scope: this table lists %1$lld of the %2$lld units above the current threshold. In all, %3$lld collections share two or more volumes with the focus. The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew.
+**One:** Scope: this table lists %2$@ of the %1$@ unit above the current threshold. %3$@ The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew.
 
-<!-- END SOURCE: archival.export.caveat.network.scope %lld %lld %lld -->
+**More:** Scope: this table lists %2$@ of the %1$@ units above the current threshold. %3$@ The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew.
+
+**Its second sentence (`%3$@`), one / more:** In all, %@ collection shares two or more volumes with the focus. / In all, %@ collections share two or more volumes with the focus.
+
+<!-- END SOURCE: archival.export.caveat.network -->
 
 ---
 
@@ -3528,7 +3546,7 @@ Scope: this table lists %1$lld of the %2$lld units above the current threshold. 
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 518–519 | key: archival.export.caveat.flows.footnotes %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 531–532 | key: archival.export.caveat.flows.footnotes %@ -->
 
 Read this first: %@ of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.
 
@@ -3556,7 +3574,7 @@ Coverage: only %1$lld of the %2$lld volumes in the series contribute any of thes
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 522–523 | key: archival.export.caveat.flows.coverage.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 535–536 | key: archival.export.caveat.flows.coverage.v2 %@ %@ -->
 
 Coverage: only %1$@ of the %2$@ counted contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period. *(Interpolated with the volumes that contribute a reference, grouped — “255” — and the volumes the flow index counted, in the count's own noun — “553 volumes”. “No document dates”, where the retired block said “no dates”, since the corpus sentence above it now gives the day the data was counted.)*
 
@@ -3584,7 +3602,7 @@ Excluded: central-file classes. Between them the whole series carries %1$lld ref
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 527–528 | key: archival.export.caveat.flows.classes.v2 %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 540–541 | key: archival.export.caveat.flows.classes.v2 %@ %@ %@ -->
 
 Excluded: central-file classes. Across the %1$@ counted, references from one class to another number %2$@ over %3$@ pairs, under two per pair, which is too thin to rank, and there are no labels to rank them with. *(Interpolated with the volumes the flow index counted, in the count's own noun — “553 volumes” — then the references and the pairs, grouped — “5,392”, “3,256”, which the retired block printed as 5392 and 3256.)*
 
@@ -3596,11 +3614,13 @@ Excluded: central-file classes. Across the %1$@ counted, references from one cla
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 536–537 | key: archival.export.caveat.flows.sameUnit %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 550–553 | keys: archival.export.caveat.flows.sameUnit.one, archival.export.caveat.flows.sameUnit.many -->
 
-Excluded: %lld references from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible.
+**One:** Excluded: %@ reference from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible.
 
-<!-- END SOURCE: archival.export.caveat.flows.sameUnit %lld -->
+**More:** Excluded: %@ references from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible.
+
+<!-- END SOURCE: archival.export.caveat.flows.sameUnit.one/.many -->
 
 ---
 
@@ -3608,7 +3628,7 @@ Excluded: %lld references from this collection to itself. A hand-off to yourself
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 495–496 | key: archival.export.caveat.flows.unprinted.claim %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 508–509 | key: archival.export.caveat.flows.unprinted.claim %@ %@ -->
 
 Read this first: every row is an editorial footnote naming archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. FRUS Explorer found %1$@ citations, and matched %2$@ of them to a known collection.
 
@@ -3636,7 +3656,7 @@ Scope: State Department central-file numbers (decimal and, from February 1963, S
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 500–501 | key: archival.export.caveat.flows.unprinted.scope.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 513–514 | key: archival.export.caveat.flows.unprinted.scope.v2 %@ %@ -->
 
 Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. %1$@ of the %2$@ counted contribute a row. *(Interpolated with the volumes that contribute a row, grouped — “443” — and the volumes the external-citation index counted, in the count's own noun — “553 volumes”.)*
 
@@ -3648,7 +3668,7 @@ Scope: State Department central-file numbers (decimal and, from February 1963, S
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 505–506 | key: archival.export.caveat.flows.unprinted.ibid %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 518–519 | key: archival.export.caveat.flows.unprinted.ibid %@ -->
 
 Method: %@ of these citations come from an “Ibid.”, where the archive is named once and then referred back to. FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation.
 
@@ -3660,7 +3680,7 @@ Method: %@ of these citations come from an “Ibid.”, where the archive is nam
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 511–512 | key: archival.export.caveat.flows.unprinted.era %lld %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 524–525 | key: archival.export.caveat.flows.unprinted.era %lld %lld -->
 
 Coverage span: the contributing volumes cover %1$lld to %2$lld.
 
@@ -3690,7 +3710,7 @@ Scope: counted from what you have indexed on this device. That is %1$lld source 
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 421–422 | key: archival.export.caveat.library.offered.one %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 423–424 | key: archival.export.caveat.library.offered.one %@ %@ %@ -->
 
 Scope: counted from what you have indexed on this device. That is %2$@ in the %1$@ indexed volume that carries any, out of the %3$@ FRUS Explorer offers. *(Interpolated with the indexed volumes whose documents carry a source note, “1”; the source notes, in their count's own noun, “40 source notes”; and the volumes this version of FRUS Explorer offers, in theirs, “553 volumes”. Each count is grouped for the reader's locale, where the retired block printed “1200”.)*
 
@@ -3702,7 +3722,7 @@ Scope: counted from what you have indexed on this device. That is %2$@ in the %1
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 423–424 | key: archival.export.caveat.library.offered.many %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 425–426 | key: archival.export.caveat.library.offered.many %@ %@ %@ -->
 
 Scope: counted from what you have indexed on this device. That is %2$@ across the %1$@ indexed volumes that carry them, out of the %3$@ FRUS Explorer offers. *(Interpolated as the block above: “3”, “1,200 source notes”, “553 volumes”.)*
 
@@ -3712,7 +3732,7 @@ Scope: counted from what you have indexed on this device. That is %2$@ across th
 
 #### Your Library — while it lacks a volume (row Copy-5)
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 433–434 | key: archival.export.caveat.library.partial -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 435–436 | key: archival.export.caveat.library.partial -->
 
 These figures change as you index more volumes. Do not compare them with the figures for the whole series. *(Said only while the device has not indexed every volume FRUS Explorer offers; on a complete device the corpus line says the counts cover the whole series. Until Copy-5 it ended the Scope line above on every device.)*
 
@@ -3722,7 +3742,7 @@ These figures change as you index more volumes. Do not compare them with the fig
 
 #### Your Library — what a source note is
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 437–438 | key: archival.export.caveat.notes -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 439–440 | key: archival.export.caveat.notes -->
 
 Unit: a source note is not a document. Only documents whose editors recorded where the original was found are counted, so this total is smaller than the indexed document count.
 
@@ -4430,14 +4450,14 @@ Finish Sending sends the rest into the same Zotero collection, and nothing twice
 #### The result of a finish — one document removed from the collection since
 <!-- Added to the "Sent to Zotero" alert's message when the collection lost documents between the stop and
      the finish: Zotero keeps what was already sent. Keep this form singular. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroResultMessage | lines: 1153–1154 | key: export.zotero.result.leftInLibrary.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroResultMessage | lines: 1157–1158 | key: export.zotero.result.leftInLibrary.one | shared: iOS+macOS (single edit point) -->
 
 %@ document removed from this collection since the send stopped stays in your Zotero library.
 
 <!-- END SOURCE: export.zotero.result.leftInLibrary.one -->
 
 #### The result of a finish — two or more documents removed since
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroResultMessage | lines: 1155–1156 | key: export.zotero.result.leftInLibrary.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroResultMessage | lines: 1159–1160 | key: export.zotero.result.leftInLibrary.many | shared: iOS+macOS (single edit point) -->
 
 %@ documents removed from this collection since the send stopped stay in your Zotero library.
 
@@ -4445,7 +4465,7 @@ Finish Sending sends the rest into the same Zotero collection, and nothing twice
 
 #### A document's Share menu — a send to finish (iPhone and iPad)
 <!-- In place of "Send to Zotero Library…" while this document has a stopped send to the connected account. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2564–2565 | key: document.share.finishZoteroLibrary | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2565–2566 | key: document.share.finishZoteroLibrary | shared: iOS only -->
 
 Finish Sending to Zotero Library…
 
@@ -4453,7 +4473,7 @@ Finish Sending to Zotero Library…
 
 #### A document's Share popover — a send to finish (Mac)
 <!-- In place of "Send to Zotero Library" while this document has a stopped send to the connected account. -->
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | DocumentSharePopover.body | lines: 1556–1557 | key: document.share.finishZoteroLibrary.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | DocumentSharePopover.body | lines: 1561–1562 | key: document.share.finishZoteroLibrary.mac | shared: macOS only -->
 
 Finish Sending to Zotero Library
 
@@ -4461,7 +4481,7 @@ Finish Sending to Zotero Library
 
 #### The stop's alert — its button
 <!-- The alert "Couldn’t Send to Zotero" after a document's send stopped part-way, beside OK. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2632–2632 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2633–2633 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
 
 Finish Sending
 
@@ -4774,21 +4794,21 @@ Undoing a correction restores FRUS’s own classification and syncs across your 
 *Prose stamped into an exported file, where it has to stand alone because the app is not there to explain it. §10 carries the archival and series statements already mirrored; these are the rest — above all the semantic map's regions table and figure plate, whose caveats had never been here except the slice line in §13.*
 
 #### Scope: only the volumes in “%@” are counted. The derivation…
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.ranking | lines: 185–186 | key: archival.export.caveat.scope.volumes %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.ranking | lines: 187–188 | key: archival.export.caveat.scope.volumes %@ -->
 
 Scope: only the volumes in “%@” are counted. The derivation behind this table is corpus-wide and is not narrowed to what this device has downloaded, so the same scope gives the same figures on any device.
 
 <!-- END SOURCE: archival.export.caveat.scope.volumes %@ -->
 
 #### Denominator: the era’s volumes carry %1$@ in all, and the…
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.ranking | lines: 198–199 | key: archival.export.caveat.denominator %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.ranking | lines: 200–201 | key: archival.export.caveat.denominator %@ %@ -->
 
 Denominator: the era’s volumes carry %1$@ in all, and the rows in this table account for %2$@ of them. The rest name a unit of the other kind, a unit below the row cap, or nothing FRUS Explorer resolves. *(Interpolated with the era's source notes as a phrase — “59,973 source notes” — and the rows' grouped total (#1374).)*
 
 <!-- END SOURCE: archival.export.caveat.denominator %@ %@ -->
 
 #### Denominator: the era’s volumes carry %1$@ in all, and this…
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.ranking | lines: 203–204 | key: archival.export.caveat.denominator.uncapped %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.ranking | lines: 205–206 | key: archival.export.caveat.denominator.uncapped %@ %@ -->
 
 Denominator: the era’s volumes carry %1$@ in all, and this table — every unit the era reaches, uncapped — accounts for %2$@ of them. The rest name a unit of the other kind, or nothing FRUS Explorer resolves. *(Interpolated as the capped sentence above is.)*
 
@@ -4805,7 +4825,7 @@ ranked by meaning, not by keywords; the search’s words did not have to appear
 <!-- #1577 lane 1 (2026-10-10): the method appendix's second phrase for a Meaning search that ran inside
      a document set, after the phrase above. %@ is the set's size with its noun ("212 documents").
      The second text is for a set that held no documents. -->
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.rankedInsidePhrase | lines: 489–490 | key: appendix.scope.semantic.within %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.rankedInsidePhrase | lines: 506–507 | key: appendix.scope.semantic.within %@ -->
 
 ranked inside a set of %@, not across the whole series
 
@@ -5336,14 +5356,14 @@ Summaries created on your other devices still appear here via iCloud.
 <!-- END SOURCE: summary.unavailable.explanation.otherDevices -->
 
 #### Tooltip — Choose citation style (history.state.gov, Chicago…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | CitationPopoverView.body | lines: 1265–1266 | key: citation.popover.stylePicker.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | CitationPopoverView.body | lines: 1269–1270 | key: citation.popover.stylePicker.help | shared: macOS only -->
 
 Choose citation style (history.state.gov, Chicago, Turabian) for this view — change the default in Settings → Display
 
 <!-- END SOURCE: citation.popover.stylePicker.help -->
 
 #### Tooltip — Copy this citation as BibTeX or RIS, or save a .bib file.…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | CitationPopoverView.body | lines: 1381–1382 | key: citation.popover.copyAs.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | CitationPopoverView.body | lines: 1385–1386 | key: citation.popover.copyAs.help | shared: macOS only -->
 
 Copy this citation as BibTeX or RIS, or save a .bib file. Sharing and Zotero are on the document’s Share button.
 
@@ -5414,7 +5434,7 @@ Document distribution over the selected dates, stacked by volume. Counts are lis
 
 *#1422: the header of the section the chip below opens. It read “Spans this period”, but a row is listed because its dates overlap your range, so it can begin or end inside it; what every row here does is span more than a year, which is the rule that sorts it here. It now lives beside the chip’s sentences in `ChronologyGrouping.swift` (FRUSCoreKit, since FRUS Explorer Light’s S24b; `ChronologyViewModel.swift` before), so the two are worded together.*
 
-<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyGrouping.swift | ChronologyGrouping.spanningSectionHeader | lines: 430–430 | key: chronology.spanning.header -->
+<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyGrouping.swift | ChronologyGrouping.spanningSectionHeader | lines: 436–436 | key: chronology.spanning.header -->
 
 Spans more than a year
 
@@ -5441,7 +5461,7 @@ These documents (mostly editorial notes) cover a span of dates rather than a sin
 
 <!-- SOURCE: FRUSCoreKit/Chronology/ChronologyGrouping.swift | key: chronology.spanning.chip.many -->
 
-\(count.formatted(.number.locale(locale))) documents span more than a year
+%@ documents span more than a year
 
 <!-- END SOURCE: chronology.spanning.chip.many -->
 
@@ -5457,7 +5477,7 @@ These documents (mostly editorial notes) cover a span of dates rather than a sin
 
 <!-- SOURCE: FRUSCoreKit/Chronology/ChronologyGrouping.swift | key: chronology.spanning.chip.a11y.many -->
 
-\(count.formatted(.number.locale(locale))) documents span more than a year. Toggle to show them.
+%@ documents span more than a year. Toggle to show them.
 
 <!-- END SOURCE: chronology.spanning.chip.a11y.many -->
 
@@ -5471,21 +5491,21 @@ These documents overlap your range but their dates are imprecise enough to reach
 #### VoiceOver label — 1 document has an uncertain date that extends beyond…
 <!-- The Chronology's "extend beyond this range" chip, read aloud (#1387). The label replaces both
      of the chip's lines, so it carries the breakdown the screen prints in parentheses:
-     `\(breakdown)` is the chip's non-zero parts joined by commas, each already singular or plural
+     `%2$@` is the chip's non-zero parts joined by commas, each already singular or plural
      — "1 reaches past both ends", or "2 begin before, 24 reach past both ends" — the same words the
      screen shows between middle dots. This form is for ONE document, so keep it singular. -->
-<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyGrouping.swift | ChronologyOverflowCounts.chipAccessibilityLabel | lines: 159–160 | key: chronology.overflow.chip.a11y.one -->
+<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyGrouping.swift | ChronologyOverflowCounts.chipAccessibilityLabel | lines: 161–162 | key: chronology.overflow.chip.a11y.one -->
 
-1 document has an uncertain date that extends beyond this range: \(breakdown). Toggle to show it.
+%1$@ document has an uncertain date that extends beyond this range: %2$@. Toggle to show it.
 
 <!-- END SOURCE: chronology.overflow.chip.a11y.one -->
 
 #### VoiceOver label — \(…) documents have uncertain dates that extend beyond…
-<!-- The same label for two or more documents. `\(grouped(total))` is their number, grouped for the
-     reader's region ("12,072"); `\(breakdown)` is as above. -->
-<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyGrouping.swift | ChronologyOverflowCounts.chipAccessibilityLabel | lines: 161–162 | key: chronology.overflow.chip.a11y.many -->
+<!-- The same label for two or more documents. `%1$@` is their number, grouped for the
+     reader's region ("12,072"); `%2$@` is as above. -->
+<!-- SOURCE: FRUSCoreKit/Chronology/ChronologyGrouping.swift | ChronologyOverflowCounts.chipAccessibilityLabel | lines: 163–164 | key: chronology.overflow.chip.a11y.many -->
 
-\(grouped(total)) documents have uncertain dates that extend beyond this range: \(breakdown). Toggle to show them.
+%1$@ documents have uncertain dates that extend beyond this range: %2$@. Toggle to show them.
 
 <!-- END SOURCE: chronology.overflow.chip.a11y.many -->
 
@@ -6040,28 +6060,32 @@ Subjects that recur across the volumes you’ve already collected, annotated, or
 <!-- END SOURCE: project.focus.suggested.detail -->
 
 #### %lld documents in volumes you have not downloaded read as…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.reachCaption | lines: 802–806 | key: project.reach.caption %lld %lld -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.reachCaption | lines: 804–812 | keys: project.reach.caption.one, project.reach.caption.many, project.reach.caption.seeds.one, project.reach.caption.seeds.many -->
 
-%lld documents in volumes you have not downloaded read as close to one of this project's %lld documents as that document's nearest neighbours already on this device.
+**One:** %1$@ document in volumes you have not downloaded reads as close to %2$@ as that document's nearest neighbours already on this device.
 
-<!-- END SOURCE: project.reach.caption %lld %lld -->
+**More:** %1$@ documents in volumes you have not downloaded read as close to %2$@ as that document's nearest neighbours already on this device.
+
+**The project's documents (`%2$@`), one / more:** this project's %@ document / one of this project's %@ documents
+
+<!-- END SOURCE: project.reach.caption -->
 
 #### As you add documents to this project’s collections, related…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.leadsSection | lines: 841–842 | key: project.home.leads.placeholder -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.leadsSection | lines: 846–847 | key: project.home.leads.placeholder -->
 
 As you add documents to this project’s collections, related documents you haven’t gathered yet will surface here.
 
 <!-- END SOURCE: project.home.leads.placeholder -->
 
 #### No activity in this project yet. Read documents, take…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.recentSection | lines: 1121–1122 | key: project.home.recent.empty -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.recentSection | lines: 1126–1127 | key: project.home.recent.empty -->
 
 No activity in this project yet. Read documents, take notes, or build a collection while this project is active and it will appear here.
 
 <!-- END SOURCE: project.home.recent.empty -->
 
 #### Footer — A collection can belong to more than one project. Attaching…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectCollectionsEditor.body | lines: 1371–1372 | key: project.collections.manage.footer -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectCollectionsEditor.body | lines: 1381–1382 | key: project.collections.manage.footer -->
 
 A collection can belong to more than one project. Attaching it here doesn’t remove it from any others.
 
@@ -6083,18 +6107,20 @@ Untitled Collection
 <!-- END SOURCE: collection.untitled.name -->
 
 #### Empty state — Tag documents while you research, then choose which tags…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectFocusTagsEditor.body | lines: 1534–1535 | key: project.focusTags.empty.detail -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectFocusTagsEditor.body | lines: 1546–1547 | key: project.focusTags.empty.detail -->
 
 Tag documents while you research, then choose which tags focus this project’s suggestions here.
 
 <!-- END SOURCE: project.focusTags.empty.detail -->
 
 #### %lld documents · reached from %lld of yours
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectReachVolumeRow.body | lines: 1640–1641 | key: project.reach.volumeDetail %lld %lld -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectReachVolumeRow.body | lines: 1652–1655 | keys: project.reach.volumeDetail.one, project.reach.volumeDetail.many -->
 
-%lld documents · reached from %lld of yours
+**One:** %1$@ document · reached from %2$@ of yours
 
-<!-- END SOURCE: project.reach.volumeDetail %lld %lld -->
+**More:** %1$@ documents · reached from %2$@ of yours
+
+<!-- END SOURCE: project.reach.volumeDetail.one/.many -->
 
 #### Alert message — Projects keep separate research threads — each with its own…
 <!-- SOURCE: FRUSExplorer/ProjectContext/ProjectPickerMenu.swift | SecondProjectNudgeModifier.body | lines: 404–405 | key: project.nudge.secondProject.message -->
@@ -6535,7 +6561,7 @@ Selected notes are included when research notes apply to this document. Unselect
 <!-- END SOURCE: collection.inspector.note.selectionCaption -->
 
 #### Checked passages are included when highlights apply to this…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 781–782 | key: collection.inspector.highlight.selectionCaption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 783–784 | key: collection.inspector.highlight.selectionCaption -->
 
 Selected passages are included when highlights apply to this document. Unselecting every passage turns highlights off for it.
 
@@ -6543,7 +6569,7 @@ Selected passages are included when highlights apply to this document. Unselecti
 
 #### Adds a “See also” line listing cross-referenced documents…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overrideControls | lines: 928–929 | key: collection.inspector.override.related.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overrideControls | lines: 930–931 | key: collection.inspector.override.related.caption.v2 -->
 
 Adds a “See also” line listing cross-referenced documents that are also in this collection.
 
@@ -6551,7 +6577,7 @@ Adds a “See also” line listing cross-referenced documents that are also in t
 
 #### A setting that follows takes its section’s value where the…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 971–972 | key: collection.inspector.overrides.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 973–974 | key: collection.inspector.overrides.caption.v2 -->
 
 “Follow” uses the setting of the section this document is in, or the collection’s if no section sets one. Any other choice applies to this document only, and later changes to the section or collection won’t change it.
 
@@ -6559,21 +6585,21 @@ Adds a “See also” line listing cross-referenced documents that are also in t
 
 #### Documents in this section follow these settings unless they…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 995–996 | key: collection.inspector.sectionDefaults.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 997–998 | key: collection.inspector.sectionDefaults.caption.v2 -->
 
 Documents in this section adopt these settings as their defaults. You can override them for each document.
 
 <!-- END SOURCE: collection.inspector.sectionDefaults.caption.v2 -->
 
 #### Reorder or delete excerpts in the collection list. Insert…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.excerptsSection | lines: 1135–1136 | key: collection.inspector.excerpts.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.excerptsSection | lines: 1137–1138 | key: collection.inspector.excerpts.caption -->
 
 Reorder or delete excerpts in the collection list. Insert new ones from the highlight rows above.
 
 <!-- END SOURCE: collection.inspector.excerpts.caption -->
 
 #### No headnote yet. Edit to write a key takeaway, or generate…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1261–1262 | key: collection.inspector.headnote.empty -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1263–1264 | key: collection.inspector.headnote.empty -->
 
 No headnote yet. Edit to write a key takeaway, or generate a document summary to seed one.
 
@@ -6779,6 +6805,17 @@ Its headnote and its settings in this collection go with it, on your other devic
 Its settings in this collection go with it, on your other devices too once they sync. The document, and your notes and highlights on it, stay.
 
 <!-- END SOURCE: collection.entry.delete.confirm.message.settings -->
+
+#### Delete Section — the alert’s message
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionHeadingRow.deleteSectionMessage(entries:) | lines: 1505–1512 | keys: collection.section.delete.confirm.message.none, collection.section.delete.confirm.message.one, collection.section.delete.confirm.message.many -->
+
+**None:** Deletes this heading. It contains no entries.
+
+**One:** Deletes this heading and the %@ entry it contains.
+
+**More:** Deletes this heading and the %@ entries it contains.
+
+<!-- END SOURCE: collection.section.delete.confirm.message -->
 
 #### No content yet. Use the Add menu in the toolbar to add…
 <!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | CollectionDetailPane.documentsSection | lines: 1528–1529 | key: collection.documents.empty | shared: macOS only -->

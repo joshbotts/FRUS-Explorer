@@ -36,6 +36,7 @@ import SwiftUI
 ///   1.0 — Session 116: initial implementation
 ///   1.1 — Dynamic Type pass 2026-07-04: fixed-point caption font replaced with
 ///          scalable `FRUSTheme.captionFont`.
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct IndexingContextCard: View {
 
     /// The manifest entry for the volume being indexed.
@@ -100,15 +101,19 @@ struct IndexingContextCard: View {
                 .foregroundStyle(.secondary)
                 .font(.caption)
             if downloadedCount > 0 {
-                Text(String(
-                    localized: "indexing.context.series.withDownloads",
-                    defaultValue: "\(volume.subseries) series · \(seriesVolumes.count) volumes · \(downloadedCount) downloaded"
-                ))
+                Text(CountCopy.phrase(seriesVolumes.count,
+                                      one: String(localized: "indexing.context.series.withDownloads.one",
+                                                  defaultValue: "%2$@ series · %1$@ volume · %3$@ downloaded"),
+                                      many: String(localized: "indexing.context.series.withDownloads.many",
+                                                   defaultValue: "%2$@ series · %1$@ volumes · %3$@ downloaded"),
+                                      then: [volume.subseries, downloadedCount.formatted()]))
             } else {
-                Text(String(
-                    localized: "indexing.context.series",
-                    defaultValue: "\(volume.subseries) series · \(seriesVolumes.count) volumes"
-                ))
+                Text(CountCopy.phrase(seriesVolumes.count,
+                                      one: String(localized: "indexing.context.series.one",
+                                                  defaultValue: "%2$@ series · %1$@ volume"),
+                                      many: String(localized: "indexing.context.series.many",
+                                                   defaultValue: "%2$@ series · %1$@ volumes"),
+                                      then: [volume.subseries]))
             }
         }
         .font(.caption)
@@ -153,10 +158,11 @@ struct IndexingContextCard: View {
             Image(systemName: "arrow.triangle.branch")
                 .foregroundStyle(.secondary)
                 .font(.caption)
-            Text(String(
-                localized: "indexing.context.crossRefs",
-                defaultValue: "\(count) cross-references to other volumes"
-            ))
+            Text(CountCopy.phrase(count,
+                                  one: String(localized: "indexing.context.crossRefs.one",
+                                              defaultValue: "%@ cross-reference to other volumes"),
+                                  many: String(localized: "indexing.context.crossRefs.many",
+                                               defaultValue: "%@ cross-references to other volumes")))
             .font(.caption)
             .foregroundStyle(.secondary)
         }

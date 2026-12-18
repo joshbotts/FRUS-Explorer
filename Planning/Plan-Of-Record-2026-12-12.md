@@ -1129,6 +1129,80 @@ They are the planning session's, and the owner can change any of them.
     - **The rule:** each case that opens a document's own window (L125's two and the rail-tool case) reads the switcher's windows by scene first, with L142's `appSwitcherScenes()`, and the teardown swipes away the one card whose scene is new, only when exactly one is and a card listed before is still there. Otherwise it closes nothing and fails the case with the scenes it read, before and after, after the app is terminated. The position rule and `documentWindowIsBehind` are retired, and `windowCards`' doc no longer says the front window's card comes last.
     - **Shown** at L153's head (`d3bd8921`, job 7, 00:19 to 00:28 UTC on 2026-12-18), on the same iPad, erased and booted first: the whole suite passed, 15 of 15, in 554 s. In each of the three document cases the switcher listed 1 card before the document's own window opened and 2 at the teardown, which closed the new one, and the next case found Browse.
 
+### L155's, 2026-12-18
+
+*1034 is the owner's own: answer 677. 1035 to 1037 are L155's own choices, where its brief left them to the row, and stand until the owner keeps them or says otherwise.*
+
+1034. **When the stalled test host has printed nothing since it started, C's watchdog ends the run at its first act; it keeps the runner's own state there instead of the simulator's log; and its heartbeat says how late its ticks ran** (the owner's answer 677, "Yes, as L155", at 04:10:52 UTC on 2026-12-18).
+    - **Chosen over** making the change after the release, over leaving the watchdog as it is, and over hearing more of the risks, among them ending a host that would have connected late: on a runner that slow, the run wouldn't have finished within its cap anyway.
+    - **Why:** at `3b143ecb` (run 50204870832) the watchdog's first act found host 36790 still in dyld 25 minutes after its launch, waiting for a free request in the runner's disk-image driver, as 62 of the runner's 823 processes were at 03:01:58. It ended the host. xcodebuild waited for it 14 minutes more, until its own limit of 40 minutes, and the step ended 17 minutes after the act. The simulator's log, read after the host ended, gave nothing in its two minutes, since the jam held the simulator too. The step printed 11 heartbeats in 101 minutes, against about 20. (L154's diagnosis, part 5, from the run's kept log, answer 675.)
+    - **Not changed:** the rerun step, the 25-minute limit, `sudo spindump` and the runner. A shorter limit for a host that has printed nothing would gain more: at `3b143ecb` the host before printed its first line 86 seconds after it started, on the same starved runner, so a limit of five minutes would have ended the run about 20 minutes sooner again.
+1035. **A launch hang is told from the watchdog's own readings: hosts the log hasn't grown under since they started** (the row's own choice).
+    - **The rule:** a tick that finds the hosts changed marks them fresh, and one that finds the log grown under the same hosts marks them not. An act on fresh hosts is a launch hang. It keeps `stall-K/` and ends the host as any act does, then ends xcodebuild with SIGINT, as Ctrl-C would, and SIGKILL a minute later, as the second act already did.
+    - **What it can't tell:** a host that printed only in the minute it was first seen counts as one that printed nothing. The log is xcodebuild's and the host's together, so a line xcodebuild prints while a host runs counts as the host printing.
+    - **What it says:** the act's line in `stall-watchdog.txt`, and its warning in the job's log, name the host and add "(a launch hang: it printed nothing since it started)" and "it ends the test host and xcodebuild". The step's summary prints those lines under how many times the watchdog fired. The step then ends with xcodebuild's own status once it is interrupted, or 137 if SIGKILL ended it, and a 0 becomes 1 as before, so "What a failure left" runs. Every command there that reads the result bundle ends in `|| true`, so the crash reports are kept whatever xcodebuild left of the bundle.
+    - **Checked against `3b143ecb`:** in its kept log nothing follows the first host's last lines (02:56:20) but xcodebuild's own, from 03:36. The log didn't grow under host 36790, so the rule would have named it a launch hang at the first act.
+    - **Chosen over** looking in the log for a line stamped with the host's process number (`FRUS Explorer[36790:`), which would hang the rule on the app's own logging: a host that ran tests and logged nothing would read as one that never started.
+1036. **The runner's state at an act is four reads of the Mac, one after another, each stopped after two minutes, taken before the sample** (the row's own choice).
+    - **`iostat -n 32 -c 6 -w 1`:** every disk's transfers, the processors' use and the load average, for five seconds, a second at a time: whether the disk images, and the disk behind them, were moving while processes waited on them.
+    - **`vm_stat -c 6 1`:** memory and paging, the same way: whether the 7 GB runner was paging, which turns reads like host 36790's into work for the disk images.
+    - **`hdiutil info`:** the disk images attached and the files behind them, which name `iostat`'s disks and find the simulator runtime's image among them.
+    - **`top -l 2 -s 1 -o cpu -n 20`:** the load, memory and the 20 busiest processes, from the second of two samples a second apart, since one sample has no rates.
+    - **Before the sample,** so that they show the stall as the watchdog found it: before the sample's own reads of the host's libraries, and before the host is ended. One after another, since a read that hangs costs its two minutes either way.
+1037. **The heartbeat names its slowest tick since the last heartbeat, and its last, once one ran 5 seconds or more late** (the row's own choice): "ticks ran up to 95 s late, the last 47 s". A tick's own reads take well under a second, so 5 seconds late is a starved runner. A tick held once for minutes between two prompt ones would be missed by the last tick alone. The time between heartbeats shows the rest.
+
+### L139's, 2026-12-18
+
+*1038 to 1040 are the owner's: answers 668, 669 and 670, which the row asked before changing any string's words beyond its singular. 1041 to 1047 are L139's own choices, where its brief left them to the row, and each stands until the owner keeps it or says otherwise.*
+
+1038. **At a count of one, a verb and a pronoun the count governs agree with it, and "all", "one of", "none" and "1 of them" give way** (the owner's answer 668, "Agree at one", at 02:18:10 UTC on 2026-12-18, the first of its choices, from `L139-words-question.md`'s Parts 1 and 2; #2229).
+    - **What a reader sees:** *1 reference runs from this collection to others. A further 1 stays inside the collection itself and is excluded.*, where the app said *1 references run* and *A further 1 stay*. *1 document changed in 1 updated volume. It carries your research.*, where it said *1 documents changed in 1 updated volumes. 1 of them carry your research.* *Showing 1 co-mentioned person*, *Rebuilding index for 1 volume* and *1 volume — not indexed yet*, where *all 1* and *none indexed yet* stood. The question quoted 25 such strings a reader can meet at one.
+    - **Over one, each string reads as it did,** but for the grouping in decision 1042.
+    - **Nothing else in a string changes** (decision 590). Many open a sentence on a count's digits, which rule 19 recasts, and a few carry other faults the copy rows reach, such as *FTS5 segments*.
+    - **Chosen over** the nouns alone, the brief's "only gains its singular", which prints *1 reference run*, *1 document carry* and *Showing all 1 co-mentioned person*.
+
+1039. **Four zeros say a sentence of their own** (the owner's answer 669, "Yes, as drafted", at 02:20:17 UTC on 2026-12-18, from the question's Part 3; IPA-13 and three of L139's findings).
+    - **Settings ▸ Export Research Data, the summaries toggle's footer,** with no summaries: *You have no generated summaries to add yet.*, where it said *Adds all 0 generated summaries to the JSON export. Off by default since AI output can be large.* (the review's IPA-13).
+    - **Collections ▸ Delete Section, on a heading with nothing under it:** *Deletes this heading. It contains no entries.*, where it said *Deletes this heading and the 0 entries it contains.* At one: *Deletes this heading and the 1 entry it contains.*
+    - **Archives Visit ▸ Delete a priority with no targets:** *It has no targets. Nothing is removed from the plan.*, where it said *Its 0 targets move to Unprioritized.*
+    - **Settings ▸ the volume updates review,** when none of the changed documents carries the reader's research: *None of them carry your research.*, where it said *0 of them carry your research.* With one changed document: *1 document changed in 1 updated volume. It doesn’t carry your research.*
+    - **Chosen over** hiding the summaries footer at zero, and over leaving all four, which would have shipped IPA-13 again.
+
+1040. **At one, the quotation check's two counts with no noun after them agree as well** (the owner's answer 670, "Take both", at 03:27:51 UTC on 2026-12-18; L139 asked about the first, and the orchestrator added the second, which sits in the same sentence).
+    - **What a reader sees:** above a collection's export button, *1 could not be checked — its volume is not downloaded.* and *1 was too short to check.*, where the app said *1 could not be checked — their volumes are not downloaded.* and *1 were too short to check.* Over one, both read as they did.
+    - **Why it was asked:** no noun follows either count, so the copy scan never listed them, and answer 668 ruled on the list's strings.
+    - **Tested:** `ExcerptVerificationReportTests.uncheckedCountsAgreeAtOne` reads each line at one, both together, and both at two. It failed on the two lines as `v2` has them before they changed.
+    - **Chosen over** leaving both for after the release, as a finding filed after the submission.
+
+1041. **Every entry on the list gets its singular, those a reader can't meet at one today among them** (#2229).
+    - **Which:** the strings of the question's Part 2. They count the series as the app bundles it (553 volumes, 140 regions), or count what needs two or more, such as the volumes two collections share, so their one forms aren't drawn now. Each follows decision 1038: *the 1 cataloged volume*, where the plural says *all 553 cataloged volumes*.
+    - **Why:** so that no later change, to the bundled data or to the code, can print *1 volumes*, and so the list can empty. A string left on it would need a reason that stops being true when the data changes.
+
+1042. **A count goes through `CountCopy`, so a count over 999 is grouped where a `%lld` printed it bare** (rule 19).
+    - **What a reader sees:** *1,234 documents*, where 119 strings, 11 of them the kit's, printed *1234 documents* through `String(format:)` and `%lld`. The 19 whose count `String(localized:)` interpolated were grouped already.
+    - **Each form carries its count as `%@`:** `CountCopy.phrase(_:one:many:locale:)` picks the form and formats the count for the locale.
+
+1043. **A re-keyed string's two forms are `.one` and `.many`, named from its old key without its format tokens.**
+    - **Counted:** 220 keys replaced and 487 added, in 90 of the app's and the kit's files, and 16 keys keep their names with a new text. A key that already named its plural (`.many`, `.other`) gives that name, without its tokens, to the many form: 21 keys, such as `excerpt.verify.failures.many`. A zero is `.none` (decision 1039). A count inside a sentence names its part: `archival.flows.caption.sameUnit.one`.
+    - **Why new keys:** a string whose format changed (`%lld` to `%@`, one form to two) takes a new key, so that a translation of the old format is never read with the new one. The app ships no translation, so no reader sees a key; EditableContent's blocks name them.
+
+1044. **A form need not print every argument it is handed, and a second count nests with `then:`.**
+    - **A form may leave an argument out:** `String(format:)` skips one a form doesn't name, so a one form may be a literal, *Deletes this heading and the 1 entry it contains.*, or drop a clause only its plural needs. `CountCopy`'s doc says so, and that a percent sign in a form is written `%%`.
+    - **Two counts:** the first picks the sentence, and the second is its own pair, passed as `%2$@` through `then:`: *1 document in 1 of your indexed volumes cites this collection.*
+
+1045. **A sentence a view assembled inline is a static function the view calls, so a test reads it at one and at zero.**
+    - **Seven:** `HistoryView.resultCountLine(_:)`, `ResearchView.summaryCountLine(_:)`, `CustomScopeEditorView.footerLine(selected:indexed:)`, `CustomScopesView.indexedLine(members:indexed:)`, `DataExportSections.summariesFooter(_:)`, `CollectionHeadingRow.deleteSectionMessage(entries:)` and `ArchiveVisitTierSheet.tierDeleteMessage(targets:)`, each `nonisolated`.
+    - **One for two views:** a scope's row in the Mac's Settings window (`FRUSSettingsView`) and in the Volume Scopes list (`CustomScopesView`) wrote the same sentences apart; both call `indexedLine` now.
+    - **Tested:** `CountCopySiteTests` reads each at zero, one and two, and `CountCopyWiringTests` holds each view to its call.
+
+1046. **An EditableContent block for a pair shows both forms, and a sentence with nested pairs shows each under its placeholder.**
+    - **The form:** *One:*, *More:* and, for the four zeros, *None:*. A nested pair is shown as *(`%2$@`), one / more:* under its sentence, with the note that a form keeps every placeholder it prints.
+    - **Counted** against `v2` at `1d63db1d`: 75 blocks take the new keys and texts, six of them a nested pair's keys too, and 14 are new, for prose that had no block. With them, the list of prose without a block, `coverageBaseline`, goes from 594 entries to 579. Three blocks name the function decision 1045 made. 536 ranges are re-pointed in blocks whose keys didn't change, for 60 source files.
+
+1047. **A percent sign in a form is written `%%`, which mends two of About the Series' caveats** (found while converting them).
+    - **What a reader saw in 1.1:** Administration Profiles' caveat said a volume's proportions *can total over 100 0x0p+0cross administrations*, since `% a` is a conversion of `String(format:)`; Geography's said *every decade totals 100.*, its `%` lost. Both strings were on the list, and each went through `String(format:)`.
+    - **What a reader sees:** *can total over 100% across administrations* and *every decade totals 100%.* The words are the ones the strings were written with.
+
 ### L147's, 2026-12-18
 
 *D-L147-1 to D-L147-9 are L147's. D-L147-1 is the owner's answer 673, D-L147-3 the owner's answer 674 and D-L147-8 the owner's answer 676; D-L147-7 is the orchestrator's placement of the row's finding 2, recorded as the row's; D-L147-2, D-L147-4, D-L147-5, D-L147-6 and D-L147-9 are the row's own choices, where its brief and those answers left them, provisional until the owner keeps them.*
@@ -1222,7 +1296,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L147 | #2272, #2276 | The reader's rail opens the three Series Maps and a week of Chronology | A line and a choice, and one of its own (answers 673, 674 and 676) | L131 |
 | L150 | — | A volume's page names it in the bar and its crumb without the series' name | Four choices and the older titles (answers 634 to 637, 649, 657 and 658) | L136 |
 | **Wave 5** | | **Sweeps, last because they open many files** | | |
-| L139 | #2229 | Counts of one | — | L124, L132, L136 |
+| L139 | #2229 | Counts of one | The words at one, four zeros, and two lines more (answers 668 to 670) | L124, L132, L136 |
 | L140 | #2260 | The warning color | The color | L139 |
 | **Wave 6** | | **What needs a re-index, if the owner takes it (decision 850)** | | |
 | L143 | #2145, #2250 | A whole-library re-index takes less time | An iPhone and an iPad, for a run each | The owner's decision |
@@ -1231,6 +1305,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253, #2266 | The UI tests and their runbook, and the harvest tool's check | — | Before R14 |
 | L154 | — | C ends a stall in minutes and keeps its evidence | How C handles the next stall (answers 661 to 663) | — |
 | L153 | #2247 | Done closes a window narrowed on the iPad for good | Which comes first, the close or the main window (answer 664) | L142 |
+| L155 | — | The watchdog ends a launch hang at once and records the runner's disk | After L154 (answers 675 and 677) | — |
 
 **Where rows meet.** By the files the issues cite, most rows change files no other row does, so a wave's rows can be developed side by side. The exceptions set the last column:
 - `MainWindowView.swift`: L125, L133.
@@ -2157,9 +2232,64 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 
 ### Wave 5
 
-**L139. Counts of one** (#2229). Medium, by count: 240 strings in 92 files.
+**L139. Counts of one** (#2229; the owner's answers 668 to 670; decisions 1038 to 1047). Medium, by count: 240 strings in 92 files.
 - **Takes with it** the captions and spoken counts that L103 and L110 recorded in the same list, and *Adds all 0 generated summaries* (the review's IPA-13).
 - **Corrects** the list's own header, which still says "303, in 99 files" (line 24).
+
+**L139's record, 2026-12-18.** Built on `claude/l139-counts-of-one` from `v2` at `3b143ecb` (#2298, L146's), in the worktree `friendly-swirles-b2e804`. Commits:
+  - `3d29eda0`, the gap;
+  - `4c377e57`, the change with its tests and EditableContent;
+  - `192d34c8`, the merge of `v2` at `1d63db1d` (L137's, #2299);
+  - `3b4270d8`, the five counts in Word Cloud's two files, which waited for L137;
+  - `a39f989b`, what the first development run found: the tests that read the row's source, and Search's proof;
+  - `06f15735`, answer 670's test alone, its gap;
+  - `c55853dd`, the quotation check's two counts with no noun (answer 670);
+  - and this record, with Search's proof as the second run rewrote it and the session log.
+
+- **The gaps, shown first** (decision 183):
+  - `CountsOfOneTests`, at `3d29eda0`, `v2`'s code at `3b143ecb` with the suite alone. Three of its four tests failed, with 10 issues: a method appendix line printed *1 results*, *1 volumes indexed*, *1 volumes*, *1 documents*, *1 documents excluded* and *1 subject tags*; the graph's cluster nodes told VoiceOver *1 inbound documents*, *1 outbound documents* and *1 documents around March 1962*; and the Archival network's measure said *1 documents jointly supplied*. The fourth, the line at two, passed.
+  - `ExcerptVerificationReportTests.uncheckedCountsAgreeAtOne`, for answer 670, at `06f15735`, the test alone over the quotation check's two lines as `v2` has them. It failed with 3 issues, its three cases at one, where `v2` said *1 could not be checked — their volumes are not downloaded.* and *1 were too short to check.*; its case at two, and the suite's five other tests, passed.
+- **Asked of the orchestrator, before changing a string's words beyond its singular:** `L139-words-question.md`, written at 02:13 UTC from `3b143ecb`, quoting each string with the values a reader can meet. It was put to the owner as questions 668 and 669. The owner answered "Agree at one" at 02:18:10 UTC (decision 1038) and "Yes, as drafted" at 02:20:17 UTC (decision 1039). A third went to the owner as question 670: the quotation check's two counts with no noun after them, which the list never held. The owner answered "Take both" at 03:27:51 UTC (decision 1040).
+- **The change** (decisions 1038 to 1047):
+  - All 240 of the count list's entries, in 92 files, go through `CountCopy.phrase`. The row changes 93 of the app's and the kit's files: 76 and 17.
+  - 220 keys are replaced, 487 are added, and 16 keep their names with a new text.
+  - Seven sentences move into functions their views call.
+  - The list's header, which still said "303, in 99 files", says what the list held, and its ceiling goes from 240 to 0: a count the scan flags now fails at once.
+  - No text changes its words beyond decisions 1038 to 1040, but for the two percent signs of decision 1047.
+- **Left on the list:** none. The five entries in Word Cloud's two files, `WordCloudView.swift` (4) and `WordCloudAnalyticsExport.swift` (1), waited for L137, which changed both files, and went through `CountCopy` once it had merged.
+- **Tests:**
+  - `CountsOfOneTests`, the gap's suite, in the kit's folder, so both builds run it.
+  - `CountCopySiteTests`: `theIssuesOwnStrings`, `scopeWithNothingIndexed` and `theZeros`, new.
+  - `CountCopyWiringTests`: ten sites, one for each call of the seven functions.
+  - `VolumeUpdateReviewTests.summaryDetailAtOneAndNone`, new.
+  - `ExcerptVerificationReportTests.uncheckedCountsAgreeAtOne`, new, for answer 670.
+  - Brought to the new texts, each with its version entry: `ArchivalLibraryQueryTests`, `CorpusScaleLiteralsTests`, `EmbeddedMarkdownLinkTests`, `ArchivalAnalyticsExportTests`, `ArchivalAnalyticsTests`, `SubjectFacetScopeTests` and `TripPacketEntryPointParityTests`.
+  - The copy scans' file: `countCopyBaseline` from 240 entries to 0, and `coverageBaseline` from 594 to 579.
+  - Found by the first development run, each a test of the row's own change:
+    - Five read the source the row changed. The subject footer's caption and the Batch row's label looked for the `String(format:)` the row replaced, and the sparsity line for its `.formatted()`. The Archival collections card's read stopped at 2,000 characters, which the card's singulars outgrew; it now reads to the card's own end, since a wider read reaches `libraryCollectionsTable`'s own declaration. Two of `CountCopyWiringTests`' sites named a struct with its brace, so the test read the struct's first member.
+    - `ResearchSessionsSummaryTests` pinned *at least 1000 sessions · 12400 events*, which `CountCopy` now groups.
+    - `ScreenProofTests`' key check found eight singulars no proof named. Search's proof shows the five a reader meets: the undated line and the two coverage lines over one match, with *1 names a record group*, and the Mac's tooltip when the checklist leaves one row. `notProofed` gives the reason for the three the screens never draw at one: a cut breakdown holds at least two rows, a term's occurrences show only from 1.5 a document, and a known total of one under the cut mark would need a list of none.
+- **EditableContent:** counted against `v2` at `1d63db1d`, 75 blocks re-keyed to the new keys, six of them with a nested pair's keys too, and 14 added. 536 ranges are re-pointed in blocks whose keys didn't change, for 60 source files. Four placeholder notes change. Four files' heads and the folder's README give the counts the files hold, and the Amendment Log has the row's bullet.
+- **Proofs:** the first development run's `swift test` rewrote four: `Screens/search.md`, `archival-analytics.md`, `cross-reference-analytics.md` and `method-appendix.md`. They name the new keys, and their text is unchanged, since every state they show has a count over one. `method-appendix.md`'s ¶16 now also names the results floor's key, which the matcher could not find under its old `%lld` key. The second run's rewrote `Screens/search.md` again, for the five singulars its new states show: section 3's undated line and its two coverage lines over one match, and section 5's tooltip. The proof suites then passed over it, 55 tests.
+- **The manuals:** unchanged. Both paraphrase these strings rather than quote them: "N times, across M volumes" and "changed documents carry your research".
+- **Found, and told the orchestrator:**
+  - The two misprinted percent signs (decision 1047).
+  - Flows' unprinted caveat at one, at a state no reader meets, says "it didn’t match a known collection" under 668.
+  - The Archives axis's one form, never shown, keeps "mostly the pre-1906 annuals".
+  - `05-Analytics.md`'s head said 498 blocks where it held 502; L137 found it too, and corrected it first.
+  - The network's category line lowercases a custodian's name (*… are held by department of state*), in the words question; left for a copy row.
+  - The Mac's tooltip on a search cut at its ceiling says *Showing the first N matches* of the rows the checklist leaves, which are not the first when the checklist filters the list. That holds at every count, not only at one; left as it is.
+  - The web edition's held lines, below.
+- **Captures it makes stale:** none, by the captions. No caption names a count of one, and sitting T3's Mac store capture, which showed *1 summaries*, was retaken with two summaries on each row (answer 534).
+- **Shared code:** the kit's 17 files, text alone, with no `public` line changed, no index version and no new stored property. At `6fbfa74d`, the web edition's parity suites hold 105 lines of the app's and the kit's source that the row changes, in 17 suites. The hand-over note (`L139-web-handover-draft.md`) lists each one, with its line, for the web's pin move. None holds the Word Cloud's five strings or the quotation check's two.
+- **Checks:**
+  - **In development,** two runs, each in one `Scripts/heavy.sh` call on the row's own iPhone 17 under iOS 27.0:
+    - The first, at `3b4270d8` (`dev-20261218T033648Z`): the gap above; the kit's build; `swift test --filter FRUSCoreKitTests`, 3,915 tests in 479 suites, whose five failures were the four proofs it rewrote and the screen proofs' key check; build-for-testing, with the two known warnings alone; 987 suites by type, 7,516 tests, of which 7,500 passed, 9 were skipped and 7 failed, each above; the Mac build, with the known warnings alone; and hygiene.
+    - The second, at `c55853dd` (`dev-20261218T042117Z`): the gap for answer 670 above; the kit's build; `swift test --filter FRUSCoreKitTests`, 3,916 tests in 479 suites, whose one failure was Search's proof rewritten, and the proof suites over it, 55 tests, none failing; build-for-testing, with the two known warnings alone; the 134 suites by type that the fixes and answer 670 reach, 772 tests in 92 suites, none failing or skipped; the Mac build, with the known warnings alone; and hygiene, 7 of 7.
+  - **The landing set,** at `1ebd38c1` (tree `247ee79d`), this branch with `v2` at `b9d77a7b` (#2300, L153's squash) merged in, in one `Scripts/heavy.sh` call from 04:35 to 04:58 UTC on 2026-12-18, under Xcode 27.3 on macOS 27.3: `swift build --target FRUSCoreKit`, with no warning; `swift test`, 6,060 tests in 719 suites over 40 runs, none failing and no proof rewritten, 5 tests and 1 suite more than L137's set, 6,055 in 718, the row's 5 kit tests, 4 of them in a suite of their own; build-for-testing on the row's own iPhone 17 under iOS 27.0, with no warning but the two known ones; there, the app removed first, the unit target, 9,656 tests in 1,219 suites: 9,639 passed and 17 skipped, none failed and none run again, 9 tests and 1 suite more than L153's set, 9,647 in 1,218, exactly the 9 tests and the suite this row adds; the Mac build, with the two known warnings alone; and hygiene, seven of seven. Before it, on the merge, the 2,112 EditableContent ranges that point into Swift files all held.
+- **For the TestFlight notes:** "A count of one reads in the singular throughout the app, as *1 result* in History and *1 summary* on Research's rows, and four empty states say so in a sentence of their own."
+- **At the head (2026-12-18):** `v2` at `34c8493f` (#2301, L155's squash) merged in as `150647d4`. `v2`'s tree was L155's head's, which changes `.github/workflows/ci.yml` and the two records alone, so outside `Planning/` and that file the tree is the landing set's. The decisions are numbered 1038 to 1047, and #2301's Merged line is under L155's record.
+- **Owed:** after the merge, the web edition's note and the memory hub's record.
 
 **L140. The warning color** (#2260). Medium, by count: about 50 uses in 30 files.
 - **Asks the owner:** the color, seen beside today's orange on an iPhone and on the Mac, in both appearances.
@@ -2292,6 +2422,37 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **The landing set,** at `619e8844` (tree `315c1736`), this branch with L137's pushed head `5713cf41` (#2299) merged in, in one `Scripts/heavy.sh` call from 02:37 to 03:09 UTC on 2026-12-18, under Xcode 27.3 on macOS 27.3: build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known ones; there, the app removed first, the unit target, 9,647 tests in 1,218 suites: 9,630 passed and 17 skipped, none failed and none run again, 2 tests more than L137's set, 9,645 in 1,218, the two this row adds; the whole `AuxWindowCloseTests` on L153's 27.2 iPad Pro, erased and booted first, in Windowed Apps: 15 of 15 in 572 s; then, as the orchestrator chose for the row's finding, L40's full-width case alone on that iPad erased again, its window at the screen's width: passed in 66 s, SpringBoard running the main window's activation 124 ms before the close's request and declining the close, as in job 10; the Mac build, with the two known warnings alone; and hygiene, seven of seven.
 - **At the head (2026-12-18):** `v2` at `1d63db1d` (#2299, L137's squash) merged in as `4e678168`. `v2`'s tree was L137's head's, which the landing set's merge already held, so outside `Planning/` the tree is the landing set's. The decisions are numbered 1029 to 1033, and #2299's Merged line is under L137's record.
 - **Owed:** after the merge, the memory hub's record. The row changes no shared code, so the web edition has no note.
+- **Merged** as #2300, `b9d77a7b`, a squash onto `1d63db1d` (#2299, L137's) at 04:01:24 UTC on 2026-12-18, from its head `8d71fa7b`, whose tree, `b6b4298e3`, it keeps; auto-merge was off, and it closed #2247. A and B passed. Recorded by L155, at its head.
+
+**L155. The watchdog ends a launch hang at once and records the runner's disk** (no issue; the owner's answers 675 and 677; decisions 1034 to 1037). Small; CI only.
+- **Answer 675:** the owner had the kept log of C's run at `3b143ecb` downloaded ("Download it", 03:53:27 UTC on 2026-12-18), the watchdog's first act. L154's session read it (its diagnosis, part 5): the stall was the runner's. Its disk-image driver ran out of requests, so a new test host hung in dyld before any of the app's code ran, and the same jam had held WebKit's content process earlier in the run.
+- **Answer 677:** that diagnosis's recommendations (§5c), as this row: a launch hang ends the run at the first act; the act keeps the runner's disk and memory instead of the simulator's log; each heartbeat says how late it ran; the rerun step doesn't change.
+- **In `.github/workflows/ci.yml` alone:** no app, kit or test change, nothing in A or B, no shorter limit, no `sudo spindump`, no runner change, and no CI run by hand.
+- **Owes:** how it tells a launch hang from its own state, what it sends xcodebuild, and what the step's exit status and summary then say, with "What a failure left" still run; what each read shows of a jam like `3b143ecb`'s; and the step's shell, run on the Mac against L154's cases, the rerun guard's and the new ones.
+
+**L155's record, 2026-12-18.** Built on `claude/l155-watchdog-launch-hang` from `b9d77a7b` (#2300, L153's), in L154's session and worktree, from 04:20 UTC.
+
+- **What it builds,** in C's test step (decisions 1034 to 1037):
+    - **A launch hang ends the run.** Each tick that finds the hosts changed marks them fresh; a tick that finds the log grown under the same hosts marks them not. An act on fresh hosts keeps `stall-K/` and ends the host as before, then ends xcodebuild with SIGINT and SIGKILL a minute later, the second act's ending. Its line in `stall-watchdog.txt`, its warning and so the step's summary name the host and add "(a launch hang: it printed nothing since it started)". A host that printed and then went silent is ended alone, as before.
+    - **The runner's state in place of the simulator's log:** `iostat -n 32 -c 6 -w 1`, `vm_stat -c 6 1`, `hdiutil info` and `top -l 2 -s 1 -o cpu -n 20`, written to `iostat.txt`, `vm_stat.txt`, `hdiutil-info.txt` and `top.txt` in `stall-K/`, one after another before the sample, each through `bounded` at `STALL_LIMIT`, a failure or a stop noted in `notes.txt` as the sample's is. The `simctl spawn … log show` read and the simulator's UDID it needed are gone.
+    - **The heartbeat's lateness:** each tick measures the time since the one before, less `STALL_TICK`; after an act the count starts again. A heartbeat adds "ticks ran up to N s late, the last M s" when the slowest since the last heartbeat ran 5 seconds or more late.
+    - **The comment above the step** says what the watchdog does now, what it found at `3b143ecb`, what a launch hang costs (about 27 minutes from the host's start, against 43 there), and what the heartbeat's note means. `bounded`'s comment says a stalled runner, not a wedged simulator, can hold a read.
+- **What the step then says:** after a launch hang it ends with xcodebuild's own status once interrupted (130 from the harness's stand-in), or 137 if SIGKILL ended it, and a 0 still becomes 1 with the error, so "What a failure left" runs. Every command there that reads the bundle ends in `|| true`, so the crash reports are kept whatever xcodebuild left of it. "Rerun the runner's own failures once" is unchanged and fails at once after any act.
+- **Checks on the Mac, with no lock,** from 04:30 to 04:35 UTC on 2026-12-18 and again, after a fix to the harness, from 04:36 to 04:40 UTC: the step's `run` text, taken from the YAML by Ruby, run under `/bin/bash` 3.2.57 with `-eo pipefail` as Actions runs it, with a fake `xcodebuild`, a stand-in host at a path that `STALL_HOST` names (never the default pattern), stand-in reads, and the watchdog's times shrunk to seconds (a reading each second, a 4-second silence, a 2-second grace, a heartbeat every 3, and a 3-second limit on each read, 10 for the real ones). The second run, on the final text:
+    1. **A host that never prints:** the act kept `stall-1/` (the processes, the four reads and the sample), ended the host by SIGABRT, and only then sent xcodebuild SIGINT. The step ended with 130; its summary said "fired 1 time(s)" with the line "… (a launch hang: it printed nothing since it started); it ends the test host and xcodebuild", and the job log's warning said the same. No simulator log was kept.
+    2. **A host that prints, then stalls:** the act ended the host alone. xcodebuild was never signalled, started a new host and passed, and the step failed with the error.
+    3. **L154's cases, again:** a silent log with a host (the host, then, with no host, xcodebuild); a host that ignores SIGABRT (SIGKILL after the grace, noted); a growing log (no act, and each heartbeat named the host and the last test started, with no lateness); a silence with no host at all (nothing ended, one line said so, exit 0); a host started 3 seconds into a host-less silence (acted on 4 seconds after it started, its own threshold, and, printing nothing, as a launch hang); a second stall on a restarted host (`stall-2/`, the host and xcodebuild); a host that ended by itself, then silence (xcodebuild sampled, then SIGKILLed after it ignored SIGINT, exit 137).
+    4. **Reads that never return:** each of the four, and the sample, stopped at its limit and was noted; the host was still ended, and none was left running.
+    5. **The real reads,** on this Mac: `iostat` and `vm_stat` six rows each, `hdiutil info` its images, the simulator runtime's among them, and `top` two samples, 24 KB in all, none stopped. The act took 17 seconds from the fire to xcodebuild's SIGINT.
+    6. **A slow tick:** a stand-in `pgrep` held one reading 6 seconds; the next heartbeat said "ticks ran up to 7 s late, the last 7 s", and the one after said nothing of it.
+    7. **A cancelled step:** SIGTERM to the step's bash and to xcodebuild left no watchdog behind.
+    8. **The rerun step's `run` text:** with the watchdog's record it failed at once; with none, or an empty one, its output and status matched the same text without the guard.
+
+    The first run's one failure was the harness's own: it cancelled the subshell that had started the step instead of the step's bash, so the step ran on. The YAML parses (Ruby), and `Scripts/check_repo_hygiene.py` passed 7 of 7.
+- **Not run:** a real launch hang or stall, on CI or here; xcodebuild on the runner answering SIGINT; the four reads on the runner itself, under its jam. C doesn't run on a pull request, so its first run with this text is the first push to `v2` after the merge.
+- **For the TestFlight notes:** none; testers see no change.
+- **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
+- **Merged** as #2301, `34c8493f`, a squash onto `b9d77a7b` (#2300, L153's) at 05:31:56 UTC on 2026-12-18, from its head `20a559c5`, whose tree, `4659adaa1`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L139, at its head.
 
 ---
 

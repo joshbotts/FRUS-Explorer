@@ -361,6 +361,7 @@ private struct TagPickerSheet: View {
 ///          twin (#777 drift class); the dead `volume.documentCount > 0` gate (0 in all
 ///          552 manifest entries — it had never rendered) is replaced by the
 ///          `documentCount` parameter, fed by the R-2 accessor at every call site
+///   1.7 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct VolumeRowLabel: View {
     let volume: VolumeManifestEntry
     let isDownloaded: Bool
@@ -432,7 +433,7 @@ struct VolumeRowLabel: View {
                     Text(pub).foregroundStyle(.secondary)
                 }
                 if let documentCount {
-                    Text("\(documentCount) docs")
+                    Text(CountCopy.docs(documentCount))
                         .foregroundStyle(.secondary)
                 }
                 if volume.status == .partiallyPublished {
@@ -541,6 +542,7 @@ struct VolumeRowContextMenu: View {
 /// Version history:
 ///   1.0 — Session 51: initial implementation
 ///   1.1 — Session 113: `metadata` parameter; person count line
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 private struct IndexingCapsule: View {
     let progress: IndexingProgressUpdate
     var metadata: VolumeMetadataDiscovered? = nil
@@ -564,10 +566,11 @@ private struct IndexingCapsule: View {
             if let meta = metadata,
                meta.volumeId == progress.volumeId,
                meta.uniquePersonCount > 0 {
-                Text(String(
-                    localized: "indexing.capsule.meta.persons",
-                    defaultValue: "\(meta.uniquePersonCount) persons"
-                ))
+                Text(CountCopy.phrase(meta.uniquePersonCount,
+                                      one: String(localized: "indexing.capsule.meta.persons.one",
+                                                  defaultValue: "%@ person"),
+                                      many: String(localized: "indexing.capsule.meta.persons.many",
+                                                   defaultValue: "%@ persons")))
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
             }

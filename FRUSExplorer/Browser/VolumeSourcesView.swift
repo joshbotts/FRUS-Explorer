@@ -81,6 +81,7 @@ import SwiftUI
 ///          `crossVolumeTarget` is now written on iOS only.
 ///   1.9 — 2026-12-05: row L110 — the neighbors affordance's VoiceOver label says its count through `CountCopy`,
 ///          "1 indexed document" at one, where it said "1 indexed documents" (`neighborsAccessibilityLabel(count:)`)
+///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct VolumeSourcesView: View {
 
     /// The volume whose sources list is being shown.
@@ -467,8 +468,11 @@ struct VolumeSourcesView: View {
                     collectionDetailTarget = authority
                 } label: {
                     Label {
-                        Text(String(localized: "browser.sources.collection",
-                                    defaultValue: "Collection · cited in \(authority.volumeIds.count) volumes"))
+                        Text(CountCopy.phrase(authority.volumeIds.count,
+                                              one: String(localized: "browser.sources.collection.one",
+                                                          defaultValue: "Collection · cited in %@ volume"),
+                                              many: String(localized: "browser.sources.collection.many",
+                                                           defaultValue: "Collection · cited in %@ volumes")))
                     } icon: {
                         Image(systemName: "books.vertical")
                     }
@@ -498,8 +502,11 @@ struct VolumeSourcesView: View {
                     #endif
                 } label: {
                     Label {
-                        Text(String(localized: "browser.sources.crossVolume",
-                                    defaultValue: "Cited in \(crossVolume.volumeIds.count) volumes"))
+                        Text(CountCopy.phrase(crossVolume.volumeIds.count,
+                                              one: String(localized: "browser.sources.crossVolume.one",
+                                                          defaultValue: "Cited in %@ volume"),
+                                              many: String(localized: "browser.sources.crossVolume.many",
+                                                           defaultValue: "Cited in %@ volumes")))
                     } icon: {
                         Image(systemName: "books.vertical")
                     }

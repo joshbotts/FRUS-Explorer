@@ -39,6 +39,7 @@ import SwiftUI
 ///   1.2 — 2026-11-29: L65 — a row's menu has *Word Cloud*, as a volume scope's row has (`WorkingCorpusWordCloudButton`)
 ///   1.3 — 2026-11-29: L66 — corpora chosen several at a time, combined, in common, subtracted or deleted
 ///          (`WorkingCorpusActions.swift`); rename and delete through the same questions as Browse's list
+///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct WorkingCorporaView: View {
 
     @Environment(AppState.self) private var appState
@@ -221,9 +222,11 @@ struct WorkingCorporaView: View {
                                                defaultValue: "from “%@”"), PinnedResultBase.quotable(query)))
         }
         if let indexed = corpus.indexedVolumeCountAtCapture {
-            parts.append(String(format: String(localized: "corpora.againstVolumes %lld",
-                                               defaultValue: "against %lld indexed volumes"),
-                                Int64(indexed)))
+            parts.append(CountCopy.phrase(indexed,
+                                          one: String(localized: "corpora.againstVolumes.one",
+                                                      defaultValue: "against %@ indexed volume"),
+                                          many: String(localized: "corpora.againstVolumes.many",
+                                                       defaultValue: "against %@ indexed volumes")))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

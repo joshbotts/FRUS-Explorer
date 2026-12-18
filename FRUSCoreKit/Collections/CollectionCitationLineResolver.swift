@@ -70,6 +70,7 @@ import Foundation
 ///          `resolve(text:)`, `resolve(line:)`, `Outcome` and `LineResult` with its initialiser are
 ///          public, unchanged, for a host's Add Documents; the two initialisers are spelled out as
 ///          the compiler made them
+///   1.7 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 public struct CollectionCitationLineResolver: Sendable {
 
     // MARK: - Outcome
@@ -274,8 +275,11 @@ public struct CollectionCitationLineResolver: Sendable {
         if case .sharedPage = top.matchStrategy { return top.confidenceLabel }
         let candidateCount = max(candidateCount, top.sharedPageTotal ?? 0)
         guard candidateCount > 1 else { return top.confidenceLabel }
-        return String(
-            localized: "collection.addDocs.citations.topOf",
-            defaultValue: "\(top.confidenceLabel) — top of \(candidateCount) candidates")
+        return CountCopy.phrase(candidateCount,
+                                one: String(localized: "collection.addDocs.citations.topOf.one",
+                                            defaultValue: "%2$@ — top of %1$@ candidate"),
+                                many: String(localized: "collection.addDocs.citations.topOf.many",
+                                             defaultValue: "%2$@ — top of %1$@ candidates"),
+                                then: [top.confidenceLabel])
     }
 }

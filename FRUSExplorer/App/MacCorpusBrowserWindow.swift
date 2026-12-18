@@ -897,6 +897,7 @@ private struct DetailStackRootReporter: NSViewRepresentable {
 ///   1.6 — L132 (#2230): a row's marks and its VoiceOver value read `AppState.isVolumeDownloaded(_:)` and
 ///          `AppState.isVolumeIndexed(_:)`, so they follow a volume downloaded, indexed or removed in another
 ///          window
+///   1.7 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct SubseriesVolumeListView: View {
     /// The navigation title — a subseries string today, an axis entity's name from B-2 on.
     let title: String
@@ -947,8 +948,12 @@ struct SubseriesVolumeListView: View {
             // drills alike; name pre-filled from the list's identity.
             ToolbarItem(placement: .automatic) {
                 Button {
-                    captureName = String(localized: "browser.scopes.capture.prefill",
-                                         defaultValue: "\(title) (\(filteredVolumes.count) volumes)")
+                    captureName = CountCopy.phrase(filteredVolumes.count,
+                                                   one: String(localized: "browser.scopes.capture.prefill.one",
+                                                               defaultValue: "%2$@ (%1$@ volume)"),
+                                                   many: String(localized: "browser.scopes.capture.prefill.many",
+                                                                defaultValue: "%2$@ (%1$@ volumes)"),
+                                                   then: [title])
                     showingCapturePrompt = true
                 } label: {
                     Label(String(localized: "browser.scopes.capture", defaultValue: "Save as Scope…"),

@@ -373,6 +373,8 @@ enum SubjectIndexGrouping {
 ///          the reader left, a delivery lands once, and Browse ▸ Topics resets it to
 ///          the whole index rather than re-landing the last hand-off
 ///   1.3 — 2026-11-15: #1905 (L15) — the index is *Subjects*; its header ends with the subject data's caption
+///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///      verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
 struct SubjectIndexView: View {
 
     /// The host's Topic-index state — the hand-off waiting to land, and the reader's search,
@@ -485,10 +487,16 @@ struct SubjectIndexView: View {
         // and would have been false on the day a 553rd volume was catalogued.
         // The header begins with the count (decision 135), and the caption stands last, where the
         // old account did (#1905).
-        SubjectDataCaption.trailing(String(format: String(
-            localized: "subjects.index.coverage.v2 %lld %lld",
-            defaultValue: "%1$lld subjects across the whole series. Counts describe all %2$lld cataloged volumes, not the volumes you have indexed — a search reaches only what is on this device."),
-            Int64(rows.count), Int64(appState.manifestStore.bundledEntries.count)))
+        SubjectDataCaption.trailing(CountCopy.phrase(appState.manifestStore.bundledEntries.count,
+                                                     one: String(localized: "subjects.index.coverage.v2.one",
+                                                                 defaultValue: "%2$@ across the whole series. Counts describe the %1$@ cataloged volume, not the volumes you have indexed — a search reaches only what is on this device."),
+                                                     many: String(localized: "subjects.index.coverage.v2.many",
+                                                                  defaultValue: "%2$@ across the whole series. Counts describe all %1$@ cataloged volumes, not the volumes you have indexed — a search reaches only what is on this device."),
+                                                     then: [CountCopy.phrase(rows.count,
+                                                                             one: String(localized: "subjects.index.coverage.subjects.one",
+                                                                                         defaultValue: "%@ subject"),
+                                                                             many: String(localized: "subjects.index.coverage.subjects.many",
+                                                                                          defaultValue: "%@ subjects"))]))
     }
 
     @ViewBuilder
@@ -577,6 +585,8 @@ struct SubjectIndexView: View {
 ///   1.1 — 2026-11-15: #1905 (L15) — the footer ends with the caption; *Find documents on this subject*, *All «area» subjects*
 ///   1.2 — L38 (#1931, decision 220): the two doors stand above *Covering volumes*, where the Mac's
 ///          list cannot leave the area door under the Done bar
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///          verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
 struct SubjectDetailSheet: View {
 
     /// The subject being shown.
@@ -727,8 +737,11 @@ struct SubjectDetailSheet: View {
                         Text(showsAllVolumes
                              ? String(localized: "subjects.detail.volumes.fewer",
                                       defaultValue: "Show fewer")
-                             : String(localized: "subjects.detail.volumes.all",
-                                      defaultValue: "Show all \(coveringVolumeIds.count) volumes"))
+                             : CountCopy.phrase(coveringVolumeIds.count,
+                                                one: String(localized: "subjects.detail.volumes.all.one",
+                                                            defaultValue: "Show %@ volume"),
+                                                many: String(localized: "subjects.detail.volumes.all.many",
+                                                             defaultValue: "Show all %@ volumes")))
                             .font(.callout)
                     }
                     .buttonStyle(.borderless)

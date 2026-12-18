@@ -340,6 +340,8 @@ enum EditorIndexGrouping {
 ///   1.0 — #1051 B-2: initial implementation
 ///   1.1 — #1363: the `search` seam — a host may keep the search, which Browse does so the iPad
 ///          two-pane's Back returns it; `nil` keeps it here
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///          verb or pronoun a count governs agrees with it (the owner's answer 668)
 struct EditorIndexView: View {
 
     /// The volume universe (the manifest's browsable entries).
@@ -415,9 +417,16 @@ struct EditorIndexView: View {
     private var coverageCaption: String {
         let named = entries.filter { !$0.editors.isEmpty }.count
         let none = entries.count - named
-        return String(
-            localized: "browser.editors.coverage",
-            defaultValue: "Volume editors as named on each title page. \(named) of \(entries.count) volumes name editors — \(none) early volumes carry none, so this index cannot reach them. General editors are credited on the volume page, not indexed here.")
+        return CountCopy.phrase(named,
+                                one: String(localized: "browser.editors.coverage.one",
+                                            defaultValue: "Volume editors as named on each title page. %1$@ of %2$@ names editors — %3$@ General editors are credited on the volume page, not indexed here."),
+                                many: String(localized: "browser.editors.coverage.many",
+                                             defaultValue: "Volume editors as named on each title page. %1$@ of %2$@ name editors — %3$@ General editors are credited on the volume page, not indexed here."),
+                                then: [CountCopy.volumes(entries.count), CountCopy.phrase(none,
+                                                        one: String(localized: "browser.editors.coverage.none.one",
+                                                                    defaultValue: "%@ early volume carries none, so this index cannot reach it."),
+                                                        many: String(localized: "browser.editors.coverage.none.many",
+                                                                     defaultValue: "%@ early volumes carry none, so this index cannot reach them."))])
     }
 
     @ViewBuilder
@@ -427,8 +436,11 @@ struct EditorIndexView: View {
                 Text(row.name)
                     .font(.body)
                 if row.variantCount > 1 {
-                    Text(String(localized: "browser.editors.variants",
-                                defaultValue: "\(row.variantCount) spellings merged"))
+                    Text(CountCopy.phrase(row.variantCount,
+                                          one: String(localized: "browser.editors.variants.one",
+                                                      defaultValue: "%@ spelling merged"),
+                                          many: String(localized: "browser.editors.variants.many",
+                                                       defaultValue: "%@ spellings merged")))
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }

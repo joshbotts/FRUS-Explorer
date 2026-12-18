@@ -51,6 +51,9 @@ import Charts
 ///   1.8 — 2026-12-06 (row L118, the owner's answer 263): the exports pass the volumes the charts count and
 ///          the live listing as FRUS Explorer last read it (`seriesCatalog`), so their corpus line claims the
 ///          whole series only with the day FRUS Explorer checked it online
+///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///          verb or pronoun a count governs agrees with it (the owner's answer 668); and the caveat's lone `%` is
+///          doubled, where "totals 100%." drew as "totals 100."
 struct SeriesGeographyDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead
@@ -395,9 +398,16 @@ struct SeriesGeographyDashboard: View {
             }
             // R-3: the ratio is the data's own `volumesWithAnyRegion` over `totalVolumes`. Worded
             // as what it measures — a tag that MAPS to a region — not "carries a place tag".
-            Text(String(format: String(localized: "series.geography.caveats.body.v2 %lld %lld",
-                        defaultValue: "Place tags are editorial tags on the volume, not on the document. A volume touches a region if it carries a place tag that maps to that region. These are volume counts, not document counts, and a volume commonly spans several regions. The stacked chart splits each volume across its regions. A volume covering three regions contributes a third to each, so every decade totals 100%. The overall bars work differently: they count a multi-region volume once in every region it touches. Regions roughly follow the State Department’s six current regional bureaus, with dependencies and territories folded into “Other.” %1$lld of the %2$lld cataloged volumes carry a place tag that maps to a region. These figures cover the volumes the app currently catalogs, so the newest volumes may not appear yet."),
-                        Int64(data.volumesWithAnyRegion), Int64(data.totalVolumes)))
+            Text(CountCopy.phrase(data.volumesWithAnyRegion,
+                                  one: String(localized: "series.geography.caveats.body.v2.one",
+                                              defaultValue: "Place tags are editorial tags on the volume, not on the document. A volume touches a region if it carries a place tag that maps to that region. These are volume counts, not document counts, and a volume commonly spans several regions. The stacked chart splits each volume across its regions. A volume covering three regions contributes a third to each, so every decade totals 100%%. The overall bars work differently: they count a multi-region volume once in every region it touches. Regions roughly follow the State Department’s six current regional bureaus, with dependencies and territories folded into “Other.” %1$@ of %2$@ carries a place tag that maps to a region. These figures cover the volumes the app currently catalogs, so the newest volumes may not appear yet."),
+                                  many: String(localized: "series.geography.caveats.body.v2.many",
+                                               defaultValue: "Place tags are editorial tags on the volume, not on the document. A volume touches a region if it carries a place tag that maps to that region. These are volume counts, not document counts, and a volume commonly spans several regions. The stacked chart splits each volume across its regions. A volume covering three regions contributes a third to each, so every decade totals 100%%. The overall bars work differently: they count a multi-region volume once in every region it touches. Regions roughly follow the State Department’s six current regional bureaus, with dependencies and territories folded into “Other.” %1$@ of %2$@ carry a place tag that maps to a region. These figures cover the volumes the app currently catalogs, so the newest volumes may not appear yet."),
+                                  then: [CountCopy.phrase(data.totalVolumes,
+                                                          one: String(localized: "series.geography.caveats.volumes.one",
+                                                                      defaultValue: "the %@ cataloged volume"),
+                                                          many: String(localized: "series.geography.caveats.volumes.many",
+                                                                       defaultValue: "the %@ cataloged volumes"))]))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

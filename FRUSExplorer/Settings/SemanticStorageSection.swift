@@ -28,6 +28,8 @@ import SwiftUI
 ///
 /// Version history:
 ///   1.0 — #900
+///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///      verb or pronoun a count governs agrees with it (the owner's answer 668)
 struct SemanticStorageSection: View {
 
     @Environment(AppState.self) private var appState
@@ -201,10 +203,12 @@ struct SemanticStorageSection: View {
     ///   - estimate: The formatted download size.
     /// - Returns: The detail sentence.
     private static func downloadDetail(missing: Int, estimate: String) -> String {
-        let base = String(
-            format: String(localized: "settings.vectors.download.detail.v3 %lld %@",
-                           defaultValue: "%lld volumes on this device are missing this file. About %@ to download, and Related Documents gets better for those volumes."),
-            Int64(missing), estimate)
+        let base = CountCopy.phrase(missing,
+                                    one: String(localized: "settings.vectors.download.detail.v3.one",
+                                                defaultValue: "%1$@ volume on this device is missing this file. About %2$@ to download, and Related Documents gets better for that volume."),
+                                    many: String(localized: "settings.vectors.download.detail.v3.many",
+                                                 defaultValue: "%1$@ volumes on this device are missing this file. About %2$@ to download, and Related Documents gets better for those volumes."),
+                                    then: [estimate])
         guard !AppState.automaticSemanticShardDownloads else { return base }
         return base + " " + String(
             localized: "settings.vectors.download.detail.switchOff",
@@ -236,11 +240,12 @@ struct SemanticStorageSection: View {
                 label: String(localized: "settings.vectors.downloadAll.label",
                               defaultValue: "Download Vectors for Every Volume"),
                 systemImage: "square.and.arrow.down.on.square",
-                detail: String(
-                    format: String(localized: "settings.vectors.downloadAll.detail %lld %@",
-                                   defaultValue: "%lld volumes, about %@. Includes volumes you have not downloaded, so the whole series can be searched by meaning at full precision."),
-                    Int64(awaitingCorpusWide.count),
-                    Self.bytes(awaitingCorpusWide.count * report.perVolumeEstimate))
+                detail: CountCopy.phrase(awaitingCorpusWide.count,
+                                         one: String(localized: "settings.vectors.downloadAll.detail.one",
+                                                     defaultValue: "%1$@ volume, about %2$@. Includes volumes you have not downloaded, so the whole series can be searched by meaning at full precision."),
+                                         many: String(localized: "settings.vectors.downloadAll.detail.many",
+                                                      defaultValue: "%1$@ volumes, about %2$@. Includes volumes you have not downloaded, so the whole series can be searched by meaning at full precision."),
+                                         then: [Self.bytes(awaitingCorpusWide.count * report.perVolumeEstimate)])
             )
         }
         .buttonStyle(.plain)

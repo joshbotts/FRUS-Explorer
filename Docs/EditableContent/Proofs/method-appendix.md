@@ -168,7 +168,7 @@ Every search the fixture records, in one export.
 
 > 10/21/2026, 4:40 PM · “wheat | embargo” · at least 7,500 results · 553 volumes indexed · in the working corpus “Grain diplomacy”; searched document text; any term matches; 1,200 documents
 
-¶16 · `appendix.scope.corpus %@` · `appendix.scope.mode.or`
+¶16 · `appendix.line.results.floor.many` · `appendix.scope.corpus %@` · `appendix.scope.mode.or`
 
 > 10/22/2026, 11:05 AM · “"offset agreement"” · 0 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered by one volume’s code for a person, which can miss that person in other volumes and include other people; phrase search; your tags limited to one project
 
