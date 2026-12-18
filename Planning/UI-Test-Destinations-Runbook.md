@@ -525,13 +525,15 @@ This row moved because #1835's test holds under 27.0:
   iPadOS 27.2.1, put the year range's keyboard away at once: the 8-s lag is the 27.0 simulator's. On 2026-12-11 R11 ran
   the three suites under 27.0 with no lag, 9 tests of 9. Since L142 the test times the keyboard from Done's tap, for up
   to 15 s, and still requires it gone within 5: a failure that reads about 8 s is that lag.
-- **A mini that draws no software keyboard skips four of the nine, and can fail #1835's case (L142, 2026-12-17).** On
+- **A mini that draws no software keyboard skips four of the nine (L142, 2026-12-17).** On
   the shared mini under 27.0 (`22BCEC47`), at `4e7c0251`, no software keyboard appeared: the three Corpus Analytics
   tests and the year-range test skipped, each saying why, and the toolbar's four passed. Its keyboard settings held
   `AutomaticMinimizationEnabled`, one of R11's two, and a fresh mini's hold no such key. The year-range test skips with
   its popover open, so its teardown's tap on the window's Done, under the popover, found no hit point (*Computed hit
   point {-1, -1}*); the window stayed open, the next launch restored it as the app's only window (#1279's symptom), and
-  #1835's case failed: *Could not reach the 'Browse' tab*. On a mini made for the run (`3B34FAA6`, the app never run
+  #1835's case failed: *Could not reach the 'Browse' tab*. Since L153 the teardown taps outside the year range before
+  that Done (L142's finding 2): on the same mini at `de43f815`, `KeyboardDismissBarReachTests`' two cases skipped, each
+  saying why, where at `b18db67d` the second had failed. On a mini made for the run (`3B34FAA6`, the app never run
   there), in Full Screen Apps, the nine passed, 9 of 9, the keyboard docked across the window's foot (744 by 282 points)
   and one tap on Done closing the year range and the keyboard 1.4 s after it. So run these suites on a fresh mini, and
   read a skip of the keyboard's as the simulator's.
@@ -714,9 +716,42 @@ width, 1,032 points, and was narrowed to 899:
   opens it at that width again, even with the app reinstalled, so the case leaves it as it is.
 
 A heading still in the tree after Done is not the fault by itself: L40's passing run held it 3 s after Done. The card
-after the relaunch is. So while #2247 stands, the floating case fails on a fresh iPad in Windowed Apps. The owner chose
-to fix it in 1.1.1, in row L153 after L142, with this case as its guard (answer 645), so the case carries no mark of a
-known failure: it fails on `v2` from L142's merge until L153's.
+after the relaunch is. The floating case failed on a fresh iPad in Windowed Apps from L142's merge until L153's, 4 of 4,
+with no mark of a known failure, since the owner chose to fix #2247 in 1.1.1 (answer 645).
+
+**Why, and L153's fix (#2247, the owner's answer 664).** iPadOS destroys a window's scene at the app's request only
+while the window is in front. Done asked for the main window first, and SpringBoard declined the destruction that
+followed: "Transition request <…; source: SceneDestroyal> was declined: Vetoed by request validator". It did so in every
+case where the activation went first: as built, at full width and narrowed, with a direct
+`requestSceneSessionDestruction`, and with retries 1 to 8 s later. The window stayed open in the background, and the app
+was told nothing. Read it in the simulator's log: `xcrun simctl spawn <udid> log show --last 10m --predicate 'process ==
+"SpringBoard" AND eventMessage CONTAINS "SceneDestroyal"'`. A full-width window is declined too, but the switcher
+doesn't list it after the relaunch, which is why L40's case passes when its window is at the screen's width. Since L153
+a window narrower than its screen closes first and brings the main window forward after (`AuxWindowCloseOrder`), with
+about 0.3 s of Home Screen between, and the floating case passes. So #1368's guard, `assertInTheForeground`, waits up to
+10 s for the app to come forward after its 2.5 s, instead of reading once: #1368's defect left the Home Screen up until
+the reader tapped the app's icon, and a close that brings nothing forward still fails it. On L142's 27.2 iPad Pro,
+erased and booted first, in Windowed Apps, the floating case failed on `v2` at `b18db67d` (L153's job 1), and at L153's
+head the whole suite passed, 15 of 15, in 554 s (job 7, at `d3bd8921`; R11's run under 27.2 had 11 pass): #1368's guard
+read the app in front after every Done and hand-off, and after the relaunch the switcher listed no window it hadn't
+listed before. So the index allows 720 s. SpringBoard's log showed each of that run's 13 closes taking L153's order:
+after the floating case had narrowed its window, iPadOS opened each later window of the app narrower than the screen
+(the link case's document window measured 899 points), until the simulator was erased. So a whole run exercises the
+narrowed order alone, L40's full-width case included. Run alone on an erased iPad, that case's window opens at the
+screen's width and keeps #1368's order: the activation first, the close declined, and the case passing (L153's job 10,
+at `d3bd8921`).
+
+**How the teardown closes a document's own window (L153).** A document's own window has no Done, so `tearDown` swipes
+its card away in the app switcher (L125). It finds the card by scene, not by place: each case that opens such a window
+(L125's two and the rail-tool case) first reads the switcher's windows by scene, and the teardown swipes away the one
+card whose scene is new, only when exactly one is and a card listed before is still there. Otherwise it closes nothing
+and fails the case with both lists, the scenes before and after. Every card's label is the app's name, so the scene is
+the only thing that tells them apart, and the switcher's order isn't fixed. Until L153 the teardown took the card at one
+end of the list, and in L153's first run of the whole suite on the 27.2 iPad Pro, after the floating case had narrowed
+its window, the link case's document window opened 899 points wide and the main window's card came first with the
+main window in front. The teardown closed the main window, and the twelve cases after it opened on the document and
+failed at "Could not reach the 'Browse' tab", with the document's tree printed. A case that fails that way met a
+teardown that closed the wrong window, or one that a stopped run left open.
 
 **Its second relaunch case, `testADocumentWindowLeftOpenAtAQuitComesBackAsItself` (L125, #2214), is the iPad's check
 that a window left open comes back as itself.** It opens the fixture document in a window of its own, goes to the Home
@@ -2333,10 +2368,12 @@ this range*, which is in the tree at every text size, where the list's first row
 - *What is on screen after a hand-off* (L148). `testSearchInThisRangeBringsTheMainWindowToTheFront` and
   `testWordCloudForThisRangeBringsTheMainWindowToTheFront` run each hand-off and require its mark to be tappable,
   Search's chip for the range or the word cloud's title (`wordcloud.header.title`), and Chronology's *Search in this
-  range* not. On an iPad, iPadOS refuses the close that follows the main window's activation, so Chronology's window
-  stays in the element tree behind it, and the tests read `isHittable`, as `AuxWindowCloseTests` does. The class's
-  teardown closes Chronology only for a test that stopped before its hand-off: after one, the shared dismissal tapped
-  the Done of the window behind, which XCTest gave no point on screen ("Computed hit point {-1, -1}"), to no effect.
+  range* not. On an iPad, iPadOS refuses the close that follows the main window's activation, so Chronology's window, at
+  the screen's width, stays in the element tree behind it (since L153 a narrower one closes first, at Done and at each
+  hand-off: #2247, the owner's answers 664 and 666), and the tests read `isHittable`, as `AuxWindowCloseTests` does. The
+  class's teardown closes Chronology only for a test that stopped before its hand-off: after one, the shared dismissal
+  tapped the Done of the window behind, which XCTest gave no point on screen ("Computed hit point {-1, -1}"), to no
+  effect.
 - *The save.* `testTheRangeTheScreenShowsIsSavedAsAWorkingCorpus` requires Done in the bar at the default size, opens the
   toolbar's This Range menu and its *Save as Working Corpus…*, reads the question (the range, the coverage line, the kinds
   adding up to it), saves, reads the toast, waits for it to go, closes Chronology, and finds the corpus in Browse ▸

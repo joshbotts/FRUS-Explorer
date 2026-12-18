@@ -69,6 +69,8 @@ import XCTest
 ///   1.3 — 2026-09-18: the year field is found by identifier; iOS 27 reordered the tree
 ///   1.4 — L142 (#2248): the year range's Done is tapped once at its middle, after the keyboard's place and
 ///         Done's are read, and the year range must close with the keyboard, each timed from the tap
+///   1.5 — L153 (L142's finding 2): the teardown taps outside the year range before Done, so a case that skips
+///         with it open no longer leaves the window for the next launch to restore
 @MainActor
 final class KeyboardDismissBarReachTests: XCTestCase {
 
@@ -96,6 +98,9 @@ final class KeyboardDismissBarReachTests: XCTestCase {
         // not enough on its own — what the next launch restores is what this one had OPEN, and on
         // iPad that includes the Corpus Analytics window scene, leaving the next test with no tab
         // bar in the tree at all.
+        // L142's finding 2: a year-range case that skips with the year range open (on a mini that draws no software
+        // keyboard) left it over the window's Done, which had no hit point, so the window survived. Close it first.
+        if app?.state == .runningForeground { UITestPresentation.tapOutsidePopover(in: app) }
         UITestPresentation.dismissAnyPresentation(in: app)
         app?.terminate()
         app = nil
