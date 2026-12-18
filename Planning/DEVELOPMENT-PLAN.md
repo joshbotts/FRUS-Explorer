@@ -9630,3 +9630,25 @@ Row L139 of the plan of record from 2026-12-12, built from `v2` at `3b143ecb` (#
 **Records.** The plan: decisions 1038 to 1047, this row's record, its brief's heading and its line in §1's table. EditableContent: 75 blocks re-keyed and 14 added, 536 ranges re-pointed, four files' heads and the README recounted, and a bullet in the Amendment Log; `coverageBaseline` goes from 594 entries to 579. The first development run rewrote four proofs, which name the new keys with their text unchanged. The second rewrote Search's again, which now shows the five singulars a reader meets. No capture is stale, by the captions, and the manuals paraphrase these strings, so neither changes. The web edition's parity suites hold 105 lines of source the row changes, in 17 suites, which the hand-over note lists for its next pin move.
 
 **At the head.** `v2` at `34c8493f` (#2301, L155's squash) merged in as `150647d4`, whose tree outside `Planning/` and `.github/workflows/ci.yml` is the landing set's. The decisions are numbered 1038 to 1047, and #2301's Merged line is under L155's record.
+
+## Session 2026-12-18 — L152, the iCloud banner's text stops growing at the first accessibility size, so Search's results show under it on a small iPhone, and onboarding's buttons stack under its words, which scroll where they don't fit (IPH-6, never filed, and the owner's answers 622, 671 and 672)
+
+Row L152 of the plan of record from 2026-12-12, built from `v2` at `1d63db1d` (#2299, L137's squash) on `claude/l152-icloud-banner-room`, in Wave 4 of FRUS Explorer 1.1.1: the review's IPH-6, never filed as an issue (the owner's answers 622, 671 and 672; decisions D-L152-1 to D-L152-11). `v2` at `d47d940c` (#2302, L139's squash) was merged in during development, as `1aa0933e`. App code in three files, tests in ten, and records; no shared code, no index version and no new stored property.
+
+**The banner** (answer 671, "Take C", which the owner kept when asked again with the room measured in place). One modifier on `SyncStatusBanner`'s row, `.dynamicTypeSize(...DynamicTypeSize.accessibility1)`, stops its glyph, title, line and *Details* growing together at AX1, as the selection bar's do. Drawn 375 points wide, *iCloud Account Issue* stays 135.5 points tall from AX1 on, where it reached 356 at AX5, and *Local Only* stays 104.5. On an iPhone SE at AX5, 36 to 73 points of Search's results show under it, where none did, and every control is whole. VoiceOver reads its whole title and line, as before.
+
+**A banner for UI tests.** A UI test's store opens without iCloud, so every fit suite measured *Local Only*, the shorter banner. In a DEBUG build `FRUS_UI_TEST_ICLOUD_OFF=1` has the app report no account, and the three fit suites draw *iCloud Account Issue* and fail on any other banner. Five suites' comments, two runbook entries and one log line gave a wrong reason for the banner a UI test draws, that the simulator's iCloud account decides it, and each was mended.
+
+**Onboarding** (answer 672, "In L152", and its remedy, "Words scroll and buttons stay"). From AX1 on iOS the dock's buttons stack, *Continue* over *Back* and *Skip*, and *Finish* over *Back*. In one row they made Add Volumes' card 504 points wide at AX5 on the SE, with its buttons below the screen. Each step's words keep the reader's size, and scroll above the buttons where they don't fit, with the scroll bar flashing as they appear. Add Volumes' question, choices and caption scroll as one region, so a list open above the dock leaves them room (the orchestrator's go). The Mac compiles the code it compiled before: a script that keeps the lines the Mac compiles, comments stripped, finds `v2`'s 459. L135's source gate requires the dock's actions empty on the Mac alone, and on iOS the caption after the choice.
+
+**Checks,** on L152's own iPhone SE (3rd generation) and iPhone 17 under iOS 27.0. The gap first, three times (decision 183):
+- **Run g1,** at `1147f016`: `SyncStatusBannerTextSizeTests` failed 64 of 64, and the three fit suites failed four tests at AX5.
+- **Run o2,** at `e9355a46`: `OnboardingTextSizeFitTests` failed 2 of 4 on the SE and 1 of 4 on the iPhone 17.
+- **Runs o4 and o4b,** at `3ce0724f` and `77098d47`: its fifth test, a list open at AX5, failed on both phones.
+
+With the fixes:
+- **Run g2,** at `862bdb85`: the banner's 50 unit tests passed, and on both phones the fit suites passed 6 of 6, 5 of 5 and 6 of 6.
+- **Run o3,** at `88862bd8`: onboarding passed 4 of 4 on each phone.
+- **Run o5,** at `7c9e620e`: onboarding passed 5 of 5 on each phone, and `OnboardingBackCancelsDownloadsTests` 1 of 1.
+
+**Records.** The plan: decisions D-L152-1 to D-L152-11, the row's brief and its record. `.claude/rules/ui-tests.md`: the three fit suites' rows say they draw the account's banner, and `OnboardingTextSizeFitTests` gains its row. The runbook: the four suites' entries. EditableContent: three ranges re-pointed in `09-Settings-and-App.md`. The TestFlight notes' two lines are in the plan's record.

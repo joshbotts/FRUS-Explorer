@@ -925,8 +925,16 @@ prints its frames (`[Onboarding fit]`) and keeps a screenshot. **On the code bef
 `e9355a46`, 2026-12-18) it failed at AX3 and AX5 on the SE and at AX5 on the iPhone 17. On the SE at AX3,
 Add Volumes' *Continue* ended at x 386 on the 375-point screen, and at AX5 the welcome's *Get Started* sat
 at y 656 to 812 of 667. On the iPhone 17 at AX5, Add Volumes' card ran from x −51 to 453 on the 402-point
-screen. **On L152's fix** (run o3, at `88862bd8`): 4 tests, 4 passed on each, about 15 to 21 s a test. It
-never opens the list *Subseries* and *Volume* put above the dock. Allow 600 s a test.
+screen. **On L152's fix** (run o3, at `88862bd8`): 4 tests, 4 passed on each, about 15 to 21 s a test.
+**The fifth test opens the list *Subseries* and *Volume* put above the dock,** at AX5, each on a launch of its
+own. It requires at least one scrolling region of the dock's words, each at least one line of the reader's
+text tall (*Skip*'s label, about 63 points at AX5) and never under 44, and *Continue*, *Back* and *Skip*
+whole. Then it drags each region, half its height at a time and never from the choices, until its last line
+shows, and requires the choices whole on the way and the choice kept. Its lines print each scroll region and
+its texts' foot. **On L152's first build** (run o4b, at `77098d47`, on `88862bd8`'s code) it failed on both:
+with *Subseries* open, the caption's region was 0 points tall on the SE and 47.3 on the iPhone 17. **On one
+region** (run o5, at `7c9e620e`): 5 tests, 5 passed on each, the fifth about 40 s; with either list open the
+region was 156 points tall on the SE and 287 on the iPhone 17. Allow 600 s a test.
 
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
