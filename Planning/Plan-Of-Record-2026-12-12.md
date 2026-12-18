@@ -1693,7 +1693,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - Neither issue had been reproduced in the app: the web edition measured both in Chromium on a Mac.
   - **Asked of the orchestrator, before building on them:**
     - **The chip's size** (question 659, with three pictures from macOS WebKit at 402 points: today's chip, the wrap at 85%, and the wrap at the note's size). The owner answered "At the note's size" at 20:56:06 UTC (D-L146-6).
-    - **Find and the hidden words** (question 660, with `L146-find-question.md` and three pictures, written at 00:16 UTC on 2026-12-18): awaiting the owner's answer. The row is built for its first choice, the recommendation (D-L146-7).
+    - **Find and the hidden words** (question 660, with `L146-find-question.md` and three pictures, written at 00:15:35 UTC on 2026-12-18 by its file's own time): awaiting the owner's answer. The row is built for its first choice, the recommendation (D-L146-7).
     - The words VoiceOver says are unchanged, so no copy question was asked.
   - **The change** (decisions D-L146-1 to D-L146-7):
     - `CollectionItemHTMLRenderer.previewCSS`: `.untitled-section { font-style: italic; color: #555; }`, its reason inside the rule.
