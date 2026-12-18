@@ -53,6 +53,9 @@ import Crypto
 ///   1.8 — 2026-11-12 (FRUS Explorer Light, S21b's follow-up): the heads are re-pinned for the gloss
 ///          links, the named lists and the footnote markers the rule now boxes; the test reads the
 ///          four rules, and `LinksAloneTargetRenderTests` measures the new boxes in WebKit
+///   1.9 — L146 (#2274, #2275): the heads are re-pinned for the classification chip, which wraps at
+///          its note's size, and `.visually-hidden`, whose words a test holds hidden on paper as on
+///          screen; and a rule may not fade its text with `opacity`, which the colour test can't see
 @Suite("FRUSCoreKit — the reader's page")
 struct ReaderPageTests {
 
@@ -127,15 +130,25 @@ struct ReaderPageTests {
     /// - R6a (F6) re-pinned them for the comment above `.frus-list > li`: the landing script now
     ///   brings an index entry's first line into view rather than its centre, and the comment says so.
     ///   Each head grew by 7 bytes, all of them that comment's words; no rule and no variable changed.
+    /// - L146 re-pinned them for the classification chip (#2275), which FRUS Explorer Light's accessibility
+    ///   audit found drawn at 85% of its note's size and never wrapping. The chip's rule now wraps
+    ///   (`overflow-wrap: anywhere`, where it had `white-space: nowrap`), takes its note's size (its
+    ///   `font-size` line is gone: the owner's answer 659) and rounds its corners by 1em, where it had 999px,
+    ///   with the comment that says why: 422 bytes. The stylesheet gains `.visually-hidden`, words a screen
+    ///   reader says and the page draws nowhere, as the chip's *Classification markings:*, with its comment:
+    ///   527 bytes. Each head grew by 949 bytes, all of them those two blocks; no variable and no other rule
+    ///   changed: the stylesheet's diff from v2 at `5455d98a` is those two blocks alone, and v2's heads were the
+    ///   R6a pins. `theHiddenWordsStayHiddenOnPaper` below says what the new rule must be, and
+    ///   `ClassificationChipRenderTests` (Xcode's alone) what WebKit draws by both.
     static let heads: [String: (sha256: String, bytes: Int)] = [
-        "light small": ("161b6c9608637da1515973b45a9615bfaa94c307d1fb4577443c87821a5ba349", 23610),
-        "light medium": ("a053bad88401df1a14c13ab9ebd46134287b63278a7791762c0a3e53f86c4783", 23611),
-        "light large": ("67ffebcafeccf50a731ad625b212ff2d3a655c01d8e6b1d68f893061d95a95fa", 23611),
-        "light extraLarge": ("f2506acd6150f9ef4240e1b299b644f5d0fda136cdc7a2337f625d0908493726", 23611),
-        "dark small": ("1025d8bb626c468ee5ba4b5f4c409dc444479b04943e81e481ebec9f40f255e9", 23640),
-        "dark medium": ("4583c419179aebe995228756bdb34f1dd2b6fd5ad59d252c0f39adc5ff35a568", 23641),
-        "dark large": ("1fbb5c9d1d32b96d700b133005e764f92199cdac2457bbc7ab25ea05610d9c21", 23641),
-        "dark extraLarge": ("b72e7605f7465d75ba47f6be4fe352576eee6d6e415fcfc1f92d29e83e9496ad", 23641),
+        "light small": ("a557c4ea8b99333f6afb2600e9f15c6c7426790634f2ac5e6731ac900a79405d", 24559),
+        "light medium": ("774b503fe773868503703af36f7e17683e76870b1b34a329c1f845fab1464242", 24560),
+        "light large": ("91c0505e0185e2a6b85701df5e4d1eeff3ef603a1a7b858f9c80e7447f842cbe", 24560),
+        "light extraLarge": ("26bb51b79d3f84ef10eb5806bd4467fdf5c18d925d0ad2b99f12f8fd8c08250a", 24560),
+        "dark small": ("5540b0fd182baa46a94e92189471e37d5acaa8f1a5ab797495354eb5eba07b72", 24589),
+        "dark medium": ("720b9e187fd46273de0b00704114176401fa9495d0db5f3d29548e3157ed2c96", 24590),
+        "dark large": ("b1a0dee7999066a3d838d16002f1df85f3568be973377744822513f098ebab5f", 24590),
+        "dark extraLarge": ("9932774e031685594344027d26f0c14e17ce27529f0321d1cc206955fa15ed60", 24590),
     ]
 
     /// `frus1946v01/d587`, whose three figures name images.
@@ -398,6 +411,12 @@ struct ReaderPageTests {
         })
         #expect(colours.allSatisfy { $0.hasPrefix("var(--") }, "a rule draws text in a literal colour: \(colours)")
         #expect(drawn == Self.textColourVariables, "the stylesheet draws text in \(drawn.sorted())")
+        // L146 (#2274): `opacity` would fade a rule's text by an amount the measures above cannot see, as it faded the
+        // collection preview's untitled section to 3.55:1, so no rule of the page may set one under 1.
+        let faded = Self.rules(in: ReaderPage.documentCSS).filter { rule in
+            rule.declarations["opacity"].map { (Double($0) ?? 0) < 1 } ?? false
+        }
+        #expect(faded.isEmpty, "a rule fades what it draws: \(faded.map { "\($0.selectors) opacity \($0.declarations["opacity"] ?? "")" })")
     }
 
     // MARK: - #1602: the highlight tints and the footnote wash
@@ -577,6 +596,22 @@ struct ReaderPageTests {
                 "the rule after the reduced-motion block was not read as a top-level rule")
     }
 
+    /// #2275: the words a screen reader says before a classification chip, *Classification markings:*, are drawn
+    /// nowhere, take a box of one pixel and are left out of a selection, on paper as on screen. Printing a page through
+    /// WebKit, as the Mac's File ▸ Print does, left them out of the PDF's text, and printed the marking (L146).
+    @Test("The words for a screen reader are drawn nowhere and left out of a selection, on paper as on screen (#2275)")
+    func theHiddenWordsStayHiddenOnPaper() {
+        let css = ReaderPage.documentCSS
+        let screen = Self.declarations(of: ".visually-hidden", in: css)
+        let hiding = ["position": "absolute", "width": "1px", "height": "1px", "overflow": "hidden",
+                      "clip-path": "inset(50%)", "white-space": "nowrap", "user-select": "none"]
+        for (property, value) in hiding {
+            #expect(screen[property] == value, "`.visually-hidden` sets \(property) to \(screen[property] ?? "nothing")")
+        }
+        #expect(Self.declarations(of: ".visually-hidden", in: css, onPaper: true) == screen,
+                "the words print differently from the screen")
+    }
+
     // MARK: - WCAG 2.2's 2.5.8: the links of a list item of links alone
 
     /// The selectors of the rule that draws the links of a list item of links alone as boxes at least
@@ -686,6 +721,9 @@ struct ReaderPageTests {
 ///          (`.fn-section-heading`), which names the reader's `--color-secondary`: a colour the layer names by
 ///          a variable of the reader's is read as the light palette the export is drawn in gives it, an
 ///          `rgba(…)` laid over its ground before it is measured, as `ReaderPageTests` measures the reader's
+///   1.2 — L146 (#2274): the live preview's untitled section (`.untitled-section`) is measured on the page and in the
+///          contents panel, and no rule of the layer may fade what it draws with `opacity`, which the colour check
+///          cannot see when the rule sets no colour of its own
 @Suite("The collection HTML export's own colours meet 4.5:1 (#1602)")
 struct CollectionExportContrastTests {
 
@@ -709,6 +747,8 @@ struct CollectionExportContrastTests {
         "nav .toc-line": ["nav"], ".fn-section-heading": ["body"],
         ".citation-card-citation": [".citation-card"], ".citation-card-note": [".citation-card"],
         ".summary-placeholder-note": [".summary-placeholder"],
+        // L146 (#2274): the live preview's untitled section, as its heading on the page and as its row in the contents.
+        ".untitled-section": ["body", "nav"],
     ]
 
     @Test("Every text colour of the export's own layer is at least 4.5:1 on each background it is drawn on")
@@ -736,9 +776,44 @@ struct CollectionExportContrastTests {
             }
         }
         // Counted: a parser that read no rule, or a layer left out of `ownLayersCSS`, would pass
-        // by measuring nothing. 31 rules draw text; one is drawn on two grounds.
+        // by measuring nothing. 32 rules draw text; two are drawn on two grounds.
         #expect(seen == Set(Self.grounds.keys), "listed and not found: \(Set(Self.grounds.keys).subtracting(seen).sorted())")
-        #expect(measured == 32)
+        #expect(measured == 34)
+    }
+
+    /// #2274: `opacity` fades everything a rule draws, by an amount `everyOwnColourMeetsAA` cannot read when the rule
+    /// sets no colour of its own. The live preview drew an untitled section at 55% of the colour it inherits, the
+    /// page's text colour (`--color-primary`), on the page and in the contents panel, and the suite measured neither:
+    /// the rule set no `color`, so it was neither measured nor reported as unlisted. FRUS Explorer Light's
+    /// accessibility audit found it in Chromium. Here a rule that fades is measured as it draws, its own colour or the
+    /// page's at its opacity on each ground it is listed with, and none may fade: a quiet line takes a quieter colour,
+    /// which the test above measures.
+    @Test("No rule of the export's own layer fades what it draws with opacity (#2274)")
+    func noOwnRuleFadesWithOpacity() throws {
+        let css = CollectionItemHTMLRenderer.ownLayersCSS
+        let pageText = try #require(Self.colour("var(--color-primary)"), "the light palette names no --color-primary")
+        var faded: [String] = []
+        for rule in ReaderPageTests.rules(in: css) where !ReaderPageTests.isPrintOnly(rule.atRule) {
+            guard let value = rule.declarations["opacity"] else { continue }
+            let opacity = try #require(Double(value), "\(rule.selectors): opacity \(value) is not a number")
+            guard opacity < 1 else { continue }
+            let own = try rule.declarations["color"].map { colourValue in
+                try #require(Self.colour(colourValue), "\(rule.selectors): \(colourValue) is not a colour this suite reads")
+            }
+            let drawn = own ?? pageText
+            let shown = ReaderPageTests.CSSColour(red: drawn.red, green: drawn.green, blue: drawn.blue,
+                                                  alpha: drawn.alpha * opacity)
+            for selector in rule.selectors {
+                let ratios = try (Self.grounds[selector] ?? ["body"]).map { ground in
+                    let background = try #require(
+                        ReaderPageTests.CSSColour.hex(ReaderPageTests.declarations(of: ground, in: css)["background"] ?? ""),
+                        "\(ground) sets no background")
+                    return "\(String(format: "%.2f", shown.over(background).contrast(with: background))):1 on \(ground)"
+                }
+                faded.append("\(selector) at opacity \(value) is \(ratios.joined(separator: " and "))")
+            }
+        }
+        #expect(faded.isEmpty, "a rule fades what it draws: \(faded)")
     }
 
     /// A colour of the layer's: a hex colour, or one of the reader's variables (`var(--color-secondary)`) as
