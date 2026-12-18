@@ -4685,6 +4685,134 @@ struct SystemOrangeAuditTests {
     }
 }
 
+// MARK: - CaveatGrayAuditTests
+
+/// Source gate for #2260's caveats: **a caveat a reader must read is drawn in the captions' gray, not the palest.**
+/// The owner's answer 681 moved 36 caveats from `.tertiary`, the gray for what a reader may pass over, to `.secondary`,
+/// the gray the app draws its dates, ids and most captions in.
+///
+/// ## The defect it stops
+/// On `v2` at `d47d940c` 36 caveats, each saying what a figure, a list or a count leaves out or can't show, were
+/// drawn in the palest gray: 1.84:1 on white in an iPhone list's rows, 1.72:1 on white outside a list, and 1.88:1 on
+/// the Mac's white (the review's IPS-2 and IPA-8). In the captions' gray they read 4.00:1, 3.44:1 and 3.95:1.
+///
+/// ## What it reads
+/// Each caveat's file, where its anchor, code in the caveat's own text such as its localization key, appears exactly
+/// ``Caveat/count`` times. The first `.foregroundStyle(` at or after each, outside comments and string literals and
+/// within eight lines, must be `.foregroundStyle(.secondary)`.
+///
+/// ## Where it can fail
+/// It names 36 caveats, not a rule: a caveat added in the palest gray passes it, and the other 185 uses of
+/// `.tertiary` on `v2` at `d47d940c` (ids, dates, counts, separators, hints and icons, which a reader may pass over)
+/// are outside it by design. A caveat whose code is rewritten fails until its anchor follows it.
+///
+/// Version history:
+///   1.0 — L140 (#2260, the owner's answer 681): initial implementation
+struct CaveatGrayAuditTests {
+
+    /// A caveat, by its file and the anchor that finds it.
+    struct Caveat: Sendable, CustomTestStringConvertible {
+        /// The file, from the repository root.
+        let path: String
+        /// Code in the caveat's own text that its file holds exactly ``count`` times: its localization key with its
+        /// quotation marks, or a call.
+        let anchor: String
+        /// How many caveats the anchor finds in its file.
+        let count: Int
+
+        /// How the caveat reads in a test's name.
+        var testDescription: String { "\((path as NSString).lastPathComponent): \(anchor)" }
+
+        /// A caveat in `path`, found by `anchor` `count` times.
+        init(_ path: String, _ anchor: String, count: Int = 1) {
+            self.path = path
+            self.anchor = anchor
+            self.count = count
+        }
+    }
+
+    /// The 36 caveats: 31 the iPhone draws, 16 of them in a list's rows and 15 outside one, and 5 the Mac alone.
+    static let caveats: [Caveat] = [
+        // The iPhone, in a list's rows.
+        Caveat("FRUSExplorer/Browser/ClustersBrowseView.swift", #""browser.clusters.row.notIndexed""#),
+        Caveat("FRUSExplorer/Browser/CorpusBrowseView.swift", #""browser.corpora.row.notIndexed""#),
+        Caveat("FRUSExplorer/Browser/FrontMatterPersonsView.swift", #""browser.persons.empty.stillSearchable""#),
+        Caveat("FRUSExplorer/Chronology/ChronologyView.swift", #""chronology.undated.note""#),
+        Caveat("FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift", "RelatedDocumentsCounts.poolCut("),
+        Caveat("FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift", "RelatedDocumentsCounts.offIndexMoreVolumes("),
+        Caveat("FRUSExplorer/RelatedDocuments/AxisWeightRow.swift", #""related.weights.axis.unavailable""#),
+        Caveat("FRUSExplorer/RelatedDocuments/AxisWeightRow.swift", "Text(caption)"),
+        Caveat("FRUSExplorer/Research/ResearchView.swift", #""research.row.moreHighlights %lld""#),
+        Caveat("FRUSExplorer/SourceExplorer/SourceExplorerView.swift", #""source.explorer.related.overflow.many""#),
+        Caveat("FRUSExplorer/SourceExplorer/CollectionDetailView.swift", #""collection.detail.aliases.more %lld""#),
+        Caveat("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift",
+               "target.drawnFrom.count - TripPacketExporter.seedingRowLimit"),
+        Caveat("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift", #""archiveVisit.seeding.inherited""#),
+        Caveat("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift",
+               "target.pointedAt.count - TripPacketExporter.seedingRowLimit"),
+        Caveat("FRUSExplorer/Search/SearchFilterView.swift", "if let source = corpus.sourceDescription, !source.isEmpty {"),
+        Caveat("FRUSExplorer/Settings/VolumesStorageHubView.swift", #""settings.storage.compact.caveat""#),
+        // The iPhone, outside a list: panels, cards and popovers.
+        Caveat("FRUSExplorer/Analytics/AnalyticsView.swift", #""analytics.normalize.caption""#),
+        Caveat("FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift", #""crossRefAnalytics.row.notDownloaded""#,
+               count: 2),
+        Caveat("FRUSExplorer/CrossReference/CrossReferenceGraphView.swift", #""graph.node.downloadQueued.detail""#),
+        Caveat("FRUSExplorer/Search/QueryInspectorView.swift", "QueryInspectorCopy.denominator(indexedVolumeCount:"),
+        Caveat("FRUSExplorer/Search/QueryInspectorView.swift", "ZeroResultCopy.denominator(for: scope,"),
+        Caveat("FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift", #""semanticMap.nearest.fence""#),
+        Caveat("FRUSExplorer/Search/FacetPanelView.swift", "FacetPanelCopy.undated(facets.undatedCount)"),
+        Caveat("FRUSExplorer/Search/FacetPanelView.swift", "FacetPanelCopy.stoppedAt(bound)"),
+        Caveat("FRUSExplorer/Search/FacetPanelView.swift", "FacetPanelCopy.pageRange(page)"),
+        Caveat("FRUSExplorer/Search/FacetPanelView.swift", "FacetPanelCopy.subjectsCoverage(facets)"),
+        Caveat("FRUSExplorer/Search/FacetPanelView.swift", "FacetPanelCopy.provenanceCoverage(coverage)"),
+        Caveat("FRUSExplorer/Search/FacetPanelView.swift", #""facets.provenance.openProfile.detail.many""#),
+        Caveat("FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift",
+               #""series.provenance.topCollections.method.v4.many""#),
+        Caveat("FRUSExplorer/Analytics/GlossAlternatesLink.swift", #""archival.gloss.alsoNames.why""#),
+        // The Mac alone.
+        Caveat("FRUSExplorer/Chronology/ChronologyView.swift", "ChronologyMagnifierText.more("),
+        Caveat("FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift", #""source.explorer.related.overflow.many""#),
+        Caveat("FRUSExplorer/App/SearchSheet.swift", "if let caption = filterRowCaption {"),
+        Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.storage.compact.caveat""#),
+        Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.hub.freeUp.recovery.detail""#),
+    ]
+
+    /// The repository root.
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    @Test("#2260: the list names 36 caveats")
+    func namesThirtySix() {
+        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 36)
+    }
+
+    @Test("#2260: each caveat is drawn in the captions' gray, not the palest (the owner's answer 681)",
+          arguments: caveats)
+    func drawsInTheCaptionsGray(_ caveat: Caveat) throws {
+        let raw = try String(contentsOf: Self.repoRoot.appending(path: caveat.path), encoding: .utf8)
+        let masked = String(decoding: MaskedSwift(raw).bytes, as: UTF8.self)
+        let rawLines = raw.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let maskedLines = masked.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let anchors = rawLines.indices.filter { rawLines[$0].contains(caveat.anchor) }
+        try #require(anchors.count == caveat.count, """
+            \(caveat.path) holds \(caveat.anchor) \(anchors.count) times, where the list expects \(caveat.count): \
+            move the anchor to the caveat's code as it reads now
+            """)
+        for anchor in anchors {
+            let styled = (anchor..<min(anchor + 9, maskedLines.count)).first { maskedLines[$0].contains(".foregroundStyle(") }
+            let line = try #require(styled, """
+                \(caveat.path):\(anchor + 1): no .foregroundStyle( within eight lines of \(caveat.anchor)
+                """)
+            #expect(ArchiveVisitMacToolbarFitTests.collapse(maskedLines[line]).hasSuffix(".foregroundStyle(.secondary)"), """
+                \(caveat.path):\(line + 1): the caveat at \(caveat.anchor) is drawn by \
+                \(ArchiveVisitMacToolbarFitTests.collapse(rawLines[line])), where a caveat takes the captions' gray, \
+                .foregroundStyle(.secondary) (the owner's answer 681)
+                """)
+        }
+    }
+}
+
 // MARK: - ArchiveVisitMacEntryPointTests
 
 /// Source gate for #1462: **on the Mac, Project Home's Plan a Visit and Review Changes' Open the plan
