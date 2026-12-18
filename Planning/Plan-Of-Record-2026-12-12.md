@@ -2468,6 +2468,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - after the set, at the orchestrator's check, `OnboardingBackCancelsDownloadsTests` passed 1 of 1 on an iPad Pro 13-inch (M5) under iOS 27.0, made for the run and deleted after it, in Full Screen Apps and booted first, from the set's build products (`test-without-building`), in a `Scripts/heavy.sh` call of its own from 15:52:35 to 15:54:05 UTC; its logs are in `~/Library/Caches/FRUS-Explorer/l152/bcpro-20261218T155235Z`.
 - **At the head (2026-12-18):** `v2` at `0fe734ee` (#2304, L140's squash) merged in as `6b7a7482`, before the landing set. Only the plan and the session log conflicted, where both sides added records at the same place, and both sides' records are kept whole, `v2`'s first. `SyncStatusBanner.swift`, which L140 changed too, merged cleanly, with L140's two tints and L152's cap. The decisions are numbered 1063 to 1074, and #2304's Merged line is under L140's record. Nothing merged into `v2` after the landing set, so outside `Planning/` the head's tree is the landing set's.
 - **Owed:** after the merge, the memory hub's record. No web edition's note is owed, since the row changes no shared code.
+- **Merged** as #2305, `fa61de73`, a squash onto `0fe734ee` (#2304, L140's) at 16:57:06 UTC on 2026-12-18, from its head `7177e02c`, whose tree, `784cd4b14`, it keeps; auto-merge was off. A and B passed. Recorded by L156, at its head.
 
 ### Wave 5
 
