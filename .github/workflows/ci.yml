@@ -14,10 +14,11 @@
 #                                Mac app compiled; and no compiler warning but the two known ones.
 #   C · unit tests               FRUSExplorerTests on the iPhone 17 under iOS 27.0, but not on a
 #                                pull request; when it fails, what the result bundle records of
-#                                each failure; when its log stops for 25 minutes, a sample of the
-#                                stuck test host, which it then ends, with xcodebuild at a second
-#                                stop; and every five minutes, a line in the job's own log of how
-#                                far the run has got.
+#                                each failure; when its log stops for 25 minutes, every process's
+#                                stacks and the runner's state, then the end of the stuck test
+#                                host, with xcodebuild at a second stop; every five minutes, a line
+#                                of how far the run has got, in the job's log and in the folder it
+#                                keeps; and in that folder, a line a minute of when its tick ran.
 #
 # C runs after the merge, on the owner's word of 2026-11-26 ("Yes move C"). On the runner it takes
 # 60 to 77 minutes, about five times the Mac's 12 or 13 for the same work (B takes 37 to 50,
@@ -177,20 +178,38 @@ jobs:
       # When the pool itself stops, no limit fires. At 2a588a82 (run 50114610984, 2026-12-17) the
       # simulator's RunningBoard and asset services stopped answering, the host's pool stalled for 86
       # and then 52 minutes, and the job ran to its 240-minute cap with nothing kept.
-      # So a watchdog reads, once a minute (STALL_TICK), the log's size and which test host is running.
-      # After 25 minutes with neither changing (STALL_QUIET), five more than the allowance so that a
-      # test reaching its own limit prints first, it acts. Before any host has run, as while the app
-      # builds, the simulator boots or the app installs, it ends nothing and says so once. With a
-      # host, it keeps in logs/stall-K/ the simulator's processes, four reads of the runner itself and
-      # a 10-second sample of the host, then ends the host with SIGABRT, whose crash report holds every
-      # thread's stack and is kept by "What a failure left"; a host still running a minute later
-      # (STALL_GRACE) gets SIGKILL. The reads come before the sample, so that they show the stall as
-      # the watchdog found it: the runner's disks, processors and load, second by second for five
-      # seconds (iostat), its memory and paging likewise (vm_stat), the disk images it has attached and
-      # the files behind them (hdiutil info), and its busiest processes (top). Each read and each
-      # sample stops after two minutes (STALL_LIMIT). They replace a read of the simulator's own log,
-      # which at 3b143ecb (run 50204870832, 2026-12-18) gave nothing in its two minutes: the stall that
-      # held the host held the simulator too.
+      # So a watchdog reads, once a minute (STALL_TICK), the log's size and when it last grew, and which
+      # test host is running. After 25 minutes with neither changing (STALL_QUIET), five more than the
+      # allowance so that a test reaching its own limit prints first, it acts. The silence is timed from
+      # the log's last write as the file records it, not from the tick that saw the write: at 34c8493f
+      # (run 50232947114, 2026-12-18) one tick took about 1,370 s, and the growth it then saw restarted
+      # the silence at its end. Each of a tick's reads stops after 30 seconds (STALL_READ). A tick that
+      # couldn't read the log decides nothing, and one that couldn't read the hosts keeps the ones it
+      # had. Until one finds it, each tick also looks for xcodebuild, whose process doesn't change, so
+      # an act needn't. The watchdog keeps time by bash's own clock, read once at the start, so a tick
+      # needs no process to know the time.
+      # Before any host has run, as while the app builds, the simulator boots or the app installs, it
+      # ends nothing and says so once. With a host, it keeps in logs/stall-K/ first a spindump: every
+      # process's stacks, user and kernel, for 10 seconds. A spindump is what named the jam at 3b143ecb
+      # (the system's own, written then by testmanagerd); at 826ac1b4 (run 50281436361, 2026-12-18) the
+      # watchdog's top gave counts and its sample of the host gave nothing. spindump runs as root and
+      # stops itself at nine tenths of its limit, since nothing here can end a process sudo started.
+      # Then come every process's row (ps), the disk images' servers among them, and four reads of the
+      # runner itself: its disks, processors and load, second by second for five seconds (iostat), its
+      # memory and paging likewise (vm_stat), the disk images it has attached and the files behind them
+      # (hdiutil info), and its busiest processes (top). A 10-second sample of the host follows only if
+      # spindump kept nothing. Each read stops after two minutes (STALL_LIMIT) by the clock, not by a
+      # count of one-second sleeps, which a starved runner stretches: at 826ac1b4 the first act's reads
+      # ran for 20 minutes, 7 min 51 s of it in a ps that had no limit. They replace a read of the
+      # simulator's own log, which at 3b143ecb (run 50204870832, 2026-12-18) gave nothing in its two
+      # minutes: the stall that held the host held the simulator too.
+      # Before it ends anything, it reads the log once more. If the log grew during the reads, a host is
+      # printing again: the act ends nothing, says so in the record, and the silence starts again. At
+      # 826ac1b4 the second act ended a host that had been running again for 53 seconds. Otherwise it
+      # records what it ends, then ends the host with SIGABRT, whose crash report holds every thread's
+      # stack and is kept by "Keep the crash reports"; a host still running a minute later
+      # (STALL_GRACE) gets SIGKILL. An act that the run's own end interrupts records nothing it ended,
+      # and the step goes by xcodebuild's status.
       # A host that has printed nothing since it started is a launch hang, and the run ends with it:
       # the watchdog ends xcodebuild as well, with SIGINT, as Ctrl-C would, and SIGKILL a minute later.
       # At 3b143ecb the first act found such a host. Its one thread was in dyld, before any of the
@@ -202,18 +221,27 @@ jobs:
       # the tests not yet run. The test the host was running fails as a crash, and "Rerun the runner's
       # own failures once" reruns nothing after an act, so C fails with the evidence kept, even if
       # xcodebuild returns 0. A stall that repeats would run to the cap, where the step is cancelled
-      # and "What a failure left" skipped, so the watchdog's second act ends xcodebuild as well. So
-      # does a silence with no host once a host has run, after a sample of xcodebuild. A launch hang
-      # ends C about 27 minutes after its host started, where it took 43 at 3b143ecb; one other stall
-      # costs C about 26 minutes, and a second about 26 more, not the rest of its 240. A host that
-      # starts during a silence gets its own 25 minutes. The step's summary says how many times the
-      # watchdog fired, and for each act the host it found, whether that was a launch hang, and what it
-      # ended. Every five minutes (STALL_BEAT) it also prints one line to the job's own log: the time,
-      # the test log's size, the host, how late its ticks ran when one ran five seconds or more late,
-      # and the test log's last line. At 3b143ecb the step printed 11 of these in 101 minutes, not 20:
-      # on the starved runner its ticks ran late. When the runner is lost, the job's log is all that
-      # can remain: at b18db67d (run 50164690665) the runner was lost 74 minutes into this step, and no
-      # later step ran.
+      # and "What a failure left" skipped, so the watchdog's second act ends xcodebuild as well, whether
+      # or not the first ended anything. So does a silence with no host once a host has run. A launch
+      # hang ends C about 27 minutes after its host started, where it took 43 at 3b143ecb; one other
+      # stall costs C about 26 minutes, and a second about 26 more, not the rest of its 240. Reads that
+      # all run to their limits add almost 16 minutes to an act, and its graces up to two more. A host
+      # that starts during a silence gets its own 25 minutes.
+      # The step's summary says how many times the watchdog fired, and for each act the host it found,
+      # whether that was a launch hang, and what it ended. It names each test that reached its time
+      # limit, how long it ran, and whether a recorded stall began while it ran, and it says how late
+      # the watchdog's ticks ran: four C failures each needed a diagnosis to reach "the runner's" from
+      # those facts. That verdict is kept in logs/stall-verdict.txt as well.
+      # Every five minutes (STALL_BEAT) the watchdog also prints one line: the time, the
+      # test log's size, the host, how late its ticks ran when one ran five seconds or more late, and
+      # the test log's last line. At 3b143ecb the step printed 11 of these in 101 minutes, not 20: on
+      # the starved runner its ticks ran late. These lines and the watchdog's others, with a last one
+      # when it stops, go to the job's log and to logs/stall-heartbeats.txt, since the job's log goes
+      # when the runner is lost: at b18db67d (run 50164690665) 74 minutes into this step, and at
+      # 826ac1b4 and 0fe734ee as the job ended. Each tick also writes one line to logs/stall-ticks.txt
+      # alone: how late it ran, the test log, the host and the load. One tick far later than the last,
+      # with ticks on time either side, is a runner that stopped; ticks late all through, a runner
+      # that starved. 0fe734ee's diagnosis could tell neither from its log.
       # One test is skipped here and runs on the Mac alone: RichTextRestingCapTests' colour-picker test.
       # On this workflow's first full run (2026-11-26) the formatting bar's Text Color presented no
       # colour picker in the 15 s the test allows, and UIKit logged no warning. The suite's version
@@ -229,45 +257,61 @@ jobs:
           STALL_GRACE: 60
           STALL_BEAT: 300
           STALL_LIMIT: 120
+          STALL_READ: 30
         run: |
           log="$RUNNER_TEMP/logs/unit-tests.log"
           status=0
           touch "$RUNNER_TEMP/test-start"
-          # Three helpers for the watchdog. bounded SECONDS COMMAND... runs COMMAND, and ends it if it
-          # runs longer than SECONDS (STALL_LIMIT), since a stalled runner can hold a read forever.
+          # The watchdog's clock: bash's SECONDS, from one read of the time here. clock VAR TIME sets VAR
+          # to TIME's time of day, UTC.
+          epoch0=$(( $(date +%s) - SECONDS ))
+          clock() {
+            printf -v "$1" '%02d:%02d:%02dZ' $(( $2 / 3600 % 24 )) $(( $2 / 60 % 60 )) $(( $2 % 60 ))
+          }
+          # Helpers for the watchdog. bounded SECONDS COMMAND... runs COMMAND, and ends it and its
+          # children once SECONDS have passed by that clock, since a stalled runner can hold a read
+          # forever. It returns COMMAND's status, or 124 when it ended it. It doesn't wait for a process
+          # it ended, which a read held in the kernel outlives until the kernel lets it go, but takes it
+          # off the shell's jobs, so that bash doesn't report its end on the watchdog's stderr.
           bounded() {
-            local left=$1 pid
+            local end=$((SECONDS + $1)) nap=0.1 pid killer
             shift
             "$@" &
             pid=$!
-            while [ "$left" -gt 0 ] && kill -0 "$pid" 2> /dev/null; do
-              sleep 1
-              left=$((left - 1))
+            while kill -0 "$pid" 2> /dev/null && [ "$SECONDS" -lt "$end" ]; do
+              sleep "$nap"
+              nap=1
             done
             if kill -0 "$pid" 2> /dev/null; then
-              pkill -KILL -P "$pid" 2> /dev/null || true
+              # Its children first, while they are still its own, by a pkill given five seconds:
+              # pkill reads the process list, which a stalled runner can hold as long as the read.
+              pkill -KILL -P "$pid" 2> /dev/null &
+              killer=$!
+              end=$((SECONDS + 5))
+              while kill -0 "$killer" 2> /dev/null && [ "$SECONDS" -lt "$end" ]; do sleep 0.1; done
+              disown "$killer" 2> /dev/null || true
               kill -KILL "$pid" 2> /dev/null || true
-              wait "$pid" 2> /dev/null || true
+              disown "$pid" 2> /dev/null || true
               return 124
             fi
             wait "$pid"
           }
-          # unread WHAT STATUS NOTES writes in NOTES that a read failed, and whether its limit ended it.
+          # unread WHAT STATUS NOTES [LIMIT] writes in NOTES that a read failed, and whether its limit,
+          # STALL_LIMIT unless given, ended it.
           unread() {
             if [ "$2" = 124 ]; then
-              echo "$1: stopped after $STALL_LIMIT s" >> "$3"
+              echo "$1: stopped after ${4:-$STALL_LIMIT} s" >> "$3"
             else
               echo "$1: exit $2" >> "$3"
             fi
           }
           # end_after_grace SIGNAL PIDS NOTES sends SIGNAL to PIDS, and SIGKILL to any still running
-          # STALL_GRACE seconds later, which it writes in NOTES.
+          # STALL_GRACE seconds later by the clock, which it writes in NOTES.
           end_after_grace() {
-            local alive=$2 left=$STALL_GRACE pid
+            local alive=$2 end=$((SECONDS + STALL_GRACE)) pid
             kill -"$1" $alive 2> /dev/null || true
-            while [ -n "$alive" ] && [ "$left" -gt 0 ]; do
+            while [ -n "$alive" ] && [ "$SECONDS" -lt "$end" ]; do
               sleep 1
-              left=$((left - 1))
               alive=$(for pid in $alive; do kill -0 "$pid" 2> /dev/null && echo "$pid"; done || true)
             done
             if [ -n "$alive" ]; then
@@ -276,48 +320,101 @@ jobs:
             fi
             return 0
           }
-          # The stall watchdog, described above. Its own output goes to the job's log, never to $log,
-          # whose growth it measures. STALL_HOST, unset here, lets a scratch run point it at a stand-in
-          # process: on a developer's Mac the default pattern matches any simulator's FRUS Explorer.
+          # say LINE prints one of the watchdog's lines to the job's log and to $beats.
+          say() {
+            echo "$1"
+            echo "${1#::warning::}" >> "$beats"
+          }
+          # The stall watchdog, described above. Its own lines go to the job's log and to $beats, never to
+          # $log, whose growth it measures. Its reads write to files in TMP, not to a pipe, which a read
+          # it has ended could still hold open. STALL_HOST, unset here, lets a scratch run point it at a
+          # stand-in process: on a developer's Mac the default pattern matches any simulator's FRUS
+          # Explorer.
           stall_watch() {
-            local log out host size=-1 hosts=none seen=0 fresh=0 last beat prev late slowest=0 ran
-            local fired=0 told=0 now grown running minutes pid dir pids line xcb final ends what
-            log=$1
-            out=$2
+            local log=$1 out=$2 tmp=$3 host size=-1 mtime hosts=none seen=0 fresh=0 last beat prev late
+            local slowest=0 ran fired=0 told=0 now grown running minutes pid dir pids line xcb= final ends
+            local what at decide bytes st found load
             host='CoreSimulator/Devices/[-0-9A-F]+/data/Containers/Bundle/Application/[-0-9A-F]+/'
             host+='FRUS Explorer\.app/FRUS Explorer( |$)'
             [ -z "${STALL_HOST:-}" ] || host=$STALL_HOST
-            last=$(date +%s)
+            last=$((epoch0 + SECONDS))
             beat=$last
             prev=$last
+            clock at "$last"
+            say "stall watchdog started at $at: a tick every $STALL_TICK s, acting after $STALL_QUIET s with no output"
+            echo "stall watchdog started at $at; each tick's line: the time, how late it ran, the test log's" \
+              "size and last write, the test host, and the load over 1, 5 and 15 minutes" >> "$out/stall-ticks.txt"
             while kill -0 "$$" 2> /dev/null; do
               sleep "$STALL_TICK"
-              now=$(date +%s)
+              now=$((epoch0 + SECONDS))
               # How late this tick came: on a starved runner a minute's sleep and a read take longer.
               late=$((now - prev - STALL_TICK))
               prev=$now
               [ "$late" -le "$slowest" ] || slowest=$late
-              grown=$(stat -f %z "$log" 2> /dev/null || echo 0)
-              running=$(pgrep -f "$host" | tr '\n' ' ' || true)
+              decide=1
+              grown=
+              mtime=
+              if bounded "$STALL_READ" stat -f '%z %m' "$log" > "$tmp/stat" 2> /dev/null; then
+                read -r grown mtime < "$tmp/stat" || true
+              fi
+              [ -n "$mtime" ] || decide=0
+              if bounded "$STALL_READ" pgrep -f "$host" > "$tmp/hosts" 2> /dev/null || [ "$?" = 1 ]; then
+                running=
+                while read -r pid; do running+="$pid "; done < "$tmp/hosts"
+                found=${running% }
+                found=${found:-none}
+              else
+                running=$hosts
+                found=unread
+                [ "$hosts" != none ] || decide=0
+              fi
+              # xcodebuild's process stays the same while the step runs, so the ticks look for it until one
+              # finds it, while the runner is still well, and an act needn't.
+              if [ -z "$xcb" ] \
+                && bounded "$STALL_READ" pgrep -P "$$" -f xcodebuild > "$tmp/xcodebuild" 2> /dev/null; then
+                while read -r pid; do xcb+="$pid "; done < "$tmp/xcodebuild"
+              fi
+              load=
+              if bounded "$STALL_READ" sysctl -n vm.loadavg > "$tmp/load" 2> /dev/null; then
+                IFS= read -r load < "$tmp/load" || true
+                load=${load#\{ }
+                load=${load% \}}
+              fi
+              clock at "$now"
+              line="$at late $late s; test log ${grown:-unread}${grown:+ bytes}"
+              if [ -n "$mtime" ]; then
+                clock at "$mtime"
+                line+=", last written $at"
+              fi
+              echo "$line; test host $found; load ${load:-unread}" >> "$out/stall-ticks.txt"
               if [ $((now - beat)) -ge "$STALL_BEAT" ]; then
                 beat=$now
-                pids=$(echo $running)
-                line=$(tail -n 1 "$log" 2> /dev/null | cut -c 1-160 || true)
+                pids=${running% }
+                line=
+                bounded "$STALL_READ" tail -n 1 "$log" > "$tmp/tail" 2> /dev/null || true
+                IFS= read -r line < "$tmp/tail" || true
                 ran=
                 [ "$slowest" -lt 5 ] || ran="; ticks ran up to $slowest s late, the last $late s"
-                echo "stall watchdog heartbeat at $(date -u +%TZ): test log $grown bytes," \
-                  "test host ${pids:-none}$ran; last line: $line"
+                clock at "$now"
+                line="last line: ${line:0:160}"
+                say "stall watchdog heartbeat at $at: test log ${grown:-unread}${grown:+ bytes}, test host ${pids:-none}$ran; $line"
                 slowest=0
               fi
+              [ "$decide" = 1 ] || continue
               # The silence starts again when the log grows or the hosts change, so a new host is
-              # never ended for a silence that began before it. Hosts are fresh from the tick that
-              # first sees them until the log grows while they run: until then they have printed
-              # nothing.
+              # never ended for a silence that began before it. Growth counts from the log's last write,
+              # not from this tick, which may have come late. Hosts are fresh from the tick that first
+              # sees them until the log grows while they run: until then they have printed nothing.
               if [ "$grown" != "$size" ] || [ "$running" != "$hosts" ]; then
-                if [ "$running" != "$hosts" ]; then fresh=1; else fresh=0; fi
+                if [ "$running" != "$hosts" ]; then
+                  fresh=1
+                  last=$now
+                else
+                  fresh=0
+                  [ "$mtime" -le "$last" ] || last=$mtime
+                fi
                 size=$grown
                 hosts=$running
-                last=$now
                 told=0
                 [ -z "$hosts" ] || seen=1
                 continue
@@ -325,7 +422,7 @@ jobs:
               [ $((now - last)) -ge "$STALL_QUIET" ] || continue
               minutes=$(( (now - last) / 60 ))
               if [ -z "$hosts" ] && [ "$seen" = 0 ]; then
-                [ "$told" = 1 ] || echo "stall watchdog: $minutes min with no output and no test host yet, so nothing to end"
+                [ "$told" = 1 ] || say "stall watchdog: $minutes min with no output and no test host yet, so nothing to end"
                 told=1
                 continue
               fi
@@ -337,20 +434,35 @@ jobs:
               [ -z "$hosts" ] || [ "$fresh" = 0 ] \
                 || what=" (a launch hang: it printed nothing since it started)"
               if [ "$fired" -ge 2 ] || [ -z "$hosts" ] || [ -n "$what" ]; then final=1; else final=0; fi
-              xcb=$(pgrep -P "$$" -f xcodebuild | tr '\n' ' ' || true)
               ends=
               [ -z "$hosts" ] || ends="the test host"
               [ "$final" = 0 ] || ends="${ends:+$ends and }xcodebuild"
               dir="$out/stall-$fired"
+              pids=${hosts% }
+              clock at "$now"
+              # The record comes first, with no process before it, so a read that never returns can't
+              # take it.
+              echo "stall $fired at $at: no output for $minutes min, the test log at $size bytes, test host" \
+                "${pids:-none}$what; it ends $ends" >> "$out/stall-watchdog.txt"
+              line="so it keeps logs/stall-$fired and ends $ends"
+              say "::warning::stall watchdog: no output for $minutes min, test host ${pids:-none}$what, $line"
               mkdir -p "$dir"
-              echo "stall $fired at $(date -u +%FT%TZ): no output for $minutes min, test host" \
-                "$(echo ${hosts:-none})$what; it ends $ends" >> "$out/stall-watchdog.txt"
-              echo "::warning::stall watchdog: no output for $minutes min, test host" \
-                "$(echo ${hosts:-none})$what, so it keeps logs/stall-$fired and ends $ends"
-              ps -ax -o pid,ppid,stat,etime,time,command \
-                | grep -E 'launchd_sim|runningboardd|mobileassetd|FRUS Explorer|xcodebuild' \
-                > "$dir/processes.txt" 2>&1 || true
-              # The runner's own state, before the sample's reads add to it.
+              # Every process's stacks first, before the other reads add to the load.
+              bounded "$STALL_LIMIT" sudo -n spindump -notarget 10 10 -noProcessingWhileSampling \
+                -timelimit $((STALL_LIMIT * 9 / 10)) -o "$dir/spindump.txt" > /dev/null 2>&1 \
+                || unread spindump $? "$dir/notes.txt"
+              bounded "$STALL_LIMIT" ps -axww -o pid,ppid,user,stat,etime,time,command \
+                > "$dir/processes.txt" 2>&1 || unread ps $? "$dir/notes.txt"
+              # xcodebuild, if no tick has found it.
+              if [ -z "$xcb" ]; then
+                if bounded "$STALL_READ" pgrep -P "$$" -f xcodebuild > "$tmp/xcodebuild" 2> /dev/null; then
+                  while read -r pid; do xcb+="$pid "; done < "$tmp/xcodebuild"
+                else
+                  st=$?
+                  [ "$st" = 1 ] || unread "the search for xcodebuild" "$st" "$dir/notes.txt" "$STALL_READ"
+                fi
+              fi
+              # The runner's own state.
               bounded "$STALL_LIMIT" iostat -n 32 -c 6 -w 1 > "$dir/iostat.txt" 2>&1 \
                 || unread iostat $? "$dir/notes.txt"
               bounded "$STALL_LIMIT" vm_stat -c 6 1 > "$dir/vm_stat.txt" 2>&1 \
@@ -359,39 +471,80 @@ jobs:
                 || unread "hdiutil info" $? "$dir/notes.txt"
               bounded "$STALL_LIMIT" top -l 2 -s 1 -o cpu -n 20 > "$dir/top.txt" 2>&1 \
                 || unread top $? "$dir/notes.txt"
-              # A sample of each host, or of xcodebuild when no host runs. Then the host is ended.
-              for pid in ${hosts:-$xcb}; do
-                bounded "$STALL_LIMIT" sample "$pid" 10 -file "$dir/sample-$pid.txt" > /dev/null 2>&1 \
-                  || unread "sample of $pid" $? "$dir/notes.txt"
-              done
+              # A sample of each host, or of xcodebuild when no host runs, if spindump kept nothing.
+              if [ ! -s "$dir/spindump.txt" ]; then
+                for pid in ${hosts:-$xcb}; do
+                  bounded "$STALL_LIMIT" sample "$pid" 10 -file "$dir/sample-$pid.txt" > /dev/null 2>&1 \
+                    || unread "sample of $pid" $? "$dir/notes.txt"
+                done
+              fi
+              # The log once more before anything is ended. If it grew during the reads, a host is
+              # printing again, so the act ends nothing and the silence starts again from that write.
+              bytes=
+              mtime=
+              if bounded "$STALL_READ" stat -f '%z %m' "$log" > "$tmp/stat" 2> /dev/null; then
+                read -r bytes mtime < "$tmp/stat" || true
+              fi
+              if [ -n "$mtime" ] && [ "$bytes" != "$size" ]; then
+                echo "stall $fired ended nothing: the test log grew from $size to $bytes bytes during its reads" \
+                  >> "$out/stall-watchdog.txt"
+                say "stall watchdog: the test log grew during stall $fired's reads, so it ends nothing"
+                size=$bytes
+                fresh=0
+                [ "$mtime" -le "$last" ] || last=$mtime
+                prev=$((epoch0 + SECONDS))
+                clock at "$prev"
+                echo "$at stall $fired over, having ended nothing; the next tick's lateness counts from here" \
+                  >> "$out/stall-ticks.txt"
+                continue
+              fi
+              # What the act ends is recorded as it ends it, so an act that the step's own end interrupts
+              # counts as one that ended nothing.
+              if [ -n "$mtime" ]; then
+                line="the test log stayed at $size bytes through its reads"
+              else
+                line="the test log could not be read again, so it acts on the silence it measured"
+              fi
+              echo "stall $fired ends $ends: $line" >> "$out/stall-watchdog.txt"
               [ -z "$hosts" ] || end_after_grace ABRT "$hosts" "$dir/notes.txt"
               if [ "$final" = 1 ] && [ -n "$xcb" ]; then
                 end_after_grace INT "$xcb" "$dir/notes.txt"
               elif [ "$final" = 1 ]; then
                 echo "no xcodebuild found to end" >> "$dir/notes.txt"
               fi
-              size=$(stat -f %z "$log" 2> /dev/null || echo 0)
-              last=$(date +%s)
+              # The next tick's read counts as a change, so the silence starts again from here.
+              size=-1
+              last=$((epoch0 + SECONDS))
               prev=$last
+              clock at "$prev"
+              echo "$at stall $fired over; the next tick's lateness counts from here" >> "$out/stall-ticks.txt"
             done
           }
           # Disowned, so bash prints no notice when it is stopped; its errors go to a file kept only if
           # it holds any.
           record="$RUNNER_TEMP/logs/stall-watchdog.txt"
           errors="$RUNNER_TEMP/logs/stall-watchdog-errors.txt"
-          stall_watch "$log" "$RUNNER_TEMP/logs" 2>> "$errors" &
+          beats="$RUNNER_TEMP/logs/stall-heartbeats.txt"
+          mkdir -p "$RUNNER_TEMP/stall-watch"
+          stall_watch "$log" "$RUNNER_TEMP/logs" "$RUNNER_TEMP/stall-watch" 2>> "$errors" &
           watch=$!
           disown "$watch" 2> /dev/null || true
-          # Stopped however the step ends: here once xcodebuild returns, and by the trap on any exit. The
-          # watchdog goes before its children (its sleep, a sample), so it is not there to report them.
+          # Stopped however the step ends: here once xcodebuild returns, and by the trap on any other
+          # exit, as when the step is cancelled. Its last line in $beats says which, and comes first, in
+          # case the runner allows little time. The watchdog goes before its children (its sleep, a
+          # read), so it is not there to report them.
           stop_watch() {
-            local kids
+            local kids at
+            [ -n "$watch" ] || return 0
+            clock at $((epoch0 + SECONDS))
+            echo "stall watchdog stopped at $at: $1" >> "$beats"
             kids=$(pgrep -P "$watch" || true)
             kill "$watch" 2> /dev/null || true
             [ -z "$kids" ] || kill $kids 2> /dev/null || true
+            watch=
             [ -s "$errors" ] || rm -f "$errors"
           }
-          trap stop_watch EXIT
+          trap 'stop_watch "the step ended before xcodebuild returned"' EXIT
           xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
             -destination "$SIMULATOR" -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/unit-tests.xcresult" \
@@ -400,15 +553,73 @@ jobs:
             -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 \
             -maximum-test-execution-time-allowance 1200 \
             $AD_HOC > "$log" 2>&1 || status=$?
-          stop_watch
+          stop_watch "xcodebuild returned $status"
           fired=0
-          [ ! -f "$record" ] || fired=$(wc -l < "$record" | tr -d ' ')
+          acted=0
+          if [ -f "$record" ]; then
+            fired=$(grep -c '^stall [0-9]* at ' "$record" || true)
+            acted=$(grep -c '^stall [0-9]* ends ' "$record" || true)
+          fi
           summary=$(grep -E '^(✔|✘) Test run with|Executed [0-9,]+ tests?, with' "$log" | tail -3 || true)
           echo "$summary"
-          { echo '```'; echo "unit tests: exit $status"; echo "$summary"; echo "stall watchdog: fired $fired time(s)"
-            [ "$fired" -eq 0 ] || cat "$record"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # The verdict: each test that reached its time limit, how long it ran, and whether a stall the
+          # watchdog recorded began while it ran, from the log's offsets; and how late the ticks ran.
+          IFS= read -r -d '' verdict <<'PY' || true
+          import re, sys
+          log, record, beats = sys.argv[1:4]
+          def read(path):
+              try:
+                  with open(path, encoding="utf-8", errors="replace") as f:
+                      return f.read()
+              except OSError:
+                  return ""
+          stalls = re.findall(r"^stall (\d+) at \S+: no output for \d+ min, the test log at (\d+) bytes",
+                              read(record), re.M)
+          acted = set(re.findall(r"^stall (\d+) ends ", read(record), re.M))
+          started, limited, offset = {}, [], 0
+          try:
+              with open(log, "rb") as f:
+                  for raw in f:
+                      line = raw.decode("utf-8", "replace").rstrip("\n")
+                      # A line can begin with a zero-width space (a parameterized test's), or follow
+                      # another process's unfinished line, so each is searched, and a test case is
+                      # taken by its test's quoted name.
+                      m = re.search(r'◇ Test (?:case passing .+ to )?(".+") started\.$', line)
+                      if m:
+                          started.setdefault(m.group(1), offset)
+                      m = re.search(r'✘ Test (".+?") recorded an issue (?:with .+ )?at .+: Time limit was '
+                                    r'exceeded: ([0-9.]+) seconds', line)
+                      if m:
+                          limited.append([m.group(1), started.get(m.group(1)), offset, m.group(2), None])
+                      m = re.search(r'✘ Test (".+?")(?: with \d+ test cases?)? failed after ([0-9.]+) seconds', line)
+                      if m:
+                          for test in limited:
+                              if test[0] == m.group(1) and test[4] is None:
+                                  test[4] = m.group(2)
+                      offset += len(raw)
+          except OSError as error:
+              print("the test log could not be read: {}".format(error))
+          print("tests that reached their time limit: {}".format(len(limited)))
+          for name, start, issue, limit, after in limited:
+              during = ["stall {} began while it ran{}".format(k, "" if k in acted else ", and ended nothing")
+                        for k, n in stalls if start is not None and start < int(n) <= issue]
+              ran = "failed after {} s".format(after) if after else "and no line says how long it ran"
+              print("- Test {}: limit {} s, {}; {}".format(
+                  name, limit, ran, "; ".join(during) or "no recorded stall began while it ran"))
+          late = [int(n) for n in re.findall(r"ticks ran up to (\d+) s late", read(beats))]
+          print("the watchdog's ticks ran up to {} s late".format(max(late)) if late
+                else "the watchdog's ticks never ran 5 s late")
+          PY
+          bounded "$STALL_LIMIT" python3 -c "$verdict" "$log" "$record" "$beats" \
+            > "$RUNNER_TEMP/logs/stall-verdict.txt" 2>&1 \
+            || unread "the verdict" $? "$RUNNER_TEMP/logs/stall-verdict.txt"
+          fires="stall watchdog: fired $fired time(s)"
+          [ "$acted" -eq "$fired" ] || fires+=", and $((fired - acted)) of those acts ended nothing"
+          { echo '```'; echo "unit tests: exit $status"; echo "$summary"; echo "$fires"
+            [ "$fired" -eq 0 ] || cat "$record"; cat "$RUNNER_TEMP/logs/stall-verdict.txt"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
           # A host the watchdog ended was running a test that never finished, whatever xcodebuild says.
-          if [ "$fired" -gt 0 ] && [ "$status" -eq 0 ]; then
+          if [ "$acted" -gt 0 ] && [ "$status" -eq 0 ]; then
             echo "::error::the stall watchdog ended the test host, so a test did not run to its end"
             status=1
           fi
@@ -421,20 +632,74 @@ jobs:
             echo "::error::no test run was reported, so the target checked nothing"
             exit 1
           fi
+      # The crash reports go into the kept folder on a failure and on a cancellation, before anything
+      # slower runs. At 0fe734ee (run 50311182823, 2026-12-18) the test step was cancelled after 72
+      # minutes, the steps keyed to a failure were skipped, and "Keep the log" kept the test log alone;
+      # the runner was then lost, and the job's log with it. After a cancellation GitHub gives the
+      # steps still to run five minutes in all, so this one stops after one, and its search of the
+      # reports after 30 seconds, leaving "Keep the log" the rest.
+      - name: Keep the crash reports
+        if: always() && (steps.unit.outcome == 'failure' || steps.unit.outcome == 'cancelled')
+        timeout-minutes: 1
+        env:
+          OUTCOME: ${{ steps.unit.outcome }}
+        run: |
+          out="$RUNNER_TEMP/logs/failure/crash-reports"
+          mkdir -p "$out"
+          python3 -I -c 'import os, signal, sys; signal.alarm(int(sys.argv[1])); os.execvp(sys.argv[2], sys.argv[2:])' 30 \
+            find "$HOME/Library/Logs/DiagnosticReports" -type f -name '*.ips' -newer "$RUNNER_TEMP/test-start" \
+            -exec cp -p {} "$out/" \; 2>/dev/null || true
+          echo "crash reports kept: $(find "$out" -type f | wc -l | tr -d ' ')"
+          if [ "$OUTCOME" = cancelled ]; then
+            { echo '```'; echo "unit tests: cancelled"; tail -n 3 "$RUNNER_TEMP/logs/stall-heartbeats.txt" || true
+              tail -n 3 "$RUNNER_TEMP/logs/stall-ticks.txt" || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # On a failure, the kept folder goes up next, before the result bundle is read: at 826ac1b4 that
+      # read took 30 minutes on a runner still slow, and the upload after it 11 more. "Keep the log"
+      # uploads the folder again at the end, with what the later steps add. The second upload has its
+      # own name, since one that replaced the first would delete it before it began.
+      - name: Keep the log before the result bundle is read
+        if: steps.unit.outcome == 'failure'
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-log-early
+          path: ${{ runner.temp }}/logs/
+          retention-days: 14
       # A crash of the test host leaves no reason in the console log. xcodebuild restarts the host and
       # runs the tests it had not reached. On this workflow's fifth run (2026-11-26) it then named, as
       # the one failing test, a test that had passed: the host died after the next one passed, between
       # two tests. The result bundle records each crash and attaches its report, so a failed run keeps
-      # the failures the bundle records, their attachments and any crash report the run left on the
-      # runner. The bundle itself is not kept: on the Mac a run of one suite made one of 67 MB.
+      # the failures the bundle records and their attachments, beside the crash reports kept above. The
+      # bundle itself is not kept: on the Mac a run of one suite made one of 67 MB. Each read of the
+      # bundle stops after 10 minutes (BUNDLE_LIMIT), and the step after 25: at 826ac1b4 this step
+      # took 30 minutes over a bundle that SIGKILL had left unfinished.
       - name: What a failure left
         if: steps.unit.outcome == 'failure'
+        timeout-minutes: 25
+        env:
+          BUNDLE_LIMIT: 600
         run: |
           bundle="$RUNNER_TEMP/unit-tests.xcresult"
           out="$RUNNER_TEMP/logs/failure"
-          mkdir -p "$out/crash-reports"
+          mkdir -p "$out"
+          # within SECONDS WHAT COMMAND... runs COMMAND, which SIGALRM ends after SECONDS, since an alarm
+          # outlives the exec that starts it, and says on stderr when it failed or was ended.
+          within() {
+            local limit=$1 what=$2 status=0
+            shift 2
+            python3 -I -c 'import os, signal, sys; signal.alarm(int(sys.argv[1])); os.execvp(sys.argv[2], sys.argv[2:])' \
+              "$limit" "$@" || status=$?
+            if [ "$status" = 142 ]; then
+              echo "$what: stopped after $limit s" >&2
+            elif [ "$status" != 0 ]; then
+              echo "$what: exit $status" >&2
+            fi
+            return 0
+          }
           if [ -d "$bundle" ]; then
-            xcrun xcresulttool get test-results summary --path "$bundle" --compact > "$out/summary.json" || true
+            within "$BUNDLE_LIMIT" "the bundle's summary" \
+              xcrun xcresulttool get test-results summary --path "$bundle" --compact > "$out/summary.json"
             { echo '```'; python3 - "$out/summary.json" <<'PY' || true; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           import json, sys
           with open(sys.argv[1], encoding="utf-8") as f:
@@ -447,13 +712,12 @@ jobs:
               print(failure.get("failureText", ""))
           PY
             # It names every test it skips, a line each, so its output is not kept.
-            xcrun xcresulttool export attachments --path "$bundle" --output-path "$out/attachments" \
-              --only-failures > /dev/null || true
+            within "$BUNDLE_LIMIT" "the bundle's attachments" \
+              xcrun xcresulttool export attachments --path "$bundle" --output-path "$out/attachments" \
+              --only-failures > /dev/null
           else
             echo "No result bundle at $bundle"
           fi
-          find "$HOME/Library/Logs/DiagnosticReports" -type f -name '*.ips' -newer "$RUNNER_TEMP/test-start" \
-            -exec cp -p {} "$out/crash-reports/" \; 2>/dev/null || true
           find "$out" -type f | sort
       # Four failures are the hosted runner's, not the code's, and a test host started again rides them
       # out. Each came on v2 between 2026-11-27 and 2026-12-03, in tests that passed in the runs around
