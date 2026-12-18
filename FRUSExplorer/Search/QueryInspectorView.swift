@@ -284,7 +284,7 @@ struct QueryInspectorStrip: View {
                         QueryInspectorCopy.stemWarning(term: item.operand.text, stem: stem),
                         systemImage: "exclamationmark.triangle")
                         .font(.caption2)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                 }
             }
         }
@@ -340,7 +340,7 @@ struct QueryInspectorStrip: View {
     private var denominatorCaption: some View {
         Text(QueryInspectorCopy.denominator(indexedVolumeCount: inspection.indexedVolumeCount))
             .font(.caption2)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
     }
 
     private func microTag(_ text: String) -> some View {
@@ -413,7 +413,7 @@ struct QueryZeroResultView: View {
                                                      indexedVolumeCount: inspection.indexedVolumeCount) {
                 Text(line)
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
         }

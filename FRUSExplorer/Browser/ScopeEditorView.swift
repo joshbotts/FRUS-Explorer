@@ -207,7 +207,7 @@ struct ScopeEditorView: View {
                     Text(String(localized: "browser.scopeEditor.unresolved",
                                 defaultValue: "Not in this device’s catalogue"))
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                 }
             }
         }

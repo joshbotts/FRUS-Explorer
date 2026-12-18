@@ -183,7 +183,7 @@ struct AppSourceTreeTests {
         "SceneEnvironmentAuditTests.swift": "SwiftUI scenes and what each injects",
         "SemanticStorageReportTests.swift": "AppState's shard-fetch scope",
         "SheetExitTests.swift": "SwiftUI sheets and the views they present",
-        "ToolbarAccessibilityAuditTests.swift": "SwiftUI toolbars, pickers, sheets, List footers and views",
+        "ToolbarAccessibilityAuditTests.swift": "SwiftUI toolbars, pickers, sheets, List footers and views, and the system's orange, which only a view can draw",
         "TripPacketEntryPointParityTests.swift": "ArchiveVisitPlan, a SwiftData model, and TripPacketSheet, a view",
         "WindowTargetingTests.swift": "UIKit scene activation and SwiftUI windows",
     ]

@@ -83,12 +83,12 @@ struct AxisWeightRow: View {
                 Text(String(localized: "related.weights.axis.unavailable",
                             defaultValue: "Subject data is unavailable on this device."))
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
             if let caption {
                 Text(caption)
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

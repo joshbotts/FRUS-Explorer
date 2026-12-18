@@ -227,7 +227,7 @@ struct SeriesMapsHeader: View {
                 Image(systemName: "info.circle")
             }
             .font(.caption)
-            .foregroundStyle(.orange)
+            .foregroundStyle(FRUSTheme.warningText)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -281,7 +281,7 @@ struct SeriesMapsHeader: View {
                 Image(systemName: "exclamationmark.triangle.fill")
             }
             .font(.caption)
-            .foregroundStyle(.orange)
+            .foregroundStyle(FRUSTheme.warningText)
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 16)

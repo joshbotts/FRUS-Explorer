@@ -776,7 +776,7 @@ struct CollectionEntryInspector: View {
                 if let sentence = CollectionSelectedPassages.sentence(passagesResolution) {
                     Text(sentence)
                         .font(.caption)
-                        .foregroundStyle((passagesResolution?.notFound ?? 0) > 0 ? Color.orange : Color.secondary)
+                        .foregroundStyle((passagesResolution?.notFound ?? 0) > 0 ? FRUSTheme.warningText : Color.secondary)
                         .accessibilityIdentifier("collection.inspector.passages.sentence")
                 }
             } else if !highlightChoices.isEmpty {
@@ -854,7 +854,7 @@ struct CollectionEntryInspector: View {
     private var leftOutMark: some View {
         Label(CollectionSelectedPassages.leftOutMark, systemImage: "exclamationmark.triangle.fill")
             .font(.caption2)
-            .foregroundStyle(.orange)
+            .foregroundStyle(FRUSTheme.warningText)
             .accessibilityIdentifier("collection.inspector.passages.leftOut")
     }
 

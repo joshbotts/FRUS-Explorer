@@ -107,7 +107,7 @@ struct SyncStatusBanner: View {
                 detail: String(localized: "sync.banner.localOnly.detail",
                                defaultValue: "Notes, tags, and collections you make now stay on this device."),
                 systemImage: "icloud.slash",
-                tint: .orange)
+                tint: FRUSTheme.warningText)
         case .accountUnavailable(let status):
             // One title for every unavailable status — the explanation beneath names which, in
             // the same words the Settings row uses — so no restricted or undetermined account is
@@ -116,7 +116,7 @@ struct SyncStatusBanner: View {
                 title: ICloudAccountCopy.title,
                 detail: AppState.accountStatusDescription(status),
                 systemImage: "person.crop.circle.badge.exclamationmark",
-                tint: .orange)
+                tint: FRUSTheme.warningText)
         case .zoneMissing:
             return Content(
                 title: String(localized: "sync.banner.zoneMissing.title",

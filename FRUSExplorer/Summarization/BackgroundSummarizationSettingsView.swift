@@ -590,7 +590,7 @@ struct BackgroundSummarizationSettingsView: View {
                            defaultValue: "Finished — \(tally.succeeded) summarized, \(tally.failed) failed"),
                     systemImage: "exclamationmark.circle"
                 )
-                .foregroundStyle(.orange)
+                .foregroundStyle(FRUSTheme.warningText)
                 .font(.callout)
             } else {
                 Label(

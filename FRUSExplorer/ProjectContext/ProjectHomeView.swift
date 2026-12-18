@@ -714,7 +714,7 @@ struct ProjectHomeView: View {
                 Text(note)
                     .font(.caption2)
                     // A Meaning search's line is quiet (#1688), as the corpus lists draw it.
-                    .foregroundStyle(entry.isMeaningCapture ? Color.secondary : Color.orange)
+                    .foregroundStyle(entry.isMeaningCapture ? Color.secondary : FRUSTheme.warningText)
                     .lineLimit(2)
             }
         }

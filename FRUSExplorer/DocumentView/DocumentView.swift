@@ -2987,7 +2987,7 @@ struct SummaryStripView: View {
             if let error = vm.summarizationError {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .font(.caption2)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text(summary.readerText)

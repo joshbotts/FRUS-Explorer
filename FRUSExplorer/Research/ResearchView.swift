@@ -1034,7 +1034,7 @@ struct ResearchView: View {
                let line = ResearchDocumentAggregation.changeLine(for: revision) {
                 Label(line, systemImage: "arrow.triangle.2.circlepath")
                     .font(.caption)
-                    .foregroundStyle(revision.changeKind == "vanished" ? Color.red : Color.orange)
+                    .foregroundStyle(revision.changeKind == "vanished" ? Color.red : FRUSTheme.warningText)
                     .lineLimit(2)
             } else if entry.isVanished {
                 // Reviewed, but still gone: the fact outlives the review (R-5 P3b-1).
@@ -1069,7 +1069,7 @@ struct ResearchView: View {
                             Int64(entry.highlights.count - 3)
                         ))
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .padding(.leading, 10)
                     }
                 }

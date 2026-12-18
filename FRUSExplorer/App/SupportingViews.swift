@@ -229,7 +229,7 @@ struct SummaryBlockView: View {
                         Text(String(localized: "summary.block.noPrompt",
                                     defaultValue: "No summarization prompt is available. Add one in Settings ▸ Research ▸ Summarization."))
                             .font(.caption2)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(FRUSTheme.warningText)
                     } else if case .standardFallback(let p) = resolution, vm.activeSummary != nil {
                         // The button will substitute. Saying so is the difference between a
                         // regeneration the reader chose and one that quietly changed voice.
@@ -247,7 +247,7 @@ struct SummaryBlockView: View {
             if let error = vm.summarizationError {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .font(.callout)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
                     .accessibilityLabel(String(
                         localized: "summary.error.a11y",
                         defaultValue: "Summarization failed: \(error)"
@@ -636,7 +636,7 @@ struct StatusBarView: View {
                 systemImage: "icloud.slash"
             )
             .font(.subheadline)
-            .foregroundStyle(.orange)
+            .foregroundStyle(FRUSTheme.warningText)
             .help(help)
 
         case .accountUnavailable(let status):
@@ -649,7 +649,7 @@ struct StatusBarView: View {
                 systemImage: "person.crop.circle.badge.exclamationmark"
             )
             .font(.subheadline)
-            .foregroundStyle(.orange)
+            .foregroundStyle(FRUSTheme.warningText)
             .help(AppState.accountStatusDescription(status))
 
         case .zoneMissing:
@@ -735,7 +735,7 @@ struct StatusBarView: View {
                     systemImage: "exclamationmark.icloud"
                 )
                 .font(.subheadline)
-                .foregroundStyle(.orange)
+                .foregroundStyle(FRUSTheme.warningText)
             }
             .buttonStyle(.plain)
             .help(message)

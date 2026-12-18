@@ -904,7 +904,7 @@ struct CrossReferenceAnalyticsView: View {
                             if !row.isIndexed {
                                 Text(String(localized: "crossRefAnalytics.row.notDownloaded",
                                             defaultValue: "In a volume you haven’t downloaded"))
-                                    .font(.caption2).foregroundStyle(.tertiary)
+                                    .font(.caption2).foregroundStyle(.secondary)
                             }
                         }
                         Spacer()
@@ -1295,7 +1295,7 @@ struct CrossReferenceAnalyticsView: View {
                             if !row.isIndexed {
                                 Text(String(localized: "crossRefAnalytics.row.notDownloaded",
                                             defaultValue: "In a volume you haven’t downloaded"))
-                                    .font(.caption2).foregroundStyle(.tertiary)
+                                    .font(.caption2).foregroundStyle(.secondary)
                             }
                             // Relative influence bar — width ∝ score / max landmark score.
                             influenceBar(fraction: maxLandmarkScore > 0 ? row.score / maxLandmarkScore : 0)

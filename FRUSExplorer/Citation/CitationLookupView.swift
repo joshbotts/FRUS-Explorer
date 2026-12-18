@@ -605,13 +605,13 @@ struct CitationLookupView: View {
                                       many: String(localized: "citation.batch.ambiguous.many",
                                                    defaultValue: "%@ possible documents")),
                   systemImage: "questionmark.circle.fill")
-                .font(.caption).foregroundStyle(.orange)
+                .font(.caption).foregroundStyle(FRUSTheme.warningText)
         case .bestGuess:
             // A lone row the engine labels a best guess — a document from a volume the citation
             // does not name, or not on the cited page, or a volume to download or index that does
             // not carry a cited field: its own label says which (#1506), with the result row's icon.
             Label(row.loneCandidateLabel ?? "", systemImage: "lightbulb")
-                .font(.caption).foregroundStyle(.orange)
+                .font(.caption).foregroundStyle(FRUSTheme.warningText)
         case .missing:
             Label(String(localized: "citation.batch.missing", defaultValue: "No match"),
                   systemImage: "minus.circle")

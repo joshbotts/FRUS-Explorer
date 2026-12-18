@@ -2184,7 +2184,7 @@ struct SourceExplorerView: View {
             } else if let error = loadError {
                 VStack(alignment: .leading, spacing: 6) {
                     Label(error, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                         .font(.callout)
                     if let fb = fallbackURL {
                         Button {
@@ -2461,7 +2461,7 @@ struct SourceExplorerView: View {
                                               many: String(localized: "source.explorer.related.overflow.many",
                                                            defaultValue: "%@ more documents not shown")))
                             .font(.caption)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                             .padding(.top, 2)
                     }
                 } else {
