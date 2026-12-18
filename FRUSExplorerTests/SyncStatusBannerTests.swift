@@ -385,6 +385,12 @@ struct SyncStatusBannerLineFitTests {
 /// accessibility size above the first than at the first. It is also taller at the first than at the default size,
 /// which proves that the size reached the banner: a banner that ignored the reader's size would pass the first check.
 ///
+/// ## On the code before L152
+/// It failed all 64 of its comparisons, the nine states' 16 rows at AX2 to AX5 (L152's run g1, iOS 27.0, 2026-12-18).
+/// At 375 points from AX1 to AX5, **Local Only** grew from 104.5 to 240 points, the account's banner from 135.5 to 356,
+/// a missing zone's from 135.5 to 414, a stopped sync's to 356 and a failure's to 298. At 744 points each grew to 182,
+/// and a missing zone's to 240.
+///
 /// Version history:
 ///   1.0 — L152: initial implementation
 @Suite("The iCloud banner's text stops growing at the first accessibility size")

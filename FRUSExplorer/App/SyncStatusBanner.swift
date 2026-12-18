@@ -58,6 +58,17 @@ import SwiftUI
 /// of your data, and this belongs beside it rather than inventing a second vocabulary. When both
 /// want the space the indexing banner wins — that one is transient and finishes; this one waits.
 ///
+/// ## Why its text stops growing at the first accessibility size
+/// It sits above the tab bar on every tab and can't be dismissed, so a reader with iCloud off sees
+/// it over whatever they open. Its text grew with the reader's size without limit: on an iPhone SE
+/// at the largest accessibility size the account's banner was 356 points tall, its title broken
+/// over four lines, and under Search's fixed rows no result showed (L152). Held at AX1, it's 135.5
+/// points tall there at every accessibility size. The cap holds on iPhone and iPad (the owner's
+/// answer 671). It's Search's own rule for the bars around its results: the selection bar's text
+/// and the actions bar's glyphs stop at AX1 too (#1576, #1307). Nothing is lost. VoiceOver reads the
+/// whole title and line, and **Details** opens Settings, whose iCloud row says it at the reader's
+/// own size.
+///
 /// Version history:
 ///   1.0 — Session 2026-08-07: #665
 ///   1.1 — accessibility identifier, so the #1070 keyboard gate can be asserted end-to-end
@@ -71,6 +82,8 @@ import SwiftUI
 ///          shows too, and the no-account line beneath it names both causes CloudKit gives it for
 ///   1.6 — L136 (#2259): the line's two-line limit is `detailLineLimit`, which
 ///          `SyncStatusBannerLineFitTests` lifts to see whether a line wants a third on the narrowest iPhone
+///   1.7 — L152 (the owner's answer 671): the text stops growing at the first accessibility size, on iPhone
+///          and iPad, which `SyncStatusBannerTextSizeTests` holds
 struct SyncStatusBanner: View {
 
     /// The one iCloud status to show — `AppState.iCloudStatusSummary`.
@@ -184,6 +197,10 @@ struct SyncStatusBanner: View {
                 .font(.caption.weight(.medium))
                 .buttonStyle(.borderless)
             }
+            // The glyph, the title, the line and Details stop growing at the first accessibility size (L152, the
+            // owner's answer 671), as the selection bar's text does (#1576). At AX5 on an iPhone SE the account's
+            // banner was 356 points tall, and Search's results had no room left; held here it's 135.5.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity)
