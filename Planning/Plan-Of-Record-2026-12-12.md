@@ -1153,53 +1153,53 @@ They are the planning session's, and the owner can change any of them.
 
 ### L139's, 2026-12-18
 
-*D-L139-1 to D-L139-3 are the owner's: answers 668, 669 and 670, which the row asked before changing any string's words beyond its singular. D-L139-4 to D-L139-10 are L139's own choices, where its brief left them to the row, and each stands until the owner keeps it or says otherwise.*
+*1038 to 1040 are the owner's: answers 668, 669 and 670, which the row asked before changing any string's words beyond its singular. 1041 to 1047 are L139's own choices, where its brief left them to the row, and each stands until the owner keeps it or says otherwise.*
 
-D-L139-1. **At a count of one, a verb and a pronoun the count governs agree with it, and "all", "one of", "none" and "1 of them" give way** (the owner's answer 668, "Agree at one", at 02:18:10 UTC on 2026-12-18, the first of its choices, from `L139-words-question.md`'s Parts 1 and 2; #2229).
+1038. **At a count of one, a verb and a pronoun the count governs agree with it, and "all", "one of", "none" and "1 of them" give way** (the owner's answer 668, "Agree at one", at 02:18:10 UTC on 2026-12-18, the first of its choices, from `L139-words-question.md`'s Parts 1 and 2; #2229).
     - **What a reader sees:** *1 reference runs from this collection to others. A further 1 stays inside the collection itself and is excluded.*, where the app said *1 references run* and *A further 1 stay*. *1 document changed in 1 updated volume. It carries your research.*, where it said *1 documents changed in 1 updated volumes. 1 of them carry your research.* *Showing 1 co-mentioned person*, *Rebuilding index for 1 volume* and *1 volume — not indexed yet*, where *all 1* and *none indexed yet* stood. The question quoted 25 such strings a reader can meet at one.
-    - **Over one, each string reads as it did,** but for the grouping in D-L139-5.
+    - **Over one, each string reads as it did,** but for the grouping in decision 1042.
     - **Nothing else in a string changes** (decision 590). Many open a sentence on a count's digits, which rule 19 recasts, and a few carry other faults the copy rows reach, such as *FTS5 segments*.
     - **Chosen over** the nouns alone, the brief's "only gains its singular", which prints *1 reference run*, *1 document carry* and *Showing all 1 co-mentioned person*.
 
-D-L139-2. **Four zeros say a sentence of their own** (the owner's answer 669, "Yes, as drafted", at 02:20:17 UTC on 2026-12-18, from the question's Part 3; IPA-13 and three of L139's findings).
+1039. **Four zeros say a sentence of their own** (the owner's answer 669, "Yes, as drafted", at 02:20:17 UTC on 2026-12-18, from the question's Part 3; IPA-13 and three of L139's findings).
     - **Settings ▸ Export Research Data, the summaries toggle's footer,** with no summaries: *You have no generated summaries to add yet.*, where it said *Adds all 0 generated summaries to the JSON export. Off by default since AI output can be large.* (the review's IPA-13).
     - **Collections ▸ Delete Section, on a heading with nothing under it:** *Deletes this heading. It contains no entries.*, where it said *Deletes this heading and the 0 entries it contains.* At one: *Deletes this heading and the 1 entry it contains.*
     - **Archives Visit ▸ Delete a priority with no targets:** *It has no targets. Nothing is removed from the plan.*, where it said *Its 0 targets move to Unprioritized.*
     - **Settings ▸ the volume updates review,** when none of the changed documents carries the reader's research: *None of them carry your research.*, where it said *0 of them carry your research.* With one changed document: *1 document changed in 1 updated volume. It doesn’t carry your research.*
     - **Chosen over** hiding the summaries footer at zero, and over leaving all four, which would have shipped IPA-13 again.
 
-D-L139-3. **At one, the quotation check's two counts with no noun after them agree as well** (the owner's answer 670, "Take both", at 03:27:51 UTC on 2026-12-18; L139 asked about the first, and the orchestrator added the second, which sits in the same sentence).
+1040. **At one, the quotation check's two counts with no noun after them agree as well** (the owner's answer 670, "Take both", at 03:27:51 UTC on 2026-12-18; L139 asked about the first, and the orchestrator added the second, which sits in the same sentence).
     - **What a reader sees:** above a collection's export button, *1 could not be checked — its volume is not downloaded.* and *1 was too short to check.*, where the app said *1 could not be checked — their volumes are not downloaded.* and *1 were too short to check.* Over one, both read as they did.
     - **Why it was asked:** no noun follows either count, so the copy scan never listed them, and answer 668 ruled on the list's strings.
     - **Tested:** `ExcerptVerificationReportTests.uncheckedCountsAgreeAtOne` reads each line at one, both together, and both at two. It failed on the two lines as `v2` has them before they changed.
     - **Chosen over** leaving both for after the release, as a finding filed after the submission.
 
-D-L139-4. **Every entry on the list gets its singular, those a reader can't meet at one today among them** (#2229).
-    - **Which:** the strings of the question's Part 2. They count the series as the app bundles it (553 volumes, 140 regions), or count what needs two or more, such as the volumes two collections share, so their one forms aren't drawn now. Each follows D-L139-1: *the 1 cataloged volume*, where the plural says *all 553 cataloged volumes*.
+1041. **Every entry on the list gets its singular, those a reader can't meet at one today among them** (#2229).
+    - **Which:** the strings of the question's Part 2. They count the series as the app bundles it (553 volumes, 140 regions), or count what needs two or more, such as the volumes two collections share, so their one forms aren't drawn now. Each follows decision 1038: *the 1 cataloged volume*, where the plural says *all 553 cataloged volumes*.
     - **Why:** so that no later change, to the bundled data or to the code, can print *1 volumes*, and so the list can empty. A string left on it would need a reason that stops being true when the data changes.
 
-D-L139-5. **A count goes through `CountCopy`, so a count over 999 is grouped where a `%lld` printed it bare** (rule 19).
+1042. **A count goes through `CountCopy`, so a count over 999 is grouped where a `%lld` printed it bare** (rule 19).
     - **What a reader sees:** *1,234 documents*, where 119 strings, 11 of them the kit's, printed *1234 documents* through `String(format:)` and `%lld`. The 19 whose count `String(localized:)` interpolated were grouped already.
     - **Each form carries its count as `%@`:** `CountCopy.phrase(_:one:many:locale:)` picks the form and formats the count for the locale.
 
-D-L139-6. **A re-keyed string's two forms are `.one` and `.many`, named from its old key without its format tokens.**
-    - **Counted:** 220 keys replaced and 487 added, in 90 of the app's and the kit's files, and 16 keys keep their names with a new text. A key that already named its plural (`.many`, `.other`) gives that name, without its tokens, to the many form: 21 keys, such as `excerpt.verify.failures.many`. A zero is `.none` (D-L139-2). A count inside a sentence names its part: `archival.flows.caption.sameUnit.one`.
+1043. **A re-keyed string's two forms are `.one` and `.many`, named from its old key without its format tokens.**
+    - **Counted:** 220 keys replaced and 487 added, in 90 of the app's and the kit's files, and 16 keys keep their names with a new text. A key that already named its plural (`.many`, `.other`) gives that name, without its tokens, to the many form: 21 keys, such as `excerpt.verify.failures.many`. A zero is `.none` (decision 1039). A count inside a sentence names its part: `archival.flows.caption.sameUnit.one`.
     - **Why new keys:** a string whose format changed (`%lld` to `%@`, one form to two) takes a new key, so that a translation of the old format is never read with the new one. The app ships no translation, so no reader sees a key; EditableContent's blocks name them.
 
-D-L139-7. **A form need not print every argument it is handed, and a second count nests with `then:`.**
+1044. **A form need not print every argument it is handed, and a second count nests with `then:`.**
     - **A form may leave an argument out:** `String(format:)` skips one a form doesn't name, so a one form may be a literal, *Deletes this heading and the 1 entry it contains.*, or drop a clause only its plural needs. `CountCopy`'s doc says so, and that a percent sign in a form is written `%%`.
     - **Two counts:** the first picks the sentence, and the second is its own pair, passed as `%2$@` through `then:`: *1 document in 1 of your indexed volumes cites this collection.*
 
-D-L139-8. **A sentence a view assembled inline is a static function the view calls, so a test reads it at one and at zero.**
+1045. **A sentence a view assembled inline is a static function the view calls, so a test reads it at one and at zero.**
     - **Seven:** `HistoryView.resultCountLine(_:)`, `ResearchView.summaryCountLine(_:)`, `CustomScopeEditorView.footerLine(selected:indexed:)`, `CustomScopesView.indexedLine(members:indexed:)`, `DataExportSections.summariesFooter(_:)`, `CollectionHeadingRow.deleteSectionMessage(entries:)` and `ArchiveVisitTierSheet.tierDeleteMessage(targets:)`, each `nonisolated`.
     - **One for two views:** a scope's row in the Mac's Settings window (`FRUSSettingsView`) and in the Volume Scopes list (`CustomScopesView`) wrote the same sentences apart; both call `indexedLine` now.
     - **Tested:** `CountCopySiteTests` reads each at zero, one and two, and `CountCopyWiringTests` holds each view to its call.
 
-D-L139-9. **An EditableContent block for a pair shows both forms, and a sentence with nested pairs shows each under its placeholder.**
+1046. **An EditableContent block for a pair shows both forms, and a sentence with nested pairs shows each under its placeholder.**
     - **The form:** *One:*, *More:* and, for the four zeros, *None:*. A nested pair is shown as *(`%2$@`), one / more:* under its sentence, with the note that a form keeps every placeholder it prints.
-    - **Counted** against `v2` at `1d63db1d`: 75 blocks take the new keys and texts, six of them a nested pair's keys too, and 14 are new, for prose that had no block. With them, the list of prose without a block, `coverageBaseline`, goes from 594 entries to 579. Three blocks name the function D-L139-8 made. 536 ranges are re-pointed in blocks whose keys didn't change, for 60 source files.
+    - **Counted** against `v2` at `1d63db1d`: 75 blocks take the new keys and texts, six of them a nested pair's keys too, and 14 are new, for prose that had no block. With them, the list of prose without a block, `coverageBaseline`, goes from 594 entries to 579. Three blocks name the function decision 1045 made. 536 ranges are re-pointed in blocks whose keys didn't change, for 60 source files.
 
-D-L139-10. **A percent sign in a form is written `%%`, which mends two of About the Series' caveats** (found while converting them).
+1047. **A percent sign in a form is written `%%`, which mends two of About the Series' caveats** (found while converting them).
     - **What a reader saw in 1.1:** Administration Profiles' caveat said a volume's proportions *can total over 100 0x0p+0cross administrations*, since `% a` is a conversion of `String(format:)`; Geography's said *every decade totals 100.*, its `%` lost. Both strings were on the list, and each went through `String(format:)`.
     - **What a reader sees:** *can total over 100% across administrations* and *every decade totals 100%.* The words are the ones the strings were written with.
 
@@ -2149,7 +2149,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 
 ### Wave 5
 
-**L139. Counts of one** (#2229; the owner's answers 668 to 670; decisions D-L139-1 to D-L139-10). Medium, by count: 240 strings in 92 files.
+**L139. Counts of one** (#2229; the owner's answers 668 to 670; decisions 1038 to 1047). Medium, by count: 240 strings in 92 files.
 - **Takes with it** the captions and spoken counts that L103 and L110 recorded in the same list, and *Adds all 0 generated summaries* (the review's IPA-13).
 - **Corrects** the list's own header, which still says "303, in 99 files" (line 24).
 
@@ -2166,13 +2166,13 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **The gaps, shown first** (decision 183):
   - `CountsOfOneTests`, at `3d29eda0`, `v2`'s code at `3b143ecb` with the suite alone. Three of its four tests failed, with 10 issues: a method appendix line printed *1 results*, *1 volumes indexed*, *1 volumes*, *1 documents*, *1 documents excluded* and *1 subject tags*; the graph's cluster nodes told VoiceOver *1 inbound documents*, *1 outbound documents* and *1 documents around March 1962*; and the Archival network's measure said *1 documents jointly supplied*. The fourth, the line at two, passed.
   - `ExcerptVerificationReportTests.uncheckedCountsAgreeAtOne`, for answer 670, at `06f15735`, the test alone over the quotation check's two lines as `v2` has them. It failed with 3 issues, its three cases at one, where `v2` said *1 could not be checked — their volumes are not downloaded.* and *1 were too short to check.*; its case at two, and the suite's five other tests, passed.
-- **Asked of the orchestrator, before changing a string's words beyond its singular:** `L139-words-question.md`, written at 02:13 UTC from `3b143ecb`, quoting each string with the values a reader can meet. It was put to the owner as questions 668 and 669. The owner answered "Agree at one" at 02:18:10 UTC (D-L139-1) and "Yes, as drafted" at 02:20:17 UTC (D-L139-2). A third went to the owner as question 670: the quotation check's two counts with no noun after them, which the list never held. The owner answered "Take both" at 03:27:51 UTC (D-L139-3).
-- **The change** (D-L139-1 to D-L139-10):
+- **Asked of the orchestrator, before changing a string's words beyond its singular:** `L139-words-question.md`, written at 02:13 UTC from `3b143ecb`, quoting each string with the values a reader can meet. It was put to the owner as questions 668 and 669. The owner answered "Agree at one" at 02:18:10 UTC (decision 1038) and "Yes, as drafted" at 02:20:17 UTC (decision 1039). A third went to the owner as question 670: the quotation check's two counts with no noun after them, which the list never held. The owner answered "Take both" at 03:27:51 UTC (decision 1040).
+- **The change** (decisions 1038 to 1047):
   - All 240 of the count list's entries, in 92 files, go through `CountCopy.phrase`. The row changes 93 of the app's and the kit's files: 76 and 17.
   - 220 keys are replaced, 487 are added, and 16 keep their names with a new text.
   - Seven sentences move into functions their views call.
   - The list's header, which still said "303, in 99 files", says what the list held, and its ceiling goes from 240 to 0: a count the scan flags now fails at once.
-  - No text changes its words beyond D-L139-1 to D-L139-3, but for the two percent signs of D-L139-10.
+  - No text changes its words beyond decisions 1038 to 1040, but for the two percent signs of decision 1047.
 - **Left on the list:** none. The five entries in Word Cloud's two files, `WordCloudView.swift` (4) and `WordCloudAnalyticsExport.swift` (1), waited for L137, which changed both files, and went through `CountCopy` once it had merged.
 - **Tests:**
   - `CountsOfOneTests`, the gap's suite, in the kit's folder, so both builds run it.
@@ -2190,7 +2190,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Proofs:** the first development run's `swift test` rewrote four: `Screens/search.md`, `archival-analytics.md`, `cross-reference-analytics.md` and `method-appendix.md`. They name the new keys, and their text is unchanged, since every state they show has a count over one. `method-appendix.md`'s ¶16 now also names the results floor's key, which the matcher could not find under its old `%lld` key. The second run's rewrote `Screens/search.md` again, for the five singulars its new states show: section 3's undated line and its two coverage lines over one match, and section 5's tooltip. The proof suites then passed over it, 55 tests.
 - **The manuals:** unchanged. Both paraphrase these strings rather than quote them: "N times, across M volumes" and "changed documents carry your research".
 - **Found, and told the orchestrator:**
-  - The two misprinted percent signs (D-L139-10).
+  - The two misprinted percent signs (decision 1047).
   - Flows' unprinted caveat at one, at a state no reader meets, says "it didn’t match a known collection" under 668.
   - The Archives axis's one form, never shown, keeps "mostly the pre-1906 annuals".
   - `05-Analytics.md`'s head said 498 blocks where it held 502; L137 found it too, and corrected it first.
@@ -2203,7 +2203,9 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
   - **In development,** two runs, each in one `Scripts/heavy.sh` call on the row's own iPhone 17 under iOS 27.0:
     - The first, at `3b4270d8` (`dev-20261218T033648Z`): the gap above; the kit's build; `swift test --filter FRUSCoreKitTests`, 3,915 tests in 479 suites, whose five failures were the four proofs it rewrote and the screen proofs' key check; build-for-testing, with the two known warnings alone; 987 suites by type, 7,516 tests, of which 7,500 passed, 9 were skipped and 7 failed, each above; the Mac build, with the known warnings alone; and hygiene.
     - The second, at `c55853dd` (`dev-20261218T042117Z`): the gap for answer 670 above; the kit's build; `swift test --filter FRUSCoreKitTests`, 3,916 tests in 479 suites, whose one failure was Search's proof rewritten, and the proof suites over it, 55 tests, none failing; build-for-testing, with the two known warnings alone; the 134 suites by type that the fixes and answer 670 reach, 772 tests in 92 suites, none failing or skipped; the Mac build, with the known warnings alone; and hygiene, 7 of 7.
+  - **The landing set,** at `1ebd38c1` (tree `247ee79d`), this branch with `v2` at `b9d77a7b` (#2300, L153's squash) merged in, in one `Scripts/heavy.sh` call from 04:35 to 04:58 UTC on 2026-12-18, under Xcode 27.3 on macOS 27.3: `swift build --target FRUSCoreKit`, with no warning; `swift test`, 6,060 tests in 719 suites over 40 runs, none failing and no proof rewritten, 5 tests and 1 suite more than L137's set, 6,055 in 718, the row's 5 kit tests, 4 of them in a suite of their own; build-for-testing on the row's own iPhone 17 under iOS 27.0, with no warning but the two known ones; there, the app removed first, the unit target, 9,656 tests in 1,219 suites: 9,639 passed and 17 skipped, none failed and none run again, 9 tests and 1 suite more than L153's set, 9,647 in 1,218, exactly the 9 tests and the suite this row adds; the Mac build, with the two known warnings alone; and hygiene, seven of seven. Before it, on the merge, the 2,112 EditableContent ranges that point into Swift files all held.
 - **For the TestFlight notes:** "A count of one reads in the singular throughout the app, as *1 result* in History and *1 summary* on Research's rows, and four empty states say so in a sentence of their own."
+- **At the head (2026-12-18):** `v2` at `34c8493f` (#2301, L155's squash) merged in as `150647d4`. `v2`'s tree was L155's head's, which changes `.github/workflows/ci.yml` and the two records alone, so outside `Planning/` and that file the tree is the landing set's. The decisions are numbered 1038 to 1047, and #2301's Merged line is under L155's record.
 - **Owed:** after the merge, the web edition's note and the memory hub's record.
 
 **L140. The warning color** (#2260). Medium, by count: about 50 uses in 30 files.
@@ -2367,6 +2369,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Not run:** a real launch hang or stall, on CI or here; xcodebuild on the runner answering SIGINT; the four reads on the runner itself, under its jam. C doesn't run on a pull request, so its first run with this text is the first push to `v2` after the merge.
 - **For the TestFlight notes:** none; testers see no change.
 - **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
+- **Merged** as #2301, `34c8493f`, a squash onto `b9d77a7b` (#2300, L153's) at 05:31:56 UTC on 2026-12-18, from its head `20a559c5`, whose tree, `4659adaa1`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L139, at its head.
 
 ---
 
