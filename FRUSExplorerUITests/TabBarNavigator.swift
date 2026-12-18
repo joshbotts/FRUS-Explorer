@@ -711,8 +711,35 @@ final class TabBarNavigator {
 ///   1.1 — #1279: the launch-pin claim corrected; it sets a `@SceneStorage` DEFAULT, not the tab
 ///   1.2 — 2026-09-18: pins `-activeProjectId ""`; a project leaked across launches on iPad
 ///   1.3 — #1364: pins `-frus.browseScopeFilterId ""`; the browse-within filter would leak the same way
+///   1.4 — L152: ``iCloudOffEnvironment``, a reader with iCloud off, and the check that their banner drew
 @MainActor
 enum UITestLaunch {
+
+    /// The launch environment of a reader with iCloud off (L152): `FRUS_UI_TEST_ICLOUD_OFF=1`, which has a DEBUG build
+    /// report no account (`ICloudStatusSummary.isUITestICloudOff`). A UI test's store opens without iCloud, so the tab
+    /// shell's banner is otherwise **Local Only**. With it the banner is **iCloud Account Issue**, which a reader's
+    /// device shows with no account or with iCloud turned off for the app, and which is the taller of the two at the
+    /// accessibility sizes. The suites that measure Search's room above the banner launch with it.
+    static let iCloudOffEnvironment = ["FRUS_UI_TEST_ICLOUD_OFF": "1"]
+
+    /// The first words VoiceOver reads of that banner, its title: `ICloudAccountCopy.title`, which this target cannot
+    /// read.
+    static let iCloudOffBannerTitle = "iCloud Account Issue"
+
+    /// Fails the test unless `bannerLabel`, the tab shell's banner's, begins with ``iCloudOffBannerTitle``. A suite that
+    /// launched with ``iCloudOffEnvironment`` calls it where it reads the banner. If the app drew another banner, the
+    /// suite measured less banner than a reader with iCloud off sees, and its pass would say nothing.
+    ///
+    /// - Parameters:
+    ///   - bannerLabel: The label of the element whose identifier is `tabShell.syncBanner`.
+    ///   - size: The text size the test launched at, for the failure's message.
+    static func assertICloudOffBanner(_ bannerLabel: String, at size: String,
+                                      file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(bannerLabel.hasPrefix(iCloudOffBannerTitle), """
+            The tab shell's banner at \(size) reads "\(bannerLabel)", not the banner a reader with iCloud off sees \
+            ("\(iCloudOffBannerTitle). …"), so this run measured less banner than such a reader sees
+            """, file: file, line: line)
+    }
 
     /// - Parameters:
     ///   - tab: The tab the app should open on.

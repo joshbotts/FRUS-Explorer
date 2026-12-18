@@ -48,6 +48,16 @@ import SwiftData
 ///         private `ScopeChoice` became `OnboardingScopeChoice`. Behaviour is
 ///         unchanged but for the now-deterministic subseries tiebreak, which is
 ///         documented at `OnboardingScopeResolver.subseries`.
+///   4.10 — L152: on iOS the words scroll only from the first accessibility size, where the buttons stack, and only
+///          when they overflow by more than two points; L152's first builds drew words that fit in a scroll view on
+///          an iPhone 17, at the default size and AX3, whose bar flashed with nothing to scroll
+///   4.9 — L152 (the orchestrator's go on L152's finding): on iOS Add Volumes' question, choices and caption scroll
+///         in one region above the buttons, where in two a list open above the dock left the caption's region no
+///         height on an iPhone SE at AX5; the Mac compiles the code it compiled before L152
+///   4.8 — L152 (the owner's answer 672): from the first accessibility size on iOS the dock's buttons stack,
+///         Continue over Back and Skip and Finish over Back (`stacksActions`), where in one row they made Add
+///         Volumes' card wider than an iPhone SE and put its buttons below the screen at AX5; and each step's words
+///         keep the reader's size and scroll above the buttons where they don't fit (`dockLayout`)
 ///   4.7 — L135: on the Mac the choice of what to download sits under the question at its own width, where beside it
 ///         its 320 points made it run past the panel's content and broke the question onto two lines (#2238); and
 ///         the Ready step's sentence reads whether the device holds volumes as well as whether any are queued, so a
@@ -87,6 +97,11 @@ struct OnboardingView: View {
     /// not to an opaque surface — and the dock sits over a moving word cloud, so anything
     /// translucent leaves text competing with drifting serif words underneath it.
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    #if !os(macOS)
+    /// The reader's text size: from the first accessibility size the dock's buttons stack (`stacksActions`).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #endif
 
     @State private var step: OnboardingStep = .welcome
 
@@ -351,6 +366,8 @@ struct OnboardingView: View {
     // MARK: - 4b Add Volumes
 
     private var scopeDock: some View {
+        #if os(macOS)
+        // Two rows on the Mac: the question over its choices, then the caption beside the actions.
         VStack(alignment: .leading, spacing: 12) {
             dockLayout(
                 content: {
@@ -366,10 +383,6 @@ struct OnboardingView: View {
                 actions: { EmptyView() }
             )
 
-            // Row 2. macOS puts the caption and the actions side by side; iPhone stacks
-            // them. Sharing one row on a phone starves the primary button until its label
-            // wraps a character per line — verified on screen, where "Continue" rendered
-            // as a four-line vertical sliver.
             dockLayout(
                 content: {
                     Text(scopeCaption)
@@ -390,6 +403,50 @@ struct OnboardingView: View {
                 }
             )
         }
+        #else
+        // A phone puts the caption over the actions: sharing one row starves the primary button until its label wraps
+        // a character per line, as it did on screen, where "Continue" rendered as a four-line vertical sliver. The
+        // question, its choices and the caption are one region, which scrolls above the actions where it doesn't fit
+        // (L152). In two regions, a list open above the dock left the caption's region no height on an iPhone SE at
+        // AX5, and 47 points on an iPhone 17, under one line of it.
+        dockLayout(
+            content: {
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        pageDots
+                        Text(Self.scopeTitle).font(.system(denseTitleStyle, weight: .semibold))
+                        scopeSegmentedControl
+                    }
+                    Text(scopeCaption)
+                        .font(.system(bodyStyle))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            },
+            actions: {
+                if stacksActions {
+                    VStack(alignment: .leading, spacing: 10) {
+                        primaryButton(step.continueLabel) { advance() }
+                            .disabled(!canProceedFromScope)
+                        HStack(spacing: 28) {
+                            plainButton(Self.backLabel) { if let prev = step.previous { step = prev } }
+                            plainButton(Self.skipLabel) { step = .ready }
+                        }
+                    }
+                } else {
+                    HStack(spacing: 14) {
+                        plainButton(Self.backLabel) { if let prev = step.previous { step = prev } }
+                        plainButton(Self.skipLabel) { step = .ready }
+                        primaryButton(step.continueLabel) { advance() }
+                            .disabled(!canProceedFromScope)
+                    }
+                    // Never let the caption squeeze the actions below their natural width.
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
+                }
+            }
+        )
+        #endif
     }
 
     /// The three scopes. Full labels on macOS, short on iOS — the hand-off's split, because
@@ -529,10 +586,24 @@ struct OnboardingView: View {
                 }
             },
             actions: {
+                #if os(macOS)
                 HStack(spacing: 14) {
                     plainButton(Self.backLabel) { backFromReady() }
                     primaryButton(step.continueLabel) { advance() }
                 }
+                #else
+                if stacksActions {
+                    VStack(alignment: .leading, spacing: 10) {
+                        primaryButton(step.continueLabel) { advance() }
+                        plainButton(Self.backLabel) { backFromReady() }
+                    }
+                } else {
+                    HStack(spacing: 14) {
+                        plainButton(Self.backLabel) { backFromReady() }
+                        primaryButton(step.continueLabel) { advance() }
+                    }
+                }
+                #endif
             }
         )
     }
@@ -552,8 +623,35 @@ struct OnboardingView: View {
 
     // MARK: - Dock chrome
 
+    #if !os(macOS)
+    /// Whether the dock's buttons stack, and its words may scroll above them, from the first accessibility size on iOS
+    /// (L152, the owner's answer 672).
+    ///
+    /// In one row, Add Volumes' Back, Skip and Continue keep their own width (`.fixedSize`), and at those sizes they
+    /// made its card wider than an iPhone SE: 396 points at AX3, and 504 at AX5, where its buttons were below the
+    /// screen. Stacked, the step's main button is over the others, and each is whole. The Mac keeps its row.
+    private var stacksActions: Bool {
+        dynamicTypeSize.isAccessibilitySize
+    }
+    #endif
+
     /// macOS lays the dock out in one row (content left, actions right); iOS stacks them
     /// with a full-width primary button. Hand-off 4a.
+    ///
+    /// On iOS, from the first accessibility size, where the buttons stack, the words keep the reader's size and scroll
+    /// above the actions where they don't fit (L152, the owner's answer 672). The scroll indicator flashes as a
+    /// scrolling view appears, so a reader sees there is more to read. Below that size the dock is drawn as it was
+    /// before L152, with no scroll view.
+    ///
+    /// The middle choice is the words reported two points shorter than they draw, taking the height it's offered. In a
+    /// stack that hugs its content, `ViewThatFits` can be offered a fraction of a point less than the words' own
+    /// height when the stack places it. Without that choice, words that fit were drawn in a scroll view on an iPhone
+    /// 17, at the default size and at AX3, whose bar flashed with nothing to scroll (L152). Reported shorter and kept
+    /// at that height, the choice shrank the dock by a point, and the scroll view was drawn all the same, a point
+    /// short of the words (L152's run o7). Taking its offer, it leaves the dock as tall as before. Words within two
+    /// points of fitting are drawn as they are, at most a point past their frame above and below. Should words that
+    /// fit reach the scroll view all the same, it doesn't bounce (`.basedOnSize`), as an info button's popover
+    /// (`InfoPopoverScrolling`) and Search's fixed rows don't.
     @ViewBuilder
     private func dockLayout<C: View, A: View>(
         @ViewBuilder content: () -> C,
@@ -567,7 +665,19 @@ struct OnboardingView: View {
         }
         #else
         VStack(alignment: .leading, spacing: 14) {
-            content()
+            if stacksActions {
+                ViewThatFits(in: .vertical) {
+                    content()
+                    content().padding(.vertical, -1).frame(maxHeight: .infinity)
+                    ScrollView {
+                        content().frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicatorsFlash(onAppear: true)
+                }
+            } else {
+                content()
+            }
             actions().frame(maxWidth: .infinity)
         }
         #endif

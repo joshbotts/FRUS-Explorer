@@ -126,8 +126,14 @@ extension AppState {
     ///
     /// Read this rather than the four properties it resolves. Reading them separately is how the
     /// iOS Settings root came to show three contradictory status rows for a signed-out device.
+    ///
+    /// In a DEBUG build a UI test can launch the app as a reader with iCloud off sees it
+    /// (``ICloudStatusSummary/isUITestICloudOff``, L152), and this reports no account.
     var iCloudStatusSummary: ICloudStatusSummary {
-        ICloudStatusSummary.resolve(
+        #if DEBUG
+        if ICloudStatusSummary.isUITestICloudOff { return .accountUnavailable(.noAccount) }
+        #endif
+        return ICloudStatusSummary.resolve(
             cloudKitEnabled: cloudKitSyncEnabled,
             initError: cloudKitInitError,
             syncState: cloudKitSyncState,
@@ -348,3 +354,27 @@ enum SyncExportFailureMemory {
         defaults.set(data, forKey: key(for: configuration))
     }
 }
+
+// MARK: - ICloudStatusSummary.isUITestICloudOff (L152)
+
+#if DEBUG
+extension ICloudStatusSummary {
+    /// Whether a UI test launched the app as a reader with iCloud off sees it: `FRUS_UI_TEST_ICLOUD_OFF=1`, in a
+    /// DEBUG build. `AppState.iCloudStatusSummary` then reports no account, so the tab shell's banner, the Settings
+    /// root's iCloud row and the Mac's status chip read as they do on such a device. Nothing else changes: no account
+    /// is checked, and nothing syncs.
+    ///
+    /// A UI test's store opens without iCloud, so its banner is **Local Only**. A reader's device opens the store with
+    /// iCloud, and with no account, or with iCloud turned off for the app, CloudKit reports no account (both give
+    /// `.noAccount`), so the banner reads **iCloud Account Issue**. Its title and line are the longer two, so at the
+    /// accessibility sizes it is the taller banner: on an iPhone SE at AX5, before L152 held its text at AX1, it was
+    /// 356 points tall and *Local Only* 240. The suites that measure Search's room above the banner launch with this
+    /// switch, so they measure the banner such a reader sees.
+    ///
+    /// Read once: a process's environment does not change while it runs.
+    ///
+    /// Version history:
+    ///   1.0 — L152: initial implementation
+    static let isUITestICloudOff = ProcessInfo.processInfo.environment["FRUS_UI_TEST_ICLOUD_OFF"] == "1"
+}
+#endif

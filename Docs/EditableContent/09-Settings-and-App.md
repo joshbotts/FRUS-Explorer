@@ -2438,7 +2438,7 @@ The app couldn’t check your iCloud account. Make sure you’re online.
 
 *The banner’s bold first line, and the Mac status bar chip’s label, for every account status but a usable one: no account or iCloud turned off for the app, restricted, or undetermined. The status’s own line explains which (above, for no account). The Mac chip read “Not Signed In” until L116, which told a reader with a restricted account, or with iCloud turned off for the app, the wrong cause. The iPhone and iPad Settings row says **Account Issue** (`settings.icloud.accountIssue`), under its iCloud Sync heading.*
 
-<!-- SOURCE: FRUSExplorer/App/ICloudStatusSummary.swift | ICloudAccountCopy.title | lines: 235–235 | key: sync.banner.account.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/ICloudStatusSummary.swift | ICloudAccountCopy.title | lines: 241–241 | key: sync.banner.account.title | shared: iOS+macOS (single edit point) -->
 
 iCloud Account Issue
 
@@ -2560,13 +2560,13 @@ iCloud Sync Stopped
 
 <!-- END SOURCE: statusBar.sync.stopped.title -->
 
-<!-- SOURCE: FRUSExplorer/App/ICloudStatusSummary.swift | SyncStoppedCopy.detail | lines: 195–196 | key: sync.stopped.detail %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/ICloudStatusSummary.swift | SyncStoppedCopy.detail | lines: 201–202 | key: sync.stopped.detail %@ | shared: iOS+macOS (single edit point) -->
 
 No upload from this device has succeeded since %@. Your changes are kept here, and Fix iCloud Sync would discard them.
 
 <!-- END SOURCE: sync.stopped.detail %@ -->
 
-<!-- SOURCE: FRUSExplorer/App/ICloudStatusSummary.swift | SyncStoppedCopy.diagnostic | lines: 206–207 | key: sync.stopped.diagnostic %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/ICloudStatusSummary.swift | SyncStoppedCopy.diagnostic | lines: 212–213 | key: sync.stopped.diagnostic %@ | shared: iOS+macOS (single edit point) -->
 
 Diagnostic: %@
 
