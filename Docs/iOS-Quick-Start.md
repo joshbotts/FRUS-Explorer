@@ -106,7 +106,7 @@ If an action is not on the menu's first page, tap **›**. A highlight is kept a
 
 The second button at the top right of a document (a page with a magnifying glass) shows and hides the **Research rail**, the panel for everything you do *about* a document. On iPad it sits beside the text; on a new install documents open with it showing.
 
-![A document on iPad with the Research rail open beside the text: the RESEARCH header, the seven tiles — Cite, Word Cloud, Sources, Graph, Related, On the Map, Share — and the Subjects, Summary, Notes, Tags and Collections sections, here holding a note, the tag Containment and one collection.](screenshots/ipad/research-rail.png)
+![A document on iPad with the Research rail open beside the text: the RESEARCH header, the eight tiles — Cite, Word Cloud, Sources, Graph, Related, On the Map, Meanwhile, Share — and the Subjects, Summary, Notes, Tags and Collections sections, here holding a note, the tag Containment and one collection.](screenshots/ipad/research-rail.png)
 
 *The Research rail beside the Long Telegram, with a note, a tag and a collection already on it.*
 
@@ -117,7 +117,8 @@ The second button at the top right of a document (a page with a magnifying glass
 | **Sources** | Source Explorer: where the original is held ([section 9](#9-trace-a-document-to-the-archives)) |
 | **Graph** | The documents this one cites and the documents that cite it |
 | **Related** | A ranked list of the documents most like this one |
-| **On the Map** | A map of the series that places documents by their language, centered here |
+| **On the Map** | A menu of the series' three maps, Meaning, Timeline, and Cross-References, each holding this document |
+| **Meanwhile** | The documents dated within a week of this one, in Chronology |
 | **Share** | Sending the document to Zotero, and sharing its citation |
 
 Below the tiles, **Subjects** lists the document's subjects, from the Office of the Historian's experimental subject data (when there are any), **Summary** writes an on-device AI summary, and **Notes**, **Tags** and **Collections** are where you add a note, a tag, or the document to a collection. The **ⓘ** in the rail's header explains each tile, and the button beside it opens the document in a window of its own.

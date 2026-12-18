@@ -46,6 +46,12 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 ///   1.3 — 2026-12-17 (row L137, #2245, the owner's answer 651): each decade's line under its own strip, at the
 ///          figure's width and a phone's (`eachLineSitsUnderItsStrip`); a figure's rows within the height it gives
 ///          them; and under a scope, what a decade with none of its documents says
+///   1.4 — 2026-12-18 (row L147): the row a chosen day scrolls the strips to (`aDaysRowIsItsDecade`), which reads
+///          no pixel; the strips' scroll itself is `ResearchRailMapsTests`' to watch
+///   1.5 — 2026-12-18 (row L147, #2272): what a map window does with the map a reader chose from a document's rail
+///          (`SeriesMapChoiceTests`), which draws nothing
+///   1.6 — 2026-12-18 (row L147, #2272): the map's loader, asked four times at once, as a window opened on Timeline
+///          asks it twice (`SeriesMapChoiceTests.everyCallerWaitsForTheMap`)
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
 struct SeriesViewsOffscreenTests {
 
@@ -397,6 +403,22 @@ struct SeriesViewsOffscreenTests {
         let other = try #require(columnHeight(strips.images[forties], x: Int(Self.day(1945, 8, 2)
                                                                               - whole.rows[forties].firstDay)))
         #expect(other.coloured == 0 && other.grey == Int((Double(full) / 3).rounded()), "\(other)")
+    }
+
+    @Test("A chosen day scrolls the strips to its decade's row, first day to last, and to no row outside them")
+    func aDaysRowIsItsDecade() throws {
+        // The fixture's last day is in 1945, so the rows run from the 1860s to the 1940s.
+        let chronology = SeriesChronology(dates: try Self.dates(), colours: nil, scope: nil)
+        #expect(chronology.rows.map(\.decade) == Array(stride(from: 1860, through: 1940, by: 10)))
+        let decade = { (day: Int32?) in SeriesChronologyRows.decade(holding: day, in: chronology) }
+        #expect(decade(Self.day(1945, 7, 21)) == 1940)
+        #expect(decade(Self.day(1860, 1, 1)) == 1860)
+        #expect(decade(Self.day(1939, 12, 31)) == 1930)
+        #expect(decade(Self.day(1940, 1, 1)) == 1940)
+        #expect(decade(Self.day(1949, 12, 31)) == 1940)
+        #expect(decade(Self.day(1859, 12, 31)) == nil)
+        #expect(decade(Self.day(1950, 1, 1)) == nil)
+        #expect(decade(nil) == nil)
     }
 
     // MARK: - The chronology's rows (row L137, #2245)
@@ -835,5 +857,95 @@ struct SeriesViewsPhoneTests {
                 }
             }
         }
+    }
+}
+
+// MARK: - SeriesMapChoiceTests (row L147, #2272)
+
+/// The map a reader chose from a document's *On the Map* menu, and what a map window does with it (row L147, #2272):
+/// `SeriesMapChoice.take(in:arriving:)`, by which `SemanticMapSpikeView.takeChosenMap(arriving:)` turns the
+/// window and reveals the document again. The window itself is `ResearchRailMapsTests`' to watch on an iPhone and an
+/// iPad, and the Mac's is walked in the check copy, where the same choice again matters most: it has one window. And
+/// the map's loader, which a window opened on Timeline asks twice at once (`everyCallerWaitsForTheMap`).
+@Suite("Series views — the map chosen from a document's rail (L147)")
+@MainActor
+struct SeriesMapChoiceTests {
+
+    /// A document's request, as the rail's menu opens Series Maps with it.
+    private static func request(_ key: String?) -> SemanticMapRequest {
+        SemanticMapRequest(volumeIDs: nil, scopeLabel: nil, lensRawValue: SemanticMapLens.cluster.rawValue,
+                           focusDocumentKey: key)
+    }
+
+    /// The document the reader chose a map for.
+    private let document = Self.request("frus1961-63v06/d1")
+    /// Another document, whose request another window shows.
+    private let other = Self.request("frus1961-63v06/d2")
+
+    /// A window open on the request hears a choice only when it changes, so the same map chosen twice must differ.
+    @Test("The same map chosen twice from the same document is two choices")
+    func eachChoiceIsNew() {
+        let first = SeriesMapChoice(request: document, map: .chronology)
+        let second = SeriesMapChoice(request: document, map: .chronology)
+        #expect(first != second, "a second choice equal to the first never reaches the window open on it")
+        #expect(first.request == second.request && first.map == second.map)
+    }
+
+    @Test("A choice that names another request is left for its own window")
+    func anotherWindowsChoice() {
+        let choice = SeriesMapChoice(request: document, map: .crossReferences)
+        #expect(choice.take(in: other, arriving: false) == nil)
+        #expect(choice.take(in: other, arriving: true) == nil)
+        #expect(choice.take(in: nil, arriving: true) == nil)
+    }
+
+    /// A window handed the request applies it, the reveal among it, so the choice only turns it.
+    @Test("A window handed the request turns to the map, and its own apply reveals the document")
+    func aWindowHandedTheRequest() {
+        let choice = SeriesMapChoice(request: document, map: .chronology)
+        #expect(choice.take(in: document, arriving: true) == .turn)
+    }
+
+    /// The same map chosen again for a window open on the request: nothing new arrives to apply, so the choice reveals
+    /// and holds the document again. Whether the window has applied the request doesn't count: the Mac's one window
+    /// never records it applied, and there the same map chosen again only turned the window, leaving the day the reader
+    /// had moved to on the Timeline (L147's walk of the check copy).
+    @Test("A window open already on the request turns, and reveals the document again")
+    func aWindowOpenOnTheRequest() {
+        let choice = SeriesMapChoice(request: document, map: .chronology)
+        #expect(choice.take(in: document, arriving: false) == .turnAndRevealAgain)
+    }
+
+    @Test("A request that names no document turns the window and has nothing to reveal again")
+    func noDocument() {
+        let whole = Self.request(nil)
+        #expect(SeriesMapChoice(request: whole, map: .map).take(in: whole, arriving: false) == .turn)
+    }
+
+    /// A window opened on Timeline or Cross-References loads the map and the series maps at once, and the series maps'
+    /// load asks for the map's index: so the map's loader is asked again while its first load is under way. Every
+    /// caller must wait for that load (`BundledSemanticMap.prepare()`). Measured before they waited, in the rail's UI
+    /// tests on an iPhone and an iPad: a window opened on Timeline said it was loading the series maps and never drew
+    /// them. The load runs again keeping what was loaded (`reloadForTesting()`), since other suites read the map
+    /// meanwhile.
+    @Test("A caller that asks for the map while it loads waits for the load, as a window opened on Timeline does")
+    func everyCallerWaitsForTheMap() async throws {
+        // The map first, and the vectors with it, so that the load below reads the map at once.
+        await BundledSemanticMap.prepare()
+        try #require(BundledSemanticMap.index != nil, "the bundled map did not load")
+        BundledSemanticMap.reloadForTesting()
+        let before = BundledSemanticMap.loadsFinishedForTesting
+        // All four are queued on the main actor before this test first waits, so the last three ask while the first
+        // one's load is under way.
+        let callers = (0..<4).map { _ in
+            Task { @MainActor in
+                await BundledSemanticMap.prepare()
+                return BundledSemanticMap.loadsFinishedForTesting > before
+            }
+        }
+        var waited: [Bool] = []
+        for caller in callers { waited.append(await caller.value) }
+        #expect(waited == [true, true, true, true],
+                "a caller that asked while the map loaded returned before the load finished: \(waited)")
     }
 }
