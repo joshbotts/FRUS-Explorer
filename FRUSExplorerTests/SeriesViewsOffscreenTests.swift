@@ -863,7 +863,7 @@ struct SeriesViewsPhoneTests {
 // MARK: - SeriesMapChoiceTests (row L147, #2272)
 
 /// The map a reader chose from a document's *On the Map* menu, and what a map window does with it (row L147, #2272):
-/// `SeriesMapChoice.take(in:applied:arriving:)`, by which `SemanticMapSpikeView.takeChosenMap(arriving:)` turns the
+/// `SeriesMapChoice.take(in:arriving:)`, by which `SemanticMapSpikeView.takeChosenMap(arriving:)` turns the
 /// window and reveals the document again. The window itself is `ResearchRailMapsTests`' to watch on an iPhone and an
 /// iPad, and the Mac's is walked in the check copy, where the same choice again matters most: it has one window. And
 /// the map's loader, which a window opened on Timeline asks twice at once (`everyCallerWaitsForTheMap`).
@@ -894,35 +894,32 @@ struct SeriesMapChoiceTests {
     @Test("A choice that names another request is left for its own window")
     func anotherWindowsChoice() {
         let choice = SeriesMapChoice(request: document, map: .crossReferences)
-        #expect(choice.take(in: other, applied: other, arriving: false) == nil)
-        #expect(choice.take(in: other, applied: nil, arriving: true) == nil)
-        #expect(choice.take(in: nil, applied: nil, arriving: true) == nil)
+        #expect(choice.take(in: other, arriving: false) == nil)
+        #expect(choice.take(in: other, arriving: true) == nil)
+        #expect(choice.take(in: nil, arriving: true) == nil)
     }
 
     /// A window handed the request applies it, the reveal among it, so the choice only turns it.
     @Test("A window handed the request turns to the map, and its own apply reveals the document")
     func aWindowHandedTheRequest() {
         let choice = SeriesMapChoice(request: document, map: .chronology)
-        #expect(choice.take(in: document, applied: nil, arriving: true) == .turn)
-        // The Mac's one window, handed this document's request while it showed another's.
-        #expect(choice.take(in: document, applied: other, arriving: true) == .turn)
+        #expect(choice.take(in: document, arriving: true) == .turn)
     }
 
-    /// The same map chosen again for a window open on the request, applied already: nothing new arrives to apply,
-    /// so the choice reveals and holds the document again.
+    /// The same map chosen again for a window open on the request: nothing new arrives to apply, so the choice reveals
+    /// and holds the document again. Whether the window has applied the request doesn't count: the Mac's one window
+    /// never records it applied, and there the same map chosen again only turned the window, leaving the day the reader
+    /// had moved to on the Timeline (L147's walk of the check copy).
     @Test("A window open already on the request turns, and reveals the document again")
     func aWindowOpenOnTheRequest() {
         let choice = SeriesMapChoice(request: document, map: .chronology)
-        #expect(choice.take(in: document, applied: document, arriving: false) == .turnAndRevealAgain)
-        // Before the window has applied it, as while the map loads, its own apply reveals the document.
-        #expect(choice.take(in: document, applied: nil, arriving: false) == .turn)
-        #expect(choice.take(in: document, applied: other, arriving: false) == .turn)
+        #expect(choice.take(in: document, arriving: false) == .turnAndRevealAgain)
     }
 
     @Test("A request that names no document turns the window and has nothing to reveal again")
     func noDocument() {
         let whole = Self.request(nil)
-        #expect(SeriesMapChoice(request: whole, map: .map).take(in: whole, applied: whole, arriving: false) == .turn)
+        #expect(SeriesMapChoice(request: whole, map: .map).take(in: whole, arriving: false) == .turn)
     }
 
     /// A window opened on Timeline or Cross-References loads the map and the series maps at once, and the series maps'

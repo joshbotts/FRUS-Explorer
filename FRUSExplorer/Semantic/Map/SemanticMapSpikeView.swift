@@ -4602,7 +4602,7 @@ extension SemanticMapSpikeView {
     ///   open on it.
     private func takeChosenMap(arriving: Bool) {
         guard let choice = appState.seriesMapChoice,
-              let take = choice.take(in: continued, applied: appliedContinuation, arriving: arriving) else { return }
+              let take = choice.take(in: continued, arriving: arriving) else { return }
         appState.seriesMapChoice = nil
         shownView = choice.map
         guard take == .turnAndRevealAgain, let continued, let key = continued.focusDocumentKey else { return }

@@ -3138,7 +3138,7 @@ Loading the series maps…
 <!-- END SOURCE: seriesMaps.pending -->
 
 #### While the series maps load, or when they cannot: the headline when they cannot be drawn
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyView.body | lines: 105–105 | key: seriesMaps.unavailable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyView.body | lines: 108–108 | key: seriesMaps.unavailable | shared: iOS+macOS (single edit point) -->
 
 Series maps unavailable
 
@@ -3196,7 +3196,7 @@ Busiest days: %1$@, each with %2$@
 <!-- END SOURCE: seriesMaps.chronology.busiestDays %@ %@ -->
 
 #### The chronology's rows: a row with no document placed
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyRows.labels(_:isScoped:) | lines: 320–321 | key: seriesMaps.chronology.emptyDecade | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyRows.labels(_:isScoped:) | lines: 324–325 | key: seriesMaps.chronology.emptyDecade | shared: iOS+macOS (single edit point) -->
 
 No document placed in this decade
 
@@ -3208,7 +3208,7 @@ No document placed in this decade
 documents, in gray beneath the scope's, so a decade with none of the scope's documents says that, and not that it has
 none at all. Over the whole series a decade keeps the line above.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyRows.labels(_:isScoped:) | lines: 317–318 | key: seriesMaps.chronology.emptyDecade.scoped | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyRows.labels(_:isScoped:) | lines: 321–322 | key: seriesMaps.chronology.emptyDecade.scoped | shared: iOS+macOS (single edit point) -->
 
 No document in scope placed in this decade
 
@@ -3855,7 +3855,7 @@ Chronology lists the documents in the volumes on this device, by day, around thi
 <!-- END SOURCE: seriesMaps.card.day.chronologyNote -->
 
 #### The chronology's day card: voiceOver's action on a decade's row
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyRows.row(_:image:) | lines: 282–283 | key: seriesMaps.chronology.a11y.busiestDay | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyRows.row(_:image:) | lines: 286–287 | key: seriesMaps.chronology.a11y.busiestDay | shared: iOS+macOS (single edit point) -->
 
 Show the busiest day
 

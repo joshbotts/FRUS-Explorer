@@ -550,24 +550,31 @@ struct SeriesMapChoice: Equatable {
 
     /// What a map window does with a choice that names its request.
     enum Take: Equatable {
-        /// Turn to the map chosen. The request is new to the window, which reveals the document as it applies it.
+        /// Turn to the map chosen. The request has just reached the window, which reveals the document as it applies it.
         case turn
-        /// Turn to the map chosen, and reveal and hold the document again: the window applied the request already.
+        /// Turn to the map chosen, and reveal and hold the document again: the window was open on the request already.
         case turnAndRevealAgain
     }
 
     /// What the window showing `continued` does with this choice (`SemanticMapSpikeView.takeChosenMap(arriving:)`).
     ///
+    /// **Not whether the window has applied the request.** The Mac's one window never records its request applied:
+    /// the map's load runs in a task begun on the view as it was before the request was handed to it, with none, and
+    /// the map reveals the document from its own memory instead (`SemanticMapModel.pendingRevealKey`). Asked that, the
+    /// Mac's window only turned at the same map chosen again, and the Timeline kept the day the reader had moved to
+    /// (measured in L147's walk of the check copy). A window that hasn't applied its request yet, as while the map
+    /// loads, reveals the document again to no harm: the hold lands once the series maps load, and the map's reveal
+    /// waits for the map.
+    ///
     /// - Parameters:
     ///   - continued: The window's request, or `nil` before it has one.
-    ///   - applied: The request the window applied last (`appliedContinuation`), or `nil`.
     ///   - arriving: Whether the window was just handed `continued`, rather than hearing the choice while open on it.
     /// - Returns: `nil` for a choice that names another request, which is left for its own window. Otherwise
-    ///   ``Take/turnAndRevealAgain`` when the choice reached a window open on its request, already applied, that names
-    ///   a document, and ``Take/turn`` when it didn't.
-    func take(in continued: SemanticMapRequest?, applied: SemanticMapRequest?, arriving: Bool) -> Take? {
+    ///   ``Take/turnAndRevealAgain`` when the choice reached a window open on its request that names a document, and
+    ///   ``Take/turn`` when it didn't.
+    func take(in continued: SemanticMapRequest?, arriving: Bool) -> Take? {
         guard let continued, request == continued else { return nil }
-        guard !arriving, continued == applied, continued.focusDocumentKey != nil else { return .turn }
+        guard !arriving, continued.focusDocumentKey != nil else { return .turn }
         return .turnAndRevealAgain
     }
 }

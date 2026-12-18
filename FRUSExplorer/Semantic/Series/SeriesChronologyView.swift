@@ -89,14 +89,17 @@ struct SeriesChronologyView: View {
                                 SeriesDayCard(model: model, actions: actions)
                             }
                         }
-                        // The chosen day's decade into view (row L147), when the strips first show with a day chosen
-                        // and at each new day. With no anchor the strips move as little as it takes to show the row
-                        // whole, so a tap on a row already in view moves nothing. A turn later, so the rows are laid
-                        // out to scroll to.
-                        .onChange(of: model.selectedDay, initial: true) { _, day in
+                        // The chosen day's decade into view (row L147): at once when the strips first show with a day
+                        // chosen, so they open on its decade, and animated at each new day. The first call is the one
+                        // whose day is unchanged. Measured on the Mac with its screen locked, an animated scroll did not
+                        // run, and the strips opened on the 1860s. With no anchor the strips move as little as it takes
+                        // to show the row whole, so a tap on a row already in view moves nothing. A turn later, so the
+                        // rows are laid out to scroll to.
+                        .onChange(of: model.selectedDay, initial: true) { previous, day in
                             guard let decade = SeriesChronologyRows.decade(holding: day, in: chronology) else { return }
+                            let animation: Animation? = previous == day || reduceMotion ? nil : .default
                             Task { @MainActor in
-                                withAnimation(reduceMotion ? nil : .default) { scroller.scrollTo(decade, anchor: nil) }
+                                withAnimation(animation) { scroller.scrollTo(decade, anchor: nil) }
                             }
                         }
                     }
