@@ -9605,7 +9605,7 @@ Row L137 of the plan of record from 2026-12-12, built from `v2` at `ed332f08` (#
 
 ## Session 2026-12-18 — L155, the watchdog ends a launch hang at once and records the runner's disk: a test host that has printed nothing since it started ends the run at the first act, the act keeps four reads of the runner in place of the simulator's log, and the heartbeat says how late its ticks ran
 
-Row L155 of the plan of record from 2026-12-12, built from `v2` at `b9d77a7b` (#2300, L153's) on `claude/l155-watchdog-launch-hang`, in L154's session and worktree, beside the waves of 1.1.1: no issue (the owner's answers 675 and 677; decisions D-L155-1 to D-L155-4). It changes `.github/workflows/ci.yml` alone.
+Row L155 of the plan of record from 2026-12-12, built from `v2` at `b9d77a7b` (#2300, L153's) on `claude/l155-watchdog-launch-hang`, in L154's session and worktree, beside the waves of 1.1.1: no issue (the owner's answers 675 and 677; decisions 1034 to 1037). It changes `.github/workflows/ci.yml` alone.
 
 **Why.** C's watchdog (L154) acted for the first time at `3b143ecb` (run 50204870832). The owner had the run's kept log downloaded (675), and L154's session read it: the runner's disk-image driver had run out of requests, so a new test host hung in dyld before any of the app's code ran, with 62 of the runner's 823 processes waiting in the same place. The watchdog ended the host; xcodebuild waited 14 minutes more, until its own 40-minute limit. The simulator's log, read after the act, gave nothing. The owner took the diagnosis's recommendations as this row (677).
 
@@ -9613,4 +9613,4 @@ Row L155 of the plan of record from 2026-12-12, built from `v2` at `b9d77a7b` (#
 
 **Checks.** On the Mac, with no lock: the step's `run` text, taken from the YAML by Ruby and run under `/bin/bash` 3.2.57 with `-eo pipefail`, against a fake `xcodebuild`, a stand-in host and stand-in reads, with the watchdog's times shrunk to seconds. A host that never prints: the act ended the host, then xcodebuild, the step ended with 130, and its summary named the launch hang. A host that prints and then stalls: the host alone. L154's seven other cases, as before. Reads that never return: each stopped at its limit. The real reads on this Mac: 24 KB in all, 17 seconds from the fire to SIGINT. A slow tick: the heartbeat said 7 s late. A cancelled step: no watchdog left. The rerun step's guard: its three cases. The YAML parses, and the hygiene check passed 7 of 7.
 
-**Records.** The plan: the row in §1's table, its brief and record, and decisions D-L155-1 to D-L155-4. No manual or EditableContent block describes CI.
+**Records.** The plan: the row in §1's table, its brief and record, and decisions 1034 to 1037. No manual or EditableContent block describes CI.
