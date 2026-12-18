@@ -939,7 +939,7 @@ struct SearchFilterView: View {
                     if let source = corpus.sourceDescription, !source.isEmpty {
                         Text(source)
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

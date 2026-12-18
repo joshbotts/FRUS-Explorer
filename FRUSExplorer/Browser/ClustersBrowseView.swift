@@ -742,7 +742,7 @@ struct ClusterDocumentsView: View {
                     Text(String(localized: "browser.clusters.row.notIndexed",
                                 defaultValue: "Not indexed on this device"))
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
                 if isDownloading {

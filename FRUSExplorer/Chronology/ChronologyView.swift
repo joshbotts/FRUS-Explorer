@@ -603,7 +603,7 @@ struct ChronologyView: View {
                     Text(String(localized: "chronology.undated.note",
                                 defaultValue: "Documents without a machine-readable date are not shown."))
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
             }
         }.measuresLastRows()
@@ -907,7 +907,7 @@ struct ChronologyView: View {
             if bars.count > shown.count {
                 Text(ChronologyMagnifierText.more(bars.count - shown.count))
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             }
         }
         .padding(8)

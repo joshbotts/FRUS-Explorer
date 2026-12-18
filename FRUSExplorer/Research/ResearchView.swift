@@ -1069,7 +1069,7 @@ struct ResearchView: View {
                             Int64(entry.highlights.count - 3)
                         ))
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .padding(.leading, 10)
                     }
                 }

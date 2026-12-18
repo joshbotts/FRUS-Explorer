@@ -3001,7 +3001,7 @@ struct SemanticMapSpikeView: View {
             Text(String(localized: "semanticMap.nearest.fence",
                         defaultValue: "Drawn only from volumes downloaded on this device — the map shows the whole series, so there may be nearer documents it cannot score yet."))
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         } else if neighboursAnchor == selection.row {
             // Ran, found nothing. The commonest cause by far is the anchor's own volume: its shard

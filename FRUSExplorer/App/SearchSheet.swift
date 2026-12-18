@@ -1328,7 +1328,7 @@ struct MacSearchWindowView: View {
                 Text(caption)
                     .font(.subheadline)
                     .italic()
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .fixedSize()
             }
 

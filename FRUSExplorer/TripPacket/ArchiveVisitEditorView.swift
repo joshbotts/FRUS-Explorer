@@ -1057,7 +1057,7 @@ struct ArchiveVisitEditorView: View {
                     defaultValue: "…and %lld more — the export carries the same capped list."),
                     Int64(target.drawnFrom.count - TripPacketExporter.seedingRowLimit)))
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
         }
         if !target.pointedAt.isEmpty {
@@ -1086,7 +1086,7 @@ struct ArchiveVisitEditorView: View {
                         Text(String(localized: "archiveVisit.seeding.inherited",
                                     defaultValue: "Cited as “Ibid.” — inherited from the preceding footnote’s citation."))
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
@@ -1096,7 +1096,7 @@ struct ArchiveVisitEditorView: View {
                     defaultValue: "…and %lld more — the export carries the same capped list."),
                     Int64(target.pointedAt.count - TripPacketExporter.seedingRowLimit)))
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
         }
     }

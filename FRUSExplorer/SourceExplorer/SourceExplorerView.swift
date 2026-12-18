@@ -2461,7 +2461,7 @@ struct SourceExplorerView: View {
                                               many: String(localized: "source.explorer.related.overflow.many",
                                                            defaultValue: "%@ more documents not shown")))
                             .font(.caption)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                             .padding(.top, 2)
                     }
                 } else {

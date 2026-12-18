@@ -902,7 +902,7 @@ struct VolumesStorageHubView: View {
                     Text(String(localized: "settings.storage.compact.caveat",
                                 defaultValue: "Rewrites the index to give the free space back. Searching is unavailable while it runs — usually a few seconds, longer on a large library. Nothing you have written is affected."))
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
             }
             .padding(.top, 4)

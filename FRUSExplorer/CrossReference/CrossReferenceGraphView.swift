@@ -1450,7 +1450,7 @@ struct CrossReferenceGraphView: View {
                 Text(String(localized: "graph.node.downloadQueued.detail",
                             defaultValue: "This document becomes available here after the volume downloads and is indexed."))
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else if let entry = manifestEntry(for: volumeId),
                       let downloadManager = appState.downloadManager {
