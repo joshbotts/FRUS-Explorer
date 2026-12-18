@@ -89,6 +89,10 @@ import XCTest
 ///   1.7 — L142 (#2247): L40's case compares the app switcher's windows by scene, before the window opens and after
 ///         the relaunch, where it counted them; `testAFloatingWindowClosedWithDoneIsNotBackAtTheNextLaunch` floats the
 ///         window before Done
+///   1.8 — L153 (#2247, the owner's answer 664): #1368's guard waits for the app to come forward, since a window
+///         narrower than the screen now closes before the main window comes forward; `tearDown` closes a document's own
+///         window by its scene, which each case that opens one reads from the app switcher first, where it took the card
+///         at one end of the switcher's list
 @MainActor
 final class AuxWindowCloseTests: XCTestCase {
 
@@ -121,8 +125,9 @@ final class AuxWindowCloseTests: XCTestCase {
     /// Whether this test opened a document's own window, which `tearDown` then closes (L125).
     private var openedADocumentWindow = false
 
-    /// Whether that window was left behind the main window, so that `tearDown` closes the right one (L125).
-    private var documentWindowIsBehind = false
+    /// The app's windows in the app switcher, by scene, before this test opened a document's own window: `tearDown`
+    /// closes the one window not among them (L153).
+    private var scenesBeforeTheDocumentWindow: Set<String> = []
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -142,9 +147,11 @@ final class AuxWindowCloseTests: XCTestCase {
         // next launch, and the next test would find no tab bar at all.
         UITestPresentation.dismissAnyPresentation(in: app)
         // A document's own window has no Done, and the next launch would open on it (L125).
-        if openedADocumentWindow { closeTheDocumentWindowFromTheAppSwitcher() }
+        let notClosed = openedADocumentWindow ? closeTheDocumentWindowFromTheAppSwitcher() : nil
         app?.terminate()
         app = nil
+        // Last, since a failure stops the case: the window the teardown couldn't tell is still open (L153).
+        if let notClosed { XCTFail(notClosed) }
     }
 
     // MARK: - Done, one Analysis Tools surface at a time
@@ -243,6 +250,7 @@ final class AuxWindowCloseTests: XCTestCase {
     func testADocumentWindowLeftOpenAtAQuitComesBackAsItself() throws {
         launch(withFixture: true)
         try openTheFixtureDocument()
+        readTheScenesBeforeTheDocumentWindow()
         let openInNewWindow = try XCTUnwrap(firstHittable(railMark),
                                             "The Research rail offers no 'Open document in a new window'.\n\(tree())")
         openedADocumentWindow = true
@@ -270,6 +278,7 @@ final class AuxWindowCloseTests: XCTestCase {
     func testALinkOpensInTheMainWindowWhileADocumentWindowIsInFront() throws {
         launch(withFixture: true)
         try openTheFixtureDocument()
+        readTheScenesBeforeTheDocumentWindow()
         let openInNewWindow = try XCTUnwrap(firstHittable(railMark),
                                             "The Research rail offers no 'Open document in a new window'.\n\(tree())")
         openedADocumentWindow = true
@@ -286,7 +295,6 @@ final class AuxWindowCloseTests: XCTestCase {
         XCUIDevice.shared.system.open(link)
         let second = app.staticTexts.matching(NSPredicate(format: "label == %@", Self.secondDocumentTitle))
         let opened = waitUntil(timeout: 30) { self.anyHittable(self.browseTabItems) && self.anyHittable(second) }
-        documentWindowIsBehind = opened
         keepScreenshot("3 after the link")
         XCTAssertTrue(opened, """
             A link to the fixture's second document, opened from another app with a document's own window in front, did \
@@ -393,6 +401,7 @@ final class AuxWindowCloseTests: XCTestCase {
     func testARailToolOpenedInTheDocumentWindowReturnsToIt() throws {
         launch(withFixture: true)
         try openTheFixtureDocument()
+        readTheScenesBeforeTheDocumentWindow()
         let tabItemsBefore = browseTabItemCount
 
         let openInNewWindow = try XCTUnwrap(firstHittable(app.buttons.matching(
@@ -697,25 +706,41 @@ final class AuxWindowCloseTests: XCTestCase {
     }
 
     /// Closes the document's own window, by swiping its card away in the app switcher, and leaves the main one open.
-    /// Where the app has one window, it stays.
+    /// Returns what it read when it closes nothing, for `tearDown` to fail the case with.
     ///
-    /// A document's own window has no Done. The main window is left because a launch opens on the window that was in
-    /// front, or on the one closed last: with every card swiped away and the document's last, the next test found a
-    /// document and no tab bar.
+    /// A document's own window has no Done. Its card is the one whose scene the app switcher did not list before the
+    /// window opened (``readTheScenesBeforeTheDocumentWindow(file:line:)``), since the switcher's order is not fixed
+    /// (L153): until L153 the teardown took the card at one end, and once L142's floating case had left the app's
+    /// windows 899 points wide, the main window's card came first with the main window in front. The swipe closed the
+    /// main window, and the next twelve cases opened on the document (iPadOS 27.2). So it swipes no card it has to
+    /// guess: it closes the window only when exactly one card is new and a card listed before is still there.
     ///
-    /// Best effort, as `UITestPresentation.dismissAnyPresentation(in:)` is: this runs in `tearDown`.
-    private func closeTheDocumentWindowFromTheAppSwitcher() {
+    /// The main window is left because a launch opens on the window that was in front, or on the one closed last: with
+    /// every card swiped away and the document's last, the next test found a document and no tab bar.
+    private func closeTheDocumentWindowFromTheAppSwitcher() -> String? {
         showTheAppSwitcher()
         let cards = windowCards.allElementsBoundByIndex
-        if cards.count > 1, let card = documentWindowIsBehind ? cards.first : cards.last {
-            card.swipeUp(velocity: .fast)
-            Thread.sleep(forTimeInterval: 1.5)
+        let after = cards.map(\.identifier)
+        let new = cards.filter { !scenesBeforeTheDocumentWindow.contains($0.identifier) }
+        print("[AuxWindowCloseTests] closing the document's own window: before \(scenesBeforeTheDocumentWindow.sorted()); "
+              + "after \(after)")
+        guard new.count == 1, cards.count > 1 else {
+            XCUIDevice.shared.press(.home)
+            return """
+                The teardown closed no window: \(new.count) of the app switcher's \(cards.count) cards are new since the \
+                document's own window opened. It closes one only when exactly one card is new and a card listed before \
+                is still there. Before: \(scenesBeforeTheDocumentWindow.sorted()); after: \(after).
+                """
         }
+        new[0].swipeUp(velocity: .fast)
+        Thread.sleep(forTimeInterval: 1.5)
         XCUIDevice.shared.press(.home)
+        return nil
     }
 
-    /// The app's windows in SpringBoard's app switcher, while it shows: one card each, the front window's last. A
-    /// card's identifier is `card:<bundle identifier>:sceneID:<scene>` (measured on iOS 27.2).
+    /// The app's windows in SpringBoard's app switcher, while it shows: one card each, in an order that is not fixed
+    /// (L153), so a card is told by its identifier, `card:<bundle identifier>:sceneID:<scene>` (measured on iOS 27.2).
+    /// Every card's label is the app's name.
     private var windowCards: XCUIElementQuery {
         XCUIApplication(bundleIdentifier: "com.apple.springboard").otherElements.matching(NSPredicate(
             format: "identifier BEGINSWITH %@", "card:bottsywattsy.FRUS-Explorer:"))
@@ -750,6 +775,18 @@ final class AuxWindowCloseTests: XCTestCase {
             Back from the app switcher, the window the launcher marked is not in front.\n\(tree())
             """, file: file, line: line)
         return scenes
+    }
+
+    /// The app's windows in the app switcher before a document's own window opens, by scene, and back to the app on the
+    /// document's rail (L153): `tearDown` closes the window whose scene is not among them.
+    private func readTheScenesBeforeTheDocumentWindow(file: StaticString = #filePath, line: UInt = #line) {
+        scenesBeforeTheDocumentWindow = appSwitcherScenes()
+        print("[AuxWindowCloseTests] before the document's own window opens: \(scenesBeforeTheDocumentWindow.count) app "
+              + "switcher cards, \(scenesBeforeTheDocumentWindow.sorted())")
+        app.activate()
+        XCTAssertTrue(waitUntil(timeout: 20) { self.anyHittable(self.railMark) }, """
+            Back from the app switcher, the fixture document's rail is not in front.\n\(tree())
+            """, file: file, line: line)
     }
 
     /// After Cross-Reference Analytics' Done: quits and relaunches the app, and requires that its window is neither
