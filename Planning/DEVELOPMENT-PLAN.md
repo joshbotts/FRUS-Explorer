@@ -9704,7 +9704,7 @@ With the fixes:
 
 ## Session 2026-12-18 — L156, the Live Activity tests wait for the queue to open before they wait for it to end: a wait for a queue's end waits first for the app to have read each of its volumes' ends, so a test can't go on to read an activity nobody has asked for yet
 
-Row L156 of the plan of record from 2026-12-12, built from `v2` at `826ac1b4` (#2303, L147's) on `claude/l156-live-activity-waits`, in L155's session and worktree, beside the waves of 1.1.1: no issue (the owner's answer 683; decisions D-L156-1 to D-L156-5). It changes three test files alone.
+Row L156 of the plan of record from 2026-12-12, built from `v2` at `826ac1b4` (#2303, L147's) on `claude/l156-live-activity-waits`, in L155's session and worktree, beside the waves of 1.1.1: no issue (the owner's answer 683; decisions 1075 to 1079). It changes three test files alone.
 
 **Why.** C failed at `34c8493f` in `LiveActivityQueueTests`: after a wait for the first queue's end, the test found no activity asked for. The wait asked for no queue, which holds before a queue opens as well as after it ends, and it looks once before it first sleeps; on the runner the app read the volume's first update after `indexVolume` had returned. L155's session read the run, and the owner chose to fix it now (683).
 
@@ -9712,4 +9712,4 @@ Row L156 of the plan of record from 2026-12-12, built from `v2` at `826ac1b4` (#
 
 **Checks.** On the row's own iPhone 17 under iOS 27.0. The gap first, on `826ac1b4`'s tests, by suites appended for the purpose and never committed: with the main actor held for a second as the app's reader of the stream started, the old wait would have passed at its first look, 3 times of 3, and the test failed at C's line and expectation in 3 runs of 3, with five more of the 11 queue tests. Holding nine of the pool's ten threads didn't reach it. After the fix, every case passed under both holds. At `e0a8c9b5`, each suite alone by its type: `LiveActivityQueueTests` 18 of 18, `IndexingBatchLifecycleTests` 5 of 5 and `IndexingMainThreadCostTests` 4 of 4; then `LiveActivityQueueTests` 20 times over, 360 runs, with no issue.
 
-**Records.** The plan: the row in §1's table, its brief and record, and decisions D-L156-1 to D-L156-5. No manual or EditableContent block describes these tests.
+**Records.** The plan: the row in §1's table, its brief and record, and decisions 1075 to 1079. No manual or EditableContent block describes these tests.
