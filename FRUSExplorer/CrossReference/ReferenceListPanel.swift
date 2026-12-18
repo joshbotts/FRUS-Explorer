@@ -42,6 +42,7 @@ import SwiftUI
 ///          saves, since the list is the graph an iPhone opens on
 ///   1.7 — L131 (#2222): a node picked on the graph takes the list to its row at once on the Mac
 ///          (`ScrollViewProxy.scrollList(to:anchor:)`), where an animated scroll could stop short of it
+///   1.8 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct ReferenceListPanel: View {
 
     @Bindable var vm: CrossReferenceGraphViewModel
@@ -592,11 +593,11 @@ struct GraphEdgeDetailView: View {
             .foregroundStyle(.secondary)
 
             if edge.referenceCount > 1 {
-                Text(String(
-                    format: String(localized: "graph.edge.refCount %lld",
-                                   defaultValue: "%lld separate references"),
-                    Int64(edge.referenceCount)
-                ))
+                Text(CountCopy.phrase(edge.referenceCount,
+                                      one: String(localized: "graph.edge.refCount.one",
+                                                  defaultValue: "%@ separate reference"),
+                                      many: String(localized: "graph.edge.refCount.many",
+                                                   defaultValue: "%@ separate references")))
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
             }

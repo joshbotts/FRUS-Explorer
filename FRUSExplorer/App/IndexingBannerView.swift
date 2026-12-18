@@ -44,6 +44,7 @@ import SwiftUI
 ///          scalable `FRUSTheme.captionFont` / `captionSmallFont` (icons track too).
 ///   1.4 — #1757: the education flow is presented by the tab shell (`IndexingGuideSheetModifier`),
 ///          which outlives this banner; the link calls `onLearnAboutFRUS`.
+///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct IndexingBannerView: View {
 
     let update: IndexingProgressUpdate
@@ -188,16 +189,18 @@ struct IndexingBannerView: View {
     private func discoverySummary(_ meta: VolumeMetadataDiscovered) -> String? {
         var segments: [String] = []
         if meta.uniquePersonCount > 0 {
-            segments.append(String(
-                localized: "indexing.banner.meta.persons",
-                defaultValue: "\(meta.uniquePersonCount) persons"
-            ))
+            segments.append(CountCopy.phrase(meta.uniquePersonCount,
+                                             one: String(localized: "indexing.banner.meta.persons.one",
+                                                         defaultValue: "%@ person"),
+                                             many: String(localized: "indexing.banner.meta.persons.many",
+                                                          defaultValue: "%@ persons")))
         }
         if meta.crossReferenceCount > 0 {
-            segments.append(String(
-                localized: "indexing.banner.meta.links",
-                defaultValue: "\(meta.crossReferenceCount) links"
-            ))
+            segments.append(CountCopy.phrase(meta.crossReferenceCount,
+                                             one: String(localized: "indexing.banner.meta.links.one",
+                                                         defaultValue: "%@ link"),
+                                             many: String(localized: "indexing.banner.meta.links.many",
+                                                          defaultValue: "%@ links")))
         }
         if meta.datedDocumentCount > 0 {
             let fraction = "\(meta.datedDocumentCount)/\(meta.totalDocuments)"
@@ -209,15 +212,22 @@ struct IndexingBannerView: View {
         if meta.totalDocuments > 0 {
             let primaryDocs = meta.totalDocuments - meta.editorialNoteCount
             if meta.editorialNoteCount > 0 {
-                segments.append(String(
-                    localized: "indexing.banner.meta.docsAndNotes",
-                    defaultValue: "\(primaryDocs) docs + \(meta.editorialNoteCount) notes"
-                ))
+                segments.append(CountCopy.phrase(primaryDocs,
+                                                 one: String(localized: "indexing.banner.meta.docsAndNotes.one",
+                                                             defaultValue: "%1$@ doc + %2$@"),
+                                                 many: String(localized: "indexing.banner.meta.docsAndNotes.many",
+                                                              defaultValue: "%1$@ docs + %2$@"),
+                                                 then: [CountCopy.phrase(meta.editorialNoteCount,
+                                                                         one: String(localized: "indexing.banner.meta.notes.one",
+                                                                                     defaultValue: "%@ note"),
+                                                                         many: String(localized: "indexing.banner.meta.notes.many",
+                                                                                      defaultValue: "%@ notes"))]))
             } else {
-                segments.append(String(
-                    localized: "indexing.banner.meta.docs",
-                    defaultValue: "\(primaryDocs) docs"
-                ))
+                segments.append(CountCopy.phrase(primaryDocs,
+                                                 one: String(localized: "indexing.banner.meta.docs.one",
+                                                             defaultValue: "%@ doc"),
+                                                 many: String(localized: "indexing.banner.meta.docs.many",
+                                                              defaultValue: "%@ docs")))
             }
         }
         return segments.isEmpty ? nil : segments.joined(separator: " · ")

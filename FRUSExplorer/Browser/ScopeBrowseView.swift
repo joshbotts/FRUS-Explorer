@@ -48,6 +48,7 @@ enum BrowseScopeFilterState: Equatable {
 ///   1.5 — row Copy-2a (the owner's answer 259): `rowCaption(volumes:lastModified:)`, the caption under a scope's
 ///          name in My Scopes, lifted from `ScopeIndexView` so a test can read it, its count through `CountCopy`
 ///          (`browser.scopes.row.caption.v2`; with no edit recorded, `CountCopy`'s phrase alone)
+///   1.6 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 enum ScopeAxis {
 
     /// The scope's display name — scopes may legitimately be saved unnamed.
@@ -244,8 +245,11 @@ enum ScopeAxis {
     static func spec(for scope: CustomVolumeScope, manifestIds: Set<String>) -> VolumeListSpec {
         let resolved = scope.volumeIds.filter { manifestIds.contains($0) }
         let missing = scope.volumeIds.count - resolved.count
-        var caption = String(localized: "browser.scopes.drill.caption",
-                             defaultValue: "\(resolved.count) volumes in this scope, by volume number.")
+        var caption = CountCopy.phrase(resolved.count,
+                                       one: String(localized: "browser.scopes.drill.caption.one",
+                                                   defaultValue: "%@ volume in this scope, by volume number."),
+                                       many: String(localized: "browser.scopes.drill.caption.many",
+                                                    defaultValue: "%@ volumes in this scope, by volume number."))
         if missing > 0 {
             caption += " " + String(localized: "browser.scopes.drill.missing",
                                     defaultValue: "Entries referencing volumes outside this device’s catalogue: \(missing).")

@@ -36,6 +36,7 @@ import SwiftData
 ///   1.4 — 2026-11-29: L65 (decision 266) — *Working Corpus*: a corpus chosen by name, the line that says how many of
 ///          its documents are in downloaded volumes, and a run over its keys as they stand when it starts
 ///   1.5 — 2026-12-12: #2210 (L124) — a saved search by person finds its person in the index as it stands
+///   1.6 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct BackgroundSummarizationSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -320,10 +321,12 @@ struct BackgroundSummarizationSettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
-                    Text(String(format: String(
-                        localized: "bg.summarizer.scope.customScope.downloaded %lld %lld",
-                        defaultValue: "%lld of %lld volumes downloaded"),
-                        Int64(downloaded), Int64(scope.volumeIds.count)))
+                    Text(CountCopy.phrase(scope.volumeIds.count,
+                                          one: String(localized: "bg.summarizer.scope.customScope.downloaded.one",
+                                                      defaultValue: "%2$@ of %1$@ volume downloaded"),
+                                          many: String(localized: "bg.summarizer.scope.customScope.downloaded.many",
+                                                       defaultValue: "%2$@ of %1$@ volumes downloaded"),
+                                          then: [downloaded.formatted()]))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

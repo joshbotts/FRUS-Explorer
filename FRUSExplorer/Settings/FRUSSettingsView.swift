@@ -74,6 +74,9 @@ import AppKit
 ///   1.9 — The Notes pane leaves this file for the cross-platform `NotesSettingsView`: it holds
 ///          the Log Research Sessions switch, which iOS lost in S-1, and giving iOS the pane
 ///          puts the switch back where the user already knows to find it.
+///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///          verb or pronoun a count governs agrees with it (the owner's answer 668), so a one-volume scope reads "not
+///          indexed yet" where it read "none"
 struct FRUSSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -417,10 +420,11 @@ private struct SettingsProjectsPane: View {
     private var tagsDetail: String {
         tags.isEmpty
             ? String(localized: "settings.projects.related.tags.none", defaultValue: "None yet")
-            : (tags.count == 1
-               ? String(localized: "settings.projects.related.tags.one", defaultValue: "1 tag")
-               : String(format: String(localized: "settings.projects.related.tags.many %lld",
-                                       defaultValue: "%lld tags"), Int64(tags.count)))
+            : (CountCopy.phrase(tags.count,
+                                one: String(localized: "settings.projects.related.tags.one",
+                                            defaultValue: "1 tag"),
+                                many: String(localized: "settings.projects.related.tags.many",
+                                             defaultValue: "%@ tags")))
     }
 
     private var scopesDetail: String {
@@ -432,10 +436,11 @@ private struct SettingsProjectsPane: View {
                                                   indexed: appState.indexedVolumeIds)
                 == .noIndexedMembers
         }.count
-        let base = scopes.count == 1
-            ? String(localized: "settings.projects.related.scopes.one", defaultValue: "1 scope")
-            : String(format: String(localized: "settings.projects.related.scopes.many %lld",
-                                    defaultValue: "%lld scopes"), Int64(scopes.count))
+        let base = CountCopy.phrase(scopes.count,
+                                    one: String(localized: "settings.projects.related.scopes.one",
+                                                defaultValue: "1 scope"),
+                                    many: String(localized: "settings.projects.related.scopes.many",
+                                                 defaultValue: "%@ scopes"))
         guard unindexed > 0 else { return base }
         return base + " · " + String(format: String(
             localized: "settings.projects.related.scopes.unindexed %lld",
@@ -530,15 +535,9 @@ private struct SettingsScopesPane: View {
                      : scope.name)
                 Group {
                     if case .resolved(let ids) = resolution {
-                        Text(String(format: String(
-                            localized: "settings.scopes.row.indexed %lld %lld",
-                            defaultValue: "%lld of %lld volumes indexed"),
-                            Int64(ids.count), Int64(scope.volumeIds.count)))
+                        Text(CustomScopesView.indexedLine(members: scope.volumeIds.count, indexed: ids.count))
                     } else {
-                        Text(String(format: String(
-                            localized: "settings.scopes.row.noneIndexed %lld",
-                            defaultValue: "%lld volumes — none indexed yet"),
-                            Int64(scope.volumeIds.count)))
+                        Text(CustomScopesView.indexedLine(members: scope.volumeIds.count, indexed: nil))
                     }
                 }
                 .font(.caption)

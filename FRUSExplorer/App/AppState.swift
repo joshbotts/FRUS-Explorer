@@ -4256,7 +4256,7 @@ extension EnvironmentValues {
 ///
 /// ## Why closures
 /// So the views never touch UIKit, and a test can stand in for the window being closed. The
-/// production closures (``AppState/auxWindowClosing(origin:launcher:)``) resolve where to go at the
+/// production closures (``AppState/auxWindowClosing(origin:launcher:windowToken:)``) resolve where to go at the
 /// moment of the tap, against the sessions iPadOS reports open then — not when the window opened,
 /// because the launcher may have closed since.
 struct AuxWindowClosing: Sendable {
@@ -4268,6 +4268,9 @@ struct AuxWindowClosing: Sendable {
     /// Asks iPadOS to bring forward the main window a hand-off addressed to the argument lands in —
     /// or, for `nil` (no hand-off), the window that launched this one, which may be an aux window.
     let front: @MainActor @Sendable (SceneID?) -> Void
+    /// Whether the window closes before ``front`` is asked for (#2247, the owner's answer 664): `true` while it is
+    /// narrower than its screen, read at the moment of the tap (``AuxWindowCloseOrder``).
+    let closesFirst: @MainActor @Sendable () -> Bool
 }
 
 private struct AuxWindowClosingKey: EnvironmentKey {
@@ -4295,9 +4298,15 @@ extension EnvironmentValues {
 /// sheet, not the window. Fronting the launcher then would pull the reader out of a window that is
 /// staying open, so a presented view never fronts anything.
 ///
-/// **Front first, then dismiss**: dismissing ends this scene. Both are requests iPadOS carries out
-/// asynchronously, and whether the Home Screen can show for a frame between them is a question only
-/// a device answers (`Planning/DEVELOPMENT-PLAN.md`, 2026-09-24).
+/// **Which request goes first** (#2247, the owner's answer 664). Both are requests iPadOS carries out
+/// asynchronously, and it destroys a window's scene at the app's request only while the window is in front: once the
+/// main window's activation has been asked for, SpringBoard declines the destruction ("Vetoed by request validator",
+/// in its log under iPadOS 27.2) and tells the app nothing, and the window stays open in the background. A window
+/// narrower than its screen was then listed in the app switcher again after a relaunch. So that window dismisses first
+/// and brings the main window forward after, and iPadOS shows the Home Screen for about 0.3 s between the two (L153's
+/// video). A window the screen's width keeps #1368's order, front first, which cross-fades to the main window with no
+/// Home Screen (`Planning/DEVELOPMENT-PLAN.md`, 2026-09-24): its destruction is declined too, but iPadOS doesn't list
+/// it again after a relaunch.
 @MainActor
 struct AuxWindowCloseAction {
     /// The view's own dismissal — at a window's root, closing the window.
@@ -4318,8 +4327,7 @@ struct AuxWindowCloseAction {
     /// or the aux window it was opened from (the standalone document window's rail tools) — or,
     /// failing that, another main window; everywhere else, only dismisses.
     func callAsFunction() {
-        window?.front(nil)
-        dismiss()
+        close { window?.front(nil) }
     }
 
     /// The scene a hand-off made just before this closes should be addressed to. At a window's
@@ -4338,8 +4346,30 @@ struct AuxWindowCloseAction {
     /// close `nil` means to ``AuxWindowClosing/front``: content went to a main window, and the
     /// launching aux window a plain close may return to is not where it went.
     func callAsFunction(frontingHandOffTo target: SceneID?) {
-        window?.front(target ?? .anyWindow)
-        dismiss()
+        close { window?.front(target ?? .anyWindow) }
+    }
+
+    /// Dismisses, and asks for `front`, in the order the type's doc gives: front first, unless the window closes first.
+    /// Without a window payload `front` does nothing, so a sheet only dismisses.
+    private func close(fronting front: () -> Void) {
+        if window?.closesFirst() == true {
+            dismiss()
+            front()
+        } else {
+            front()
+            dismiss()
+        }
+    }
+}
+
+/// Which of a Done's two requests goes first at an iPad window's root (#2247, the owner's answer 664), as a rule over
+/// widths, so a test can read it without a window.
+enum AuxWindowCloseOrder {
+    /// Whether a window `windowWidth` points wide closes before the main window comes forward: when it is at least a
+    /// point narrower than its screen. A window the screen's width, to within a point, fronts first as before (#1368),
+    /// so a width that rounds to the screen's keeps that order.
+    static func closesFirst(windowWidth: CGFloat, screenWidth: CGFloat) -> Bool {
+        windowWidth <= screenWidth - 1
     }
 }
 
@@ -4484,7 +4514,7 @@ struct AuxWindowOriginModifier: ViewModifier {
                 content
             }
         }
-        .environment(\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw))
+        .environment(\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw, windowToken: windowToken))
         // An empty set matches nothing: what comes from outside the app is a main window's to open (L125).
         .handlesExternalEvents(preferring: [], allowing: [])
         // The session a window launched from here asks iPadOS for when it closes (round 1).
@@ -4677,7 +4707,7 @@ extension AppState {
     }
 
     /// Where a closing aux window leaves the reader, given a snapshot of the open sessions — the
-    /// testable half of ``auxWindowClosing(origin:launcher:)``.
+    /// testable half of ``auxWindowClosing(origin:launcher:windowToken:)``.
     func auxWindowDestination(target: SceneID?, origin: String?, launcher: String? = nil,
                               openSessions: [String: AuxWindowSessionState]) -> AuxWindowDestination {
         AuxWindowDestination.resolve(target: target, origin: origin, registry: mainWindowSessions,
@@ -4702,8 +4732,12 @@ extension AppState {
     }
 
     /// The close payload an aux window publishes (#1368): `origin` is the main window it routes to,
-    /// `launcher` the window the reader opened it from (an aux window's own token when it was one).
-    /// Both closures resolve at the moment they are called, against the sessions open then.
+    /// `launcher` the window the reader opened it from (an aux window's own token when it was one), and
+    /// `windowToken` the window's own, under which its session is registered (``registerAuxWindowSession(_:for:)``).
+    /// The closures resolve at the moment they are called, against the sessions open then.
+    ///
+    /// `closesFirst` reads the window's width and its screen's from its scene (#2247): `false` when the session is
+    /// not registered or not open, so a window whose width can't be read keeps the order #1368 chose.
     ///
     /// `handOffTarget` never answers with the launching aux window, even for a producer with no
     /// scene: for that destination it answers with the main window behind it
@@ -4713,7 +4747,7 @@ extension AppState {
     /// They capture `self` strongly, and that is deliberate: the one `AppState` lives as long as the
     /// app, and nothing it owns holds these closures, so there is no cycle to break — while a weak
     /// capture would add a nil branch no caller can reach and no test could.
-    func auxWindowClosing(origin: String?, launcher: String?) -> AuxWindowClosing {
+    func auxWindowClosing(origin: String?, launcher: String?, windowToken: String?) -> AuxWindowClosing {
         AuxWindowClosing(
             handOffTarget: { target in
                 self.auxWindowDestination(target: target, origin: origin, launcher: launcher,
@@ -4722,6 +4756,14 @@ extension AppState {
             front: { target in
                 self.front(self.auxWindowDestination(target: target, origin: origin, launcher: launcher,
                                                      openSessions: Self.openSessionStates()))
+            },
+            closesFirst: {
+                guard let windowToken, let sessionID = self.auxWindowSessions[windowToken],
+                      let scene = UIApplication.shared.openSessions
+                        .first(where: { $0.persistentIdentifier == sessionID })?.scene as? UIWindowScene
+                else { return false }
+                return AuxWindowCloseOrder.closesFirst(windowWidth: scene.effectiveGeometry.coordinateSpace.bounds.width,
+                                                       screenWidth: scene.screen.bounds.width)
             })
     }
 

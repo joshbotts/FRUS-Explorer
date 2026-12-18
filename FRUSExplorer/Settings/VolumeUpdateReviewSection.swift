@@ -32,6 +32,9 @@ import SwiftData
 /// Version history:
 ///   1.0 — R-5 P2: initial implementation
 ///   1.1 — R-5 P3: per-volume Mark Reviewed; reloads on the review token
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`; the
+///      summary's second sentence is `yoursSentence(changed:yours:)`, which calls one changed document "it" and says
+///      none of several in words (the owner's answers 668 and 669)
 struct VolumeUpdateReviewSection: View {
 
     @Environment(AppState.self) private var appState
@@ -96,8 +99,11 @@ struct VolumeUpdateReviewSection: View {
                         volumeRow(volume)
                     }
                     if annotated.count > Self.rowCap {
-                        Text(String(localized: "settings.updateReview.more %lld",
-                                    defaultValue: "And \(annotated.count - Self.rowCap) more volumes with changed annotated documents."))
+                        Text(CountCopy.phrase(annotated.count - Self.rowCap,
+                                              one: String(localized: "settings.updateReview.more.one",
+                                                          defaultValue: "And %@ more volume with changed annotated documents."),
+                                              many: String(localized: "settings.updateReview.more.many",
+                                                           defaultValue: "And %@ more volumes with changed annotated documents.")))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -154,8 +160,11 @@ struct VolumeUpdateReviewSection: View {
         // R-5 P3: the volume-grain disposition. It stamps every changed document in the volume —
         // annotated or not, which is what lets the headline count reach zero — and says so.
         .confirmationDialog(
-            String(localized: "settings.updateReview.markVolume.title %lld",
-                   defaultValue: "Mark \(volumeToReview?.changedDocuments ?? 0) changed documents as reviewed?"),
+            CountCopy.phrase(volumeToReview?.changedDocuments ?? 0,
+                             one: String(localized: "settings.updateReview.markVolume.title.one",
+                                         defaultValue: "Mark %@ changed document as reviewed?"),
+                             many: String(localized: "settings.updateReview.markVolume.title.many",
+                                          defaultValue: "Mark %@ changed documents as reviewed?")),
             isPresented: Binding(get: { volumeToReview?.id == volume.id },
                                  set: { if !$0 { volumeToReview = nil } }),
             titleVisibility: .visible
@@ -213,9 +222,47 @@ struct VolumeUpdateReviewSection: View {
     // MARK: - Sentences
 
     /// The totals in one sentence: how many documents, in how many volumes, how many are the reader's.
+    ///
+    /// Each count agrees with its own words (row L139, #2229): one changed document is "it", and none of the
+    /// reader's is said in words rather than "0 of them" (the owner's answers 668 and 669).
     static func summaryDetail(_ t: VolumeUpdateReview.Totals) -> String {
-        String(localized: "settings.updateReview.summary.detail %lld %lld %lld",
-               defaultValue: "\(t.changedDocuments) documents changed in \(t.volumes) updated volumes. \(t.annotatedDocuments) of them carry your research.")
+        CountCopy.phrase(t.changedDocuments,
+                         one: String(localized: "settings.updateReview.summary.detail.one",
+                                     defaultValue: "%1$@ document changed in %2$@. %3$@"),
+                         many: String(localized: "settings.updateReview.summary.detail.many",
+                                      defaultValue: "%1$@ documents changed in %2$@. %3$@"),
+                         then: [CountCopy.phrase(t.volumes,
+                                                 one: String(localized: "settings.updateReview.summary.volumes.one",
+                                                             defaultValue: "%@ updated volume"),
+                                                 many: String(localized: "settings.updateReview.summary.volumes.many",
+                                                              defaultValue: "%@ updated volumes")),
+                                yoursSentence(changed: t.changedDocuments, yours: t.annotatedDocuments)])
+    }
+
+    /// The summary's second sentence: how many of the changed documents carry the reader's research.
+    ///
+    /// - Parameters:
+    ///   - changed: The changed documents.
+    ///   - yours: How many of them carry the reader's research.
+    /// - Returns: "It carries your research." for one changed document, "None of them carry your research." for
+    ///   none of several, "1 of them carries your research." and "4 of them carry your research." otherwise.
+    static func yoursSentence(changed: Int, yours: Int) -> String {
+        if changed == 1 {
+            return yours == 0
+                ? String(localized: "settings.updateReview.summary.yours.it.none",
+                         defaultValue: "It doesn’t carry your research.")
+                : String(localized: "settings.updateReview.summary.yours.it",
+                         defaultValue: "It carries your research.")
+        }
+        if yours == 0 {
+            return String(localized: "settings.updateReview.summary.yours.none",
+                          defaultValue: "None of them carry your research.")
+        }
+        return CountCopy.phrase(yours,
+                                one: String(localized: "settings.updateReview.summary.yours.one",
+                                            defaultValue: "%@ of them carries your research."),
+                                many: String(localized: "settings.updateReview.summary.yours.many",
+                                             defaultValue: "%@ of them carry your research."))
     }
 
     /// A volume's line: the reader's changed documents, split by what moved.
@@ -237,8 +284,16 @@ struct VolumeUpdateReviewSection: View {
             parts.append(String(localized: "settings.updateReview.part.vanished %lld",
                                 defaultValue: "\(v.vanished) no longer in the volume"))
         }
-        let lead = String(localized: "settings.updateReview.volume.lead %lld %lld",
-                          defaultValue: "\(v.annotatedDocuments) of \(v.changedDocuments) changed documents carry your research")
+        let lead = CountCopy.phrase(v.annotatedDocuments,
+                                    one: String(localized: "settings.updateReview.volume.lead.one",
+                                                defaultValue: "%1$@ of %2$@ carries your research"),
+                                    many: String(localized: "settings.updateReview.volume.lead.many",
+                                                 defaultValue: "%1$@ of %2$@ carry your research"),
+                                    then: [CountCopy.phrase(v.changedDocuments,
+                                                            one: String(localized: "settings.updateReview.volume.changed.one",
+                                                                        defaultValue: "%@ changed document"),
+                                                            many: String(localized: "settings.updateReview.volume.changed.many",
+                                                                         defaultValue: "%@ changed documents"))])
         return parts.isEmpty ? lead + "." : lead + ": " + parts.joined(separator: ", ") + "."
     }
 

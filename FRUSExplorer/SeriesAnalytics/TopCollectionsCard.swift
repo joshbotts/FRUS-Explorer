@@ -50,6 +50,9 @@ import SwiftUI
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-11: #835
+///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///      verb or pronoun a count governs agrees with it (the owner's answer 668), so one collection shown "accounts"
+///      alone
 struct TopCollectionsCard: View {
 
     /// The manifest entries the coverage map is built from — the page's own, so the card and the
@@ -304,10 +307,12 @@ struct TopCollectionsCard: View {
             // R-3: both numbers are derived — the index's `volumesScanned` (or the catalog count
             // when the index is absent) and the authority's distinct-volume reach. The reach was
             // hardcoded as 356 and had been 365 since the 2026-08-19 re-clustering.
-            Text(String(format: String(localized: "series.provenance.topCollections.method.v4 %lld %lld",
-                        defaultValue: "Colors group collections by who holds the records — four custodians, not the eleven categories above, which classify the citation rather than its holder. Eras here are coarser than the decades above, so a year range ending mid-era still covers the whole era. Document counts come from an index covering all %1$lld cataloged volumes with no 1900 floor, so a row here can rest on volumes the charts above leave out; the collection names come from a cross-volume authority that reaches %2$lld of them. The Categories filter above does not apply to this ranking."),
-                        Int64(data.volumesScanned ?? entries.count),
-                        Int64(data.authorityVolumeReach)))
+            Text(CountCopy.phrase(data.volumesScanned ?? entries.count,
+                                  one: String(localized: "series.provenance.topCollections.method.v4.one",
+                                              defaultValue: "Colors group collections by who holds the records — four custodians, not the eleven categories above, which classify the citation rather than its holder. Eras here are coarser than the decades above, so a year range ending mid-era still covers the whole era. Document counts come from an index covering the %1$@ cataloged volume with no 1900 floor, so a row here can rest on volumes the charts above leave out; the collection names come from a cross-volume authority that reaches %2$@ of them. The Categories filter above does not apply to this ranking."),
+                                  many: String(localized: "series.provenance.topCollections.method.v4.many",
+                                               defaultValue: "Colors group collections by who holds the records — four custodians, not the eleven categories above, which classify the citation rather than its holder. Eras here are coarser than the decades above, so a year range ending mid-era still covers the whole era. Document counts come from an index covering all %1$@ cataloged volumes with no 1900 floor, so a row here can rest on volumes the charts above leave out; the collection names come from a cross-volume authority that reaches %2$@ of them. The Categories filter above does not apply to this ranking."),
+                                  then: [data.authorityVolumeReach.formatted()]))
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -328,14 +333,22 @@ struct TopCollectionsCard: View {
                 ? String(localized: "series.provenance.topCollections.share.tiny",
                          defaultValue: "under 1%")
                 : share.formatted(.percent.precision(.fractionLength(0)))
-            return String(format: String(
-                localized: "series.provenance.topCollections.coverage %lld %lld %@ %@",
-                defaultValue: "Showing %1$lld of %2$lld collections reached across %3$@. Together they account for %4$@ of the source notes those volumes carry."),
-                Int64(ranking.rows.count), Int64(ranking.unitsReached), eras, percent)
+            return CountCopy.phrase(ranking.rows.count,
+                                    one: String(localized: "series.provenance.topCollections.coverage.one",
+                                                defaultValue: "Showing %1$@ of %2$@ reached across %3$@. It accounts for %4$@ of the source notes those volumes carry."),
+                                    many: String(localized: "series.provenance.topCollections.coverage.many",
+                                                 defaultValue: "Showing %1$@ of %2$@ reached across %3$@. Together they account for %4$@ of the source notes those volumes carry."),
+                                    then: [CountCopy.phrase(ranking.unitsReached,
+                                                            one: String(localized: "series.provenance.topCollections.coverage.collections.one",
+                                                                        defaultValue: "%@ collection"),
+                                                            many: String(localized: "series.provenance.topCollections.coverage.collections.many",
+                                                                         defaultValue: "%@ collections")), eras, percent])
         }
-        return String(format: String(
-            localized: "series.provenance.topCollections.coverage.noShare %lld %lld %@",
-            defaultValue: "Showing %1$lld of %2$lld collections reached across %3$@."),
-            Int64(ranking.rows.count), Int64(ranking.unitsReached), eras)
+        return CountCopy.phrase(ranking.unitsReached,
+                                one: String(localized: "series.provenance.topCollections.coverage.noShare.one",
+                                            defaultValue: "Showing %2$@ of %1$@ collection reached across %3$@."),
+                                many: String(localized: "series.provenance.topCollections.coverage.noShare.many",
+                                             defaultValue: "Showing %2$@ of %1$@ collections reached across %3$@."),
+                                then: [ranking.rows.count.formatted(), eras])
     }
 }

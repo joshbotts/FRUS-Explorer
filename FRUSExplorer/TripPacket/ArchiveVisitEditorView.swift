@@ -82,6 +82,8 @@ import SwiftData
 ///         `ExternalCitation.isInPacketChannel`, which leaves out the Central Foreign Policy File as well.
 ///   1.13 — 2026-11-28 (L63, decision 235): a seed's reference count takes a footnote's central-file class, as
 ///         the packet does, and the corpus-wide sparsity caption is measured again (35,749 of 321,749).
+///   1.14 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///         verb or pronoun a count governs agrees with it (the owner's answer 668)
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -1030,9 +1032,11 @@ struct ArchiveVisitEditorView: View {
     @ViewBuilder
     private func seedingRows(_ target: TripPacketModel.Target) -> some View {
         if !target.drawnFrom.isEmpty {
-            Text(String(format: String(localized: "archiveVisit.claim.drawnFrom.header %lld",
-                                       defaultValue: "Drawn from — %lld documents"),
-                        Int64(target.drawnFrom.count)))
+            Text(CountCopy.phrase(target.drawnFrom.count,
+                                  one: String(localized: "archiveVisit.claim.drawnFrom.header.one",
+                                              defaultValue: "Drawn from — %@ document"),
+                                  many: String(localized: "archiveVisit.claim.drawnFrom.header.many",
+                                               defaultValue: "Drawn from — %@ documents")))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             ForEach(target.drawnFrom.prefix(TripPacketExporter.seedingRowLimit), id: \.id) { doc in
@@ -1057,9 +1061,11 @@ struct ArchiveVisitEditorView: View {
             }
         }
         if !target.pointedAt.isEmpty {
-            Text(String(format: String(localized: "archiveVisit.claim.pointedAt.header %lld",
-                                       defaultValue: "Pointed at — %lld footnotes"),
-                        Int64(target.pointedAt.count)))
+            Text(CountCopy.phrase(target.pointedAt.count,
+                                  one: String(localized: "archiveVisit.claim.pointedAt.header.one",
+                                              defaultValue: "Pointed at — %@ footnote"),
+                                  many: String(localized: "archiveVisit.claim.pointedAt.header.many",
+                                               defaultValue: "Pointed at — %@ footnotes")))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             ForEach(Array(target.pointedAt.prefix(TripPacketExporter.seedingRowLimit)
@@ -1109,19 +1115,19 @@ struct ArchiveVisitEditorView: View {
         var parts: [String] = []
         if !target.drawnFrom.isEmpty {
             let n = target.drawnFrom.count
-            parts.append(n == 1
-                ? String(localized: "archiveVisit.row.drawnFrom.one",
-                         defaultValue: "drawn from 1 document")
-                : String(localized: "archiveVisit.row.drawnFrom.other",
-                         defaultValue: "drawn from \(n.formatted()) documents"))
+            parts.append(CountCopy.phrase(n,
+                                          one: String(localized: "archiveVisit.row.drawnFrom.one",
+                                                      defaultValue: "drawn from 1 document"),
+                                          many: String(localized: "archiveVisit.row.drawnFrom.other",
+                                                       defaultValue: "drawn from %@ documents")))
         }
         if !target.pointedAt.isEmpty {
             let n = target.pointedAt.count
-            parts.append(n == 1
-                ? String(localized: "archiveVisit.row.pointedAt.one",
-                         defaultValue: "pointed at by 1 footnote")
-                : String(localized: "archiveVisit.row.pointedAt.other",
-                         defaultValue: "pointed at by \(n.formatted()) footnotes"))
+            parts.append(CountCopy.phrase(n,
+                                          one: String(localized: "archiveVisit.row.pointedAt.one",
+                                                      defaultValue: "pointed at by 1 footnote"),
+                                          many: String(localized: "archiveVisit.row.pointedAt.other",
+                                                       defaultValue: "pointed at by %@ footnotes")))
         }
         return parts.joined(separator: " · ")
     }
@@ -1328,8 +1334,16 @@ struct ArchiveVisitEditorView: View {
     /// The measured-sparsity sentence, grouped digits — used by the info popover and the
     /// Documents-tab footer, one string so the two cannot disagree.
     private func measuredSparsityLine(_ sparsity: (withReferences: Int, indexed: Int)) -> String {
-        String(localized: "archiveVisit.info.sparsity.measured.v2",
-               defaultValue: "On this device: \(sparsity.withReferences.formatted()) of \(sparsity.indexed.formatted()) indexed documents carry such references.")
+        CountCopy.phrase(sparsity.withReferences,
+                         one: String(localized: "archiveVisit.info.sparsity.measured.v2.one",
+                                     defaultValue: "On this device: %1$@ of %2$@ carries such references."),
+                         many: String(localized: "archiveVisit.info.sparsity.measured.v2.many",
+                                      defaultValue: "On this device: %1$@ of %2$@ carry such references."),
+                         then: [CountCopy.phrase(sparsity.indexed,
+                                                 one: String(localized: "archiveVisit.info.sparsity.indexed.one",
+                                                             defaultValue: "%@ indexed document"),
+                                                 many: String(localized: "archiveVisit.info.sparsity.indexed.many",
+                                                              defaultValue: "%@ indexed documents"))])
     }
 
     /// Removes seeds at the given offsets of `sortedSeeds` — the `.onDelete` twin of the
@@ -1606,6 +1620,9 @@ struct ArchiveVisitEditorView: View {
 ///         from iOS edit mode); both routes arm the SAME confirmation.
 ///   1.2 — 2026-11-24 (FRUS Explorer Light, S30b): the add, rename, reorder and delete are the plan's
 ///         (`addTier`, `relabelTier`, `moveTiers`, `removeTier`), through FRUSCoreKit's rules; unchanged.
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///         verb or pronoun a count governs agrees with it (the owner's answer 668); deleting a priority with no
+///         targets says so in a sentence of its own (the owner's answer 669)
 struct ArchiveVisitTierSheet: View {
 
     let plan: ArchiveVisitPlan
@@ -1745,8 +1762,11 @@ struct ArchiveVisitTierSheet: View {
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(displayName(tier)).font(.body).foregroundStyle(.primary)
-                Text(String(format: String(localized: "archiveVisit.tiers.members %lld",
-                                           defaultValue: "%lld targets"), Int64(members)))
+                Text(CountCopy.phrase(members,
+                                      one: String(localized: "archiveVisit.tiers.members.one",
+                                                  defaultValue: "%@ target"),
+                                      many: String(localized: "archiveVisit.tiers.members.many",
+                                                   defaultValue: "%@ targets")))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -1797,10 +1817,24 @@ struct ArchiveVisitTierSheet: View {
         let members = deleting.map { tier in
             (plan.targets ?? []).filter { $0.tierId == tier.id }.count
         } ?? 0
-        return String(format: String(
-            localized: "archiveVisit.tiers.delete.message %lld",
-            defaultValue: "Its %lld targets move to Unprioritized. Nothing is removed from the plan."),
-            Int64(members))
+        return Self.tierDeleteMessage(targets: members)
+    }
+
+    /// The message under a priority's Delete. It read "Its 0 targets move to Unprioritized" for a priority with none, and
+    /// "Its 1 targets move" for one (row L139, #2229): none is a sentence of its own (the owner's answer 669).
+    ///
+    /// - Parameter targets: The targets the priority holds.
+    /// - Returns: The message, its count grouped for the locale.
+    nonisolated static func tierDeleteMessage(targets: Int) -> String {
+        guard targets > 0 else {
+            return String(localized: "archiveVisit.tiers.delete.message.none",
+                          defaultValue: "It has no targets. Nothing is removed from the plan.")
+        }
+        return CountCopy.phrase(targets,
+                                one: String(localized: "archiveVisit.tiers.delete.message.one",
+                                            defaultValue: "Its %@ target moves to Unprioritized. Nothing is removed from the plan."),
+                                many: String(localized: "archiveVisit.tiers.delete.message.many",
+                                             defaultValue: "Its %@ targets move to Unprioritized. Nothing is removed from the plan."))
     }
 
     private func move(from source: IndexSet, to destination: Int) {

@@ -185,6 +185,7 @@ struct ExcerptVerifierTests {
 /// Version history:
 ///   1.0 — M-3: initial implementation
 ///   1.1 — 2026-10-25 (FRUS Explorer Light, S18a): moved to the kit's suites with `ExcerptVerificationReport`
+///   1.2 — 2026-12-18 (row L139, #2229, the owner's answer 670): `uncheckedCountsAgreeAtOne`
 @Suite("Excerpt verification report")
 struct ExcerptVerificationReportTests {
 
@@ -247,6 +248,24 @@ struct ExcerptVerificationReportTests {
         let two = ExcerptVerificationReport(outcomes: [request("d1"): .notFound,
                                                        request("d2"): .notFound])
         #expect(two.summary?.contains("2 quotations were") == true)
+    }
+
+    /// The owner's answer 670 (row L139, #2229): the two counts the summary states with no noun after them agree with
+    /// a count of one too. At one they said "1 could not be checked — their volumes are not downloaded." and "1 were
+    /// too short to check."; over one, both read as they did.
+    @Test("A count of one with no noun after it agrees too: its volume, was (answer 670)")
+    func uncheckedCountsAgreeAtOne() {
+        let unindexed = ExcerptVerificationReport(outcomes: [request("d1"): .documentNotIndexed])
+        #expect(unindexed.summary == "1 could not be checked — its volume is not downloaded.")
+        let short = ExcerptVerificationReport(outcomes: [request("d1"): .inconclusive])
+        #expect(short.summary == "1 was too short to check.")
+        let both = ExcerptVerificationReport(outcomes: [request("d1"): .documentNotIndexed, request("d2"): .inconclusive])
+        #expect(both.summary == "1 could not be checked — its volume is not downloaded. 1 was too short to check.")
+        let two = ExcerptVerificationReport(outcomes: [request("d1"): .documentNotIndexed,
+                                                       request("d2"): .documentNotIndexed,
+                                                       request("d3"): .inconclusive,
+                                                       request("d4"): .inconclusive])
+        #expect(two.summary == "2 could not be checked — their volumes are not downloaded. 2 were too short to check.")
     }
 }
 

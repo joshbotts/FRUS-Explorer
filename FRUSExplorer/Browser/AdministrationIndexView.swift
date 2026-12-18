@@ -32,6 +32,7 @@ import SwiftUI
 ///   1.0 — #1051 B-2: initial implementation
 ///   1.1 — #1756: the drill is in the order of the documents its rows print (`drillOrder(_:)`,
 ///          `documents(of:)`), and its caption says so, with its volume count in the singular at one
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 enum AdministrationAxis {
 
     /// The term span for display — `"1945–1953"`, or `"2025–present"` for the sitting
@@ -111,18 +112,25 @@ enum AdministrationAxis {
                 let denominator = totals.pointDocs + totals.rangeDocs + totals.undatedDocs
                 if denominator > 0 {
                     let share = Double(docs) / Double(denominator) * 100
-                    accessories[volume.volumeId] = String(
-                        localized: "browser.administrations.accessory",
-                        defaultValue: "\(docs) docs · \(share.formatted(.number.precision(.fractionLength(1))))%")
+                    accessories[volume.volumeId] = CountCopy.phrase(docs,
+                                                                    one: String(localized: "browser.administrations.accessory.one",
+                                                                                defaultValue: "%1$@ doc · %2$@%%"),
+                                                                    many: String(localized: "browser.administrations.accessory.many",
+                                                                                 defaultValue: "%1$@ docs · %2$@%%"),
+                                                                    then: [share.formatted(.number.precision(.fractionLength(1)))])
                 } else {
-                    accessories[volume.volumeId] = String(
-                        localized: "browser.administrations.accessory.noShare",
-                        defaultValue: "\(docs) docs")
+                    accessories[volume.volumeId] = CountCopy.phrase(docs,
+                                                                    one: String(localized: "browser.administrations.accessory.noShare.one",
+                                                                                defaultValue: "%@ doc"),
+                                                                    many: String(localized: "browser.administrations.accessory.noShare.many",
+                                                                                 defaultValue: "%@ docs"))
                 }
             } else {
-                accessories[volume.volumeId] = String(
-                    localized: "browser.administrations.accessory.noShare",
-                    defaultValue: "\(docs) docs")
+                accessories[volume.volumeId] = CountCopy.phrase(docs,
+                                                                one: String(localized: "browser.administrations.accessory.noShare.one",
+                                                                            defaultValue: "%@ doc"),
+                                                                many: String(localized: "browser.administrations.accessory.noShare.many",
+                                                                             defaultValue: "%@ docs"))
             }
             let others = (membership[volume.volumeId] ?? []).filter { $0.id != profile.id }
             if !others.isEmpty {
@@ -167,6 +175,7 @@ enum AdministrationAxis {
 ///   1.0 — #1051 B-2: initial implementation
 ///   1.1 — #1761: a row's volume and document counts, and its VoiceOver label, say one in the
 ///          singular ("1 vol", where it read "1 vols")
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct AdministrationIndexView: View {
 
     /// The bundled profiles index, or `nil` when it failed to decode.
@@ -214,9 +223,12 @@ struct AdministrationIndexView: View {
     /// mean, and the any-overlap disclosure with the LIVE membership sum.
     private func coverageCaption(for index: AdministrationProfilesIndex) -> String {
         let membershipSum = index.administrations.reduce(0) { $0 + $1.volumeCount }
-        return String(
-            localized: "browser.administrations.coverage",
-            defaultValue: "Volumes filed by the administration their documents cover — dated to each term, never by where a volume was published. A volume spanning two administrations appears under both: memberships sum to \(membershipSum) across \(index.volumeTotals.count) volumes.")
+        return CountCopy.phrase(index.volumeTotals.count,
+                                one: String(localized: "browser.administrations.coverage.one",
+                                            defaultValue: "Volumes filed by the administration their documents cover — dated to each term, never by where a volume was published. A volume spanning two administrations appears under both: memberships sum to %2$@ across %1$@ volume."),
+                                many: String(localized: "browser.administrations.coverage.many",
+                                             defaultValue: "Volumes filed by the administration their documents cover — dated to each term, never by where a volume was published. A volume spanning two administrations appears under both: memberships sum to %2$@ across %1$@ volumes."),
+                                then: [membershipSum.formatted()])
     }
 
     @ViewBuilder

@@ -63,6 +63,7 @@ struct ClusterEraHistogramView: View {
 ///
 /// Version history:
 ///   1.0 — #1051 B-7: initial implementation
+///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct ClustersIndexView: View {
 
     /// Opens a cluster's document drill with its id and breadcrumb label.
@@ -146,8 +147,11 @@ struct ClustersIndexView: View {
                     Text(label)
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(String(localized: "browser.clusters.row.count",
-                                defaultValue: "\(cluster.documentCount) documents"))
+                    Text(CountCopy.phrase(cluster.documentCount,
+                                          one: String(localized: "browser.clusters.row.count.one",
+                                                      defaultValue: "%@ document"),
+                                          many: String(localized: "browser.clusters.row.count.many",
+                                                       defaultValue: "%@ documents")))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -160,8 +164,12 @@ struct ClustersIndexView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            String(localized: "browser.clusters.row.a11y",
-                   defaultValue: "\(label), \(cluster.documentCount) documents")
+            CountCopy.phrase(cluster.documentCount,
+                             one: String(localized: "browser.clusters.row.a11y.one",
+                                         defaultValue: "%2$@, %1$@ document"),
+                             many: String(localized: "browser.clusters.row.a11y.many",
+                                          defaultValue: "%2$@, %1$@ documents"),
+                             then: [label])
         )
         .help(String(localized: "browser.clusters.row.help",
                      defaultValue: "Browse this cluster’s documents, grouped by volume"))
@@ -441,6 +449,7 @@ struct ClusterDrillState {
 ///          window's bar draws no title, and nothing else on the page named the cluster
 ///   1.8 — row L101: the label's row is ``BrowsePageNameRow``, by ``BrowsePageName`` (the rule's name
 ///          now), which four more of Browse's pages draw
+///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct ClusterDocumentsView: View {
 
     /// The page's identifier, which `SeriesMapsViewsTests` finds it by (row L79).
@@ -632,8 +641,12 @@ struct ClusterDocumentsView: View {
         } footer: {
             if let savedCorpusName, let savedCapture {
                 if savedCapture.isTruncated {
-                    Text(String(localized: "browser.clusters.saved.truncated",
-                                defaultValue: "Saved “\(savedCorpusName)” with the first \(savedCapture.documentKeys.count) of \(savedCapture.total) documents."))
+                    Text(CountCopy.phrase(savedCapture.total,
+                                          one: String(localized: "browser.clusters.saved.truncated.one",
+                                                      defaultValue: "Saved “%2$@” with the first %3$@ of %1$@ document."),
+                                          many: String(localized: "browser.clusters.saved.truncated.many",
+                                                       defaultValue: "Saved “%2$@” with the first %3$@ of %1$@ documents."),
+                                          then: [savedCorpusName, savedCapture.documentKeys.count.formatted()]))
                         .foregroundStyle(.orange)
                 } else {
                     Text(String(localized: "browser.clusters.saved",
@@ -675,8 +688,12 @@ struct ClusterDocumentsView: View {
                             defaultValue: "Show more"))
             }
         } footer: {
-            Text(String(localized: "browser.clusters.paging",
-                        defaultValue: "Showing the first \(shownCount) of \(keys.count) documents, in volume order."))
+            Text(CountCopy.phrase(keys.count,
+                                  one: String(localized: "browser.clusters.paging.one",
+                                              defaultValue: "Showing the first %2$@ of %1$@ document, in volume order."),
+                                  many: String(localized: "browser.clusters.paging.many",
+                                               defaultValue: "Showing the first %2$@ of %1$@ documents, in volume order."),
+                                  then: [shownCount.formatted()]))
         }
     }
 

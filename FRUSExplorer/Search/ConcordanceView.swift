@@ -32,6 +32,8 @@ import SwiftUI
 ///          scroll to the table's end lands there
 ///   1.2 — L130 (#2225): the Mac draws the lines as the table at every width, so a resize never swaps a `List` out
 ///          (which stopped the app), and its header draws *Align by* and the segments at their own size
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///          verb or pronoun a count governs agrees with it (the owner's answer 668)
 struct ConcordanceView: View {
 
     /// Which set the search is showing, so the occurrence count can name its own denominator.
@@ -283,12 +285,23 @@ struct ConcordanceView: View {
     private var caveats: some View {
         VStack(alignment: .leading, spacing: 2) {
             if result.omittedCount > 0 {
-                Text(String(localized: "search.kwic.omitted",
-                            defaultValue: "\(result.omittedCount) further occurrences aren’t shown — each document contributes at most \(KWICBuilder.maxLinesPerDocument) lines."))
+                Text(CountCopy.phrase(result.omittedCount,
+                                      one: String(localized: "search.kwic.omitted.one",
+                                                  defaultValue: "%1$@ further occurrence isn’t shown — each document contributes at most %2$@."),
+                                      many: String(localized: "search.kwic.omitted.many",
+                                                   defaultValue: "%1$@ further occurrences aren’t shown — each document contributes at most %2$@."),
+                                      then: [CountCopy.phrase(KWICBuilder.maxLinesPerDocument,
+                                                              one: String(localized: "search.kwic.omitted.lines.one",
+                                                                          defaultValue: "%@ line"),
+                                                              many: String(localized: "search.kwic.omitted.lines.many",
+                                                                           defaultValue: "%@ lines"))]))
             }
             if result.documentsWithoutLines > 0 {
-                Text(String(localized: "search.kwic.unaligned",
-                            defaultValue: "\(result.documentsWithoutLines) matching documents contributed no line — their match isn’t a whole word this view can center on."))
+                Text(CountCopy.phrase(result.documentsWithoutLines,
+                                      one: String(localized: "search.kwic.unaligned.one",
+                                                  defaultValue: "%@ matching document contributed no line — its match isn’t a whole word this view can center on."),
+                                      many: String(localized: "search.kwic.unaligned.many",
+                                                   defaultValue: "%@ matching documents contributed no line — their match isn’t a whole word this view can center on.")))
             }
         }
         .font(.caption2)

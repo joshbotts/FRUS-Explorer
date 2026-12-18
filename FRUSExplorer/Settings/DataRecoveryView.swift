@@ -463,6 +463,7 @@ struct DataRecoveryView: View {
 ///
 /// Version history:
 ///   1.0 — Wave R-7: initial implementation
+///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct SchemaDeployStatusView: View {
 
     /// Set briefly after a successful copy so the button can confirm.
@@ -497,8 +498,11 @@ struct SchemaDeployStatusView: View {
                 SettingsNavRow(
                     label: String(localized: "settings.dataRecovery.schema.recordTypes",
                                   defaultValue: "Kinds of record"),
-                    detail: String(localized: "settings.dataRecovery.schema.recordTypes.detail",
-                                   defaultValue: "\(CloudKitSchemaInventory.fieldCount) fields across them"),
+                    detail: CountCopy.phrase(CloudKitSchemaInventory.fieldCount,
+                                             one: String(localized: "settings.dataRecovery.schema.recordTypes.detail.one",
+                                                         defaultValue: "%@ field across them"),
+                                             many: String(localized: "settings.dataRecovery.schema.recordTypes.detail.many",
+                                                          defaultValue: "%@ fields across them")),
                     value: "\(CloudKitSchemaInventory.recordTypeCount)")
             } header: {
                 Text(String(localized: "settings.dataRecovery.schema.status.header",

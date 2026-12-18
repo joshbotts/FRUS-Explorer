@@ -52,6 +52,7 @@ import SwiftData
 ///   1.2 — Wave R-2a: reads the derived trail (`SessionLogSnapshot`) instead of a `@Query` over
 ///          the retired session tables. The "Ongoing" fallback 1.1 added is gone with the defect
 ///          that made it necessary. Bounded page + "Show More", like the History surface.
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct SessionLogView: View {
 
     @Environment(\.modelContext) private var modelContext
@@ -222,19 +223,21 @@ private struct SessionActivityRowView: View {
             if let displayTitle, !displayTitle.isEmpty { return displayTitle }
             return "\(volumeId) · \(documentId)"
         case .search(let query, let count):
-            let results = count == 1
-                ? String(localized: "sessionLog.results.one", defaultValue: "1 result")
-                : String(format: String(localized: "sessionLog.results.many %lld",
-                                        defaultValue: "%lld results"), Int64(count))
+            let results = CountCopy.phrase(count,
+                                           one: String(localized: "sessionLog.results.one",
+                                                       defaultValue: "1 result"),
+                                           many: String(localized: "sessionLog.results.many",
+                                                        defaultValue: "%@ results"))
             return String(format: String(localized: "sessionLog.search %@ %@",
                                          defaultValue: "“%1$@” — %2$@"),
                           query, results)
         case .export(let format, let documentCount, let collectionName):
             let what = collectionName ?? format
-            let documents = documentCount == 1
-                ? String(localized: "sessionLog.documents.one", defaultValue: "1 document")
-                : String(format: String(localized: "sessionLog.documents.many %lld",
-                                        defaultValue: "%lld documents"), Int64(documentCount))
+            let documents = CountCopy.phrase(documentCount,
+                                             one: String(localized: "sessionLog.documents.one",
+                                                         defaultValue: "1 document"),
+                                             many: String(localized: "sessionLog.documents.many",
+                                                          defaultValue: "%@ documents"))
             return String(format: String(localized: "sessionLog.export %@ %@",
                                          defaultValue: "Exported %1$@ — %2$@"),
                           what, documents)

@@ -462,6 +462,8 @@ final class FacetPanelController {
 ///   1.7 — 2026-12-17 (L130, #2224): Volumes' rows are named by each volume's topic and tag (`volumeLabel(_:entry:)`),
 ///         from a catalogue entry the host passes (`volumeEntry`), where they were ids; and Years' and Volumes' rows
 ///         stand 24 points tall on the Mac (`stagedRowMinHeight`), where they stood 44
+///   1.8 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///         verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
 struct FacetPanelView: View {
 
     /// The panel's state.
@@ -796,8 +798,11 @@ struct FacetPanelView: View {
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             TextField(
-                String(localized: "facets.filter.prompt",
-                       defaultValue: "Filter \(rowCount.formatted()) rows"),
+                CountCopy.phrase(rowCount,
+                                 one: String(localized: "facets.filter.prompt.one",
+                                             defaultValue: "Filter %@ row"),
+                                 many: String(localized: "facets.filter.prompt.many",
+                                              defaultValue: "Filter %@ rows")),
                 text: Binding(get: { text },
                               set: { controller.setFilter($0, for: kind) }))
                 .textFieldStyle(.plain)
@@ -1291,10 +1296,11 @@ struct FacetPanelView: View {
             }
             .font(.caption)
             .buttonStyle(.borderless)
-            Text(String(format: String(
-                localized: "facets.provenance.openProfile.detail %lld",
-                defaultValue: "Ranks the collections behind all %lld volumes these matches sit in — whole volumes, not the matches themselves."),
-                Int64(facets.volumes.count)))
+            Text(CountCopy.phrase(facets.volumes.count,
+                                  one: String(localized: "facets.provenance.openProfile.detail.one",
+                                              defaultValue: "Ranks the collections behind the %@ volume these matches sit in — whole volumes, not the matches themselves."),
+                                  many: String(localized: "facets.provenance.openProfile.detail.many",
+                                               defaultValue: "Ranks the collections behind all %@ volumes these matches sit in — whole volumes, not the matches themselves.")))
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)

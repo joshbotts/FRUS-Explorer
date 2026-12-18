@@ -254,6 +254,8 @@ extension ExcerptVerifier {
 ///   1.0 — M-3: initial implementation
 ///   1.1 — R-5 P3b-1: the `vanished` bucket, named from the revision table
 ///   1.2 — 2026-10-25 (FRUS Explorer Light, S18a): moved to FRUSCoreKit, public and otherwise unchanged
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`; the two
+///          counts with no noun agree at one too, *its volume* and *was* (the owner's answer 670)
 public struct ExcerptVerificationReport: Equatable, Sendable {
 
     /// Quotations that were not found in the document they name.
@@ -303,26 +305,34 @@ public struct ExcerptVerificationReport: Equatable, Sendable {
         guard !isClean else { return nil }
         var parts: [String] = []
         if !failures.isEmpty {
-            parts.append(failures.count == 1
-                ? String(localized: "excerpt.verify.failures.one",
-                         defaultValue: "One quotation was not found in the document it cites.")
-                : String(localized: "excerpt.verify.failures.many %lld",
-                         defaultValue: "\(failures.count) quotations were not found in the documents they cite."))
+            parts.append(CountCopy.phrase(
+                failures.count,
+                one: String(localized: "excerpt.verify.failures.one",
+                            defaultValue: "One quotation was not found in the document it cites."),
+                many: String(localized: "excerpt.verify.failures.many",
+                             defaultValue: "%@ quotations were not found in the documents they cite.")))
         }
         if !vanished.isEmpty {
-            parts.append(vanished.count == 1
-                ? String(localized: "excerpt.verify.vanished.one",
-                         defaultValue: "One quotation cites a document that is no longer in its volume.")
-                : String(localized: "excerpt.verify.vanished.many %lld",
-                         defaultValue: "\(vanished.count) quotations cite documents that are no longer in their volumes."))
+            parts.append(CountCopy.phrase(
+                vanished.count,
+                one: String(localized: "excerpt.verify.vanished.one",
+                            defaultValue: "One quotation cites a document that is no longer in its volume."),
+                many: String(localized: "excerpt.verify.vanished.many",
+                             defaultValue: "%@ quotations cite documents that are no longer in their volumes.")))
         }
         if !unindexed.isEmpty {
-            parts.append(String(localized: "excerpt.verify.unindexed %lld",
-                                defaultValue: "\(unindexed.count) could not be checked — their volumes are not downloaded."))
+            parts.append(CountCopy.phrase(
+                unindexed.count,
+                one: String(localized: "excerpt.verify.unindexed.one",
+                            defaultValue: "%@ could not be checked — its volume is not downloaded."),
+                many: String(localized: "excerpt.verify.unindexed.many",
+                             defaultValue: "%@ could not be checked — their volumes are not downloaded.")))
         }
         if !inconclusive.isEmpty {
-            parts.append(String(localized: "excerpt.verify.inconclusive %lld",
-                                defaultValue: "\(inconclusive.count) were too short to check."))
+            parts.append(CountCopy.phrase(
+                inconclusive.count,
+                one: String(localized: "excerpt.verify.inconclusive.one", defaultValue: "%@ was too short to check."),
+                many: String(localized: "excerpt.verify.inconclusive.many", defaultValue: "%@ were too short to check.")))
         }
         return parts.joined(separator: " ")
     }

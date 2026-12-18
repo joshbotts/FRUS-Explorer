@@ -21,6 +21,7 @@ import SwiftData
 ///
 /// Version history:
 ///   1.0 — #377 Phase 2b: initial implementation
+///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct ProjectFocusSubjectsEditor: View {
 
     /// The project whose focus is being edited; `defaultSubjectTagIds` is written live. Held by id
@@ -156,9 +157,11 @@ struct ProjectFocusSubjectsEditor: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text(subject.volumeCount == 1
-                     ? String(localized: "project.focus.volumeCount.one", defaultValue: "1 volume")
-                     : String(localized: "project.focus.volumeCount.other", defaultValue: "\(subject.volumeCount) volumes"))
+                Text(CountCopy.phrase(subject.volumeCount,
+                                      one: String(localized: "project.focus.volumeCount.one",
+                                                  defaultValue: "1 volume"),
+                                      many: String(localized: "project.focus.volumeCount.other",
+                                                   defaultValue: "%@ volumes")))
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }

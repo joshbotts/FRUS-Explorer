@@ -60,6 +60,7 @@ import SourceNoteKit
 ///         class too, since the packet takes it; it reads the rule it always read
 ///   1.4 — 2026-12-05 (#2071, L105): `documentRollsNote`, the line both views print above the document's own rolls,
 ///         `CountrySeriesRollDates.correctedNote` where the dateline misprints its date
+///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 public struct SourceExplorerResolution: Sendable {
 
     /// The source note as the host passed it: blank for a document that prints none.
@@ -564,10 +565,12 @@ extension SourceExplorerResolution {
                 sameLot = nil
             }
             let repeatNote = repeatPosition.map {
-                String(format: String(
-                    localized: "source.explorer.unprinted.row.repeat %lld %lld",
-                    defaultValue: "%1$lld of %2$lld citations worded alike"),
-                       Int64($0.ordinal), Int64($0.count))
+                CountCopy.phrase($0.count,
+                                 one: String(localized: "source.explorer.unprinted.row.repeat.one",
+                                             defaultValue: "%2$@ of %1$@ citation worded alike"),
+                                 many: String(localized: "source.explorer.unprinted.row.repeat.many",
+                                              defaultValue: "%2$@ of %1$@ citations worded alike"),
+                                 then: [$0.ordinal.formatted()])
             }
             return RowText(title: title, spokenTitle: spokenTitle,
                            clause: clause.isEmpty || repeatsUnit ? nil : clause,

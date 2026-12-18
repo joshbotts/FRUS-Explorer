@@ -704,11 +704,13 @@ struct WindowTargetingTests {
         var events: [String] = []
         /// The activation steps the runner attempted.
         var steps: [AuxWindowActivationStep] = []
-        /// A window-close payload that resolves every hand-off to `resolved` and logs each front.
-        func window(resolving resolved: SceneID) -> AuxWindowClosing {
+        /// A window-close payload that resolves every hand-off to `resolved` and logs each front; `closesFirst`
+        /// stands in for a window narrower than its screen (#2247).
+        func window(resolving resolved: SceneID, closesFirst: Bool = false) -> AuxWindowClosing {
             AuxWindowClosing(
                 handOffTarget: { _ in resolved },
-                front: { [weak self] target in self?.events.append("front:\(target?.raw ?? "nil")") })
+                front: { [weak self] target in self?.events.append("front:\(target?.raw ?? "nil")") },
+                closesFirst: { closesFirst })
         }
     }
 
@@ -767,6 +769,40 @@ struct WindowTargetingTests {
         action(frontingHandOffTo: SceneID("L"))
         #expect(log.events == ["dismiss", "dismiss"])
         #expect(action.handOffTarget(from: SceneID("mine")) == SceneID("mine"))
+    }
+
+    @Test("A window narrower than its screen dismisses first, then fronts (#2247, answer 664)")
+    @MainActor
+    func narrowedWindowClosesFirst() {
+        // iPadOS declines a close asked for after the main window's activation, so the window would stay open in the
+        // background and come back after a relaunch (L153, measured under iPadOS 27.2).
+        let log = CloseLog()
+        let action = AuxWindowCloseAction(dismiss: { log.events.append("dismiss") }, isPresented: false,
+                                          window: log.window(resolving: SceneID("L"), closesFirst: true))
+        action()
+        #expect(log.events == ["dismiss", "front:nil"])
+        log.events = []
+        action(frontingHandOffTo: SceneID("L"))
+        #expect(log.events == ["dismiss", "front:L"])
+        log.events = []
+        action(frontingHandOffTo: nil)
+        #expect(log.events == ["dismiss", "front:frus.anyWindow"])
+
+        let sheet = AuxWindowCloseAction(dismiss: { log.events.append("dismiss") }, isPresented: true,
+                                         window: log.window(resolving: SceneID("L"), closesFirst: true))
+        log.events = []
+        sheet()
+        #expect(log.events == ["dismiss"], "a sheet in a narrowed window still closes only itself")
+    }
+
+    @Test("A window closes first only when it is at least a point narrower than its screen")
+    func closeOrderReadsTheWidths() {
+        #expect(AuxWindowCloseOrder.closesFirst(windowWidth: 899, screenWidth: 1_032))
+        #expect(AuxWindowCloseOrder.closesFirst(windowWidth: 1_031, screenWidth: 1_032))
+        #expect(!AuxWindowCloseOrder.closesFirst(windowWidth: 1_031.5, screenWidth: 1_032),
+                "a width that rounds to the screen's fronts first")
+        #expect(!AuxWindowCloseOrder.closesFirst(windowWidth: 1_032, screenWidth: 1_032))
+        #expect(!AuxWindowCloseOrder.closesFirst(windowWidth: 1_376, screenWidth: 1_376), "landscape, the screen's width")
     }
 
     // MARK: 4d. Every Done and every closing exit uses it
@@ -1111,8 +1147,8 @@ struct WindowTargetingTests {
         let anchor = try #require(appState.range(of: "struct AuxWindowOriginModifier: ViewModifier"))
         let body = try #require(Self.balancedBlock(in: appState, from: anchor.lowerBound))
         let code = Self.codeLines(String(body)).map(\.text)
-        #expect(code.contains(".environment(\\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw))"),
-                "the close payload must be published whether or not the scene identity is, and carry the launcher")
+        #expect(code.contains(".environment(\\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw, windowToken: windowToken))"),
+                "the close payload must be published whether or not the scene identity is, and carry the launcher and this window's own token (#2247), by which Done reads its width")
         #expect(code.contains("if republishesSceneID {"),
                 "the scene identity is published only by the windows that borrow it")
         // Review round 1: an aux window is a launcher too.

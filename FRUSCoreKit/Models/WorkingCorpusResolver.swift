@@ -219,6 +219,7 @@ extension SearchParameters {
 ///          `WorkingCorpus.CaptureTruncation` names it
 ///   1.2 — 2026-12-03 (L94, D7 of the owner's Mac sitting): the line of a corpus made from others says it was made from
 ///          a capture cut short, or not recorded, where it said its own capture was (`isDerived`)
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 public enum CorpusCaptureTruncation: Equatable, Sendable {
     /// The fetch stopped short. `total` is the whole-query count where the device had one.
     case truncated(total: Int?)
@@ -274,8 +275,12 @@ public enum CorpusCaptureTruncation: Equatable, Sendable {
             return String(localized: "browser.corpora.derived.truncated",
                           defaultValue: "Made from a truncated capture of a set of results that was too large to hold")
         case .truncated(let total?):
-            return String(localized: "browser.corpora.truncated",
-                          defaultValue: "Saved \(documentCount) of \(total) matches", locale: locale)
+            return CountCopy.phrase(total,
+                                    one: String(localized: "browser.corpora.truncated.one",
+                                                defaultValue: "Saved %2$@ of %1$@ match"),
+                                    many: String(localized: "browser.corpora.truncated.many",
+                                                 defaultValue: "Saved %2$@ of %1$@ matches"),
+                                    then: [documentCount.formatted(.number.locale(locale))], locale: locale)
         case .truncated(nil):
             return String(localized: "browser.corpora.truncated.noTotal",
                           defaultValue: "The capture stopped short of every match")

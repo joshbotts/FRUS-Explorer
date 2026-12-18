@@ -125,6 +125,7 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 ///   1.1 — Session 2026-08-10 (#784): the unprinted layer and its disclosures
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
 ///   1.3 — 2026-12-06 (row L118, the owner's answer 260): `seriesCount`, the count and the day of the layer's file
+///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 public struct ArchivalFlowsData: Sendable, Equatable {
 
     /// The id of the folded remainder block.
@@ -406,9 +407,11 @@ public struct ArchivalFlowsData: Sendable, Equatable {
             let tail = ordered.dropFirst(endpointCap)
             drawn.append(ArchivalFlowEndpoint(
                 id: remainderId,
-                label: String(format: String(localized: "archival.flows.remainder %lld",
-                                             defaultValue: "%lld more collections"),
-                              Int64(tail.count)),
+                label: CountCopy.phrase(tail.count,
+                                        one: String(localized: "archival.flows.remainder.one",
+                                                    defaultValue: "%@ more collection"),
+                                        many: String(localized: "archival.flows.remainder.many",
+                                                     defaultValue: "%@ more collections")),
                 repository: nil, category: .otherInstitution,
                 count: tail.reduce(0) { $0 + $1.count }, foldedCount: tail.count))
         }

@@ -44,6 +44,9 @@ import SwiftData
 ///   1.4 — #366: the coverage facet accepts an editor name with no year range
 ///          (editor-only matching, ignoring coverage dates); a half-entered range gets a
 ///          targeted prompt; `save()` no longer swallows a throwing `modelContext.save()`
+///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///          verb or pronoun a count governs agrees with it (the owner's answer 668), so a one-volume scope reads "not
+///          indexed yet" where it read "none"
 struct CustomScopesView: View {
 
     @Environment(AppState.self) private var appState
@@ -179,15 +182,9 @@ struct CustomScopesView: View {
                 .font(.body)
             HStack(spacing: 6) {
                 if case .resolved(let ids) = indexed {
-                    Text(String(format: String(
-                        localized: "settings.scopes.row.indexed %lld %lld",
-                        defaultValue: "%lld of %lld volumes indexed"),
-                        Int64(ids.count), Int64(scope.volumeIds.count)))
+                    Text(Self.indexedLine(members: scope.volumeIds.count, indexed: ids.count))
                 } else {
-                    Label(String(format: String(
-                        localized: "settings.scopes.row.noneIndexed %lld",
-                        defaultValue: "%lld volumes — none indexed yet"),
-                        Int64(scope.volumeIds.count)),
+                    Label(Self.indexedLine(members: scope.volumeIds.count, indexed: nil),
                           systemImage: "exclamationmark.triangle")
                 }
             }
@@ -313,10 +310,22 @@ struct CustomScopeEditorView: View {
 
     /// The shared footer line: selection + indexed counts.
     private var footerText: String {
-        String(format: String(
-            localized: "settings.scopes.editor.footer %lld %lld",
-            defaultValue: "%lld volumes selected · %lld indexed. Volumes you haven’t downloaded stay in the scope and take effect once indexed."),
-            Int64(selection.count), Int64(indexedSelectedCount))
+        Self.footerLine(selected: selection.count, indexed: indexedSelectedCount)
+    }
+
+    /// The footer's line for a selection. It read "1 volumes selected" (row L139, #2229).
+    ///
+    /// - Parameters:
+    ///   - selected: The volumes selected.
+    ///   - indexed: How many of them are indexed.
+    /// - Returns: The line, its counts grouped for the locale.
+    nonisolated static func footerLine(selected: Int, indexed: Int) -> String {
+        CountCopy.phrase(selected,
+                         one: String(localized: "settings.scopes.editor.footer.one",
+                                     defaultValue: "%1$@ volume selected · %2$@ indexed. Volumes you haven’t downloaded stay in the scope and take effect once indexed."),
+                         many: String(localized: "settings.scopes.editor.footer.many",
+                                      defaultValue: "%1$@ volumes selected · %2$@ indexed. Volumes you haven’t downloaded stay in the scope and take effect once indexed."),
+                         then: [indexed.formatted()])
     }
 
     /// Whether Save is allowed: a non-blank name, at least one member, and no
@@ -767,10 +776,12 @@ private struct SubjectFacetPicker: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(entry.name)
-                        Text(String(format: String(
-                            localized: "settings.scopes.facet.subject.row %@ %lld",
-                            defaultValue: "%@ · %lld volumes"),
-                            entry.category, Int64(entry.volumeCount)))
+                        Text(CountCopy.phrase(entry.volumeCount,
+                                              one: String(localized: "settings.scopes.facet.subject.row.one",
+                                                          defaultValue: "%2$@ · %1$@ volume"),
+                                              many: String(localized: "settings.scopes.facet.subject.row.many",
+                                                           defaultValue: "%2$@ · %1$@ volumes"),
+                                              then: [entry.category]))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -890,9 +901,11 @@ private struct TagFacetPicker: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(tag.slug)
-                        Text(String(format: String(
-                            localized: "settings.scopes.facet.tag.row %lld",
-                            defaultValue: "%lld volumes"), Int64(tag.volumeCount)))
+                        Text(CountCopy.phrase(tag.volumeCount,
+                                              one: String(localized: "settings.scopes.facet.tag.row.one",
+                                                          defaultValue: "%@ volume"),
+                                              many: String(localized: "settings.scopes.facet.tag.row.many",
+                                                           defaultValue: "%@ volumes")))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -973,9 +986,11 @@ private struct CoverageFacetSheet: View {
     @ViewBuilder
     private var addButtonLabel: some View {
         if let matches {
-            Text(String(format: String(
-                localized: "settings.scopes.facet.coverage.add %lld",
-                defaultValue: "Add %lld matching volumes"), Int64(matches.count)))
+            Text(CountCopy.phrase(matches.count,
+                                  one: String(localized: "settings.scopes.facet.coverage.add.one",
+                                              defaultValue: "Add %@ matching volume"),
+                                  many: String(localized: "settings.scopes.facet.coverage.add.many",
+                                               defaultValue: "Add %@ matching volumes")))
         } else if hasPartialYearRange {
             Text(String(localized: "settings.scopes.facet.coverage.partialRange",
                         defaultValue: "Enter both years, or clear them to match by editor"))
@@ -1084,5 +1099,33 @@ private struct CoverageFacetSheet: View {
             .keyboardDismissBar()
         }
         #endif
+    }
+}
+
+// MARK: - Counts
+
+extension CustomScopesView {
+    /// A scope's line in Volume Scopes and in the Mac's Settings ▸ Scopes: how many of its volumes are indexed, or that
+    /// none is yet. It read "1 of 1 volumes indexed" and "1 volumes — none indexed yet" (row L139, #2229); at one,
+    /// "none" gives way (the owner's answer 668).
+    ///
+    /// - Parameters:
+    ///   - members: The scope's volumes.
+    ///   - indexed: How many of them are indexed, or `nil` when none is.
+    /// - Returns: The line, its counts grouped for the locale.
+    nonisolated static func indexedLine(members: Int, indexed: Int?) -> String {
+        guard let indexed else {
+            return CountCopy.phrase(members,
+                                    one: String(localized: "settings.scopes.row.noneIndexed.one",
+                                                defaultValue: "%@ volume — not indexed yet"),
+                                    many: String(localized: "settings.scopes.row.noneIndexed.many",
+                                                 defaultValue: "%@ volumes — none indexed yet"))
+        }
+        return CountCopy.phrase(members,
+                                one: String(localized: "settings.scopes.row.indexed.one",
+                                            defaultValue: "%2$@ of %1$@ volume indexed"),
+                                many: String(localized: "settings.scopes.row.indexed.many",
+                                             defaultValue: "%2$@ of %1$@ volumes indexed"),
+                                then: [indexed.formatted()])
     }
 }

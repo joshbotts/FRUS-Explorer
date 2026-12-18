@@ -554,6 +554,8 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///          series documents alone, and its count line names them; a scope that holds the whole series says it has
 ///          nothing to compare with, and one that holds none of its documents that it has nothing to rank; the info
 ///          sheet says what Distinctive leaves out
+///   1.19 — 2026-12-18 (row L139, #2229): *Show hidden words*, a term's spoken count and
+///          Distinctive's two notes on the floor it ranked over say one in the singular, through `CountCopy.phrase`
 
 struct WordCloudView: View {
 
@@ -889,10 +891,12 @@ struct WordCloudView: View {
                 defaultValue: "Ranked among this scope’s %@ most frequent words."),
                 ranking.candidateCount.formatted()))
         } else {
-            parts.append(String(format: String(
-                localized: "wordcloud.keyness.caveat.complete %lld",
-                defaultValue: "Ranked over every word occurring at least %lld times here."),
-                Int64(ranking.minimumScopeCount)))
+            parts.append(CountCopy.phrase(
+                ranking.minimumScopeCount,
+                one: String(localized: "wordcloud.keyness.caveat.complete.one",
+                            defaultValue: "Ranked over every word occurring at least %@ time here."),
+                many: String(localized: "wordcloud.keyness.caveat.complete.many",
+                             defaultValue: "Ranked over every word occurring at least %@ times here.")))
         }
         if ranking.referenceCutoffCount > 1 {
             // Item 50's wording for Collocates' note, with its count grouped (row 1.1's copy pass, answer 451).
@@ -1058,10 +1062,12 @@ struct WordCloudView: View {
             detail = String(localized: "wordcloud.keyness.unavailable.languageAnalysis",
                             defaultValue: "These words were counted as printed, because this device’s language analysis wasn’t reducing them to their dictionary forms. The corpus reference was counted in dictionary forms, so the two can’t be compared. Size words by frequency instead. FRUS Explorer checks again each time you come back to it, and the cloud is counted again if it recovers; if it doesn’t, quitting and reopening FRUS Explorer may restore it.")
         case .noTermsAboveFloor(let minimum):
-            detail = String(format: String(
-                localized: "wordcloud.keyness.unavailable.floor %lld",
-                defaultValue: "No word occurs at least %lld times in this scope. A word appearing once or twice can top a keyness ranking without saying anything about the documents, so nothing is ranked."),
-                Int64(minimum))
+            detail = CountCopy.phrase(
+                minimum,
+                one: String(localized: "wordcloud.keyness.unavailable.floor.one",
+                            defaultValue: "No word occurs at least %@ time in this scope. A word appearing once or twice can top a keyness ranking without saying anything about the documents, so nothing is ranked."),
+                many: String(localized: "wordcloud.keyness.unavailable.floor.many",
+                             defaultValue: "No word occurs at least %@ times in this scope. A word appearing once or twice can top a keyness ranking without saying anything about the documents, so nothing is ranked."))
         case .nothingOverRepresented:
             // What the scope is compared with is the series' bundled reference, so the line says so (row Copy-2a, the
             // owner's answer 266: "across the corpus" read as the reader's own index).
@@ -1396,11 +1402,10 @@ struct WordCloudView: View {
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: term.term))
-                .accessibilityValue(Text(String(
-                    format: String(localized: "wordcloud.occurrences %lld",
-                                   defaultValue: "%lld occurrences"),
-                    Int64(term.count)
-                )))
+                .accessibilityValue(Text(CountCopy.phrase(
+                    term.count,
+                    one: String(localized: "wordcloud.occurrences.one", defaultValue: "%@ occurrence"),
+                    many: String(localized: "wordcloud.occurrences.many", defaultValue: "%@ occurrences"))))
                 // The row's tap (its default VoiceOver action) charts the term in Corpus
                 // Analytics — not a search (the stale "Search for this term" hint predated
                 // the analyze hand-off).
@@ -1599,9 +1604,11 @@ struct WordCloudView: View {
                     } label: {
                         // Union of the persistent per-scope hides and this cloud's session
                         // hides, de-duplicated so a word hidden both ways is counted once.
-                        Label(String(format: String(localized: "wordcloud.filter.showHidden %lld",
-                                                     defaultValue: "Show %lld hidden words"),
-                                     Int64(hiddenWords.union(sessionHiddenWords).count)),
+                        Label(CountCopy.phrase(hiddenWords.union(sessionHiddenWords).count,
+                                               one: String(localized: "wordcloud.filter.showHidden.one",
+                                                           defaultValue: "Show %@ hidden word"),
+                                               many: String(localized: "wordcloud.filter.showHidden.many",
+                                                            defaultValue: "Show %@ hidden words")),
                               systemImage: "eye")
                     }
                 }

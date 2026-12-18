@@ -52,6 +52,7 @@ import Foundation
 ///   1.0 — S-5b: initial implementation
 ///   1.1 — #1373 review round 3: ``loadSample()`` skips a cached cloud whose tagger stamp
 ///          `WordFrequencyService.isReusable` rejects
+///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct WordCloudBench: Equatable, Sendable {
 
     /// The terms the current criteria keep, in the sample's own order (descending count).
@@ -190,9 +191,12 @@ extension WordCloudBench {
             return String(localized: "settings.wordcloud.bench.pending",
                           defaultValue: "Measuring…")
         }
-        return String(format: String(localized: "settings.wordcloud.bench.keeps %lld %lld",
-                                     defaultValue: "Keeps %lld of %lld terms in this sample"),
-                      Int64(keptCount), Int64(sampleSize))
+        return CountCopy.phrase(sampleSize,
+                                one: String(localized: "settings.wordcloud.bench.keeps.one",
+                                            defaultValue: "Keeps %2$@ of %1$@ term in this sample"),
+                                many: String(localized: "settings.wordcloud.bench.keeps.many",
+                                             defaultValue: "Keeps %2$@ of %1$@ terms in this sample"),
+                                then: [keptCount.formatted()])
     }
 
     /// Where the sample came from, so the numbers above are not mistaken for a corpus statistic.

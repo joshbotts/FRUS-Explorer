@@ -47,6 +47,7 @@ import SwiftUI
 ///          (`Mismatch.tokenizer`), as the Word Cloud names it; the app's own counts never meet one
 ///   1.7 — #2218: the note is the list's first row, whole on every platform, and the definition of *unpriced* is a
 ///          row of its own just above the first word marked so, in the order shown (`CollocationListRow`)
+///   1.8 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct CollocationView: View {
 
     /// Which set the search is showing, so the panel can say what it measured over.
@@ -86,8 +87,11 @@ struct CollocationView: View {
             HStack(spacing: 12) {
                 Picker(selection: $windowSize) {
                     ForEach(Self.windowSizes, id: \.self) {
-                        Text(String(format: String(localized: "search.collocation.window %lld",
-                                                   defaultValue: "±%lld words"), Int64($0))).tag($0)
+                        Text(CountCopy.phrase($0,
+                                              one: String(localized: "search.collocation.window.one",
+                                                          defaultValue: "±%@ word"),
+                                              many: String(localized: "search.collocation.window.many",
+                                                           defaultValue: "±%@ words"))).tag($0)
                     }
                 } label: {
                     Text(String(localized: "search.collocation.window.label", defaultValue: "Within"))
@@ -335,10 +339,11 @@ struct CollocationView: View {
             return String(localized: "search.collocation.unavailable.noMatches",
                           defaultValue: "None of these results contains a whole word this measure can center on. Phrase, wildcard and proximity searches match in ways a word window cannot anchor to.")
         case .noNeighboursAboveFloor(let minimum, _):
-            return String(format: String(
-                localized: "search.collocation.unavailable.floor %lld",
-                defaultValue: "No word appears at least %lld times near your matches. A word used once or twice can top a ranking while telling you nothing about the documents, so nothing is ranked. Widen the window or run a broader search to give this more text to read."),
-                Int64(minimum))
+            return CountCopy.phrase(minimum,
+                                    one: String(localized: "search.collocation.unavailable.floor.one",
+                                                defaultValue: "No word appears at least %@ time near your matches. A word used once or twice can top a ranking while telling you nothing about the documents, so nothing is ranked. Widen the window or run a broader search to give this more text to read."),
+                                    many: String(localized: "search.collocation.unavailable.floor.many",
+                                                 defaultValue: "No word appears at least %@ times near your matches. A word used once or twice can top a ranking while telling you nothing about the documents, so nothing is ranked. Widen the window or run a broader search to give this more text to read."))
         case .nothingDistinctive:
             // The words near the matches are compared with the series' bundled reference (row Copy-2a, the owner's
             // answer 266: "across the corpus" read as the reader's own index).

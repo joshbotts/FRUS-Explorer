@@ -192,6 +192,7 @@ struct ResearchDocumentEntry: Identifiable {
 ///          where a load made before the store, or a merge the Mac did not redraw, kept each row's id
 ///   1.12 — L136 (#2244): the iPad's two panes take an inline title, as Browse's do, so a chosen
 ///          category no longer leaves a large title standing over the column's rows as they scroll
+///   1.13 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct ResearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -1045,9 +1046,7 @@ struct ResearchView: View {
             if entry.summaryCount > 0 || entry.isInVisitPlan {
                 HStack(spacing: 8) {
                     if entry.summaryCount > 0 {
-                        Label(String(format: String(localized: "research.row.summaries %lld",
-                                                    defaultValue: "%lld summaries"),
-                                     Int64(entry.summaryCount)), systemImage: "text.alignleft")
+                        Label(Self.summaryCountLine(entry.summaryCount), systemImage: "text.alignleft")
                     }
                     if entry.isInVisitPlan {
                         Label(String(localized: "research.row.inVisitPlan", defaultValue: "In a visit plan"),
@@ -1111,11 +1110,11 @@ struct ResearchView: View {
                             .foregroundStyle(Color.accentColor)
                     }
                     if entry.noteCount > 1 {
-                        Text(String(
-                            format: String(localized: "research.row.noteCount %lld",
-                                           defaultValue: "%lld notes"),
-                            Int64(entry.noteCount)
-                        ))
+                        Text(CountCopy.phrase(entry.noteCount,
+                                              one: String(localized: "research.row.noteCount.one",
+                                                          defaultValue: "%@ note"),
+                                              many: String(localized: "research.row.noteCount.many",
+                                                           defaultValue: "%@ notes")))
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                     }
@@ -1784,5 +1783,19 @@ extension View {
     func researchRowHeads(for documentKeys: [String], from store: CrossReferenceStore?,
                           into headers: Binding<[String: CrossReferenceStore.DocumentTitleFacts]>) -> some View {
         modifier(ResearchRowHeads(documentKeys: documentKeys, store: store, headers: headers))
+    }
+}
+
+// MARK: - Counts
+
+extension ResearchView {
+    /// A document row's summary count. It read "1 summaries" (row L139, #2229; the owner's answer 540).
+    ///
+    /// - Parameter count: The document's generated summaries.
+    /// - Returns: "1 summary" at one, and the count grouped for the locale otherwise.
+    nonisolated static func summaryCountLine(_ count: Int) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "research.row.summaries.one", defaultValue: "%@ summary"),
+                         many: String(localized: "research.row.summaries.many", defaultValue: "%@ summaries"))
     }
 }

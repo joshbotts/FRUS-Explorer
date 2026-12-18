@@ -145,7 +145,7 @@ Line 4 of its CSV · `analytics.export.field.groupedBy` · `crossRefAnalytics.ex
 # Selection: the matrix covers the 15 volumes with the most references in and out. The CSV lists only pairs with at least one reference between them. The figure draws the whole grid and leaves the rest of the cells blank.
 ```
 
-Line 13 of its CSV · `crossRefAnalytics.export.caveat.matrixLimit %lld`
+Line 13 of its CSV · `crossRefAnalytics.export.caveat.matrixLimit.many`
 
 ```text
 # Axes: rows cite columns. In the figure the column headings are abbreviated volume codes and the row labels are shortened descriptive labels; both volumes’ full titles appear in this CSV.
@@ -320,7 +320,7 @@ Line 4 of its CSV · `analytics.export.field.groupedBy` · `crossRefAnalytics.ex
 # Selection: the matrix covers the 15 volumes with the most references in and out. The CSV lists only pairs with at least one reference between them. The figure draws the whole grid and leaves the rest of the cells blank.
 ```
 
-Line 13 of its CSV · `crossRefAnalytics.export.caveat.matrixLimit %lld`
+Line 13 of its CSV · `crossRefAnalytics.export.caveat.matrixLimit.many`
 
 ```text
 # Axes: rows cite columns. In the figure the column headings are abbreviated volume codes and the row labels are shortened descriptive labels; both volumes’ full titles appear in this CSV.

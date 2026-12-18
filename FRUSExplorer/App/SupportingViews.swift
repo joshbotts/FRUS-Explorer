@@ -861,6 +861,7 @@ struct StatusBarView: View {
 ///
 /// Version history:
 ///   1.0 — initial implementation
+///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 private struct MacIndexingQueuePanel: View {
 
     /// Current volume's indexing progress.
@@ -920,10 +921,11 @@ private struct MacIndexingQueuePanel: View {
                             .progressViewStyle(.circular)
                             .controlSize(.mini)
                     }
-                    Text(String(
-                        localized: "indexing.queue.mac.finalizing.detail",
-                        defaultValue: "Merging FTS5 segments for \(update.totalDocuments.formatted()) indexed documents. This may take 30–60 seconds."
-                    ))
+                    Text(CountCopy.phrase(update.totalDocuments,
+                                          one: String(localized: "indexing.queue.mac.finalizing.detail.one",
+                                                      defaultValue: "Merging FTS5 segments for %@ indexed document. This may take 30–60 seconds."),
+                                          many: String(localized: "indexing.queue.mac.finalizing.detail.many",
+                                                       defaultValue: "Merging FTS5 segments for %@ indexed documents. This may take 30–60 seconds.")))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -942,10 +944,12 @@ private struct MacIndexingQueuePanel: View {
                         .tint(.accentColor)
 
                         HStack {
-                            Text(String(
-                                localized: "indexing.queue.mac.docs",
-                                defaultValue: "\(update.completedDocuments) / \(update.totalDocuments) docs"
-                            ))
+                            Text(CountCopy.phrase(update.totalDocuments,
+                                                  one: String(localized: "indexing.queue.mac.docs.one",
+                                                              defaultValue: "%2$@ / %1$@ doc"),
+                                                  many: String(localized: "indexing.queue.mac.docs.many",
+                                                               defaultValue: "%2$@ / %1$@ docs"),
+                                                  then: [update.completedDocuments.formatted()]))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
@@ -1505,6 +1509,7 @@ struct CitationPopoverView: View {
 ///   1.2 — L64 (#1923): a send that stops part-way is kept on this device; the alert says which part
 ///          stopped and offers Finish Sending, and the row reads Finish Sending to Zotero Library, with
 ///          what stopped in the line under it, until it is finished
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct DocumentSharePopover: View {
     let entry: DocumentBrowserEntry
 
@@ -1673,9 +1678,12 @@ struct DocumentSharePopover: View {
     private func zoteroResultMessage(_ result: ZoteroSendResult) -> String {
         // #1923: the finish of a send that stopped at the document's notes adds notes alone.
         if let notesOnly = StoppedZoteroSend.notesOnlyMessage(result) { return notesOnly }
-        return String(format: String(localized: "document.share.zotero.result %lld %lld",
-                              defaultValue: "Added %lld document and %lld notes to Zotero."),
-               Int64(result.addedItems), Int64(result.addedNotes))
+        return CountCopy.phrase(result.addedNotes,
+                                one: String(localized: "document.share.zotero.result.one",
+                                            defaultValue: "Added %2$@ and %1$@ note to Zotero."),
+                                many: String(localized: "document.share.zotero.result.many",
+                                             defaultValue: "Added %2$@ and %1$@ notes to Zotero."),
+                                then: [CountCopy.documents(result.addedItems)])
     }
 
     // MARK: - Send

@@ -111,6 +111,7 @@ import AppKit
 ///           printing none (`documentRollsAreIndexDated`). Mirrors SourceExplorerView 1.22.
 ///   1.21 — 2026-12-05 (#2071, L105): the box says so as well where the dateline misprints its date
 ///           (`documentRollsNote`). Mirrors SourceExplorerView 1.23.
+///   1.22 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 struct MacSourceExplorerView: View {
 
     // MARK: - Input
@@ -515,10 +516,11 @@ struct MacSourceExplorerView: View {
                     Text(record.name)
                         .font(.callout.weight(.medium))
                         .textSelection(.enabled)
-                    Text(String(format: String(
-                        localized: "source.explorer.collection.cited %lld",
-                        defaultValue: "Cited in %lld volumes across the series"),
-                        Int64(record.volumeIds.count)))
+                    Text(CountCopy.phrase(record.volumeIds.count,
+                                          one: String(localized: "source.explorer.collection.cited.one",
+                                                      defaultValue: "Cited in %@ volume across the series"),
+                                          many: String(localized: "source.explorer.collection.cited.many",
+                                                       defaultValue: "Cited in %@ volumes across the series")))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     // The iOS twin's `archivalCollectionSection` carries the same chip on the same
@@ -2516,8 +2518,11 @@ struct MacSourceExplorerView: View {
                             }
                         }
                         if relatedTotalCount > relatedDocs.count {
-                            Text(String(localized: "source.explorer.related.overflow",
-                                        defaultValue: "\(relatedTotalCount - relatedDocs.count) more documents not shown"))
+                            Text(CountCopy.phrase(relatedTotalCount - relatedDocs.count,
+                                                  one: String(localized: "source.explorer.related.overflow.one",
+                                                              defaultValue: "%@ more document not shown"),
+                                                  many: String(localized: "source.explorer.related.overflow.many",
+                                                               defaultValue: "%@ more documents not shown")))
                                 .font(.caption)
                                 .foregroundStyle(.tertiary)
                                 .padding(.top, 6)

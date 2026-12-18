@@ -50,6 +50,8 @@ import SemanticVectorsKit
 ///   1.2 — 2026-11-24: FRUS Explorer Light's S28a — moved into FRUSCoreKit out of
 ///          `ClustersBrowseView.swift`, public, with ``capture(keys:cluster:)`` and
 ///          ``corpusSourceDescription``, the browse save's, so a host saves a cluster as the app does
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///          verb or pronoun a count governs agrees with it (the owner's answer 668)
 public enum ClustersAxis {
 
     // MARK: Ordering and labels
@@ -148,13 +150,19 @@ public enum ClustersAxis {
             ? Double(unclusteredCount) / Double(documentCount) * 100
             : 0
         let percentText = percent.formatted(.number.precision(.fractionLength(1)))
-        return String(localized: "browser.clusters.caption",
-                      defaultValue: """
-                      \(clusterCount) clusters computed from document text. Labels are the most \
-                      distinctive sampled terms, not subject headings. \(unclusteredCount) documents \
-                      (\(percentText)%) belong to no cluster and cannot be reached from this list. \
-                      Era bars reflect each volume's coverage era, not document dates.
-                      """)
+        // Part 2 of row L139's question (the owner's answer 668): one unclustered document "belongs".
+        let unclustered = CountCopy.phrase(unclusteredCount,
+                                           one: String(localized: "browser.clusters.caption.unclustered.one",
+                                                       defaultValue: "%1$@ document (%2$@%%) belongs to no cluster and cannot be reached from this list."),
+                                           many: String(localized: "browser.clusters.caption.unclustered.many",
+                                                        defaultValue: "%1$@ documents (%2$@%%) belong to no cluster and cannot be reached from this list."),
+                                           then: [percentText])
+        return CountCopy.phrase(clusterCount,
+                                one: String(localized: "browser.clusters.caption.one",
+                                            defaultValue: "%1$@ cluster computed from document text. Labels are the most distinctive sampled terms, not subject headings. %2$@ Era bars reflect each volume's coverage era, not document dates."),
+                                many: String(localized: "browser.clusters.caption.many",
+                                             defaultValue: "%1$@ clusters computed from document text. Labels are the most distinctive sampled terms, not subject headings. %2$@ Era bars reflect each volume's coverage era, not document dates."),
+                                then: [unclustered])
     }
 
     // MARK: Membership enumeration

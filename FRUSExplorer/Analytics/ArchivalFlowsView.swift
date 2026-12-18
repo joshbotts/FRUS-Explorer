@@ -37,6 +37,9 @@ import SwiftUI
 ///   1.0 — Session 2026-08-09: #765 stage 2
 ///   1.1 — Session 2026-08-10 (#784): the unprinted layer, its picker, and its own caveats
 ///   1.2 — 2026-12-06 (row L118: no count of the device's, since the whole-series export it builds states the whole published series)
+///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
+///      verb or pronoun a count governs agrees with it (the owner's answer 668); the diagram's caption is built by
+///      count
 struct ArchivalFlowsView: View {
 
     /// The bundled flow index.
@@ -329,10 +332,12 @@ struct ArchivalFlowsView: View {
                         .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(String(format: String(
-                    localized: "archival.flows.top.a11y %@ %@ %lld",
-                    defaultValue: "%1$@ to %2$@, %3$lld references"),
-                    pair.source.label, pair.target.label, Int64(pair.source.count)))
+                .accessibilityLabel(CountCopy.phrase(pair.source.count,
+                                                     one: String(localized: "archival.flows.top.a11y.one",
+                                                                 defaultValue: "%2$@ to %3$@, %1$@ reference"),
+                                                     many: String(localized: "archival.flows.top.a11y.many",
+                                                                  defaultValue: "%2$@ to %3$@, %1$@ references"),
+                                                     then: [pair.source.label, pair.target.label]))
                 Divider()
             }
         }
@@ -386,21 +391,75 @@ struct ArchivalFlowsView: View {
                      defaultValue: "What points at these documents")
     }
 
+    /// The diagram's caption: what it counts, then what it leaves out. Each sentence agrees with its own count, so a
+    /// single reference "runs" and a single one left out "stays" (row L139, #2229, the owner's answer 668).
     private func diagramCaption(_ data: ArchivalFlowsData) -> String {
         if data.layer == .toUnprinted {
-            return String(format: direction == .outgoing
-                    ? String(localized: "archival.flows.caption.unprinted.outgoing %lld %lld",
-                             defaultValue: "%1$lld footnotes on documents from this collection name unprinted material in other collections. A further %2$lld name unprinted material in this collection itself, and these are left out because the diagram only shows where FRUS editors sent you *away* to.")
-                    : String(localized: "archival.flows.caption.unprinted.incoming %lld %lld",
-                             defaultValue: "%1$lld footnotes on documents from other collections name unprinted material in this one. A further %2$lld come from documents already in this collection, and are left out."),
-                Int64(data.totalReferences), Int64(data.sameUnitReferences))
+            if direction == .outgoing {
+                let leftOut = CountCopy.phrase(data.sameUnitReferences,
+                                               one: String(localized: "archival.flows.caption.unprinted.outgoing.sameUnit.one",
+                                                           defaultValue: "A further %@ names unprinted material in this collection itself, and it is left out because the diagram only shows where FRUS editors sent you *away* to."),
+                                               many: String(localized: "archival.flows.caption.unprinted.outgoing.sameUnit.many",
+                                                            defaultValue: "A further %@ name unprinted material in this collection itself, and these are left out because the diagram only shows where FRUS editors sent you *away* to."))
+                return CountCopy.phrase(data.totalReferences,
+                                        one: String(localized: "archival.flows.caption.unprinted.outgoing.one",
+                                                    defaultValue: "%1$@ footnote on documents from this collection names unprinted material in other collections. %2$@"),
+                                        many: String(localized: "archival.flows.caption.unprinted.outgoing.many",
+                                                     defaultValue: "%1$@ footnotes on documents from this collection name unprinted material in other collections. %2$@"),
+                                        then: [leftOut])
+            }
+            let leftOut = CountCopy.phrase(data.sameUnitReferences,
+                                           one: String(localized: "archival.flows.caption.unprinted.incoming.sameUnit.one",
+                                                       defaultValue: "A further %@ comes from documents already in this collection, and is left out."),
+                                           many: String(localized: "archival.flows.caption.unprinted.incoming.sameUnit.many",
+                                                        defaultValue: "A further %@ come from documents already in this collection, and are left out."))
+            return CountCopy.phrase(data.totalReferences,
+                                    one: String(localized: "archival.flows.caption.unprinted.incoming.one",
+                                                defaultValue: "%1$@ footnote on documents from other collections names unprinted material in this one. %2$@"),
+                                    many: String(localized: "archival.flows.caption.unprinted.incoming.many",
+                                                 defaultValue: "%1$@ footnotes on documents from other collections name unprinted material in this one. %2$@"),
+                                    then: [leftOut])
         }
-        return String(format: direction == .outgoing
-                ? String(localized: "archival.flows.caption.outgoing %lld %lld",
-                         defaultValue: "%1$lld references run from this collection to others. A further %2$lld stay inside the collection itself and are excluded.")
-                : String(localized: "archival.flows.caption.incoming %lld %lld",
-                         defaultValue: "%1$lld references run from other collections to this one. A further %2$lld stay inside the collection itself and are excluded."),
-            Int64(data.totalReferences), Int64(data.sameUnitReferences))
+        let excluded = CountCopy.phrase(data.sameUnitReferences,
+                                        one: String(localized: "archival.flows.caption.sameUnit.one",
+                                                    defaultValue: "A further %@ stays inside the collection itself and is excluded."),
+                                        many: String(localized: "archival.flows.caption.sameUnit.many",
+                                                     defaultValue: "A further %@ stay inside the collection itself and are excluded."))
+        return direction == .outgoing
+            ? CountCopy.phrase(data.totalReferences,
+                               one: String(localized: "archival.flows.caption.outgoing.one",
+                                           defaultValue: "%1$@ reference runs from this collection to others. %2$@"),
+                               many: String(localized: "archival.flows.caption.outgoing.many",
+                                            defaultValue: "%1$@ references run from this collection to others. %2$@"),
+                               then: [excluded])
+            : CountCopy.phrase(data.totalReferences,
+                               one: String(localized: "archival.flows.caption.incoming.one",
+                                           defaultValue: "%1$@ reference runs from other collections to this one. %2$@"),
+                               many: String(localized: "archival.flows.caption.incoming.many",
+                                            defaultValue: "%1$@ references run from other collections to this one. %2$@"),
+                               then: [excluded])
+    }
+
+    /// A hand-off's share of the focus's references, in whole percent rounded down as the card has always stated it,
+    /// for the card's sentence (row L139).
+    ///
+    /// - Parameters:
+    ///   - count: The hand-off's references.
+    ///   - total: Every reference the focus hands off, or is handed.
+    /// - Returns: The share, formatted.
+    private static func handOffShare(_ count: Int, of total: Int) -> String {
+        (total > 0 ? count * 100 / total : 0).formatted()
+    }
+
+    /// "the 553 volumes", as the whole-series caveats and the empty state name the series (row L139): the noun agrees
+    /// with the count, like every count the view prints.
+    ///
+    /// - Parameter count: How many volumes the series has.
+    /// - Returns: The phrase.
+    private static func seriesVolumes(_ count: Int) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "archival.flows.seriesVolumes.one", defaultValue: "the %@ volume"),
+                         many: String(localized: "archival.flows.seriesVolumes.many", defaultValue: "the %@ volumes"))
     }
 
     private func diagramHeight(_ data: ArchivalFlowsData) -> CGFloat {
@@ -473,9 +532,11 @@ struct ArchivalFlowsView: View {
         let origin = focusFrame(data, size: size)
         VStack(alignment: .leading, spacing: 2) {
             Text(data.focus?.name ?? "").font(.caption.weight(.semibold)).lineLimit(2)
-            Text(String(format: String(localized: "archival.flows.focusBlock %lld",
-                                       defaultValue: "%lld references"),
-                        Int64(data.totalReferences)))
+            Text(CountCopy.phrase(data.totalReferences,
+                                  one: String(localized: "archival.flows.focusBlock.one",
+                                              defaultValue: "%@ reference"),
+                                  many: String(localized: "archival.flows.focusBlock.many",
+                                               defaultValue: "%@ references")))
                 .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
         }
         .padding(6)
@@ -521,9 +582,11 @@ struct ArchivalFlowsView: View {
                 .buttonStyle(.plain)
                 .position(x: frame.midX, y: frame.midY)
                 .accessibilityLabel(endpoint.label)
-                .accessibilityValue(String(format: String(
-                    localized: "archival.flows.block.a11y %lld",
-                    defaultValue: "%lld references"), Int64(endpoint.count)))
+                .accessibilityValue(CountCopy.phrase(endpoint.count,
+                                                     one: String(localized: "archival.flows.block.a11y.one",
+                                                                 defaultValue: "%@ reference"),
+                                                     many: String(localized: "archival.flows.block.a11y.many",
+                                                                  defaultValue: "%@ references")))
                 .accessibilityHint(endpoint.isRemainder
                                    ? String(localized: "archival.flows.block.hint.remainder",
                                             defaultValue: "Expands the collections folded into this block")
@@ -565,14 +628,19 @@ struct ArchivalFlowsView: View {
                         direction == .outgoing ? (data.focus?.name ?? "") : endpoint.label,
                         direction == .outgoing ? endpoint.label : (data.focus?.name ?? "")))
                 .font(.headline)
-            Text(String(format: direction == .outgoing
-                        ? String(localized: "archival.flows.card.detail.outgoing %lld %lld",
-                                 defaultValue: "%1$lld references, %2$lld%% of everything this collection hands off.")
-                        : String(localized: "archival.flows.card.detail.incoming %lld %lld",
-                                 defaultValue: "%1$lld references, %2$lld%% of everything handed off to this collection."),
-                Int64(endpoint.count),
-                Int64(data.totalReferences > 0
-                      ? (endpoint.count * 100 / data.totalReferences) : 0)))
+            Text(direction == .outgoing
+                 ? CountCopy.phrase(endpoint.count,
+                                    one: String(localized: "archival.flows.card.detail.outgoing.one",
+                                                defaultValue: "%1$@ reference, %2$@%% of everything this collection hands off."),
+                                    many: String(localized: "archival.flows.card.detail.outgoing.many",
+                                                 defaultValue: "%1$@ references, %2$@%% of everything this collection hands off."),
+                                    then: [Self.handOffShare(endpoint.count, of: data.totalReferences)])
+                 : CountCopy.phrase(endpoint.count,
+                                    one: String(localized: "archival.flows.card.detail.incoming.one",
+                                                defaultValue: "%1$@ reference, %2$@%% of everything handed off to this collection."),
+                                    many: String(localized: "archival.flows.card.detail.incoming.many",
+                                                 defaultValue: "%1$@ references, %2$@%% of everything handed off to this collection."),
+                                    then: [Self.handOffShare(endpoint.count, of: data.totalReferences)]))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             // "Browse these citations" is deliberately absent — see the caveats. What the app can
@@ -608,11 +676,12 @@ struct ArchivalFlowsView: View {
         ContentUnavailableView(
             String(localized: "archival.flows.none.title", defaultValue: "No Hand-Offs Recorded"),
             systemImage: "arrow.triangle.branch",
-            description: Text(String(format: String(
-                localized: "archival.flows.none.detail %@ %lld %lld",
-                defaultValue: "No cross-reference runs between %1$@ and another collection in this direction. The cross-reference style these come from postdates 1945. Only %2$lld of the %3$lld volumes in the series carry any of these references."),
-                data.focus?.name ?? "", Int64(data.volumesWithEdges),
-                Int64(data.volumesScanned)))
+            description: Text(CountCopy.phrase(data.volumesWithEdges,
+                                               one: String(localized: "archival.flows.none.detail.one",
+                                                           defaultValue: "No cross-reference runs between %2$@ and another collection in this direction. The cross-reference style these come from postdates 1945. Only %1$@ of %3$@ in the series carries any of these references."),
+                                               many: String(localized: "archival.flows.none.detail.many",
+                                                            defaultValue: "No cross-reference runs between %2$@ and another collection in this direction. The cross-reference style these come from postdates 1945. Only %1$@ of %3$@ in the series carry any of these references."),
+                                               then: [data.focus?.name ?? "", Self.seriesVolumes(data.volumesScanned)]))
         )
     }
 
@@ -644,11 +713,20 @@ struct ArchivalFlowsView: View {
             Text(String(localized: "archival.caveats.measured", defaultValue: "Measured here"))
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Text(String(format: String(
-                localized: "archival.flows.caveats.unprinted.scope.v2 %lld %lld %lld %lld",
-                defaultValue: "%1$lld citations were found and %2$lld of them matched a known collection, across %3$lld of the %4$lld volumes in the series. What this layer reads, and why the earlier volumes are nearly absent, is in the ⓘ."),
-                Int64(facts.referencesFound), Int64(facts.referencesJoined),
-                Int64(data.volumesWithEdges), Int64(data.volumesScanned)))
+            Text(CountCopy.phrase(facts.referencesFound,
+                                  one: String(localized: "archival.flows.caveats.unprinted.scope.v2.one",
+                                              defaultValue: "%1$@ citation was found and %2$@, across %3$@ of %4$@ in the series. What this layer reads, and why the earlier volumes are nearly absent, is in the ⓘ."),
+                                  many: String(localized: "archival.flows.caveats.unprinted.scope.v2.many",
+                                               defaultValue: "%1$@ citations were found and %2$@ of them matched a known collection, across %3$@ of %4$@ in the series. What this layer reads, and why the earlier volumes are nearly absent, is in the ⓘ."),
+                                  then: [facts.referencesFound == 1
+                                            ? (facts.referencesJoined == 1
+                                                ? String(localized: "archival.flows.caveats.unprinted.scope.matched",
+                                                         defaultValue: "it matched a known collection")
+                                                : String(localized: "archival.flows.caveats.unprinted.scope.unmatched",
+                                                         defaultValue: "it didn’t match a known collection"))
+                                            : facts.referencesJoined.formatted(),
+                                         data.volumesWithEdges.formatted(),
+                                         Self.seriesVolumes(data.volumesScanned)]))
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -690,11 +768,22 @@ struct ArchivalFlowsView: View {
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(String(format: String(
-                localized: "archival.flows.caveats.body.v3 %lld %lld %lld %lld",
-                defaultValue: "Only %1$lld of the %2$lld volumes in the series contribute a single reference. The central-file classes left out of the diagrams carry %3$lld references over %4$lld pairs. These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period."),
-                Int64(data.volumesWithEdges), Int64(data.volumesScanned),
-                Int64(data.classBetweenReferences), Int64(data.classBetweenPairs)))
+            Text(CountCopy.phrase(data.volumesWithEdges,
+                                  one: String(localized: "archival.flows.caveats.body.v3.one",
+                                              defaultValue: "Only %1$@ of %2$@ in the series contributes a single reference. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period."),
+                                  many: String(localized: "archival.flows.caveats.body.v3.many",
+                                               defaultValue: "Only %1$@ of %2$@ in the series contribute a single reference. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period."),
+                                  then: [Self.seriesVolumes(data.volumesScanned),
+                                         CountCopy.phrase(data.classBetweenReferences,
+                                                          one: String(localized: "archival.flows.caveats.classes.one",
+                                                                      defaultValue: "The central-file classes left out of the diagrams carry %1$@ reference over %2$@."),
+                                                          many: String(localized: "archival.flows.caveats.classes.many",
+                                                                       defaultValue: "The central-file classes left out of the diagrams carry %1$@ references over %2$@."),
+                                                          then: [CountCopy.phrase(data.classBetweenPairs,
+                                                                                  one: String(localized: "archival.flows.caveats.classes.pairs.one",
+                                                                                              defaultValue: "%@ pair"),
+                                                                                  many: String(localized: "archival.flows.caveats.classes.pairs.many",
+                                                                                               defaultValue: "%@ pairs"))])]))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -728,12 +817,12 @@ struct ArchivalFlowsView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(candidate.record.name).font(.callout)
-                        Text(String(format: String(
-                            localized: "archival.flows.picker.caption %@ %lld",
-                            defaultValue: "%1$@ · %2$lld references"),
-                            candidate.record.repository
-                                ?? ArchivalRepositoryCategory.from(candidate.record).displayName,
-                            Int64(candidate.references)))
+                        Text(CountCopy.phrase(candidate.references,
+                                              one: String(localized: "archival.flows.picker.caption.one",
+                                                          defaultValue: "%2$@ · %1$@ reference"),
+                                              many: String(localized: "archival.flows.picker.caption.many",
+                                                           defaultValue: "%2$@ · %1$@ references"),
+                                              then: [candidate.record.repository ?? ArchivalRepositoryCategory.from(candidate.record).displayName]))
                             .font(.caption2).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
