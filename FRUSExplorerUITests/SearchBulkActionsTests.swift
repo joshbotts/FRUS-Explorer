@@ -45,8 +45,9 @@ struct BulkActionsScreen {
     /// the failure was written.
     static let patience: TimeInterval = 30
 
-    /// A launch on the Search tab with the bulk volume and the seeded collection.
-    static func launch(contentSizeCategory: String? = nil) -> XCUIApplication {
+    /// A launch on the Search tab with the bulk volume and the seeded collection; with `iCloudOff`, as a reader with
+    /// iCloud off sees it (``UITestLaunch/iCloudOffEnvironment``, L152).
+    static func launch(contentSizeCategory: String? = nil, iCloudOff: Bool = false) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
@@ -55,6 +56,7 @@ struct BulkActionsScreen {
         app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_SEED_BULK_VOLUME"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "1"
+        if iCloudOff { app.launchEnvironment.merge(UITestLaunch.iCloudOffEnvironment) { _, named in named } }
         app.launchArguments = UITestLaunch.arguments(startingOn: .search,
                                                      contentSizeCategory: contentSizeCategory)
         app.launch()
@@ -469,8 +471,14 @@ final class SearchBulkActionsTests: XCTestCase {
 /// **iPhone only**: at iPad width the bar fits either way. Run it on an iPhone 17 (402 pt) and
 /// an iPhone SE (3rd generation) (375 pt).
 ///
+/// **Since L152 it launches as a reader with iCloud off** (`UITestLaunch.iCloudOffEnvironment`)
+/// and requires their banner, **iCloud Account Issue**. A UI test's own banner is **Local Only**,
+/// which is shorter at the accessibility sizes, so before L152 the suite measured less banner than
+/// such a reader sees.
+///
 /// Version history:
 ///   1.0 — #1576 lane 3: initial implementation
+///   1.1 — L152: launches as a reader with iCloud off, and requires their banner
 @MainActor
 final class ResultSelectionBarFitTests: XCTestCase {
 
@@ -531,7 +539,9 @@ final class ResultSelectionBarFitTests: XCTestCase {
         let banner = screen.element("tabShell.syncBanner")
         XCTAssertTrue(banner.waitForExistence(timeout: BulkActionsScreen.patience),
                       "The tab shell's banner is not showing, so nothing here is measured against it")
-        let bannerTop = banner.frame.minY
+        let bannerSnapshot = try banner.snapshot()
+        UITestLaunch.assertICloudOffBanner(bannerSnapshot.label, at: size)
+        let bannerTop = bannerSnapshot.frame.minY
 
         let identifiers = ["search.selection.done", "search.selection.count", "search.selection.menu",
                            "search.selection.actions"]
@@ -621,8 +631,10 @@ final class ResultSelectionBarFitTests: XCTestCase {
         launch(at: "UICTContentSizeCategoryAccessibilityXXXL")
         let screen = BulkActionsScreen(app: app)
         screen.runTheSearch()
-        XCTAssertTrue(screen.element("tabShell.syncBanner").waitForExistence(timeout: BulkActionsScreen.patience),
+        let banner = screen.element("tabShell.syncBanner")
+        XCTAssertTrue(banner.waitForExistence(timeout: BulkActionsScreen.patience),
                       "The tab shell's banner is not showing, so the column has more room than this test is about")
+        UITestLaunch.assertICloudOffBanner(banner.label, at: "AX5, in the Collocates reading")
 
         let examine = screen.element("search.actions.examine")
         XCTAssertTrue(examine.waitForExistence(timeout: BulkActionsScreen.patience), "The actions bar has no Examine menu")
@@ -668,7 +680,7 @@ final class ResultSelectionBarFitTests: XCTestCase {
             BulkActionsScreen(app: app).leave()
             app.terminate()
         }
-        app = BulkActionsScreen.launch(contentSizeCategory: category)
+        app = BulkActionsScreen.launch(contentSizeCategory: category, iCloudOff: true)
         XCTAssertTrue(navigator.select(.search, resolveTimeout: 15).tapped,
                       "Could not open the Search tab, so this suite would read another screen")
     }

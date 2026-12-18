@@ -40,8 +40,10 @@ struct LayerScreen {
     static let patience: TimeInterval = 30
 
     /// A launch on the Search tab with the fixture volume and the Meaning seam, offline, and with a search with text in
-    /// it fetched at `searchCeiling` rows where one is given (`UITestSearchCeiling`, #1577 lane 6).
-    static func launch(contentSizeCategory: String? = nil, searchCeiling: Int? = nil) -> XCUIApplication {
+    /// it fetched at `searchCeiling` rows where one is given (`UITestSearchCeiling`, #1577 lane 6); with `iCloudOff`, as a
+    /// reader with iCloud off sees it (``UITestLaunch/iCloudOffEnvironment``, L152).
+    static func launch(contentSizeCategory: String? = nil, searchCeiling: Int? = nil,
+                       iCloudOff: Bool = false) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
@@ -49,6 +51,7 @@ struct LayerScreen {
         app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
         app.launchEnvironment["FRUS_UI_TEST_SEED_MEANING"] = "1"
         if let searchCeiling { app.launchEnvironment["FRUS_UI_TEST_SEARCH_CEILING"] = String(searchCeiling) }
+        if iCloudOff { app.launchEnvironment.merge(UITestLaunch.iCloudOffEnvironment) { _, named in named } }
         app.launchArguments = UITestLaunch.arguments(startingOn: .search, contentSizeCategory: contentSizeCategory)
         // The reader's own automatic match-file download, off; see `MeaningResultsSeamTests.setUp`.
         app.launchArguments += ["-frus.semantic.autoDownloadShards", "<false/>"]
@@ -581,6 +584,10 @@ final class SearchWithinTheWholeMatchTests: XCTestCase {
 /// the field the keyboard, and the banner gives way to a keyboard (#1070), so the layout is measured as a reader reads
 /// the list, with the keyboard put away. Each accessibility size proves it took effect by the search field's height.
 ///
+/// Since L152 it launches as a reader with iCloud off (`UITestLaunch.iCloudOffEnvironment`) and requires their banner,
+/// **iCloud Account Issue**. A UI test's own banner is **Local Only**, which is shorter at the accessibility sizes, so
+/// before L152 the suite measured less banner than such a reader sees.
+///
 /// Each size is measured once with a held keyword list, before a search has run inside it. Since #1577 lane 7 each is
 /// measured a second time, with Swap on the row, which it offers once a search has run inside the list: the near
 /// question's Meaning list, whose sentence is the longest the fixture gives the row, held, with words found in it. Swap
@@ -602,6 +609,7 @@ final class SearchWithinTheWholeMatchTests: XCTestCase {
 ///   1.1 — #1577 lane 7: L, XXXL and AX1 measured again with Swap on the row
 ///   1.2 — 2026-10-18: AX3 and AX5 measured with Swap too, since the Meaning strip's fix
 ///   1.3 — 2026-12-10, row 1.1's copy pass: the strip is one row from XXXL up on an iPhone (answer 474)
+///   1.4 — L152: launches as a reader with iCloud off, and requires their banner
 @MainActor
 final class SearchLayerBaseRowFitTests: XCTestCase {
 
@@ -669,12 +677,14 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
         let barFrames = bar.map { ($0.0, $0.1.frame) }
         let baseFrame = base.frame
         let leaveFrame = leave.frame
-        // Up for as long as no iCloud account syncs, so always on a test simulator with the keyboard away:
-        // `ResultSelectionBarFitTests` relies on it the same way.
+        // Up for as long as no iCloud account syncs, with the keyboard away: the banner of a reader with iCloud off,
+        // which the launch names (L152). `ResultSelectionBarFitTests` relies on it the same way.
         let banner = screen.element("tabShell.syncBanner")
         XCTAssertTrue(banner.waitForExistence(timeout: LayerScreen.patience),
                       "The tab shell's banner is not showing, so nothing here is measured against it")
-        let bannerTop = banner.frame.minY
+        let bannerSnapshot = try banner.snapshot()
+        UITestLaunch.assertICloudOffBanner(bannerSnapshot.label, at: size)
+        let bannerTop = bannerSnapshot.frame.minY
         let firstRow = screen.fixtureRows.allElementsBoundByIndex.map(\.frame.minY).min()
         let barTop = barFrames.map(\.1.minY).min() ?? 0
         let barFoot = barFrames.map(\.1.maxY).max() ?? 0
@@ -744,7 +754,9 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
         let banner = screen.element("tabShell.syncBanner")
         XCTAssertTrue(banner.waitForExistence(timeout: LayerScreen.patience),
                       "The tab shell's banner is not showing, so nothing here is measured against it")
-        let bannerTop = banner.frame.minY
+        let bannerSnapshot = try banner.snapshot()
+        UITestLaunch.assertICloudOffBanner(bannerSnapshot.label, at: "\(size), with Swap on the row")
+        let bannerTop = bannerSnapshot.frame.minY
         let firstRow = screen.fixtureRows.allElementsBoundByIndex.map(\.frame.minY).min()
         let barTop = min(filter.minY, more.minY)
         let barFoot = max(filter.maxY, more.maxY)
@@ -780,7 +792,7 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
             LayerScreen(app: app).leave()
             app.terminate()
         }
-        app = LayerScreen.launch(contentSizeCategory: category)
+        app = LayerScreen.launch(contentSizeCategory: category, iCloudOff: true)
         XCTAssertTrue(navigator.select(.search, resolveTimeout: 15).tapped,
                       "Could not open the Search tab, so this suite would read another screen")
     }

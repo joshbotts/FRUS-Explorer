@@ -1031,8 +1031,10 @@ final class FilterDateRangeHandOffTests: XCTestCase {
 /// sentence of its caption in what VoiceOver reads; and the first result between the strip and the banner. From XXXL up
 /// the strip is one row, its ⓘ inside it and the window and 44 points each way, no less, as a target, and no more,
 /// since the row is drawn at XXXL at most, and the row no taller than its ⓘ; at L the strip is the whole caption and
-/// offers no ⓘ. It requires the banner, which a simulator with no iCloud account always shows, as
-/// `ResultSelectionBarFitTests` does. Each accessibility size proves it took effect by the search field's height, and
+/// offers no ⓘ. It requires the banner, as `ResultSelectionBarFitTests` does, and since L152 the banner of a reader with
+/// iCloud off, **iCloud Account Issue**, which the launch names (`UITestLaunch.iCloudOffEnvironment`): a UI test's own
+/// banner is **Local Only**, which is shorter at the accessibility sizes, so before L152 the suite measured less banner
+/// than such a reader sees. Each accessibility size proves it took effect by the search field's height, and
 /// every run prints `[Meaning strip]` lines with the frames, pass or fail, and attaches a screenshot of what it
 /// measured.
 ///
@@ -1050,6 +1052,7 @@ final class FilterDateRangeHandOffTests: XCTestCase {
 ///   1.0 — the Meaning strip at the accessibility sizes: initial implementation
 ///   1.1 — 2026-12-10: row 1.1's copy pass — the row from XXXL up (the owner's answer 474), and the disclosures in the
 ///         owner's words
+///   1.2 — L152: launches as a reader with iCloud off, and requires their banner
 @MainActor
 final class MeaningStripFitTests: XCTestCase {
 
@@ -1167,13 +1170,14 @@ final class MeaningStripFitTests: XCTestCase {
         askUntilTheStripDiscloses(screen, at: size)
         // The layout a reader reads the list in: the keyboard the search raised put away, and the banner back.
         screen.putTheKeyboardAway()
-        // Up for as long as no iCloud account syncs, so always on a test simulator with the keyboard away:
-        // `ResultSelectionBarFitTests` relies on it the same way.
+        // Up for as long as no iCloud account syncs, with the keyboard away: the banner of a reader with iCloud off,
+        // which the launch names (L152). `ResultSelectionBarFitTests` relies on it the same way.
         XCTAssertTrue(screen.element("tabShell.syncBanner").waitForExistence(timeout: LayerScreen.patience),
                       "The tab shell's banner is not showing, so nothing here is measured against it")
 
         let reading = try MeaningScreenReading(app.snapshot(), stripOpening: Self.stripOpening,
                                                barIdentifiers: Self.barIdentifiers)
+        if let bannerLabel = reading.bannerLabel { UITestLaunch.assertICloudOffBanner(bannerLabel, at: size) }
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Meaning strip at \(size)"
         screenshot.lifetime = .keepAlways
@@ -1273,7 +1277,7 @@ final class MeaningStripFitTests: XCTestCase {
             LayerScreen(app: app).leave()
             app.terminate()
         }
-        app = LayerScreen.launch(contentSizeCategory: category)
+        app = LayerScreen.launch(contentSizeCategory: category, iCloudOff: true)
         XCTAssertTrue(navigator.select(.search, resolveTimeout: 15).tapped,
                       "Could not open the Search tab, so this suite would read another screen")
     }
@@ -1303,6 +1307,8 @@ private struct MeaningScreenReading {
     private(set) var wholeCaptionButton: CGRect?
     /// The tab shell's banner's frame.
     private(set) var banner: CGRect?
+    /// What VoiceOver reads of the tab shell's banner (L152).
+    private(set) var bannerLabel: String?
     /// The top of the highest fixture row in the tree.
     private(set) var firstRowTop: CGFloat?
 
@@ -1332,7 +1338,7 @@ private struct MeaningScreenReading {
         if row == nil, node.identifier == "search.meaning.strip" { row = frame }
         if caption == nil, node.label.hasPrefix(stripOpening) { caption = (frame, node.label) }
         if wholeCaptionButton == nil, node.identifier == "search.meaning.strip.more" { wholeCaptionButton = frame }
-        if banner == nil, node.identifier == "tabShell.syncBanner" { banner = frame }
+        if banner == nil, node.identifier == "tabShell.syncBanner" { banner = frame; bannerLabel = node.label }
         if node.elementType == .button, node.label.hasPrefix(LayerScreen.titlePrefix) {
             firstRowTop = min(firstRowTop ?? frame.minY, frame.minY)
         }
