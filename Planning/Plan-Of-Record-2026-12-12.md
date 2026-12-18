@@ -1254,6 +1254,35 @@ They are the planning session's, and the owner can change any of them.
     - **The change:** the cards stand in a `ViewThatFits` (`cardsInTheMapsRoom`): whole where they fit, and in a scroll view the map's height otherwise, as the info popovers scroll (`InfoPopoverScrolling`). The header and the controls keep their places.
     - **Chosen over** the card taking the controls' place, as the series views' cards do on an iPhone (L100), which changes how the map's controls are reached; and the stack aligned to its top, which pushes the controls further off the screen.
 
+### L156's, 2026-12-18
+
+*D-L156-1 to D-L156-5 are L156's. D-L156-1 is the owner's answer 683; D-L156-2 to D-L156-5 are the row's own choices, where its brief and that answer left them, provisional until the owner keeps them.*
+
+D-L156-1. **The Live Activity tests wait for a queue to open before they wait for it to end** (no issue; the owner's answer 683, "Fix it now", at 13:24:44 UTC on 2026-12-18, choice 1, as recommended, over filing it as an issue for after the release with its text shown first, and over hearing more).
+    - **The failure:** at `34c8493f`, C failed `aNewQueueDoesNotTakeOverAnActivityBeingEnded()` at `IndexingSummaryCardTests.swift:1241`: `host.grantedIDs` was empty after the wait at 1240 had passed. That wait asks for `appState.indexingBatch == nil`, which holds before a queue opens as well as after it ends, and `eventually` looks once before it first sleeps (L155's diagnosis of C's run, §2 and §4a).
+    - **Tests only,** in `IndexingSummaryCardTests.swift`, `IndexingBatchLifecycleTests.swift` and `IndexingMainThreadCostTests.swift`: no app, kit or `ci.yml` change.
+
+D-L156-2. **The sign is the app's own record of each volume's end** (the row's own).
+    - **The rule:** a test waits for each volume its queue indexed to be in `AppState.indexedVolumeIds`, which the progress stream's `.complete` adds to, and only then for `indexingBatch == nil` (`queueEnded(after:in:within:)`). Twelve of `LiveActivityQueueTests`' 14 waits for a queue's end take it, at 1148, 1179, 1194, 1201, 1214, 1226, 1240, 1247, 1287, 1307, 1321 and 1329 (`826ac1b4`'s lines). A second queue's wait names the volume only that queue indexes: v02 at 1201 and 1247, v04 at 1329.
+    - **Why it can't hold too early:** in the tests that take it, nothing but the stream's `.complete` adds to the set, and nothing takes from it, so a look that comes late can't miss it. Once the app has read the end of the queue's last volume, nothing more is coming, so the next `nil` is the queue's end.
+    - **Chosen over** the host's signs that question 683 named, `!host.grantedIDs.isEmpty`, `!host.updates.isEmpty` and `host.ends.count == n`. Each is something these tests then assert, so a regression there would read as a queue that never began, and none fits a test in which the host grants nothing. **And over** `indexingBatch != nil`, which `BackgroundTaskAppStateTests` waits for (:254): it holds only while the queue stands, so a look that comes late can miss it.
+
+D-L156-3. **The two waits of 8 seconds, the whole-library pass's, and two premises** (the row's own).
+    - **1273, after a pass that throws,** needs a sign, and can't take a volume's end, since a failed volume never reaches `indexedVolumeIds`. Its sign is the premise at 1266, that the second volume was shown as under way, which was read once and is a wait now. After it, the `nil`s at 1268 and 1273 can only follow the failure.
+    - **1307, after a volume that can't be parsed,** needs one too, and takes the first volume's end, by D-L156-2's rule. The volume that fails stays in the backlog until the app has read its failure, so the queue can't end before then either. The 8 seconds count from the first volume's end.
+    - **1339, after the whole-library pass:** the pass reports no volume's end, only its own, at the last, and its re-read fills `indexedVolumeIds` from the database. The sign is the host's first call, the request the pass's first update makes. Only a `.complete` or a `.failed` arms the queue's end, so the queue can't end before the app has read the pass's own.
+    - **Before the switch to the background at 1176,** the test now waits for the first volume's end, so the queue has asked for its activity in the foreground, as the test's premise says. Switched as soon as `indexVolume` returned, the request could come after the switch and be refused.
+
+D-L156-4. **The other two suites** (the row's own reading of them).
+    - **`IndexingBatchLifecycleTests.swift:160`** waits first for both volumes' ends.
+    - **`:173` needs no sign:** the queue before it left `completedIndexingBatchVolumeCount` at 2, and nothing in the test clears it before the next queue opens, so the wait can't pass before that queue has begun. A comment there says so.
+    - **`:196` needs none:** the wait at 191, for a completed volume, comes first.
+    - **`IndexingMainThreadCostTests.swift:71`** waits first for the volume's end. Without it, the wait could pass before the queue opened, and the test would pass without testing anything.
+
+D-L156-5. **The suites that showed the gap aren't committed** (the row's own).
+    - They hold nine of the cooperative pool's ten threads for a whole test, or the main actor for a second, and they call `LiveActivityQueueTests`' own tests. In the unit target, beside the other suites, they would starve them.
+    - What they showed, with its counts, is in the row's record.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1306,6 +1335,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L154 | — | C ends a stall in minutes and keeps its evidence | How C handles the next stall (answers 661 to 663) | — |
 | L153 | #2247 | Done closes a window narrowed on the iPad for good | Which comes first, the close or the main window (answer 664) | L142 |
 | L155 | — | The watchdog ends a launch hang at once and records the runner's disk | After L154 (answers 675 and 677) | — |
+| L156 | — | The Live Activity tests wait for the queue to open before they wait for it to end | After L155 (answer 683) | — |
 
 **Where rows meet.** By the files the issues cite, most rows change files no other row does, so a wave's rows can be developed side by side. The exceptions set the last column:
 - `MainWindowView.swift`: L125, L133.
@@ -2458,6 +2488,34 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **For the TestFlight notes:** none; testers see no change.
 - **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
 - **Merged** as #2301, `34c8493f`, a squash onto `b9d77a7b` (#2300, L153's) at 05:31:56 UTC on 2026-12-18, from its head `20a559c5`, whose tree, `4659adaa1`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L139, at its head.
+
+**L156. The Live Activity tests wait for the queue to open before they wait for it to end** (no issue; the owner's answer 683; decisions D-L156-1 to D-L156-5). Small; tests only.
+- **Answer 683:** L155's session read C's failure at `34c8493f` (its diagnosis, §2). The wait at `IndexingSummaryCardTests.swift:1240` asks for no queue, which also holds before the queue opens, and `eventually` looks before it sleeps. On a slow runner the app read the volume's first update after `indexVolume` returned, so the wait passed at once, and line 1241 found no activity asked for. The owner chose to fix it now (§4a; "Fix it now", 13:24:44 UTC on 2026-12-18).
+- **Tests only:** `LiveActivityQueueTests`' 14 waits for a queue's end, and the same wait in `IndexingBatchLifecycleTests` (:160, :173 and :196) and `IndexingMainThreadCostTests` (:71), each fixed where the race can happen, or the record says why not. No app, kit or `ci.yml` change, no new rerun pattern, and no CI run by hand.
+- **Owes:** the race shown before the fix, if that can be done without app code, and how the harness is known to have reached it; each wait's sign, and why; the suites it touches, run by type, with repeats of `LiveActivityQueueTests`.
+
+**L156's record, 2026-12-18.** Built on `claude/l156-live-activity-waits` from `826ac1b4` (#2303, L147's), in L155's session and worktree, from 13:27 UTC. Lines below are `826ac1b4`'s.
+
+- **What it changes,** in three test files alone (decisions D-L156-1 to D-L156-4):
+    - **`LiveActivityQueueTests`** (`IndexingSummaryCardTests.swift`): after `eventually`, which is unchanged, `appStateRead(_:in:)` waits for each named volume to be in `AppState.indexedVolumeIds`, and `queueEnded(after:in:within:)` waits for that, records an issue naming the volumes if it doesn't come, and then waits for the queue to go. Twelve of the 14 waits for a queue's end call it; 1273 and 1339 take signs of their own. Before the switch to the background at 1176, the test now waits for the first volume's end, and the premise at 1266, read once, is a wait now.
+    - **`IndexingBatchLifecycleTests`:** the wait at :160 waits for both volumes' ends first; a comment at :173 says why that wait needs no sign.
+    - **`IndexingMainThreadCostTests`:** the wait at :71 waits for the volume's end first.
+    - Each file's version history has a line for it.
+- **The gap, shown first** on `826ac1b4`'s tests, on the row's own iPhone 17 under iOS 27.0, by suites appended to the test file for the purpose and never committed (D-L156-5):
+    - **The main actor held** for one second, from just before `connectIndexingProgress` starts the app's reader of the progress stream, from 14:02 to 14:05 UTC. With one volume indexed, `indexVolume` returned to the test after the hold. At the test's first look the app had read no update, had no queue and had made no call on the host, so the old wait would have passed at once: 3 times of 3. Without the hold, the queue stood at the first look, with its request made: 3 of 3.
+    - **How it's known to have reached the race:** under the same hold, `aNewQueueDoesNotTakeOverAnActivityBeingEnded()` failed at 1241 on `host.grantedIDs.first`, the line and the expectation C failed at, in 3 iterations of 3. Five more of the 11 queue tests failed in each iteration, at 1182, 1195, 1216, 1229 and 1231, and 1289: 21 issues in all.
+    - **Nine of the cooperative pool's ten threads held,** with one spare, counted each time, from 13:48 to 13:51 UTC: the app read the volume's first update before `indexVolume` returned, but not its end, 5 times of 5. So the old wait didn't pass early, and the race at 1241 wasn't reached this way. The premise read once at 1266 failed 5 times of 5: the second volume hadn't yet been shown as under way when its pass threw.
+    - **Unheld,** `LiveActivityQueueTests` passed 18 of 18 on the same code.
+- **After the fix,** the same suites on the fixed tests, from 14:25 to 14:32 UTC: every case passed, with no issue. Under the pool's hold, the 11 queue tests ran 5 times each, every one with nine of ten threads held and one spare: 55 of 55. Under the main actor's hold, they ran 3 times each: 33 of 33. The probes saw what they saw before the fix: the gap is in when the app reads the stream, which the row doesn't change, and the tests now wait past it.
+- **The first build of the fix failed** (14:05 UTC): in `theFinishingMergeIsTitled`, the new sign's closure, written inside `#expect`, was given the same symbol as the end wait's closure below it, and the compiler stopped on "function type mismatch". The sign is read into a `let` first, as the end wait already was, and a comment says why.
+- **Development runs,** at `e0a8c9b5` (tree `52773809`), from 14:34 to 14:46 UTC, in one `heavy.sh` call: build-for-testing exited 0; each suite alone, by its type, passed, `LiveActivityQueueTests` 18 of 18, `IndexingBatchLifecycleTests` 5 of 5 and `IndexingMainThreadCostTests` 4 of 4; then `LiveActivityQueueTests` with `-test-iterations 20` passed 18 of 18, each test 20 times, 360 runs, in 9 minutes 41 seconds, with no issue. The simulator was shut down after each job.
+- **A finding, offered,** and not fixed here: two other suites change two of the queue's timings while one of their tests runs, and suites run in parallel in the unit target.
+    - `IndexingMainThreadCostTests` sets `AppState.indexingBatchSettleSeconds` to 3,600 at :46. A `LiveActivityQueueTests` queue whose settle is armed in that window would wait an hour, and its test would fail with "never ended".
+    - `IndexingBatchLifecycleTests` sets `indexingBatchStallTimeout` to 0.4 at :183. In that window a queue whose next volume is slow to start can end between two volumes, and a test that counts one request would fail. The comment at 1305 already notes this override.
+    - Each is put back by a task its `defer` starts. Neither has been seen to fail here.
+- **Not run:** C, which doesn't run on a pull request, and the full unit target before the landing set.
+- **For the TestFlight notes:** none; testers see no change.
+- **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
 
 ---
 
