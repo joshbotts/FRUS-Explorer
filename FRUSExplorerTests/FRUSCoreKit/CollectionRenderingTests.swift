@@ -447,6 +447,16 @@ enum CollectionRenderingFixtures {
 ///          generated blocks are two, Sources & Archives and the Bibliography, given as rows, so L134's links in
 ///          Documents Cited, Not Included (#2277) and the Persons Index's row (#2228) reach none of the seven outputs.
 ///          The packages, BibTeX and RIS hold no stylesheet, and their four pins hold
+///   1.18 — L146: the three pages re-pinned for two faults FRUS Explorer Light's accessibility audit found. The
+///          reader's stylesheet, which each page embeds, draws the classification chip at its note's size, wrapping,
+///          with corners 1em round, and gains `.visually-hidden`, the words a screen reader says before the chip
+///          (#2275): 949 bytes, which `ReaderPageTests.heads` says line by line. The preview's own layer draws a
+///          section with no title in #555, 7.46:1 on the page and 6.95:1 in its contents, where `opacity: 0.55` gave
+///          3.55:1 and 3.51:1 (#2274): 102 bytes, the rule's colour and the comment that says why, in `previewCSS`,
+///          which only the preview embeds. The everything and plain pages grow by 949 (52,310 to 53,259 and 33,113 to
+///          34,062) and the preview by 1,051 (32,676 to 33,727), those changes' bytes exactly. An export draws no chip,
+///          which only the reader's serializers turn on (`ReaderRendering`), so no markup moves. The packages, BibTeX
+///          and RIS hold no stylesheet, and their four pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -454,13 +464,13 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("6dca95f101ab0a1dd7645cc6f643276baeda5753888500f99816d4f989dcae10", 52_310),
+        "everything.html": ("27566735635316e6d648b4c2a47f1cdf67b5dafbc6d73dcdec5528cd9a81181c", 53_259),
         "everything.docx": ("bb5a226e3c81729c8dd505ad45811b6e6a6a41f63b2be5c728572ca4c08202ff", 50_046),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
-        "plain.html": ("547c6c447aa580cf1c168068755aa980f6cf8e76af8e2a61eb7a42cba145c7c0", 33_113),
+        "plain.html": ("d825a26f0ab0e869acb1433c9cf570e477f67ffc2b78b8de6bd3db9c8d730b3d", 34_062),
         "plain.docx": ("65b61c7ef828bff3bec94ffd39bea7f579aa93a1e78f391cfb138e37307e891b", 16_216),
-        "preview.html": ("42275414112939bc6128aa361324486f5ae6d64c947cda3e8e90073c3b88f0cb", 32_676),
+        "preview.html": ("ec6d24b59a1580c009ea74fa1bc5de943d391a8700205c6144c42a3a7476c629", 33_727),
     ]
 
     static func expectPin(_ name: String, _ data: Data, sourceLocation: SourceLocation = #_sourceLocation) {

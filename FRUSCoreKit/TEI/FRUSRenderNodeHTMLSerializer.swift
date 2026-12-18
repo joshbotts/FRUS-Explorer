@@ -177,6 +177,10 @@ import SourceNoteKit
 ///          collection's page are `id="ix-doc-frus1932v04-index-in2"`, and two indexes on one page, or one entered twice,
 ///          write no id twice. Until L107 each wrote `id="ix-in2"`, and a *See* reference in the second led into the
 ///          first. The reader's scope is empty, so its ids, which its landing script finds, are unchanged
+///   1.21 — L146 (#2275): the classification chip's words for a screen reader, *Classification markings:*, are
+///          text in a `visually-hidden` span just before the chip, which the reader's page draws nowhere and leaves
+///          out of a selection. Until L146 they were an `aria-label` on the chip's span, which has no role, so a
+///          screen reader may pass over them; and a literal, where they are now a localized string
 public struct FRUSRenderNodeHTMLSerializer {
 
     /// Where a figure's image comes from (#1516).
@@ -1365,6 +1369,13 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// and the marking extracted by the same S1 derivation stored in
     /// `document_sources.classification` — so the chip in the reading view always
     /// matches the Source Explorer's.
+    ///
+    /// The chip follows its words for a screen reader, *Classification markings:*, written as text in a
+    /// `visually-hidden` span, which `ReaderPage` draws nowhere and leaves out of a selection (L146, #2275).
+    /// Until L146 they were an `aria-label` on the chip's span, which has no role, so a screen reader may pass
+    /// over them. They are in the note's `textContent`, the context Look Up in NARA reads beside a selection;
+    /// `ClassificationChipSerializationTests` holds what it offers for three real notes to what it offered
+    /// without them.
     private func classificationChipHTML(type: FootnoteType, children: [FRUSRenderNode]) -> String {
         guard annotateSourceClassification, type == .source else { return "" }
         // Collapse whitespace the same way indexing's `normalizedWhitespace` does.
@@ -1374,9 +1385,13 @@ public struct FRUSRenderNodeHTMLSerializer {
         guard let marking = SourceNoteParser.classificationMarking(fromSourceNote: note) else {
             return ""
         }
+        // Joined with the marking after one space: "Classification markings: Secret; Nodis".
+        let words = String(localized: "document.footnote.classification",
+                           defaultValue: "Classification markings:")
         // data-skip is belt-and-suspenders: both insertion points are already
         // offset-invisible (aside data-skip; footnotes section outside the DFS root).
-        return "<span class=\"classification-chip\" data-skip=\"1\" aria-label=\"Classification markings: \(escaped(marking))\">\(escaped(marking))</span>"
+        return "<span class=\"visually-hidden\" data-skip=\"1\">\(escaped(words)) </span>"
+            + "<span class=\"classification-chip\" data-skip=\"1\">\(escaped(marking))</span>"
     }
 
     // MARK: - Broken cross-references

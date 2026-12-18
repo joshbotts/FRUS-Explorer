@@ -1022,6 +1022,45 @@ They are the planning session's, and the owner can change any of them.
     - **Where:** four lines at the top of that step, which fail it when `logs/stall-watchdog.txt` holds a line, and a sentence in its comment. It's the only change outside C's test step.
     - **Kept** at the orchestrator's review of the diff: it stays inside `ci.yml` and C's job, as answer 663 asks, and it's what keeps that answer's "a stall then fails C" true once xcodebuild is ended mid-run.
 
+### L146's, 2026-12-17
+
+*1014 to 1018 are L146's own choices, where its brief and its two issues left them to the row, and each stands until the owner keeps it or says otherwise. 1019 and 1020 are the owner's: answers 659 and 665. The row asked 659 before building on it, and question 660, answered as 665, when it found what Find does with the words it built.*
+
+1014. **Collections' live preview draws *Untitled section* in `#555`, with no `opacity`** (#2274, the issue's recommendation).
+    - **What a reader sees:** the line is darker, in the page and in the Contents: 7.46:1 and 6.95:1, where 55% of the page's text was 3.55:1 and 3.51:1. It stays italic, and lighter than a named section. No export changes, since every export leaves an untitled section out.
+    - **Why `#555`:** the export's own layer already draws its quiet text in it, in nine rules, the Contents' heading and a row's second line among them, so no colour is new.
+    - **The rule keeps its one line,** its reason written inside it, so the 19 ranged EditableContent blocks that cite later lines of `CollectionItemHTMLRenderer.swift` don't move.
+    - **Chosen over:** `var(--color-secondary)`, the issue's other choice, at about 5.7:1 and 5.6:1, since `#555` is the grey of the Contents the line sits in.
+
+1015. **No rule fades what it draws with `opacity`, in the export's own layer or in the reader's page** (#2274).
+    - `CollectionExportContrastTests.noOwnRuleFadesWithOpacity`, the issue's guard, measures what such a rule draws and fails it. The row adds the same check to `ReaderPageTests.everyTextColourMeetsAA`, since the reader's page is the export's stylesheet too, and its colour checks can't see an `opacity` either.
+    - Neither stylesheet sets an `opacity` after the fix, so neither check has an exception.
+
+1016. **The chip's words for a screen reader are text, just before the chip, in a span the page draws nowhere** (#2275, the issue's recommendation).
+    - **What a reader hears:** the same words as before, *Classification markings:*, then the marking. Until L146 they were an `aria-label` on a span with no role, which ARIA says can't be named, so a screen reader may have passed over them. VoiceOver on the chip is checked by hand in R14's device pass.
+    - **The class is `visually-hidden`,** the web edition's own name for such a span, so the two editions share one. The issue left the name to the row.
+    - **The words are a localized string,** `document.footnote.classification`, where they were a literal, as the serializer's other spoken words are. Like those, they have no EditableContent block.
+    - **Chosen over:** keeping the `aria-label` and giving the chip a role that can be named, such as `group`, which relies on each screen reader saying a group's name (the issue); and words written by the stylesheet, which WCAG counts as a failure (F87).
+
+1017. **A selection of a note leaves the words out, and Look Up in NARA reads them beside it** (#2275).
+    - **Copy:** `user-select: none` keeps the words out of a selection's text, so a copied note, and the selection Look Up in NARA receives, are what they were. The lists' labels are the other way round: their text stays in a selection.
+    - **Look Up in NARA** reads the note's whole text beside a selection, and the words are in it now. For three real notes, `frus1961-63v06/d96`, `frus1955-57v10/d42` and `frus1964-68v12/d95`, it offers for the citation, the marking and the whole note what it offered without them (`chipWordsLeaveTheLookupAlone`).
+    - **Find matches them,** which the owner kept (answer 665, 1020).
+
+1018. **The chip wraps, and its corners are 1em round** (#2275).
+    - **What a reader sees:** a chip wider than its note wraps to two or three lines, and breaks a word only where the word alone is wider than the note. The page and the popover no longer scroll sideways. A short chip is drawn as before.
+    - **1em, where the issue said about 0.9em:** a chip of one line is at most 1.65em and 2 points tall, so at 1em its ends stay half circles at every text size, in the list and in the popover. At 0.9em a one-line chip in the popover would have ends a fraction of a point flat at every size, from 0.85 at Small to 0.09 at Extra Large. The radius before, 999px, would give a chip of two or three lines half-circle ends that cut into its lines.
+
+1019. **The chip takes its note's size** (the owner's answer 659, "At the note's size", at 20:56:06 UTC on 2026-12-17).
+    - **What a reader sees:** the chip's marking is drawn at its note's size, 9, 11, 13 and 15 points at Small, Medium, Large and Extra Large, where it was 85% of it, 7.65, 9.35, 11.05 and 12.75. Its colour, weight and border are as they were.
+    - **Asked with three pictures,** `frus1961-63v06/d96`, `frus1955-57v10/d42` and `frus1964-68v12/d95` at an iPhone 17's width at Small, Medium and Extra Large: today, wrapping at 85%, and wrapping at the note's size.
+    - **The choice not taken:** wrapping at 85%. The issue recommended the note's size, and L146 asked, since a chip of a different size is a change a reader sees beyond the wrap.
+
+1020. **The chip's words stay text, though the reader's Find matches them** (the owner's answer 665, "Keep the hidden words", at 00:20:04 UTC on 2026-12-18, the first of its four choices, on question 660, which L146 put with `L146-find-question.md` and three pictures).
+    - **What a reader sees:** a search for "classification" or "markings" stops once more in each of the 71,171 documents with a chip: the page moves to the Footnotes, and nothing a reader can read is highlighted. The Mac's find bar shows no count; iOS 27's find panel shows none either, but counts the words. Before L146, Find found nothing there.
+    - **What a reader hears:** VoiceOver has the words as text, *Classification markings:*, just before the marking, as #2275 recommends. R14's device pass checks it by hand.
+    - **Chosen over:** naming the chip with `role="group"` and the `aria-label`, #2275's smaller change, which keeps Find off the words but relies on each screen reader saying a group's name; naming it as an image, `role="img"`, which VoiceOver calls an image and a reader can't move through word by word; and hearing more.
+
 ## 1. The rows, in landing order
 
 Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A brief here holds what the issues don't: what else the row meets, what it asks the owner, and what it must show.
@@ -1058,7 +1097,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L136 | #2215, #2243, #2244, #2259, #2261 | Bars and titles on iPhone and iPad | A line, and two details | — |
 | L137 | #2239, #2245, #2246, #2265 | Figures that don't say what they show, and a label in its ring | A choice and a sentence | — |
 | L138 | #2255, #2258 | Source Explorer's two letters and a despatch | — | — |
-| L146 | #2274, #2275 | Two faults the web's accessibility audit found in pages the app draws | — | L134 |
+| L146 | #2274, #2275 | Two faults the web's accessibility audit found in pages the app draws | The chip's size, and Find over its words (answers 659 and 665) | L134 |
 | L147 | #2272, #2276 | The reader's rail opens the three Series Maps and a week of Chronology | A line and a choice | L131 |
 | L150 | — | A volume's page names it in the bar and its crumb without the series' name | Four choices and the older titles (answers 634 to 637, 649, 657 and 658) | L136 |
 | **Wave 5** | | **Sweeps, last because they open many files** | | |
@@ -1851,11 +1890,41 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Owed:** after the merge, the web edition's note, since the row changes shared code, and the memory hub's record.
 - **Merged** as #2296, `3c591656`, a squash onto `0ca1df3e` (#2295, L150's) at 23:47:01 UTC on 2026-12-17, from its head `7c650f6a`, whose tree, `5ad9770c1`, it keeps; auto-merge was off, and it closed #2255 and #2258. A and B passed. Recorded by L154, at its head.
 
-**L146. Two faults the web's accessibility audit found** (#2274, #2275). Small to medium; shared code.
+**L146. Two faults the web's accessibility audit found** (#2274, #2275; the owner's answers 659 and 665; decisions 1014 to 1020). Small to medium; shared code.
 - **In pages the app draws too:** the live preview's *Untitled section* at 3.5:1, under WCAG's 4.5:1; and the reader's classification chip, whose `aria-label` sits on a plain span, at 85% of its note's size, never wrapping. At Medium on an iPhone 17, 50 documents' pages scroll sideways.
 - **Reproduced in the app first:** neither issue was.
 - **Pins:** the reader's eight heads, and the collection's `everything`, `plain` and `preview`. **After L134,** which takes the collection's pins again too.
 - **Owes:** VoiceOver on the chip, by hand in R14's device pass; and after the merge, a hand-over to the web edition, which each issue drafts.
+
+**L146's record, 2026-12-17.** Built on `claude/l146-a11y-faults` from `v2` at `5455d98a` (#2293, L151's), in the worktree `friendly-bouman-d5f9f0`. Commits: `2a72ddef`, the change with its tests and pins; `e01d40e1` and `befa7989`, this record and the session log; and `e7f19086`, the owner's answer 665. For the landing, L154's pushed head, `dcdd8642` (#2297), was merged in as `1792dbcb`, at 00:24:27 UTC on 2026-12-18 by the commit's own time, as the orchestrator named it: the two records conflicted where both rows append, and both sides were kept.
+
+- **The gaps, shown first** (decision 183), by tests that failed at `5455d98a` on the iPhone 17 under iOS 27.0, in one job from 20:38:40 to 20:42:40 UTC: 33 tests in 6 suites, 27 passed and the 6 new or changed ones failed.
+  - **#2274:** `CollectionExportContrastTests.noOwnRuleFadesWithOpacity` found `.untitled-section at opacity 0.55 is 3.55:1 on body and 3.51:1 on nav`; the suite's colour test measured 32 rules, not 34, since a rule that sets no colour was never measured.
+  - **#2275, the words:** `chipPresentWhenAnnotated` found the `aria-label` on both chips and no words before either; `chipWordsLeaveTheLookupAlone` found no words in any of the three notes' text.
+  - **#2275, the width:** `ClassificationChipRenderTests` loaded d95's note, whose marking is the corpus's longest, 93 characters, in the reader's web view 402 and 320 points wide. At every text size the page scrolled sideways, and the open popover's content ran past its 338 points: Small 470 and 418, Medium 548 and 491, Large 623 and 563, Extra Large 696 and 631, the same at both widths. Its second test found no words before the chips.
+  - Neither issue had been reproduced in the app: the web edition measured both in Chromium on a Mac.
+- **Asked of the orchestrator, before building on them:**
+  - **The chip's size** (question 659, with three pictures from macOS WebKit at 402 points: today's chip, the wrap at 85%, and the wrap at the note's size). The owner answered "At the note's size" at 20:56:06 UTC (decision 1019).
+  - **Find and the hidden words** (question 660, with `L146-find-question.md` and three pictures, written at 00:15:35 UTC on 2026-12-18 by its file's own time). The owner kept the hidden words, its first choice, as built: "Keep the hidden words" (answer 665, at 00:20:04 UTC on 2026-12-18; decision 1020).
+  - The words VoiceOver says are unchanged, so no copy question was asked.
+- **The change** (decisions 1014 to 1020):
+  - `CollectionItemHTMLRenderer.previewCSS`: `.untitled-section { font-style: italic; color: #555; }`, its reason inside the rule.
+  - `FRUSRenderNodeHTMLSerializer.classificationChipHTML`: `<span class="visually-hidden" data-skip="1">Classification markings: </span><span class="classification-chip" data-skip="1">…</span>`, in the popover and the Footnotes list, the words a localized string, `document.footnote.classification`.
+  - `ReaderPage`: the chip's rule drops `white-space: nowrap` for `overflow-wrap: anywhere`, and `border-radius: 999px` for `1em`, and its `font-size` of 85% of its note's for none, so it takes its note's size; `.visually-hidden` is new.
+- **Tests written after the gaps,** for what the fix must keep: `ReaderPageTests.theHiddenWordsStayHiddenOnPaper` (the words drawn nowhere and left out of a selection, on paper as on screen; printed through WebKit, the PDF's text has the marking and not the words), `ClassificationChipSerializationTests.aHostsPageHasTheWordsAndTheirRule` (a host's page with its own figure links is the app's, words and rule) and `ClassificationChipRenderTests.theWordsLeaveTheOffsetsAlone` (the flat text that places highlights is the model's, without the words).
+- **Pins retaken, each with its reason:** the reader's eight heads, each 949 bytes longer: the chip's rule and comment, 422 bytes, and `.visually-hidden` with its comment, 527. The collection's `everything.html` and `plain.html`, each 949 bytes longer, the reader's stylesheet they embed, and `preview.html`, 1,051 bytes longer, with the untitled section's rule and its comment, 102. An export draws no chip, so no markup moved. No other pin moved.
+- **Files:** the kit: `TEI/ReaderPage.swift`, `TEI/FRUSRenderNodeHTMLSerializer.swift`, `Collections/CollectionItemHTMLRenderer.swift`. The tests: `FRUSExplorerTests/FRUSCoreKit/ReaderPageTests.swift`, `FRUSRenderNodeHTMLSerializerTests.swift` and `CollectionRenderingTests.swift`.
+- **EditableContent:** nothing. No text the app shows or says changed its words, and `CollectionItemHTMLRenderer.swift` keeps its line count, so its 19 ranged blocks don't move.
+- **The manuals:** unchanged. Both call the chip "a quiet capsule chip" (iOS §14.3, Mac §14.7), which a short one still is, and the untitled section "grey italics", which it still is.
+- **Found, and put to the owner:** the reader's Find, on the Mac and on an iPhone, stops at the hidden words (question 660). The owner kept it (answer 665, decision 1020).
+- **Captures it makes stale:** none, by the captions: no capture shows a reader's classification chip or an untitled section. The Mac's `document.png` shows a footnotes section, of `frus1948v02/d399`, which prints its marking above the dateline and has no chip.
+- **Shared code,** and no index version and no new stored property: the chip and its words are drawn under `data-skip`, outside the text the index stores.
+- **Checks:**
+  - **In development,** under Xcode 27.3 on the iPhone 17 under iOS 27.0: the gaps' job above. Run 3, from 23:21:08 to 23:23:08 UTC, 193 tests in 17 suites, failed only at the eleven pins, at the iPhone's Find measurement, which records its figures as issues, and at a new test's search for the rule at an indentation the page doesn't keep, since mended. Run 4, from 00:03:13 to 00:13:49 UTC on 2026-12-18, on the tree `2a72ddef` holds with that measurement still in it, run apart: the kit's build; the touched suites with every pin retaken, and the gates a kit change meets (`EditableContentKeyTests`, `CodingStandardsAuditTests`, `FRUSCoreKitBoundaryTests` and `SharedKitsBoundaryTests`), 306 tests in 20 suites, all passed; and `swift test`, 6,036 tests in 718 suites over 40 runs, all passed, with no proof rewritten. Hygiene, seven of seven.
+  - **The landing set,** at `1792dbcb` (tree `5c23d15e`), this branch with L154's head `dcdd8642` (#2297) merged in, in one `Scripts/heavy.sh` call from 00:28:24 to 00:51:08 UTC on 2026-12-18, under Xcode 27.3 on macOS 27.3: `swift build --target FRUSCoreKit`, with no warning; `swift test`, 6,045 tests in 717 suites over 40 runs, none failing and no proof rewritten, 3 more than L138's set, 6,042, the three of the row's tests the package compiles; build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known ones; there, the app removed first, the unit target, 9,630 tests in 1,217 suites: 9,613 passed and 17 skipped, none failed and none run again, 7 tests and 1 suite more than L138's set, 9,623 in 1,216, exactly the 7 tests and the suite this row adds (8 written, and 1 renamed); the Mac build, with the two known warnings alone; and hygiene, seven of seven.
+- **TestFlight:** in the reader, a long classification marking wraps under its source note instead of running off the screen, and a screen reader has its words as text. In a collection's preview, *Untitled section* is darker and easier to read.
+- **At the head (2026-12-18):** `v2` at `e9669e8c` (#2297, L154's squash) merged in as `2663a7b7`. `v2`'s tree was L154's head's, which the landing set's merge already held, so outside `Planning/` the tree is the landing set's. The decisions are numbered 1014 to 1020, and #2297's Merged line is under L154's record.
+- **Owed:** VoiceOver on the chip, by hand in R14's device pass: it reads a source note, then "Classification markings:", then the marking. After the merge, the web edition's two notes (`L146-web-handover-draft.md` in the notes folder), and the memory hub's record.
 
 **L147. The reader's rail opens the three Series Maps and a week of Chronology** (#2272, #2276). Medium; both platforms.
 - **The owner's two features** (decision 886). *On the Map* offers the Timeline and Cross-References maps as well as Meaning. A new tile opens Chronology on the week either side of the document's date: "what else was happening", in the owner's words, "or similar".
@@ -2013,6 +2082,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **TestFlight:** none; testers see nothing new.
 - **At the head (2026-12-17):** `v2` at `3c591656` (#2296, L138's squash) merged in as `0b8cff7f`. `v2`'s tree was L138's head's, which the landing merge already held, so the tree is the tested commit's, `a91ac141` (tree `0c965a6c`): `git diff --name-only` between them is empty. Then the decisions were numbered 1005 to 1013, and #2296's Merged line was written under L138's record.
 - **Owed:** after the merge, C's first run on `v2`, whose summary should read "stall watchdog: fired 0 time(s)" and whose job log should hold a heartbeat every five minutes; if a stall comes, its `stall-K/` and crash report, read against the diagnosis; if a runner is lost, how much of its job log GitHub kept; and the memory hub's record. No shared code changed, so no web note is owed.
+- **Merged** as #2297, `e9669e8c`, a squash onto `3c591656` (#2296, L138's) at 00:48:49 UTC on 2026-12-18, from its head `dcdd8642`, whose tree, `c4c326773`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L146, at its head.
 
 ---
 
