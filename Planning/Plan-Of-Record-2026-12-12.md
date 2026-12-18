@@ -1203,6 +1203,42 @@ They are the planning session's, and the owner can change any of them.
     - **What a reader saw in 1.1:** Administration Profiles' caveat said a volume's proportions *can total over 100 0x0p+0cross administrations*, since `% a` is a conversion of `String(format:)`; Geography's said *every decade totals 100.*, its `%` lost. Both strings were on the list, and each went through `String(format:)`.
     - **What a reader sees:** *can total over 100% across administrations* and *every decade totals 100%.* The words are the ones the strings were written with.
 
+### L140's, 2026-12-18
+
+*D-L140-1 and D-L140-2 are the owner's: answers 680 and 681, which the row asked before setting the warning color and before moving any caveat. D-L140-3 to D-L140-6 are L140's own choices, where its brief left them to the row, and each stands until the owner keeps it or says otherwise.*
+
+D-L140-1. **A warning reads in a deep orange in light appearance, #A84F00, and in the system's orange in dark** (the owner's answer 680, "Deep orange", at 12:01:38 UTC on 2026-12-18, the recommended choice A of `L140-color-question.md`, whose four pictures the owner saw first; #2260).
+    - **What a reader sees:** in light appearance, every warning in the same hue as before, darker: 5.55:1 on white, 4.97:1 on the gray around a grouped list, and 4.67:1 on that gray under Increase Contrast, where the system's orange read 2.31, 2.07 and 3.83:1. In dark appearance nothing changes: the system's orange reads 4.82:1 or more, and brightens under Increase Contrast as before.
+    - **One token:** `FRUSTheme.warningText`, over `warningPlatformColor`, which gives #A84F00 in light appearance, with or without Increase Contrast, and in dark the system's orange, resolved by UIKit in the traits it is drawn in and by AppKit in the appearance.
+    - **Chosen over** B, amber (#945E00 in light, #FFB83D in dark), which changes dark appearance too; C, Apple's Increase Contrast orange (#C55300 and #FFA056), which reads 4.08:1 on the gray around an iPhone's grouped lists and 4.21:1 behind a Mac's page; and hearing more.
+
+D-L140-2. **36 caveats leave the palest gray for the captions' gray** (the owner's answer 681, "The caption's gray", at 12:06:32 UTC on 2026-12-18, the recommended choice A of `L140-gray-question.md`, whose four pictures the owner saw first; the review's IPS-2 and IPA-8).
+    - **What a reader sees:** a caveat reads like the date or the id beside it: 4.00:1 on white in an iPhone list's rows, 3.44:1 on white outside a list, and 3.95:1 on the Mac's white, where the palest gray read 1.84, 1.72 and 1.88:1. In dark appearance, 4.71:1 or more, and 4.29:1 in a list's rows in a sheet under Increase Contrast.
+    - **Which:** 36 lines in 23 files, each saying what a figure, a list or a count leaves out or can't show: 31 the iPhone draws, 16 of them in a list's rows and 15 outside one, and 5 the Mac alone. The other 185 uses of the palest gray stay: ids, dates, counts, separators, hints and icons, which a reader may pass over.
+    - **Tested:** `CaveatGrayAuditTests` finds each caveat by an anchor in its own code, such as its localization key, and fails unless it is drawn in `.secondary`. At `6a035329`, before they moved, it failed with 36 issues over its 35 cases, each naming the palest gray; at `6cc75a72` it passed.
+    - **Chosen over** B, a gray of the theme's own that meets 4.5:1 (#3C3C43 at 80% in light appearance, the system's secondary gray in dark), which would make a caveat read darker than the date beside it; C, leaving the caveats for an issue after the release; and hearing more.
+    - **Found on the way, and told to the owner with the question:** in an iPhone list's rows the captions' gray reads 4.00:1 on white, and Increase Contrast doesn't raise it. It is on the list for after the release (answers 538 to 540).
+
+D-L140-3. **A warning's icon takes the warning color with its words** (17 lines in 13 files; provisional, for the owner's review of the row's choices, as the orchestrator asked on 2026-12-18).
+    - **Which:** the symbol drawn beside a warning: among them the change banner over a document, a volume whose indexing was interrupted, a search that shows only part of its matches, a scope's narrowed row, the sync banner's two states, Settings' state rows and Keeping Current's side-loaded note.
+    - **Why:** WCAG 2.2 asks 3:1 of a graphic that carries meaning (1.4.11, Non-text Contrast). In the system's orange such an icon read 1.89 to 2.16:1 on the pale orange behind a warning banner. In the deep orange it reads 4.54 to 5.19:1 there, and 4.02:1 or more under Increase Contrast.
+    - **A refusal** is a short change: the 17 lines go back to the system's orange, each with an entry in the scan's list.
+
+D-L140-4. **The system's orange stays where it marks a kind of thing, not a warning** (26 entries over 28 lines in `SystemOrangeAuditTests.allowed`, each with its reason).
+    - **Which:** a category's color in a chart or a graph (Archival Analytics' custodians, Cross-Reference Analytics' out-degree series, the cross-reference graph's documents this one cites with its legend and its list, About the Series' party and sources, the storage bar's figures); a palette (the three word clouds, the charts' series); the pale wash behind a warning whose words take the text's color (a volume whose indexing was interrupted, a search that shows only part of its matches, a scope's narrowed row, a document's change banner, the graph's banner for volumes not on the device, a confidence chip, the Unverified chip); Citation Lookup's two match strategies, whose words are already mixed 45% toward the text's color and whose icon keeps the hue as the strategy's mark; and the semantic map's *undated* label, on the map's own dark ground in both appearances, where it reads 6.76:1 and the deep orange would read 2.96:1.
+    - **Why:** each names a series or a kind beside other hues, or tints a ground under words in the text's color. None colors a warning's words.
+
+D-L140-5. **A scan keeps the system's orange off a warning** (`SystemOrangeAuditTests`, in `FRUSExplorerTests/ToolbarAccessibilityAuditTests.swift`).
+    - **What it reads:** every Swift file under `FRUSExplorer/` and `FRUSExplorerWidgets/`, with comments and string literals blanked and every `#if` branch kept. It fails on a line naming `.orange` or `systemOrange` that no entry of its list allows, and on an entry no line matches, so the list can't outlive its lines.
+    - **Why not the kit:** the kit and the other shared code the app compiles are Foundation only, as `FRUSCoreKitBoundaryTests` and `SharedKitsBoundaryTests` hold them, so none can name a SwiftUI, UIKit or AppKit color. Until `e371f3bd` the scan read them too, and found no orange; reading them made its file walk more than the app's folder, which #1604's list doesn't allow without a reason.
+    - **Where it can fail:** it reads names, so an orange spelled by its components passes it; and it can't tell an allowed line's use from a warning's, so each entry's reason is the review.
+    - **Tested:** on `v2`'s code at `d47d940c` it failed, naming the 83 lines.
+
+D-L140-6. **A test holds the warning color to 4.5:1 on every background the app draws a warning on** (`WarningColorContrastTests`, in `FRUSExplorerTests/AccessibilityTests.swift`).
+    - **What it measures:** the token, resolved by UIKit in each appearance and contrast, against the iPhone's six system backgrounds at both interface levels, and against the Mac's backgrounds as macOS 27.3 draws them (#FFFFFF, #F6F6F6 and #F4F5F5 in light; #1E1E1E, #282828 and #292929 in dark); its icon, at 3:1, on the system's orange at 8% and 12% over each background; and that the SwiftUI color resolves to the same values in each appearance.
+    - **The Mac's AppKit color** has no runtime test, since no test runs the Mac. It was read through AppKit and through SwiftUI on macOS 27.3, in each appearance: #A84F00 in light and #FF9230 in dark.
+    - **Tested:** with the system's orange it failed 3 of its 4 tests with 33 issues, all in light appearance.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1246,7 +1282,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L150 | — | A volume's page names it in the bar and its crumb without the series' name | Four choices and the older titles (answers 634 to 637, 649, 657 and 658) | L136 |
 | **Wave 5** | | **Sweeps, last because they open many files** | | |
 | L139 | #2229 | Counts of one | The words at one, four zeros, and two lines more (answers 668 to 670) | L124, L132, L136 |
-| L140 | #2260 | The warning color | The color | L139 |
+| L140 | #2260 | The warning color | The color, and the caveats' gray (answers 680 and 681) | L139 |
 | **Wave 6** | | **What needs a re-index, if the owner takes it (decision 850)** | | |
 | L143 | #2145, #2250 | A whole-library re-index takes less time | An iPhone and an iPad, for a run each | The owner's decision |
 | L144 | #2257 | Ten dates, and the central files footnotes cite | — | L143 |
@@ -2208,9 +2244,50 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **At the head (2026-12-18):** `v2` at `34c8493f` (#2301, L155's squash) merged in as `150647d4`. `v2`'s tree was L155's head's, which changes `.github/workflows/ci.yml` and the two records alone, so outside `Planning/` and that file the tree is the landing set's. The decisions are numbered 1038 to 1047, and #2301's Merged line is under L155's record.
 - **Owed:** after the merge, the web edition's note and the memory hub's record.
 
-**L140. The warning color** (#2260). Medium, by count: about 50 uses in 30 files.
+**L140. The warning color** (#2260; the owner's answers 680 and 681; decisions D-L140-1 to D-L140-6). Medium, by count: 83 lines in 42 files, and 36 caveats in 23.
 - **Asks the owner:** the color, seen beside today's orange on an iPhone and on the Mac, in both appearances.
 - **Also meets:** caveats in the system's palest gray, at about 1.8:1 (the review's IPS-2 and IPA-8).
+
+**L140's record, 2026-12-18.** Built on `claude/l140-warning-color` from `v2` at `d47d940c` (#2302, L139's), in the worktree `mystifying-mahavira-14becb`. Commits:
+  - `37978f12`, the gap: the token at today's color, and two suites;
+  - `4b5e965f`, the 83 lines moved to the token;
+  - `deba92f2`, the token's value (answer 680);
+  - `e371f3bd`, what the third development run found: the scan walks the app's folder and the widgets' alone;
+  - `6a035329`, the caveats' gap: `CaveatGrayAuditTests` alone;
+  - `6cc75a72`, the 36 caveats in the captions' gray (answer 681);
+  - and this record, with the session log.
+
+- **The gaps, shown first** (decision 183):
+  - At `37978f12`: `FRUSTheme.warningText` (SwiftUI) over `warningPlatformColor` (UIKit and AppKit), at today's color, the system's orange, and named by no view; and two suites.
+    - `WarningColorContrastTests` (`FRUSExplorerTests/AccessibilityTests.swift`) holds the token to 4.5:1 on the iPhone's six system backgrounds at both levels, in both appearances, with and without Increase Contrast, and on the Mac's three in each appearance (#FFFFFF, #F6F6F6 and #F4F5F5; #1E1E1E, #282828 and #292929, read from macOS 27.3); and its icon to 3:1 on the 8% and 12% washes behind a banner. It failed 3 of its 4 tests with 33 issues, all in light appearance: 2.31:1 on white, 2.07:1 on #F2F2F7, 3.83:1 on #EBEBF0 under Increase Contrast, and the icon at 1.89 to 2.16:1 on the washes. Its fourth, that the SwiftUI color draws what is measured, passed.
+    - `SystemOrangeAuditTests` (`FRUSExplorerTests/ToolbarAccessibilityAuditTests.swift`), which then read every Swift file the app, the kit and the widgets compile, with comments and strings blanked, fails on a line naming `.orange` or `systemOrange` that no entry of `allowed` allows, and on an entry no line matches. It named 83 lines, all in the app.
+    - Run dev1, from 06:52 to 06:57 UTC on the row's own iPhone 17 under iOS 27.0: build-for-testing from empty, 1,329 compile steps, with the two known warnings alone; 26 tests in 3 suites, of which 22 passed and 4 failed with 34 issues, those of the two suites above. `EditableContentKeyTests` passed.
+  - At `6a035329`, for answer 681: `CaveatGrayAuditTests`, in the scan's file, finds each of the 36 caveats by an anchor in its own code, such as its localization key, and fails unless it is drawn in `.secondary`. It failed with 36 issues over its 35 cases, each naming the palest gray, and its count test passed (run dev4, below).
+- **Asked of the owner, through the orchestrator:** the color (680), in `L140-color-question.md` with four pictures, sent at about 06:45 UTC; the caveats in the palest gray (681), in `L140-gray-question.md` with four pictures, sent at about 07:48 UTC. The owner answered "Deep orange" at 12:01:38 UTC (decision D-L140-1) and "The caption's gray" at 12:06:32 UTC (decision D-L140-2).
+- **The change** (decisions D-L140-1 to D-L140-6):
+  - **The color** (D-L140-1): #A84F00 in light appearance, with or without Increase Contrast, and the system's orange in dark, resolved by UIKit in the traits a view is drawn in and by AppKit in its appearance. On the Mac, where no test runs, the AppKit color was read through AppKit and through SwiftUI on macOS 27.3 in each appearance, by a script compiled under Swift 6 with complete concurrency checking: #A84F00 and #FF9230.
+  - **The 83 lines** (`4b5e965f`): 66 of a warning's words in 35 files, and the 17 icons beside them in 13 files (D-L140-3), each renamed in place from `.orange` or `Color.orange`, so no line moved. The lists are in the pull request.
+  - **Left in the system's orange** (D-L140-4): 26 entries over 28 lines, each with its reason in `SystemOrangeAuditTests.allowed`. They are categories (Archival Analytics' custodians, Cross-Reference Analytics' out-degree series, the graph's cited documents with its legend and its list, About the Series' party and sources, the storage bar's figures), palettes (three word clouds, the charts' series), the washes behind a warning whose words take the text's color, Citation Lookup's two match strategies, whose words are mixed 45% toward the text's color, and the semantic map's *undated* label on its own dark ground (6.76:1).
+  - **The 36 caveats** (`6cc75a72`, D-L140-2): `.tertiary` to `.secondary`, one change on each line, in 23 files. The iPhone draws 31 of them, 16 in a list's rows and 15 outside one, and the Mac alone draws 5. Counted on `v2` at `d47d940c`; the pull request lists each line. The other 185 uses of the palest gray stay: with the 36, the app drew it on 221 lines in 80 files.
+- **How SwiftUI draws the grays on iOS 27.0** (measured for 681, recorded for whoever meets it next): in a List's or a Form's rows, `.tertiary` text draws as the text's color at 25% and `.secondary` at 50%, and Increase Contrast changes neither; outside a list they draw UIKit's tertiary and secondary label colors, which it darkens. Read from drawn glyphs in four list styles and a plain stack (`~/Library/Caches/FRUS-Explorer/l140/l140-swatches.zsh`). The Mac's lists draw AppKit's label colors.
+- **Found by the third development run, in the row's own change:** `AppSourceTreeTests` failed. The scan read every directory the app compiles through `AppSourceTree`, so its file no longer walked the app's folder alone, as #1604's list says it does. The kit and the other shared code are Foundation only, so none can name a SwiftUI, UIKit or AppKit color, and the scan had found no orange in them. Since `e371f3bd` it walks `FRUSExplorer/` and `FRUSExplorerWidgets/`, 431 files, and the list's reason for the file names it (D-L140-5).
+- **Found, and told the orchestrator:** the captions' gray in an iPhone list's rows reads 4.00:1 on white, and Increase Contrast doesn't raise it. It went to the owner with 681 as a fact, and is on the list for after the release.
+- **EditableContent:** no range moved, since every change kept its line; `EditableContentKeyTests` passed in each run.
+- **The manuals:** unchanged. The iOS manual's "orange warning triangle" (`Docs/iOS-User-Manual.md:292`), the Mac manual's "(orange — …)" (`Docs/macOS-User-Manual.md:186`) and "an orange banner in the block" (:984), and EditableContent's "in orange" (`08-Reading-Research-Collections.md:2913` and :2931) stay true of a deeper orange, and "an orange banner" (`05-Analytics.md:149`) is the graph's wash, which keeps the system's orange. No manual names the caveats' gray.
+- **Captures it makes stale** (the owner's to retake), 14, found by reading the text of all 114 captures with Vision's OCR, which reads the palest gray, and checked by eye:
+  - Ten in light appearance show a warning in today's orange: `Docs/screenshots/ipad/document-change-banner.png`, `ipad/browse-scopes-banner.png`, `ipad/browse-all-volumes.png`, `macos/browse-all-volumes.png`, `ipad/browse-corpus-drill.png`, `ipad/browse-working-corpora.png`, `ipad/browse-working-corpora-select.png`, `ipad/browse-administrations-truman.png`, `ipad/document-change-review.png` and `ipad/citation-batch.png`. No dark capture changes, since dark appearance keeps the system's orange.
+  - Four more show a caveat in the palest gray: `ipad/analytics.png` (the analytics chart's *Share of indexed documents per period* caption), and `ipad/semantic-offer.png`, `ipad/semantic-zero-result-matches.png` and `macos/search-zero-result-meaning.png` (the Query Inspector's *No results here means none in what you’ve indexed* line). `ipad/browse-corpus-drill.png`, above, also shows *Not indexed on this device*.
+- **Shared code:** none. The kit and the other shared code name no orange, and hold none of the 36 caveats. No index version and no new stored property.
+- **Checks:**
+  - **In development,** four runs, each in one `Scripts/heavy.sh` call on the row's own iPhone 17 under iOS 27.0, under Xcode 27.3 on macOS 27.3:
+    - dev1, the gap above.
+    - dev2, at `4b5e965f`, from 07:42 to 07:46 UTC, in one call with the swatches: build-for-testing with the two known warnings alone, 53 compile steps; 26 tests in 3 suites, 23 passed, `WarningColorContrastTests` failing on today's color alone (33 issues), `SystemOrangeAuditTests` passing and `EditableContentKeyTests` 21 of 21; the Mac build, with the two known warnings alone.
+    - dev3, at `deba92f2`, from 12:07 to 12:24 UTC: build-for-testing with the two known warnings alone, 93 compile steps; the unit target whole, 9,661 tests in 1,221 suites, of which 9,643 passed, 17 were skipped and 1 failed, the walk check above, with `WarningColorContrastTests`, `SystemOrangeAuditTests` and `EditableContentKeyTests` passing; the Mac build, with the known warnings alone; hygiene, 7 of 7.
+    - dev4, from 12:29 to 12:34 UTC, in two halves. At `6a035329`, the caveats' gap above: 5 tests in 3 suites, of which 4 passed, `AppSourceTreeTests` and `SystemOrangeAuditTests` among them, and 1 failed with 36 issues. At `6cc75a72`: 130 tests in nine suites by type, none failing (`CaveatGrayAuditTests`, `SystemOrangeAuditTests`, `WarningColorContrastTests`, `EditableContentKeyTests`, `AppSourceTreeTests`, `CodingStandardsAuditTests`, `ArchiveVisitMacToolbarFitTests`, `MacChromeHonestyTests` and `UnconstructedViewAuditTests`); the Mac build, which compiles the five Mac-only caveats, with the known warnings alone; hygiene, 7 of 7.
+  - **The landing set:** <…>.
+- **For the TestFlight notes:** "In light appearance, warnings such as *Partial*, *Left out* and a document's change banner read in a deeper orange, clear on white and on the gray around a list. Captions that say what a list or a count leaves out, such as *Not indexed on this device*, read darker, as the app's other captions do."
+- **At the head:** <…>.
+- **Owed:** after the merge, the memory hub's record. No web edition's note is owed.
 
 ### Wave 6, if the owner takes it
 
