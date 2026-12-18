@@ -22,8 +22,8 @@ import Foundation
 ///   umbrella caveats beside them, 26 more in review, and the four Subseries-tile captions #1364
 ///   brought to the merge — two are not counts and are exempted with their reasons, and the other
 ///   303, in 99 files, were pinned in `countCopyBaseline`, which may only shrink. Later rows took it
-///   to 240, in 92 files, and row L139 (#2229) gave those their singulars through `CountCopy`, all but
-///   the five the list keeps with its reason.
+///   to 240, in 92 files, and row L139 (#2229) gave each of those its singular through `CountCopy`,
+///   which emptied it.
 /// - **Years never group** (#1382). `String(localized:)` formats an interpolated `Int` for the
 ///   locale, so a bare year reads "1,940". A year must be wrapped in `String(_:)` or given a
 ///   `format:`. This scan has no allowlist: on `v2` it found exactly the five sites #1382 names.
@@ -174,9 +174,9 @@ import Foundation
 ///   1.34 — 2026-12-10: row 1.1's copy pass, the owner's answers 451 and 452 — the Word Cloud's unpriced note and its
 ///         CSV's two keyness lines take their counts grouped, so the count ceiling goes 243 → 240
 ///   1.35 — L131 (#2235): the Copy-4 section's fourth check, for a count interpolated bare into `Text(verbatim:)`
-///   1.36 — 2026-12-18 (row L139, #2229): 235 baseline entries gone, each given its singular through `CountCopy.phrase`,
-///         so the ceiling goes 240 → 5; the header says what the list held and holds. The prose those forms replaced
-///         had 14 entries in `coverageBaseline`, whose new keys each have a block, so that ceiling goes 594 → 580
+///   1.36 — 2026-12-18 (row L139, #2229): all 240 baseline entries gone, each given its singular through
+///         `CountCopy.phrase`, so the ceiling goes 240 → 0; the header says what the list held. The prose those forms
+///         replaced had 15 entries in `coverageBaseline`, which the Copy-4 scans' history below records
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -905,8 +905,9 @@ extension CodingStandardsAuditTests {
     // MARK: - The baseline
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
-    /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 5
+    /// raise this, in plain sight. Lower it with every entry deleted. Row L139 (#2229) emptied the
+    /// list, so it is 0: a count the scan flags now fails at once.
+    static let countCopyBaselineCeiling = 0
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
     static let countScanFalsePositivesCeiling = 5
@@ -982,20 +983,13 @@ extension CodingStandardsAuditTests {
     /// Copy-6m took it from 252 to 248: Add Documents' toast, the collection preview's cap notice, the concordance's
     /// count over a page and a search's volume scope wrote their counts ungrouped, and say them through `CountCopy`, or
     /// grouped, under new keys. 1.1's copy pass took it from 248 to 240 (its three entries in the version history). L139
-    /// took it from 240 to 5 (#2229): every entry left had printed a plural at one, "1 volumes" or "1 documents", and each
+    /// took it from 240 to 0 (#2229): every entry left had printed a plural at one, "1 volumes" or "1 documents", and each
     /// now has a singular through `CountCopy.phrase`, with a verb or pronoun the count governs agreeing with it and "all",
     /// "none" and "1 of them" giving way at one (the owner's answer 668), and four zeros said in sentences of their own
-    /// (answer 669). Each re-keyed string is `.one` and `.many` where it had a `%lld` key, and keeps its key's name where
-    /// it had none.
-    static let countCopyBaseline: [String] = [
-        // Row L139 leaves these five for now: row L137 is changing both files, and they go through
-        // `CountCopy` once it has merged, which empties the list.
-        #"../FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | wordcloud.export.caveat.keyness.complete %lld"#,
-        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.filter.showHidden %lld"#,
-        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.caveat.complete %lld"#,
-        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.unavailable.floor %lld"#,
-        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.occurrences %lld"#,
-    ]
+    /// (answer 669). Each re-keyed string's two forms are `.one` and `.many`, named from its old key without its
+    /// format tokens, and a key that already named its plural form (`.many`, `.other`) keeps that name, without them,
+    /// for its many form.
+    static let countCopyBaseline: [String] = []
 }
 
 // MARK: - The Mac never says tap (#1380)
@@ -3199,6 +3193,8 @@ extension CodingStandardsAuditTests {
 ///         key, so `numberBaseline`'s ceiling goes 63 → 62, and with a block for the new key, `coverageBaseline`'s 596 → 595
 ///   1.6 — L136 (#2259): the iCloud line for an account the app couldn't check is under a new key with a block, so
 ///         `coverageBaseline` loses `cloudkit.account.couldNotDetermine`, and its ceiling goes 595 → 594
+///   1.7 — 2026-12-18: row L139 (#2229) — 15 strings of prose that the count list held are re-keyed `.one` and
+///         `.many`, each pair with a block, so `coverageBaseline` loses their old keys, and its ceiling goes 594 → 579
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3743,7 +3739,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 580
+    static let coverageBaselineCeiling = 579
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4303,7 +4299,6 @@ extension CodingStandardsAuditTests {
         #"volumeGraph.exploreConnections.help"#,
         #"volumeGraph.resetView.help"#,
         #"wordCloudWindow.empty.detail"#,
-        #"wordcloud.keyness.caveat.complete %lld"#,
         #"wordcloud.keyness.mismatch.boilerplate"#,
         #"wordcloud.keyness.mismatch.length"#,
         #"wordcloud.keyness.mismatch.payload"#,
