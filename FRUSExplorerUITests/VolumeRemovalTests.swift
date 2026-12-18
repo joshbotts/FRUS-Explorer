@@ -948,6 +948,240 @@ final class OnboardingBackCancelsDownloadsTests: XCTestCase {
     }
 }
 
+// MARK: - OnboardingTextSizeFitTests (L152, the owner's answer 672)
+
+/// Onboarding's three steps at the default text size and at three accessibility sizes (L152, the owner's
+/// answer 672).
+///
+/// On an iPhone SE at AX5 a reader could reach Add Volumes and not leave it: its Continue, Skip and Back
+/// were drawn below the screen, on a card 504 points wide, and the welcome showed 10 of Get Started's 155
+/// points. At AX3 the card was 396 points wide on the 375-point screen, so its question, its choices, Back
+/// and Continue were cut at the edges. Each test walks the way a reader takes at one text size: Get
+/// Started, Skip and Finish. Before each tap it requires the step's buttons whole inside the window, and
+/// at Add Volumes the question and the choices inside the window's width too. The walk ends when Finish
+/// closes onboarding. AX1 is the first size at which the buttons stack.
+///
+/// **Each accessibility size proves it took effect** by the welcome's title, which must be taller there
+/// than at the default size: a category name the system doesn't know draws at the default size, and a
+/// walk at that size says nothing.
+///
+/// Every frame is read from one accessibility snapshot of each step, and every run prints
+/// `[Onboarding fit]` lines with the frames, pass or fail.
+///
+/// Devices: an iPhone SE (3rd generation) and an iPhone 17, both under iOS 27.0. It never skips.
+///
+/// Version history:
+///   1.0 — L152 (the owner's answer 672): initial implementation
+@MainActor
+final class OnboardingTextSizeFitTests: XCTestCase {
+
+    var app: XCUIApplication!
+
+    /// The welcome title's height at the default size, read once a run: by the default size's test, or
+    /// first by whichever accessibility size's test runs alone.
+    private static var defaultTitleHeight: CGFloat = 0
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    override func tearDown() async throws {
+        continueAfterFailure = true
+        if let app { UITestPresentation.dismissAnyPresentation(in: app) }
+        app = nil
+    }
+
+    /// The control: at the default size every step is whole.
+    func testAReaderGetsThroughAtTheDefaultSize() throws {
+        try walk(at: nil, named: "L")
+    }
+
+    /// AX1, the first size at which the buttons stack.
+    func testAReaderGetsThroughAtTheFirstAccessibilitySize() throws {
+        try walk(at: "UICTContentSizeCategoryAccessibilityM", named: "AX1")
+    }
+
+    /// At AX3 Add Volumes' card ran past both edges of an iPhone SE.
+    func testAReaderGetsThroughAtTheMiddleAccessibilitySize() throws {
+        try walk(at: "UICTContentSizeCategoryAccessibilityXL", named: "AX3")
+    }
+
+    /// At AX5 Add Volumes' buttons were below an iPhone SE's screen.
+    func testAReaderGetsThroughAtTheLargestAccessibilitySize() throws {
+        try walk(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5")
+    }
+
+    // MARK: The walk
+
+    private func walk(at category: String?, named size: String) throws {
+        if category != nil, Self.defaultTitleHeight == 0 {
+            launch(at: nil)
+            Self.defaultTitleHeight = try step("Welcome", at: "L", waitingFor: "Get Started")
+                .frame(ofText: OnboardingFitReading.welcomeTitle).height
+            app.terminate()
+        }
+        launch(at: category)
+
+        let welcome = try step("Welcome", at: size, waitingFor: "Get Started")
+        let title = try welcome.frame(ofText: OnboardingFitReading.welcomeTitle)
+        if category == nil {
+            Self.defaultTitleHeight = title.height
+        } else {
+            XCTAssertGreaterThan(title.height, Self.defaultTitleHeight + 1, """
+                At \(size) the welcome's title is \(title.height) points tall, no taller than at the default size \
+                (\(Self.defaultTitleHeight)): the content-size category did not take effect, so this run says nothing.
+                """)
+        }
+        welcome.requireWhole(["Get Started"])
+        app.buttons["Get Started"].firstMatch.tap()
+
+        let addVolumes = try step("Add Volumes", at: size, waitingFor: "Skip")
+        addVolumes.requireWhole(["Continue", "Skip", "Back"])
+        addVolumes.requireInsideTheWidth(text: OnboardingFitReading.scopeTitle)
+        addVolumes.requireTheChoicesInsideTheWidth()
+        app.buttons["Skip"].firstMatch.tap()
+
+        let ready = try step("Ready", at: size, waitingFor: "Finish")
+        ready.requireWhole(["Finish", "Back"])
+        let finish = app.buttons["Finish"].firstMatch
+        finish.tap()
+        XCTAssertTrue(finish.waitForNonExistence(timeout: 20), "Finish did not close onboarding at \(size)")
+    }
+
+    /// Waits for the step's button, lets the step settle, and reads it from one snapshot.
+    private func step(_ name: String, at size: String, waitingFor button: String) throws -> OnboardingFitReading {
+        XCTAssertTrue(app.buttons[button].firstMatch.waitForExistence(timeout: 30),
+                      "Onboarding never showed \(name) at \(size): its \(button) is not in the tree")
+        Thread.sleep(forTimeInterval: 1.5)
+        let reading = try OnboardingFitReading(app: app, step: name, size: size)
+        print(reading.logLine)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Onboarding fit, \(name), \(size)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        return reading
+    }
+
+    /// Launches into onboarding at `category` (`nil`: the device's own size), with downloads held by the seam.
+    private func launch(at category: String?) {
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DOWNLOADS"] = "hold"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        // Onboarding is the surface under test, so the launch says it has NOT been completed.
+        var arguments = UITestLaunch.arguments(startingOn: .browse, contentSizeCategory: category)
+        if let flag = arguments.firstIndex(of: "-hasCompletedOnboarding") { arguments[flag + 1] = "0" }
+        app.launchArguments = arguments
+        app.launch()
+    }
+}
+
+/// One onboarding step as the accessibility tree has it: the window, and every button, text and
+/// segmented control by frame, read from one snapshot (`OnboardingTextSizeFitTests`).
+@MainActor
+struct OnboardingFitReading {
+
+    /// The welcome step's title (`OnboardingCopy.welcomeTitle`).
+    static let welcomeTitle = "Welcome to FRUS Explorer"
+    /// Add Volumes' question (`OnboardingCopy.scopeTitle`).
+    static let scopeTitle = "What would you like to download?"
+
+    private struct Item {
+        let type: XCUIElement.ElementType
+        let label: String
+        let frame: CGRect
+    }
+
+    private let window: CGRect
+    private let items: [Item]
+    private let step: String
+    private let size: String
+
+    /// Reads `step` at `size` from one snapshot of `app`.
+    init(app: XCUIApplication, step: String, size: String) throws {
+        self.step = step
+        self.size = size
+        window = app.windows.firstMatch.frame
+        var found: [Item] = []
+        func visit(_ node: XCUIElementSnapshot) {
+            switch node.elementType {
+            case .button, .staticText, .segmentedControl:
+                found.append(Item(type: node.elementType, label: node.label, frame: node.frame))
+            default:
+                break
+            }
+            node.children.forEach(visit)
+        }
+        visit(try app.snapshot())
+        items = found
+    }
+
+    /// The frames this step's checks read, for the run's log.
+    var logLine: String {
+        let buttons = ["Get Started", "Continue", "Skip", "Back", "Finish"]
+        let read = items.filter { item in
+            (item.type == .button && buttons.contains(item.label)) || item.type == .segmentedControl
+                || (item.type == .staticText && [Self.welcomeTitle, Self.scopeTitle].contains(item.label))
+        }.map { item -> String in
+            let name = item.type == .segmentedControl ? "choices" : "«\(item.label)»"
+            return "\(name) x \(Int(item.frame.minX))–\(Int(item.frame.maxX)) y \(Int(item.frame.minY))–\(Int(item.frame.maxY))"
+        }
+        return "[Onboarding fit] \(size) \(step): window \(Int(window.width))x\(Int(window.height)); "
+            + read.joined(separator: "; ")
+    }
+
+    /// The frame of the text that reads `label`.
+    func frame(ofText label: String) throws -> CGRect {
+        try XCTUnwrap(items.first { $0.type == .staticText && $0.label == label }?.frame,
+                      "\(step) at \(size) has no text «\(label)»")
+    }
+
+    /// Fails for each button in `labels` that is missing or not whole inside the window.
+    func requireWhole(_ labels: [String], file: StaticString = #filePath, line: UInt = #line) {
+        for label in labels {
+            guard let button = items.first(where: { $0.type == .button && $0.label == label }) else {
+                XCTFail("\(step) at \(size) has no \(label)", file: file, line: line)
+                continue
+            }
+            XCTAssertTrue(inside(button.frame, vertically: true), """
+                At \(size) \(step)'s \(label) is not whole on the screen: its frame runs x \(button.frame.minX) to \
+                \(button.frame.maxX), y \(button.frame.minY) to \(button.frame.maxY), in a window of \
+                \(window.width) by \(window.height). A reader can't see it whole, or can't reach it.
+                """, file: file, line: line)
+        }
+    }
+
+    /// Fails when the text that reads `label` runs past either edge of the window.
+    func requireInsideTheWidth(text label: String, file: StaticString = #filePath, line: UInt = #line) {
+        guard let text = items.first(where: { $0.type == .staticText && $0.label == label }) else {
+            XCTFail("\(step) at \(size) has no text «\(label)»", file: file, line: line)
+            return
+        }
+        XCTAssertTrue(inside(text.frame, vertically: false), """
+            At \(size) \(step)'s «\(label)» runs past the window's edge: x \(text.frame.minX) to \(text.frame.maxX) \
+            in a window \(window.width) wide.
+            """, file: file, line: line)
+    }
+
+    /// Fails when the scope's choices run past either edge of the window.
+    func requireTheChoicesInsideTheWidth(file: StaticString = #filePath, line: UInt = #line) {
+        guard let choices = items.first(where: { $0.type == .segmentedControl }) else {
+            XCTFail("\(step) at \(size) has no choices", file: file, line: line)
+            return
+        }
+        XCTAssertTrue(inside(choices.frame, vertically: false), """
+            At \(size) \(step)'s choices run past the window's edge: x \(choices.frame.minX) to \
+            \(choices.frame.maxX) in a window \(window.width) wide.
+            """, file: file, line: line)
+    }
+
+    private func inside(_ frame: CGRect, vertically: Bool) -> Bool {
+        let across = frame.minX >= window.minX - 0.5 && frame.maxX <= window.maxX + 0.5
+        guard vertically else { return across }
+        return across && frame.minY >= window.minY - 0.5 && frame.maxY <= window.maxY + 0.5
+    }
+}
+
 // MARK: - The walks the download seam's suites share
 
 /// Steps `DownloadCancelAllTests` and `OnboardingBackCancelsDownloadsTests` share.
