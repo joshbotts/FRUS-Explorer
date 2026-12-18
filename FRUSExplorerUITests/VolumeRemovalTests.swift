@@ -956,10 +956,16 @@ final class OnboardingBackCancelsDownloadsTests: XCTestCase {
 /// On an iPhone SE at AX5 a reader could reach Add Volumes and not leave it: its Continue, Skip and Back
 /// were drawn below the screen, on a card 504 points wide, and the welcome showed 10 of Get Started's 155
 /// points. At AX3 the card was 396 points wide on the 375-point screen, so its question, its choices, Back
-/// and Continue were cut at the edges. Each test walks the way a reader takes at one text size: Get
-/// Started, Skip and Finish. Before each tap it requires the step's buttons whole inside the window, and
-/// at Add Volumes the question and the choices inside the window's width too. The walk ends when Finish
-/// closes onboarding. AX1 is the first size at which the buttons stack.
+/// and Continue were cut at the edges. Each of the first four tests walks the way a reader takes at one
+/// text size: Get Started, Skip and Finish. Before each tap it requires the step's buttons whole inside the
+/// window, and at Add Volumes the question and the choices inside the window's width too. The walk ends
+/// when Finish closes onboarding. AX1 is the first size at which the buttons stack.
+///
+/// **The fifth opens each list at AX5.** *Subseries* and *Volume* open a list above the dock, and there the
+/// step's words scroll above its buttons. L152's first build scrolled them in two regions, the question
+/// with its choices and the caption, and on an iPhone SE the caption's had no height, so a reader couldn't
+/// reach its words. The test requires at least one scrolling region of the dock's words, each at least 44
+/// points tall, and then drags each until its last line shows, with the choices whole on the way.
 ///
 /// **Each accessibility size proves it took effect** by the welcome's title, which must be taller there
 /// than at the default size: a category name the system doesn't know draws at the default size, and a
@@ -971,6 +977,7 @@ final class OnboardingBackCancelsDownloadsTests: XCTestCase {
 /// Devices: an iPhone SE (3rd generation) and an iPhone 17, both under iOS 27.0. It never skips.
 ///
 /// Version history:
+///   1.1 — L152 (the orchestrator's go on L152's finding): the fifth test, each list open at AX5
 ///   1.0 — L152 (the owner's answer 672): initial implementation
 @MainActor
 final class OnboardingTextSizeFitTests: XCTestCase {
@@ -1011,9 +1018,34 @@ final class OnboardingTextSizeFitTests: XCTestCase {
         try walk(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5")
     }
 
+    /// At AX5, with a list open above the dock, the caption of L152's first build had no room on an iPhone SE.
+    func testWithAListOpenTheWordsStayWithinReachAtTheLargestAccessibilitySize() throws {
+        try openEachList(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5")
+    }
+
     // MARK: The walk
 
     private func walk(at category: String?, named size: String) throws {
+        let welcome = try launchToTheWelcome(at: category, named: size)
+        welcome.requireWhole(["Get Started"])
+        app.buttons["Get Started"].firstMatch.tap()
+
+        let addVolumes = try step("Add Volumes", at: size, waitingFor: "Skip")
+        addVolumes.requireWhole(["Continue", "Skip", "Back"])
+        addVolumes.requireInsideTheWidth(text: OnboardingFitReading.scopeTitle)
+        addVolumes.requireTheChoicesInsideTheWidth()
+        app.buttons["Skip"].firstMatch.tap()
+
+        let ready = try step("Ready", at: size, waitingFor: "Finish")
+        ready.requireWhole(["Finish", "Back"])
+        let finish = app.buttons["Finish"].firstMatch
+        finish.tap()
+        XCTAssertTrue(finish.waitForNonExistence(timeout: 20), "Finish did not close onboarding at \(size)")
+    }
+
+    /// Launches at `category` and reads the welcome. At an accessibility size it requires the welcome's title taller
+    /// than at the default size, read first by a launch of its own when this run has no reading of it yet.
+    private func launchToTheWelcome(at category: String?, named size: String) throws -> OnboardingFitReading {
         if category != nil, Self.defaultTitleHeight == 0 {
             launch(at: nil)
             Self.defaultTitleHeight = try step("Welcome", at: "L", waitingFor: "Get Started")
@@ -1032,20 +1064,83 @@ final class OnboardingTextSizeFitTests: XCTestCase {
                 (\(Self.defaultTitleHeight)): the content-size category did not take effect, so this run says nothing.
                 """)
         }
-        welcome.requireWhole(["Get Started"])
-        app.buttons["Get Started"].firstMatch.tap()
+        return welcome
+    }
 
-        let addVolumes = try step("Add Volumes", at: size, waitingFor: "Skip")
-        addVolumes.requireWhole(["Continue", "Skip", "Back"])
-        addVolumes.requireInsideTheWidth(text: OnboardingFitReading.scopeTitle)
-        addVolumes.requireTheChoicesInsideTheWidth()
-        app.buttons["Skip"].firstMatch.tap()
+    // MARK: A list open
 
-        let ready = try step("Ready", at: size, waitingFor: "Finish")
-        ready.requireWhole(["Finish", "Back"])
-        let finish = app.buttons["Finish"].firstMatch
-        finish.tap()
-        XCTAssertTrue(finish.waitForNonExistence(timeout: 20), "Finish did not close onboarding at \(size)")
+    /// The least height a region of the dock's words may have: room to read a line in it and drag it.
+    private static let leastRegionHeight: CGFloat = 44
+
+    /// Opens *Subseries*' list and then *Volume*'s, each on a launch of its own, so the second starts unscrolled.
+    private func openEachList(at category: String, named size: String) throws {
+        for choice in ["Subseries", "Volume"] {
+            if let app { app.terminate() }
+            _ = try launchToTheWelcome(at: category, named: size)
+            app.buttons["Get Started"].firstMatch.tap()
+            _ = try step("Add Volumes", at: size, waitingFor: "Skip")
+            app.buttons[choice].firstMatch.tap()
+            try requireTheWordsWithinReach(with: choice, at: size)
+        }
+    }
+
+    /// With `choice`'s list open: at least one scrolling region of the dock's words, each at least
+    /// `leastRegionHeight` tall, and the buttons whole. Then each region is dragged until its last text shows, and
+    /// the choices must have shown whole on the way, with `choice` still chosen.
+    private func requireTheWordsWithinReach(with choice: String, at size: String) throws {
+        let name = "Add Volumes, \(choice)"
+        var reading = try step(name, at: size, waitingFor: "Skip")
+        let regions = reading.wordRegions
+        XCTAssertFalse(regions.isEmpty, """
+            With \(choice)'s list open at \(size), no scroll view holds Add Volumes' question: the dock's words don't \
+            scroll, so where they don't fit a reader can't reach them.
+            """)
+        for region in regions {
+            XCTAssertGreaterThanOrEqual(region.frame.height, Self.leastRegionHeight, """
+                With \(choice)'s list open at \(size), a scrolling region of the dock's words is \(region.frame.height) \
+                points tall (y \(region.frame.minY) to \(region.frame.maxY)), under \(Self.leastRegionHeight). It holds \
+                «\(region.texts.last?.label ?? "")», which a reader can't read or drag into view.
+                """)
+        }
+        reading.requireWhole(["Continue", "Skip", "Back"])
+
+        var choicesShown = reading.choicesShowWhole
+        var drags = 0
+        for index in regions.indices {
+            while reading.lastTextBelow(regionAt: index) != nil, drags < 24 {
+                dragUp(in: reading.wordRegions[index].frame)
+                drags += 1
+                reading = try OnboardingFitReading(app: app, step: "\(name), drag \(drags)", size: size)
+                print(reading.logLine)
+                XCTAssertEqual(reading.wordRegions.count, regions.count, """
+                    With \(choice)'s list open at \(size), the dock's scrolling regions changed while its words were \
+                    dragged, from \(regions.count) to \(reading.wordRegions.count).
+                    """)
+                choicesShown = choicesShown || reading.choicesShowWhole
+            }
+            let unseen = reading.lastTextBelow(regionAt: index)
+            XCTAssertNil(unseen, """
+                With \(choice)'s list open at \(size), the last line of «\(unseen?.label ?? "")» never came into view \
+                in its region after \(drags) drags.
+                """)
+        }
+        XCTAssertTrue(choicesShown, """
+            With \(choice)'s list open at \(size), the choices never showed whole while the dock's words were dragged.
+            """)
+        XCTAssertTrue(app.buttons[choice].firstMatch.isSelected,
+                      "Dragging the dock's words at \(size) changed the choice from \(choice)")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Onboarding fit, \(name), dragged, \(size)"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Drags the words in `region` up by half its height, slowly, so they rest where the finger leaves them.
+    private func dragUp(in region: CGRect) {
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let start = origin.withOffset(CGVector(dx: region.midX, dy: region.maxY - region.height / 4))
+        let end = origin.withOffset(CGVector(dx: region.midX, dy: region.minY + region.height / 4))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
     /// Waits for the step's button, lets the step settle, and reads it from one snapshot.
@@ -1076,8 +1171,9 @@ final class OnboardingTextSizeFitTests: XCTestCase {
     }
 }
 
-/// One onboarding step as the accessibility tree has it: the window, and every button, text and
-/// segmented control by frame, read from one snapshot (`OnboardingTextSizeFitTests`).
+/// One onboarding step as the accessibility tree has it: the window, every button, text and segmented
+/// control by frame, and every scroll view with the texts in it, read from one snapshot
+/// (`OnboardingTextSizeFitTests`).
 @MainActor
 struct OnboardingFitReading {
 
@@ -1090,10 +1186,21 @@ struct OnboardingFitReading {
         let type: XCUIElement.ElementType
         let label: String
         let frame: CGRect
+        /// The index in `regions` of the innermost scroll view holding it, if any.
+        let region: Int?
+    }
+
+    /// A scroll view, and the texts in it outside any button, in the tree's order.
+    struct Region {
+        /// The scroll view's frame: the part of its content a reader sees.
+        let frame: CGRect
+        /// Its texts, each with the frame of its whole content, seen or not.
+        let texts: [(label: String, frame: CGRect)]
     }
 
     private let window: CGRect
     private let items: [Item]
+    private let regions: [Region]
     private let step: String
     private let size: String
 
@@ -1103,17 +1210,56 @@ struct OnboardingFitReading {
         self.size = size
         window = app.windows.firstMatch.frame
         var found: [Item] = []
-        func visit(_ node: XCUIElementSnapshot) {
+        var frames: [CGRect] = []
+        var texts: [[(label: String, frame: CGRect)]] = []
+        func visit(_ node: XCUIElementSnapshot, region: Int?, inButton: Bool) {
+            var region = region
+            if node.elementType == .scrollView {
+                frames.append(node.frame)
+                texts.append([])
+                region = frames.count - 1
+            }
             switch node.elementType {
             case .button, .staticText, .segmentedControl:
-                found.append(Item(type: node.elementType, label: node.label, frame: node.frame))
+                found.append(Item(type: node.elementType, label: node.label, frame: node.frame, region: region))
             default:
                 break
             }
-            node.children.forEach(visit)
+            if node.elementType == .staticText, let region, !inButton {
+                texts[region].append((node.label, node.frame))
+            }
+            let buttoned = inButton || node.elementType == .button
+            node.children.forEach { visit($0, region: region, inButton: buttoned) }
         }
-        visit(try app.snapshot())
+        visit(try app.snapshot(), region: nil, inButton: false)
         items = found
+        regions = zip(frames, texts).map { Region(frame: $0, texts: $1) }
+    }
+
+    /// The scroll views that hold the dock's words: the one holding Add Volumes' question, and every one whose top
+    /// is no higher than its top. A list open above the dock is higher, and holds rows, not texts.
+    var wordRegions: [Region] {
+        guard let top = regions.first(where: { region in
+            region.texts.contains { $0.label == Self.scopeTitle }
+        })?.frame.minY else { return [] }
+        return regions.filter { $0.frame.minY >= top - 0.5 }
+    }
+
+    /// The last text of the word region at `index` when its foot is still below the region's, so its last line is
+    /// out of view; `nil` once it shows, or when the region holds no text.
+    func lastTextBelow(regionAt index: Int) -> (label: String, frame: CGRect)? {
+        guard wordRegions.indices.contains(index) else { return nil }
+        let region = wordRegions[index]
+        guard let last = region.texts.max(by: { $0.frame.maxY < $1.frame.maxY }) else { return nil }
+        return last.frame.maxY > region.frame.maxY + 0.5 ? last : nil
+    }
+
+    /// Whether the scope's choices show whole: inside the scroll view that holds them, or inside the window when none
+    /// does.
+    var choicesShowWhole: Bool {
+        guard let choices = items.first(where: { $0.type == .segmentedControl }) else { return false }
+        let bounds = choices.region.map { regions[$0].frame } ?? window
+        return choices.frame.minY >= bounds.minY - 0.5 && choices.frame.maxY <= bounds.maxY + 0.5
     }
 
     /// The frames this step's checks read, for the run's log.
@@ -1126,8 +1272,13 @@ struct OnboardingFitReading {
             let name = item.type == .segmentedControl ? "choices" : "«\(item.label)»"
             return "\(name) x \(Int(item.frame.minX))–\(Int(item.frame.maxX)) y \(Int(item.frame.minY))–\(Int(item.frame.maxY))"
         }
+        let scrolls = regions.map { region -> String in
+            let held = region.texts.first.map { "«\($0.label.prefix(24))»" } ?? "no text"
+            return "scroll y \(Int(region.frame.minY))–\(Int(region.frame.maxY)) x \(Int(region.frame.minX))–"
+                + "\(Int(region.frame.maxX)) holding \(held)"
+        }
         return "[Onboarding fit] \(size) \(step): window \(Int(window.width))x\(Int(window.height)); "
-            + read.joined(separator: "; ")
+            + (read + scrolls).joined(separator: "; ")
     }
 
     /// The frame of the text that reads `label`.
