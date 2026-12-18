@@ -1209,7 +1209,8 @@ struct OnboardingFitReading {
     static let scopeTitle = "What would you like to download?"
     /// Ready's title (`OnboardingCopy.readyTitle`).
     static let readyTitle = "You\u{2019}re all set"
-    /// Each step's title, the first of its words, by the step's name in a walk.
+    /// Each step's title, the first of its words, by the step's name in a walk. A reading named after a step and a
+    /// comma, such as the fifth test's *Add Volumes, Subseries*, is that step's.
     static let titles = ["Welcome": welcomeTitle, "Add Volumes": scopeTitle, "Ready": readyTitle]
     /// The dock's buttons, on every step.
     static let dockButtons = ["Get Started", "Continue", "Skip", "Back", "Finish"]
@@ -1329,7 +1330,7 @@ struct OnboardingFitReading {
     /// The step's words: its title and every text at or below the title's top outside a button, in the tree's order;
     /// none when the step's title isn't in the tree.
     private var words: [Item] {
-        guard let name = Self.titles[step],
+        guard let name = Self.titles.first(where: { step == $0.key || step.hasPrefix($0.key + ",") })?.value,
               let title = items.first(where: { $0.type == .staticText && $0.label == name }) else { return [] }
         return items.filter { $0.type == .staticText && !$0.inButton && $0.frame.minY >= title.frame.minY - 0.5 }
     }
