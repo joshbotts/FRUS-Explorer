@@ -8,6 +8,10 @@
 
 import Testing
 import Foundation
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 @testable import FRUSExplorer
 
 // MARK: - AccessibilityTests
@@ -179,6 +183,203 @@ struct ColorIndependenceTests {
                 "both confidence levels read the same, leaving only the tint: \(labels)")
     }
 }
+
+// MARK: - WarningColorContrastTests (#2260)
+
+#if canImport(UIKit)
+/// The color the app draws a warning in reads at 4.5:1 or more on every background the system draws, in both
+/// appearances and at both contrasts (#2260).
+///
+/// ## The defect it stops
+/// Every warning was drawn in the system's orange, which in light appearance is #FF8D28 on iOS 27.0 and macOS 27.3:
+/// 2.31:1 on white and 2.07:1 on the gray around a grouped list, under the 4.5:1 WCAG 2.2 asks of text (1.4.3,
+/// Contrast (Minimum)). A warning is a caption, so the 3:1 for large text never applies to its words.
+///
+/// ## What it measures
+/// ``FRUSTheme/warningPlatformColor``, resolved by UIKit for each appearance and contrast, against each of the six
+/// system backgrounds resolved for the same appearance and contrast, at both interface levels (in dark appearance a
+/// sheet's rows are elevated). The Mac draws its warnings on backgrounds of its own, measured on macOS 27.3 and listed
+/// in ``macBackgrounds``, and they are measured against the same colors: the Mac's system orange measured the same as
+/// the iPhone's, and the theme gives both platforms the same values. ``FRUSTheme/warningText``, the color a view draws
+/// with, resolves to the platform color's values in each appearance (``swiftUIDrawsWhatIsMeasured()``), so the views
+/// draw what is measured. A warning's icon also sits on the pale orange of a warning banner, where WCAG asks 3:1 of a
+/// graphic that carries meaning (1.4.11, Non-text Contrast).
+///
+/// ## Where it can fail
+/// It measures colors, not views: `SystemOrangeAuditTests` holds the views to the theme's color. A warning drawn over
+/// an image or a map is outside both, and the scan's allow list names the one such place, Series Maps' *undated*
+/// label, with its measure.
+///
+/// Version history:
+///   1.0 — L140 (#2260): initial implementation
+@Suite("The warning color reads at 4.5:1 on every background (#2260)")
+@MainActor
+struct WarningColorContrastTests {
+
+    /// One appearance and contrast the system draws in.
+    struct Setting: Sendable, CustomTestStringConvertible {
+        /// Light or dark appearance.
+        let style: UIUserInterfaceStyle
+        /// Normal contrast, or Increase Contrast.
+        let contrast: UIAccessibilityContrast
+
+        /// How the setting reads in a test's name.
+        var testDescription: String {
+            "\(style == .dark ? "dark" : "light"), \(contrast == .high ? "Increase Contrast" : "normal contrast")"
+        }
+
+        /// Every setting: light and dark, each at normal contrast and with Increase Contrast.
+        static let all: [Setting] = [UIUserInterfaceStyle.light, .dark].flatMap { style in
+            [UIAccessibilityContrast.normal, .high].map { Setting(style: style, contrast: $0) }
+        }
+    }
+
+    /// The traits of `setting` at `level`. `UIMutableTraits` is the main actor's, so this is too.
+    static func traits(_ setting: Setting, level: UIUserInterfaceLevel) -> UITraitCollection {
+        UITraitCollection { traits in
+            traits.userInterfaceStyle = setting.style
+            traits.accessibilityContrast = setting.contrast
+            traits.userInterfaceLevel = level
+        }
+    }
+
+    /// The six backgrounds UIKit draws content on, by name.
+    static let backgrounds: [(name: String, color: UIColor)] = [
+        ("systemBackground", .systemBackground),
+        ("secondarySystemBackground", .secondarySystemBackground),
+        ("tertiarySystemBackground", .tertiarySystemBackground),
+        ("systemGroupedBackground", .systemGroupedBackground),
+        ("secondarySystemGroupedBackground", .secondarySystemGroupedBackground),
+        ("tertiarySystemGroupedBackground", .tertiarySystemGroupedBackground),
+    ]
+
+    /// The backgrounds the Mac draws a warning on, as macOS 27.3 resolved them in sRGB on 2026-12-18 (L140): a
+    /// window, a list, an inspector and a text view (`windowBackgroundColor`, `controlBackgroundColor`,
+    /// `textBackgroundColor`); the gray behind a page (`underPageBackgroundColor`); and a list's alternating row
+    /// (`alternatingContentBackgroundColors`, in dark white at 5% over the list's own background).
+    static let macBackgrounds: [(name: String, style: UIUserInterfaceStyle, hex: UInt32)] = [
+        ("a window, a list or an inspector", .light, 0xFFFFFF),
+        ("the gray behind a page", .light, 0xF6F6F6),
+        ("a list's alternating row", .light, 0xF4F5F5),
+        ("a window, a list or an inspector", .dark, 0x1E1E1E),
+        ("the gray behind a page", .dark, 0x282828),
+        ("a list's alternating row", .dark, 0x292929),
+    ]
+
+    /// The opacities of the pale orange under the app's warning banners: 8% (Search, the document's change banner,
+    /// the cross-reference graph) and 12% (the Mac's interrupted search, a scope's banner row).
+    static let washOpacities: [CGFloat] = [0.08, 0.12]
+
+    /// The sRGB components of `color`, resolved.
+    static func components(_ color: UIColor) -> (red: Double, green: Double, blue: Double, alpha: Double) {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return (Double(red), Double(green), Double(blue), Double(alpha))
+    }
+
+    /// WCAG 2.2's relative luminance of an sRGB color.
+    static func luminance(red: Double, green: Double, blue: Double) -> Double {
+        func linear(_ channel: Double) -> Double {
+            channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    }
+
+    /// WCAG 2.2's contrast ratio between two opaque sRGB colors.
+    static func contrast(_ first: (red: Double, green: Double, blue: Double),
+                         _ second: (red: Double, green: Double, blue: Double)) -> Double {
+        let one = luminance(red: first.red, green: first.green, blue: first.blue)
+        let two = luminance(red: second.red, green: second.green, blue: second.blue)
+        return (max(one, two) + 0.05) / (min(one, two) + 0.05)
+    }
+
+    /// An sRGB color as `#RRGGBB`.
+    static func hex(_ color: (red: Double, green: Double, blue: Double)) -> String {
+        String(format: "#%02X%02X%02X", Int((color.red * 255).rounded()), Int((color.green * 255).rounded()),
+               Int((color.blue * 255).rounded()))
+    }
+
+    /// `hex` as sRGB components.
+    static func color(_ hex: UInt32) -> (red: Double, green: Double, blue: Double) {
+        (Double((hex >> 16) & 0xFF) / 255, Double((hex >> 8) & 0xFF) / 255, Double(hex & 0xFF) / 255)
+    }
+
+    /// The warning color in `setting` at `level`, resolved.
+    static func warning(_ setting: Setting, level: UIUserInterfaceLevel = .base)
+        -> (red: Double, green: Double, blue: Double) {
+        let resolved = components(FRUSTheme.warningPlatformColor.resolvedColor(with: traits(setting, level: level)))
+        return (resolved.red, resolved.green, resolved.blue)
+    }
+
+    @Test("A warning reads at 4.5:1 or more on each of the system's six backgrounds, at both levels",
+          arguments: Setting.all)
+    func onTheSystemBackgrounds(_ setting: Setting) {
+        for level in [UIUserInterfaceLevel.base, .elevated] {
+            let warning = Self.warning(setting, level: level)
+            for (name, background) in Self.backgrounds {
+                let ground = Self.components(background.resolvedColor(with: Self.traits(setting, level: level)))
+                #expect(ground.alpha == 1, "\(name) is not opaque in \(setting.testDescription)")
+                let ratio = Self.contrast(warning, (ground.red, ground.green, ground.blue))
+                #expect(ratio >= 4.5, """
+                    a warning, \(Self.hex(warning)), reads \(String(format: "%.2f", ratio)):1 on \(name) \
+                    (\(Self.hex((ground.red, ground.green, ground.blue))), \(level == .elevated ? "elevated" : "base")) \
+                    in \(setting.testDescription), under 4.5:1
+                    """)
+            }
+        }
+    }
+
+    @Test("A warning reads at 4.5:1 or more on the Mac's own backgrounds")
+    func onTheMacBackgrounds() {
+        for (name, style, hex) in Self.macBackgrounds {
+            let warning = Self.warning(Setting(style: style, contrast: .normal))
+            let ratio = Self.contrast(warning, Self.color(hex))
+            #expect(ratio >= 4.5, """
+                on the Mac, a warning, \(Self.hex(warning)), reads \(String(format: "%.2f", ratio)):1 on \(name) \
+                (\(Self.hex(Self.color(hex))), \(style == .dark ? "dark" : "light")), under 4.5:1
+                """)
+        }
+    }
+
+    @Test("A warning's icon reads at 3:1 or more on the pale orange under a warning banner", arguments: Setting.all)
+    func iconOnTheWash(_ setting: Setting) {
+        let warning = Self.warning(setting)
+        let tint = Self.components(UIColor.systemOrange.resolvedColor(with: Self.traits(setting, level: .base)))
+        for (name, background) in Self.backgrounds {
+            let ground = Self.components(background.resolvedColor(with: Self.traits(setting, level: .base)))
+            for opacity in Self.washOpacities.map({ Double($0) }) {
+                let wash = (red: tint.red * opacity + ground.red * (1 - opacity),
+                            green: tint.green * opacity + ground.green * (1 - opacity),
+                            blue: tint.blue * opacity + ground.blue * (1 - opacity))
+                let ratio = Self.contrast(warning, wash)
+                #expect(ratio >= 3, """
+                    a warning's icon, \(Self.hex(warning)), reads \(String(format: "%.2f", ratio)):1 on the system's \
+                    orange at \(Int(opacity * 100))% over \(name) (\(Self.hex(wash))) in \(setting.testDescription), \
+                    under 3:1
+                    """)
+            }
+        }
+    }
+
+    @Test("The color a view draws a warning with resolves to the color measured here, in each appearance")
+    func swiftUIDrawsWhatIsMeasured() {
+        for scheme in [ColorScheme.light, .dark] {
+            var environment = EnvironmentValues()
+            environment.colorScheme = scheme
+            let drawn = FRUSTheme.warningText.resolve(in: environment)
+            let measured = Self.warning(Setting(style: scheme == .dark ? .dark : .light, contrast: .normal))
+            let drawnLuminance = 0.2126 * Double(drawn.linearRed) + 0.7152 * Double(drawn.linearGreen)
+                + 0.0722 * Double(drawn.linearBlue)
+            let measuredLuminance = Self.luminance(red: measured.red, green: measured.green, blue: measured.blue)
+            #expect(abs(drawnLuminance - measuredLuminance) < 0.002 && drawn.opacity == 1, """
+                in \(scheme == .dark ? "dark" : "light") appearance FRUSTheme.warningText resolves to \(drawn), \
+                luminance \(drawnLuminance), where the platform color measured here is \(Self.hex(measured)), \
+                luminance \(measuredLuminance)
+                """)
+        }
+    }
+}
+#endif
 
 // MARK: ReduceMotionTest
 

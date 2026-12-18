@@ -230,7 +230,7 @@ private struct KeepingCurrentRow: View {
                     .foregroundStyle(.secondary)
                 // Until the update is done: then the published copy has replaced the reader's.
                 if row.isSideloaded && row.status != .updated {
-                    note(KeepingCurrentCopy.sideloaded, systemImage: "exclamationmark.triangle.fill", tint: .orange)
+                    note(KeepingCurrentCopy.sideloaded, systemImage: "exclamationmark.triangle.fill", tint: FRUSTheme.warningText)
                 }
                 if case .failed(let failure) = row.status {
                     note(KeepingCurrentCopy.failure(failure), systemImage: "xmark.octagon.fill", tint: .red)

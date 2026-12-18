@@ -181,7 +181,7 @@ struct ArchiveVisitListView: View {
                     Text(String(localized: "archiveVisit.coverage.v3",
                                 defaultValue: "\(indexed.formatted()) of \(CountCopy.documents(seeds.count)) indexed on this device"))
                         .font(.caption)
-                        .foregroundStyle(Color.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -108,7 +108,7 @@ struct FrontMatterPersonsView: View {
                                 Text(String(localized: "browser.persons.empty.stillSearchable",
                                             defaultValue: "People named in its documents are still found by searching."))
                                     .font(.footnote)
-                                    .foregroundStyle(.tertiary)
+                                    .foregroundStyle(.secondary)
                             }
                         }
                         .padding(.vertical, 6)

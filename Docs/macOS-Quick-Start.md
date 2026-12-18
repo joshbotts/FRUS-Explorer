@@ -99,7 +99,7 @@ A highlight is kept at once and syncs to your other devices through iCloud; a no
 
 The **Research rail** is the panel beside the document, for everything you do *about* a document. It is open the first time you read one; ⇧⌘R hides it and brings it back.
 
-![The Long Telegram in the main window with the Research rail open: the seven tiles — Cite, Word Cloud, Sources, Graph, Related, On the Map, Share — and the Subjects, Summary, Notes, Tags and Collections sections, here holding a note, the tag Containment and one collection; a yellow highlight in the text, and the Doc 474 and Doc 476 buttons under it.](screenshots/macos/research-strip.png)
+![The Long Telegram in the main window with the Research rail open: the eight tiles — Cite, Word Cloud, Sources, Graph, Related, On the Map, Meanwhile, Share — and the Subjects, Summary, Notes, Tags and Collections sections, here holding a note, the tag Containment and one collection; a yellow highlight in the text, and the Doc 474 and Doc 476 buttons under it.](screenshots/macos/research-strip.png)
 
 *The Research rail beside the Long Telegram, with a highlight in the text and a note, a tag and a collection on the rail.*
 
@@ -110,7 +110,8 @@ The **Research rail** is the panel beside the document, for everything you do *a
 | **Sources** | Source Explorer: where the original is held ([section 9](#9-trace-a-document-to-the-archives)) |
 | **Graph** | The documents this one cites and the documents that cite it |
 | **Related** | A ranked list of the documents most like this one |
-| **On the Map** | A map of the series that places documents by their language, centered here |
+| **On the Map** | A menu of the series' three maps, Meaning, Timeline, and Cross-References, each holding this document |
+| **Meanwhile** | The documents dated within a week of this one, in Chronology |
 | **Share** | Sending the document to Zotero, and sharing its citation |
 
 Below the tiles, **Subjects** lists the document's subjects, from the Office of the Historian's experimental subject data (when there are any), **Summary** writes an on-device AI summary, and **Notes**, **Tags** and **Collections** are where you add a note, a tag, or the document to a collection. The **ⓘ** at the top of the rail explains each tile.

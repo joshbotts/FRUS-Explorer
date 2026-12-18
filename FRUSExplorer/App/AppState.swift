@@ -213,6 +213,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          `isVolumeIndexed(_:)`, so that a view hears a volume's file arrive or leave and the index take it in
 ///          or let it go whichever window did it; a download that lands and `refreshAfterCorpusChange(context:)`
 ///          move the signal
+///   4.38 — L147 (#2272): `seriesMapChoice`, the map a reader chose from a document's On the Map menu, which the
+///          window whose request it names takes
 
 // MARK: - CloudKitSyncState
 
@@ -1869,6 +1871,16 @@ final class AppState {
     /// a **window** on macOS and a sheet on iOS, and the target scene is what makes it land where
     /// the reader is.
     var pendingSemanticMap: Handoff<SemanticMapRequest>? = nil
+
+    /// The map a reader last chose from a document's *On the Map* menu (row L147, #2272, the owner's answer 674),
+    /// until the window it opens takes it (`SemanticMapSpikeView.takeChosenMap(arriving:)`).
+    ///
+    /// **Beside the request, not in it.** The request is an iPad window's identity, so a map in it opened a second
+    /// window for a document whose window was open already on another map. And a window open already on a request,
+    /// the Mac's one window or an iPad's, hears nothing when it's handed an equal one, so the same map chosen again,
+    /// after the reader had turned the window's picker, raised the window as the reader left it. A choice is new at
+    /// every pick (``SeriesMapChoice/token``), and the window whose request it names turns to its map.
+    var seriesMapChoice: SeriesMapChoice? = nil
 
     /// One-shot hand-off for the second-project nudge (#377 Phase 5): the id of a project the
     /// researcher just created that brought their project count to ≥ 2. Set by

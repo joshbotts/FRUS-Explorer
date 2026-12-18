@@ -289,7 +289,7 @@ struct DocumentChangeReviewSheet: View {
                     .foregroundStyle(.red)
             } else if let line = DocumentChangeBanner.line(revision: revision, highlightsStale: highlightsStale) {
                 Label(line, systemImage: "arrow.triangle.2.circlepath")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
             } else {
                 Label(String(localized: "document.review.noChange",
                              defaultValue: "No change to this document is recorded on this device."),
@@ -348,11 +348,11 @@ struct DocumentChangeReviewSheet: View {
             }
             Text(Self.statusLine(status, vanished: isVanished))
                 .font(.caption)
-                .foregroundStyle(isVanished ? Color.red : (status == .aligned ? Color.secondary : Color.orange))
+                .foregroundStyle(isVanished ? Color.red : (status == .aligned ? Color.secondary : FRUSTheme.warningText))
             if let search = searches[highlight.id], let line = Self.searchLine(search) {
                 Text(line)
                     .font(.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
             }
             HStack(spacing: 12) {
                 if !isVanished, let match = movableMatch(for: highlight), let version = searchedVersion {
@@ -452,7 +452,7 @@ struct DocumentChangeReviewSheet: View {
             if let outcome, let lines {
                 Text(lines.finding)
                     .font(.caption)
-                    .foregroundStyle(ExcerptReview.isWarning(outcome) ? Color.orange : Color.secondary)
+                    .foregroundStyle(ExcerptReview.isWarning(outcome) ? FRUSTheme.warningText : Color.secondary)
                 if let capture = lines.capture {
                     Text(capture)
                         .font(.caption)
@@ -688,7 +688,7 @@ struct DocumentChangeReviewSheet: View {
         if let summarizeOutcome {
             Text(summarizeOutcome)
                 .font(.caption)
-                .foregroundStyle(summarizeFailed ? .orange : .secondary)
+                .foregroundStyle(summarizeFailed ? FRUSTheme.warningText : .secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

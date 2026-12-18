@@ -26,6 +26,12 @@ import SwiftUI
 /// fingertip's reach that carries a document, marked on its strip, and its card lists the day's
 /// documents and opens Analytics' Chronology around it (`SeriesDayCard`).
 ///
+/// **The chosen day's decade comes into view** (row L147): whenever the day changes, and when the strips first show
+/// with a day already chosen, they scroll as little as it takes to show its row whole. Until L147 only a tap on a strip
+/// chose a day, on a row the reader could see. *On the Map* now holds its document's day for the Timeline, often before
+/// the strips are drawn, and the card's step to the next or previous day can cross into a decade out of view: in L147's
+/// pictures the card named November 9, 1960, over strips that still showed the 1860s.
+///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-01 (row L79): a tap picks a day, marked on its strip, and its card is a sibling of
@@ -33,6 +39,7 @@ import SwiftUI
 ///   1.2 — 2026-12-04 (row L100): the day's card is the strips' bottom inset, so every decade scrolls above it, where
 ///          laid over the strips it hid the last ones for good; at a compact width the map's window draws the card
 ///          under the view instead (`showsCard`)
+///   1.3 — 2026-12-18 (row L147): the strips scroll to the chosen day's decade
 struct SeriesChronologyView: View {
 
     /// The views' model, which holds the strips.
@@ -45,6 +52,8 @@ struct SeriesChronologyView: View {
 
     /// The strips' width on screen, which places the busiest day's marker.
     @State private var stripWidth: CGFloat = 0
+    /// Whether the reader asked for less motion: the strips then jump to the chosen day's decade instead of gliding.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The view's identifier, which the UI tests find it by.
     static let identifier = "seriesMaps.chronology"
@@ -57,25 +66,41 @@ struct SeriesChronologyView: View {
                 Color(red: Double(SeriesChronologyRaster.ground.x), green: Double(SeriesChronologyRaster.ground.y),
                       blue: Double(SeriesChronologyRaster.ground.z))
                 if let strips = model.strips, let chronology = model.chronology {
-                    ScrollView(.vertical) {
-                        SeriesChronologyRows(
-                            strips: strips, chronology: chronology, stripWidth: stripWidth,
-                            selectedDay: model.selectedDay,
-                            onTap: { decade, x in model.selectDay(decade: decade, x: x, stripWidth: stripWidth) },
-                            onSelectDay: { model.selectDay($0) })
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 12)
-                            .onGeometryChange(for: CGFloat.self) { proxy in
-                                SeriesChronologyRows.stripWidth(forRowsWidth: proxy.size.width - 32)
-                            } action: { stripWidth = $0 }
-                    }
-                    // Outside the strips, as the map's card is a sibling of the map, so its buttons take their own
-                    // taps; and their bottom inset (row L100), so the strips scroll on under it and every decade can
-                    // be brought above it. As a sibling laid over them, the card hid the last decades for good. The
-                    // strips still draw beside and beneath it. At a compact width the card is not here (`showsCard`).
-                    .safeAreaInset(edge: .bottom, alignment: .leading, spacing: 0) {
-                        if showsCard {
-                            SeriesDayCard(model: model, actions: actions)
+                    ScrollViewReader { scroller in
+                        ScrollView(.vertical) {
+                            SeriesChronologyRows(
+                                strips: strips, chronology: chronology, stripWidth: stripWidth,
+                                selectedDay: model.selectedDay,
+                                onTap: { decade, x in model.selectDay(decade: decade, x: x, stripWidth: stripWidth) },
+                                onSelectDay: { model.selectDay($0) })
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                                .onGeometryChange(for: CGFloat.self) { proxy in
+                                    SeriesChronologyRows.stripWidth(forRowsWidth: proxy.size.width - 32)
+                                } action: { stripWidth = $0 }
+                        }
+                        // Outside the strips, as the map's card is a sibling of the map, so its buttons take their own
+                        // taps; and their bottom inset (row L100), so the strips scroll on under it and every decade
+                        // can be brought above it. As a sibling laid over them, the card hid the last decades for good.
+                        // The strips still draw beside and beneath it. At a compact width the card is not here
+                        // (`showsCard`).
+                        .safeAreaInset(edge: .bottom, alignment: .leading, spacing: 0) {
+                            if showsCard {
+                                SeriesDayCard(model: model, actions: actions)
+                            }
+                        }
+                        // The chosen day's decade into view (row L147): at once when the strips first show with a day
+                        // chosen, so they open on its decade, and animated at each new day. The first call is the one
+                        // whose day is unchanged. Measured on the Mac with its screen locked, an animated scroll did not
+                        // run, and the strips opened on the 1860s. With no anchor the strips move as little as it takes
+                        // to show the row whole, so a tap on a row already in view moves nothing. A turn later, so the
+                        // rows are laid out to scroll to.
+                        .onChange(of: model.selectedDay, initial: true) { previous, day in
+                            guard let decade = SeriesChronologyRows.decade(holding: day, in: chronology) else { return }
+                            let animation: Animation? = previous == day || reduceMotion ? nil : .default
+                            Task { @MainActor in
+                                withAnimation(animation) { scroller.scrollTo(decade, anchor: nil) }
+                            }
                         }
                     }
                 } else if let message = model.unavailable {
@@ -96,7 +121,7 @@ struct SeriesChronologyView: View {
             if let chronology = model.chronology {
                 Text(verbatim: SeriesMapsExport.chronologySummary(chronology, isScoped: model.scopeFlags != nil))
                     .font(.caption2)
-                    .foregroundStyle(chronology.placed == 0 ? Color.orange : Color.secondary)
+                    .foregroundStyle(chronology.placed == 0 ? FRUSTheme.warningText : Color.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 4)
@@ -123,6 +148,8 @@ struct SeriesChronologyView: View {
 ///          caption (``lineGap``); over the strip it sat as near the strip above, and read as that one's. The mark's
 ///          lane stays over the strip (``markerLane``, once `labelSpacing`), and under a scope a decade with none of
 ///          the scope's documents says so (``labels(_:isScoped:)``)
+///   1.5 — 2026-12-18 (row L147): the rows are keyed by their decade, which the view scrolls to, and
+///          ``decade(holding:in:)`` finds the row that holds a day
 struct SeriesChronologyRows: View {
 
     /// The decades' strips.
@@ -179,10 +206,33 @@ struct SeriesChronologyRows: View {
         CGFloat(rows) * (markerLane + stripHeight + 30) + 8
     }
 
+    /// The decade whose row holds a day: what the view scrolls to when the day is chosen (row L147).
+    /// - Parameters:
+    ///   - day: The day (``SeriesMapArtifacts/day(year:month:day:)``), or `nil`.
+    ///   - chronology: The rows.
+    /// - Returns: The decade's first year, which is its row's identity, or `nil` for no day or a day outside every
+    ///   row: before 1860, or after the series' last decade.
+    nonisolated static func decade(holding day: Int32?, in chronology: SeriesChronology) -> Int? {
+        guard let day else { return nil }
+        return chronology.rows.first { holds($0, day: day) }?.decade
+    }
+
+    /// Whether a row's days include a day, as the selected day's mark and the view's scroll both ask.
+    /// - Parameters:
+    ///   - row: The decade.
+    ///   - day: The day.
+    /// - Returns: `true` when the day falls in the decade.
+    nonisolated static func holds(_ row: SeriesChronology.DecadeRow, day: Int32) -> Bool {
+        day >= row.firstDay && Int(day - row.firstDay) < row.dayCount
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Self.rowSpacing) {
-            ForEach(Array(zip(chronology.rows.indices, strips.images)), id: \.0) { index, image in
-                row(chronology.rows[index], image: image)
+            // Keyed by the decade, which the view scrolls to when a day of it is chosen (row L147): a
+            // `ScrollViewReader` finds a row by its `ForEach` key. Keyed by position, with the decade as each row's
+            // `.id`, the scroll found no row, and the strips stayed on the 1860s.
+            ForEach(Array(zip(chronology.rows, strips.images)), id: \.0.decade) { decadeRow, image in
+                row(decadeRow, image: image)
             }
         }
     }
@@ -242,7 +292,7 @@ struct SeriesChronologyRows: View {
     /// A line through the selected day's column, when the day is in this decade.
     @ViewBuilder
     private func selectedDayMarker(_ row: SeriesChronology.DecadeRow) -> some View {
-        if stripWidth > 0, let day = selectedDay, day >= row.firstDay, Int(day - row.firstDay) < row.dayCount {
+        if stripWidth > 0, let day = selectedDay, Self.holds(row, day: day) {
             let offset = CGFloat(day - row.firstDay) + 0.5
             Rectangle()
                 .fill(Color.white)

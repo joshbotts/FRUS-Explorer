@@ -83,7 +83,7 @@ struct GlossAlternatesLink: View {
                             holding it, so one code can carry one or more geographical entities.
                             """))
             .font(.caption2)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)

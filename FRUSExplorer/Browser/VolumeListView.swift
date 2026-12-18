@@ -185,7 +185,7 @@ struct VolumeListView: View {
                             if let note = spec.notes[entry.volumeId] {
                                 Text(note)
                                     .font(.caption2)
-                                    .foregroundStyle(.orange)
+                                    .foregroundStyle(FRUSTheme.warningText)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

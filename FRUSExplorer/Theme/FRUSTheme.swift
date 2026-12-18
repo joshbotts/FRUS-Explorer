@@ -451,6 +451,8 @@ extension FeatureInfoButton where Footer == EmptyView {
 ///         moved, through `ReaderAppearance(_:)`
 ///   1.5 — #1918 (L18, A11Y-1): `searchMatchText` and `searchMatchBackground`, a search snippet's matched
 ///         words drawn as the reader draws a highlight
+///   1.6 — L140 (#2260): `warningText` and `warningPlatformColor`, the one color the app draws a warning in: a
+///         deep orange in light appearance and the system's orange in dark (the owner's answer 680)
 enum FRUSTheme {
 
     // MARK: Typography
@@ -752,6 +754,42 @@ enum FRUSTheme {
     static func provenanceFill(_ tint: Color) -> Color { tint.opacity(0.12) }
     /// Hairline border for a provenance chip.
     static func provenanceBorder(_ tint: Color) -> Color { tint.opacity(0.32) }
+
+    // MARK: - Warnings (#2260, L140)
+
+    #if canImport(UIKit)
+    /// The color the app draws a warning in, as UIKit takes it: a warning's words, and the icon beside them.
+    ///
+    /// **A deep orange, #A84F00, in light appearance, and the system's orange in dark** (the owner's answer 680, on
+    /// 2026-12-18). Every warning had been drawn in the system's orange in both appearances, and in light appearance,
+    /// where it is #FF8D28 on iOS 27.0 and macOS 27.3, it read 2.31:1 on white, under the 4.5:1 WCAG asks of text. The
+    /// deep orange is the same hue, darker: it reads 5.55:1 on white, and 4.67:1 on the gray around a grouped list under
+    /// Increase Contrast. In dark appearance the system's orange reads 4.82:1 or more, and brightens under Increase
+    /// Contrast as it always has. `WarningColorContrastTests` measures it on every background.
+    static let warningPlatformColor = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor.systemOrange.resolvedColor(with: traits)
+            : UIColor(red: 0xA8 / 255, green: 0x4F / 255, blue: 0, alpha: 1)
+    }
+    #elseif canImport(AppKit)
+    /// The color the app draws a warning in, as AppKit takes it: the colors of UIKit's, above. The system's orange is
+    /// returned unresolved, and AppKit and SwiftUI each resolve it in the appearance they draw in: #FF9230 in dark
+    /// appearance on macOS 27.3, read through both on 2026-12-18 (L140).
+    static let warningPlatformColor = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor.systemOrange
+            : NSColor(srgbRed: 0xA8 / 255, green: 0x4F / 255, blue: 0, alpha: 1)
+    }
+    #endif
+
+    /// The color the app draws a warning in, as a SwiftUI view takes it: ``warningPlatformColor``.
+    static let warningText: Color = {
+        #if canImport(UIKit)
+        return Color(uiColor: FRUSTheme.warningPlatformColor)
+        #elseif canImport(AppKit)
+        return Color(nsColor: FRUSTheme.warningPlatformColor)
+        #endif
+    }()
 
     // MARK: - Cloud surfaces — backdrop, splash, indexing strip, pending backdrop, semantic map
 

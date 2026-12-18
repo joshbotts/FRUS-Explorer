@@ -1326,6 +1326,10 @@ final class SemanticMapModel {
 ///         statement the documents in its view (`SemanticMapExport.FigureFrame`), so a figure of a part says so, and
 ///         it explains a small scope's markers only where it shows one
 ///   1.14 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.15 — 2026-12-18: row L147 (#2272, the owner's answers 674 and 676) — the window turns to the map a reader
+///         chose from a document's On the Map menu (`takeChosenMap(arriving:)`), and the map's cards scroll in the
+///         map's room where it is shorter than they are (`cardsInTheMapsRoom`): a document's card made the window
+///         taller than an iPhone's sheet, and Meaning's header rose under the bar
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1593,7 +1597,7 @@ struct SemanticMapSpikeView: View {
                 // **Stacked rather than layered.** All three are bottom-leading in this ZStack, so as
                 // bare siblings a lasso result drew exactly on top of a selection card — hiding Open
                 // Document and the pole buttons behind a card that looked like the only thing there.
-                cardStack
+                cardsInTheMapsRoom
                 revealFailureNotice
             }
             provenanceCaveat
@@ -1826,6 +1830,11 @@ struct SemanticMapSpikeView: View {
         // `.task` above has already run and will not run again. Without this the first "On the Map"
         // worked and every later one silently did nothing.
         .onChange(of: continued) { _, _ in applyContinuedRequestIfNeeded() }
+        // L147: the map chosen from a document's On the Map menu, at once, before the map's artifact has loaded, so a
+        // document's Timeline opens on the Timeline; the document is held for it when the continuation applies, after
+        // the load. A window open already on the request hears the choice itself, since its request doesn't change.
+        .onChange(of: continued, initial: true) { _, _ in takeChosenMap(arriving: true) }
+        .onChange(of: appState.seriesMapChoice) { _, _ in takeChosenMap(arriving: false) }
         // L77: a saved search, or a collection linked to one, read for the map. A new choice changes the id, which
         // cancels the search before it.
         .task(id: pendingSetSearch) { await runPendingSetSearch() }
@@ -1833,7 +1842,7 @@ struct SemanticMapSpikeView: View {
         // at every change; the graph takes the point size the reader set.
         .task(id: shownView) {
             guard showsSeriesView else { return }
-            await seriesModel.prepare()
+            await prepareSeriesViews()
             seriesModel.graphRenderer?.pointSize = Float(pointSize)
             syncSeriesViews()
         }
@@ -2210,7 +2219,7 @@ struct SemanticMapSpikeView: View {
         // never moves it.
         var outcome: SemanticMapModel.RevealOutcome?
         if let key = continued.focusDocumentKey {
-            outcome = model.reveal(documentKey: key, isReadable: isReadable)
+            outcome = revealOnEveryMap(documentKey: key, of: continued)
             revealFailedKey = outcome == .notFound ? key : nil
         } else if let clusterID = continued.focusClusterID {
             // The cluster focus (#1051 B-7), only when no document focus rides the same
@@ -2620,7 +2629,7 @@ struct SemanticMapSpikeView: View {
         if let key = revealFailedKey, model.selection == nil {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "mappin.slash")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "semanticMap.reveal.notOnMap",
                                 defaultValue: "This document has no place on the map"))
@@ -2658,6 +2667,28 @@ struct SemanticMapSpikeView: View {
         let volumeID = String(key.split(separator: "/", maxSplits: 1).first ?? "")
         let title = appState.manifestStore.entry(forVolumeId: volumeID)?.displayTitle
         return (title?.isEmpty == false ? title : nil) ?? volumeID
+    }
+
+    /// The action cards as they fit in the map's room, and scrolling there where they don't (row L147, the owner's
+    /// answer 676).
+    ///
+    /// **A ZStack is never shorter than its tallest child**, so the map's room could not be shorter than its card,
+    /// and a tall card made the window's whole stack taller than the window: SwiftUI centred what overflowed, so the
+    /// header rose under the bar and the controls' last row fell below the screen. Measured on an iPhone 17 under iOS
+    /// 27.0 on the code before L147, with a document's card from its rail's *On the Map* (the card lists the
+    /// document's neighbours) and the header whole: Meaning's header stood 37 points higher than Timeline's, under the
+    /// bar's Done. Opened without a card, the map takes up the slack, so nothing overflowed.
+    ///
+    /// The plain cards come FIRST, so where they fit they are laid out and placed as they were, at the room's foot;
+    /// the scroll view is only the fallback, as `InfoPopoverScrolling` does for an info popover. It is as wide as the
+    /// cards, so the map beside them still pans.
+    private var cardsInTheMapsRoom: some View {
+        ViewThatFits(in: .vertical) {
+            cardStack
+            ScrollView { cardStack }
+                .scrollBounceBehavior(.basedOnSize)
+                .fixedSize(horizontal: true, vertical: false)
+        }
     }
 
     /// The action cards: all of them at regular width, one at a time at compact (P-13).
@@ -2779,7 +2810,7 @@ struct SemanticMapSpikeView: View {
                 if let notice = model.axisNotice {
                     Text(notice)
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -2904,7 +2935,7 @@ struct SemanticMapSpikeView: View {
                                        defaultValue: "Saved the first %1$lld of %2$lld."),
                         Int64(truncated.documentKeys.count), Int64(truncated.total)))
                         .font(.caption2)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -3001,7 +3032,7 @@ struct SemanticMapSpikeView: View {
             Text(String(localized: "semanticMap.nearest.fence",
                         defaultValue: "Drawn only from volumes downloaded on this device — the map shows the whole series, so there may be nearer documents it cannot score yet."))
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         } else if neighboursAnchor == selection.row {
             // Ran, found nothing. The commonest cause by far is the anchor's own volume: its shard
@@ -3143,7 +3174,7 @@ struct SemanticMapSpikeView: View {
                     Text(String(localized: "semanticMap.selection.notDownloaded",
                                 defaultValue: "This volume is not on this device."))
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                 }
             }
             .padding(12)
@@ -3269,7 +3300,7 @@ struct SemanticMapSpikeView: View {
                     Text(verbatim: Self.truncationNote(kept: result.documentKeys.count,
                                                        total: result.total))
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FRUSTheme.warningText)
                 }
                 // **A lasso is the first capture path that can enclose documents this device cannot
                 // search.** Every corpus before it came from a search result set, so its members
@@ -3280,7 +3311,7 @@ struct SemanticMapSpikeView: View {
                     Text(verbatim: coverage(for: result).coverageDescription)
                         .font(.caption)
                         .foregroundStyle(coverage(for: result).isComplete
-                                         ? Color.secondary : Color.orange)
+                                         ? Color.secondary : FRUSTheme.warningText)
                 } else {
                     Text(String(localized: "semanticMap.lasso.emptyInScope.detail",
                                 defaultValue: """
@@ -3446,7 +3477,7 @@ struct SemanticMapSpikeView: View {
                 // L97: a president's term, which names the documents dated in it and never whole volumes.
                 Text(verbatim: sentence)
                     .font(.caption2)
-                    .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? Color.orange : Color.secondary)
+                    .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? FRUSTheme.warningText : Color.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier(Self.scopeCaptionIdentifier)
             } else if let scope = model.scope {
@@ -3458,7 +3489,7 @@ struct SemanticMapSpikeView: View {
                                                  volumes: scope.volumeCount,
                                                  ofVolumes: scopable.count))
                     .font(.caption2)
-                    .foregroundStyle(scope.documentCount == 0 ? Color.orange : Color.secondary)
+                    .foregroundStyle(scope.documentCount == 0 ? FRUSTheme.warningText : Color.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier(Self.scopeCaptionIdentifier)
             } else if model.hasUnappliedScope {
@@ -3478,7 +3509,7 @@ struct SemanticMapSpikeView: View {
         Text(String(localized: "semanticMap.scope.notApplied",
                     defaultValue: "The map is not loaded, so this scope is not applied yet."))
             .font(.caption2)
-            .foregroundStyle(.orange)
+            .foregroundStyle(FRUSTheme.warningText)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -3491,7 +3522,7 @@ struct SemanticMapSpikeView: View {
         if let sentence = readerSetScopeSentence {
             Text(verbatim: sentence)
                 .font(.caption2)
-                .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? Color.orange : Color.secondary)
+                .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? FRUSTheme.warningText : Color.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier(Self.scopeCaptionIdentifier)
         } else if scopeReading == nil {
@@ -4542,5 +4573,64 @@ private struct SemanticMapFigureContent: View {
         }
         .frame(width: size.width, height: size.height)
         .clipped()
+    }
+}
+
+// MARK: - A document on every map (row L147, #2272)
+
+/// The request's document, held on all three of the window's views.
+///
+/// **In an extension at the end of the file, and called from two lines changed in place**, so no line
+/// an EditableContent block cites moves.
+///
+/// Version history:
+///   1.0 — 2026-12-18 (row L147, #2272): the document a request reveals on the map is held on the
+///         chronology and the graph too
+///   1.1 — 2026-12-18 (row L147, #2272, the owner's answer 674): the window turns to the map a reader chose from a
+///         document's On the Map menu, and the same choice again reveals and holds the document again
+///         (`takeChosenMap(arriving:)`)
+extension SemanticMapSpikeView {
+
+    /// Turns the window to the map a reader chose from a document's *On the Map* menu (row L147, #2272, the owner's
+    /// answer 674), when the choice names this window's request, and takes the choice (`AppState.seriesMapChoice`).
+    ///
+    /// **The same choice again:** a window open already on the request, the Mac's one window or an iPad's, has nothing
+    /// new to apply, so it reveals and holds the document again, as a first open does, under the reader's own scope and
+    /// colors. A new request is applied by ``applyContinuedRequestIfNeeded()``, the reveal with it. A choice that names
+    /// another request is left for its own window.
+    ///
+    /// - Parameter arriving: Whether the window was just handed its request, rather than hearing the choice while
+    ///   open on it.
+    private func takeChosenMap(arriving: Bool) {
+        guard let choice = appState.seriesMapChoice,
+              let take = choice.take(in: continued, arriving: arriving) else { return }
+        appState.seriesMapChoice = nil
+        shownView = choice.map
+        guard take == .turnAndRevealAgain, let continued, let key = continued.focusDocumentKey else { return }
+        seriesModel.letGoOfHeldRequest()
+        let outcome = revealOnEveryMap(documentKey: key, of: continued)
+        revealFailedKey = outcome == .notFound ? key : nil
+    }
+
+    /// Reveals a request's document on the map, and holds it on the chronology and the graph, which
+    /// show it when the reader turns to them (`SeriesViewsModel.hold(documentKey:of:)`).
+    ///
+    /// Held whatever the map answers. The map's `.notReady` is asked again, and the series model holds
+    /// each request only once.
+    ///
+    /// - Parameters:
+    ///   - key: `"volumeId/documentId"`.
+    ///   - request: The request that names it.
+    /// - Returns: The map's answer.
+    private func revealOnEveryMap(documentKey key: String,
+                                  of request: SemanticMapRequest) -> SemanticMapModel.RevealOutcome {
+        seriesModel.hold(documentKey: key, of: request)
+        return model.reveal(documentKey: key, isReadable: isReadable)
+    }
+
+    /// Loads the series maps, then lands a document held for them.
+    private func prepareSeriesViews() async {
+        await seriesModel.prepare()
+        seriesModel.applyHeldDocument()
     }
 }

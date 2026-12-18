@@ -160,7 +160,7 @@ struct RelatedDocumentsContent: View {
                         if let poolCutFrom, poolCutFrom > totalBeforeLimit {
                             // #1586: both numbers grouped, in `RelatedDocumentsCounts`.
                             Text(RelatedDocumentsCounts.poolCut(ranked: totalBeforeLimit, of: poolCutFrom))
-                                .font(.caption2).foregroundStyle(.tertiary)
+                                .font(.caption2).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         offIndexSection
@@ -557,7 +557,7 @@ struct RelatedDocumentsContent: View {
                 if offIndexLeads.volumes.count > Self.offIndexVolumeDisplayLimit {
                     Text(RelatedDocumentsCounts.offIndexMoreVolumes(
                         offIndexLeads.volumes.count - Self.offIndexVolumeDisplayLimit))
-                        .font(.caption2).foregroundStyle(.tertiary)
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
             } header: {
                 Label(String(localized: "related.offIndex.header",

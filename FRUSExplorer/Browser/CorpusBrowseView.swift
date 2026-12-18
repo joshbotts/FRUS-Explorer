@@ -406,7 +406,7 @@ struct CorporaIndexView: View {
                     .font(.caption2)
                     .foregroundStyle(CorporaAxis.drawsTruncationLineInAmber(
                         corpus.truncationAtCapture, isMeaningCapture: corpus.isMeaningCapture)
-                                     ? Color.orange : Color.secondary)
+                                     ? FRUSTheme.warningText : Color.secondary)
             }
         }
     }
@@ -641,7 +641,7 @@ struct CorpusDocumentsView: View {
                 BrowsePageNameRow(name: CorporaAxis.displayName(corpus), identifier: Self.nameIdentifier)
                 Text(resolution.coverageDescription)
                     .font(.caption)
-                    .foregroundStyle(resolution.isComplete ? Color.secondary : Color.orange)
+                    .foregroundStyle(resolution.isComplete ? Color.secondary : FRUSTheme.warningText)
                 if let coverage {
                     // The sibling sentence: how much of the corpus has been worked on, in the
                     // same place and the same voice as how much of it this device can reach.
@@ -657,7 +657,7 @@ struct CorpusDocumentsView: View {
                         if let caveat = coverage.loggingCaveat {
                             Text(caveat)
                                 .font(.caption2)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(FRUSTheme.warningText)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -801,7 +801,7 @@ struct CorpusDocumentsView: View {
                     Text(String(localized: "browser.corpora.row.notIndexed",
                                 defaultValue: "Not indexed on this device"))
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
                 engagementBadge(engagement)

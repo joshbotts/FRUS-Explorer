@@ -315,7 +315,7 @@ struct SettingsHeroCard<Visual: View, Action: View>: View {
                 } icon: {
                     if needsAttention {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(FRUSTheme.warningText)
                     }
                 }
                 .labelStyle(.titleAndIcon)
@@ -385,7 +385,7 @@ struct SettingsStatusRow<Action: View>: View {
         var tint: Color {
             switch self {
             case .ok:      return .green
-            case .warning: return .orange
+            case .warning: return FRUSTheme.warningText
             case .error:   return .red
             }
         }

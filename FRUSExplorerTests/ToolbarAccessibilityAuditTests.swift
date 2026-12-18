@@ -4504,6 +4504,327 @@ struct CollectionRowChipContrastSourceTests {
     }
 }
 
+// MARK: - SystemOrangeAuditTests
+
+/// Source gate for #2260: **the system's orange colors no warning.** A warning takes ``FRUSTheme/warningText``,
+/// which `WarningColorContrastTests` holds to 4.5:1 on every background, and the system's orange stays only where it
+/// marks a kind of thing in a chart, a graph or a palette, or tints a wash under words in the text's own color.
+///
+/// ## The defect it stops
+/// On `v2` at `d47d940c` the app named the system's orange on 109 lines in 50 files. 66 of them colored a warning's
+/// words, such as a passage *Left out* of a collection or a highlight Review Changes can't find, and 17 a warning's
+/// icon beside words in the text's color: #FF8D28 in light appearance, 2.31:1 on white.
+///
+/// ## What it reads
+/// Every Swift file under `FRUSExplorer/` and `FRUSExplorerWidgets/`, with comments and string literals blanked and
+/// every `#if` branch kept. Each line that names `.orange` or `systemOrange` must be one of ``allowed``, by its file and
+/// its code with whitespace collapsed, as many times as the entry says, and each entry must still be found: the list is
+/// exact, not a permission. The kit and the other shared code the app compiles are Foundation only, as
+/// `FRUSCoreKitBoundaryTests` and `SharedKitsBoundaryTests` hold them, so none of them can name a SwiftUI, UIKit or
+/// AppKit color: the scan reads the app's folder alone, and #1604's list of such walks gives this file's reason.
+///
+/// ## Where it can fail
+/// It reads names, so an orange spelled by its components passes it. And it can't tell an allowed line's use from a
+/// warning's: each entry's reason is the review, read when the entry is added.
+///
+/// Version history:
+///   1.0 — L140 (#2260): initial implementation
+struct SystemOrangeAuditTests {
+
+    /// A line that may name the system's orange.
+    struct Allowed: Sendable {
+        /// The file, from the repository root.
+        let path: String
+        /// The line's code, its whitespace collapsed.
+        let code: String
+        /// How many lines of the file read so.
+        let count: Int
+        /// Why the line's orange is not a warning's color.
+        let reason: String
+    }
+
+    /// The lines that may name the system's orange, each with its reason.
+    static let allowed: [Allowed] = [
+        Allowed(path: "FRUSExplorer/Analytics/ArchivalRepositoryCategory+Color.swift",
+                code: "case .otherInstitution: return .orange", count: 1,
+                reason: "a custodian's color in Archival Analytics' charts"),
+        Allowed(path: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
+                code: "range: [Color.accentColor, Color.orange]", count: 1,
+                reason: "the out-degree series in Cross-Reference Analytics' chart"),
+        Allowed(path: "FRUSExplorer/Analytics/WordCloud/WordCloudComparisonView.swift",
+                code: ".blue, .teal, .indigo, .purple, .pink, .orange, .green, .red, .cyan, .mint", count: 1,
+                reason: "the comparison cloud's palette for its words"),
+        Allowed(path: "FRUSExplorer/Analytics/WordCloud/WordCloudExport.swift",
+                code: ".blue, .teal, .indigo, .purple, .pink, .orange, .green, .red, .cyan, .mint", count: 1,
+                reason: "the exported cloud's palette for its words"),
+        Allowed(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
+                code: ".blue, .teal, .indigo, .purple, .pink, .orange, .green, .red, .cyan, .mint", count: 1,
+                reason: "the cloud's palette for its words"),
+        Allowed(path: "FRUSExplorer/App/MacCorpusBrowserWindow.swift",
+                code: ".background((isInterrupted ? Color.orange : Color.secondary).opacity(0.12))", count: 1,
+                reason: "the wash under the interrupted search's banner, whose words are the text's color"),
+        Allowed(path: "FRUSExplorer/App/SearchSheet.swift",
+                code: ".background(Color.orange.opacity(0.08))", count: 1,
+                reason: "the wash under a warning banner, whose words are the text's color"),
+        Allowed(path: "FRUSExplorer/Browser/ScopeBrowseView.swift",
+                code: ".listRowBackground(Color.orange.opacity(0.12))", count: 1,
+                reason: "the wash under a scope's banner row, whose words are the text's color"),
+        Allowed(path: "FRUSExplorer/Citation/CitationLookupView.swift",
+                code: "case .sharedPage: return .orange", count: 1,
+                reason: "a match strategy's color: its icon takes it, and its words are mixed 45% toward the text's"),
+        Allowed(path: "FRUSExplorer/Citation/CitationLookupView.swift",
+                code: "case .bestGuess: return .orange", count: 1,
+                reason: "a match strategy's color: its icon takes it, and its words are mixed 45% toward the text's"),
+        Allowed(path: "FRUSExplorer/CrossReference/CrossReferenceGraphView.swift",
+                code: "legendItem(color: .orange, text: String(", count: 2,
+                reason: "the legend's dot for the documents this one cites; its words are the text's color"),
+        Allowed(path: "FRUSExplorer/CrossReference/CrossReferenceGraphView.swift",
+                code: ".background(.orange.opacity(0.08))", count: 1,
+                reason: "the wash under the graph's banner, whose words are the text's color"),
+        Allowed(path: "FRUSExplorer/CrossReference/CrossReferenceGraphView.swift",
+                code: "case .outbound: fillColor = isSelected ? .orange.opacity(0.7) : .orange.opacity(0.3)", count: 1,
+                reason: "the fill of a document this one cites, on the graph's canvas"),
+        Allowed(path: "FRUSExplorer/CrossReference/CrossReferenceGraphView.swift",
+                code: "case .clusterOutbound: fillColor = isSelected ? .orange.opacity(0.5) : .orange.opacity(0.2)",
+                count: 1, reason: "the fill of a volume this one cites, on the graph's canvas"),
+        Allowed(path: "FRUSExplorer/CrossReference/ReferenceListPanel.swift",
+                code: "case .outbound, .clusterOutbound: return .orange", count: 1,
+                reason: "the icon of a document or volume this one cites, matching the graph's fill"),
+        Allowed(path: "FRUSExplorer/DocumentView/DocumentChangeBanner.swift",
+                code: ".background(.orange.opacity(0.08))", count: 1,
+                reason: "the wash under a document's change banner, whose words are the text's color"),
+        Allowed(path: "FRUSExplorer/SeriesAnalytics/PoliticalParty+Color.swift",
+                code: "case .nationalUnion: return .orange", count: 1,
+                reason: "a party's color in About the Series' charts"),
+        Allowed(path: "FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift",
+                code: "case .lotFile: return .orange", count: 1,
+                reason: "a source's color in About the Series' provenance charts"),
+        Allowed(path: "FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift",
+                code: "case .unrecognized: return .orange", count: 1,
+                reason: "a source's color in About the Series' provenance charts"),
+        Allowed(path: "FRUSExplorer/Settings/SettingsComponents.swift",
+                code: "case \"figures\": return .orange", count: 1,
+                reason: "the figures' part of the storage bar, and its legend's dot"),
+        Allowed(path: "FRUSExplorer/SourceExplorer/ConfidenceChip.swift",
+                code: ": Color.orange.opacity(0.18),", count: 1,
+                reason: "the wash under a confidence chip, whose word is the text's color"),
+        Allowed(path: "FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift",
+                code: ".background(Color.orange.opacity(0.18), in: Capsule())", count: 2,
+                reason: "the wash under the Unverified chip, whose word is the text's color"),
+        Allowed(path: "FRUSExplorer/Theme/FRUSTheme.swift",
+                code: ".blue, .orange, .green, .purple, .pink, .teal,", count: 1,
+                reason: "the charts' series palette"),
+        Allowed(path: "FRUSExplorer/Theme/FRUSTheme.swift",
+                code: "? UIColor.systemOrange.resolvedColor(with: traits)", count: 1,
+                reason: "the warning color's dark value, the system's orange (the owner's answer 680)"),
+        Allowed(path: "FRUSExplorer/Theme/FRUSTheme.swift",
+                code: "? NSColor.systemOrange", count: 1,
+                reason: "the warning color's dark value, the system's orange (the owner's answer 680)"),
+        Allowed(path: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
+                code: ".foregroundStyle(.orange.opacity(0.9))", count: 1,
+                reason: """
+                    the slice's undated label, on the map's own dark ground (#0F1217) in both appearances: 6.76:1 in \
+                    light and 6.96:1 in dark, where the warning color's light value would read 2.96:1
+                    """),
+    ]
+
+    /// A line of the app's code that names the system's orange.
+    struct Use: Sendable {
+        /// The file, from the repository root.
+        let path: String
+        /// The line's number.
+        let line: Int
+        /// The line's code, its whitespace collapsed.
+        let code: String
+    }
+
+    /// The repository root.
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    /// The folders read: the app's and the widgets', whose code is the only code that can draw a color.
+    static let directories = ["FRUSExplorer", "FRUSExplorerWidgets"]
+
+    /// How many files the walk read, and every line naming `.orange` or `systemOrange` outside comments and strings.
+    static func uses() throws -> (files: Int, uses: [Use]) {
+        let pattern = try NSRegularExpression(pattern: #"\.orange(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])systemOrange(?![A-Za-z0-9_])"#)
+        let files = try directories.flatMap { directory in
+            let root = repoRoot.appendingPathComponent(directory)
+            return try FileManager.default.subpathsOfDirectory(atPath: root.path)
+                .filter { $0.hasSuffix(".swift") }
+                .map { root.appendingPathComponent($0) }
+        }
+        .sorted { $0.path < $1.path }
+        var found: [Use] = []
+        for file in files {
+            let raw = try String(contentsOf: file, encoding: .utf8)
+            let masked = String(decoding: MaskedSwift(raw).bytes, as: UTF8.self)
+            let maskedLines = masked.split(separator: "\n", omittingEmptySubsequences: false)
+            let rawLines = raw.split(separator: "\n", omittingEmptySubsequences: false)
+            let path = String(file.path.dropFirst(repoRoot.path.count + 1))
+            for (index, line) in maskedLines.enumerated() {
+                let text = String(line)
+                guard pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil else { continue }
+                let code = index < rawLines.count ? ArchiveVisitMacToolbarFitTests.collapse(String(rawLines[index])) : text
+                found.append(Use(path: path, line: index + 1, code: code))
+            }
+        }
+        return (files.count, found)
+    }
+
+    @Test("#2260: no line names the system's orange but those allowed, each with its reason")
+    func theSystemOrangeStaysOnlyWhereAllowed() throws {
+        let (files, uses) = try Self.uses()
+        // A walk that reads nothing finds nothing: 431 files on 2026-12-18.
+        #expect(files > 300, "read only \(files) Swift files: the walk is broken")
+        let key = { (path: String, code: String) in "\(path)\t\(code)" }
+        let found = Dictionary(grouping: uses) { key($0.path, $0.code) }
+        let allowedCounts = Dictionary(Self.allowed.map { (key($0.path, $0.code), $0.count) }, uniquingKeysWith: +)
+        let unexpected = found.filter { $0.value.count > (allowedCounts[$0.key] ?? 0) }
+            .flatMap { $0.value }.sorted { ($0.path, $0.line) < ($1.path, $1.line) }
+        #expect(unexpected.isEmpty, """
+            \(unexpected.count) lines name the system's orange where no entry allows it. A warning's words and its icon \
+            take FRUSTheme.warningText; an orange that is not a warning's needs an entry in SystemOrangeAuditTests.allowed, \
+            with its reason:
+            \(unexpected.map { "\($0.path):\($0.line): \($0.code)" }.joined(separator: "\n"))
+            """)
+        let missing = Self.allowed.filter { (found[key($0.path, $0.code)]?.count ?? 0) < $0.count }
+        #expect(missing.isEmpty, """
+            \(missing.count) allowed lines are no longer found as the list has them; remove or correct each entry:
+            \(missing.map { "\($0.path) ×\($0.count): \($0.code)" }.joined(separator: "\n"))
+            """)
+    }
+}
+
+// MARK: - CaveatGrayAuditTests
+
+/// Source gate for #2260's caveats: **a caveat a reader must read is drawn in the captions' gray, not the palest.**
+/// The owner's answer 681 moved 36 caveats from `.tertiary`, the gray for what a reader may pass over, to `.secondary`,
+/// the gray the app draws its dates, ids and most captions in.
+///
+/// ## The defect it stops
+/// On `v2` at `d47d940c` 36 caveats, each saying what a figure, a list or a count leaves out or can't show, were
+/// drawn in the palest gray: 1.84:1 on white in an iPhone list's rows, 1.72:1 on white outside a list, and 1.88:1 on
+/// the Mac's white (the review's IPS-2 and IPA-8). In the captions' gray they read 4.00:1, 3.44:1 and 3.95:1.
+///
+/// ## What it reads
+/// Each caveat's file, where its anchor, code in the caveat's own text such as its localization key, appears exactly
+/// ``Caveat/count`` times. The first `.foregroundStyle(` at or after each, outside comments and string literals and
+/// within eight lines, must be `.foregroundStyle(.secondary)`.
+///
+/// ## Where it can fail
+/// It names 36 caveats, not a rule: a caveat added in the palest gray passes it, and the other 185 uses of
+/// `.tertiary` on `v2` at `d47d940c` (ids, dates, counts, separators, hints and icons, which a reader may pass over)
+/// are outside it by design. A caveat whose code is rewritten fails until its anchor follows it.
+///
+/// Version history:
+///   1.0 — L140 (#2260, the owner's answer 681): initial implementation
+struct CaveatGrayAuditTests {
+
+    /// A caveat, by its file and the anchor that finds it.
+    struct Caveat: Sendable, CustomTestStringConvertible {
+        /// The file, from the repository root.
+        let path: String
+        /// Code in the caveat's own text that its file holds exactly ``count`` times: its localization key with its
+        /// quotation marks, or a call.
+        let anchor: String
+        /// How many caveats the anchor finds in its file.
+        let count: Int
+
+        /// How the caveat reads in a test's name.
+        var testDescription: String { "\((path as NSString).lastPathComponent): \(anchor)" }
+
+        /// A caveat in `path`, found by `anchor` `count` times.
+        init(_ path: String, _ anchor: String, count: Int = 1) {
+            self.path = path
+            self.anchor = anchor
+            self.count = count
+        }
+    }
+
+    /// The 36 caveats: 31 the iPhone draws, 16 of them in a list's rows and 15 outside one, and 5 the Mac alone.
+    static let caveats: [Caveat] = [
+        // The iPhone, in a list's rows.
+        Caveat("FRUSExplorer/Browser/ClustersBrowseView.swift", #""browser.clusters.row.notIndexed""#),
+        Caveat("FRUSExplorer/Browser/CorpusBrowseView.swift", #""browser.corpora.row.notIndexed""#),
+        Caveat("FRUSExplorer/Browser/FrontMatterPersonsView.swift", #""browser.persons.empty.stillSearchable""#),
+        Caveat("FRUSExplorer/Chronology/ChronologyView.swift", #""chronology.undated.note""#),
+        Caveat("FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift", "RelatedDocumentsCounts.poolCut("),
+        Caveat("FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift", "RelatedDocumentsCounts.offIndexMoreVolumes("),
+        Caveat("FRUSExplorer/RelatedDocuments/AxisWeightRow.swift", #""related.weights.axis.unavailable""#),
+        Caveat("FRUSExplorer/RelatedDocuments/AxisWeightRow.swift", "Text(caption)"),
+        Caveat("FRUSExplorer/Research/ResearchView.swift", #""research.row.moreHighlights %lld""#),
+        Caveat("FRUSExplorer/SourceExplorer/SourceExplorerView.swift", #""source.explorer.related.overflow.many""#),
+        Caveat("FRUSExplorer/SourceExplorer/CollectionDetailView.swift", #""collection.detail.aliases.more %lld""#),
+        Caveat("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift",
+               "target.drawnFrom.count - TripPacketExporter.seedingRowLimit"),
+        Caveat("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift", #""archiveVisit.seeding.inherited""#),
+        Caveat("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift",
+               "target.pointedAt.count - TripPacketExporter.seedingRowLimit"),
+        Caveat("FRUSExplorer/Search/SearchFilterView.swift", "if let source = corpus.sourceDescription, !source.isEmpty {"),
+        Caveat("FRUSExplorer/Settings/VolumesStorageHubView.swift", #""settings.storage.compact.caveat""#),
+        // The iPhone, outside a list: panels, cards and popovers.
+        Caveat("FRUSExplorer/Analytics/AnalyticsView.swift", #""analytics.normalize.caption""#),
+        Caveat("FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift", #""crossRefAnalytics.row.notDownloaded""#,
+               count: 2),
+        Caveat("FRUSExplorer/CrossReference/CrossReferenceGraphView.swift", #""graph.node.downloadQueued.detail""#),
+        Caveat("FRUSExplorer/Search/QueryInspectorView.swift", "QueryInspectorCopy.denominator(indexedVolumeCount:"),
+        Caveat("FRUSExplorer/Search/QueryInspectorView.swift", "ZeroResultCopy.denominator(for: scope,"),
+        Caveat("FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift", #""semanticMap.nearest.fence""#),
+        Caveat("FRUSExplorer/Search/FacetPanelView.swift", "FacetPanelCopy.undated(facets.undatedCount)"),
+        Caveat("FRUSExplorer/Search/FacetPanelView.swift", "FacetPanelCopy.stoppedAt(bound)"),
+        Caveat("FRUSExplorer/Search/FacetPanelView.swift", "FacetPanelCopy.pageRange(page)"),
+        Caveat("FRUSExplorer/Search/FacetPanelView.swift", "FacetPanelCopy.subjectsCoverage(facets)"),
+        Caveat("FRUSExplorer/Search/FacetPanelView.swift", "FacetPanelCopy.provenanceCoverage(coverage)"),
+        Caveat("FRUSExplorer/Search/FacetPanelView.swift", #""facets.provenance.openProfile.detail.many""#),
+        Caveat("FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift",
+               #""series.provenance.topCollections.method.v4.many""#),
+        Caveat("FRUSExplorer/Analytics/GlossAlternatesLink.swift", #""archival.gloss.alsoNames.why""#),
+        // The Mac alone.
+        Caveat("FRUSExplorer/Chronology/ChronologyView.swift", "ChronologyMagnifierText.more("),
+        Caveat("FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift", #""source.explorer.related.overflow.many""#),
+        Caveat("FRUSExplorer/App/SearchSheet.swift", "if let caption = filterRowCaption {"),
+        Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.storage.compact.caveat""#),
+        Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.hub.freeUp.recovery.detail""#),
+    ]
+
+    /// The repository root.
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    @Test("#2260: the list names 36 caveats")
+    func namesThirtySix() {
+        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 36)
+    }
+
+    @Test("#2260: each caveat is drawn in the captions' gray, not the palest (the owner's answer 681)",
+          arguments: caveats)
+    func drawsInTheCaptionsGray(_ caveat: Caveat) throws {
+        let raw = try String(contentsOf: Self.repoRoot.appending(path: caveat.path), encoding: .utf8)
+        let masked = String(decoding: MaskedSwift(raw).bytes, as: UTF8.self)
+        let rawLines = raw.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let maskedLines = masked.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let anchors = rawLines.indices.filter { rawLines[$0].contains(caveat.anchor) }
+        try #require(anchors.count == caveat.count, """
+            \(caveat.path) holds \(caveat.anchor) \(anchors.count) times, where the list expects \(caveat.count): \
+            move the anchor to the caveat's code as it reads now
+            """)
+        for anchor in anchors {
+            let styled = (anchor..<min(anchor + 9, maskedLines.count)).first { maskedLines[$0].contains(".foregroundStyle(") }
+            let line = try #require(styled, """
+                \(caveat.path):\(anchor + 1): no .foregroundStyle( within eight lines of \(caveat.anchor)
+                """)
+            #expect(ArchiveVisitMacToolbarFitTests.collapse(maskedLines[line]).hasSuffix(".foregroundStyle(.secondary)"), """
+                \(caveat.path):\(line + 1): the caveat at \(caveat.anchor) is drawn by \
+                \(ArchiveVisitMacToolbarFitTests.collapse(rawLines[line])), where a caveat takes the captions' gray, \
+                .foregroundStyle(.secondary) (the owner's answer 681)
+                """)
+        }
+    }
+}
+
 // MARK: - ArchiveVisitMacEntryPointTests
 
 /// Source gate for #1462: **on the Mac, Project Home's Plan a Visit and Review Changes' Open the plan

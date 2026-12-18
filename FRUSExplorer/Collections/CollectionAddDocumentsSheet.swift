@@ -1337,7 +1337,7 @@ private struct DiscoveryPickRow: View {
                     if let note {
                         Text(note)
                             .font(.caption)
-                            .foregroundStyle(noteIsWarning ? Color.orange : Color.secondary)
+                            .foregroundStyle(noteIsWarning ? FRUSTheme.warningText : Color.secondary)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                     }

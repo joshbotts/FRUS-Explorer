@@ -378,7 +378,7 @@ struct NARACatalogLookupView: View {
                     systemImage: "exclamationmark.triangle"
                 )
                 .font(.caption)
-                .foregroundStyle(.orange)
+                .foregroundStyle(FRUSTheme.warningText)
             }
         }
     }

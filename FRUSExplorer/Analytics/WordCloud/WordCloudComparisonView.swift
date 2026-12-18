@@ -135,7 +135,7 @@ struct ComparativeCloudColumn: View {
             if let coverage {
                 Text(coverage.coverageDescription)
                     .font(.caption2)
-                    .foregroundStyle(coverage.isComplete ? Color.secondary : Color.orange)
+                    .foregroundStyle(coverage.isComplete ? Color.secondary : FRUSTheme.warningText)
             }
             // The column is always All terms (`WordCloudLoader.load`'s default lens).
             if let printed = WordCloudDisplayState.countedAsPrintedNote(result, lens: .allTerms) {

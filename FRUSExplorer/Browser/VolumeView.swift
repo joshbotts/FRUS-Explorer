@@ -542,7 +542,7 @@ private struct VolumeMetadataView: View {
                     systemImage: "ellipsis.circle"
                 )
                 .font(.footnote)
-                .foregroundStyle(.orange)
+                .foregroundStyle(FRUSTheme.warningText)
             } else if volume.status == .planned {
                 Label(
                     String(localized: "browser.volume.planned.label", defaultValue: "Planned"),
@@ -710,7 +710,7 @@ struct DownloadFailureNotice: View {
                 Text(Self.line(for: failure))
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FRUSTheme.warningText)
             }
             .font(.callout)
             .fixedSize(horizontal: false, vertical: true)

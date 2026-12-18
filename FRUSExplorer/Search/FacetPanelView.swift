@@ -663,7 +663,7 @@ struct FacetPanelView: View {
             FacetPanelCopy.checklistNote(displayedCount: displayedCount),
             systemImage: "checklist")
             .font(.caption2)
-            .foregroundStyle(.orange)
+            .foregroundStyle(FRUSTheme.warningText)
             .padding(.horizontal)
     }
 
@@ -879,7 +879,7 @@ struct FacetPanelView: View {
                         // match with nothing explaining the gap.
                         Text(FacetPanelCopy.undated(facets.undatedCount))
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                     if let bound = facets.bounds[kind], bound.isTruncated {
                         // The house rule: no silent truncation. Since #586 this fires only if
@@ -888,7 +888,7 @@ struct FacetPanelView: View {
                         // seeing part of this" is `pageFooter`'s to say.
                         Text(FacetPanelCopy.stoppedAt(bound))
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                     if kind == .provenance {
                         provenanceCaveat(facets.provenanceCoverage)
@@ -944,7 +944,7 @@ struct FacetPanelView: View {
             HStack(spacing: 8) {
                 Text(FacetPanelCopy.pageRange(page))
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 if page.hasMultiplePages {
                     Button {
@@ -1213,7 +1213,7 @@ struct FacetPanelView: View {
             Text(SubjectDataCaption.text)
         }
         .font(.caption2)
-        .foregroundStyle(.tertiary)
+        .foregroundStyle(.secondary)
     }
 
     private func provenanceCaveat(_ coverage: ProvenanceCoverage) -> some View {
@@ -1224,7 +1224,7 @@ struct FacetPanelView: View {
             Text(FacetPanelCopy.provenanceDescriptiveOnly)
         }
         .font(.caption2)
-        .foregroundStyle(.tertiary)
+        .foregroundStyle(.secondary)
     }
 
     /// The door out of a descriptive-only section (#833).
@@ -1302,7 +1302,7 @@ struct FacetPanelView: View {
                                   many: String(localized: "facets.provenance.openProfile.detail.many",
                                                defaultValue: "Ranks the collections behind all %@ volumes these matches sit in — whole volumes, not the matches themselves.")))
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
