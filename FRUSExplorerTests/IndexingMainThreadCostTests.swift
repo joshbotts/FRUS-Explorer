@@ -31,6 +31,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — after the owner's on-device frame-probe run
+///   1.1 — 2026-12-18 (L156): the settle window's test waits first for AppState to read the volume's end
 @Suite("Indexing — main-thread cost and queue teardown")
 struct IndexingMainThreadCostTests {
 
@@ -68,6 +69,10 @@ struct IndexingMainThreadCostTests {
 
         try await withOneVolumePipeline { pipeline, appState in
             try await pipeline.indexVolume("frus1969-76v01")
+            // `indexingBatch == nil` holds before the queue begins as well (L156), and then this
+            // would pass without testing anything: wait first for AppState to read the volume's end.
+            let read = try await waitUntil(in: appState) { $0.indexedVolumeIds.contains("frus1969-76v01") }
+            #expect(read, "AppState never read the volume's end")
             let ended = try await waitUntil(in: appState, timeout: .seconds(5)) { $0.indexingBatch == nil }
             #expect(ended, "a queue that is genuinely done must still finish, and promptly")
         }

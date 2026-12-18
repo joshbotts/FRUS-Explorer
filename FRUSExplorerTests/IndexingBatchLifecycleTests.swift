@@ -35,6 +35,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — queue-grained indexing banner
+///   1.1 — 2026-12-18 (L156): the wait for the queue's end waits first for AppState to read both volumes' ends
 @Suite("Indexing — queue lifecycle across volumes")
 struct IndexingBatchLifecycleTests {
 
@@ -157,6 +158,13 @@ struct IndexingBatchLifecycleTests {
             try await pipeline.indexVolume("frus1969-76v01")
             try await pipeline.indexVolume("frus1969-76v02")
 
+            // `indexingBatch == nil` holds before the queue begins as well, and the stream can reach
+            // AppState after `indexVolume` returns (L156). Once AppState has read both volumes' ends,
+            // nothing more is coming, and the next nil is the queue's end.
+            let read = try await waitUntil(in: appState) {
+                $0.indexedVolumeIds.isSuperset(of: ["frus1969-76v01", "frus1969-76v02"])
+            }
+            #expect(read, "AppState never read both volumes' ends")
             let ended = try await waitUntil(in: appState) { $0.indexingBatch == nil }
             #expect(ended, "with an empty backlog the queue must tear down, or the banner is permanent")
 
@@ -169,6 +177,8 @@ struct IndexingBatchLifecycleTests {
             // own test: on its own, `#expect(count == nil)` also passes when the queue
             // never exists at all, so it proves nothing without the `== 2` above it.
             try await pipeline.indexVolume("frus1969-76v01")
+            // This needs no sign first (L156): the queue above left the count at 2, and nothing in
+            // this test clears it before this queue opens, so the wait cannot pass before it begins.
             _ = try await waitUntil(in: appState) {
                 $0.indexingBatch == nil && $0.completedIndexingBatchVolumeCount == nil
             }
