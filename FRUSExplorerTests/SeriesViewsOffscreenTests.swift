@@ -46,6 +46,8 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 ///   1.3 — 2026-12-17 (row L137, #2245, the owner's answer 651): each decade's line under its own strip, at the
 ///          figure's width and a phone's (`eachLineSitsUnderItsStrip`); a figure's rows within the height it gives
 ///          them; and under a scope, what a decade with none of its documents says
+///   1.4 — 2026-12-18 (row L147): the row a chosen day scrolls the strips to (`aDaysRowIsItsDecade`), which reads
+///          no pixel; the strips' scroll itself is `ResearchRailMapsTests`' to watch
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
 struct SeriesViewsOffscreenTests {
 
@@ -397,6 +399,22 @@ struct SeriesViewsOffscreenTests {
         let other = try #require(columnHeight(strips.images[forties], x: Int(Self.day(1945, 8, 2)
                                                                               - whole.rows[forties].firstDay)))
         #expect(other.coloured == 0 && other.grey == Int((Double(full) / 3).rounded()), "\(other)")
+    }
+
+    @Test("A chosen day scrolls the strips to its decade's row, first day to last, and to no row outside them")
+    func aDaysRowIsItsDecade() throws {
+        // The fixture's last day is in 1945, so the rows run from the 1860s to the 1940s.
+        let chronology = SeriesChronology(dates: try Self.dates(), colours: nil, scope: nil)
+        #expect(chronology.rows.map(\.decade) == Array(stride(from: 1860, through: 1940, by: 10)))
+        let decade = { (day: Int32?) in SeriesChronologyRows.decade(holding: day, in: chronology) }
+        #expect(decade(Self.day(1945, 7, 21)) == 1940)
+        #expect(decade(Self.day(1860, 1, 1)) == 1860)
+        #expect(decade(Self.day(1939, 12, 31)) == 1930)
+        #expect(decade(Self.day(1940, 1, 1)) == 1940)
+        #expect(decade(Self.day(1949, 12, 31)) == 1940)
+        #expect(decade(Self.day(1859, 12, 31)) == nil)
+        #expect(decade(Self.day(1950, 1, 1)) == nil)
+        #expect(decade(nil) == nil)
     }
 
     // MARK: - The chronology's rows (row L137, #2245)
