@@ -639,6 +639,10 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         range's documents into, by the list's own rules written in SQL (`chronologyKindConditions`, which
 ///         `dateBucketVolumeCounts` now narrows by too). Over the list's cap Chronology reads its two sections by it,
 ///         each whole. With no kind the statement is the text it was; nothing stored changes
+///  4.80 — 2026-12-17 (plan of record row L137, #2239, the owner's answer 655): `numberedPageKeys(among:)` says
+///         which of a word cloud's pages the index numbers and doesn't mark as front matter, the pages a volume the
+///         series' list doesn't name counts as its documents for Distinctive. A statement of its own; nothing stored
+///         changes
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -12294,6 +12298,52 @@ public actor IndexingPipeline {
             }
             while sqlite3_step(stmt) == SQLITE_ROW {
                 if let text = auxColumnString(stmt, 0), !text.isEmpty { result.append(text) }
+            }
+        }
+        return result
+    }
+
+    /// Which of `keys` the index numbers and doesn't mark as front matter: the pages a volume the series' list doesn't
+    /// name, such as one the Office publishes after this build, counts as its documents for the word cloud's
+    /// Distinctive (row L137, #2239, the owner's answer 655).
+    ///
+    /// Measured 2026-12-17 on a full index (553 volumes, 321,749 pages): the rule picks 314,646 pages, every one of
+    /// the 314,616 documents the bundled list names and 30 chapters the index numbers by their chapter, 21 of them in
+    /// Paris Peace Conference vol. XIII. It leaves out the 1,103 pages of front matter and 6,000 unnumbered chapters.
+    ///
+    /// Queried in chunks of 400 keys, as ``documentBodyTexts(forKeys:)`` is. A key with no `document_cache` row
+    /// doesn't come back.
+    ///
+    /// - Parameter keys: The pages to read.
+    /// - Returns: Those the index numbers and doesn't mark as front matter.
+    /// - Throws: What preparing the statement throws.
+    public func numberedPageKeys(among keys: [WordCloudDocumentKey]) throws -> Set<WordCloudDocumentKey> {
+        guard !keys.isEmpty else { return [] }
+        var result: Set<WordCloudDocumentKey> = []
+        let chunkSize = 400
+        var index = 0
+        while index < keys.count {
+            let chunk = Array(keys[index..<min(index + chunkSize, keys.count)])
+            index += chunkSize
+            let values = Array(repeating: "(?,?)", count: chunk.count).joined(separator: ",")
+            let sql = """
+                WITH wanted(v, d) AS (VALUES \(values))
+                SELECT dc.volume_id, dc.document_id
+                FROM document_cache dc
+                JOIN wanted ON wanted.v = dc.volume_id AND wanted.d = dc.document_id
+                WHERE COALESCE(dc.document_number, '') <> '' AND dc.is_front_matter = 0
+                """
+            let stmt = try auxPrepare(sql)
+            defer { sqlite3_finalize(stmt) }
+            var bind: Int32 = 1
+            for key in chunk {
+                sqlite3_bind_text(stmt, bind, key.volumeId, -1, SQLITE_TRANSIENT_IP); bind += 1
+                sqlite3_bind_text(stmt, bind, key.documentId, -1, SQLITE_TRANSIENT_IP); bind += 1
+            }
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                if let volumeId = auxColumnString(stmt, 0), let documentId = auxColumnString(stmt, 1) {
+                    result.insert(WordCloudDocumentKey(volumeId: volumeId, documentId: documentId))
+                }
             }
         }
         return result

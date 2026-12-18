@@ -76,6 +76,9 @@ import Foundation
 ///   1.11 — L117 (answer 242): the caller reads the fingerprint before the documents, the count's key is built from it,
 ///          and the count is kept only if the fingerprint reads the same after it, where a store pass that finished
 ///          between the documents' reading and the key's had a count of the index before it kept under the index after
+///   1.12 — 2026-12-17 (row L137, #2239, the owner's answer 652): every count is made with the series' list, the
+///          bundled semantic index's (``seriesList()``), so it carries the series' documents' own count, which
+///          Distinctive ranks; a stored count without it, made before 1.1.1, is counted again once
 actor WordFrequencyService {
 
     // MARK: - Dependencies
@@ -185,6 +188,9 @@ actor WordFrequencyService {
         // awaited here too, so a caller that hands in a verdict cannot make the process's first
         // tagging block this actor's thread inside the tokenizer.
         _ = await NaturalLanguageReadiness.verdictWhenReady()
+        // The series' list (row L137, #2239): the documents the keyness reference counted, which Distinctive's tally
+        // keeps to. The launch loads it for Search by Meaning; a cloud opened first waits for it here.
+        let seriesList = await Self.seriesList()
         // The text generation this count reads (#1421 review). Taken before the count, so a
         // re-index that finishes while it runs leaves the result stamped with the version it
         // began on, and the next open counts again.
@@ -197,7 +203,8 @@ actor WordFrequencyService {
         // A count this process made earlier answers again only while it is still the count this
         // process would make (#1539): a re-check can replace the verdict it was counted under.
         if let cached = cache[cacheKey],
-           Self.isReusableInMemory(cached, for: lens, countedUnder: languageAnalysis) {
+           Self.isReusableInMemory(cached, for: lens, countedUnder: languageAnalysis,
+                                   countsSeries: seriesList != nil) {
             progress?(cached.documentCount, cached.documentCount)
             return cached
         }
@@ -222,8 +229,10 @@ actor WordFrequencyService {
             // unnoticed, so an unstamped Topics entry may be a stored zero. An entry written
             // before the index stamp cannot say which text it counted (#1421 review). Unknown is
             // not the same as safe; either is recomputed once.
+            // And one counted with the series' list (row L137, #2239): a count made before 1.1.1 has nothing for
+            // Distinctive to rank, and is counted again once.
             if let disk = WordCloudDiskCache.load(key: key),
-               Self.isReusable(disk, for: lens, indexVersion: indexVersion) {
+               Self.isReusable(disk, for: lens, indexVersion: indexVersion, countsSeries: seriesList != nil) {
                 store(disk, for: cacheKey)
                 progress?(disk.documentCount, disk.documentCount)
                 return disk
@@ -249,7 +258,7 @@ actor WordFrequencyService {
             keys: keys, pipeline: pipeline, tokenizer: tokenizer,
             tagger: NaturalLanguageWordCloudTagger(),
             countedUnder: languageAnalysis, indexVersion: indexVersion,
-            limit: limit, minimumCount: tuning.minimumCount, progress: progress)
+            limit: limit, minimumCount: tuning.minimumCount, seriesList: seriesList, progress: progress)
         store(result, for: cacheKey)
         // The disk cache outlives this process, and the next one's tagger may work: persisting a
         // cloud counted without the tagger this lens reads would hand it a stored zero, or a
@@ -273,17 +282,29 @@ actor WordFrequencyService {
     }
 
     /// Whether a result read back from the disk cache may stand in for a fresh count under `lens`, over
-    /// an index installed at `indexVersion`: `WordCloudCount.isReusable(_:for:indexVersion:)` since S29b.
+    /// an index installed at `indexVersion`, by a caller that counts with the series' list or without it:
+    /// `WordCloudCount.isReusable(_:for:indexVersion:countsSeries:)` since S29b.
     static func isReusable(_ stored: WordCloudResult, for lens: WordCloudLens,
-                           indexVersion: Int) -> Bool {
-        WordCloudCount.isReusable(stored, for: lens, indexVersion: indexVersion)
+                           indexVersion: Int, countsSeries: Bool = false) -> Bool {
+        WordCloudCount.isReusable(stored, for: lens, indexVersion: indexVersion, countsSeries: countsSeries)
     }
 
     /// Whether a count this process made earlier, held in the in-memory cache, may answer a request
-    /// counted under `current` (#1539): `WordCloudCount.isReusableInMemory(_:for:countedUnder:)` since S29b.
+    /// counted under `current` (#1539), by a caller that counts with the series' list or without it:
+    /// `WordCloudCount.isReusableInMemory(_:for:countedUnder:countsSeries:)` since S29b.
     static func isReusableInMemory(_ cached: WordCloudResult, for lens: WordCloudLens,
-                                   countedUnder current: NaturalLanguageHealth) -> Bool {
-        WordCloudCount.isReusableInMemory(cached, for: lens, countedUnder: current)
+                                   countedUnder current: NaturalLanguageHealth,
+                                   countsSeries: Bool = false) -> Bool {
+        WordCloudCount.isReusableInMemory(cached, for: lens, countedUnder: current, countsSeries: countsSeries)
+    }
+
+    /// The series' list Distinctive's tally keeps to (row L137, #2239): the bundled semantic index, which lists the
+    /// series' 314,616 documents, the ones the bundled keyness reference counted. `nil` when the bundle's index would
+    /// not load; a count is then made without it, and Distinctive is refused (`KeynessCloud.Unavailable.noArtifact`).
+    @MainActor
+    static func seriesList() async -> SemanticVectorIndex? {
+        await BundledSemanticVectors.prepare()
+        return BundledSemanticVectors.index
     }
 
     /// The memory and disk caches' signature for `signature` under `lens`: `.allTerms` keeps the

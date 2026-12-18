@@ -88,6 +88,8 @@ import simd
 ///         where the whole graph fills a thousand pixels or fewer, rising with the square root of the
 ///         magnification to the text's 0.55 (`footnoteLinkWeight(pixelsPerUnit:)`), and the links blended
 ///         as a screen, so that where many gather they near white rather than clipping to it
+///   1.7 — 2026-12-17 (row L137, #2265): `markerDiameter(inFrameOfHeight:)`, a marker's size in the frame a
+///         host labels, which a figure's plate draws larger than the screen when the view is shorter than it
 @MainActor
 final class SemanticMapRenderer: NSObject, MTKViewDelegate {
 
@@ -301,6 +303,17 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
     /// view last reported, and `1` for a renderer no view has attached to (tests).
     var pixelsPerPoint: Float {
         Float(drawablePixelSize.height / max(1, viewportPoints.height))
+    }
+
+    /// A marker's diameter, in points, in a frame `height` points high that shows what the view shows (row L137,
+    /// #2265): ``markerDiameter`` in the view's own frame, and on a figure's plate the share of the plate's height
+    /// that a marker is of the view's, as ``renderOffscreen(pixelSize:supersample:clearColor:)`` draws it. A plate
+    /// 900 points high made at an iPhone 17's graph, 377.67 points high, draws a 12-point marker 28.6 points wide.
+    /// A renderer no view has attached to reads its 600-point default.
+    /// - Parameter height: The frame's height, in points.
+    /// - Returns: The marker's diameter in that frame, in points.
+    func markerDiameter(inFrameOfHeight height: CGFloat) -> CGFloat {
+        CGFloat(markerDiameter) * height / max(1, viewportPoints.height)
     }
 
     /// Draws a small scope's documents as markers (L81, decision 383): each again over the map, last,
