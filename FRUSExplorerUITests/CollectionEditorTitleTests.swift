@@ -1229,6 +1229,7 @@ final class CollectionProseRowRestTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — #1823: initial implementation
+///   1.1 — L142 (#2251): the dialog is closed by the dismiss region whose frame is the window's
 @MainActor
 final class CollectionListManagementTests: XCTestCase {
 
@@ -1392,10 +1393,8 @@ final class CollectionListManagementTests: XCTestCase {
         if cancel.exists {
             cancel.tap()
         } else {
-            let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
-            XCTAssertGreaterThan(regions.count, 0, "The dialog has no Cancel and no popover to tap outside")
-            regions.element(boundBy: regions.count - 1)
-                .coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.97)).tap()
+            XCTAssertTrue(UITestPresentation.tapOutsidePopover(in: app),
+                          "The dialog has no Cancel and no popover to tap outside")
         }
         XCTAssertTrue(app.staticTexts["Delete “\(Self.unattached)”?"].firstMatch.waitForNonExistence(timeout: Self.patience),
                       "The dialog did not close")
@@ -1458,6 +1457,7 @@ final class CollectionListManagementTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — R6a (F10): initial implementation
+///   1.1 — L142 (#2251): the question is closed by the dismiss region whose frame is the window's
 @MainActor
 final class CollectionListSwipeDeleteTests: XCTestCase {
 
@@ -1527,10 +1527,8 @@ final class CollectionListSwipeDeleteTests: XCTestCase {
         if cancel.exists {
             cancel.tap()
         } else {
-            let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
-            XCTAssertGreaterThan(regions.count, 0, "The question has no Cancel and no popover to tap outside")
-            regions.element(boundBy: regions.count - 1)
-                .coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.97)).tap()
+            XCTAssertTrue(UITestPresentation.tapOutsidePopover(in: app),
+                          "The question has no Cancel and no popover to tap outside")
         }
         XCTAssertTrue(app.staticTexts[Self.title].firstMatch.waitForNonExistence(timeout: Self.patience),
                       "The question did not close")
@@ -1570,6 +1568,7 @@ final class CollectionListSwipeDeleteTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — L19 (#1919, MAC-2): initial implementation
+///   1.1 — L142 (#2251): the dialog is closed by the dismiss region whose frame is the window's
 @MainActor
 final class CollectionRowDeleteTests: XCTestCase {
 
@@ -1692,10 +1691,8 @@ final class CollectionRowDeleteTests: XCTestCase {
         if cancel.waitForExistence(timeout: 3) {
             cancel.tap()
         } else {
-            let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
-            XCTAssertGreaterThan(regions.count, 0, "The dialog has no Cancel and no popover to tap outside")
-            regions.element(boundBy: regions.count - 1)
-                .coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.97)).tap()
+            XCTAssertTrue(UITestPresentation.tapOutsidePopover(in: app, at: CGVector(dx: 0.97, dy: 0.97)),
+                          "The dialog has no Cancel and no popover to tap outside")
         }
         XCTAssertTrue(title.waitForNonExistence(timeout: Self.patience), "The dialog did not close")
         Thread.sleep(forTimeInterval: 1)

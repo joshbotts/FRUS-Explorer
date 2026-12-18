@@ -46,6 +46,8 @@ import SwiftUI
 ///   1.6 — 2026-11-06: the editors' annotations design, lane C — crumbs for the Editors’
 ///          Annotations axis and a layer's page, by the layer's name
 ///   1.7 — 2026-11-15: #1905 (L15) — the subject index's crumb reads *Subjects*
+///   1.8 — L150 (the owner's answer 649): a volume's crumb draws the volume's title without the series' name, as
+///          its page's bar does (`breadcrumbDrawnLabel`); VoiceOver still reads the whole title
 struct BrowserBreadcrumbBar: View {
 
     let path: [BrowserViewModel.BrowserLevel]
@@ -67,6 +69,7 @@ struct BrowserBreadcrumbBar: View {
                 HStack(spacing: 2) {
                     separator
                     crumbButton(label: level.breadcrumbLabel,
+                                drawn: level.breadcrumbDrawnLabel,
                                 isCurrent: index == path.count - 1) {
                         onNavigate(index)
                     }
@@ -91,16 +94,21 @@ struct BrowserBreadcrumbBar: View {
     }
 
     /// The widest a single crumb may render before its label tail-truncates. A volume
-    /// crumb carries the full volume title (`entry.displayTitle`), which for older volumes can run
-    /// hundreds of characters — uncapped, one crumb becomes an enormous block that blows up
-    /// the wrapping flow layout. The full string stays available to VoiceOver via
-    /// `accessibilityLabel`. (#237)
+    /// crumb carries the volume's title, which for older volumes can run hundreds of
+    /// characters — uncapped, one crumb becomes an enormous block that blows up the wrapping
+    /// flow layout. The full string stays available to VoiceOver via `accessibilityLabel`.
+    /// (#237) At 12 points the series' name alone, *Foreign Relations of the United States,*
+    /// and a space, takes 221 points, so a crumb drawn with it showed none of the volume's own
+    /// words; a volume's crumb draws them first (`breadcrumbDrawnLabel`, L150).
     private static let maxCrumbWidth: CGFloat = 220
 
+    /// A crumb: `drawn`, or `label` where it's `nil`, drawn in one line within `maxCrumbWidth`, and `label` read by
+    /// VoiceOver. The current level's crumb is text; every other is a button that calls `action`.
     @ViewBuilder
-    private func crumbButton(label: String, isCurrent: Bool, action: @escaping () -> Void) -> some View {
+    private func crumbButton(label: String, drawn: String? = nil, isCurrent: Bool,
+                             action: @escaping () -> Void) -> some View {
         if isCurrent {
-            Text(label)
+            Text(drawn ?? label)
                 .font(.caption)
                 .foregroundStyle(.primary)
                 .lineLimit(1)
@@ -112,7 +120,7 @@ struct BrowserBreadcrumbBar: View {
                 .padding(.vertical, 12)
         } else {
             Button(action: action) {
-                Text(label)
+                Text(drawn ?? label)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -310,6 +318,16 @@ extension BrowserViewModel.BrowserLevel {
         case .annotationCategory(let id, _):
             return AnnotationLayer(rawValue: id)?.label ?? id
         }
+    }
+
+    /// The words the breadcrumb draws for this level, where `breadcrumbLabel` is what VoiceOver reads. A volume's crumb
+    /// draws its title without the series' name, as its page's bar does (`VolumeBarTitle`; L150, the owner's answer
+    /// 649), and every other crumb draws its label.
+    var breadcrumbDrawnLabel: String {
+        if case .volume(let entry) = self {
+            return VolumeBarTitle.drawnTitle(for: entry.displayTitle)
+        }
+        return breadcrumbLabel
     }
 }
 

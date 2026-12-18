@@ -113,6 +113,12 @@ public struct ReaderMeasure: Hashable, Sendable {
 ///          is new, and the printed page is unchanged
 ///   1.8 — R6a (F6): the stylesheet's comment on an index entry's landing says the script brings
 ///          the entry's first line into view, as it now does, not its centre; no rule changed
+///   1.9 — L146 (#2275): the classification chip wraps where it is wider than its note, where it
+///          never wrapped, so a long marking no longer pushes the page or its popover sideways; it
+///          takes its note's size, where it was 85% of it (the owner's answer 659); and its corners
+///          are 1em round, so a chip of one line is the capsule it was. `.visually-hidden` is new:
+///          words a screen reader says and the page draws nowhere, left out of a selection, as the
+///          chip's words before it. No colour is new
 public enum ReaderPage {
 
     // MARK: - Page
@@ -697,18 +703,41 @@ public enum ReaderPage {
 
     /* ─── Classification chip (source footnotes; Source Explorer Phase 5) ───── */
     /* Quiet, semantic: secondary text in a hairline capsule — the text is the
-       signal (no color coding), matching the native ClassificationChip view. */
+       signal (no color coding), matching the native ClassificationChip view.
+       L146 (#2275): it wraps where it is wider than its note, and breaks a word only where
+       the word alone is wider, so a long marking pushes neither the page nor its popover
+       sideways. It takes its note's size, where it was 85% of it (the owner's answer 659).
+       Its corners are 1em round: a chip of one line, at most 1.65em and 2px tall, is the
+       capsule it was, and a chip of more lines is a box with round corners, where a
+       capsule's ends would cut into its lines. */
     .classification-chip {
       display: inline-block;
-      font-size: calc(var(--font-size-footnote) * 0.85);
       font-weight: 500;
       color: var(--color-secondary);
       border: 1px solid var(--color-table-border);
-      border-radius: 999px;
+      border-radius: 1em;
       padding: 0 8px;
       margin-left: 6px;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
       vertical-align: baseline;
+    }
+
+    /* L146 (#2275): words a screen reader says and the page draws nowhere, as the chip's
+       "Classification markings:" before it. Unlike a list's labels and a figure's parts,
+       which stay in a selection's text, they are left out of it, so Copy and Look Up
+       receive the note as it is drawn. */
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     /* ─── Page breaks (screen: invisible; Session 146 print CSS shows them) ─── */

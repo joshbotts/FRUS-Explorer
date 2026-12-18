@@ -9,6 +9,8 @@ Runs anywhere python3 does — no corpus, no LM Studio, no pip. What it pins:
     model_file_sha256 on either side;
   * a RESUME (>=1 completed volume) under a dropped PREFIX exits non-zero and names the
     field — driven through the real main(), not a copy of its logic;
+  * so does a run whose VOLUMES names only a volume the store lacks: the store's own
+    completed volumes are what make it a resume, not the ones this run asks for (#2266);
   * the identical command line resumes;
   * a run-manifest.json in a directory with NO completed volume is not a resume and
     does not refuse;
@@ -221,6 +223,40 @@ def main():
         check("the same GGUF resumes", code == 0, text[-300:])
         check("...and the rewritten manifest records the real hash",
               json.load(open(os.path.join(out, "run-manifest.json")))["model_file_sha256"] == real_sha)
+
+    # 8. One new volume named in VOLUMES, PREFIX forgotten (#2266): how one adds a single new volume to the store.
+    #    The check counted the completed volumes among those asked for, found none, and never ran: the run embedded
+    #    the volume under another prompt, exited 0 and rewrote the whole store's run-manifest.json with prefix "".
+    #    It counts the volumes the store already holds.
+    with tempfile.TemporaryDirectory() as out:
+        he = fresh_module({"PREFIX": "", "VOLUMES": "frus1862"})
+        write_store_manifest(out)
+        write_completed_volume(out, "frus1861", "gemma")
+        code, text = drive_main(he, out, ["frus1861", "frus1862"])
+        check("one new volume in VOLUMES, under a dropped PREFIX, exits non-zero", code != 0, text[-300:])
+        check("...and the refusal names 'prefix' and the store's completed volume",
+              "prefix" in text and "1 volume(s) are already embedded" in text, text[-300:])
+        check("...and embeds nothing",
+              not os.path.exists(os.path.join(out, "vectors", "frus1862.head.json")))
+        check("...and leaves run-manifest.json unrewritten",
+              json.load(open(os.path.join(out, "run-manifest.json")))["prefix"] == "title: none | text: ")
+    # The same command line with the store's PREFIX adds the volume.
+    with tempfile.TemporaryDirectory() as out:
+        he = fresh_module({"PREFIX": "title: none | text: ", "VOLUMES": "frus1862"})
+        write_store_manifest(out)
+        write_completed_volume(out, "frus1861", "gemma")
+        code, text = drive_main(he, out, ["frus1861", "frus1862"])
+        check("one new volume in VOLUMES, under the store's contract, is added", code == 0
+              and os.path.exists(os.path.join(out, "vectors", "frus1862.head.json")), text[-300:])
+    # A volume whose files are cut short is not complete, and does not make a resume of its own.
+    with tempfile.TemporaryDirectory() as out:
+        he = fresh_module({"PREFIX": "", "VOLUMES": "frus1862"})
+        write_store_manifest(out)
+        write_completed_volume(out, "frus1861", "gemma")
+        with open(os.path.join(out, "vectors", "frus1861.bin"), "wb") as f:
+            f.write(b"\0\0")                          # shorter than its head.json says
+        code, text = drive_main(he, out, ["frus1861", "frus1862"])
+        check("a store whose only volume is cut short is not a resume", code == 0, text[-300:])
 
     failed = [n for n, ok in CHECKS if not ok]
     print("\n%d checks, %d failed" % (len(CHECKS), len(failed)))

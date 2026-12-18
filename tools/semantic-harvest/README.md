@@ -107,19 +107,35 @@ measured. **Owner's move before Phase 3:** grade all 100 rows of
 want this?*) **before** opening `blind-panel-key.csv`, which would unblind you; and read
 the Gemma licence (binds V-5 weight-bundling only, not the harvest).
 
-## Phase 3 — the full harvest (Studio, overnight)
+## Phase 3 — the full harvest (overnight)
 
-**Owner decision 2026-08-10: the full run is gemma** (`text-embedding-embeddinggemma-300m-qat`),
-on the Phase 2 numbers. With that model loaded (context 2048, server running), the full
-command — every env var matters:
+**The family the app ships is EmbeddingGemma 2's** (`embeddinggemma-2-Q8_0`), since B4 (2026-10-15,
+#1659), and these are its settings. The script's defaults are still the 300m's, the family before
+it, so every path and setting is named. Serve the model with `llama-server` at llama.cpp `a0e6dc73`
+(`a0e6dc7384edb8f5d927155e1d26c10b4a310e6d`), the build B2 used (Field notes, 2026-10-14):
 
 ```
-cd ~/semantic-harvest
-MODEL="text-embedding-embeddinggemma-300m-qat" \
-MODEL_FILE="/path/to/the/loaded/embeddinggemma...q4_0.gguf" \
-PREFIX="title: none | text: " \
-caffeinate -i python3 harvest_embeddings.py 2>&1 | tee harvest.log
+~/Development/llama.cpp-eg2/build/bin/llama-server \
+  -m ~/Development/models/embeddinggemma-2/embeddinggemma-2-Q8_0.gguf --alias embeddinggemma-2-Q8_0 \
+  --embeddings --port 8089 -ngl 99 -np 4 -c 16384 -b 4096 -ub 4096
 ```
+
+Then, once `curl -sf http://127.0.0.1:8089/health` answers, the full command from the repository's
+root — every env var matters:
+
+```
+LMSTUDIO_URL=http://127.0.0.1:8089 MODEL=embeddinggemma-2-Q8_0 \
+  MODEL_FILE=~/Development/models/embeddinggemma-2/embeddinggemma-2-Q8_0.gguf \
+  PREFIX="title: none | text: " OUT_DIR=~/frus-semantic-raw-embeddinggemma-2 \
+  VOLUMES_DIR=<the corpus>/volumes MANIFEST=<its manifest.json> PYTHONUNBUFFERED=1 \
+  caffeinate -i python3 tools/semantic-harvest/harvest_embeddings.py 2>&1 | tee harvest.log
+```
+
+The GGUF must be the file whose SHA-256 is
+`2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135`: the harvester hashes it and
+refuses a different one where the store already holds a volume. A run that adds volumes to the
+shipped store has more around it, the manifest diffed before and after:
+`Planning/New-Volume-Release-Plan.md` §4.2.
 
 - **`PREFIX` is not optional.** The spike embedded every chunk under
   `title: none | text: ` (trailing space included) and the Phase 2 gates validated THAT
@@ -133,33 +149,54 @@ caffeinate -i python3 harvest_embeddings.py 2>&1 | tee harvest.log
   device a 162 MB shard re-fetch. `ALLOW_CONTRACT_CHANGE=1` overrides, loudly, for a genuinely
   new family in an old directory. Every `head.json` written since R-2 also records the
   contract, so the packer checks it per volume; the 552 heads from the first harvest predate
-  this and are trusted as before. `python3 selftest_harvest_contract.py` pins all of it.
+  this and are trusted as before. **A run is a resume whenever the store holds a complete
+  volume**, whichever volumes `VOLUMES` names: until L142 (#2266) the check counted only the
+  volumes asked for, so a run that named just a new volume skipped it, embedded under the
+  forgotten prompt and rewrote the store's manifest. `python3 selftest_harvest_contract.py` pins
+  all of it.
 - **`MODEL_FILE` is not optional this time**: the spike captured a GGUF SHA only for
-  nomic-q8; the full run's provenance must not repeat that gap. (My Models → reveal in
-  Finder → drag the file into Terminal.)
-- Copy the model id exactly from `curl -s localhost:1234/v1/models` — the harvester
-  refuses unlisted ids by design.
-- Measured extrapolation for gemma: **~6.1 h**; the ETA on each progress line corrects
-  this within the first hour. Expect the SEP warning in LM Studio's log on every batch —
-  known-spurious on the QAT gemma (see Field notes).
+  nomic-q8; the full run's provenance must not repeat that gap.
+- Copy the model id exactly from `curl -s http://127.0.0.1:8089/v1/models` — the harvester
+  refuses unlisted ids by design. `--alias` sets it.
+- **Budget 13 hours on the M5 Air:** EmbeddingGemma 2's full run took 12.64 hours of embedding
+  there (Field notes, 2026-10-14 to 15), and the ETA on each progress line runs short in the
+  first hours. There is no SEP warning under `llama-server`.
 
-- `caffeinate -i` keeps the Studio awake; closing the Terminal window kills the run, so leave it
-  open (or prefix with `nohup` and background it).
+- `caffeinate -i` keeps the Mac awake; closing the Terminal window kills the run, so leave it
+  open (or prefix with `nohup` and background it: `PYTHONUNBUFFERED=1` is what keeps such a log
+  current).
 - **Interruptions are fine.** Re-running the same command skips every completed volume and redoes
   only the one that was in flight.
-- Expected: ~8–13 h for the 300M model (the spike will have tightened this), ~2 GB of output in
-  `~/frus-semantic-raw`, and a live ETA on every progress line.
 - If a batch fails repeatedly the script stops with the error — usually the server unloaded the
   model or the Mac slept. Fix, re-run, it resumes.
+
+**The 300m, before B4.** The owner's decision of 2026-08-10 made the first full run gemma
+(`text-embedding-embeddinggemma-300m-qat`), on the Phase 2 numbers, served by LM Studio on the
+Studio (context 2048, server running) and run from `~/semantic-harvest`:
+
+```
+cd ~/semantic-harvest
+MODEL="text-embedding-embeddinggemma-300m-qat" \
+MODEL_FILE="/path/to/the/loaded/embeddinggemma...q4_0.gguf" \
+PREFIX="title: none | text: " \
+caffeinate -i python3 harvest_embeddings.py 2>&1 | tee harvest.log
+```
+
+It was extrapolated at ~6.1 h on the Studio, wrote ~2 GB to `~/frus-semantic-raw`, and LM
+Studio's log showed the SEP warning on every batch, known-spurious on the QAT gemma (see Field
+notes).
 
 ## Phase 4 — transfer Studio → Air
 
 > **When you pack** (Phase 5 / `SemanticVectorsGenerator`), pass
-> `EXPECT_DIGEST=a726ca606bdf4d1984ba7cfda4d5605c2e9dc1a8320654a1b5742e06aa6e3a64` — the
-> shipped family's provenance digest, from `semantic-vectors-index.json`. The packer refuses to
-> write anything under a different digest. It is the independent, Air-side check of the same
-> contract the harvester now guards on the Studio, and it also catches a store transferred from
-> the wrong run, which the harvester cannot see. Unset it only when a new family is intended.
+> `EXPECT_DIGEST=89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101` — the
+> shipped family's provenance digest, from `semantic-vectors-index.json`: EmbeddingGemma 2's,
+> since B4 (the 300m's, before it, was `a726ca606bdf4d1984ba7cfda4d5605c2e9dc1a8320654a1b5742e06aa6e3a64`).
+> The packer refuses to write anything under a different digest. It is the independent check, at
+> the pack, of the same contract the harvester guards, and it also catches a store transferred
+> from the wrong run, which the harvester cannot see. Unset it only when a new family is intended.
+
+A store harvested on the Air, as EmbeddingGemma 2's was, needs no transfer.
 
 
 Either:
