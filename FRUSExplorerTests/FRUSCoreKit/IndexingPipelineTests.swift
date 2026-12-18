@@ -4990,7 +4990,8 @@ struct IndexingMemoryTests {
         let gib: UInt64 = 1_073_741_824
         let floor = IndexingPipeline.twoParserMemoryFloor
         #expect(floor == 5 * gib)
-        // A 4 GB device can't report more than 4 GiB; a 6 GB one reports well over 5.
+        // A 4 GB device can't report more than 4 GiB, and a 6 GB one keeps two unless it reports a whole
+        // gibibyte less than it has.
         #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: 4 * gib, memoryWarningReceived: false) == 1)
         #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: floor - 1, memoryWarningReceived: false) == 1)
         #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: floor, memoryWarningReceived: false) == 2)

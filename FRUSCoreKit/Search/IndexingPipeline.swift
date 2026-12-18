@@ -713,7 +713,7 @@ public actor IndexingPipeline {
     /// since the system keeps some for itself, so the floor sits between the two sizes sold, a gibibyte
     /// below 6: a device with 4 GB can't report more than 4 GiB, so it keeps one parser. A device that
     /// reported less than the floor would keep one too, as every iPhone and iPad did before L143.
-    public static let twoParserMemoryFloor: UInt64 = 5 * 1_073_741_824
+    static let twoParserMemoryFloor: UInt64 = 5 * 1_073_741_824
 
     /// How many volumes an iPhone or iPad parses at once in a whole-library pass (L143, #2145): two on a
     /// device with `twoParserMemoryFloor` of memory or more, until a memory warning, and one otherwise.
@@ -728,7 +728,7 @@ public actor IndexingPipeline {
     ///   - physicalMemory: `ProcessInfo.processInfo.physicalMemory`.
     ///   - memoryWarningReceived: Whether the system has warned of memory pressure since the pipeline began.
     /// - Returns: The number of volumes to parse at once.
-    public static func iOSParserLimit(requested: Int, physicalMemory: UInt64, memoryWarningReceived: Bool) -> Int {
+    static func iOSParserLimit(requested: Int, physicalMemory: UInt64, memoryWarningReceived: Bool) -> Int {
         let byMemory = physicalMemory >= twoParserMemoryFloor && !memoryWarningReceived ? 2 : 1
         return max(1, min(requested, byMemory))
     }
