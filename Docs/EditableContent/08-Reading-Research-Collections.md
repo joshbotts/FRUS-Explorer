@@ -888,18 +888,22 @@ One quotation cites a document that is no longer in its volume.
 <!-- END SOURCE: excerpt.verify.vanished.many -->
 
 #### Export check — volumes not downloaded
-<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 323–324 | key: excerpt.verify.unindexed %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 326–329 | keys: excerpt.verify.unindexed.one, excerpt.verify.unindexed.many | shared: iOS+macOS (single edit point) -->
 
-%lld could not be checked — their volumes are not downloaded.
+**One:** %@ could not be checked — its volume is not downloaded.
 
-<!-- END SOURCE: excerpt.verify.unindexed %lld -->
+**More:** %@ could not be checked — their volumes are not downloaded.
+
+<!-- END SOURCE: excerpt.verify.unindexed.one/.many -->
 
 #### Export check — too short to check
-<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 327–328 | key: excerpt.verify.inconclusive %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Export/ExcerptVerifier.swift | lines: 334–335 | keys: excerpt.verify.inconclusive.one, excerpt.verify.inconclusive.many | shared: iOS+macOS (single edit point) -->
 
-%lld were too short to check.
+**One:** %@ was too short to check.
 
-<!-- END SOURCE: excerpt.verify.inconclusive %lld -->
+**More:** %@ were too short to check.
+
+<!-- END SOURCE: excerpt.verify.inconclusive.one/.many -->
 
 ### Collections Export
 
