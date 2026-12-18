@@ -17,11 +17,12 @@ import XCTest
 /// The reader's rail opens the three Series Maps on its document, and Chronology on the weeks around its date (row L147,
 /// #2272 and #2276).
 ///
-/// ## The two gaps
+/// ## The gaps
 /// - **On the Map held the document on Meaning alone (#2272).** The rail's *On the Map* opens Series Maps with its
 ///   document revealed on *Meaning*, the semantic map. The window offers *Timeline* and *Cross-References* beside it,
 ///   and on the code before L147 neither held the document: *Timeline* opened with no day chosen and *Cross-References*
-///   with no document, so the reader had to find it again in a series of 314,616.
+///   with no document, so the reader had to find it again in a series of 314,616. The owner chose one tile with a
+///   choice of the three maps (answer 674): on the code before L147 *On the Map* offered none, and opened *Meaning*.
 /// - **No way from a document to what else happened around it (#2276).** Chronology lists the documents on this device
 ///   by day, and the rail had no door to it: the reader had to open Analysis Tools and type the two days.
 /// - **The Timeline never brought a chosen day into view.** Its strips stayed where they were, and nothing but a tap
@@ -30,16 +31,20 @@ import XCTest
 ///
 /// ## What it reads
 /// The fixture volume (`frus1961-63v06`, seeded by `FRUS_UI_TEST_SEED_VOLUME`), whose first document Browse opens.
-/// - The two map tests open *On the Map* and choose a map by its name (`SeriesMapsPicker`). *Timeline* must show its
-///   day's card (`seriesMaps.dayCard`) on November 9, 1960, the day the series' dates give the volume's `d1`, Khrushchev's
-///   message to the President-elect: the series maps are bundled, so they date the real volume's document, not the
-///   fixture's. Its strips must then show the 1960s' row whole: inside their scroll view, and above the day's card
+/// - The three map tests open *On the Map*'s menu and choose a map from it by its name. The menu's three items must be
+///   on screen before Series Maps is, since an iPad's window names its maps in its picker too, and the window must
+///   open on the map chosen, by its header (`seriesMaps.header.<map>`). *Meaning* must show its card for the document
+///   revealed, naming `frus1961-63v06 · d1`. *Timeline* must show its day's card (`seriesMaps.dayCard`) on November 9,
+///   1960, the day the series' dates give the volume's `d1`, Khrushchev's message to the President-elect: the series
+///   maps are bundled, so they date the real volume's document, not the fixture's. Its strips must then show the 1960s' row whole: inside their scroll view, and above the day's card
 ///   where the card stands over the strips' foot, as on an iPad. *Cross-References* must show its document's card
 ///   (`seriesMaps.documentCard`) naming `frus1961-63v06 · d1`.
 /// - The Chronology test taps the rail's tile by its identifier (`researchRail.tile.chronology`), whose words are the
 ///   owner's, and reads the two date pickers' days, as `ChronologyFirstRangeTests` does. The fixture's `d1` is dated
 ///   January 1, 1962 on this device, by its dateline, so Chronology must open on December 25, 1961 to January 8, 1962,
 ///   loaded, with the document listed.
+/// - Meaning's header must begin below the bar's picker with the document's card shown (the owner's answer 676), as
+///   `SeriesMapsViewsTests` reads it.
 ///
 /// ## Devices
 /// iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2`, in Full Screen Apps; nothing skips. On an iPhone the rail,
@@ -58,8 +63,13 @@ final class ResearchRailMapsTests: XCTestCase {
     private static let seededVolumeId = "frus1961-63v06"
     /// The fixture's first document (`UITestVolumeSeeder.documentTitles`).
     private static let documentTitle = "UI Test Document One"
-    /// The rail's tile that opens the semantic map (`RailTileCopy.semanticMap`).
+    /// The rail's tile that opens Series Maps, a menu of its three maps since L147 (`RailTileCopy.semanticMap`).
     private static let onTheMap = "On the Map"
+    /// Series Maps' three maps, as the menu and the window's picker name them, and the raw value of each one's
+    /// `SeriesViewsModel.Kind`, which its header's identifier ends with (`SeriesMapsHeader.identifierPrefix`).
+    private static let maps = ["Meaning": "map", "Timeline": "chronology", "Cross-References": "crossReferences"]
+    /// `SeriesMapsHeader.identifierPrefix`.
+    private static let headerPrefix = "seriesMaps.header."
     /// The rail's tile that opens Chronology on the weeks around the document's date, found by its identifier, since
     /// its words are the owner's to choose.
     private static let chronologyTile = "researchRail.tile.chronology"
@@ -107,10 +117,22 @@ final class ResearchRailMapsTests: XCTestCase {
 
     // MARK: - Tests
 
+    /// *On the Map* ▸ *Meaning* reveals the document on the semantic map, with its card, as the tile did alone before
+    /// it was a menu.
+    func testOnTheMapHoldsTheDocumentOnMeaning() throws {
+        try openTheMapFromTheRail(choosing: "Meaning")
+        let name = app.staticTexts.matching(NSPredicate(format: "label == %@", Self.documentsSeriesName)).firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: Self.mapPatience), """
+            On the Map ▸ Meaning opened the semantic map, and it shows no card for the document, \
+            \(Self.documentsSeriesName). Texts on screen: \(texts())
+            """)
+        keepScreenshot(named: "Meaning, from On the Map")
+        try expectMeaningsHeaderBelowTheBar()
+    }
+
     /// *On the Map* ▸ *Timeline* shows the document's day, chosen, with its card, and its decade's row in view.
     func testOnTheMapHoldsTheDocumentsDayOnTheTimeline() throws {
-        try openTheMapFromTheRail()
-        SeriesMapsPicker.choose("Timeline", in: app, timeout: Self.mapPatience)
+        try openTheMapFromTheRail(choosing: "Timeline")
         let card = element(Self.dayCard)
         XCTAssertTrue(card.waitForExistence(timeout: Self.patience), """
             On the Map opened Series Maps on the document, and Timeline shows no day chosen: the window does not hold \
@@ -125,8 +147,7 @@ final class ResearchRailMapsTests: XCTestCase {
 
     /// *On the Map* ▸ *Cross-References* shows the document, chosen, with its card.
     func testOnTheMapHoldsTheDocumentOnTheCrossReferences() throws {
-        try openTheMapFromTheRail()
-        SeriesMapsPicker.choose("Cross-References", in: app, timeout: Self.mapPatience)
+        try openTheMapFromTheRail(choosing: "Cross-References")
         let card = element(Self.documentCard)
         XCTAssertTrue(card.waitForExistence(timeout: Self.patience), """
             On the Map opened Series Maps on the document, and Cross-References shows no document chosen: the window \
@@ -172,19 +193,67 @@ final class ResearchRailMapsTests: XCTestCase {
 
     // MARK: - Steps
 
-    /// Opens the fixture's first document, its rail, and *On the Map*, and waits for Series Maps to offer its maps.
-    private func openTheMapFromTheRail() throws {
+    /// Opens the fixture's first document and its rail, chooses `map` from *On the Map*'s menu, and waits until Series
+    /// Maps shows that map, by its header.
+    ///
+    /// **The menu's items must be on screen while no map is.** On the code before L147 *On the Map* opened the window
+    /// on *Meaning* at once, and an iPad's window names the three maps as its picker's segments, which a query for a
+    /// button of a map's name finds: an item tapped there would choose the map in the window, not in the rail. Items
+    /// are read before headers, so a window that appeared between the two reads is still seen.
+    /// - Parameter map: *Meaning*, *Timeline* or *Cross-References*.
+    private func openTheMapFromTheRail(choosing map: String) throws {
+        let kind = try XCTUnwrap(Self.maps[map], "Series Maps has no map named \(map)")
         openTheFixtureDocumentInBrowse()
         try openTheRail()
         let tile = app.buttons.matching(NSPredicate(format: "label == %@", Self.onTheMap)).firstMatch
         XCTAssertTrue(tile.waitForExistence(timeout: Self.patience), """
             The rail has no \(Self.onTheMap) tile. Buttons on screen: \(buttonLabels())
             """)
-        tile.tap()
-        XCTAssertTrue(waitUntil(timeout: Self.mapPatience) { SeriesMapsPicker.isMenu(in: self.app) != nil }, """
-            \(Self.onTheMap) opened no Series Maps offering its maps. Buttons on screen: \(buttonLabels())
+        let items = Self.maps.keys.map { app.buttons.matching(NSPredicate(format: "label == %@", $0)).firstMatch }
+        let anyHeader = app.otherElements
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", Self.headerPrefix)).firstMatch
+        var offered = false
+        for _ in 0..<3 where !offered {
+            WindowedAppsGrip.closeTheGuideIfPresent(in: app)
+            if tile.isHittable { tile.tap() }
+            offered = waitUntil(timeout: 10) { items.allSatisfy { $0.exists } && !anyHeader.exists }
+        }
+        keepScreenshot(named: "On the Map's menu")
+        XCTAssertTrue(offered, """
+            \(Self.onTheMap) offers no menu of Meaning, Timeline, and Cross-References before Series Maps opens \
+            (#2272). Buttons on screen: \(buttonLabels())
             """)
-        keepScreenshot(named: "Series Maps, from On the Map")
+        app.buttons.matching(NSPredicate(format: "label == %@", map)).firstMatch.tap()
+        XCTAssertTrue(app.otherElements[Self.headerPrefix + kind].firstMatch.waitForExistence(timeout: Self.mapPatience),
+                      """
+            \(Self.onTheMap) ▸ \(map) opened no Series Maps showing \(map). Buttons on screen: \(buttonLabels())
+            """)
+        keepScreenshot(named: "Series Maps, from On the Map ▸ \(map)")
+    }
+
+    /// Requires Meaning's header to begin below the bar's picker, as `SeriesMapsViewsTests.expectTheHeaderUnderTheBar`
+    /// measures it (the owner's answer 676): with the document's card shown, on the code before L147 it began 3 points
+    /// above the picker's foot on an iPhone 17, under the bar's Done. Read from one snapshot of the header.
+    private func expectMeaningsHeaderBelowTheBar() throws {
+        let header = app.otherElements[Self.headerPrefix + "map"].firstMatch
+        let picker = SeriesMapsPicker.isMenu(in: app) == true
+            ? app.buttons[SeriesMapsPicker.identifier].firstMatch
+            : app.segmentedControls[SeriesMapsPicker.identifier].firstMatch
+        XCTAssertTrue(header.exists && picker.exists, "Meaning shows no header or no picker. Buttons: \(buttonLabels())")
+        let root = try header.snapshot()
+        var tops: [CGFloat] = []
+        var stack = [root]
+        while let node = stack.popLast() {
+            if [.staticText, .image, .button].contains(node.elementType), !node.frame.isEmpty {
+                tops.append(node.frame.minY)
+            }
+            stack.append(contentsOf: node.children)
+        }
+        let top = try XCTUnwrap(tops.min(), "Meaning's header shows nothing: \(root.frame)")
+        XCTAssertGreaterThanOrEqual(top, picker.frame.maxY, """
+            Meaning's header begins above the bar's picker, under the bar: the picker \(picker.frame), the header's \
+            content from \(top)
+            """)
     }
 
     /// Requires the Timeline's row for the document's decade, the 1960s, whole in view: inside the strips' scroll view,

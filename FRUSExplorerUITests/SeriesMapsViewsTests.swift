@@ -71,6 +71,9 @@ import XCTest
 ///          from one snapshot
 ///   1.7 — 2026-12-17 (row L137, #2245): a decade's row is tapped at its strip's middle, 34 points under the row's
 ///          top, since its line moved under the strip (`openADaysCard`)
+///   1.8 — 2026-12-18 (row L147, the owner's answer 676): a header must begin below the bar as well as close under
+///          it, and the cluster case reads Meaning's with the document's card shown, where on an iPhone it rose under
+///          the bar (`expectTheHeaderUnderTheBar`)
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -365,6 +368,8 @@ final class SeriesMapsViewsTests: XCTestCase {
             \(app.buttons["Axis: from here"].exists). Texts: \(texts())
             """)
         keepScreenshot(named: "The map's card, with its cluster")
+        // L147 (the owner's answer 676): with a document's card, Meaning's header rose under the bar on an iPhone.
+        try expectTheHeaderUnderTheBar("map")
         button.tap()
         XCTAssertTrue(app.collectionViews[Self.clusterPage].firstMatch.waitForExistence(timeout: Self.patience), """
             Browse did not open the cluster's page. Bars: \(app.navigationBars.allElementsBoundByIndex.map(\.identifier))
@@ -578,6 +583,11 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// `CollectionEditorTitleTests.snapshotFrames` reads the editor: read element by element, a query each, its frames
     /// took 2.7 s apiece and 29 s a header on the iPhone 17, and the views case 525 s of its 600 (L100's run at
     /// `bbad6b2b`).
+    ///
+    /// **Below the bar as well as close under it** (row L147, the owner's answer 676). A header whose content begins
+    /// above the picker's foot stands under the bar, and the bound on the space above it alone let that pass: on the
+    /// code before L147, with a document's card shown, Meaning's header began 3 points above the picker's foot on an
+    /// iPhone 17, under the bar's Done, its card having made the window taller than the sheet.
     /// - Parameter kind: The shown map's kind, which its header's identifier ends with (`seriesMaps.header.<kind>`).
     private func expectTheHeaderUnderTheBar(_ kind: String) throws {
         let header = app.otherElements["seriesMaps.header." + kind].firstMatch
@@ -605,6 +615,10 @@ final class SeriesMapsViewsTests: XCTestCase {
             """)
         XCTAssertLessThanOrEqual(space, Self.mostSpaceAboveTheHeader, """
             The bar leaves \(Int(space)) points above \(kind)'s header: picker \(bar), its content from \(top)
+            """)
+        XCTAssertGreaterThanOrEqual(space, 0, """
+            \(kind)'s header begins \(Int((-space).rounded(.up))) points above the picker's foot, under the bar: picker \
+            \(bar), its content from \(top)
             """)
     }
 

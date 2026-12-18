@@ -592,6 +592,50 @@ struct SemanticMapScopeRecordGapTests {
     }
 }
 
+// MARK: - SemanticMapSeriesMapRequestTests (L147, shown first)
+
+/// A request names the map it opens the window on (row L147 of the plan of record from 2026-12-12, #2272): the gap,
+/// shown first (decision 183).
+///
+/// A document's rail opens Series Maps on *Meaning*, *Timeline* or *Cross-References* from its *On the Map* menu (the
+/// owner's answer 674). The request is the identity of the map's window on the iPad (`WindowGroup(for:)`) and what the
+/// Mac's one map window is handed, so a map that is not in it reaches no window: a document's *Timeline* and its
+/// *Meaning* would be one request, and the iPad would raise a window showing the other, and the Mac's window, handed an
+/// equal request, would do nothing. The first test reads the request's JSON alone, so it compiles on the code before
+/// L147, where it fails at the map the request drops; the second is its control.
+///
+/// Version history:
+///   1.0 — 2026-12-18: L147 — initial implementation, run on the code before the change
+@Suite("Semantic map — the map a request opens the window on travels in it (L147, shown first)")
+struct SemanticMapSeriesMapRequestTests {
+
+    /// A document's map opened on one of the window's three, in the request's JSON, as a window's restoration stores it.
+    private static func payload(map: String) -> Data {
+        Data("""
+        {"lensRawValue":"cluster","focusDocumentKey":"frus1961-63v06/d1","seriesMapRawValue":"\(map)"}
+        """.utf8)
+    }
+
+    @Test("The request's JSON keeps the map it opens on, and a document's Timeline and its Meaning are two requests")
+    func theJSONKeepsTheMap() throws {
+        let timeline = try JSONDecoder().decode(SemanticMapRequest.self, from: Self.payload(map: "chronology"))
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(timeline)) as? [String: Any]
+        #expect(encoded?["seriesMapRawValue"] as? String == "chronology", "the request dropped the map it opens on")
+        let meaning = try JSONDecoder().decode(SemanticMapRequest.self, from: Self.payload(map: "map"))
+        #expect(timeline != meaning, "a document's Timeline and its Meaning are one window")
+    }
+
+    @Test("A request written before L147 still decodes, and names no map")
+    func anEarlierRequestNamesNoMap() throws {
+        let earlier = try JSONDecoder().decode(SemanticMapRequest.self, from: Data("""
+            {"lensRawValue":"cluster","focusDocumentKey":"frus1961-63v06/d1"}
+            """.utf8))
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(earlier)) as? [String: Any]
+        #expect(encoded?["focusDocumentKey"] as? String == "frus1961-63v06/d1")
+        #expect(encoded?["seriesMapRawValue"] == nil, "a request written before L147 names a map")
+    }
+}
+
 // MARK: - SemanticMapReaderSetTests (L77)
 
 /// A scope of the reader's own documents (row L77 of the plan of record from 2026-11-25, #2120): the kit's mask from
