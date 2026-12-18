@@ -48,6 +48,10 @@ import SwiftData
 ///         private `ScopeChoice` became `OnboardingScopeChoice`. Behaviour is
 ///         unchanged but for the now-deterministic subseries tiebreak, which is
 ///         documented at `OnboardingScopeResolver.subseries`.
+///   4.8 — L152 (the owner's answer 672): from the first accessibility size on iOS the dock's buttons stack,
+///         Continue over Back and Skip and Finish over Back (`stacksActions`), where in one row they made Add
+///         Volumes' card wider than an iPhone SE and put its buttons below the screen at AX5; and each step's words
+///         keep the reader's size and scroll above the buttons where they don't fit (`dockLayout`)
 ///   4.7 — L135: on the Mac the choice of what to download sits under the question at its own width, where beside it
 ///         its 320 points made it run past the panel's content and broke the question onto two lines (#2238); and
 ///         the Ready step's sentence reads whether the device holds volumes as well as whether any are queued, so a
@@ -87,6 +91,9 @@ struct OnboardingView: View {
     /// not to an opaque surface — and the dock sits over a moving word cloud, so anything
     /// translucent leaves text competing with drifting serif words underneath it.
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    /// The reader's text size: from the first accessibility size the dock's buttons stack (`stacksActions`).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var step: OnboardingStep = .welcome
 
@@ -378,15 +385,26 @@ struct OnboardingView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 },
                 actions: {
-                    HStack(spacing: 14) {
-                        plainButton(Self.backLabel) { if let prev = step.previous { step = prev } }
-                        plainButton(Self.skipLabel) { step = .ready }
-                        primaryButton(step.continueLabel) { advance() }
-                            .disabled(!canProceedFromScope)
+                    if stacksActions {
+                        VStack(alignment: .leading, spacing: 10) {
+                            primaryButton(step.continueLabel) { advance() }
+                                .disabled(!canProceedFromScope)
+                            HStack(spacing: 28) {
+                                plainButton(Self.backLabel) { if let prev = step.previous { step = prev } }
+                                plainButton(Self.skipLabel) { step = .ready }
+                            }
+                        }
+                    } else {
+                        HStack(spacing: 14) {
+                            plainButton(Self.backLabel) { if let prev = step.previous { step = prev } }
+                            plainButton(Self.skipLabel) { step = .ready }
+                            primaryButton(step.continueLabel) { advance() }
+                                .disabled(!canProceedFromScope)
+                        }
+                        // Never let the caption squeeze the actions below their natural width.
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(1)
                     }
-                    // Never let the caption squeeze the actions below their natural width.
-                    .fixedSize(horizontal: true, vertical: false)
-                    .layoutPriority(1)
                 }
             )
         }
@@ -529,9 +547,16 @@ struct OnboardingView: View {
                 }
             },
             actions: {
-                HStack(spacing: 14) {
-                    plainButton(Self.backLabel) { backFromReady() }
-                    primaryButton(step.continueLabel) { advance() }
+                if stacksActions {
+                    VStack(alignment: .leading, spacing: 10) {
+                        primaryButton(step.continueLabel) { advance() }
+                        plainButton(Self.backLabel) { backFromReady() }
+                    }
+                } else {
+                    HStack(spacing: 14) {
+                        plainButton(Self.backLabel) { backFromReady() }
+                        primaryButton(step.continueLabel) { advance() }
+                    }
                 }
             }
         )
@@ -552,8 +577,25 @@ struct OnboardingView: View {
 
     // MARK: - Dock chrome
 
+    /// Whether the dock's buttons stack, from the first accessibility size on iOS (L152, the owner's answer 672).
+    ///
+    /// In one row, Add Volumes' Back, Skip and Continue keep their own width (`.fixedSize`), and at those sizes they
+    /// made its card wider than an iPhone SE: 396 points at AX3, and 504 at AX5, where its buttons were below the
+    /// screen. Stacked, the step's main button is over the others, and each is whole. The Mac keeps its row.
+    private var stacksActions: Bool {
+        #if os(macOS)
+        false
+        #else
+        dynamicTypeSize.isAccessibilitySize
+        #endif
+    }
+
     /// macOS lays the dock out in one row (content left, actions right); iOS stacks them
     /// with a full-width primary button. Hand-off 4a.
+    ///
+    /// On iOS the words keep the reader's size, and scroll above the actions where they don't fit (L152, the owner's
+    /// answer 672). Where they fit, the first of the two views is the one drawn, as before L152. The scroll
+    /// indicator flashes as a scrolling view appears, so a reader sees there is more to read.
     @ViewBuilder
     private func dockLayout<C: View, A: View>(
         @ViewBuilder content: () -> C,
@@ -567,7 +609,13 @@ struct OnboardingView: View {
         }
         #else
         VStack(alignment: .leading, spacing: 14) {
-            content()
+            ViewThatFits(in: .vertical) {
+                content()
+                ScrollView {
+                    content().frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .scrollIndicatorsFlash(onAppear: true)
+            }
             actions().frame(maxWidth: .infinity)
         }
         #endif
