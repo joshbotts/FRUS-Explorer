@@ -50,6 +50,8 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 ///          no pixel; the strips' scroll itself is `ResearchRailMapsTests`' to watch
 ///   1.5 — 2026-12-18 (row L147, #2272): what a map window does with the map a reader chose from a document's rail
 ///          (`SeriesMapChoiceTests`), which draws nothing
+///   1.6 — 2026-12-18 (row L147, #2272): the map's loader, asked four times at once, as a window opened on Timeline
+///          asks it twice (`SeriesMapChoiceTests.everyCallerWaitsForTheMap`)
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
 struct SeriesViewsOffscreenTests {
 
@@ -863,7 +865,8 @@ struct SeriesViewsPhoneTests {
 /// The map a reader chose from a document's *On the Map* menu, and what a map window does with it (row L147, #2272):
 /// `SeriesMapChoice.take(in:applied:arriving:)`, by which `SemanticMapSpikeView.takeChosenMap(arriving:)` turns the
 /// window and reveals the document again. The window itself is `ResearchRailMapsTests`' to watch on an iPhone and an
-/// iPad, and the Mac's is walked in the check copy, where the same choice again matters most: it has one window.
+/// iPad, and the Mac's is walked in the check copy, where the same choice again matters most: it has one window. And
+/// the map's loader, which a window opened on Timeline asks twice at once (`everyCallerWaitsForTheMap`).
 @Suite("Series views — the map chosen from a document's rail (L147)")
 @MainActor
 struct SeriesMapChoiceTests {
@@ -920,5 +923,32 @@ struct SeriesMapChoiceTests {
     func noDocument() {
         let whole = Self.request(nil)
         #expect(SeriesMapChoice(request: whole, map: .map).take(in: whole, applied: whole, arriving: false) == .turn)
+    }
+
+    /// A window opened on Timeline or Cross-References loads the map and the series maps at once, and the series maps'
+    /// load asks for the map's index: so the map's loader is asked again while its first load is under way. Every
+    /// caller must wait for that load (`BundledSemanticMap.prepare()`). Measured before they waited, in the rail's UI
+    /// tests on an iPhone and an iPad: a window opened on Timeline said it was loading the series maps and never drew
+    /// them. The load runs again keeping what was loaded (`reloadForTesting()`), since other suites read the map
+    /// meanwhile.
+    @Test("A caller that asks for the map while it loads waits for the load, as a window opened on Timeline does")
+    func everyCallerWaitsForTheMap() async throws {
+        // The map first, and the vectors with it, so that the load below reads the map at once.
+        await BundledSemanticMap.prepare()
+        try #require(BundledSemanticMap.index != nil, "the bundled map did not load")
+        BundledSemanticMap.reloadForTesting()
+        let before = BundledSemanticMap.loadsFinishedForTesting
+        // All four are queued on the main actor before this test first waits, so the last three ask while the first
+        // one's load is under way.
+        let callers = (0..<4).map { _ in
+            Task { @MainActor in
+                await BundledSemanticMap.prepare()
+                return BundledSemanticMap.loadsFinishedForTesting > before
+            }
+        }
+        var waited: [Bool] = []
+        for caller in callers { waited.append(await caller.value) }
+        #expect(waited == [true, true, true, true],
+                "a caller that asked while the map loaded returned before the load finished: \(waited)")
     }
 }
