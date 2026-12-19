@@ -135,7 +135,9 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///          the designation's *Conf.* kept in one clause with its number
 ///          (``FootnoteCitationScanner/marksTheCommissionsNumber(_:rest:)``); and a class filed *in file* or *in
 ///          Department of State file* at the end of a sentence of prose is read where the class reader reads none
-///          (``FootnoteCitationScanner/classAfterInFile(_:)``, the owner's answer 700)
+///          (``FootnoteCitationScanner/classAfterInFile(_:)``, the owner's answer 700), its qualifier spaced too;
+///          and initials after a class are read as the capitals they stand for
+///          (``FootnoteCitationScanner/joiningInitials(_:)``, the owner's answer 698)
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -564,11 +566,54 @@ public struct FootnoteCitationScanner: Sendable {
         return String(clause[end...])
     }
 
-    /// *in file* or *in Department of State file*, directly before a dotted class, a qualifier after a dash, and the
-    /// item's slash, with a space allowed each side of the dash and the qualifier, as a glossed qualifier prints.
+    /// *in file* or *in Department of State file*, directly before a dotted class, a qualifier, and the item's slash.
+    /// The qualifier stands after a dash, with a space allowed each side of the dash and the qualifier, as a glossed
+    /// qualifier prints; or after a space, capitalised as the class reader reads the spaced spelling (*in file
+    /// 740.00119 Council/9–2949*, `frus1949v03` d572's note 3; the owner's answer 698), its case kept where the
+    /// phrase's is not.
     static let inFileAnchorRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"\bin\s+(?:Department\s+of\s+State\s+)?file\s+(?=\d{3}[0-9A-Za-z]*\.[0-9A-Za-z]+(?:\s*[–—-]\s*[0-9A-Za-z]+)?\s*/)"#,
+        pattern: #"\bin\s+(?:Department\s+of\s+State\s+)?file\s+(?=\d{3}[0-9A-Za-z]*\.[0-9A-Za-z]+"#
+            + #"(?:\s*[–—-]\s*[0-9A-Za-z]+|(?-i:\s+[A-Z][A-Za-z.&'’]*(?:\s+(?:[A-Z][A-Za-z.&'’]*|of|and|the|for))*"#
+            + #"(?:\s+\d{4})?))?\s*/)"#,
         options: .caseInsensitive)
+
+    /// The clause as the class reader is given it, with initials printed after a class joined into the capitals they
+    /// stand for: `740.0011 E. W. 1939/4356` is read as `740.0011 EW 1939/4356` is, and `832.00 T A/3–1054` as
+    /// `832.00 TA/3–1054` (plan of record row L144; the owner's answer 698). The reader ends a sentence at a full
+    /// stop, a space and a capital, so it read *E.* alone, after the class, as the class's lettered subdivision
+    /// (`740.0011E`), and *T* before *A* likewise: 28 class rows, measured on a full index at version 79 before this,
+    /// among them `893.00P` from *P. R. Shanghai* and `811.111U` from *U. S. S. R.* Printed without spaces
+    /// (`740.00119 E.W./7–2744`, `800.51W89 U.S.S.R./20`), initials were read as words and left out of the key: 95
+    /// rows more. Joined, initials are keyed as the reader keys their undotted print; a lone letter before the
+    /// item's slash stays a subdivision (`891.51 A/531`). Only the reading is joined: a candidate keeps its clause as
+    /// printed, and source notes, which the same reader reads unjoined, keep the keys they had.
+    static func joiningInitials(_ clause: String) -> String {
+        var s = clause
+        for regex in [dottedInitialsRegex, spacedInitialsRegex].compactMap({ $0 }) {
+            let ns = s as NSString
+            var out = ""
+            var cursor = 0
+            for match in regex.matches(in: s, range: NSRange(location: 0, length: ns.length)) {
+                let initials = match.range(at: 1)
+                let printed = ns.substring(with: initials)
+                out += ns.substring(with: NSRange(location: cursor, length: initials.location - cursor))
+                out += printed.filter(\.isLetter) + (printed.last?.isWhitespace == true ? " " : "")
+                cursor = initials.location + initials.length
+            }
+            out += ns.substring(from: cursor)
+            s = out
+        }
+        return s
+    }
+
+    /// Two or more initials, each a capital and a full stop, directly after a dotted class and a space.
+    private static let dottedInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12}\s)((?:[A-Z]\.\s*){2,})"#, options: [])
+
+    /// Two or more single capitals, each spaced from the next, directly after a dotted class and a space and before
+    /// the item's slash.
+    private static let spacedInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12}\s)([A-Z](?:\s[A-Z])+)(?=\s*/)"#, options: [])
 
     /// Whether the clause is an `Ibid.` reference carrying no anchor of its own.
     static func isIbidClause(_ clause: String) -> Bool {
@@ -794,9 +839,11 @@ extension FootnoteCitationScanner {
     /// ``classCandidates(inNote:)``, factored out so the #1014 gap walker reads clauses through
     /// the identical rule rather than through a second implementation that could drift.
     static func classCandidate(inClause clause: String) -> FootnoteClassCandidate? {
-        // A class filed *in file* is read, and its serial tested, on the text from the class on (L144).
-        let read = SourceNoteParser.decimalClassLocation(inCitation: clause)
-        let filed = read == nil ? textAfterInFile(clause) : nil
+        // The class is read with its initials joined (``joiningInitials(_:)``), and a class filed *in file* is read,
+        // and its serial tested, on the text from the class on (L144). The candidate keeps the clause as printed.
+        let reading = joiningInitials(clause)
+        let read = SourceNoteParser.decimalClassLocation(inCitation: reading)
+        let filed = read == nil ? textAfterInFile(reading) : nil
         guard let key = read ?? filed.flatMap({ SourceNoteParser.decimalClassLocation(inCitation: $0) }) else {
             return nil
         }
@@ -813,8 +860,9 @@ extension FootnoteCitationScanner {
             // so `501. BC Indonesia/1-2045` is tested in the spelling the key was derived from
             // rather than the printed one; and since index version 77 in any spelling the one
             // spelling folds, since the key is that spelling (`860c.01/198` for `860C.01`). A class
-            // filed *in file* is tested on the text from the class on (``textAfterInFile(_:)``).
-            carriesSerial: SourceNoteParser.printsClassBeforeSerial(filed ?? clause, key: key))
+            // filed *in file* is tested on the text from the class on (``textAfterInFile(_:)``), and
+            // every class on the clause with its initials joined, as its key was read.
+            carriesSerial: SourceNoteParser.printsClassBeforeSerial(filed ?? reading, key: key))
         let refusal: String?
         if isAbsenceClaim(clause) {
             refusal = "absenceClaim"

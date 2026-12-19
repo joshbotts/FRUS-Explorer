@@ -311,6 +311,47 @@ struct FootnoteClassCandidateTests {
         #expect(candidates("No copy has been found in file 740.00/6–2051.").map(\.refusal) == ["absenceClaim"])
     }
 
+    /// The phrase takes a qualifier spaced from the class, as the spaced spelling prints it, and keeps its case, so a
+    /// word in lower case after a class is prose (the owner's answer 698). The sentence is the corpus's own: the last
+    /// of `frus1949v03` d457's note 1.
+    @Test("In file takes a qualifier spaced from the class (L144)")
+    func inFileTakesASpacedQualifier() throws {
+        let note = "Copies of these two papers are in file 740.00119 Council/4–2249 and 2549."
+        let c = try candidate("740.00119", in: note)
+        #expect(c.evidence.carriesSerial)
+        #expect(c.refusal == nil)
+        #expect(FootnoteCitationScanner.textAfterInFile("The figure is in file 711.00 the despatch of/12.") == nil)
+    }
+
+    // MARK: - Initials after a class (L144, the owner's answer 698)
+
+    /// Initials printed after a class are read as the capitals they stand for, not as the class's lettered
+    /// subdivision (plan of record row L144; the owner's answer 698): each print is keyed as its undotted print is,
+    /// and the candidate keeps its clause as printed. The dotted prints are the corpus's own.
+    @Test("Initials after a class are read as the capitals they stand for (L144)", arguments: [
+        ("740.0011 E. W. 1939/4356", "740.0011 EW 1939/4356", "740.0011E"),
+        ("811.111 U. S. S. R./549", "811.111 USSR/549", "811.111U"),
+        ("893.00 P. R. Shanghai/74", "893.00 PR Shanghai/74", "893.00P"),
+        ("832.00 T A/3–1054", "832.00 TA/3–1054", "832.00T"),
+    ] as [(String, String, String)])
+    func initialsAfterAClassAreReadAsTheirCapitals(printed: String, undotted: String, letterKey: String) throws {
+        let joined = try #require(FootnoteCitationScanner.classCandidate(inClause: printed))
+        let plain = try #require(FootnoteCitationScanner.classCandidate(inClause: undotted))
+        #expect(joined.classKey == plain.classKey, "\(printed) is keyed \(joined.classKey), \(undotted) \(plain.classKey)")
+        #expect(joined.classKey != letterKey)
+        #expect(joined.evidence.carriesSerial == plain.evidence.carriesSerial)
+        #expect(joined.clause == printed)
+    }
+
+    /// A lone letter before the item's slash is not an initial: it stays the class's lettered subdivision
+    /// (`891.51 A/531`, as the corpus prints it six times).
+    @Test("A lone letter before the slash stays a subdivision (L144)")
+    func aLoneLetterBeforeTheSlashStaysASubdivision() throws {
+        let c = try #require(FootnoteCitationScanner.classCandidate(inClause: "891.51 A/531"))
+        #expect(c.classKey == "891.51A")
+        #expect(FootnoteCitationScanner.joiningInitials("891.51 A/531") == "891.51 A/531")
+    }
+
     /// A lot of 1968 named for the Paris talks on Vietnam prints the conference's name before a year, and gives no
     /// class to refuse: `frus1964-68v07` d271's note 3.
     @Test("A lot named for the Paris talks of 1968 is not the Commission's file (L144)")
