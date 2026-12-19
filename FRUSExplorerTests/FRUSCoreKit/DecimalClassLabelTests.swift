@@ -57,6 +57,28 @@ struct DecimalClassLabelTests {
             """)
     }
 
+    /// A footnote's class is admitted when it composes under any of the schedules, not the
+    /// 1910-1949 one alone (plan of record row L144; the owner's answer 701). Each key but the last
+    /// composes only in a later schedule, one for each way that happens: a country code the
+    /// 1910-1949 schedule lacks (`501.BB`, `frus1946v01` d3's note 4; `888.2553`, `frus1951-54Iran`
+    /// d12's note 3; `702.022`, `frus1950v01` d329's note 1; `398.14`, `frus1950v02` d409's note 2)
+    /// and its class 9 (`962A.7162B`, `frus1955-57v26` d141's note 3). The last composes in the
+    /// 1910-1949 schedule alone and stays admitted, whatever the later ones say.
+    @Test("A footnote's class composes under any schedule (L144)", arguments: [
+        "501.BB", "888.2553", "702.022", "398.14", "962A.7162B", "674.00",
+    ])
+    func composesUnderAnySchedule(key: String) throws {
+        #expect(try table().composes(key), "\(key) composes in one of the shipped schedules")
+    }
+
+    /// A key no schedule composes stays refused: no schedule has a class `A` or a country `ZZ`.
+    @Test("A key no schedule composes stays refused (L144)")
+    func composesUnderNoSchedule() throws {
+        let table = try table()
+        #expect(!table.composes("7ZZ.00"))
+        #expect(!table.composes("A12.00"))
+    }
+
     @Test("A span crossing the 1950 renumbering is left unlabelled")
     func renumberingBoundary() throws {
         let table = try table()

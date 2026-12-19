@@ -1982,6 +1982,20 @@ public actor IndexingPipeline {
     ///     ten Paris volumes were the Commission's, of 33 classes, and none is stored now: 106 had been cut after
     ///     *Conf.*, as in *(file No. Paris Peace Conf. 184.21/22b)*, and `frus1919Parisv08` d5 prints the designation
     ///     with a comma. The Department's 15 rows in those volumes stay (the owner's answer 699).
+    ///   - **A class filed *in file*** (the owner's answer 700, found by the row outside its brief): a footnote ending a
+    ///     sentence of prose with *in file* or *in Department of State file* and a class with its item stores the class
+    ///     (`FootnoteCitationScanner.textAfterInFile(_:)`), its qualifier dashed, glossed or spaced: *A memorandum of
+    ///     this conversation is in file 740.00/6–2051.* Version 78 stored 25 of the corpus's 450 such citations.
+    ///   - **Initials and words keyed as their capitals** (the owner's answer 698): a qualifier printed in initials,
+    ///     spaced or not (`740.0011 E. W. 1939/4356`, `740.00119 E.W./7–2744`), is keyed as its capitals are
+    ///     (`FootnoteCitationScanner.joiningInitials(_:)`), not as a class letter (`740.0011E`) or without it; and
+    ///     European War, Pacific War, Moral Embargo and European Advisory Commission, printed in words, are keyed by
+    ///     their initials (`FootnoteCitationScanner.givingQualifiersAsInitials(_:)`), so `740.0011 European War
+    ///     1939/496` is stored as `740.0011-EW`. Measured over the corpus's footnotes, 506 direct class rows change
+    ///     key. Source notes keep theirs.
+    ///   - **A class under any schedule** (the owner's answer 701): a footnote's class is stored when it composes under
+    ///     any of the three schedules, not the 1910–1949 one alone (`DecimalClassLabelTable.composes(_:)`): 3,988 more
+    ///     direct class rows, measured over the corpus, among them `501.BB` ×687 and `888.2553` ×415.
     public static let currentDateIndexVersion: Int = 79
 
     /// UserDefaults key under which the installed date-index version is persisted.

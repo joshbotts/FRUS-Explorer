@@ -775,7 +775,8 @@ public struct FootnoteCitationScanner: Sendable {
 /// and #834 exists to price.
 ///
 /// **This type began as #834's measurement and is now the harvest.** Since #1009 its candidates —
-/// serial-carrying keys that compose under the 1910–49 schedule and round-trip through
+/// serial-carrying keys that compose under a shipped schedule (the 1910–49 one alone until index
+/// version 79, the owner's answer 701) and round-trip through
 /// `decimalClassKey`, subject-numeric excluded — are written into `external-citation-index.json`'s
 /// class axis (schema 2: 31,259 decimal references over 8,138 class pairs and 4,460 target keys)
 /// and into the app's `external_citations` table as `centralFileClass` rows. It began life as the
@@ -1072,8 +1073,9 @@ public struct FootnoteIbidGapWalker: Sendable {
     /// (`ExternalCitationIndexRunner`, `IndexingPipeline`, `IbidGapMeasurement`). The chain
     /// living in three modules was exactly the drift the walker exists to prevent.
     ///
-    /// - Parameter composes: Whether a key composes under the 1910–1949 schedule — the one guard
-    ///   whose data (the bundled labels artifact) this package deliberately does not read.
+    /// - Parameter composes: Whether a key composes under the schedules the caller reads — the one
+    ///   guard whose data (the bundled labels artifact) this package deliberately does not read. The
+    ///   app's index reads all three since version 79 (the owner's answer 701).
     public static func shippedAdmissionVerdict(
         composes: @escaping @Sendable (String) -> Bool
     ) -> @Sendable (FootnoteClassCandidate) -> String? {
