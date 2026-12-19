@@ -1030,6 +1030,78 @@ struct DecimalClassLabelTests {
                 """)
         }
     }
+
+    // MARK: - The later schedules' class 3 and subject headings (L158)
+
+    /// The keys L158 found read as places under the later schedules, each with the place it read as.
+    ///
+    /// Every key is one the source notes key in documents the schedule governs, on the index at version 79: `396.1-GE`
+    /// in 884 of them, `320` in 857, `310.2` in 373, `394.31` in 252, `357.AB` in 166, `399.731` in 125, `601.6111` in
+    /// 23, `603.4193` in 16, `501` in 4 and `602.0093` in 2.
+    static let laterSchedulesNoPlace: [(key: String, years: ClosedRange<Int>, was: String)] = [
+        ("396.1-GE", 1950...1959, "Philippines"), ("396.1-GE", 1960...1963, "Philippines"),
+        ("320", 1950...1959, "South and Central America"), ("310.2", 1960...1963, "Western Hemisphere"),
+        ("357.AB", 1950...1959, "Norway"), ("394.31", 1950...1959, "Japan"), ("399.731", 1960...1963, "Samoa"),
+        ("601.6111", 1950...1959, "Outer Space"), ("601.6111", 1960...1963, "Outer Space"),
+        ("602.0093", 1950...1959, "Antarctic"), ("603.4193", 1950...1959, "Arctic"), ("501", 1950...1959, "Outer Space"),
+    ]
+
+    /// Under the later schedules, a conference's file and a subject heading name no place (plan of record row L158; the
+    /// owner's answer 703, decision 1109).
+    ///
+    /// Both later manuals, the Records Codification Manual of 1950 and the Records Classification Handbook of 1960–63,
+    /// file class 3 by conference and organization, not by country: `310` is the United Nations, `320` its General
+    /// Assembly, `357` the pacific settlement of disputes, and `39d` a conference on class d's subjects, so `396.1-GE`,
+    /// the Geneva Conference of 1954, is a conference on class 6's. Read as a class and a country, as the table read
+    /// every class from 3 to 9 until L158, `396` was the Philippines, `320` South and Central America, `310` the Western
+    /// Hemisphere, `357` Norway, `394` Japan and `399` Samoa.
+    ///
+    /// In classes the manuals do arrange by country, they print a few numbers as subject headings, with the countries
+    /// after the point. `601` is Diplomatic representation, so `601.6111` is the Soviet Union's in the United States,
+    /// which the table read as class 6 and country 01, Outer Space. So `602`, Consular representation, read as the
+    /// Antarctic, `603`, Representation of interests, as the Arctic, and the 1950 manual's `501`, General, as Outer
+    /// Space. In classes 7 to 9 the same codes are places, and are still read as places: `702.022` is the Antarctic's
+    /// territorial file (`frus1955-57v11`'s Antarctica chapter), and `701.022` outer space's (`frus1958-60v02` d438).
+    @Test("Under the later schedules, a conference's file and a subject heading name no place (L158)")
+    func laterSchedulesNameNoPlaceForAConferenceOrASubjectHeading() throws {
+        let table = try table()
+        for row in Self.laterSchedulesNoPlace {
+            let gloss = table.gloss(for: row.key, coveringYears: row.years)
+            #expect(gloss == nil, """
+                \(row.key) over \(row.years) reads \(gloss ?? "nil"). Until L158 it read \(row.was), a place its \
+                file is not about.
+                """)
+            let alternates = table.alternates(for: row.key, coveringYears: row.years)
+            #expect(alternates.isEmpty, """
+                \(row.key) over \(row.years) lists other places, \(alternates), beside no name: the gloss and the \
+                alternates must agree about which keys they can read.
+                """)
+        }
+
+        // Where the same digits ARE a place, they are still read as one.
+        #expect(table.gloss(for: "702.022", coveringYears: 1950...1959) == "Antarctic")
+        #expect(table.gloss(for: "702.022", coveringYears: 1960...1963) == "Antarctic")
+        #expect(table.gloss(for: "701.022", coveringYears: 1950...1959) == "Outer Space")
+        #expect(table.gloss(for: "701.022", coveringYears: 1960...1963) == "Outer Space")
+        // And the classes the manuals arrange by country read as before: class 6 as a pair, class 7 by its country.
+        #expect(table.gloss(for: "611.61", coveringYears: 1950...1959)
+                    == "United States and Union of Soviet Socialist Republics")
+        #expect(table.gloss(for: "751J.00", coveringYears: 1960...1963) == "Laos")
+    }
+
+    /// The collection export's Sources & Archives block reads a class through the same table, over the years its
+    /// group's documents were filed in (L54), so a conference's file and a subject heading print no place there either
+    /// (L158).
+    @Test("A collection's Sources & Archives block names no place for a conference's file or a subject heading (L158)")
+    func collectionClassReadingNamesNoPlaceUnderTheLaterSchedules() throws {
+        let indexes = ArchivalIndexes(decimalClassLabels: try table())
+        for row in Self.laterSchedulesNoPlace {
+            let reading = CollectionGeneratedBlocks.classReading(row.key, coveringYears: row.years, indexes: indexes)
+            #expect(reading == nil, "\(row.key) over \(row.years) prints \(reading ?? "nil"); it read \(row.was)")
+        }
+        #expect(CollectionGeneratedBlocks.classReading("702.022", coveringYears: 1955...1957, indexes: indexes)
+                    == "Antarctic")
+    }
 }
 
 // MARK: - PrimarySubjectFileLabelTests

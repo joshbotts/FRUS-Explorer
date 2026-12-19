@@ -187,6 +187,47 @@ struct ArchivesClassAxisTests {
         #expect(ArchivesClassAxis.alternates(for: "POL 27 VIET S", era: subjectNumeric).isEmpty)
     }
 
+    /// Under the 1950–1959 and 1960–1963 schedules, a conference's file and a subject heading are listed with no place
+    /// beside them (plan of record row L158; the owner's answer 703, decision 1109).
+    ///
+    /// Both later manuals file class 3 by conference and organization, and print `601` to `603`, and in 1950 `501`, as
+    /// subject headings with the countries after the point. Read as a class and a country, `396.1-GE`, the Geneva
+    /// Conference of 1954, was the Philippines and `601.6111`, the Soviet Union's diplomatic representation in the
+    /// United States, Outer Space. Asked with each era's own span, as the section asks, and over the rows it lists.
+    @Test("The 1950s' and 1960s' classes list a conference's file and a subject heading with no place (L158)")
+    func laterErasNameNoPlaceForAConferenceOrASubjectHeading() throws {
+        let eras = ArchivesClassAxis.eras()
+        let fifties = try #require(eras.first { $0.system == .decimal && $0.span == 1950...1959 })
+        let sixties = try #require(eras.first { $0.system == .decimal && $0.span == 1960...1963 })
+        #expect(ArchivesClassAxis.gloss(for: "396.1-GE", era: fifties) == nil)
+        #expect(ArchivesClassAxis.gloss(for: "320", era: sixties) == nil)
+        #expect(ArchivesClassAxis.gloss(for: "601.6111", era: fifties) == nil)
+        #expect(ArchivesClassAxis.alternates(for: "601.6111", era: fifties).isEmpty)
+        #expect(ArchivesClassAxis.gloss(for: "702.022", era: fifties) == "Antarctic", """
+            In class 7 the later manuals file by country throughout, and 02 is the Antarctic: its territorial file \
+            keeps its name.
+            """)
+
+        let usage = try #require(CollectionUsageIndexStore.shared)
+        let url = try #require(Bundle.main.url(forResource: "manifest", withExtension: "json"))
+        let entries = try JSONDecoder().decode([VolumeManifestEntry].self, from: Data(contentsOf: url))
+        let coverage = ArchivalVolumeCoverage.map(from: entries)
+        let headings: [Int: Set<String>] = [1950: ["501", "601", "602", "603"], 1960: ["601", "602", "603"]]
+        for era in [fifties, sixties] {
+            let rows = ArchivesClassAxis.rows(inEra: era, usage: usage, coverage: coverage)
+            let unread = rows.filter { row in
+                let head = String(row.key.prefix { $0 != "." })
+                return row.key.hasPrefix("3") || headings[era.span.lowerBound]?.contains(head) == true
+            }
+            #expect(!unread.isEmpty, "\(era.title) lists no conference's file or subject heading to check")
+            let named = unread.filter { $0.gloss != nil || !$0.glossAlternates.isEmpty }
+            #expect(named.isEmpty, """
+                \(era.title) lists \(named.count) of its \(unread.count) conference files and subject headings beside a \
+                place: \(named.prefix(5).map { "\($0.key) \($0.gloss ?? "")" })
+                """)
+        }
+    }
+
     @Test("Over the real corpus every era carries rows, and they are ordered and drillable")
     func realCorpusRows() throws {
         let usage = try #require(CollectionUsageIndexStore.shared)

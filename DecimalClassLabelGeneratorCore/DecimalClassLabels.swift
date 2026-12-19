@@ -158,8 +158,18 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
         /// The class digits arranged by country — the only ones a key decomposes in.
         ///
         /// Stored rather than inferred: it is a property of the schedule, and it changed at the
-        /// 1950 renumbering (6/7/8 before, 3–9 after, with a different split).
+        /// 1950 renumbering (6/7/8 before, 4–9 after, with a different split). Class 3 of the later
+        /// schedules is arranged by conference and organization, not by country (plan of record
+        /// row L158).
         public let countryArrangedClasses: [String]
+        /// The heads, a class digit and the figures before the point, that this schedule files by
+        /// SUBJECT though their class is arranged by country: `"601"`, diplomatic representation,
+        /// whose countries are in the suffix (plan of record row L158).
+        ///
+        /// Stored for the same reason as ``countryArrangedClasses``. The figures match a country
+        /// code (`01`, Outer Space), so a key under one decomposes as that place unless this list
+        /// says otherwise.
+        public let subjectHeads: [String]
         /// `"62"` → `"Germany"`, for this era only.
         public let countries: [String: String]
         /// `classDigit` → (`suffix` → gloss), e.g. `"8"` → `"72"` → `"Telegraph"`.
@@ -195,7 +205,8 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
         /// Creates a schedule.
         public init(id: String, startYear: Int, endYear: Int, source: String,
                     classes: [String: String], countryArrangedClasses: [String],
-                    relationsClasses: [String], countries: [String: String],
+                    relationsClasses: [String], subjectHeads: [String] = [],
+                    countries: [String: String],
                     countryAlternates: [String: [String]],
                     subjects: [String: [String: String]], sources: Sources) {
             self.relationsClasses = relationsClasses
@@ -205,6 +216,7 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
             self.source = source
             self.classes = classes
             self.countryArrangedClasses = countryArrangedClasses
+            self.subjectHeads = subjectHeads
             self.countries = countries
             self.countryAlternates = countryAlternates
             self.subjects = subjects
@@ -234,7 +246,8 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
 /// One decimal class key, decomposed against a schedule (#828).
 ///
 /// Decomposition is deliberately conservative: a key resolves only in a class the schedule says is
-/// country-arranged, and only when the country slot is a code that schedule actually carries. A
+/// country-arranged, only under a head the schedule doesn't file by subject, and only when the
+/// country slot is a code that schedule actually carries. A
 /// key that does not decompose yields `nil` rather than a guess, because a wrong gloss on an
 /// archival citation is worse than a bare number — the reader cannot tell it is wrong.
 public struct DecimalClassKey: Sendable, Equatable {
@@ -279,6 +292,9 @@ public struct DecimalClassKey: Sendable, Equatable {
         }
         guard let digit = group(1), let country = group(2) else { return nil }
         guard schedule.countryArrangedClasses.contains(digit) else { return nil }
+        // A subject heading's figures are a country code too (`601`, diplomatic representation,
+        // and `01`, Outer Space), so the head is refused before the country is looked up.
+        guard !schedule.subjectHeads.contains(digit + country.lowercased()) else { return nil }
         guard schedule.countries[country.lowercased()] != nil else { return nil }
 
         let suffix = group(3)
