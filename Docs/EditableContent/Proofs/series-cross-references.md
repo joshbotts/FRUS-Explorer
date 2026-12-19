@@ -4,7 +4,7 @@
 
 What a reader gets from the cross-reference graph beside the semantic map: the figure and the table of the most-cited documents in scope, in the map's four situations, with the map colored by region, figures of part of the graph in a fifth, and a scope of volumes in a sixth.
 
-Read from the bundled files: semantic-map-index.json (generated 2026-10-15), the series maps' index (generated 2026-12-13, corpus e971439b), the semantic vectors' index, and administration-profiles-index.json.
+Read from the bundled files: semantic-map-index.json (generated 2026-10-15), the series maps' index (generated 2026-12-19, corpus e971439b), the semantic vectors' index, and administration-profiles-index.json.
 
 Taken as given: the ranks of the documents the figure names, which the app picks by measuring its labels' font. Here they are ranks 1 to 10, for the working corpus ranks 1, 2 and 5, to show the sentence a figure writes when it skips a rank, and for the collection ranks 1 to 3. The figure is 1,144 by 900 points and shows the whole graph, as it opens, except for the working corpus and the collection, which the graph frames as the map does. The device has indexed the working corpus's three volumes.
 
@@ -64,7 +64,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
 # Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
-# Files: made on December 13, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
+# Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
@@ -123,7 +123,7 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 ¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> The figure shows part of the graph, with 237,839 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. It draws lines to show the cross-references that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
+> The figure shows part of the graph, with 237,845 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. It draws lines to show the cross-references that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
 
 ¶3 · caveat · `seriesMaps.graph.plate.covers.part %@ %@ %@` · `seriesMaps.graph.plate.lines` · `seriesMaps.graph.plate.links`
 
@@ -163,7 +163,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
 # Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
-# Files: made on December 13, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
+# Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
@@ -198,7 +198,7 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.scope.set.workingCorpus %@ %@`
 
-> Frame: the figure shows part of the graph, with 237,839 of its 314,616 documents. The figure is centered at -8,588 across and 1,351 up on the graph’s own grid, which runs from -30,000 to 30,000 each way. It is 67,639 units wide and 53,212 high. These numbers only record which part of the graph is shown.
+> Frame: the figure shows part of the graph, with 237,845 of its 314,616 documents. The figure is centered at -8,588 across and 1,351 up on the graph’s own grid, which runs from -30,000 to 30,000 each way. It is 67,639 units wide and 53,212 high. These numbers only record which part of the graph is shown.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
@@ -260,13 +260,13 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. This table lists the most cited documents in the current scope. Their citations are counted from the whole series, not only from these documents. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. Of them, 946 are dated to a span rather than a day, and are in scope because the span overlaps the term.
+# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. This table lists the most cited documents in the current scope. Their citations are counted from the whole series, not only from these documents. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. Of them, 945 are dated to a span rather than a day, and are in scope because the span overlaps the term.
 # In scope: 6,046 links between its documents, 5,610 in footnotes. 177 links leave the scope and 404 enter it, drawn dimmer.
 # These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
 # How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
 # Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
-# Files: made on December 13, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
+# Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
@@ -297,7 +297,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 The metadata's method also holds these lines, which no table's does.
 
-> Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. Of them, 946 are dated to a span rather than a day, and are in scope because the span overlaps the term.
+> Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. Of them, 945 are dated to a span rather than a day, and are in scope because the span overlaps the term.
 
 A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.scope.term %@ %@ %@ %@` · `semanticMap.scope.term.spans.many %@`
 
@@ -329,7 +329,7 @@ The map scoped to a collection named “Reading list”, which holds the first 2
 
 ¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> The figure shows part of the graph, with 90,282 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. It draws lines to show the cross-references that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
+> The figure shows part of the graph, with 90,289 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. It draws lines to show the cross-references that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
 
 ¶3 · caveat · `seriesMaps.graph.plate.covers.part %@ %@ %@` · `seriesMaps.graph.plate.lines` · `seriesMaps.graph.plate.links`
 
@@ -369,7 +369,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
 # Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
-# Files: made on December 13, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
+# Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
@@ -404,7 +404,7 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.scope.set.collection %@ %@`
 
-> Frame: the figure shows part of the graph, with 90,282 of its 314,616 documents. The figure is centered at -17,051 across and 6,630 up on the graph’s own grid, which runs from -30,000 to 30,000 each way. It is 40,745 units wide and 32,055 high. These numbers only record which part of the graph is shown.
+> Frame: the figure shows part of the graph, with 90,289 of its 314,616 documents. The figure is centered at -17,051 across and 6,630 up on the graph’s own grid, which runs from -30,000 to 30,000 each way. It is 40,745 units wide and 32,055 high. These numbers only record which part of the graph is shown.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
@@ -626,7 +626,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
 # Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
-# Files: made on December 13, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
+# Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
