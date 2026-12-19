@@ -129,6 +129,11 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///          an `Ibid.` that names a film number, and ``beginDocument(sourceNote:)``
 ///   1.2 — 2026-11-29 (L72, index version 77): a class candidate's serial is read in any spelling the one
 ///          spelling folds (`SourceNoteParser.printsClassBeforeSerial(_:key:)`)
+///   1.3 — 2026-12-19 (L144, index version 79): a class whose qualifier stands before its serial carries the
+///          serial (`396.1–GE/7–2255`, `501.BB Palestine/9–2247`), and a class read after the Commission's
+///          designation is refused as `commissionFile` (``FootnoteCitationScanner/namesTheCommissionsFile(_:key:)``),
+///          the designation's *Conf.* kept in one clause with its number
+///          (``FootnoteCitationScanner/marksTheCommissionsNumber(_:rest:)``)
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -428,7 +433,8 @@ public struct FootnoteCitationScanner: Sendable {
             case ".":
                 let next = text.index(after: index)
                 let followedByBreak = next >= text.endIndex || text[next].isWhitespace
-                if followedByBreak, Self.endsSentence(current) {
+                if followedByBreak, Self.endsSentence(current),
+                   !Self.marksTheCommissionsNumber(current, rest: text[next...]) {
                     flush()
                 } else {
                     current.append(character)
@@ -440,6 +446,23 @@ public struct FootnoteCitationScanner: Sendable {
         }
         flush()
         return clauses
+    }
+
+    /// Whether a period closing `text` is the Commission's designation before its file's number, which ends no
+    /// sentence (plan of record row L144, index version 79): `frus1919Parisv01` d111 prints *(file No. Paris Peace
+    /// Conf. 184.21/22b)*. Cut after *Conf.*, the number stood in a clause of its own, which the class channel took
+    /// for the Department's file `184.21`: 56 footnotes in the Paris volumes, measured on a full index at version
+    /// 78. Kept whole, the clause names the Commission, and ``namesTheCommissionsFile(_:key:)`` refuses its class.
+    /// Only *Paris Peace Conf.* before a digit is read so; *Conf.* anywhere else still ends its sentence.
+    ///
+    /// - Parameters:
+    ///   - text: The clause so far, without the period.
+    ///   - rest: The note's text after the period.
+    /// - Returns: Whether the period is the designation's own.
+    static func marksTheCommissionsNumber(_ text: String, rest: Substring) -> Bool {
+        guard text.range(of: #"\bParis\s+Peace\s+Conf$"#, options: [.regularExpression, .caseInsensitive]) != nil
+        else { return false }
+        return rest.drop(while: { $0.isWhitespace }).first?.isNumber == true
     }
 
     /// Whether a period closing `text` ends a sentence rather than an abbreviation.
@@ -482,6 +505,30 @@ public struct FootnoteCitationScanner: Sendable {
         let ns = NSRange(clause.startIndex..., in: clause)
         return regex.firstMatch(in: clause, range: ns) != nil
     }
+
+    /// Whether the clause's class is the American Commission to Negotiate Peace's own file, printed after the file's
+    /// designation (plan of record row L144, a finding of L72's, index version 79): `frus1919Parisv08` d5's footnote
+    /// reads *The English text filed under Paris Peace Conf, 181.213302/2 has been substituted …*, and the harvest
+    /// stored `181.213302` as the Department's class. The Commission's classes are its own scheme (RG 256), which a
+    /// source note keeps out of its class column (L72, decision 341), and a footnote's row has no record group to
+    /// tell them apart by, so the clause is refused. Only a class read from the text after the designation is the
+    /// Commission's: the designation is the parser's own (`Paris Peace Conf.`, `Paris Peace Conference`, or `Conf`
+    /// and a comma), and a lot of 1968 named *Paris Peace Conference, 1968–1969* gives no class to refuse.
+    ///
+    /// - Parameters:
+    ///   - clause: A footnote's clause.
+    ///   - key: The class the clause yields.
+    /// - Returns: Whether `key` is read from the text after the Commission's designation.
+    static func namesTheCommissionsFile(_ clause: String, key: String) -> Bool {
+        guard let regex = Self.commissionFileRegex,
+              let match = regex.firstMatch(in: clause, range: NSRange(clause.startIndex..., in: clause)),
+              let end = Range(match.range, in: clause)?.upperBound else { return false }
+        return SourceNoteParser.decimalClassLocation(inCitation: String(clause[end...])) == key
+    }
+
+    /// The Commission's designation before a number, as `SourceNoteParser` reads it at a note's head.
+    static let commissionFileRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"\bParis\s+Peace\s+Conf(?:erence|\.)?,?\s*(?=\d)"#, options: .caseInsensitive)
 
     /// Whether the clause is an `Ibid.` reference carrying no anchor of its own.
     static func isIbidClause(_ clause: String) -> Bool {
@@ -648,8 +695,9 @@ public struct FootnoteClassCandidate: Sendable, Equatable {
     /// #784 priced these at 87.2% out of vocabulary; #834 keeps them out of scope, so they are
     /// counted separately rather than dropped.
     public let isSubjectNumeric: Bool
-    /// Why the harvest would refuse this clause, if it would: an absence claim, or a publication
-    /// citation. Recorded rather than filtered, so the refusals' cost is disclosed.
+    /// Why the harvest would refuse this clause, if it would: an absence claim, a publication
+    /// citation, or since index version 79 the Commission's own file (`commissionFile`). Recorded
+    /// rather than filtered, so the refusals' cost is disclosed.
     public let refusal: String?
 
     public init(classKey: String, clause: String, evidence: Evidence,
@@ -728,6 +776,8 @@ extension FootnoteCitationScanner {
             refusal = "absenceClaim"
         } else if namesAPublication(clause) {
             refusal = "publication"
+        } else if namesTheCommissionsFile(clause, key: key) {
+            refusal = "commissionFile"
         } else {
             refusal = nil
         }

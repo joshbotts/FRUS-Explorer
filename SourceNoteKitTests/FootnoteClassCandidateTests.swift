@@ -177,6 +177,116 @@ struct FootnoteClassCandidateTests {
 
     // MARK: - Shape
 
+    // MARK: - A qualifier before the serial (L144)
+
+    /// The candidate a note yields for `key`, which must be one: a long note may yield other, shape-only ones.
+    private func candidate(_ key: String, in note: String) throws -> FootnoteClassCandidate {
+        let found = candidates(note).filter { $0.classKey == key }
+        #expect(found.count == 1, """
+            fixture guard: expected one candidate for \(key), got \(found.count) of \(candidates(note).map(\.classKey))
+            """)
+        return try #require(found.first)
+    }
+
+    /// A class whose qualifier stands between it and the item's slash carries its serial too (plan of record row L144,
+    /// a finding of L72's, index version 79). Each note is the corpus's own. With a dash, the file is the class and
+    /// its qualifier, or the class alone where the qualifier is a name (`110.12–McG`); spaced, of one word or
+    /// several, with a year or none, it is the file a source note's class reads it as. Until version 79 the qualifier
+    /// hid the serial, and the harvest refused each as a number with none.
+    @Test("A class whose qualifier stands before the slash carries its serial (L144)", arguments: [
+        // A dash: frus1952-54v16 d12, note 1; frus1951v06p1 d304, note 1; frus1950v04 d716, note 2; frus1950v03
+        // d357, note 3; frus1961-63v20 d296, note 2, whose qualifier is a name.
+        ("Earliest notification probable date their arrival Washington will aid our planning.” (396.1–GE/2–2754)",
+         "396.1-GE"),
+        ("Can you give me any info on this subject which might be useful?” (751G.5–MSP/12–1451) From mid-November "
+            + "1951 to February 1952, heavy fighting occurred in the area of Hoa-Binh, southwest of Hanoi, and "
+            + "elsewhere in northern Viet-Nam.", "751G.5-MSP"),
+        ("The custom had apparently been a wartime innovation, and as Stalin was not technically the Head of State "
+            + "the Department saw no reason to continue the practice. (711.11–TR/11–650)", "711.11-TR"),
+        ("A memorandum of their conversation, not printed, is in file 396.1–LO/5–1550.", "396.1-LO"),
+        ("Telegram 492 to Léopoldville, September 25, informed Gullion that it had been decided that McGhee’s visit "
+            + "should take place without delay and that he would arrive in the evening of September 25. (Ibid., "
+            + "110.12–McG/9–2462)", "110.12"),
+        // A space and one word: frus1946v07 d556, note 86, and frus1943 d237, note 4, which prints the same file
+        // spelt both ways.
+        ("George Wadsworth, then detailed to the Department as NEA liaison officer to the American delegation (501.BB "
+            + "Palestine/9–2746).", "501.BB"),
+        ("“He [Roosevelt] directed that it be repeated to you for your information but not for action.” (740.00119 "
+            + "European War 1939/7–3043; 740.00119 EW/8–143)", "740.00119-EW"),
+        // Several words, and a year: frus1944v01 d15, note 42; frus1940v02 d493, note 69; frus1933-39 d747, note 5;
+        // frus1942v05 d276, note 8; and d237's other clause.
+        ("the Ambassador requested further instructions on the subject (740.00119 European Advisory "
+            + "Commission/56).", "740.00119"),
+        ("accepts no responsibility whatsoever for contents of the message.” (740.0011 European War/7345a)",
+         "740.0011"),
+        ("for another Tass accusation that “submarines of other states were finding refuge in Baltic ports”. "
+            + "(740.0011 European War 1939/496)", "740.0011"),
+        ("In telegram No. 336, January 23, 1942, 8 p.m., Ambassador Winant reported that the Ministry of Economic "
+            + "Warfare agreed to all points raised in this telegram (740.00112A EW 1939/6499).", "740.00112A-EW"),
+        ("“He [Roosevelt] directed that it be repeated to you for your information but not for action.” (740.00119 "
+            + "European War 1939/7–3043; 740.00119 EW/8–143)", "740.00119"),
+    ] as [(String, String)])
+    func aQualifierBeforeTheSlashKeepsTheSerial(note: String, key: String) throws {
+        let c = try candidate(key, in: note)
+        #expect(c.evidence.carriesSerial, "\(key) was read with no serial in: \(note)")
+        #expect(c.refusal == nil, "\(key) was refused as \(c.refusal ?? "nil")")
+    }
+
+    /// The qualifier is read only where the class reader reads it as the clause's file: another class's qualifier
+    /// still carries no serial for this one, as L72's test above has it for another class's slash.
+    @Test("A qualifier before another class's slash is not this class's serial (L144)")
+    func anotherClassesQualifierIsNotTheSerial() throws {
+        #expect(try !single("file No. 860c.01 and 711.61 Palestine/52").evidence.carriesSerial)
+        #expect(try !single("file No. 860c.01 and 396.1–GE/2–2754").evidence.carriesSerial)
+    }
+
+    // MARK: - The Commission's own file (L144)
+
+    /// The American Commission to Negotiate Peace's classes are its own scheme (RG 256), which a source note keeps out
+    /// of its class column (decision 341); a footnote's row has no record group to tell them apart by, so a class read
+    /// after the Commission's designation is refused (plan of record row L144, a finding of L72's, index version 79).
+    /// `frus1919Parisv08` d5's note 6 prints the designation with a comma, and the harvest stored `181.213302` as
+    /// the Department's class.
+    @Test("A class printed after the Commission's designation is refused as its file (L144)")
+    func theCommissionsFileIsRefused() throws {
+        let c = try candidate("181.213302", in: "The English text filed under Paris Peace Conf, 181.213302/2 has been "
+            + "substituted for the French text which accompanies the minutes as appendix C to HD–46.")
+        #expect(c.refusal == "commissionFile")
+    }
+
+    /// The designation's own full stop ends no sentence: `frus1919Parisv01` d111's note 22 cites the Department's file
+    /// and then the Commission's, and cut after *Conf.*, the Commission's number stood in a clause of its own, which
+    /// the harvest took for the Department's file `184.21`. Kept whole, the clause names the Commission, and only its
+    /// class is refused.
+    @Test("The designation's full stop keeps the Commission's number in its clause (L144)")
+    func theDesignationsFullStopEndsNoSentence() throws {
+        let note = "Sent as telegram No. 88, Nov. 29, 1918, 1 p.m., to the Ambassador in France, for Colonel House "
+            + "(file No. 033.1140/255a). In a telegram of Dec. 11, 1918, the name of Charles Swem, the President’s "
+            + "stenographer, was added to this list (file No. Paris Peace Conf. 184.21/22b)."
+        let department = try candidate("033.1140", in: note)
+        #expect(department.refusal == nil && department.evidence.carriesSerial)
+        #expect(try candidate("184.21", in: note).refusal == "commissionFile")
+        #expect(FootnoteCitationScanner.clauses(of: note).contains("file No. Paris Peace Conf. 184.21/22b"),
+                "\(FootnoteCitationScanner.clauses(of: note))")
+        // *Conf.* anywhere else still ends its sentence, and so does the designation before a word.
+        #expect(FootnoteCitationScanner.marksTheCommissionsNumber("file No. Paris Peace Conf", rest: " 184.21/22b)"))
+        #expect(!FootnoteCitationScanner.marksTheCommissionsNumber("delegates to the Paris Peace Conf",
+                                                                   rest: " The next day"))
+        #expect(!FootnoteCitationScanner.marksTheCommissionsNumber("the Hague Conf", rest: " 12 delegates"))
+    }
+
+    /// A lot of 1968 named for the Paris talks on Vietnam prints the conference's name before a year, and gives no
+    /// class to refuse: `frus1964-68v07` d271's note 3.
+    @Test("A lot named for the Paris talks of 1968 is not the Commission's file (L144)")
+    func theLotOf1968IsNotTheCommissions() {
+        let note = "They also noted additional means by which to “promote a two-sided image,” such as the particular "
+            + "manner in which the combined U.S./GVN delegation arranged itself at the negotiating table and public "
+            + "and private references to the DRV/NLF delegation as the “other side,” “your side,” or “their side.” "
+            + "(National Archives and Records Administration, RG 59, IS/OIS Files: Lot 90 D 345, Paris Peace "
+            + "Conference, 1968-1969, Delto Chron., January 1969)"
+        #expect(candidates(note).allSatisfy { $0.refusal != "commissionFile" }, "\(candidates(note))")
+    }
+
     @Test("A footnote with no class yields nothing")
     func noClassYieldsNothing() {
         #expect(candidates("For documentation on this subject, see the compilation in volume IV.")

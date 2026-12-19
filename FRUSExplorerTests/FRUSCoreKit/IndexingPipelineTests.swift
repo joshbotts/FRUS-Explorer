@@ -5725,6 +5725,8 @@ private func writeDatedTEIVolume(
 ///
 /// Version history:
 ///   1.0 — 2026-09-19: #1326
+///   1.1 — 2026-12-19 (plan of record row L144, #2257, index version 79): where the winning `<date>` names no
+///         moment, its own bound on that side gives the day if it names the corpus's moment, and not otherwise
 @Suite("Date index — the attribute is an instant, not a day (#1326)")
 struct DateTimeZoneDayTests {
 
@@ -5875,6 +5877,73 @@ struct DateTimeZoneDayTests {
             let year = try #require(meta["frus1961-63v11/d1"])
             #expect(year.dateISO == "1982-01-01" && year.dateISOMax == "1982-12-31",
                     "a value with no time names no moment: \(year.dateISO) to \(year.dateISOMax ?? "nil")")
+        }
+    }
+
+    /// A `<date>` that gives a year, a month or a day alone names no moment, but its own bound can (#2257, plan of
+    /// record row L144, index version 79). Each document is the corpus's own: `frus1872p2v5` d108 prints *[1862]*
+    /// with the year's first moment in Washington's mean time as its `notBefore`; `frus1865p4` d141 and d394 print a
+    /// month, the first with Paris's mean time and the second with a first day the editors inferred, May 4; and
+    /// `frus1945Berlinv02` d936 prints *Undated* under a day whose `notBefore` is Potsdam's midnight. Each corpus value
+    /// is its bound's moment written at −05:00, and that day, one earlier, is the day the index stored.
+    @Test("A year, a month or a day alone takes its bound's day where the bound names the corpus's moment (#2257)")
+    func aBoundNamingTheMomentGivesItsDay() async throws {
+        #expect(IndexingPipeline.currentDateIndexVersion >= 79, "an index stored before 79 keeps the day before")
+        try await withTempDir { dir in
+            let meta = try await index([
+                (id: "d108", min: "1861-12-31T23:56:00-05:00", max: "1862-12-31T23:55:59-05:00",
+                 xml: "<dateline>[<date ana=\"#date_undated-inferred-from-document-content\" calendar=\"gregorian\" "
+                    + "notAfter=\"1862-12-31T23:59:59-04:56\" notBefore=\"1862-01-01T00:00:00-04:56\" when=\"1862\">"
+                    + "1862</date>]</dateline><head>No. 66.</head><p>Body.</p>"),
+                (id: "d141", min: "1865-04-30T18:51:00-05:00", max: "1865-05-31T18:50:59-05:00",
+                 xml: "<dateline><date ana=\"#date_imprecise-inferred-from-date-rules\" calendar=\"gregorian\" "
+                    + "notAfter=\"1865-05-31T23:59:59+00:09\" notBefore=\"1865-05-01T00:00:00+00:09\" when=\"1865-05\">"
+                    + "May 1865</date></dateline><head>Auguste L’Alloux: Ode</head><p>Body.</p>"),
+                (id: "d394", min: "1865-05-03T19:00:00-05:00", max: "1865-05-31T18:59:59-05:00",
+                 xml: "<dateline>Haslingden, Lancashire, <date ana=\"#date_imprecise-inferred-from-document-content\" "
+                    + "calendar=\"gregorian\" notAfter=\"1865-05-31T23:59:59+00:00\" "
+                    + "notBefore=\"1865-05-04T00:00:00+00:00\" when=\"1865-05\">May, 1865</date>.</dateline>"
+                    + "<head>Inhabitants of Haslingdon</head><p>Body.</p>"),
+                (id: "d936", min: "1945-07-25T16:00:00-05:00", max: "1945-07-26T22:59:59-05:00",
+                 xml: "<dateline>[<date ana=\"#date_undated-inferred-from-sibling-dates\" calendar=\"gregorian\" "
+                    + "notAfter=\"1945-07-26T23:59:59-04:00\" notBefore=\"1945-07-26T00:00:00+03:00\" "
+                    + "when=\"1945-07-26\">Undated</date>.]</dateline><head>No. 936</head><p>Body.</p>"),
+            ], in: dir)
+            let expected: [(id: String, start: String, end: String, precision: DatePrecision)] = [
+                ("d108", "1862-01-01", "1862-12-31", .year), ("d141", "1865-05-01", "1865-05-31", .month),
+                ("d394", "1865-05-04", "1865-05-31", .month), ("d936", "1945-07-26", "1945-07-26", .day),
+            ]
+            for row in expected {
+                let stored = try #require(meta["frus1961-63v11/\(row.id)"])
+                #expect(stored.dateISO == row.start && stored.dateISOMax == row.end
+                        && stored.precision == row.precision, """
+                    \(row.id) stored \(stored.dateISO) to \(stored.dateISOMax ?? "nil") \
+                    (\(stored.precision?.rawValue ?? "nil")), where \(row.start) to \(row.end) was expected: the \
+                    corpus value's own −05:00 day is the day before the one its bound names.
+                    """)
+            }
+        }
+    }
+
+    /// A bound that names another moment leaves the corpus's day alone, as #1326's rule does (#2257). The shape is
+    /// `frus1862` d578's: the `<date>` that wins its start is an attachment's *July, 1862*, whose bound is July 1, while
+    /// the corpus's value is July 24 at Petrópolis, which the document's own dateline names. Which `<date>` should win
+    /// is the choice of node #1326 left apart; this rule must not choose between two moments.
+    @Test("A bound naming another moment does not move the day (#2257)")
+    func aBoundNamingAnotherMomentLeavesTheDay() async throws {
+        try await withTempDir { dir in
+            let meta = try await index([(
+                id: "d578", min: "1862-07-23T23:32:00-05:00", max: "1862-08-23T23:31:59-05:00",
+                xml: "<dateline>Legation of the United States, Petropolis, <date "
+                    + "ana=\"#date_imprecise-inferred-from-sibling-dates\" calendar=\"gregorian\" "
+                    + "notAfter=\"1862-07-24T23:59:59-04:32\" notBefore=\"1862-07-01T00:00:00-04:32\" "
+                    + "when=\"1862-07\">July, 1862</date></dateline><head>Mr. Webb to Mr. Seward.</head><p>Body.</p>"
+            )], in: dir)
+            let d578 = try #require(meta["frus1961-63v11/d578"])
+            #expect(d578.dateISO == "1862-07-23", """
+                Stored \(d578.dateISO). The bound is July 1, another moment from the corpus's July 24 at −04:32, \
+                and the rule must not take it.
+                """)
         }
     }
 }

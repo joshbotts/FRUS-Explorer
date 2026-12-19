@@ -254,6 +254,52 @@ struct AdministrationProfilesIndexGeneratorTests {
         #expect(dates == [.point("1982-06-04"), .range(start: "1982-06-01", end: "1982-06-02")], "got \(dates)")
     }
 
+    /// A `<date>` that gives a year or a day alone names no moment, but its own bound can (#2257, index version 79), as
+    /// `IndexingPipeline.extractDateRange` reads it. `frus1872p2v5` d108 prints *[1862]*, whose `notBefore` begins the
+    /// year in Washington's mean time, and `frus1945Berlinv02` d936 prints *Undated* under July 26, whose `notBefore`
+    /// is Potsdam's midnight. Each value is that moment at −05:00, the day before, so d108's year began on December 31,
+    /// 1861, and d936 was a range across two days. A bound naming another moment leaves the value's day, as in
+    /// `frus1862` d578, whose winning `<date>` is an attachment's *July, 1862*.
+    @Test func aBoundNamingTheMomentGivesItsDay() {
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI xmlns="http://www.tei-c.org/ns/1.0"
+             xmlns:frus="http://history.state.gov/frus/ns/1.0">
+          <text><body>
+            <div frus:doc-dateTime-max="1862-12-31T23:55:59-05:00"
+                 frus:doc-dateTime-min="1861-12-31T23:56:00-05:00" n="108"
+                 subtype="historical-document" type="document" xml:id="d108">
+              <dateline>[<date ana="#date_undated-inferred-from-document-content"
+                  calendar="gregorian" notAfter="1862-12-31T23:59:59-04:56"
+                  notBefore="1862-01-01T00:00:00-04:56" when="1862">1862</date>]</dateline>
+              <p>x</p>
+            </div>
+            <div frus:doc-dateTime-max="1945-07-26T22:59:59-05:00"
+                 frus:doc-dateTime-min="1945-07-25T16:00:00-05:00" n="936"
+                 subtype="historical-document" type="document" xml:id="d936">
+              <dateline rendition="#right">[<date ana="#date_undated-inferred-from-sibling-dates"
+                  calendar="gregorian" notAfter="1945-07-26T23:59:59-04:00"
+                  notBefore="1945-07-26T00:00:00+03:00" when="1945-07-26">Undated</date>.]</dateline>
+              <p>y</p>
+            </div>
+            <div frus:doc-dateTime-max="1862-08-23T23:31:59-05:00"
+                 frus:doc-dateTime-min="1862-07-23T23:32:00-05:00" n="578"
+                 subtype="historical-document" type="document" xml:id="d578">
+              <dateline>Petropolis, <date ana="#date_imprecise-inferred-from-sibling-dates" calendar="gregorian"
+                  notAfter="1862-07-24T23:59:59-04:32" notBefore="1862-07-01T00:00:00-04:32"
+                  when="1862-07">July, 1862</date></dateline>
+              <p>z</p>
+            </div>
+          </body></text>
+        </TEI>
+        """
+        let dates = DocumentDateExtractor.extract(fromXML: Data(xml.utf8))
+        #expect(dates == [.range(start: "1862-01-01", end: "1862-12-31"),  // the year's bound names the moment
+                          .point("1945-07-26"),                            // the day's bound names it too
+                          .range(start: "1862-07-23", end: "1862-08-23")], // another moment: the value's day
+                "got \(dates)")
+    }
+
     // MARK: - Aggregation
 
     /// Two synthetic volumes exercising point/range/undated, per-(admin,volume) tallies,

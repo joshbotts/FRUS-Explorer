@@ -650,6 +650,13 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         Volumes are still stored as they finish, as the Mac's four parsers always have: on this Mac, at iOS's
 ///         settings, two parsers wrote the same rows as one, the ids of `cross_references`, `page_ranges` and
 ///         `person_mentions` and the FTS5 segment's number apart (decision 1094). Nothing stored changes
+///  4.82 — 2026-12-19 (plan of record row L144, #2257, index version 79): where the `<date>` attribute that wins a side
+///         of a document's date names no time, that `<date>`'s own bound on the side gives the day when it names the
+///         corpus's instant (`sameInstantBoundDay(instant:attribute:bounds:)`), so a year, a month or a day given alone
+///         in a local time begins on its own first day and not the one before. The footnotes' class channel reads a
+///         central file whose qualifier stands before its serial (`SourceNoteParser.printsClassBeforeSerial(_:key:)`),
+///         and refuses a class read after the Commission's designation
+///         (`FootnoteCitationScanner.namesTheCommissionsFile(_:key:)`). `currentDateIndexVersion` → 79
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -1954,7 +1961,24 @@ public actor IndexingPipeline {
     ///     `frus1981-88v13` d322 was stored 1982-06-04 to 1982-06-03, the start from the Paris dateline's `<date>`
     ///     naming that moment and the end from a later dateline's `@notAfter` at −05:00, so no date filter could
     ///     match it; it is the only row this moves.
-    public static let currentDateIndexVersion: Int = 78
+    /// - v78→79 — the one index of version 1.1.1's row L144 (plan of record of 2026-12-12, #2257 and two findings of
+    ///   L72's). What a re-index stores differently:
+    ///   - **The first day of a date given alone in a local time** (#2257): where the `<date>` attribute that wins a
+    ///     side names a year, a month or a day and no time, that `<date>`'s own `@notBefore` or `@from` (`@notAfter` or
+    ///     `@to` for the end) gives the day when it names the corpus's instant
+    ///     (`sameInstantBoundDay(instant:attribute:bounds:)`). `frus1872p2v5` d108's *[1862]* began on December 31,
+    ///     1861, and `frus1945Berlinv02` d936, *Undated* under July 26, 1945 at Potsdam, on July 25. 126 documents'
+    ///     first day moves one day later, and no last day moves: 27 dated to a year, 83 to a month and 16 to a day.
+    ///   - **The class of a central file whose qualifier stands before its serial** (a finding of L72's): a footnote
+    ///     printing `396.1–GE/2–2754`, `110.12–McG/9–2462`, `501.BB Palestine/9–2746` or `740.0011 European War
+    ///     1939/496` stores its class (`SourceNoteParser.printsClassBeforeSerial(_:key:)`), which the harvest refused
+    ///     as a number with no serial.
+    ///   - **No class for the Commission's own file** (a finding of L72's): a footnote's class printed after *Paris
+    ///     Peace Conf.* is the American Commission to Negotiate Peace's, which a source note keeps out of its class
+    ///     column (decision 341), and it is refused (`FootnoteCitationScanner.namesTheCommissionsFile(_:key:)`), the
+    ///     designation's *Conf.* kept in one clause with its number. `frus1919Parisv08` d5 stored `181.213302`, and 56
+    ///     footnotes in the Paris volumes stored a class from *(file No. Paris Peace Conf. 184.21/22b)*.
+    public static let currentDateIndexVersion: Int = 79
 
     /// UserDefaults key under which the installed date-index version is persisted.
     public static let dateIndexVersionKey = "frusExplorer.dateIndexVersion"
@@ -9136,8 +9160,10 @@ public actor IndexingPipeline {
 
         let min: String?
         if let dtMin = dateTimeMin {
-            min = sameInstantDay(instant: dtMin,
-                                 attribute: winningMinDateAttribute(from: dateNodes)?.raw)
+            let winner = winningMinDateAttribute(from: dateNodes)
+            min = sameInstantDay(instant: dtMin, attribute: winner?.raw)
+                ?? sameInstantBoundDay(instant: dtMin, attribute: winner?.raw,
+                                       bounds: [winner?.node.notBefore, winner?.node.from])
                 ?? normalizeToFullDate(dtMin)
         } else {
             min = extractStructuredDate(from: nodes)
@@ -9145,8 +9171,10 @@ public actor IndexingPipeline {
 
         var max: String?
         if let dtMax = dateTimeMax {
-            max = sameInstantDay(instant: dtMax,
-                                 attribute: winningMaxDateAttribute(from: dateNodes))
+            let winner = winningMaxDateNode(from: dateNodes)
+            max = sameInstantDay(instant: dtMax, attribute: winner?.raw)
+                ?? sameInstantBoundDay(instant: dtMax, attribute: winner?.raw,
+                                       bounds: [winner?.node.notAfter, winner?.node.to])
                 ?? normalizeToEndDate(dtMax)
             // The owner's answer 212 (#2071, index version 78): where the corpus's two values are one moment, the
             // document is dated to one day, the start's. #1326 reads each end from its own `<date>`, and in
@@ -9213,21 +9241,23 @@ public actor IndexingPipeline {
     }
 
     /// Returns the raw (un-normalized) date string and certainty that drive the document's
-    /// MIN date, following the same priority order as `extractStructuredDate`.
+    /// MIN date, following the same priority order as `extractStructuredDate`, and the `<date>`
+    /// they came from, whose own `@notBefore` and `@from` `sameInstantBoundDay` reads (#2257, index
+    /// version 79).
     nonisolated private static func winningMinDateAttribute(
         from dateNodes: [DateNodeInfo]
-    ) -> (raw: String, certainty: DateCertainty)? {
+    ) -> (raw: String, certainty: DateCertainty, node: DateNodeInfo)? {
         if let n = dateNodes.first(where: { $0.inDateline && $0.when != nil }), let v = n.when {
-            return (v, .exact)
+            return (v, .exact, n)
         }
         if let n = dateNodes.first(where: { $0.inDateline && $0.from != nil }), let v = n.from {
-            return (v, .range)
+            return (v, .range, n)
         }
         if let n = dateNodes.first(where: { $0.inDateline && $0.notBefore != nil }), let v = n.notBefore {
-            return (v, .approximate)
+            return (v, .approximate, n)
         }
         if let n = dateNodes.first(where: { $0.when != nil }), let v = n.when {
-            return (v, .exact)
+            return (v, .exact, n)
         }
         return nil
     }
@@ -9237,19 +9267,21 @@ public actor IndexingPipeline {
     ///
     /// Its min-side twin `winningMinDateAttribute` has existed since the precision work; the max
     /// side only ever had `extractStructuredDateMax`, which normalises as it selects, so the raw
-    /// attribute was unavailable to compare against `frus:doc-dateTime-max`.
-    nonisolated private static func winningMaxDateAttribute(
+    /// attribute was unavailable to compare against `frus:doc-dateTime-max`. The `<date>` it came
+    /// from rides with it, whose own `@notAfter` and `@to` `sameInstantBoundDay` reads (#2257, index
+    /// version 79).
+    nonisolated private static func winningMaxDateNode(
         from dateNodes: [DateNodeInfo]
-    ) -> String? {
+    ) -> (raw: String, node: DateNodeInfo)? {
         if let n = dateNodes.first(where: { $0.inDateline && $0.to != nil }), let v = n.to {
-            return v
+            return (v, n)
         }
         if let n = dateNodes.first(where: { $0.inDateline && $0.notAfter != nil }),
-           let v = n.notAfter { return v }
+           let v = n.notAfter { return (v, n) }
         if let n = dateNodes.first(where: { $0.inDateline && $0.when != nil }), let v = n.when {
-            return v
+            return (v, n)
         }
-        if let n = dateNodes.first(where: { $0.when != nil }), let v = n.when { return v }
+        if let n = dateNodes.first(where: { $0.when != nil }), let v = n.when { return (v, n) }
         return nil
     }
 
@@ -9284,6 +9316,38 @@ public actor IndexingPipeline {
               instantMoment == attributeMoment else { return nil }
         // The attribute's own local day, which is what the volume prints.
         return normalizeToFullDate(attribute)
+    }
+
+    /// The day of a `<date>`'s own bound on one side, when the attribute that won names no instant and that bound
+    /// names the corpus's (#2257, plan of record row L144, index version 79) — otherwise `nil`.
+    ///
+    /// A `<date>` that gives a year, a month or a day alone often gives its bounds as moments too:
+    /// `frus1872p2v5` d108 prints *[1862]* as `when="1862" notBefore="1862-01-01T00:00:00-04:56"`, the year's
+    /// first moment in Washington's mean time. The corpus's own value is that moment written at −05:00,
+    /// *1861-12-31T23:56:00-05:00*, and `when` names no instant to compare it with, so `sameInstantDay` found
+    /// nothing and the index stored its first ten characters: the year began on December 31, 1861. The bound
+    /// names the same moment, so its local day is the editors' day, as #1326 reads it from an attribute
+    /// that names one. Measured over the 553 volumes at corpus `e971439bc`, this moves 126 documents' first
+    /// day, each one day later and none earlier: 27 dated to a year (the ten year-only dates of #2257 among
+    /// them), 83 to a month and 16 to a day (`frus1945Berlinv02` d936, *Babelsberg, July 26, 1945*, began on
+    /// July 25). No last day moves: the end's priority already prefers a dateline's `@notAfter`, which names
+    /// the moment, to its `@when`.
+    ///
+    /// The rule reads a bound only where the winner names no time, so a winner that names a different moment
+    /// from the corpus's still leaves the corpus's day alone, as `sameInstantDay` does.
+    ///
+    /// - Parameters:
+    ///   - instant: The corpus's `frus:doc-dateTime-min` or `-max`.
+    ///   - attribute: The raw value of the `<date>` attribute that won that side.
+    ///   - bounds: That `<date>`'s own bounds on the same side, in the order they are tried: `@notBefore` and
+    ///     `@from` for the start, `@notAfter` and `@to` for the end.
+    /// - Returns: The bound's local day, as `yyyy-MM-dd`, or `nil`.
+    nonisolated static func sameInstantBoundDay(instant: String, attribute: String?, bounds: [String?]) -> String? {
+        guard let attribute, !attribute.contains("T") else { return nil }
+        for bound in bounds {
+            if let day = sameInstantDay(instant: instant, attribute: bound) { return day }
+        }
+        return nil
     }
 
     /// Parses an `xs:dateTime` carrying an explicit offset into an absolute instant, or `nil`.
