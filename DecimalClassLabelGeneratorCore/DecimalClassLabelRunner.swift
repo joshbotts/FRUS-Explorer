@@ -299,6 +299,7 @@ public enum DecimalClassLabelRunner {
                 classes: glossed,
                 countryArrangedClasses: countryArranged(for: source.id),
                 relationsClasses: relationsClasses(for: source.id),
+                subjectHeads: subjectHeads(for: source.id),
                 countries: byCode,
                 // The claimants the tie-break did not take. Already computed to be logged; now
                 // shipped, so a surface can say a code names more than one place.
@@ -386,11 +387,37 @@ public enum DecimalClassLabelRunner {
 
     /// The classes a schedule arranges by country.
     ///
-    /// Read off the manuals' own summaries rather than inferred: 1910–49 arranges classes 6, 7 and
-    /// 8 by country ("Arranged by countries" in its summary block), while the 1950 renumbering
-    /// splits 3–6 as international relations and 7–9 as internal affairs, all country-arranged.
+    /// Read off the manuals rather than inferred: 1910–49 arranges classes 6, 7 and 8 by country
+    /// ("Arranged by countries" in its summary block), and the 1950 renumbering arranges classes 4
+    /// to 9 by country. Class 3 of both later manuals, "International Conferences, Congresses,
+    /// Meetings and Organizations", is arranged by conference and organization instead: `310` is
+    /// the United Nations, `320` its General Assembly, `357` the pacific settlement of disputes,
+    /// and `39d` a conference on class d's subjects (`396.1-GE`, the Geneva conferences). Its
+    /// figures read as country codes, so while class 3 was listed here `396.1-GE` read as
+    /// "Philippines" and `320` as "South and Central America" (plan of record row L158).
     private static func countryArranged(for id: String) -> [String] {
-        id == "1910-1949" ? ["6", "7", "8"] : ["3", "4", "5", "6", "7", "8", "9"]
+        id == "1910-1949" ? ["6", "7", "8"] : ["4", "5", "6", "7", "8", "9"]
+    }
+
+    /// The heads a schedule files by subject, though their class is arranged by country.
+    ///
+    /// A head is the class digit and the figures before the point. Both later manuals open class 6
+    /// with subject headings whose countries are in the suffix: `601` diplomatic representation
+    /// (`601.6111`, the Soviet Union's in the United States), `602` consular representation and
+    /// `603` the representation of United States interests by another power. The 1950–59 manual
+    /// opens class 5 with `501`, its general heading, which the 1960–63 handbook doesn't have. Their
+    /// figures are the country table's codes for Outer Space (`01`), the Antarctic (`02`) and the
+    /// Arctic (`03`), so before plan of record row L158 they read as those places. Both manuals also
+    /// file a country's export trade under `400`, with the exporter in the suffix (`400.11`, the
+    /// United States'), whose `00` read as the World, the importing side (the owner's answer 708).
+    /// Class 7 is arranged by country throughout, so `702.022`, the Antarctic's own file, keeps its
+    /// reading.
+    private static func subjectHeads(for id: String) -> [String] {
+        switch id {
+        case "1950-1959": ["400", "501", "601", "602", "603"]
+        case "1960-1963": ["400", "601", "602", "603"]
+        default: []
+        }
     }
 
     /// The classes whose suffix is a second country rather than a subject.
@@ -402,8 +429,9 @@ public enum DecimalClassLabelRunner {
     /// key: treating class 8 as relations turned `893.51` into "China and France" when it means
     /// China's internal affairs, subject .51.
     ///
-    /// The 1950 renumbering moves international relations to classes 3–6; those schedules are not
-    /// yet parsed, so their entry here is provisional and unused.
+    /// The 1950 renumbering moves political relations to class 6, "International Political
+    /// Relations", where `6**.##` is the relations between country ** and country ## (`611.61`,
+    /// the United States and the Soviet Union).
     private static func relationsClasses(for id: String) -> [String] {
         id == "1910-1949" ? ["7"] : ["6"]
     }

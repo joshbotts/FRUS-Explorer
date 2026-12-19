@@ -30,7 +30,7 @@ struct DecimalClassKeyTests {
             countryArrangedClasses: ["6", "7", "8"], relationsClasses: ["7"],
             countries: ["61": "Union of Soviet Socialist Republics", "62": "Germany",
                         "11": "United States", "51": "France", "51r": "Algeria", "91": "Iran",
-                        "93": "China"],
+                        "93": "China", "00": "The World"],
             // These fixtures exercise key COMPOSITION, which never reads the co-claimant list.
             countryAlternates: [:],
             subjects: ["8": ["11": "Public order, safety, health, works"]],
@@ -38,13 +38,19 @@ struct DecimalClassKeyTests {
     }
 
     /// The 1950 renumbering, where the same digits mean something else.
+    ///
+    /// Its lists are the shipped 1950–59 schedule's since plan of record row L158: classes 4 to 9
+    /// arranged by country, and five subject headings (`400` since the owner's answer 708).
     private var schedule1959: DecimalClassLabels.Schedule {
         DecimalClassLabels.Schedule(
             id: "1950-1959", startYear: 1950, endYear: 1959, source: "test",
             classes: ["7": "Internal Political and National Defense Affairs"],
-            countryArrangedClasses: ["3", "4", "5", "6", "7", "8", "9"],
+            countryArrangedClasses: ["4", "5", "6", "7", "8", "9"],
             relationsClasses: ["6"],
-            countries: ["88": "Iran", "62": "Germany"],
+            subjectHeads: ["400", "501", "601", "602", "603"],
+            countries: ["88": "Iran", "62": "Germany", "96": "Philippines", "01": "Outer Space",
+                        "02": "Antarctic", "00": "The World", "11": "United States",
+                        "61": "Union of Soviet Socialist Republics"],
             countryAlternates: [:],
             subjects: [:],
             sources: .init(schedule: "test", countries: "test"))
@@ -127,6 +133,50 @@ struct DecimalClassKeyTests {
         // The same shape in class 7 IS two countries.
         let relations = try #require(DecimalClassKey.decompose("793.51", in: schedule1949))
         #expect(relations.secondCountry == "51")
+    }
+
+    @Test("In the later schedules, class 3 is filed by conference, not by country (L158)")
+    func laterClassThreeIsNotCountryArranged() {
+        // Class 3 of the 1950s and 1960s manuals is International Conferences, Congresses,
+        // Meetings and Organizations: `396.1-GE` is the Geneva conferences, and its `96` is no
+        // more the Philippines than `320`'s `20` is South and Central America.
+        #expect(DecimalClassKey.decompose("396.1-GE", in: schedule1959) == nil)
+    }
+
+    @Test("A subject heading's figures are not a country, and class 7's still are (L158)")
+    func subjectHeadingsAreRefused() throws {
+        // `601.6111` is diplomatic representation, of the Soviet Union in the United States, and
+        // `501` is class 5's general heading. Their `01` is not Outer Space.
+        #expect(DecimalClassKey.decompose("601.6111", in: schedule1959) == nil)
+        #expect(DecimalClassKey.decompose("501", in: schedule1959) == nil)
+        // `400.11` is the export trade of the United States: its `00` is the importing side, the
+        // world at large, not a place the file is about (the owner's answer 708).
+        #expect(DecimalClassKey.decompose("400.11", in: schedule1959) == nil)
+
+        // Class 7 is arranged by country throughout, so `702.022` is the Antarctic's own file.
+        let antarctic = try #require(DecimalClassKey.decompose("702.022", in: schedule1959))
+        #expect(antarctic.countryNumber == "02")
+        #expect(antarctic.subject == "022")
+        // And its `00` is still the World.
+        let world = try #require(DecimalClassKey.decompose("700.00", in: schedule1959))
+        #expect(world.countryNumber == "00")
+
+        // And class 6 still reads a relations key as two countries.
+        let relations = try #require(DecimalClassKey.decompose("611.61", in: schedule1959))
+        #expect(relations.countryNumber == "11")
+        #expect(relations.secondCountry == "61")
+    }
+
+    @Test("A head of 00 names no second country (L158)")
+    func aHeadOfTheWorldNamesNoSecondCountry() throws {
+        // Code 00 is the World, so `700.00` is the World's own file, not its relations with itself, and the
+        // app's table reads it as the World alone (the owner's answer 710). 00 after the point is still the
+        // second country: `711.00` is the United States' relations with the world.
+        let world = try #require(DecimalClassKey.decompose("700.00", in: schedule1949))
+        #expect(world.countryNumber == "00")
+        #expect(world.secondCountry == nil, "700.00 read as the World's relations with \(world.secondCountry ?? "nil")")
+        let unitedStates = try #require(DecimalClassKey.decompose("711.00", in: schedule1949))
+        #expect(unitedStates.secondCountry == "00")
     }
 
     @Test("A schedule knows which years it governs")

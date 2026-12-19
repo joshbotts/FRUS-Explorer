@@ -27,6 +27,10 @@ import SourceNoteKit
 ///          stays in the app
 ///   1.2 — 2026-12-19 (plan of record row L144): `composes` admits a key under any of the schedules,
 ///          not the 1910-1949 one alone (the owner's answer 701)
+///   1.3 — 2026-12-19 (plan of record row L158): `gloss` and `alternates` name no place for a key
+///          under one of a schedule's `subjectHeads` (`601.6111`, `400.11`), and the later schedules
+///          no longer list class 3 as arranged by country (the owner's answers 703 and 708); and
+///          `gloss` names no second country beside a head of 00 (`700.00`, `600.12`; answer 710)
 public struct DecimalClassLabelTable: Decodable, Sendable {
 
     /// Artifact schema version.
@@ -54,6 +58,19 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         let relationsClasses: [String]
         /// The classes a key decomposes in at all.
         let countryArrangedClasses: [String]
+        /// The heads, a class digit and the figures before the point, that the schedule files by
+        /// SUBJECT though their class is arranged by country (plan of record row L158).
+        ///
+        /// `601` is diplomatic representation, with the countries in the suffix (`601.6111`, the
+        /// Soviet Union's in the United States), and its `01` is also the code for Outer Space; `400`
+        /// is a country's export trade, with the exporter in the suffix, and its `00` is the World's.
+        /// Absent from artifacts before L158, so it decodes to empty rather than failing.
+        let subjectHeads: [String]?
+
+        /// Whether `head`, the part of a key before its point, is one of ``subjectHeads``.
+        func filesBySubject(_ head: Substring) -> Bool {
+            subjectHeads?.contains(head.lowercased()) ?? false
+        }
         /// `"62"` → `"Germany"`, for this era only.
         let countries: [String: String]
         /// The OTHER names the table files under a code `countries` already answers (#1257).
@@ -122,9 +139,10 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
     /// whatever years the volume that prints it covers.
     ///
     /// ## This is deliberately NOT `gloss(for:coveringYears:) != nil`
-    /// `gloss` additionally requires the class to be country-ARRANGED and a span one schedule
-    /// governs, because it is producing words for a reader. Indexing must admit every well-formed
-    /// key, so reusing `gloss` here would silently refuse classes 0-5 and 9 — and the bundled
+    /// `gloss` additionally requires the class to be country-ARRANGED, the head not one the schedule
+    /// files by subject, and a span one schedule governs, because it is producing words for a
+    /// reader. Indexing must admit every well-formed key, so reusing `gloss` here would silently
+    /// refuse classes 0-5 and 9 — and the bundled
     /// artifact, which uses the shared rule, would then count citations the indexed table refused.
     /// The two surfaces would disagree about the same footnote with nothing on screen to explain it.
     ///
@@ -144,7 +162,15 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
     /// Silence is the designed outcome for anything uncertain: a wrong gloss on an archival
     /// citation is worse than a bare number, because the reader cannot tell that it is wrong. A
     /// key renders exactly as it does today whenever the schedule, the class, or the country is
-    /// not one this table carries.
+    /// not one this table carries, and whenever its head is one the schedule files by subject.
+    ///
+    /// ## A head of 00 names no second country (plan of record row L158)
+    /// In a relations class (7 under 1910-1949, 6 under the later schedules) a key names two
+    /// countries, the second after the point. Code 00 is the World, so a head of 00 has no country
+    /// to stand beside a second: `700.00` read "The World and The World", and `600.12`, very likely
+    /// a shortened `600.0012`, "The World and Mexico". Such a key reads as its head does, "The
+    /// World" (the owner's answer 710; answer 709 keeps `600` so). 00 after the point is still the
+    /// second country: `711.00` reads "United States and The World".
     ///
     /// - Parameters:
     ///   - key: A decimal class key as a source note wrote it (`"793.94"`).
@@ -159,11 +185,13 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         let digit = String(first)
         let country = String(head.dropFirst()).lowercased()
         guard schedule.countryArrangedClasses.contains(digit),
+              !schedule.filesBySubject(head),
               let nation = schedule.countries[country]
         else { return nil }
 
         let suffix = parts.count > 1 ? String(parts[1]) : nil
-        if schedule.relationsClasses.contains(digit), let suffix,
+        // A head of 00 is the World, which has no second country to stand beside (L158).
+        if schedule.relationsClasses.contains(digit), country != Self.worldCode, let suffix,
            let other = schedule.countries[suffix.lowercased()] {
             return String(format: String(localized: "archival.classLabel.relations %@ %@",
                                          defaultValue: "%1$@ and %2$@"),
@@ -208,13 +236,18 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         // `first.isNumber` is subsumed by the class-set test against every schedule that
         // ships — all three list digits — and a mutation sweep duly survives its removal. It
         // stays because `gloss(for:coveringYears:)` above reads the key through exactly these
-        // two tests, and the two must agree about which keys are readable: a row cannot be
-        // given a name by one rule and its co-claimants by another.
+        // tests, the subject heads' included (L158), and the two must agree about which keys are
+        // readable: a row cannot be given a name by one rule and its co-claimants by another.
         guard let head = parts.first, let first = head.first, first.isNumber,
-              schedule.countryArrangedClasses.contains(String(first))
+              schedule.countryArrangedClasses.contains(String(first)),
+              !schedule.filesBySubject(head)
         else { return [] }
         return schedule.countryAlternates?[String(head.dropFirst()).lowercased()] ?? []
     }
+
+    /// Code 00, the World, in all three schedules: in a relations class a head of 00 names no
+    /// second country (plan of record row L158; the owner's answer 710).
+    static let worldCode = "00"
 
     /// Un-inverts the table's index forms — `"World, The"` reads as `"The World"`.
     ///
