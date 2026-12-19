@@ -430,6 +430,8 @@ struct LiveActivityPolicyTests {
 ///
 /// Version history:
 ///   1.0 — 2026-10-12 (#1642): initial implementation
+///   1.1 — L143 (#2250, decision 1093): the whole-library pass's end is the first statement of the closure
+///         `runLaunchReindex(with:then:)` runs once the pass has returned
 @Suite("A Live Activity nothing is driving is ended, and an update goes stale (#1642)")
 @MainActor
 struct LiveActivityLifecycleTests {
@@ -716,8 +718,11 @@ struct LiveActivityLifecycleTests {
         #expect(source.matches(of: saidBeforeItsTask).count == 3)
         // The rebuild's call sits in an `if`, so its end follows that `if`'s closing brace. The
         // whole-library pass goes through `runLaunchReindex(with:)` since L82 (#2118), which keeps
-        // the device awake while it runs; it read `indexAllVolumes(with:)` until then.
-        for pass in [#"await appState\.runLaunchReindex\(with: pipeline\)"#,
+        // the device awake while it runs; it read `indexAllVolumes(with:)` until then. Since L143
+        // (#2250, decision 1093) its end opens the closure of the passes that follow, which
+        // `runLaunchReindex(with:then:)` runs once the pass has returned, inside the hold
+        // (`IndexedVolumeSetTests` reads that order in its body).
+        for pass in [#"await appState\.runLaunchReindex\(with: pipeline\) \{"#,
                      #"await pipeline\.markFTSRebuildReindexComplete\(\)\n\s*\}"#,
                      #"await pipeline\.finishIndexing\(of: waiting\)"#] {
             let endAfterIt = try Regex(pass + #"\n\s*#if os\(iOS\)\n\s*appState\.launchIndexPassDidEnd\(\)"#)
