@@ -137,7 +137,9 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///          Department of State file* at the end of a sentence of prose is read where the class reader reads none
 ///          (``FootnoteCitationScanner/classAfterInFile(_:)``, the owner's answer 700), its qualifier spaced too;
 ///          and initials after a class are read as the capitals they stand for
-///          (``FootnoteCitationScanner/joiningInitials(_:)``, the owner's answer 698)
+///          (``FootnoteCitationScanner/joiningInitials(_:)``, the owner's answer 698), and a qualifier the corpus
+///          prints both in words and in initials as its initials
+///          (``FootnoteCitationScanner/givingQualifiersAsInitials(_:)``, the same answer)
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -606,6 +608,43 @@ public struct FootnoteCitationScanner: Sendable {
         return s
     }
 
+    /// The clause as the class reader is given it, with a qualifier the corpus prints after a class both in words and
+    /// in initials given as its initials: `740.0011 European War 1939/4356` is read as `740.0011 EW 1939/4356` is, so
+    /// a file printed both ways is stored under one key (plan of record row L144; the owner's answer 698). A
+    /// qualifier in words is otherwise left out of the key and one in capitals kept in it, so the two prints of one
+    /// file were stored apart. Searching the footnotes for a class printed both ways found these four pairs, and only
+    /// these. Given as initials, they move 381 class rows in 17 classes, measured against a full index at version 79
+    /// built before this, to keys the channel already used at version 78 (`740.00119-EW`, `740.0011-EW`,
+    /// `740.00119-EAC`). European War and Pacific War stay apart. Source notes, which the same reader reads without
+    /// this, key the words form without its qualifier.
+    static func givingQualifiersAsInitials(_ clause: String) -> String {
+        guard let regex = qualifierInWordsRegex else { return clause }
+        let ns = clause as NSString
+        var out = ""
+        var cursor = 0
+        for match in regex.matches(in: clause, range: NSRange(location: 0, length: ns.length)) {
+            // The separator and the words, given as a space and the initials, so a dash before the words reads as
+            // the spaced spelling does.
+            let printed = match.range
+            guard let initials = qualifierInitials[ns.substring(with: match.range(at: 1))] else { continue }
+            out += ns.substring(with: NSRange(location: cursor, length: printed.location - cursor)) + " " + initials
+            cursor = printed.location + printed.length
+        }
+        return out + ns.substring(from: cursor)
+    }
+
+    /// The qualifiers the corpus prints after a class both in words and in initials, by their words.
+    static let qualifierInitials: [String: String] = [
+        "European War": "EW", "Pacific War": "PW", "Moral Embargo": "ME", "European Advisory Commission": "EAC",
+    ]
+
+    /// One of ``qualifierInitials``' words, directly after a dotted class and a space or a dash, as a whole word
+    /// (`740.0011–European War 1939/13538`, `frus1941v01` d751's note 54).
+    private static let qualifierInWordsRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12})[\s–—-]"#
+            + #"(European War|Pacific War|Moral Embargo|European Advisory Commission)\b"#,
+        options: [])
+
     /// Two or more initials, each a capital and a full stop, directly after a dotted class and a space.
     private static let dottedInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12}\s)((?:[A-Z]\.\s*){2,})"#, options: [])
@@ -839,9 +878,10 @@ extension FootnoteCitationScanner {
     /// ``classCandidates(inNote:)``, factored out so the #1014 gap walker reads clauses through
     /// the identical rule rather than through a second implementation that could drift.
     static func classCandidate(inClause clause: String) -> FootnoteClassCandidate? {
-        // The class is read with its initials joined (``joiningInitials(_:)``), and a class filed *in file* is read,
-        // and its serial tested, on the text from the class on (L144). The candidate keeps the clause as printed.
-        let reading = joiningInitials(clause)
+        // The class is read with its initials joined (``joiningInitials(_:)``) and a qualifier printed both ways given
+        // as its initials (``givingQualifiersAsInitials(_:)``), and a class filed *in file* is read, and its serial
+        // tested, on the text from the class on (L144). The candidate keeps the clause as printed.
+        let reading = givingQualifiersAsInitials(joiningInitials(clause))
         let read = SourceNoteParser.decimalClassLocation(inCitation: reading)
         let filed = read == nil ? textAfterInFile(reading) : nil
         guard let key = read ?? filed.flatMap({ SourceNoteParser.decimalClassLocation(inCitation: $0) }) else {

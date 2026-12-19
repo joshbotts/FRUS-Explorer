@@ -343,6 +343,27 @@ struct FootnoteClassCandidateTests {
         #expect(joined.clause == printed)
     }
 
+    /// A qualifier the corpus prints after a class both in words and in initials is keyed as its initials are, so one
+    /// file is stored under one key (plan of record row L144; the owner's answer 698), and European War and Pacific
+    /// War stay apart. Every print is the corpus's own, in words and then in initials: `frus1939v01` d445's note 52
+    /// and `frus1940v01` d389's note 59; `frus1942v01` d738's note 97 and `frus1943v03` d885's note 85;
+    /// `frus1933-39` d612's note 2g and `frus1940v03` d260's note 36; `frus1944v01` d15's note 42 and d9's note 35.
+    /// The words may follow a dash: `frus1941v01` d751's note 54.
+    @Test("A qualifier printed in words is keyed as its initials are (L144)", arguments: [
+        ("740.0011 European War 1939/371a", "740.0011 E. W. 1939/4356"),
+        ("740.0011–European War 1939/13538", "740.0011 E. W. 1939/4356"),
+        ("740.00115A Pacific War/213", "740.00115A P.W./10–2743"),
+        ("700.00116 Moral Embargo/1", "700.00116 M. E./148a"),
+        ("740.00119 European Advisory Commission/56", "740.00119 EAC/101"),
+    ] as [(String, String)])
+    func aQualifierInWordsIsKeyedAsItsInitials(words: String, initials: String) throws {
+        let w = try #require(FootnoteCitationScanner.classCandidate(inClause: words))
+        let i = try #require(FootnoteCitationScanner.classCandidate(inClause: initials))
+        #expect(w.classKey == i.classKey, "\(words) is keyed \(w.classKey), \(initials) \(i.classKey)")
+        #expect(w.classKey.contains("-"))
+        #expect(w.clause == words)
+    }
+
     /// A lone letter before the item's slash is not an initial: it stays the class's lettered subdivision
     /// (`891.51 A/531`, as the corpus prints it six times).
     @Test("A lone letter before the slash stays a subdivision (L144)")
