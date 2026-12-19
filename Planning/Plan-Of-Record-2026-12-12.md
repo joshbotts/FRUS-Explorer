@@ -1473,7 +1473,7 @@ They are the planning session's, and the owner can change any of them.
 
 ### L143's, 2026-12-18 and 19
 
-*D-L143-1 to D-L143-7 are L143's. D-L143-5 is the owner's answers 691 and 695, and D-L143-7 the owner's answers 690, 692 and 694; the others are the row's own choices, where its brief left them, provisional until the owner keeps them.*
+*D-L143-1 to D-L143-8 are L143's. D-L143-5 is the owner's answers 691 and 695, and D-L143-7 the owner's answers 690, 692 and 694; the others are the row's own choices, where its brief and the orchestrator left them, provisional until the owner keeps them.*
 
 D-L143-1. **An iPhone or iPad parses two volumes at once from 5 GiB of memory** (#2145's "about 6 GB or more", shaped).
     - **The rule:** `IndexingPipeline.iOSParserLimit(requested:physicalMemory:memoryWarningReceived:)` gives two where `ProcessInfo.processInfo.physicalMemory` is at least `twoParserMemoryFloor`, 5 GiB, and one below it, never more than the pipeline's `concurrencyLimit` (4 in the app). Only `indexAllVolumes()` reads it; `indexVolume`, which a download calls, is as it was.
@@ -1512,6 +1512,11 @@ D-L143-7. **The devices: the test app on the owner's iPhone 17 Pro, M1 iPad Pro 
     - **The steps,** each device in turn: `devicectl device install app`; the preferences, then a whole library (6.6 GB: 553 volumes' files, their 553 figure images and the index at version 78) copied into the test app's own container; `devicectl device process launch --console`, with the date index's stamp at 77 so the launch re-indexes the whole library, as an update's does, and with the figure pass skipped; and the app quit by its own process once the passes after the re-index had ended. Nothing was removed, and the owner's own app and its data weren't touched. The owner deleted the test app afterwards.
     - **Why a test app:** it gave the time and the peak memory before the merge, where a TestFlight build timed by stopwatch would give the time alone, after both Wave 6 rows had merged (690).
     - **A first try on the iPhone 17 Pro was spoiled** and isn't counted: the app was opened by hand during the copy, so the launch got no arguments, and it ran the figure pass and re-indexed with the welcome screen up. The run script then copied the preferences first, and refused to launch while the app was running or after its preferences had changed.
+
+D-L143-8. **The iOS TestFlight notes' re-index time and *What's New*'s are written at 1.1.1's build bump, in the wording the owner chooses in 696** (the row's own, where the orchestrator left it).
+    - **Why there:** the build bump rewrites both TestFlight notes for the new build, and *What's New* with them, as 1.1's time (answer 481) was left to R11. L144, at index version 79, lands before it.
+    - **What waits:** `Docs/TestFlight-Instructions-ios.md:5` ("for the whole series, about 20 minutes on an iPhone or iPad") and `Planning/app-store-connect/paste/whats-new.txt:30`, with its copy in `Planning/Store-Listing-Draft.md:398`. The Wave 6 question in §1 quotes 1.1's time as 1.1's, and stays.
+    - **The figures** are this row's record's: from the launch to the re-index's end, 11 min 19 s on an iPhone 17 Pro, 13 min 8 s on an M1 iPad Pro and 13 min 19 s on an iPhone 14 Pro. A device with 4 GB, such as an iPhone 13, 13 mini or third-generation iPhone SE, keeps one parser and 1.1's time.
 
 ---
 
@@ -2715,7 +2720,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 
 **Once it is finished,** if the Office still hasn't published, the orchestrator puts one more question to the owner: whether all, some or none of the rest of the copy strategy goes into 1.1.1 too (decision 859).
 
-**L143. A whole-library re-index takes less time** (#2145, #2250; the owner's answers 689 to 692, 694 and 695; decisions D-L143-1 to D-L143-7). Medium; shared code. It changes no stored row, so it owes no index version.
+**L143. A whole-library re-index takes less time** (#2145, #2250; the owner's answers 689 to 692, 694 and 695; decisions D-L143-1 to D-L143-8). Medium; shared code. It changes no stored row, so it owes no index version.
 - **#2250 first,** since its cause isn't known: the app's work counted over one re-index on the Mac, with each document donated to Spotlight and without, and with the hold on App Nap kept through the passes that follow.
 - **#2145:** two parsers in place of one where a device has the memory, about 6 GB or more. At iOS's settings on the Mac, that took 41% off the time and wrote the same rows.
 - **Shows:** time and peak memory for the whole library on an iPhone and an iPad; a full index the same as one parser's, table by table; and the times for the TestFlight notes and *What's New*.
@@ -2748,7 +2753,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Shared code:** `FRUSCoreKit/Search/IndexingPipeline.swift` and its suite. No index version and no new stored property.
 - **Checks:** job 5 at `d9cc39a1`: `swift build --target FRUSCoreKit` with no warnings; `swift test --filter FRUSCoreKitTests`, 3,917 tests in 479 suites; build-for-testing on the row's simulator (iOS 27.0), with the two known warnings alone; the row's six suites, 125 tests. Job 7 at `d5478fe8` with D-L143-5's change: the Mac build and build-for-testing, each with the two known warnings alone; `LaunchReindexActivityTests`, `LaunchReindexWakeTests`, `EditableContentKeyTests` and `CodingStandardsAuditTests`, 109 tests. `Scripts/check_repo_hygiene.py` passed 7 of 7 after the two lines. Job 8 at `df4855f7`: `swift test --filter` for the two suites it changed, 5 tests in 2 suites.
 - **Not run:** the Mac app in front of other windows, or covered, with the flag; the simulator's repeat at two parsers, which the devices made unnecessary.
-- **For the TestFlight notes and *What's New*:** the iOS line's time is the owner's to choose, with these figures.
+- **For the TestFlight notes and *What's New*:** the iOS line's time is written at 1.1.1's build bump, in the wording of the owner's answer to 696 (D-L143-8).
 - **Owed:** after the merge, the web edition's note and the memory hub's record.
 
 **L144. Ten dates, and the central files footnotes cite** (#2257). Medium; shared code. Index version 79, once.
