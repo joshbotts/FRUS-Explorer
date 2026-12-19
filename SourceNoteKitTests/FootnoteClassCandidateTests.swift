@@ -29,6 +29,9 @@ import Foundation
 ///   1.0 — Session 2026-08-20: #834 commit 1
 ///   1.1 — 2026-11-29 (L72, index version 77): a class printed in a spelling the one spelling folds still carries
 ///          its serial
+///   1.2 — 2026-12-19 (plan of record row L144, index version 79): a qualifier before the serial; a class filed
+///          *in file* (the owner's answer 700); initials read as their capitals, and a qualifier printed in words
+///          keyed as its initials (answer 698)
 @Suite("Footnote class candidates (#834)")
 struct FootnoteClassCandidateTests {
 
@@ -191,8 +194,10 @@ struct FootnoteClassCandidateTests {
     /// A class whose qualifier stands between it and the item's slash carries its serial too (plan of record row L144,
     /// a finding of L72's, index version 79). Each note is the corpus's own. With a dash, the file is the class and
     /// its qualifier, or the class alone where the qualifier is a name (`110.12–McG`); spaced, of one word or
-    /// several, with a year or none, it is the file a source note's class reads it as. Until version 79 the qualifier
-    /// hid the serial, and the harvest refused each as a number with none.
+    /// several, with a year or none, it is the file a source note's class reads it as, but for the four qualifiers
+    /// the corpus prints both in words and in initials, which are keyed by their initials
+    /// (`FootnoteCitationScanner.givingQualifiersAsInitials(_:)`, the owner's answer 698). Until version 79 the
+    /// qualifier hid the serial, and the harvest refused each as a number with none.
     @Test("A class whose qualifier stands before the slash carries its serial (L144)", arguments: [
         // A dash: frus1952-54v16 d12, note 1; frus1951v06p1 d304, note 1; frus1950v04 d716, note 2; frus1950v03
         // d467, note 3; frus1961-63v20 d296, note 2, whose qualifier is a name.
@@ -208,29 +213,40 @@ struct FootnoteClassCandidateTests {
         ("Telegram 492 to Léopoldville, September 25, informed Gullion that it had been decided that McGhee’s visit "
             + "should take place without delay and that he would arrive in the evening of September 25. (Ibid., "
             + "110.12–McG/9–2462)", "110.12"),
-        // A space and one word: frus1946v07 d556, note 86, and frus1943 d237, note 4, which prints the same file
-        // spelt both ways.
+        // A space and one word: frus1946v07 d556, note 86. (frus1943 d237's note 4, which prints one file spelt both
+        // ways, has a test of its own below.)
         ("George Wadsworth, then detailed to the Department as NEA liaison officer to the American delegation (501.BB "
             + "Palestine/9–2746).", "501.BB"),
-        ("“He [Roosevelt] directed that it be repeated to you for your information but not for action.” (740.00119 "
-            + "European War 1939/7–3043; 740.00119 EW/8–143)", "740.00119-EW"),
         // Several words, and a year: frus1944v01 d15, note 42; frus1940v02 d493, note 69; frus1933-39 d747, note 5;
-        // frus1942v05 d276, note 8; and d237's other clause.
+        // and frus1942v05 d276, note 8. A qualifier the corpus prints both in words and in initials is keyed by its
+        // initials (the owner's answer 698).
         ("the Ambassador requested further instructions on the subject (740.00119 European Advisory "
-            + "Commission/56).", "740.00119"),
+            + "Commission/56).", "740.00119-EAC"),
         ("accepts no responsibility whatsoever for contents of the message.” (740.0011 European War/7345a)",
-         "740.0011"),
+         "740.0011-EW"),
         ("for another Tass accusation that “submarines of other states were finding refuge in Baltic ports”. "
-            + "(740.0011 European War 1939/496)", "740.0011"),
+            + "(740.0011 European War 1939/496)", "740.0011-EW"),
         ("In telegram No. 336, January 23, 1942, 8 p.m., Ambassador Winant reported that the Ministry of Economic "
             + "Warfare agreed to all points raised in this telegram (740.00112A EW 1939/6499).", "740.00112A-EW"),
-        ("“He [Roosevelt] directed that it be repeated to you for your information but not for action.” (740.00119 "
-            + "European War 1939/7–3043; 740.00119 EW/8–143)", "740.00119"),
     ] as [(String, String)])
     func aQualifierBeforeTheSlashKeepsTheSerial(note: String, key: String) throws {
         let c = try candidate(key, in: note)
         #expect(c.evidence.carriesSerial, "\(key) was read with no serial in: \(note)")
         #expect(c.refusal == nil, "\(key) was refused as \(c.refusal ?? "nil")")
+    }
+
+    /// `frus1943` d237's note 4 prints one file in words and in initials, and both clauses are keyed as its initials
+    /// (the owner's answer 698), each with its serial. Read as a source note reads them, the words would be the class
+    /// alone (`740.00119`), and the note would name two files.
+    @Test("One file printed in words and in initials is one key, twice (L144)")
+    func oneFileInWordsAndInInitialsIsOneKeyTwice() {
+        let note = "“He [Roosevelt] directed that it be repeated to you for your information but not for action.” "
+            + "(740.00119 European War 1939/7–3043; 740.00119 EW/8–143)"
+        let found = candidates(note)
+        let initials = found.filter { $0.classKey == "740.00119-EW" }
+        #expect(initials.count == 2, "got \(found.map(\.classKey))")
+        #expect(!found.contains { $0.classKey == "740.00119" }, "got \(found.map(\.classKey))")
+        #expect(initials.allSatisfy { $0.evidence.carriesSerial && $0.refusal == nil })
     }
 
     /// The qualifier is read only where the class reader reads it as the clause's file: another class's qualifier

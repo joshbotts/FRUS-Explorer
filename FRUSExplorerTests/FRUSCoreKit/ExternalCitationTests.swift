@@ -486,8 +486,9 @@ struct ExternalCitationTests {
     /// SEGMENTS and needs the class to LEAD one. A first version of this test wrote
     /// `"… is in file 763.72/9732."`, burying the number behind prose inside its segment, and the
     /// pipeline correctly found nothing — the test failed for a reason that was about the fixture,
-    /// not the feature. The corpus writes these as `Memorandum of conversation by Campbell,
-    /// February 6, 641.64/2-651`, which is the shape used here.
+    /// not the feature. (Since index version 79 a class after *in file* is read, by its own rule:
+    /// `FootnoteCitationScanner.textAfterInFile(_:)`, the owner's answer 700.) The corpus writes these as
+    /// `Memorandum of conversation by Campbell, February 6, 641.64/2-651`, which is the shape used here.
     @Test("A footnote citing a central file by number is indexed with its class")
     func indexesACentralFileClass() async throws {
         try await withTempDir { dir in
