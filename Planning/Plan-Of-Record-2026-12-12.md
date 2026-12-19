@@ -1607,6 +1607,36 @@ They are the planning session's, and the owner can change any of them.
     - **What it covers:** decision 617's study, the owner's answer 301 of 2026-12-07, which this plan had named only in §6's Studies line. It becomes row L160, in a session of its own, starting alongside L159 after the weekly reset, 2026-12-23 at 16:00 UTC.
     - **Lands:** L160's row and entry in this plan, written by L144's PR, and §6's Studies line pointed at L160.
 
+### L158's, 2026-12-19
+
+*D-L158-1 to D-L158-5 are L158's, numbered at its head. D-L158-1 is the owner's answer 707. D-L158-2 to D-L158-5 are the row's own, D-L158-4 within the orchestrator's question, and those four are provisional until the owner keeps them.*
+
+D-L158-1. **Testing comes before usage for L158** (the owner's answer 707, at 16:11:50 UTC on 2026-12-19, unasked: "please make sure L158 has the resources it needs to complete its task. i'd rather it run out of usage and need to be reset on 12/23 than have it deliver wrong answers because it couldn't do testing it needs.").
+    - **What it changes:** the go's "work lean" line is withdrawn. The row runs every test, measurement and check its fix needs, the labels read through each of the three readers among them, and any on-screen check it judges necessary. Usage is no reason to skip or shorten one. If the week's usage runs out, the row stops and goes on from its state file after the reset, 2026-12-23 at 16:00 UTC.
+    - **What stays:** work inline before reaching for subagents, since those are about waste, not about checks.
+    - **What the row ran under it:** the new tests at the base, to show the defect through each reader; the generator's control; the measure per citation; the fix through the whole package and every app suite that reads the table; and a reading of every surface that draws a decimal reading (L158's record).
+
+D-L158-2. **The later schedules' country reading leaves out class 3 and four subject headings** (within the owner's answer 703, decision 1109).
+    - **The rule:** in the 1950–1959 and 1960–1963 schedules of `decimal-class-labels.json`, `countryArrangedClasses` runs from 4 to 9. Both manuals file class 3 by conference and organization: 310 is the United Nations, 320 its General Assembly, 357 the pacific settlement of disputes, and 39*d* a conference on class *d*'s subjects, as `396.1-GE` is the Geneva conferences.
+    - **The headings:** a new list, `subjectHeads`, names the heads a schedule files by subject though their class is arranged by country: 501, 601, 602 and 603 in 1950–59, and 601 to 603 in 1960–63, whose handbook has no 501. Their figures are a country code too (`601`, diplomatic representation, would read as `01`, Outer Space), so `gloss` and `alternates` name no place under one, and the generator's `decompose` refuses one.
+    - **Where it's made:** in the generator (`countryArranged(for:)` and `subjectHeads(for:)`), whose file the kit reads. The kit's `Schedule.subjectHeads` is optional, so a file written before L158 decodes as it did. `schemaVersion` stays 2, as it did for #1257's `countryAlternates`.
+    - **What it leaves:** `composes`, which reads the classes and the countries alone, so the index and `external-citation-index.json`'s vocabulary digest stand; and class 7 (D-L158-3).
+
+D-L158-3. **Class 7's codes 01 to 03 read as they did** (within answer 703; it corrects the row's brief).
+    - **The brief** said 701 and 702 showed wrongly, as "Outer Space" and "Antarctic". Class 7 is arranged by country throughout both manuals. There, 01 is outer space (the Arctic until 1955), 02 the Antarctic and 03 the Arctic (from 1955). So `702.022` reads *Antarctic* and `701.022` *Outer Space*, rightly, and the brief's sentence is corrected in L158's entry.
+    - **What does read wrongly** under codes 01 to 03 is class 6's 601 to 603 and the 1950s' 501 (D-L158-2). The orchestrator checked the correction, and the owner has been told (16:32 UTC).
+    - **A test pins it:** `laterSchedulesNameNoPlaceForAConferenceOrASubjectHeading` reads `702.022` and `701.022` under both later schedules.
+
+D-L158-4. **Code 01 before 1955 reads as the 1950–59 schedule has it** (within answer 703; the orchestrator's question at 16:32 UTC, "it's your choice").
+    - **The row:** `701.5/5–2450`, a footnote in frus1950v06 d638, dated May 24, 1950, is the only key under code 01 in classes 4 to 9 dated before 1955, when 01 was the Arctic (`country-numbers-list.txt`, line 80). The footnote cites "Telegram 477, May 24, to Djakarta, not printed". Its own document is filed `761.5/5–2450`, so `701.5` is very likely a misprint for `761.5`.
+    - **The choice:** it keeps the reading the table gives, *Outer Space*, with *Arctic* among its other names (#1257's alternates). Reading 01 by the year within a schedule would be a new kind of entry in the file and in `gloss`, for one misprinted row.
+    - **Offered, not taken:** the country table holds 155 notes that start or end a code within the later schedules' years, among them the West Indies' codes in January 1958, Alaska's 11h in 1959 and the African states' in 1960. Reading those is a design of its own, with its own measures. The orchestrator recorded it among the findings to file after the submission (16:42 UTC).
+
+D-L158-5. **How the row measured** (the row's own).
+    - **Per citation:** at index 79, on a `cp -c` clone of `l144/idx-F`, every source note and footnote in a document dated 1950 to 1963, each key read under the schedule of its document's year, before and after: what stops naming a place, what starts, and what stands.
+    - **The file is the generator's, never a hand edit.** At the base, with `GENERATED_DATE=2026-09-08`, the generator wrote the shipped file byte for byte (60,088 bytes), so every difference in the new file is the row's. The new file came out the same in two runs.
+    - **Browse:** both later eras over the shipped usage index, every class-3 and subject-heading row, through the axis's own `rows(inEra:usage:coverage:)`, which the view lists.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2904,13 +2934,47 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Not run:** the app on a device or in the check copy, and the launch's own re-index from 78 to 79 there; the series maps' images were made but not set beside the website's; `external-citation-index.json` with all three schedules (R14's, decision 1105); the scanner on the two *in file* citations not traced (decision 1101).
 - **Owed:** before `external-citation-index.json` is made, decision 1105's change (R14's step, or R15's). After the merge, the web edition's note (SourceNoteKit's grammar, the kit's date rule and `composes`, index version 79) and the memory hub's record. The final index at 79 (`~/Library/Caches/FRUS-Explorer/l144/idx-F/frus.db`) and the corpus it was built from (`e971439bc`) are kept for L159, whose Shows is read against them.
 - **Rows placed:** L158, L159 and L160, in §1's table and after this record, at the orchestrator's request, from the owner's answers 703 to 706 (decisions 1109 to 1112).
+- **Merged** as #2309, `4cf9950e`, a squash onto `33cda760` (#2308, L143's) at 16:04:54 UTC on 2026-12-19, from its head `c03cc63c`, whose tree, `0331f5c81`, it keeps; auto-merge was off, and it closed #2257. A and B passed. Recorded by L158, at its head.
 
 **L158. The labels of the 1950s' and 1960s' central files** (the owner's answer 703, decision 1109; found by L144, outside its row). Small; shared code. No re-index: a label is looked up when it's drawn.
-- **What's wrong:** `DecimalClassLabelTable.gloss(for:coveringYears:)` reads classes 3 to 9 of the 1950–1959 and 1960–1963 schedules as arranged by country. Class 3 there is international conferences and organizations, so 396 shows as "Philippines", 320 as "South and Central America", 310 as "Western Hemisphere" and 399 as "Samoa". Codes 01 to 03 are read as places: 601 and 701 show as "Outer Space", and 702 as "Antarctic".
+- **What's wrong:** `DecimalClassLabelTable.gloss(for:coveringYears:)` reads classes 3 to 9 of the 1950–1959 and 1960–1963 schedules as arranged by country. Class 3 there is international conferences and organizations, so 396 shows as "Philippines", 320 as "South and Central America", 310 as "Western Hemisphere" and 399 as "Samoa". Codes 01 to 03 are read as places where they begin a subject heading: 601, diplomatic representation, shows as "Outer Space". (The brief said 701 and 702 too. Class 7 is arranged by country, and there "Outer Space" and "Antarctic" are right: decision D-L158-3.)
 - **How much:** about 4,900 source-note and 1,700 footnote citations in 1.1, 180 source notes under codes 01 to 03, and 365 of the rows L144's decision 1104 adds.
 - **Where it shows:** Browse's Archives classes for the 1950s and 1960s, Archival Analytics (`ArchivalCollectionsData`) and a collection's generated sections (`CollectionGeneratedBlocks`). Checked in `v2`'s code and `decimal-class-labels.json`, not on screen. No earlier issue covers it: #1201 was six codes of the 1910–1949 schedule.
 - **It starts from** `FRUSCoreKit/Analytics/DecimalClassLabelTable.swift`, whose `gloss(for:coveringYears:)` it mends beside decision 1104's `composes`, `FRUSExplorer/Resources/decimal-class-labels.json`'s two later schedules, and `DecimalClassLabelTests`. L144's measures are in `L144-701-schedules.md`, in the orchestration's notes, and `~/Library/Caches/FRUS-Explorer/l144/STATE.md`.
 - **Its go** is the orchestrator's, by usage, after L144 merges (decision 1111).
+
+**L158's record, 2026-12-19.** Built on `claude/l158-later-schedule-labels-656414` from `v2` at `4cf9950e` (#2309, L144's), in its own session and worktree, `blissful-agnesi-e1b80c`, after the orchestrator's go at 16:08 UTC. Commits: `56dd22d7` (the generator's lists, the kit's `gloss` and `alternates`, the file made again, their tests, the analysis guide and the generators' runbook), then the records.
+- **What it changes:**
+    - **`DecimalClassLabelGeneratorCore/DecimalClassLabelRunner.swift`:** `countryArranged(for:)` gives the later schedules classes 4 to 9, and the new `subjectHeads(for:)` gives their subject headings; `relationsClasses(for:)`'s comment no longer calls the later schedules' entry unused. **`DecimalClassLabels.swift`:** `Schedule.subjectHeads`, which `DecimalClassKey.decompose` refuses (decision D-L158-2).
+    - **`FRUSCoreKit/Analytics/DecimalClassLabelTable.swift`:** `Schedule.subjectHeads`, optional, and `filesBySubject(_:)`; `gloss(for:coveringYears:)` and `alternates(for:coveringYears:)` refuse a key under one. Its version history 1.3.
+    - **`FRUSExplorer/Resources/decimal-class-labels.json`,** made again with `GENERATED_DATE=2026-12-19` (60,088 bytes to 60,174): the later schedules' `countryArrangedClasses` lose class 3, every schedule gains `subjectHeads`, and `generated` moves from 2026-09-08. Nothing else in the file moved.
+    - **Tests:** `DecimalClassLabelTests` (twelve keys of the brief's kinds through the table and through a collection's class reading, with `702.022`, `701.022`, `611.61` and `751J.00` kept), `ArchivalCollectionsDataTests` (the ranking over the shipped file), `ArchivesClassAxisTests` (Browse's 1950s and 1960s classes over the shipped usage index) and `DecimalClassKeyTests` (the generator's `decompose`, whose 1950s fixture takes the shipped lists).
+    - **Text:** `Docs/Agentic-Analysis-Guide.md` 1.60 (§4.4 and §14.11), and the generators' runbook's entry for the generator.
+- **Before and after,** per citation at index 79 in documents dated 1950–63, each key read under the schedule of its document's year (decision D-L158-5):
+
+| | Before | After |
+|---|---|---|
+| Source notes under class 3 that name a place | 4,938 | None |
+| Footnotes under class 3 that name a place | 1,873 | None |
+| Source notes and footnotes under `501`, `601`, `602` or `603` that name a place | 116 and 168 | None |
+| Source notes and footnotes whose place stands | 27,252 and 23,671 | The same |
+| Rows of Browse's classes that name a place they don't mean | 114 for the 1950s and 49 for the 1960s | None |
+
+- **Shows,** through each reader (decision 183): at the base, with only the tests changed, the new tests failed. In the package's suites, the table's, the collection's and the ranking's failed with 30 issues, and in the app's, those three and Browse's with 36. Browse listed 114 of the 1950s' 141 class-3 and subject-heading rows beside a place, among them `396.1-GE` as *Philippines* over 880 documents, `320` as *South and Central America* over 436, `310.2` as *Western Hemisphere* over 305 and `601.6111` as *Outer Space*, with *Arctic* beside it, over 12. It listed 49 of the 1960s' 51, among them `375` as *Ethiopia* with five other names and `397.5611-GE` as *Kedah* with eleven. At `56dd22d7`'s tree all four pass, and `702.022` still reads *Antarctic*.
+- **How each path is known to have been reached:** each test asks the reader the screen draws from, with the shipped files: `ArchivesClassAxis.rows(inEra:usage:coverage:)`, which `ArchivesBrowseView` lists, with its `gloss` and `alternates` for Browse; `ArchivalCollectionsData.ranking` for Archival Analytics; and `CollectionGeneratedBlocks.classReading` for a collection's sources. Those are every surface that draws a decimal reading: the cross-reference graph's class nodes carry none (`classGloss` is `nil`, by #828's rule), and Archival Analytics' leaves read the subject-numeric table alone. Every view draws a gloss only where there is one (`if let gloss = row.gloss`), and VoiceOver's label drops a missing one, so a row that loses its place shows its key alone; a collection's sources print the classification's name alone.
+- **Found in the row's own measuring,** each offered to the orchestrator:
+    - the brief's 701 and 702, which read rightly (decision D-L158-3);
+    - two more subject headings under code 00: `400`, the export trade of the country in the suffix, read as *The World* (38 source notes, 30 footnotes), and `600`, international relations in general, read so too (175 and 91). Put to the owner as question 708;
+    - code 01 before 1955, the Arctic's, and the 155 notes of the country table that start or end a code within the later schedules' years (decision D-L158-4);
+    - Egypt's 74 and Syria's 83, missing from the later schedules, were L144's already.
+- **Checks:**
+    - **The generator reproduces** (decision D-L158-5): at the base with `GENERATED_DATE=2026-09-08` it wrote the shipped file byte for byte, and the fix's file came out the same in two runs.
+    - **The development run, at `56dd22d7`'s tree (`84cfbdb9`),** from 16:37 to 16:43 UTC: `swift build --target FRUSCoreKit`, no warning; `swift test`, 6,084 tests in 40 runs, all passed; build-for-testing on the row's simulator (iOS 27.0), with the two known warnings alone; and the 12 app suites that read the table or one of its readers, 172 tests, all passed.
+    - **The external citation index's vocabulary digest,** `12b637f3…`, is the same over the old file and the new, and the same as `external-citation-index.json` records.
+    - **The landing set:** at the landing.
+- **Not run:** the app on screen, on a device or in the check copy, and a collection exported with a 1950s class. Under D-L158-1 the row judged an on-screen check unneeded: no view changed, each draws its reader's value as it is, and the tests ask those readers with the shipped files.
+- **For the TestFlight notes:** "Browse, Archival Analytics and a collection's Sources & Archives section no longer name a country beside a central file of the 1950s or 1960s for a conference, an organization or diplomatic representation."
+- **Owed:** question 708's answer, and the head it adds if it adds one. After the merge, the web edition's note (FRUSCoreKit's `gloss` and `alternates`, and the file's new field) and the memory hub's record.
 
 **L159. Source notes keyed as footnotes are** (the owner's answer 704, decision 1110; found by L144, outside its row). Medium; shared code. Index version 80, before the release, so users still re-index once.
 - **What's wrong:** 235 source notes in 25 classes key a printed initial glued to the class, 119 of them as `740.0011P` (`740.0011 P. W./7–1645`), the error L144 mends in footnotes (decision 1102). And source notes key the four files the corpus prints both in words and in initials (European War, Pacific War, Moral Embargo and European Advisory Commission) mostly by the bare class: R12's index at 78 holds `740.0011` in 3,990 source notes, `740.0011-EW` in 433 and `-PW` in 189, and 5,598 source notes print one of the four in words. So in Browse's Archives classes the European War file's footnotes sit under `740.0011-EW` (decision 1103), and most of its documents under `740.0011`.
