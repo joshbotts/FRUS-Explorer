@@ -709,10 +709,12 @@ public actor IndexingPipeline {
     /// The physical memory from which an iPhone or iPad parses two volumes at once in a whole-library
     /// pass: 5 GiB (L143, #2145; D-L143-1).
     ///
-    /// The issue asked for "about 6 GB or more". A device reports a little less memory than it's sold with,
-    /// since the system keeps some for itself, so the floor sits between the two sizes sold, a gibibyte
-    /// below 6: a device with 4 GB can't report more than 4 GiB, so it keeps one parser. A device that
-    /// reported less than the floor would keep one too, as every iPhone and iPad did before L143.
+    /// The issue asked for "about 6 GB or more". A device reports less memory than it's sold with: on
+    /// iOS 27.3, an iPhone 14 Pro sold with 6 GB reported 5,938,446,336 bytes (5.53 GiB), an iPhone 17
+    /// Pro sold with 12 GB 12,291,620,864 (11.45 GiB), and an M1 iPad Pro sold with 16 GB 16,475,127,808
+    /// (15.34 GiB), measured by L143. So the floor sits a gibibyte below 6, under the 6 GB phone's
+    /// figure, and a device with 4 GB, which can't report more than 4 GiB, keeps one parser. A device
+    /// that reported less than the floor would keep one too, as every iPhone and iPad did before L143.
     static let twoParserMemoryFloor: UInt64 = 5 * 1_073_741_824
 
     /// How many volumes an iPhone or iPad parses at once in a whole-library pass (L143, #2145): two on a
@@ -721,7 +723,10 @@ public actor IndexingPipeline {
     ///
     /// On the Mac, at iOS's settings (batches of 50 documents) over the whole series, two parsers took 45%
     /// off the pass, 363 seconds against 656, and raised its peak memory from 423 MB to 525 MB, over two
-    /// runs of each (L143, 2026-12-18; L82 had measured 41%).
+    /// runs of each (L143, 2026-12-18; L82 had measured 41%). On devices, with two parsers over the whole
+    /// series on iOS 27.3, the pass took 675 seconds on an iPhone 17 Pro, 784 on an M1 iPad Pro and 795
+    /// on an iPhone 14 Pro, about a third less than 1.1 took on that iPad and that iPhone 14 Pro, and the
+    /// app's footprint peaked at 218 to 316 MB (L143, 2026-12-18 and 19).
     ///
     /// - Parameters:
     ///   - requested: The pipeline's `concurrencyLimit`.

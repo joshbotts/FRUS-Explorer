@@ -4990,13 +4990,16 @@ struct IndexingMemoryTests {
         let gib: UInt64 = 1_073_741_824
         let floor = IndexingPipeline.twoParserMemoryFloor
         #expect(floor == 5 * gib)
-        // A 4 GB device can't report more than 4 GiB, and a 6 GB one keeps two unless it reports a whole
-        // gibibyte less than it has.
+        // A 4 GB device can't report more than 4 GiB.
         #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: 4 * gib, memoryWarningReceived: false) == 1)
         #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: floor - 1, memoryWarningReceived: false) == 1)
         #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: floor, memoryWarningReceived: false) == 2)
-        #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: 6 * gib - 400_000_000, memoryWarningReceived: false) == 2)
-        #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: 12 * gib, memoryWarningReceived: false) == 2)
+        // What three devices reported on iOS 27.3 (L143): an iPhone 14 Pro sold with 6 GB, an iPhone 17 Pro
+        // with 12 and an M1 iPad Pro with 16. Each parses two.
+        for reported: UInt64 in [5_938_446_336, 12_291_620_864, 16_475_127_808] {
+            #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: reported, memoryWarningReceived: false) == 2,
+                    "A device reporting \(reported) bytes")
+        }
         // After a memory warning, one.
         #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: 12 * gib, memoryWarningReceived: true) == 1)
         // Never above the pipeline's own limit, and never below one.
