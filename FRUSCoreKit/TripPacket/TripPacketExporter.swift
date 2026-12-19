@@ -178,6 +178,8 @@ enum TripPacketEnglish {
 ///          target's counts say which way a claim runs: "12 documents published from this file", where "drawn from 12
 ///          documents" read as though the file came from the documents. Each line on this device's index is one whole
 ///          sentence (`deviceCoverageLine`), and the access block says what a divided lot is before it counts one
+///   2.13 — 2026-12-19 (#2197): ``place``, where the host's volumes are: on a server, as the web edition's are, the
+///          coverage report's first line says what this server has indexed (`coverageLine(indexed:of:place:)`)
 public struct TripPacketExporter {
 
     /// The packet to render.
@@ -216,9 +218,12 @@ public struct TripPacketExporter {
     /// The reader's time zone, which names the day the packet was made (row Copy-5). A link's day is the day it was
     /// checked, stamped at midnight UTC, and is read in UTC whatever this is.
     public var timeZone: TimeZone = .current
+    /// Where the host's volumes are (#2197), which the coverage report's first line names: the reader's device, as the
+    /// app's are, or a server, as the web edition's are, whose line says what this server has indexed.
+    public var place: LibraryPlace = .device
 
     /// The memberwise initialiser, spelt out because a synthesized one is never `public`; its labels, their
-    /// order and their defaults are the stored properties'.
+    /// order and their defaults are the stored properties', but for ``place``, which it leaves at the device's.
     public init(model: TripPacketModel, projectName: String, facilityScope: String? = nil,
                 deliverables: ArchiveVisitDeliverables = ArchiveVisitDeliverables(),
                 overlay: ArchiveVisitOverlay? = nil, generatedOn: Date? = nil,
@@ -234,6 +239,18 @@ public struct TripPacketExporter {
         self.resolvedDocumentCount = resolvedDocumentCount
         self.factTable = factTable
         self.timeZone = timeZone
+    }
+
+    /// The memberwise initialiser above, with where the host's volumes are (#2197).
+    public init(model: TripPacketModel, projectName: String, facilityScope: String? = nil,
+                deliverables: ArchiveVisitDeliverables = ArchiveVisitDeliverables(),
+                overlay: ArchiveVisitOverlay? = nil, generatedOn: Date? = nil,
+                seededDocumentCount: Int? = nil, resolvedDocumentCount: Int? = nil,
+                factTable: RepositoryFactTable = .current, timeZone: TimeZone = .current, place: LibraryPlace) {
+        self.init(model: model, projectName: projectName, facilityScope: facilityScope, deliverables: deliverables,
+                  overlay: overlay, generatedOn: generatedOn, seededDocumentCount: seededDocumentCount,
+                  resolvedDocumentCount: resolvedDocumentCount, factTable: factTable, timeZone: timeZone)
+        self.place = place
     }
 
     /// The whole packet, gated by the plan's deliverable toggles (§3b). The header and the
@@ -687,9 +704,9 @@ public struct TripPacketExporter {
     public var coverageReport: String {
         var out = ["## What this packet covers", ""]
 
-        // The seeds: how many of them this device has indexed (`deviceCoverageLine`).
+        // The seeds: how many of them this device, or the server (#2197), has indexed (`coverageLine`).
         if let seeded = seededDocumentCount, let resolved = resolvedDocumentCount {
-            out.append(Self.deviceCoverageLine(indexed: resolved, of: seeded))
+            out.append(Self.coverageLine(indexed: resolved, of: seeded, place: place))
         }
 
         // The plan's stored state, when there is one (1h): how many stored rows still derive,
@@ -1271,6 +1288,38 @@ public struct TripPacketExporter {
         let missing = seeded - indexed
         return "Of the \(number(seeded)) documents this plan is built from, \(number(indexed)) "
             + (indexed == 1 ? "is" : "are") + " indexed on this device. "
+            + (missing == 1
+               ? "Targets from the other document may be missing."
+               : "Targets from the other \(number(missing)) may be missing.")
+    }
+
+    /// ``deviceCoverageLine(indexed:of:)`` where the host's volumes are (#2197): on a server, as the web edition's are,
+    /// each case says what is indexed on this server, where the device's says this device. A plan built from no
+    /// documents names neither, and is the device's line.
+    ///
+    /// - Parameters:
+    ///   - indexed: How many of the documents the plan is built from are indexed where `place` says.
+    ///   - seeded: How many documents the plan is built from.
+    ///   - place: Where the host's volumes are. `.device` gives ``deviceCoverageLine(indexed:of:)``.
+    /// - Returns: The line.
+    public static func coverageLine(indexed: Int, of seeded: Int, place: LibraryPlace) -> String {
+        guard place == .server, seeded > 0 else { return deviceCoverageLine(indexed: indexed, of: seeded) }
+        let number = TripPacketEnglish.number
+        if indexed >= seeded {
+            return seeded == 1
+                ? "The one document this plan is built from is indexed on this server."
+                : "All \(number(seeded)) documents this plan is built from are indexed on this server."
+        }
+        if indexed == 0 {
+            return seeded == 1
+                ? "The one document this plan is built from is not indexed on this server, so its targets may be "
+                  + "missing."
+                : "None of the \(number(seeded)) documents this plan is built from are indexed on this server, so "
+                  + "their targets may be missing."
+        }
+        let missing = seeded - indexed
+        return "Of the \(number(seeded)) documents this plan is built from, \(number(indexed)) "
+            + (indexed == 1 ? "is" : "are") + " indexed on this server. "
             + (missing == 1
                ? "Targets from the other document may be missing."
                : "Targets from the other \(number(missing)) may be missing.")

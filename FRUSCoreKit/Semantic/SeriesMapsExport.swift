@@ -53,6 +53,9 @@ import SemanticVectorsKit
 ///          figure of part of the graph says so, on its plate and in its method, with the documents in view
 ///   1.7 — 2026-12-13 (row L126): under a scope, the graph's statement no longer says that every count is taken inside
 ///          the scope; its table says that its citations are counted from the whole series, as a figure's labels do
+///   1.8 — 2026-12-19 (#2197): `chronologyProvenance(…place:locale:)` and `graphProvenance(…place:locale:)`, the
+///          statements where the host's volumes are: on a server, as the web edition's are, the corpus sentence and a
+///          figure's availability lens say "this server"
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
@@ -315,6 +318,35 @@ public enum SeriesMapsExport {
                                             coloringLens: SemanticMapLens? = nil,
                                             plateScope: SemanticMapPlateScope? = nil,
                                             locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+        chronologyProvenance(index: index, chronology: chronology, scopeLabel: scopeLabel,
+                             scopedDocumentCount: scopedDocumentCount, lens: lens, scopeDescription: scopeDescription,
+                             figureTitle: figureTitle, coloringLens: coloringLens, plateScope: plateScope,
+                             place: .device, locale: locale)
+    }
+
+    /// The chronology's statement above, where the host's volumes are (#2197). On a server, which holds every volume
+    /// it serves, as the web edition's does, the corpus sentence says the maps are drawn whether or not a volume is on
+    /// this server, and under the availability lens a figure's plate says whether each volume is on this server
+    /// (`SemanticMapLens.plateColorSentence(for:)`, `plateColoring(for:)`). A host passes the lens's name in `lens`
+    /// as it is named there (`SemanticMapLens.displayName(for:)`). The rest of the statement is the device's.
+    ///
+    /// - Parameters:
+    ///   - place: Where the host's volumes are. `.device` gives the device's statement, as the form without a place
+    ///     does.
+    ///   - index, chronology, scopeLabel, scopedDocumentCount, lens, scopeDescription, figureTitle, coloringLens,
+    ///     plateScope, locale: As the form without a place takes them.
+    /// - Returns: The statement.
+    public static func chronologyProvenance(index: SeriesMapArtifacts.Index,
+                                            chronology: SeriesChronology,
+                                            scopeLabel: String?,
+                                            scopedDocumentCount: Int?,
+                                            lens: String,
+                                            scopeDescription: String? = nil,
+                                            figureTitle: String? = nil,
+                                            coloringLens: SemanticMapLens? = nil,
+                                            plateScope: SemanticMapPlateScope? = nil,
+                                            place: LibraryPlace,
+                                            locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         // The series' last single day closes the range; the last decade's end where the index's day cannot be read.
         let lastYear = dayNumber(index.dates.lastDay).map { SeriesMapArtifacts.civil($0).year }
             ?? (chronology.rows.last.map { $0.decade + 9 } ?? SeriesChronology.firstDecade)
@@ -334,7 +366,8 @@ public enum SeriesMapsExport {
                 defaultValue: "Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, %@. A document dated earlier, or to a span of days, months, or years, is counted but not drawn."),
                 String(SeriesChronology.firstDecade)),
             corpusStatement: chronologyCorpusStatement(index: index, scopedDocumentCount: scopedDocumentCount,
-                                                       scopeDescription: scopeDescription, locale: locale),
+                                                       scopeDescription: scopeDescription, place: place,
+                                                       locale: locale),
             extraCaveats: [
                 chronologySummary(chronology, isScoped: scopedDocumentCount != nil, locale: locale),
                 // The owner's wording (row 1.1's copy pass, answer 389), the plate's split of the same sentence
@@ -348,7 +381,7 @@ public enum SeriesMapsExport {
             plate: chronologyPlate(index: index, chronology: chronology,
                                    scope: SemanticMapPlateScope.counted(plateScope, scopeLabel: scopeLabel,
                                                                         documents: scopedDocumentCount),
-                                   coloringLens: coloringLens, locale: locale))
+                                   coloringLens: coloringLens, place: place, locale: locale))
     }
 
     /// The chronology's short plate (row Copy-3; D1 and the owner's answer 287, whose text it is): one paragraph that
@@ -364,23 +397,24 @@ public enum SeriesMapsExport {
     ///   - chronology: The chronology exported, whose `placed` the figure draws.
     ///   - scope: The scope and its documents on the map, or `nil` for the whole series.
     ///   - coloringLens: The lens the figure is colored by, or `nil`.
+    ///   - place: Where the host's volumes are, which the availability lens's sentence names (#2197).
     ///   - locale: The locale that groups the counts and writes the days.
     /// - Returns: The plate.
     static func chronologyPlate(index: SeriesMapArtifacts.Index, chronology: SeriesChronology,
                                 scope: (SemanticMapPlateScope, Int)?, coloringLens: SemanticMapLens?,
-                                locale: Locale) -> AnalyticsProvenance.Plate {
+                                place: LibraryPlace, locale: Locale) -> AnalyticsProvenance.Plate {
         let sentences = [
             chronologyPlateOpening(index: index, chronology: chronology, scope: scope, locale: locale),
             String(localized: "seriesMaps.chronology.plate.rows",
                    defaultValue: "Each decade has its own row, with columns for every day."),
             String(localized: "seriesMaps.chronology.plate.columns",
                    defaultValue: "Those columns show a scaled count of the documents that were dated to that day."),
-        ] + (coloringLens.map { [$0.plateColorSentence] } ?? []) + [
+        ] + (coloringLens.map { [$0.plateColorSentence(for: place)] } ?? []) + [
             String(localized: "seriesMaps.chronology.plate.marks",
                    defaultValue: "Each row marks its densest month and busiest day."),
         ]
         return AnalyticsProvenance.Plate(paragraphs: [sentences.joined(separator: " ")],
-                                         coloring: coloringLens?.plateColoring)
+                                         coloring: coloringLens?.plateColoring(for: place))
     }
 
     /// The chronology plate's opening (row Copy-3): of the documents counted, or of the scope's, the ones the figure
@@ -483,6 +517,43 @@ public enum SeriesMapsExport {
                                        plateScope: SemanticMapPlateScope? = nil,
                                        frame: SemanticMapExport.FigureFrame? = nil,
                                        locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+        graphProvenance(index: index, mask: mask, linkedDocuments: linkedDocuments, links: links,
+                        scopeLabel: scopeLabel, scopedDocumentCount: scopedDocumentCount, lens: lens,
+                        scopeDescription: scopeDescription, figureTitle: figureTitle,
+                        labelledDocumentCount: labelledDocumentCount, labelledRanks: labelledRanks,
+                        coloringLens: coloringLens, plateScope: plateScope, frame: frame, place: .device,
+                        locale: locale)
+    }
+
+    /// The graph's statement above, where the host's volumes are (#2197). On a server, which holds every volume it
+    /// serves, as the web edition's does, the corpus sentence says the maps are drawn whether or not a volume is on
+    /// this server, and under the availability lens a figure's facts line says whether each volume is on this server
+    /// (`SemanticMapLens.plateColoring(for:)`). A host passes the lens's name in `lens` as it is named there
+    /// (`SemanticMapLens.displayName(for:)`). The rest of the statement is the device's.
+    ///
+    /// - Parameters:
+    ///   - place: Where the host's volumes are. `.device` gives the device's statement, as the form without a place
+    ///     does.
+    ///   - index, mask, linkedDocuments, links, scopeLabel, scopedDocumentCount, lens, scopeDescription, figureTitle,
+    ///     labelledDocumentCount, labelledRanks, coloringLens, plateScope, frame, locale: As the form without a place
+    ///     takes them.
+    /// - Returns: The statement.
+    public static func graphProvenance(index: SeriesMapArtifacts.Index,
+                                       mask: SeriesGraph.LinkMask?,
+                                       linkedDocuments: Int,
+                                       links: SeriesLinks,
+                                       scopeLabel: String?,
+                                       scopedDocumentCount: Int?,
+                                       lens: String,
+                                       scopeDescription: String? = nil,
+                                       figureTitle: String? = nil,
+                                       labelledDocumentCount: Int? = nil,
+                                       labelledRanks: [Int]? = nil,
+                                       coloringLens: SemanticMapLens? = nil,
+                                       plateScope: SemanticMapPlateScope? = nil,
+                                       frame: SemanticMapExport.FigureFrame? = nil,
+                                       place: LibraryPlace,
+                                       locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [
             graphSummary(links: links, linkedDocuments: linkedDocuments, mask: mask, locale: locale),
             // The owner dropped its first sentence, "139,285 of the 146,699 links stand in footnotes." (row 1.1's copy
@@ -528,13 +599,14 @@ public enum SeriesMapsExport {
             // Each of the three is a figure's, and `nil` for a table.
             corpusStatement: graphCorpusStatement(
                 index: index, scopedDocumentCount: scopedDocumentCount, scopeDescription: scopeDescription,
-                isTable: labelledRanks == nil && labelledDocumentCount == nil && frame == nil, locale: locale),
+                isTable: labelledRanks == nil && labelledDocumentCount == nil && frame == nil, place: place,
+                locale: locale),
             extraCaveats: caveats,
             sources: [.frusText, .appModel],
             plate: graphPlate(index: index, namedRanks: namedRanks,
                               scope: SemanticMapPlateScope.counted(plateScope, scopeLabel: scopeLabel,
                                                                    documents: scopedDocumentCount),
-                              coloringLens: coloringLens, frame: frame, locale: locale))
+                              coloringLens: coloringLens, frame: frame, place: place, locale: locale))
     }
 
     /// The method's line on how much of the graph a figure shows (row L126, #2213), as the map's figure has one
@@ -582,11 +654,12 @@ public enum SeriesMapsExport {
     ///   - scope: The scope and its documents on the map, or `nil` for the whole series.
     ///   - coloringLens: The lens the figure is colored by, or `nil`.
     ///   - frame: The figure's frame, or `nil` for a host that gives none, whose figure is taken to show the whole graph.
+    ///   - place: Where the host's volumes are, which the availability lens's fragment names (#2197).
     ///   - locale: The locale that groups the counts and writes the day.
     /// - Returns: The plate.
     static func graphPlate(index: SeriesMapArtifacts.Index, namedRanks: [Int]?, scope: (SemanticMapPlateScope, Int)?,
                            coloringLens: SemanticMapLens?, frame: SemanticMapExport.FigureFrame?,
-                           locale: Locale) -> AnalyticsProvenance.Plate {
+                           place: LibraryPlace, locale: Locale) -> AnalyticsProvenance.Plate {
         let counted = AnalyticsProvenance.dayText(ofStamp: countedOn(index), locale: locale) ?? countedOn(index)
         let documents = CountCopy.documents(index.rowCount, locale: locale)
         let covers: String
@@ -634,7 +707,7 @@ public enum SeriesMapsExport {
                 placement.joined(separator: " "),
             ],
             scope: scopeSentences,
-            coloring: coloringLens?.plateColoring)
+            coloring: coloringLens?.plateColoring(for: place))
     }
 
     /// The scope's sentence on the graph's plate: what the figure colors and labels; and, where part of the scope lies
@@ -795,12 +868,17 @@ public enum SeriesMapsExport {
     }
 
     /// The corpus sentence both exports open with: the whole series from the bundle, on the day the semantic map counted
-    /// it (row Copy-3; decision 566).
-    private static func corpusSentence(index: SeriesMapArtifacts.Index, locale: Locale) -> String {
+    /// it (row Copy-3; decision 566). On a server (#2197), which holds every volume it serves, a volume is on it or not,
+    /// and none is downloaded.
+    private static func corpusSentence(index: SeriesMapArtifacts.Index, place: LibraryPlace, locale: Locale) -> String {
         let counted = countedOn(index)
-        return String(format: String(
-            localized: "seriesMaps.export.corpus.counted %@ %@",
-            defaultValue: "Corpus: the series maps cover the %1$@ FRUS Explorer counted in the published series on %2$@, as the semantic map does. They are drawn whether or not a volume has been downloaded."),
+        let sentence = switch place {
+        case .device: String(localized: "seriesMaps.export.corpus.counted %@ %@",
+                             defaultValue: "Corpus: the series maps cover the %1$@ FRUS Explorer counted in the published series on %2$@, as the semantic map does. They are drawn whether or not a volume has been downloaded.")
+        case .server: String(localized: "seriesMaps.export.corpus.counted.server %@ %@",
+                             defaultValue: "Corpus: the series maps cover the %1$@ FRUS Explorer counted in the published series on %2$@, as the semantic map does. They are drawn whether or not a volume is on this server.")
+        }
+        return String(format: sentence,
             CountCopy.documents(index.rowCount, locale: locale),
             AnalyticsProvenance.dayText(ofStamp: counted, locale: locale) ?? counted)
     }
@@ -810,8 +888,9 @@ public enum SeriesMapsExport {
     /// It may say that every count is taken inside the scope, because every count is: the chronology over a scope places,
     /// counts and leaves out the scope's documents alone (``SeriesChronology``).
     private static func chronologyCorpusStatement(index: SeriesMapArtifacts.Index, scopedDocumentCount: Int?,
-                                                  scopeDescription: String?, locale: Locale) -> String {
-        let whole = corpusSentence(index: index, locale: locale)
+                                                  scopeDescription: String?, place: LibraryPlace,
+                                                  locale: Locale) -> String {
+        let whole = corpusSentence(index: index, place: place, locale: locale)
         guard let scopedDocumentCount else { return whole }
         // A scope's own sentence counts its documents (L77, L97), so the statement before it does not (row Copy-3).
         if let scopeDescription {
@@ -837,11 +916,13 @@ public enum SeriesMapsExport {
     ///   - scopedDocumentCount: Documents in the scope, or `nil` with no scope.
     ///   - scopeDescription: The scope's own sentence, or `nil` for a scope of volumes.
     ///   - isTable: Whether the statement is the most-cited table's, or a figure's.
+    ///   - place: Where the host's volumes are (#2197).
     ///   - locale: The locale that groups the counts.
     /// - Returns: The statement.
     private static func graphCorpusStatement(index: SeriesMapArtifacts.Index, scopedDocumentCount: Int?,
-                                             scopeDescription: String?, isTable: Bool, locale: Locale) -> String {
-        let whole = corpusSentence(index: index, locale: locale)
+                                             scopeDescription: String?, isTable: Bool, place: LibraryPlace,
+                                             locale: Locale) -> String {
+        let whole = corpusSentence(index: index, place: place, locale: locale)
         guard let scopedDocumentCount else { return whole }
         if let scopeDescription {
             let sentences = isTable ? [whole, String(

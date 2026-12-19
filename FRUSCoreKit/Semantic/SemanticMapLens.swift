@@ -37,6 +37,9 @@ import SemanticVectorsKit
 ///         and, on the owner's answer 287, `plateColorSentence`, what the chronology's colors show
 ///   1.3 — 2026-12-08: row Copy-4 (the owner's answer 306) — `plateColorSentence` under the era and archival lenses
 ///         says that a document takes its volume's color, which is what those lenses color by
+///   1.4 — 2026-12-19 (#2197): the availability lens's name, legend and plate lines where the host's volumes are
+///         (`displayName(for:)`, `legend(for:)`, `plateColoring(for:)`, `plateColorSentence(for:)`): on a server, as
+///         the web edition's are, the lens is "On This Server"
 public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
     /// The regions the layout found. The map's own structure, and the only lens whose data lives in
     /// the map artifact itself.
@@ -195,6 +198,54 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
                            defaultValue: "Too few source notes")]
                 + SourceProvenanceCategory.allCases.map(\.displayName)
         }
+    }
+
+    // MARK: - Where the host's volumes are (#2197)
+
+    /// The user-facing name where the host's volumes are: on a server, which holds every volume it serves, the
+    /// availability lens is "On This Server"; on the reader's device, and for every other lens, ``displayName``.
+    ///
+    /// - Parameter place: Where the host's volumes are.
+    /// - Returns: The name.
+    public func displayName(for place: LibraryPlace) -> String {
+        guard self == .availability, place == .server else { return displayName }
+        return String(localized: "semanticMap.lens.availability.server",
+                      defaultValue: "On This Server")
+    }
+
+    /// ``plateColoring`` where the host's volumes are: on a server, the availability lens colors by whether each
+    /// volume is on it; on the reader's device, and for every other lens, ``plateColoring``.
+    ///
+    /// - Parameter place: Where the host's volumes are.
+    /// - Returns: The fragment for a figure's facts line.
+    public func plateColoring(for place: LibraryPlace) -> String {
+        guard self == .availability, place == .server else { return plateColoring }
+        return String(localized: "semanticMap.lens.availability.plate.server",
+                      defaultValue: "Colored by whether each volume is on this server")
+    }
+
+    /// ``plateColorSentence`` where the host's volumes are: on a server, the availability lens's sentence says whether
+    /// each document's volume is on it; on the reader's device, and for every other lens, ``plateColorSentence``.
+    ///
+    /// - Parameter place: Where the host's volumes are.
+    /// - Returns: The sentence.
+    public func plateColorSentence(for place: LibraryPlace) -> String {
+        guard self == .availability, place == .server else { return plateColorSentence }
+        return String(localized: "semanticMap.lens.availability.plateSentence.server",
+                      defaultValue: "The colors show whether each document’s volume is on this server.")
+    }
+
+    /// ``legend`` where the host's volumes are: on a server, the availability lens's two entries say whether a
+    /// volume is on it, in the same palette order; on the reader's device, and for every other lens, ``legend``.
+    ///
+    /// - Parameter place: Where the host's volumes are.
+    /// - Returns: The legend, in palette-index order.
+    public func legend(for place: LibraryPlace) -> [String] {
+        guard self == .availability, place == .server else { return legend }
+        return [String(localized: "semanticMap.legend.notDownloaded.server",
+                       defaultValue: "Not on this server"),
+                String(localized: "semanticMap.legend.downloaded.server",
+                       defaultValue: "On this server")]
     }
 }
 

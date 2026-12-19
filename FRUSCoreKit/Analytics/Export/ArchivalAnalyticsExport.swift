@@ -81,6 +81,9 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///          D1), which its figure prints in place of the method block, which the CSV keeps
 ///   2.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668)
+///   2.5 — 2026-12-19 (#2197): where the host's volumes are: the corpus line and each builder that prints it take a
+///          `place:`, and `library` reads its indexed volumes' (`AnalyticsProvenance.IndexedVolumes.place`); on a
+///          server, as the web edition's are, they say "this server" where they said "you have indexed on this device"
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
@@ -114,6 +117,26 @@ public enum ArchivalAnalyticsExport {
         return String(format: String(
             localized: "archival.export.caveat.corpus.counted %@ %@",
             defaultValue: "Corpus: these figures cover the whole published FRUS series, %1$@, as counted on %2$@. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device."),
+            CountCopy.volumes(counted.volumes, locale: locale), counted.dayText(locale: locale))
+    }
+
+    /// The corpus line above, where the host's volumes are (#2197): on a server, which holds every volume it serves,
+    /// as the web edition's does, the figures do not come from the volumes this server has indexed.
+    ///
+    /// - Parameters:
+    ///   - counted: The count and the day of the file the export's figures came from, or `nil` when it has none.
+    ///   - place: Where the host's volumes are. `.device` gives ``corpusStatement(counted:locale:)``.
+    ///   - locale: The locale the count and the day are written in, the reader's own by default.
+    public static func corpusStatement(counted: AnalyticsProvenance.SeriesCount?, place: LibraryPlace,
+                                       locale: Locale = .autoupdatingCurrent) -> String {
+        guard place == .server else { return corpusStatement(counted: counted, locale: locale) }
+        guard let counted else {
+            return String(localized: "archival.export.caveat.corpus.undated.server",
+                          defaultValue: "Corpus: these figures come from data files that ship with FRUS Explorer, not from the volumes this server has indexed.")
+        }
+        return String(format: String(
+            localized: "archival.export.caveat.corpus.counted.server %@ %@",
+            defaultValue: "Corpus: these figures cover the whole published FRUS series, %1$@, as counted on %2$@. They come from data files that ship with FRUS Explorer, not from the volumes this server has indexed."),
             CountCopy.volumes(counted.volumes, locale: locale), counted.dayText(locale: locale))
     }
 
@@ -160,6 +183,24 @@ public enum ArchivalAnalyticsExport {
                                scopeLabel: String? = nil, glossesWritten: Bool = false,
                                counted: AnalyticsProvenance.SeriesCount? = nil,
                                locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+        ranking(band: band, lens: lens, weight: weight, hiddenUmbrella: hiddenUmbrella, unitsReached: unitsReached,
+                bandVolumeCount: bandVolumeCount, noteCount: noteCount, shownValue: shownValue,
+                rowCapApplied: rowCapApplied, scopeLabel: scopeLabel, glossesWritten: glossesWritten, counted: counted,
+                place: .device, locale: locale)
+    }
+
+    /// The ranking's statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus
+    /// line says that its figures do not come from the volumes this server has indexed, and a scope's sentence that
+    /// the derivation is not narrowed to the volumes on this server. The rest of the statement is the device's.
+    /// `.device` gives the device's statement, as the form without a place does.
+    public static func ranking(band: ArchivalEraBand, lens: ArchivalUnitLens, weight: ArchivalWeight,
+                               hiddenUmbrella: Int?, unitsReached: Int, bandVolumeCount: Int,
+                               noteCount: Int = 0,
+                               shownValue: Int = 0, rowCapApplied: Bool = true,
+                               scopeLabel: String? = nil, glossesWritten: Bool = false,
+                               counted: AnalyticsProvenance.SeriesCount? = nil,
+                               place: LibraryPlace,
+                               locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [weight.measuresPrintedMaterial ? baseCaveat : pointerBaseCaveat,
                        weightCaveat, coverageCaveat]
         if let hiddenUmbrella {
@@ -183,10 +224,13 @@ public enum ArchivalAnalyticsExport {
             caveats.append(grainCaveat)
         }
         if let scopeLabel {
-            caveats.append(String(format: String(
-                localized: "archival.export.caveat.scope.volumes %@",
-                defaultValue: "Scope: only the volumes in “%@” are counted. The derivation behind this table is corpus-wide and is not narrowed to what this device has downloaded, so the same scope gives the same figures on any device."),
-                scopeLabel))
+            let scoped = switch place {
+            case .device: String(localized: "archival.export.caveat.scope.volumes %@",
+                                 defaultValue: "Scope: only the volumes in “%@” are counted. The derivation behind this table is corpus-wide and is not narrowed to what this device has downloaded, so the same scope gives the same figures on any device.")
+            case .server: String(localized: "archival.export.caveat.scope.volumes.server %@",
+                                 defaultValue: "Scope: only the volumes in “%@” are counted. The derivation behind this table is corpus-wide and is not narrowed to the volumes on this server, so the same scope gives the same figures on any server or device.")
+            }
+            caveats.append(String(format: scoped, scopeLabel))
         }
         // Only under the documents weight: a "rows account for N of M" sentence over a volume
         // count and a note total is the units error `ArchivalRanking.shownShare(weight:)`
@@ -228,7 +272,7 @@ public enum ArchivalAnalyticsExport {
             appliesDocumentDating: false,
             valueMode: nil,
             countingUnit: weight.title,
-            corpusStatement: corpusStatement(counted: counted, locale: locale),
+            corpusStatement: corpusStatement(counted: counted, place: place, locale: locale),
             extraCaveats: caveats,
             sources: rankingSources(lens: lens, weight: weight, glossesWritten: glossesWritten),
             // Row Copy-5 (D1): the short plate the ranking's figure prints in place of the method, which the CSV keeps.
@@ -362,6 +406,15 @@ public enum ArchivalAnalyticsExport {
     ///   - locale: The locale the count and the day are written in, the reader's own by default.
     public static func collectionTimeline(collectionName: String, counted: AnalyticsProvenance.SeriesCount? = nil,
                                           locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+        collectionTimeline(collectionName: collectionName, counted: counted, place: .device, locale: locale)
+    }
+
+    /// A collection's timeline's statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus line says that
+    /// its figures do not come from the volumes this server has indexed. The rest of the statement is the device's.
+    /// `.device` gives the device's statement, as the form without a place does.
+    public static func collectionTimeline(collectionName: String, counted: AnalyticsProvenance.SeriesCount? = nil,
+                                          place: LibraryPlace,
+                                          locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: String(format: String(
                 localized: "archival.export.title.timeline %@",
@@ -375,7 +428,7 @@ public enum ArchivalAnalyticsExport {
             appliesDocumentDating: false,
             valueMode: nil,
             countingUnit: String(localized: "archival.weight.volumes", defaultValue: "Volumes"),
-            corpusStatement: corpusStatement(counted: counted, locale: locale),
+            corpusStatement: corpusStatement(counted: counted, place: place, locale: locale),
             extraCaveats: [
                 baseCaveat,
                 String(
@@ -399,16 +452,23 @@ public enum ArchivalAnalyticsExport {
     ///   - axisLabel: What the figure is ranked or divided by.
     ///   - profile: The library being described, for its two denominators.
     ///   - indexedVolumes: The volumes indexed on this device, set against the series as the host last checked it.
-    ///     Its `catalogedCount` is the volumes FRUS Explorer offers, which the Scope sentence names.
+    ///     Its `catalogedCount` is the volumes FRUS Explorer offers, which the Scope sentence names. Where its `place`
+    ///     is a server, as the web edition's is (#2197), the scope and its sentences say what this server has indexed.
     ///   - locale: The locale the Scope sentence's counts are grouped in, the reader's own unless a host passes one.
     public static func library(title: String, axisLabel: String, profile: ArchivalLibraryProfile,
                                indexedVolumes: AnalyticsProvenance.IndexedVolumes,
                                locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
-        AnalyticsProvenance(
+        // #2197: where the volumes are indexed. On a server, as the web edition's are, the scope is that server's
+        // volumes, and its sentences say what this server has indexed; the corpus caveat reads the host's place.
+        let onServer = indexedVolumes.place == .server
+        return AnalyticsProvenance(
             figureTitle: title,
             axisLabel: axisLabel,
-            scopeLabel: String(localized: "archival.export.scope.library",
-                               defaultValue: "Your indexed volumes"),
+            scopeLabel: onServer
+                ? String(localized: "archival.export.scope.library.server",
+                         defaultValue: "This server’s indexed volumes")
+                : String(localized: "archival.export.scope.library",
+                         defaultValue: "Your indexed volumes"),
             indexedVolumeCount: indexedVolumes.count,
             seriesCoverage: indexedVolumes.coverage,
             yearRange: nil,
@@ -418,22 +478,35 @@ public enum ArchivalAnalyticsExport {
                                  defaultValue: "Source notes"),
             extraCaveats: [
                 baseCaveat,
-                CountCopy.phrase(
-                    profile.volumeCount,
-                    one: String(localized: "archival.export.caveat.library.offered.one %@ %@ %@",
-                                defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ in the %1$@ indexed volume that carries any, out of the %3$@ FRUS Explorer offers."),
-                    many: String(localized: "archival.export.caveat.library.offered.many %@ %@ %@",
-                                 defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ across the %1$@ indexed volumes that carry them, out of the %3$@ FRUS Explorer offers."),
-                    then: [ArchivalCounts.sourceNotes(profile.noteCount, locale: locale),
-                           CountCopy.volumes(indexedVolumes.catalogedCount, locale: locale)],
-                    locale: locale),
+                onServer
+                    ? CountCopy.phrase(
+                        profile.volumeCount,
+                        one: String(localized: "archival.export.caveat.library.offered.one.server %@ %@ %@",
+                                    defaultValue: "Scope: counted from what this server has indexed. That is %2$@ in the %1$@ indexed volume that carries any, out of the %3$@ FRUS Explorer offers."),
+                        many: String(localized: "archival.export.caveat.library.offered.many.server %@ %@ %@",
+                                     defaultValue: "Scope: counted from what this server has indexed. That is %2$@ across the %1$@ indexed volumes that carry them, out of the %3$@ FRUS Explorer offers."),
+                        then: [ArchivalCounts.sourceNotes(profile.noteCount, locale: locale),
+                               CountCopy.volumes(indexedVolumes.catalogedCount, locale: locale)],
+                        locale: locale)
+                    : CountCopy.phrase(
+                        profile.volumeCount,
+                        one: String(localized: "archival.export.caveat.library.offered.one %@ %@ %@",
+                                    defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ in the %1$@ indexed volume that carries any, out of the %3$@ FRUS Explorer offers."),
+                        many: String(localized: "archival.export.caveat.library.offered.many %@ %@ %@",
+                                     defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ across the %1$@ indexed volumes that carry them, out of the %3$@ FRUS Explorer offers."),
+                        then: [ArchivalCounts.sourceNotes(profile.noteCount, locale: locale),
+                               CountCopy.volumes(indexedVolumes.catalogedCount, locale: locale)],
+                        locale: locale),
             ]
             // Row Copy-5 (L118's second finding): a device that has indexed every volume FRUS Explorer offers has a
             // corpus line that says its counts cover the whole series, so these two sentences are said only where they
             // are true. Until Copy-5 they ended the Scope sentence on every device.
             + (indexedVolumes.coverage == nil
-                ? [String(localized: "archival.export.caveat.library.partial",
-                          defaultValue: "These figures change as you index more volumes. Do not compare them with the figures for the whole series.")]
+                ? [onServer
+                    ? String(localized: "archival.export.caveat.library.partial.server",
+                             defaultValue: "These figures change as this server indexes more volumes. Do not compare them with the figures for the whole series.")
+                    : String(localized: "archival.export.caveat.library.partial",
+                             defaultValue: "These figures change as you index more volumes. Do not compare them with the figures for the whole series.")]
                 : [])
             + [
                 String(localized: "archival.export.caveat.notes",
@@ -453,6 +526,18 @@ public enum ArchivalAnalyticsExport {
                                aboveThreshold: Int, partnersTotal: Int,
                                counted: AnalyticsProvenance.SeriesCount? = nil,
                                locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+        network(focusName: focusName, measure: measure, drawn: drawn, aboveThreshold: aboveThreshold,
+                partnersTotal: partnersTotal, counted: counted, place: .device, locale: locale)
+    }
+
+    /// The network's statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus line says that
+    /// its figures do not come from the volumes this server has indexed. The rest of the statement is the device's.
+    /// `.device` gives the device's statement, as the form without a place does.
+    public static func network(focusName: String, measure: ArchivalEdgeMeasure, drawn: Int,
+                               aboveThreshold: Int, partnersTotal: Int,
+                               counted: AnalyticsProvenance.SeriesCount? = nil,
+                               place: LibraryPlace,
+                               locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: String(format: String(localized: "archival.export.title.network %@",
                                                defaultValue: "Co-cited with %@"),
@@ -465,7 +550,7 @@ public enum ArchivalAnalyticsExport {
             appliesDocumentDating: false,
             valueMode: nil,
             countingUnit: measure.title,
-            corpusStatement: corpusStatement(counted: counted, locale: locale),
+            corpusStatement: corpusStatement(counted: counted, place: place, locale: locale),
             extraCaveats: [
                 baseCaveat,
                 String(localized: "archival.export.caveat.network.grain",
@@ -496,6 +581,14 @@ public enum ArchivalAnalyticsExport {
     /// - Parameter locale: The locale the counts, the shares and the day are written in, the reader's own by default
     ///   (row Copy-1).
     public static func flows(title: String, axisLabel: String, data: ArchivalFlowsData,
+                             locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+        flows(title: title, axisLabel: axisLabel, data: data, place: .device, locale: locale)
+    }
+
+    /// The flows' statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus line says that
+    /// its figures do not come from the volumes this server has indexed. The rest of the statement is the device's.
+    /// `.device` gives the device's statement, as the form without a place does.
+    public static func flows(title: String, axisLabel: String, data: ArchivalFlowsData, place: LibraryPlace,
                              locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         // #784: the two layers are different bodies of evidence and owe different disclosures.
         // An export that carried the printed layer's caveats over unprinted-material rows would
@@ -564,7 +657,7 @@ public enum ArchivalAnalyticsExport {
             valueMode: nil,
             countingUnit: String(localized: "archival.export.unit.references",
                                  defaultValue: "References"),
-            corpusStatement: corpusStatement(counted: data.seriesCount, locale: locale),
+            corpusStatement: corpusStatement(counted: data.seriesCount, place: place, locale: locale),
             extraCaveats: caveats)
     }
 

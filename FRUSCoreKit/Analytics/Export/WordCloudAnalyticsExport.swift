@@ -45,6 +45,9 @@ import WordCloudKit
 ///          the caption count the series' documents the ranking counted, and the caveats say what it leaves out
 ///   1.4 — 2026-12-18 (row L139, #2229): the keyness candidates' caveat says *at least 1 time* at one, through
 ///          `CountCopy.phrase`
+///   1.5 — 2026-12-19 (#2197): where the host's volumes are: the coverage caveat takes a place
+///          (`coverageCaveat(_:place:)`), the statement reads its indexed volumes' and the caption its host's; on a
+///          server, as the web edition's are, a working corpus's documents are indexed on this server
 public enum WordCloudAnalyticsExport {
 
     // MARK: The statement
@@ -98,7 +101,7 @@ public enum WordCloudAnalyticsExport {
         ]
         // A working corpus's coverage (L65), beside the Population caveat it qualifies: the counts are of the documents
         // indexed here, which may be fewer than the corpus names.
-        if let coverageLine = coverageCaveat(coverage) {
+        if let coverageLine = coverageCaveat(coverage, place: indexedVolumes.place) {
             caveats.append(coverageLine)
         }
         caveats += [
@@ -253,8 +256,9 @@ public enum WordCloudAnalyticsExport {
             CountCopy.documents((ranking == nil ? nil : result.series?.documentCount) ?? result.documentCount,
                                 locale: host.locale),
             // A working corpus's own sentence (L65): how many of its documents this device had indexed when the
-            // plate was made. `nil`, and so absent, for every other scope.
-            coverage?.coverageDescription,
+            // plate was made, or the server where the host's volumes are on one (#2197). `nil`, and so absent, for
+            // every other scope.
+            coverage?.coverageDescription(for: host.place),
             figureCaptionTerms(drawn: drawnTerms, of: offeredTerms, locale: host.locale),
             // Without this a keyness plate and a frequency plate are indistinguishable once they
             // leave the app, and they are answers to different questions.
@@ -381,6 +385,26 @@ public enum WordCloudAnalyticsExport {
         return String(format: String(localized: "wordcloud.export.caveat.coverage.partial %@",
                                      defaultValue: "Coverage: %@. These counts cover those documents alone. The working corpus’s other documents are in volumes this device has not indexed."),
                       coverage.coverageDescription)
+    }
+
+    /// The coverage caveat where the host's volumes are (#2197): on a server, which holds every volume it serves, as
+    /// the web edition's does, the corpus's documents are indexed on this server, and its other documents are in
+    /// volumes this server has not indexed.
+    ///
+    /// - Parameters:
+    ///   - coverage: What the corpus amounts to where the host's volumes are, or `nil` for a scope that is not one.
+    ///   - place: Where the host's volumes are. `.device` gives ``coverageCaveat(_:)``.
+    /// - Returns: The caveat, or `nil`.
+    public static func coverageCaveat(_ coverage: WorkingCorpusResolution?, place: LibraryPlace) -> String? {
+        guard place == .server else { return coverageCaveat(coverage) }
+        guard let coverage else { return nil }
+        if coverage.isComplete {
+            return String(format: String(localized: "wordcloud.export.caveat.coverage %@",
+                                         defaultValue: "Coverage: %@."), coverage.coverageDescription(for: place))
+        }
+        return String(format: String(localized: "wordcloud.export.caveat.coverage.partial.server %@",
+                                     defaultValue: "Coverage: %@. These counts cover those documents alone. The working corpus’s other documents are in volumes this server has not indexed."),
+                      coverage.coverageDescription(for: place))
     }
 
     /// The export's personal stop-lists caveat: how many words each of the reader's own lists took out before

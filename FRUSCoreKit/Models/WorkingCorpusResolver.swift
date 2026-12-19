@@ -32,6 +32,8 @@ import Foundation
 ///          holds one
 ///   1.2 — Session 2026-10-25 (FRUS Explorer Light, S17b): moved into FRUSCoreKit from the app's
 ///          `Models/WorkingCorpusResolver.swift`, public, for the web edition's working corpora
+///   1.3 — 2026-12-19 (#2197): `coverageDescription(for:)`, the coverage sentence where the host's volumes are: on a
+///          server, as the web edition's are, "indexed on this server"
 public struct WorkingCorpusResolution: Equatable, Sendable {
 
     /// Keys this device can actually query — the ones present in the index.
@@ -69,6 +71,23 @@ public struct WorkingCorpusResolution: Equatable, Sendable {
                         defaultValue: "%2$@ of %1$@ document indexed on this device"),
             many: String(localized: "workingCorpus.coverage.many %@ %@",
                          defaultValue: "%2$@ of %1$@ documents indexed on this device"),
+            then: [indexedCount.formatted()])
+    }
+
+    /// The coverage sentence where the host's volumes are (#2197): on a server, which holds every volume it serves, as
+    /// the web edition's does, "267 of 1,204 documents indexed on this server"; on the reader's device,
+    /// ``coverageDescription``. The counts are filled in, and the noun chosen, as in the device's sentence.
+    ///
+    /// - Parameter place: Where the host's volumes are.
+    /// - Returns: The sentence.
+    public func coverageDescription(for place: LibraryPlace) -> String {
+        guard place == .server else { return coverageDescription }
+        return CountCopy.phrase(
+            totalCount,
+            one: String(localized: "workingCorpus.coverage.one.server %@ %@",
+                        defaultValue: "%2$@ of %1$@ document indexed on this server"),
+            many: String(localized: "workingCorpus.coverage.many.server %@ %@",
+                         defaultValue: "%2$@ of %1$@ documents indexed on this server"),
             then: [indexedCount.formatted()])
     }
 }
@@ -361,6 +380,8 @@ public enum WorkingCorpusProvenance {
 ///   1.1 — 2026-11-29 (L66): ``truncationAtCapture``, which a corpus made from others takes from its sources
 ///          (``init(name:keys:sourceDescription:truncation:)``), and the two fields the record is written with
 ///          (``recordedWasTruncated``, ``recordedTotalMatchCount``); a screen's capture records what it recorded before
+///   1.2 — 2026-12-19 (#2197): `statement(coverage:notes:place:locale:)`, the statement where the host's volumes are: on
+///          a server, as the web edition's are, its documents "indexed on this server"
 public struct WorkingCorpusCapture: Equatable, Sendable {
 
     /// The name the corpus is saved under (``name(subject:stamp:)``).
@@ -485,6 +506,26 @@ public struct WorkingCorpusCapture: Equatable, Sendable {
     public func statement(coverage: WorkingCorpusResolution, notes: [String] = [],
                           locale: Locale = .autoupdatingCurrent) -> String {
         var lines = ["\(sourceDescription).", "\(coverage.coverageDescription)."]
+        if let truncation = truncationLine(locale: locale) { lines.append(truncation) }
+        lines.append(contentsOf: notes)
+        return lines.joined(separator: "\n")
+    }
+
+    /// What the save holds, where the host's volumes are (#2197): on a server, which holds every volume it serves, as
+    /// the web edition's does, its coverage says how many of the documents are indexed on this server
+    /// (``WorkingCorpusResolution/coverageDescription(for:)``); on the reader's device,
+    /// ``statement(coverage:notes:locale:)``'s.
+    ///
+    /// - Parameters:
+    ///   - coverage: The capture's kept keys resolved against the host's index.
+    ///   - notes: Sentences the screen adds, in order.
+    ///   - place: Where the host's volumes are.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The statement, one sentence to a line.
+    public func statement(coverage: WorkingCorpusResolution, notes: [String] = [], place: LibraryPlace,
+                          locale: Locale = .autoupdatingCurrent) -> String {
+        guard place == .server else { return statement(coverage: coverage, notes: notes, locale: locale) }
+        var lines = ["\(sourceDescription).", "\(coverage.coverageDescription(for: .server))."]
         if let truncation = truncationLine(locale: locale) { lines.append(truncation) }
         lines.append(contentsOf: notes)
         return lines.joined(separator: "\n")

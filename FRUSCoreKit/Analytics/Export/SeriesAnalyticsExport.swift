@@ -58,6 +58,9 @@ import Foundation
 ///   1.4 — 2026-12-08 (row Copy-5; D1, written to the guide): each builder takes the chart its export draws
 ///          (``Figure``), and the statement carries that figure's short plate (``plate(for:corpus:scopeLabel:hiddenCategories:includesEditorialNotes:locale:)``),
 ///          which the figure prints in place of the method block, which the CSV keeps
+///   1.5 — 2026-12-19 (#2197): each corpus line, and each builder, takes where the host's volumes are (`place:`): on a
+///          server, as the web edition's are, the line says that the figures do not depend on which volumes this
+///          server has indexed
 public enum SeriesAnalyticsExport {
 
     // MARK: - The corpus line (row L118)
@@ -112,6 +115,49 @@ public enum SeriesAnalyticsExport {
         }
     }
 
+    /// Production and geography's corpus line where the host's volumes are (#2197). On a server, which holds every volume it serves, as the web
+    /// edition's does, the line says that the figures do not depend on which volumes this server has indexed; and
+    /// nothing is downloaded there, so it says nothing of downloading. `.device` gives the device's line, as the form
+    /// without a place does.
+    ///
+    /// - Parameters:
+    ///   - catalog: The volumes the dashboard counts, and the live listing as FRUS Explorer last read it.
+    ///   - place: Where the host's volumes are.
+    ///   - locale: The locale the count and the day are written in, the reader's own by default.
+    ///   - timeZone: The reader's time zone: the day named is the reader's calendar day of the check.
+    public static func corpusStatement(catalog: AnalyticsProvenance.SeriesCatalog, place: LibraryPlace,
+                                       locale: Locale = .autoupdatingCurrent,
+                                       timeZone: TimeZone = .autoupdatingCurrent) -> String {
+        guard place == .server else { return corpusStatement(catalog: catalog, locale: locale, timeZone: timeZone) }
+        let offered = catalog.offeredVolumeIds.count
+        switch catalog.coverage(of: catalog.offeredVolumeIds) {
+        case let .wholeSeries(volumes, checkedAt)?:
+            return CountCopy.phrase(
+                volumes,
+                one: String(localized: "series.export.caveat.corpus.checked.one.server %@ %@",
+                            defaultValue: "Corpus: these figures come from the whole FRUS series as checked online on %2$@, its %1$@ published volume. They do not depend on which volumes this server has indexed."),
+                many: String(localized: "series.export.caveat.corpus.checked.many.server %@ %@",
+                             defaultValue: "Corpus: these figures come from the whole FRUS series as checked online on %2$@, all %1$@ published volumes. They do not depend on which volumes this server has indexed."),
+                then: [AnalyticsProvenance.dayText(of: checkedAt, locale: locale, timeZone: timeZone)],
+                locale: locale)
+        case .offeredByThisVersion?, nil:
+            if let listing = catalog.listing {
+                return String(format: String(
+                    localized: "series.export.caveat.corpus.partial.server %@ %@",
+                    defaultValue: "Corpus: these figures come from only the %1$@ this version of FRUS Explorer offers, not the entire FRUS series as checked online on %2$@. They do not depend on which volumes this server has indexed."),
+                    CountCopy.volumes(offered, locale: locale),
+                    AnalyticsProvenance.dayText(of: listing.readAt, locale: locale, timeZone: timeZone))
+            }
+            return CountCopy.phrase(
+                offered,
+                one: String(localized: "series.export.caveat.corpus.offered.one.server %@",
+                            defaultValue: "Corpus: these figures come from the %@ volume this version of FRUS Explorer offers. FRUS Explorer could not check online for volumes published since this version. They do not depend on which volumes this server has indexed."),
+                many: String(localized: "series.export.caveat.corpus.offered.many.server %@",
+                             defaultValue: "Corpus: these figures come from all %@ volumes this version of FRUS Explorer offers. FRUS Explorer could not check online for volumes published since this version. They do not depend on which volumes this server has indexed."),
+                locale: locale)
+        }
+    }
+
     /// Administration profiles' corpus line: the documents of the whole series as its bundled file counted them, how
     /// many volumes, and the day (row L118, the owner's answer 261).
     ///
@@ -125,6 +171,25 @@ public enum SeriesAnalyticsExport {
         return String(format: String(
             localized: "series.export.caveat.corpus.documents %@ %@",
             defaultValue: "Corpus: these figures come from the documents of the whole published FRUS series, %1$@, as counted on %2$@. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything."),
+            CountCopy.volumes(counted.volumes, locale: locale), counted.dayText(locale: locale))
+    }
+
+    /// Administration profiles' corpus line where the host's volumes are (#2197). On a server, which holds every volume it serves, as the web
+    /// edition's does, the line says that the figures do not depend on which volumes this server has indexed; and
+    /// nothing is downloaded there, so it says nothing of downloading. `.device` gives the device's line, as the form
+    /// without a place does.
+    ///
+    /// - Parameters:
+    ///   - counted: The file's count and day, or `nil` when it names none.
+    ///   - place: Where the host's volumes are.
+    ///   - locale: The locale the count and the day are written in, the reader's own by default.
+    public static func corpusStatement(documentsCounted counted: AnalyticsProvenance.SeriesCount?, place: LibraryPlace,
+                                       locale: Locale = .autoupdatingCurrent) -> String {
+        guard place == .server else { return corpusStatement(documentsCounted: counted, locale: locale) }
+        guard let counted else { return undatedCorpusStatement(for: place) }
+        return String(format: String(
+            localized: "series.export.caveat.corpus.documents.server %@ %@",
+            defaultValue: "Corpus: these figures come from the documents of the whole published FRUS series, %1$@, as counted on %2$@. That count ships with FRUS Explorer, so the figures do not depend on which volumes this server has indexed."),
             CountCopy.volumes(counted.volumes, locale: locale), counted.dayText(locale: locale))
     }
 
@@ -154,11 +219,45 @@ public enum SeriesAnalyticsExport {
             locale: locale)
     }
 
+    /// Source provenance's corpus line where the host's volumes are (#2197). On a server, which holds every volume it serves, as the web
+    /// edition's does, the line says that the figures do not depend on which volumes this server has indexed; and
+    /// nothing is downloaded there, so it says nothing of downloading. `.device` gives the device's line, as the form
+    /// without a place does.
+    ///
+    /// - Parameters:
+    ///   - counted: The file's count and day, or `nil` when it names none.
+    ///   - place: Where the host's volumes are.
+    ///   - locale: The locale the count and the day are written in, the reader's own by default.
+    public static func corpusStatement(sourceNotesCounted counted: AnalyticsProvenance.SeriesCount?, place: LibraryPlace,
+                                       locale: Locale = .autoupdatingCurrent) -> String {
+        guard place == .server else { return corpusStatement(sourceNotesCounted: counted, locale: locale) }
+        guard let counted else { return undatedCorpusStatement(for: place) }
+        return CountCopy.phrase(
+            counted.volumes,
+            one: String(localized: "series.export.caveat.corpus.sourceNotes.one.server %@ %@",
+                        defaultValue: "Corpus: these figures come from the source notes of the whole published FRUS series, as counted on %2$@: %1$@ volume carries them. That count ships with FRUS Explorer, so the figures do not depend on which volumes this server has indexed."),
+            many: String(localized: "series.export.caveat.corpus.sourceNotes.many.server %@ %@",
+                         defaultValue: "Corpus: these figures come from the source notes of the whole published FRUS series, as counted on %2$@: %1$@ volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes this server has indexed."),
+            then: [counted.dayText(locale: locale)],
+            locale: locale)
+    }
+
     /// The corpus line of an export whose file names no count or no day: it claims no whole series (row L118, the
     /// owner's answer 260). No file that ships reaches it.
     public static var undatedCorpusStatement: String {
         String(localized: "series.export.caveat.corpus.undated",
                defaultValue: "Corpus: these figures come from a data file that ships with FRUS Explorer, so they do not depend on which volumes you have indexed on this device, and they are available before you download anything.")
+    }
+
+    /// ``undatedCorpusStatement`` where the host's volumes are (#2197): on a server, as the web edition's are, the
+    /// figures do not depend on which volumes this server has indexed.
+    ///
+    /// - Parameter place: Where the host's volumes are. `.device` gives ``undatedCorpusStatement``.
+    /// - Returns: The line.
+    public static func undatedCorpusStatement(for place: LibraryPlace) -> String {
+        guard place == .server else { return undatedCorpusStatement }
+        return String(localized: "series.export.caveat.corpus.undated.server",
+                      defaultValue: "Corpus: these figures come from a data file that ships with FRUS Explorer, so they do not depend on which volumes this server has indexed.")
     }
 
     /// A scope narrowing, when one is active — the sentence that keeps a subset from reading as
@@ -184,6 +283,18 @@ public enum SeriesAnalyticsExport {
                            yearRange: ClosedRange<Int>, catalog: AnalyticsProvenance.SeriesCatalog,
                            extra: [String] = [], figure: Figure? = nil, locale: Locale = .autoupdatingCurrent,
                            timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
+        production(figureTitle: figureTitle, axisLabel: axisLabel, scopeLabel: scopeLabel, yearRange: yearRange,
+                   catalog: catalog, extra: extra, figure: figure, place: .device, locale: locale, timeZone: timeZone)
+    }
+
+    /// Publication timeliness's statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus line says that
+    /// the figures do not depend on which volumes this server has indexed. The rest of the statement is the device's.
+    /// `.device` gives the device's statement, as the form without a place does.
+    public static func production(figureTitle: String, axisLabel: String, scopeLabel: String?,
+                           yearRange: ClosedRange<Int>, catalog: AnalyticsProvenance.SeriesCatalog,
+                           extra: [String] = [], figure: Figure? = nil, place: LibraryPlace,
+                           locale: Locale = .autoupdatingCurrent,
+                           timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: figureTitle,
             axisLabel: axisLabel,
@@ -199,7 +310,7 @@ public enum SeriesAnalyticsExport {
             countingUnit: String(localized: "series.export.unit.volumes", defaultValue: "Volumes"),
             datingRule: String(localized: "series.export.dating.production",
                                defaultValue: "Dating: no document date is read. A volume sits at its print year, taken from the publication details in its source file. Its publication lag is that print year minus the last year the volume covers, from the same details. Neither figure is derived from the dates of the volume’s own documents."),
-            corpusStatement: corpusStatement(catalog: catalog, locale: locale, timeZone: timeZone),
+            corpusStatement: corpusStatement(catalog: catalog, place: place, locale: locale, timeZone: timeZone),
             extraCaveats: [scopeCaveat(scopeLabel)].compactMap { $0 } + extra,
             // Row Copy-5 (D1): the chart's figure prints its short plate in place of the method, which the CSV keeps.
             plate: figure.map { plate(for: $0, corpus: .catalog(catalog, timeZone), scopeLabel: scopeLabel,
@@ -219,6 +330,18 @@ public enum SeriesAnalyticsExport {
                           yearRange: ClosedRange<Int>?, catalog: AnalyticsProvenance.SeriesCatalog,
                           extra: [String] = [], figure: Figure? = nil, locale: Locale = .autoupdatingCurrent,
                           timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
+        geography(figureTitle: figureTitle, axisLabel: axisLabel, scopeLabel: scopeLabel, yearRange: yearRange,
+                  catalog: catalog, extra: extra, figure: figure, place: .device, locale: locale, timeZone: timeZone)
+    }
+
+    /// Geographic emphasis's statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus line says that
+    /// the figures do not depend on which volumes this server has indexed. The rest of the statement is the device's.
+    /// `.device` gives the device's statement, as the form without a place does.
+    public static func geography(figureTitle: String, axisLabel: String, scopeLabel: String?,
+                          yearRange: ClosedRange<Int>?, catalog: AnalyticsProvenance.SeriesCatalog,
+                          extra: [String] = [], figure: Figure? = nil, place: LibraryPlace,
+                          locale: Locale = .autoupdatingCurrent,
+                          timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: figureTitle,
             axisLabel: axisLabel,
@@ -231,7 +354,7 @@ public enum SeriesAnalyticsExport {
             countingUnit: String(localized: "series.export.unit.volumes", defaultValue: "Volumes"),
             datingRule: String(localized: "series.export.dating.geography",
                                defaultValue: "Dating: no document date is read. A volume is placed by the years its source file says it covers. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it."),
-            corpusStatement: corpusStatement(catalog: catalog, locale: locale, timeZone: timeZone),
+            corpusStatement: corpusStatement(catalog: catalog, place: place, locale: locale, timeZone: timeZone),
             extraCaveats: [scopeCaveat(scopeLabel)].compactMap { $0 } + extra,
             // PV-1: the regions come from the volume tag taxonomy, which folds into the OH subjects.
             sources: [.frusText, .ohSubjects],
@@ -259,6 +382,19 @@ public enum SeriesAnalyticsExport {
                            hiddenCategories: [String],
                            extra: [String] = [], figure: Figure? = nil,
                            locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+        provenance(figureTitle: figureTitle, axisLabel: axisLabel, scopeLabel: scopeLabel, yearRange: yearRange,
+                   counted: counted, noteCount: noteCount, hiddenCategories: hiddenCategories, extra: extra,
+                   figure: figure, place: .device, locale: locale)
+    }
+
+    /// Archival sourcing's statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus line says that
+    /// the figures do not depend on which volumes this server has indexed. The rest of the statement is the device's.
+    /// `.device` gives the device's statement, as the form without a place does.
+    public static func provenance(figureTitle: String, axisLabel: String, scopeLabel: String?,
+                           yearRange: ClosedRange<Int>?, counted: AnalyticsProvenance.SeriesCount?, noteCount: Int,
+                           hiddenCategories: [String],
+                           extra: [String] = [], figure: Figure? = nil, place: LibraryPlace,
+                           locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [scopeCaveat(scopeLabel)].compactMap { $0 }
         if !hiddenCategories.isEmpty {
             caveats.append(String(format: String(
@@ -283,7 +419,7 @@ public enum SeriesAnalyticsExport {
                                  defaultValue: "Source notes"),
             datingRule: String(localized: "series.export.dating.provenance",
                                defaultValue: "Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes."),
-            corpusStatement: corpusStatement(sourceNotesCounted: counted, locale: locale),
+            corpusStatement: corpusStatement(sourceNotesCounted: counted, place: place, locale: locale),
             extraCaveats: caveats + extra,
             // Row Copy-5 (D1): the chart's figure prints its short plate in place of the method, which the CSV keeps.
             plate: figure.map { plate(for: $0, corpus: .sourceNotes(counted), scopeLabel: scopeLabel,
@@ -326,6 +462,19 @@ public enum SeriesAnalyticsExport {
                                includesEditorialNotes: Bool,
                                extra: [String] = [], figure: Figure? = nil,
                                locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+        administration(figureTitle: figureTitle, axisLabel: axisLabel, scopeLabel: scopeLabel, yearRange: yearRange,
+                       counted: counted, includesEditorialNotes: includesEditorialNotes, extra: extra,
+                       figure: figure, place: .device, locale: locale)
+    }
+
+    /// Administration profiles' statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus line says that
+    /// the figures do not depend on which volumes this server has indexed. The rest of the statement is the device's.
+    /// `.device` gives the device's statement, as the form without a place does.
+    public static func administration(figureTitle: String, axisLabel: String, scopeLabel: String?,
+                               yearRange: ClosedRange<Int>, counted: AnalyticsProvenance.SeriesCount?,
+                               includesEditorialNotes: Bool,
+                               extra: [String] = [], figure: Figure? = nil, place: LibraryPlace,
+                               locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [scopeCaveat(scopeLabel)].compactMap { $0 }
         caveats.append(adminYearsCaveat)
         caveats.append(adminOverlapCaveat)
@@ -350,7 +499,7 @@ public enum SeriesAnalyticsExport {
                                  defaultValue: "Documents"),
             datingRule: String(localized: "series.export.dating.administration.v2",
                                defaultValue: "Dating: each document is placed by the date range its editors gave it. The volumes record those dates at five hours behind UTC, so where the document’s own dateline names the same moment, its day is taken from the dateline; otherwise the day at five hours behind UTC stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out."),
-            corpusStatement: corpusStatement(documentsCounted: counted, locale: locale),
+            corpusStatement: corpusStatement(documentsCounted: counted, place: place, locale: locale),
             extraCaveats: caveats + extra,
             // Row Copy-5 (D1): the chart's figure prints its short plate in place of the method, which the CSV keeps.
             plate: figure.map { plate(for: $0, corpus: .documents(counted), scopeLabel: scopeLabel,

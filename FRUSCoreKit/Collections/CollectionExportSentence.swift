@@ -194,6 +194,8 @@ public enum CollectionExportSentence {
 ///   1.1 — L46: `inPassages`, the documents printed in selected passages; one at that depth with no passage to print is
 ///          counted with the citations, which it prints as
 ///   1.2 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged, with the sentence written from it
+///   1.3 — 2026-12-19 (#2273): `init(documents:options:)` public, for a host outside the app, the web edition, whose
+///          export sheet says the sentence written from it
 public struct CollectionExportTally: Equatable, Sendable {
     /// The documents the export prints.
     public var documents = 0
@@ -224,7 +226,7 @@ public struct CollectionExportTally: Equatable, Sendable {
     /// Counts `documents`, resolved for an export of a collection composed as `options` says: each document's body
     /// depth, its headnote where it asks for one, its summary where one is stored, and its notes and highlights where
     /// they print (`CollectionExportDocument.includesNotes(options:)`, the renderers' rule).
-    init(documents resolved: [CollectionExportDocument], options: CollectionExportOptions) {
+    public init(documents resolved: [CollectionExportDocument], options: CollectionExportOptions) {
         documents = resolved.count
         var toWrite = Set<String>()
         for document in resolved {

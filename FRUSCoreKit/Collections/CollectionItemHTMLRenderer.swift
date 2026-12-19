@@ -165,6 +165,8 @@ import Foundation
 ///          with its first note (L107's finding (a), answer 222; `printCSS`)
 ///   1.29 — L134 (#2219): printed, a section's heading and a block of your own text are kept with what follows them, so
 ///          neither stands alone at the foot of a page or on a page of its own where the browser honours it (`printCSS`)
+///   1.30 — 2026-12-19 (#2197): ``place``, where the host's volumes are: on a server, as the web edition's are, a
+///          citation-only card says that the volume is not on this server, where the device's says it is not downloaded
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -216,6 +218,11 @@ public struct CollectionItemHTMLRenderer {
     /// block of the author's. Read only with ``marksParts``, to mark that item as the introduction; the preview sets it
     /// for a collection that has one, and an export never reads it.
     public var leadsWithIntroduction: Bool = false
+
+    /// Where the host's volumes are (#2197), which a citation-only card's note names: on the reader's device, whose
+    /// card says "Volume not downloaded", or on a server, as the web edition's are, whose card says "Volume not on this
+    /// server". Read only with ``citationOnlyVolumeIds``, which an export leaves empty, so an export never reads it.
+    public var place: LibraryPlace = .device
 
     /// `true` when any preview-only affordance is configured — the gate for emitting the
     /// preview-only card stylesheet (`previewCSS`). Exporters set neither property, so
@@ -588,8 +595,12 @@ public struct CollectionItemHTMLRenderer {
     /// - Parameter doc: The citation-only document (empty body, no render model).
     /// - Returns: The card's `<div class="citation-card">…</div>` HTML fragment.
     private func citationOnlyCardHTML(_ doc: CollectionExportDocument) -> String {
-        let note = String(localized: "collection.preview.volumeNotDownloaded",
-                          defaultValue: "Volume not downloaded — citation only")
+        let note = switch place {
+        case .device: String(localized: "collection.preview.volumeNotDownloaded",
+                             defaultValue: "Volume not downloaded — citation only")
+        case .server: String(localized: "collection.preview.volumeNotDownloaded.server",
+                             defaultValue: "Volume not on this server — citation only")
+        }
         let citation = doc.exportHeading
         var body = ""
         body += "  <div class=\"citation-card\">\n"
