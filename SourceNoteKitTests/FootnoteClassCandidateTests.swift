@@ -195,7 +195,7 @@ struct FootnoteClassCandidateTests {
     /// hid the serial, and the harvest refused each as a number with none.
     @Test("A class whose qualifier stands before the slash carries its serial (L144)", arguments: [
         // A dash: frus1952-54v16 d12, note 1; frus1951v06p1 d304, note 1; frus1950v04 d716, note 2; frus1950v03
-        // d357, note 3; frus1961-63v20 d296, note 2, whose qualifier is a name.
+        // d467, note 3; frus1961-63v20 d296, note 2, whose qualifier is a name.
         ("Earliest notification probable date their arrival Washington will aid our planning.” (396.1–GE/2–2754)",
          "396.1-GE"),
         ("Can you give me any info on this subject which might be useful?” (751G.5–MSP/12–1451) From mid-November "
@@ -203,7 +203,8 @@ struct FootnoteClassCandidateTests {
             + "elsewhere in northern Viet-Nam.", "751G.5-MSP"),
         ("The custom had apparently been a wartime innovation, and as Stalin was not technically the Head of State "
             + "the Department saw no reason to continue the practice. (711.11–TR/11–650)", "711.11-TR"),
-        ("A memorandum of their conversation, not printed, is in file 396.1–LO/5–1550.", "396.1-LO"),
+        ("Regarding the text of the British proposal, transmitted in Secto 76, not printed (396.1–LO/5–250), see "
+            + "Secto 85 and footnotes thereto, infra.", "396.1-LO"),
         ("Telegram 492 to Léopoldville, September 25, informed Gullion that it had been decided that McGhee’s visit "
             + "should take place without delay and that he would arrive in the evening of September 25. (Ibid., "
             + "110.12–McG/9–2462)", "110.12"),
@@ -256,8 +257,9 @@ struct FootnoteClassCandidateTests {
 
     /// The designation's own full stop ends no sentence: `frus1919Parisv01` d111's note 22 cites the Department's file
     /// and then the Commission's, and cut after *Conf.*, the Commission's number stood in a clause of its own, which
-    /// the harvest took for the Department's file `184.21`. Kept whole, the clause names the Commission, and only its
-    /// class is refused.
+    /// the harvest took for the Department's file `184.21`. Kept whole, the clause is the class reader's to read as
+    /// one citation, and it reads no Department class from it; were it to read one, the Commission's designation
+    /// before the number refuses it.
     @Test("The designation's full stop keeps the Commission's number in its clause (L144)")
     func theDesignationsFullStopEndsNoSentence() throws {
         let note = "Sent as telegram No. 88, Nov. 29, 1918, 1 p.m., to the Ambassador in France, for Colonel House "
@@ -265,9 +267,10 @@ struct FootnoteClassCandidateTests {
             + "stenographer, was added to this list (file No. Paris Peace Conf. 184.21/22b)."
         let department = try candidate("033.1140", in: note)
         #expect(department.refusal == nil && department.evidence.carriesSerial)
-        #expect(try candidate("184.21", in: note).refusal == "commissionFile")
+        #expect(candidates(note).map(\.classKey) == ["033.1140"])
         #expect(FootnoteCitationScanner.clauses(of: note).contains("file No. Paris Peace Conf. 184.21/22b"),
                 "\(FootnoteCitationScanner.clauses(of: note))")
+        #expect(FootnoteCitationScanner.namesTheCommissionsFile("file No. Paris Peace Conf. 184.21/22b", key: "184.21"))
         // *Conf.* anywhere else still ends its sentence, and so does the designation before a word.
         #expect(FootnoteCitationScanner.marksTheCommissionsNumber("file No. Paris Peace Conf", rest: " 184.21/22b)"))
         #expect(!FootnoteCitationScanner.marksTheCommissionsNumber("delegates to the Paris Peace Conf",
