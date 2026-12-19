@@ -9742,7 +9742,7 @@ Row L143 of the plan of record from 2026-12-12, built from `v2` at `6918a187` (#
 
 ## Session 2026-12-19 — L144, ten dates, and the central files footnotes cite: a date given alone takes its first day from its own bound; a footnote's central file is read with a qualifier before its serial, after *in file* and under any of the three schedules, and the Commission's file is no Department class (index version 79)
 
-Row L144 of the plan of record from 2026-12-12, built from L143's numbered head `5ec075c2` on `claude/l144-dates-central-files-9c6fbb`, in its own session and worktree: #2257, two findings of L72's and two of the row's own (the owner's answers 697 to 702; decisions 1099 to 1108). It is 1.1.1's one index version, 79.
+Row L144 of the plan of record from 2026-12-12, built from L143's numbered head `5ec075c2` on `claude/l144-dates-central-files-9c6fbb`, in its own session and worktree: #2257, two findings of L72's and two of the row's own (the owner's answers 697 to 702; decisions 1099 to 1108). It carries index version 79; L159 brings 80 before the release, so users still re-index once (the owner's answer 704).
 
 **Why.** The corpus's build writes a document's instant at −05:00, so a date given alone, to a year, a month or a day, began a day early (#2257). Footnotes cite central files in forms the index didn't read: with a qualifier before the serial (`396.1–GE/2–2754`, `740.0011 European War 1939/496`), at the end of a sentence (*is in file 740.00/6–2051*), and under the 1950s' and 1960s' schedules. And a footnote naming the Paris Commission's file stored it as the Department's.
 
@@ -9752,4 +9752,4 @@ Row L144 of the plan of record from 2026-12-12, built from L143's numbered head 
 
 **Found.** The generators' own indexes store almost no footnote class, so the row's diff is an index built with the app's resources (decision 1108). A test of the row's first commit still expected the words' old keys after the second narrowing, and the final job's first step caught it. At the final index: two rows keyed `396.1P-A`, two Commission numbers printed without the designation, and 55 of the 450 *in file* citations unstored, 45 of them in a document's heading, each put to the orchestrator.
 
-**Records.** The plan: the row's record, decisions 1099 to 1108, and a line in R14's and R15's rows (decision 1105). The generators' runbook: each tool's run. EditableContent: three notes' figures, and a bullet.
+**Records.** The plan: the row's record, decisions 1099 to 1108, a line in R14's and R15's rows (decision 1105), and rows L158 and L159, placed at the orchestrator's request (the owner's answers 703 to 705). The generators' runbook: each tool's run. EditableContent: three notes' figures, and a bullet.
