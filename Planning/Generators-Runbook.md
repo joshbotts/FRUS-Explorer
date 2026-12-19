@@ -99,16 +99,18 @@ is an editorial judgement this parse has no standing to make. The curation moves
 `external-citation-index.json`'s vocabulary digest is unmoved and **this change needs no
 regeneration** — unlike #1256 beside it.
 
-**L158 (2026-12-19) TAKES CLASS 3 AND FOUR SUBJECT HEADINGS OUT OF THE LATER SCHEDULES' COUNTRY
-READING** (the owner's answer 703). Both later manuals file class 3 by conference and organization
-(`310` the United Nations, `320` its General Assembly, `396.1-GE` the Geneva conferences), and open
-classes 5 and 6 with subject headings whose countries are in the suffix: `501` (1950–59 only), `601`
-diplomatic representation, `602` consular representation, `603` the representation of United States
-interests. The artifact listed class 3 as arranged by country and had no word for a subject heading,
-so `396.1-GE` glossed as *Philippines*, `320` as *South and Central America* and `601.6111` as *Outer
-Space*. Measured at index 79 over documents dated 1950–63, 4,938 source notes and 1,873 footnotes
-under class 3, and 116 source notes and 168 footnotes under the headings, named a place they don't
-mean. `countryArranged(for:)` now gives the later schedules classes 4 to 9, and `subjectHeads(for:)`
+**L158 (2026-12-19) TAKES CLASS 3 AND FIVE SUBJECT HEADINGS OUT OF THE LATER SCHEDULES' COUNTRY
+READING** (the owner's answers 703 and 708). Both later manuals file class 3 by conference and
+organization (`310` the United Nations, `320` its General Assembly, `396.1-GE` the Geneva
+conferences), and open classes 5 and 6 with subject headings whose countries are in the suffix:
+`501` (1950–59 only), `601` diplomatic representation, `602` consular representation, `603` the
+representation of United States interests. Both also file a country's export trade under `400`,
+with the exporter in the suffix. The artifact listed class 3 as arranged by country and had no word
+for a subject heading, so `396.1-GE` glossed as *Philippines*, `320` as *South and Central America*,
+`601.6111` as *Outer Space* and `400.11` as *The World*. Measured at index 79 over documents dated
+1950–63, 4,938 source notes and 1,873 footnotes under class 3, and 154 source notes and 198
+footnotes under the headings (38 and 30 of them under `400`), named a place they don't mean.
+`countryArranged(for:)` now gives the later schedules classes 4 to 9, and `subjectHeads(for:)`
 writes each schedule's `subjectHeads`, which `DecimalClassKey.decompose` and the app's `gloss` and
 `alternates` refuse. Class 7 is arranged by country throughout, so `702.022`, the Antarctic's own
 file, keeps its reading. No country or class key moved, so `composes`, the index and

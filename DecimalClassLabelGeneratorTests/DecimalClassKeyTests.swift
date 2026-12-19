@@ -40,16 +40,16 @@ struct DecimalClassKeyTests {
     /// The 1950 renumbering, where the same digits mean something else.
     ///
     /// Its lists are the shipped 1950–59 schedule's since plan of record row L158: classes 4 to 9
-    /// arranged by country, and four subject headings.
+    /// arranged by country, and five subject headings (`400` since the owner's answer 708).
     private var schedule1959: DecimalClassLabels.Schedule {
         DecimalClassLabels.Schedule(
             id: "1950-1959", startYear: 1950, endYear: 1959, source: "test",
             classes: ["7": "Internal Political and National Defense Affairs"],
             countryArrangedClasses: ["4", "5", "6", "7", "8", "9"],
             relationsClasses: ["6"],
-            subjectHeads: ["501", "601", "602", "603"],
+            subjectHeads: ["400", "501", "601", "602", "603"],
             countries: ["88": "Iran", "62": "Germany", "96": "Philippines", "01": "Outer Space",
-                        "02": "Antarctic", "11": "United States",
+                        "02": "Antarctic", "00": "The World", "11": "United States",
                         "61": "Union of Soviet Socialist Republics"],
             countryAlternates: [:],
             subjects: [:],
@@ -149,11 +149,17 @@ struct DecimalClassKeyTests {
         // `501` is class 5's general heading. Their `01` is not Outer Space.
         #expect(DecimalClassKey.decompose("601.6111", in: schedule1959) == nil)
         #expect(DecimalClassKey.decompose("501", in: schedule1959) == nil)
+        // `400.11` is the export trade of the United States: its `00` is the importing side, the
+        // world at large, not a place the file is about (the owner's answer 708).
+        #expect(DecimalClassKey.decompose("400.11", in: schedule1959) == nil)
 
         // Class 7 is arranged by country throughout, so `702.022` is the Antarctic's own file.
         let antarctic = try #require(DecimalClassKey.decompose("702.022", in: schedule1959))
         #expect(antarctic.countryNumber == "02")
         #expect(antarctic.subject == "022")
+        // And its `00` is still the World.
+        let world = try #require(DecimalClassKey.decompose("700.00", in: schedule1959))
+        #expect(world.countryNumber == "00")
 
         // And class 6 still reads a relations key as two countries.
         let relations = try #require(DecimalClassKey.decompose("611.61", in: schedule1959))

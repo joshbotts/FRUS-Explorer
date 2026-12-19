@@ -1037,13 +1037,14 @@ struct DecimalClassLabelTests {
     ///
     /// Every key is one the source notes key in documents the schedule governs, on the index at version 79: `396.1-GE`
     /// in 884 of them, `320` in 857, `310.2` in 373, `394.31` in 252, `357.AB` in 166, `399.731` in 125, `601.6111` in
-    /// 23, `603.4193` in 16, `501` in 4 and `602.0093` in 2.
+    /// 23, `603.4193` in 16, `400.119` in 10, `501` in 4, `400.11` in 3 and `602.0093` in 2.
     static let laterSchedulesNoPlace: [(key: String, years: ClosedRange<Int>, was: String)] = [
         ("396.1-GE", 1950...1959, "Philippines"), ("396.1-GE", 1960...1963, "Philippines"),
         ("320", 1950...1959, "South and Central America"), ("310.2", 1960...1963, "Western Hemisphere"),
         ("357.AB", 1950...1959, "Norway"), ("394.31", 1950...1959, "Japan"), ("399.731", 1960...1963, "Samoa"),
         ("601.6111", 1950...1959, "Outer Space"), ("601.6111", 1960...1963, "Outer Space"),
         ("602.0093", 1950...1959, "Antarctic"), ("603.4193", 1950...1959, "Arctic"), ("501", 1950...1959, "Outer Space"),
+        ("400.119", 1950...1959, "The World"), ("400.11", 1960...1963, "The World"),
     ]
 
     /// Under the later schedules, a conference's file and a subject heading name no place (plan of record row L158; the
@@ -1060,8 +1061,10 @@ struct DecimalClassLabelTests {
     /// after the point. `601` is Diplomatic representation, so `601.6111` is the Soviet Union's in the United States,
     /// which the table read as class 6 and country 01, Outer Space. So `602`, Consular representation, read as the
     /// Antarctic, `603`, Representation of interests, as the Arctic, and the 1950 manual's `501`, General, as Outer
-    /// Space. In classes 7 to 9 the same codes are places, and are still read as places: `702.022` is the Antarctic's
-    /// territorial file (`frus1955-57v11`'s Antarctica chapter), and `701.022` outer space's (`frus1958-60v02` d438).
+    /// Space. And `400` is a country's export trade, with the exporter after the point, so `400.11`, the United
+    /// States', read as the World, the importing side (the owner's answer 708). In classes 7 to 9 the same codes are
+    /// places, and are still read as places: `702.022` is the Antarctic's territorial file (`frus1955-57v11`'s
+    /// Antarctica chapter), `701.022` outer space's (`frus1958-60v02` d438) and `700.00` the World's.
     @Test("Under the later schedules, a conference's file and a subject heading name no place (L158)")
     func laterSchedulesNameNoPlaceForAConferenceOrASubjectHeading() throws {
         let table = try table()
@@ -1083,6 +1086,7 @@ struct DecimalClassLabelTests {
         #expect(table.gloss(for: "702.022", coveringYears: 1960...1963) == "Antarctic")
         #expect(table.gloss(for: "701.022", coveringYears: 1950...1959) == "Outer Space")
         #expect(table.gloss(for: "701.022", coveringYears: 1960...1963) == "Outer Space")
+        #expect(table.gloss(for: "700.00", coveringYears: 1960...1963) == "The World")
         // And the classes the manuals arrange by country read as before: class 6 as a pair, class 7 by its country.
         #expect(table.gloss(for: "611.61", coveringYears: 1950...1959)
                     == "United States and Union of Soviet Socialist Republics")

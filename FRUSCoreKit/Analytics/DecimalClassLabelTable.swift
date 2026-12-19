@@ -28,8 +28,8 @@ import SourceNoteKit
 ///   1.2 — 2026-12-19 (plan of record row L144): `composes` admits a key under any of the schedules,
 ///          not the 1910-1949 one alone (the owner's answer 701)
 ///   1.3 — 2026-12-19 (plan of record row L158): `gloss` and `alternates` name no place for a key
-///          under one of a schedule's `subjectHeads` (`601.6111`), and the later schedules no longer
-///          list class 3 as arranged by country (the owner's answer 703)
+///          under one of a schedule's `subjectHeads` (`601.6111`, `400.11`), and the later schedules
+///          no longer list class 3 as arranged by country (the owner's answers 703 and 708)
 public struct DecimalClassLabelTable: Decodable, Sendable {
 
     /// Artifact schema version.
@@ -61,7 +61,8 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         /// SUBJECT though their class is arranged by country (plan of record row L158).
         ///
         /// `601` is diplomatic representation, with the countries in the suffix (`601.6111`, the
-        /// Soviet Union's in the United States), and its `01` is also the code for Outer Space.
+        /// Soviet Union's in the United States), and its `01` is also the code for Outer Space; `400`
+        /// is a country's export trade, with the exporter in the suffix, and its `00` is the World's.
         /// Absent from artifacts before L158, so it decodes to empty rather than failing.
         let subjectHeads: [String]?
 

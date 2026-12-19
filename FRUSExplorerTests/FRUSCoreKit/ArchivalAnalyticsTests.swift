@@ -1583,8 +1583,9 @@ struct ArchivalCollectionsDataTests {
 
     /// The ranking reads a key through the shipped table over the coverage of the volumes citing it, so under the
     /// later schedules a conference's file and a subject heading rank with no place beside them (plan of record row
-    /// L158): `396.1-GE`, the Geneva Conference of 1954, read as the Philippines, and `601.6111`, the Soviet Union's
-    /// diplomatic representation in the United States, as Outer Space. The Antarctic's own file keeps its name.
+    /// L158): `396.1-GE`, the Geneva Conference of 1954, read as the Philippines, `601.6111`, the Soviet Union's
+    /// diplomatic representation in the United States, as Outer Space, and `400.119`, an export trade's file, as the
+    /// World (the owner's answer 708). The Antarctic's own file keeps its name.
     @Test("Under the later schedules, a conference's file and a subject heading rank with no place (L158)")
     func laterSchedulesRankAConferencesFileWithNoPlace() throws {
         let root = URL(fileURLWithPath: #filePath)
@@ -1593,9 +1594,9 @@ struct ArchivalCollectionsDataTests {
             contentsOf: root.appendingPathComponent("FRUSExplorer/Resources/decimal-class-labels.json"))
         let index = try Self.usage(
             volumes: ["frus1952-54v02p2", "frus1955-57v11"], noteCounts: [40, 40],
-            classKeys: ["396.1-GE", "601.6111", "702.022"],
+            classKeys: ["396.1-GE", "601.6111", "702.022", "400.119"],
             rows: [(key: 0, volumes: [0], counts: [9]), (key: 1, volumes: [0, 1], counts: [3, 2]),
-                   (key: 2, volumes: [1], counts: [7])])
+                   (key: 2, volumes: [1], counts: [7]), (key: 3, volumes: [0], counts: [4])])
         let data = ArchivalCollectionsData.make(
             authority: [], usage: index,
             coverage: ["frus1952-54v02p2": ArchivalVolumeCoverage(firstYear: 1952, lastYear: 1954),
@@ -1603,7 +1604,7 @@ struct ArchivalCollectionsDataTests {
             labels: labels)
         let rows = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses,
                                 weight: .documents, hidingUmbrella: false).rows
-        for key in ["396.1-GE", "601.6111"] {
+        for key in ["396.1-GE", "601.6111", "400.119"] {
             let row = try #require(rows.first { $0.id == key })
             #expect(row.gloss == nil, "\(key) ranks beside \(row.gloss ?? "nil"), a place its file is not about")
             #expect(row.glossAlternates.isEmpty, "\(key) lists \(row.glossAlternates) beside no name")

@@ -407,12 +407,15 @@ public enum DecimalClassLabelRunner {
     /// `603` the representation of United States interests by another power. The 1950–59 manual
     /// opens class 5 with `501`, its general heading, which the 1960–63 handbook doesn't have. Their
     /// figures are the country table's codes for Outer Space (`01`), the Antarctic (`02`) and the
-    /// Arctic (`03`), so before plan of record row L158 they read as those places. Class 7 is
-    /// arranged by country throughout, so `702.022`, the Antarctic's own file, keeps its reading.
+    /// Arctic (`03`), so before plan of record row L158 they read as those places. Both manuals also
+    /// file a country's export trade under `400`, with the exporter in the suffix (`400.11`, the
+    /// United States'), whose `00` read as the World, the importing side (the owner's answer 708).
+    /// Class 7 is arranged by country throughout, so `702.022`, the Antarctic's own file, keeps its
+    /// reading.
     private static func subjectHeads(for id: String) -> [String] {
         switch id {
-        case "1950-1959": ["501", "601", "602", "603"]
-        case "1960-1963": ["601", "602", "603"]
+        case "1950-1959": ["400", "501", "601", "602", "603"]
+        case "1960-1963": ["400", "601", "602", "603"]
         default: []
         }
     }
