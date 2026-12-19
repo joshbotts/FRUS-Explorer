@@ -1521,7 +1521,7 @@ They are the planning session's, and the owner can change any of them.
 
 ### L144's, 2026-12-19
 
-*1099 to 1111 are L144's. 1099 is the owner's answer 697, 1100 answer 699, 1101 answer 700, 1102 answer 698, 1104 answer 701 and 1107 answer 702; 1109 to 1111 are answers 703 to 705, which make rows L158 and L159. 1103 and 1105 are the orchestrator's choices within answers 698 and 701, and 1106 and 1108 are the row's own; those four are provisional until the owner keeps them.*
+*1099 to 1112 are L144's. 1099 is the owner's answer 697, 1100 answer 699, 1101 answer 700, 1102 answer 698, 1104 answer 701 and 1107 answer 702; 1109 to 1112 are answers 703 to 706, which make rows L158, L159 and L160. 1103 and 1105 are the orchestrator's choices within answers 698 and 701, and 1106 and 1108 are the row's own; those four are provisional until the owner keeps them.*
 
 1099. **A date given alone takes its first day from its own bound** (#2257; the owner's answer 697, "All 126 documents").
     - **The rule:** where the `<date>` attribute that wins a side names a year, a month or a day and no time, that `<date>`'s own `@notBefore` or `@from` (`@notAfter` or `@to` for the end) gives the day, when it names the same instant as `frus:doc-dateTime-min` (or `-max`): `IndexingPipeline.sameInstantBoundDay(instant:attribute:bounds:)`, beside #1326's `sameInstantDay`, which reads no instant from a value with no time. The corpus's build writes the instant at −05:00 (#1326), so such a date began a day early: `frus1872p2v5` d108's *[1862]* on December 31, 1861.
@@ -1603,6 +1603,10 @@ They are the planning session's, and the owner can change any of them.
 1111. **L159's indexing starts after the usage reset** (the owner's answer 705, at 12:56:30 UTC on 2026-12-19, unasked: "The additional indexing step can wait until after the usage reset on 12/23.").
     - **Read as,** by the orchestrator, which said so in its reply so the owner can correct it: L159's full index at 80 and its re-measure start after the weekly reset, 2026-12-23 at 16:00 UTC. L144's final run at 79 went on, and L158, which needs no index, has its go from the orchestrator, by usage, after L144 merges.
 
+1112. **The days two presidents share become a study row, L160** (the owner's answer 706, at 15:00:05 UTC on 2026-12-19, unasked, after the orchestrator showed where the study sat: "can you assign this study for a session L160, alongside L159 after the 12/23 usage reset?").
+    - **What it covers:** decision 617's study, the owner's answer 301 of 2026-12-07, which this plan had named only in §6's Studies line. It becomes row L160, in a session of its own, starting alongside L159 after the weekly reset, 2026-12-23 at 16:00 UTC.
+    - **Lands:** L160's row and entry in this plan, written by L144's PR, and §6's Studies line pointed at L160.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1653,6 +1657,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L144 | #2257 | Ten dates, and the central files footnotes cite | — | L143 |
 | L158 | — | The labels of the 1950s' and 1960s' central files | — | L144 |
 | L159 | — | Source notes keyed as footnotes are | — | L158; before R14's archival files |
+| L160 | — | The days two presidents share: a study | A rule, a manifest or both, before any change to the app | After the 2026-12-23 16:00 UTC reset, alongside L159 |
 | **Beside the waves** | | | | |
 | L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253, #2266 | The UI tests and their runbook, and the harvest tool's check | — | Before R14 |
 | L154 | — | C ends a stall in minutes and keeps its evidence | How C handles the next stall (answers 661 to 663) | — |
@@ -2844,6 +2849,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Not run:** the Mac app in front of other windows, or covered, with the flag; the simulator's repeat at two parsers, which the devices made unnecessary.
 - **For the TestFlight notes and *What's New*:** the iOS line's time is written at 1.1.1's build bump, in the owner's wording, "about 13 minutes on a recent iPhone or iPad" (answer 696, decision 1098).
 - **Owed:** after the merge, the web edition's note and the memory hub's record.
+- **Merged** as #2308, `33cda760`, a squash onto `6918a187` (#2307, L157's) at 15:10:35 UTC on 2026-12-19, from its head `b772df41`, whose tree, `25b1f35b2`, it keeps; auto-merge was off, and it closed #2145 and #2250. A and B passed. Recorded by L144, at its head.
 
 **L144. Ten dates, and the central files footnotes cite** (#2257). Medium; shared code. Index version 79, once.
 - **#2257:** ten documents of 1862, dated by their year alone, start on December 31, 1861.
@@ -2897,7 +2903,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - **The development run, at `e6f67589`:** the landing set's script, from 13:46 UTC: `swift build --target FRUSCoreKit`; `swift test`, 6,079 tests in 719 suites in 40 runs, all passed; build-for-testing on the row's simulator (iOS 27.0), with the two known warnings alone; and the unit target, 9,686 tests, of which 9,669 passed and 17 were skipped. It stopped before the Mac build, at 39 GB free against the script's floor of 40, since the unit runs leave about 3 GB in the simulator. With the simulator erased, the Mac build passed with the two known warnings alone, and `Scripts/check_repo_hygiene.py` passed all 7 checks. The landing script now erases the simulator after the unit target.
 - **Not run:** the app on a device or in the check copy, and the launch's own re-index from 78 to 79 there; the series maps' images were made but not set beside the website's; `external-citation-index.json` with all three schedules (R14's, decision 1105); the scanner on the two *in file* citations not traced (decision 1101).
 - **Owed:** before `external-citation-index.json` is made, decision 1105's change (R14's step, or R15's). After the merge, the web edition's note (SourceNoteKit's grammar, the kit's date rule and `composes`, index version 79) and the memory hub's record. The final index at 79 (`~/Library/Caches/FRUS-Explorer/l144/idx-F/frus.db`) and the corpus it was built from (`e971439bc`) are kept for L159, whose Shows is read against them.
-- **Rows placed:** L158 and L159, in §1's table and after this record, at the orchestrator's request, from the owner's answers 703 to 705 (decisions 1109 to 1111).
+- **Rows placed:** L158, L159 and L160, in §1's table and after this record, at the orchestrator's request, from the owner's answers 703 to 706 (decisions 1109 to 1112).
 
 **L158. The labels of the 1950s' and 1960s' central files** (the owner's answer 703, decision 1109; found by L144, outside its row). Small; shared code. No re-index: a label is looked up when it's drawn.
 - **What's wrong:** `DecimalClassLabelTable.gloss(for:coveringYears:)` reads classes 3 to 9 of the 1950–1959 and 1960–1963 schedules as arranged by country. Class 3 there is international conferences and organizations, so 396 shows as "Philippines", 320 as "South and Central America", 310 as "Western Hemisphere" and 399 as "Samoa". Codes 01 to 03 are read as places: 601 and 701 show as "Outer Space", and 702 as "Antarctic".
@@ -2912,6 +2918,15 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **It starts from** `SourceNoteKit/SourceNoteParser.swift`, the reader both share, and `SourceNoteKit/FootnoteCitationGrammar.swift`'s `joiningInitials` and `givingQualifiersAsInitials` (decisions 1102 and 1103), with their suites. L144's measures are in `L144-698-measured.md`, in the orchestration's notes, and `~/Library/Caches/FRUS-Explorer/l144/STATE.md`.
 - **It starts after** the weekly usage reset, 2026-12-23 at 16:00 UTC (decision 1111).
 - **Shows:** a full index at 80 against L144's at 79, kept for it at `~/Library/Caches/FRUS-Explorer/l144/idx-F/frus.db` and built from the corpus at `e971439bc`, where every change is one of these.
+- **Findings it will meet** (L144's, at its final index; the owner's rule for findings a planned row meets):
+  - two rows keyed `396.1P-A` where the file is `396.1-PA`: `frus1951v03p1` d588's *396.1–P A/3–451* and its *Ibid.* in `frus1955-57v04` d78, since decision 1102's first narrowing doesn't join two spaced capitals after a dash;
+  - two numbers of the Paris Commission's files that decision 1104 admits, printed without the designation: *File 185.001/141* in `frus1919Parisv13`'s `ch26` and *185.1/112* in `frus1919Parisv11` d257, which compose only as class 1 and Jordan's code, 85, under the later schedules (decision 1100);
+  - two *in file* citations the scanner doesn't store, for a reason L144 hasn't traced: `frus1950v04` d203, whose clause opens on the number *131*, and `frus1948v05p1` d252 (decision 1101).
+
+**L160. The days two presidents share** (the owner's answer 706, decision 1112; the study of decision 617). A study, with no heavy job expected. It starts after the 2026-12-23 16:00 UTC reset, alongside L159, and touches no file another row does.
+- **In the owner's words** (answer 301, 2026-12-07): "For later, we should identify the documents whose date is a transition day shared by two presidents and then read through them to determine if there are definitive ways to attribute them to one administration or the other, either through a rule or a bespoke manifest listing each document, its assigned administration, and the justification for assigning it to that administration."
+- **The app's rule now:** a handover day goes to the incoming president (L97, #2157; `SemanticMapLens.scopeSummary`), so a term's scope runs to the day before its successor took office.
+- **The work:** list the shared days, the inaugurations and the successions in office; find the documents dated on them in index 79, through a clone (`cp -c`) of L144's final index, `~/Library/Caches/FRUS-Explorer/l144/idx-F/frus.db`; read them in the TEI; and bring the owner the counts, the rules found and the documents left, with the choice between a rule, a manifest or both, before any change to the app.
 
 ### Beside the waves
 
@@ -3437,7 +3452,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 **Features, when the owner wants them.** If the Office hasn't published by January 1, 2027, they are named in Wave 6's question (decision 850): #1723; the iCloud switch (decision 264, `iCloud-Sync-Switch-Assessment-2026-11-28.md`); what Waves 7 and 8 and the Collections design offered and did not take; Accessibility Nutrition Labels, which the owner left unpublished for 1.1 (decision 842); and A14, A15, A18b and A19.
 
-**Studies:** the days two presidents share (decision 617, the owner's words); the accessibility sweep (the 2026-11-25 plan's §5, P2); and the rest of the copy strategy, Copy-6 beyond the main paths and Copy-7 (decision 503). The last can come sooner: if Wave 6 is finished before the Office's next release, the owner can fold some or all of it into 1.1.1 (decision 859). It takes with it about a dozen strings that close a quoted name with the period or comma outside the closing mark, where decision 622 sets it inside (decision 930), at these lines as of L129: `FRUSCoreKit/Search/ResultSelectionCopy.swift` 179, 181, 245, 247, 251 and 272; `FRUSCoreKit/Collections/CollectionScreenCopy.swift` 55 and 57; `FRUSExplorer/Export/ResearchDataExportView.swift` 793 and 795; `FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift` 2884; and `FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift` 1232. A search for the form also finds L129's working-corpus sentence in `SearchScreenCopy.swift`, which sets its mark through `SemanticMapPlateScope.insideQuotes`. With them goes 1.0's refusal sentence (`search.error.refusedQuery`, `FRUSExplorer/Search/SearchModels.swift:569` as of L129), whose first example no longer leads to it (decision 931): “This query has nothing it can search for: for example, it only excludes words, or its groups are nested too deeply. See Search Tips for what a search needs.”
+**Studies:** the days two presidents share, now study row L160 (decisions 617 and 1112); the accessibility sweep (the 2026-11-25 plan's §5, P2); and the rest of the copy strategy, Copy-6 beyond the main paths and Copy-7 (decision 503). The last can come sooner: if Wave 6 is finished before the Office's next release, the owner can fold some or all of it into 1.1.1 (decision 859). It takes with it about a dozen strings that close a quoted name with the period or comma outside the closing mark, where decision 622 sets it inside (decision 930), at these lines as of L129: `FRUSCoreKit/Search/ResultSelectionCopy.swift` 179, 181, 245, 247, 251 and 272; `FRUSCoreKit/Collections/CollectionScreenCopy.swift` 55 and 57; `FRUSExplorer/Export/ResearchDataExportView.swift` 793 and 795; `FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift` 2884; and `FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift` 1232. A search for the form also finds L129's working-corpus sentence in `SearchScreenCopy.swift`, which sets its mark through `SemanticMapPlateScope.insideQuotes`. With them goes 1.0's refusal sentence (`search.error.refusedQuery`, `FRUSExplorer/Search/SearchModels.swift:569` as of L129), whose first example no longer leads to it (decision 931): “This query has nothing it can search for: for example, it only excludes words, or its groups are nested too deeply. See Search Tips for what a search needs.”
 
 **The unfiled findings,** about 80 of them, in the 2026-11-25 plan's §5 (its lines 4015 to 4372). They include the 2026-11-15 review's 35 smaller ones. This plan's briefs take those that sit in a row's files. For the rest, one reading row after 1.1.1 checks each against the code and brings the owner a list to file or drop, as was done on 2026-12-12 for 1.1's.
 
