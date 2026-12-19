@@ -17,8 +17,9 @@ Ports, so the maps agree with the app's index:
     the app's own measurement moves about 2,200 of 55,000 such references
   * a reference to a page of ANOTHER volume is not resolved here: `maps_data` takes those pairs from
     the bundled `resolved-edge-index.json`, which the app resolved itself
-  * dates: `frus:doc-dateTime-min`/`-max` under the #1326 same-instant rule, and one day where the
-    two are one moment, as in the index since version 78 (#2071; `extractDateRange`)
+  * dates: `frus:doc-dateTime-min`/`-max` under the #1326 same-instant rule, with the day of the date's
+    own bound where the date gives no time, as in the index since version 79 (#2257), and one day where
+    the two are one moment, as since version 78 (#2071; `extractDateRange`)
 
 At corpus `216cdb76` the ports reproduce the app's counts exactly: 314,616 documents, 2,714,106
 references scanned, 181,907 inside documents, 77,898 document-to-document references of which
