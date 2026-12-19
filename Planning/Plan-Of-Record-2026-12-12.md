@@ -1473,7 +1473,7 @@ They are the planning session's, and the owner can change any of them.
 
 ### L143's, 2026-12-18 and 19
 
-*1091 to 1098 are L143's. 1095 is the owner's answers 691 and 695, and 1097 the owner's answers 690, 692 and 694; the others are the row's own choices, where its brief and the orchestrator left them, provisional until the owner keeps them.*
+*1091 to 1098 are L143's. 1095 is the owner's answers 691 and 695, 1097 the owner's answers 690, 692 and 694, and 1098's wording the owner's answer 696; the others are the row's own choices, where its brief and the orchestrator left them, provisional until the owner keeps them.*
 
 1091. **An iPhone or iPad parses two volumes at once from 5 GiB of memory** (#2145's "about 6 GB or more", shaped).
     - **The rule:** `IndexingPipeline.iOSParserLimit(requested:physicalMemory:memoryWarningReceived:)` gives two where `ProcessInfo.processInfo.physicalMemory` is at least `twoParserMemoryFloor`, 5 GiB, and one below it, never more than the pipeline's `concurrencyLimit` (4 in the app). Only `indexAllVolumes()` reads it; `indexVolume`, which a download calls, is as it was.
@@ -1513,10 +1513,11 @@ They are the planning session's, and the owner can change any of them.
     - **Why a test app:** it gave the time and the peak memory before the merge, where a TestFlight build timed by stopwatch would give the time alone, after both Wave 6 rows had merged (690).
     - **A first try on the iPhone 17 Pro was spoiled** and isn't counted: the app was opened by hand during the copy, so the launch got no arguments, and it ran the figure pass and re-indexed with the welcome screen up. The run script then copied the preferences first, and refused to launch while the app was running or after its preferences had changed.
 
-1098. **The iOS TestFlight notes' re-index time and *What's New*'s are written at 1.1.1's build bump, in the wording the owner chooses in 696** (the row's own, where the orchestrator left it).
+1098. **The iOS TestFlight notes' re-index time and *What's New*'s are written at 1.1.1's build bump, in the wording the owner chose in 696** (the row's own, where the orchestrator left it).
     - **Why there:** the build bump rewrites both TestFlight notes for the new build, and *What's New* with them, as 1.1's time (answer 481) was left to R11. L144, at index version 79, lands before it.
     - **What waits:** `Docs/TestFlight-Instructions-ios.md:5` ("for the whole series, about 20 minutes on an iPhone or iPad") and `Planning/app-store-connect/paste/whats-new.txt:30`, with its copy in `Planning/Store-Listing-Draft.md:398`. The Wave 6 question in §1 quotes 1.1's time as 1.1's, and stays.
     - **The figures** are this row's record's: from the launch to the re-index's end, 11 min 19 s on an iPhone 17 Pro, 13 min 8 s on an M1 iPad Pro and 13 min 19 s on an iPhone 14 Pro. A device with 4 GB, such as an iPhone 13, 13 mini or third-generation iPhone SE, keeps one parser and 1.1's time.
+    - **The owner's answer** (696, at 00:41:40 UTC on 2026-12-19): "13, recent devices", the first of the four choices put. The iOS TestFlight notes will say "…for the whole series, about 13 minutes on a recent iPhone or iPad.", and *What's New* "For the whole series, that takes about 13 minutes on a recent iPhone or iPad, and several minutes on a Mac."
 
 ---
 
@@ -2726,7 +2727,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Shows:** time and peak memory for the whole library on an iPhone and an iPad; a full index the same as one parser's, table by table; and the times for the TestFlight notes and *What's New*.
 
 
-**L143's record, 2026-12-18 and 19.** Built on `claude/l143-reindex-time` from `6918a187` (#2307, L157's), in its own session and worktree, `elegant-morse-e918c6`, from 20:02 UTC. Commits: `e5627902` (the change, its tests, and the ranges it moved), `d9cc39a1` (the Mac's figures in `iOSParserLimit`'s comment), `d5478fe8` (two declarations made internal), `a3346a40` (decision 1095's activity, its tests and four ranges), `0c7fca5a` (the Mac's two lines, answer 695), `df4855f7` (the devices' figures in the floor's comment and its test), `f4e9159e` and `39efdcd3` (this record, the session log and decision 1098), `5ec075c2` (the decisions' numbers), and the fix to the two tests the first landing set failed on, with its record.
+**L143's record, 2026-12-18 and 19.** Built on `claude/l143-reindex-time` from `6918a187` (#2307, L157's), in its own session and worktree, `elegant-morse-e918c6`, from 20:02 UTC. Commits: `e5627902` (the change, its tests, and the ranges it moved), `d9cc39a1` (the Mac's figures in `iOSParserLimit`'s comment), `d5478fe8` (two declarations made internal), `a3346a40` (decision 1095's activity, its tests and four ranges), `0c7fca5a` (the Mac's two lines, answer 695), `df4855f7` (the devices' figures in the floor's comment and its test), `f4e9159e` and `39efdcd3` (this record, the session log and decision 1098), `5ec075c2` (the decisions' numbers), `72382de1` (the fix to the two tests the first landing set failed on, with its record), and this record's last lines, at the head.
 
 - **What it changes:**
     - **`FRUSCoreKit/Search/IndexingPipeline.swift`:** `iOSParserLimit(requested:physicalMemory:memoryWarningReceived:)` and `twoParserMemoryFloor` (decision 1091), `memoryWarningReceived` (decision 1092), and the window's count in `indexAllVolumes()` (decision 1094). Its version history 4.81.
@@ -2753,8 +2754,9 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **The manuals and the website** give no time for a re-index (searched for a line naming minutes and indexing). Only the TestFlight notes (`Docs/TestFlight-Instructions-ios.md:5`, `-mac.md:5`) and 1.1's *What's New* (`Planning/app-store-connect/paste/whats-new.txt`) do. The word cloud's "about twenty minutes" (iOS manual :1429, Mac manual :1184, `05-Analytics.md:4066`) is the corpus-wide cloud's own pass, which this row doesn't change.
 - **Shared code:** `FRUSCoreKit/Search/IndexingPipeline.swift` and its suite. No index version and no new stored property.
 - **Checks:** job 5 at `d9cc39a1`: `swift build --target FRUSCoreKit` with no warnings; `swift test --filter FRUSCoreKitTests`, 3,917 tests in 479 suites; build-for-testing on the row's simulator (iOS 27.0), with the two known warnings alone; the row's six suites, 125 tests. Job 7 at `d5478fe8` with decision 1095's change: the Mac build and build-for-testing, each with the two known warnings alone; `LaunchReindexActivityTests`, `LaunchReindexWakeTests`, `EditableContentKeyTests` and `CodingStandardsAuditTests`, 109 tests. `Scripts/check_repo_hygiene.py` passed 7 of 7 after the two lines. Job 8 at `df4855f7`: `swift test --filter` for the two suites it changed, 5 tests in 2 suites.
+- **The landing set,** at `72382de1` (tree `2f4fe360`), from 00:58 to 01:17 UTC on 2026-12-19, in one `Scripts/heavy.sh` call, under Xcode 27.3 on macOS 27.3: first the two suites the first set failed on, 26 tests; the kit's build; `swift test`, 40 runs, 6,061 tests in 719 suites, all passed, with no proof written again; build-for-testing; the whole unit target on the row's iPhone 17 simulator under iOS 27.0, 9,681 tests in 1,226 suites, 9,664 passed and 17 skipped, none failed; the Mac build; `Scripts/check_repo_hygiene.py`, seven of seven. Both builds were incremental, with the two known warnings alone where they compiled: the app's code in the first set, at `5ec075c2`, and the two tests in the run of their suites before this set.
 - **Not run:** the Mac app in front of other windows, or covered, with the flag; the simulator's repeat at two parsers, which the devices made unnecessary.
-- **For the TestFlight notes and *What's New*:** the iOS line's time is written at 1.1.1's build bump, in the wording of the owner's answer to 696 (decision 1098).
+- **For the TestFlight notes and *What's New*:** the iOS line's time is written at 1.1.1's build bump, in the owner's wording, "about 13 minutes on a recent iPhone or iPad" (answer 696, decision 1098).
 - **Owed:** after the merge, the web edition's note and the memory hub's record.
 
 **L144. Ten dates, and the central files footnotes cite** (#2257). Medium; shared code. Index version 79, once.
@@ -2959,6 +2961,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Not run:** C, which doesn't run on a pull request, so its first run with this watchdog is the push after the merge. The real `sudo -n spindump`, which the harness stubs: answer 688 lets C run it on GitHub's runner alone.
 - **For the TestFlight notes:** none; testers see no change.
 - **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
+- **Merged** as #2307, `6918a187`, a squash onto `b6addd78` (#2306, L156's) at 19:53:36 UTC on 2026-12-18, from its head `d398d1de`, whose tree, `6439ae7a7`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L143, at its head.
 
 ---
 
