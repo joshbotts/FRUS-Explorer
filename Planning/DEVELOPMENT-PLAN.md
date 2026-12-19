@@ -9786,6 +9786,8 @@ The web edition's phase 6 row S38g (Mac check 44 in its plan), a web-authored pu
 
 **Checks**, with Xcode 27.3 on macOS 27.3, each heavy job through `Scripts/heavy.sh`, beside the same runs at `c5f27b39`: the kit's build; `swift test`, whose 40 runs are `v2`'s but for `FRUSCoreKitTests`' 13 new tests in 2 suites; the Mac build and build-for-testing, each with `v2`'s two warning lines; the unit target on an iPhone 17e simulator (iOS 27.0); hygiene; the Mac app's symbols, which lose only private and internal helpers that now take a place, and closures of bodies that moved; and Linux, in `swift:6.4-noble`, where the kits' suites pass and a file outside the kit uses every new public name. The pull request has the figures.
 
+**Records.** The plan: this entry. The kit's runbook: a paragraph at the end of *By area* for #2197 and #2273. EditableContent: the 46 blocks, the re-pointed ranges and the Amendment-Log's bullet.
+
 **Owed by the owner:** Mac check 44, then the merge, before `1.1.1-release` is tagged. The web edition's S38a moves its pin past the merge and passes `.server`.
 
 **Not done:** the UI suites, iOS 26.x, a device and a signed run.
