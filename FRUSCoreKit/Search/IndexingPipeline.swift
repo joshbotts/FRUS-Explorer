@@ -645,11 +645,11 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         changes
 ///  4.81 — 2026-12-18 (plan of record row L143, #2145): an iPhone or iPad with 5 GiB of memory or more parses two
 ///         volumes at once in a whole-library pass (`iOSParserLimit(requested:physicalMemory:memoryWarningReceived:)`,
-///         D-L143-1), and one from a memory warning on, as its batches drop to 20 (D-L143-2). `indexAllVolumes()`
+///         decision 1091), and one from a memory warning on, as its batches drop to 20 (decision 1092). `indexAllVolumes()`
 ///         counts the volumes it's parsing, so a limit that falls during the pass narrows the window from then on.
 ///         Volumes are still stored as they finish, as the Mac's four parsers always have: on this Mac, at iOS's
 ///         settings, two parsers wrote the same rows as one, the ids of `cross_references`, `page_ranges` and
-///         `person_mentions` and the FTS5 segment's number apart (D-L143-4). Nothing stored changes
+///         `person_mentions` and the FTS5 segment's number apart (decision 1094). Nothing stored changes
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -707,7 +707,7 @@ public actor IndexingPipeline {
     }
 
     /// The physical memory from which an iPhone or iPad parses two volumes at once in a whole-library
-    /// pass: 5 GiB (L143, #2145; D-L143-1).
+    /// pass: 5 GiB (L143, #2145; decision 1091).
     ///
     /// The issue asked for "about 6 GB or more". A device reports less memory than it's sold with: on
     /// iOS 27.3, an iPhone 14 Pro sold with 6 GB reported 5,938,446,336 bytes (5.53 GiB), an iPhone 17
@@ -740,7 +740,7 @@ public actor IndexingPipeline {
 
     /// Whether the system has warned of memory pressure since the pipeline began (`reduceForMemoryPressure()`).
     /// A whole-library pass then parses one volume at a time for the rest of the pipeline's life, as its
-    /// batches stay at 20 documents (D-L143-2).
+    /// batches stay at 20 documents (decision 1092).
     private var memoryWarningReceived = false
 
     // MARK: - Batch-size throttle (Session 51)

@@ -217,7 +217,7 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          window whose request it names takes
 ///   4.39 — L143 (#2250): `runLaunchReindex(with:then:)` runs the passes that follow the launch's index inside its
 ///          hold, so on the Mac App Nap no longer slows the person roll-up behind other windows
-///   4.40 — L143 (#2250, D-L143-5): `LaunchReindexActivity`, the Mac's activity for the hold, which asks for
+///   4.40 — L143 (#2250, decision 1095): `LaunchReindexActivity`, the Mac's activity for the hold, which asks for
 ///          latency-critical work except in Low Power Mode
 
 // MARK: - CloudKitSyncState
@@ -365,7 +365,7 @@ protocol LaunchReindexWakeHosting: AnyObject {
 ///   the boot runs after it, the person roll-up among them.
 /// - **The Mac**, which does not suspend an app in the background: the hold is an activity, from
 ///   the pass's start to the end of the passes that follow it, that keeps App Nap away and, except
-///   in Low Power Mode, asks for latency-critical work (`LaunchReindexActivity`, D-L143-5). It
+///   in Low Power Mode, asks for latency-critical work (`LaunchReindexActivity`, decision 1095). It
 ///   lets an idle Mac sleep (decision 401).
 ///
 /// Only the launch's pass holds it (`AppState.runLaunchReindex(with:then:)`). Settings ▸ Rebuild
@@ -374,7 +374,7 @@ protocol LaunchReindexWakeHosting: AnyObject {
 /// Version history:
 ///   1.0 — L82 (#2118): initial implementation
 ///   1.1 — L143 (#2250): held through the passes that follow the index pass, as well as the pass
-///   1.2 — L143 (#2250, D-L143-5): on the Mac, latency-critical work except in Low Power Mode
+///   1.2 — L143 (#2250, decision 1095): on the Mac, latency-critical work except in Low Power Mode
 @MainActor
 final class LaunchReindexWake {
 
@@ -474,7 +474,7 @@ final class LaunchReindexWake {
 ///
 /// Version history:
 ///   1.0 — L82 (#2118): initial implementation
-///   1.1 — L143 (#2250, D-L143-5): the Mac's activity is `LaunchReindexActivity`'s
+///   1.1 — L143 (#2250, decision 1095): the Mac's activity is `LaunchReindexActivity`'s
 @MainActor
 final class SystemLaunchReindexWakeHost: LaunchReindexWakeHosting {
 
@@ -489,7 +489,7 @@ final class SystemLaunchReindexWakeHost: LaunchReindexWakeHosting {
         UIApplication.shared.isIdleTimerDisabled = held
     }
     #else
-    /// The activity, which asks for latency-critical work except in Low Power Mode (D-L143-5).
+    /// The activity, which asks for latency-critical work except in Low Power Mode (decision 1095).
     private let activity = LaunchReindexActivity()
 
     /// Always: the Mac does not suspend an app in the background, where App Nap slows it.
@@ -502,7 +502,7 @@ final class SystemLaunchReindexWakeHost: LaunchReindexWakeHosting {
     #endif
 }
 
-/// The activity the Mac's hold begins for a launch's re-index (L143, #2250; D-L143-5, the owner's
+/// The activity the Mac's hold begins for a launch's re-index (L143, #2250; decision 1095, the owner's
 /// answer 691): user-initiated work that lets an idle Mac sleep (decision 401), with
 /// latency-critical work added, except in Low Power Mode, where the request is the one the app
 /// made before.

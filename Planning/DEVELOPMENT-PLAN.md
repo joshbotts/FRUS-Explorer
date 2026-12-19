@@ -9728,7 +9728,7 @@ Row L157 of the plan of record from 2026-12-12, built from `v2` at `b6addd78` (#
 
 ## Session 2026-12-18 — L143, a whole-library re-index takes less time: an iPhone or iPad with 5 GiB of memory parses two volumes at once, the launch's hold lasts through the passes that follow, and on the Mac the hold asks for latency-critical work except in Low Power Mode
 
-Row L143 of the plan of record from 2026-12-12, built from `v2` at `6918a187` (#2307, L157's) on `claude/l143-reindex-time`, in its own session and worktree, the first of Wave 6's two rows: #2145 and #2250 (the owner's answers 689 to 692, 694 and 695; decisions D-L143-1 to D-L143-8). It changes no stored row, so it owes no index version.
+Row L143 of the plan of record from 2026-12-12, built from `v2` at `6918a187` (#2307, L157's) on `claude/l143-reindex-time`, in its own session and worktree, the first of Wave 6's two rows: #2145 and #2250 (the owner's answers 689 to 692, 694 and 695; decisions 1091 to 1098). It changes no stored row, so it owes no index version.
 
 **Why.** A re-index after an update took about 20 minutes on an iPhone or iPad, which have parsed one volume at a time since Session 54, and on the Mac 1.4 times the kit's own time.
 
@@ -9736,4 +9736,4 @@ Row L143 of the plan of record from 2026-12-12, built from `v2` at `6918a187` (#
 
 **Checks.** Over the whole series: on the Mac, hidden, the pass took 230.9 s against `v2`'s 352.8 to 435.1 s. At iOS's settings on the Mac, two parsers took 363.0 s on average against one's 656.3 s and made the same index, table by table. On the owner's devices, with a test app of the row's code (690, 692, 694), the re-index ended 11 min 19 s after the launch on an iPhone 17 Pro, 13 min 8 s after it on an M1 iPad Pro (1.1: 20 min 57 s) and 13 min 19 s after it on an iPhone 14 Pro (1.1: 20 min 16 s), with the app's footprint at most 316 MB. The kit's suites, the row's app suites, the Mac build and the repository's checks passed.
 
-**Records.** The plan: the row in §1's table, its heading and record, and decisions D-L143-1 to D-L143-8. EditableContent: 9 ranges re-pointed. The iOS TestFlight notes' time and *What's New*'s wait for 1.1.1's build bump, in the wording the owner chooses in 696 (D-L143-8).
+**Records.** The plan: the row in §1's table, its heading and record, and decisions 1091 to 1098. EditableContent: 9 ranges re-pointed. The iOS TestFlight notes' time and *What's New*'s wait for 1.1.1's build bump, in the wording the owner chooses in 696 (decision 1098).

@@ -1634,7 +1634,7 @@ struct LaunchReindexWakeTests {
 
 // MARK: - LaunchReindexActivityTests
 
-/// The Mac's activity for a launch's re-index (L143, #2250; D-L143-5, the owner's answer 691):
+/// The Mac's activity for a launch's re-index (L143, #2250; decision 1095, the owner's answer 691):
 /// latency-critical work added to user-initiated work that allows idle system sleep, except in Low
 /// Power Mode, and a new activity when the mode changes while it is held. `LaunchReindexActivity`
 /// compiles on every platform, so these run in the iOS unit target, with `Recorder` in place of the
