@@ -430,6 +430,8 @@ struct LiveActivityPolicyTests {
 ///
 /// Version history:
 ///   1.0 — 2026-10-12 (#1642): initial implementation
+///   1.1 — L143 (#2250, decision 1093): the whole-library pass's end is the first statement of the closure
+///         `runLaunchReindex(with:then:)` runs once the pass has returned
 @Suite("A Live Activity nothing is driving is ended, and an update goes stale (#1642)")
 @MainActor
 struct LiveActivityLifecycleTests {
@@ -716,8 +718,11 @@ struct LiveActivityLifecycleTests {
         #expect(source.matches(of: saidBeforeItsTask).count == 3)
         // The rebuild's call sits in an `if`, so its end follows that `if`'s closing brace. The
         // whole-library pass goes through `runLaunchReindex(with:)` since L82 (#2118), which keeps
-        // the device awake while it runs; it read `indexAllVolumes(with:)` until then.
-        for pass in [#"await appState\.runLaunchReindex\(with: pipeline\)"#,
+        // the device awake while it runs; it read `indexAllVolumes(with:)` until then. Since L143
+        // (#2250, decision 1093) its end opens the closure of the passes that follow, which
+        // `runLaunchReindex(with:then:)` runs once the pass has returned, inside the hold
+        // (`IndexedVolumeSetTests` reads that order in its body).
+        for pass in [#"await appState\.runLaunchReindex\(with: pipeline\) \{"#,
                      #"await pipeline\.markFTSRebuildReindexComplete\(\)\n\s*\}"#,
                      #"await pipeline\.finishIndexing\(of: waiting\)"#] {
             let endAfterIt = try Regex(pass + #"\n\s*#if os\(iOS\)\n\s*appState\.launchIndexPassDidEnd\(\)"#)
@@ -1399,10 +1404,13 @@ struct LiveActivityQueueTests {
 /// volumes. The first sets the system's own idle timer; the rest put `RecordingWakeHost` in place of
 /// the system's switch, with a notification center of their own on which they post the app's moves
 /// to and from the front, and read the hold at each volume the pass stores (`AtEachVolume`). The
-/// Mac's switch, an activity against App Nap, is compiled by the Mac's build and run by none.
+/// Mac's switch, an activity against App Nap, is compiled by the Mac's build and run by none; the
+/// rule for that activity's options, `LaunchReindexActivity`, runs here (`LaunchReindexActivityTests`).
 ///
 /// Version history:
 ///   1.0 — L82 (#2118): initial implementation
+///   1.1 — L143 (#2250): the hold spans the passes that follow, and the Mac's activity's rule runs in
+///         a suite of its own
 @Suite("The launch's whole-library re-index keeps the device awake while it runs (L82, #2118)")
 @MainActor
 struct LaunchReindexWakeTests {
@@ -1487,6 +1495,29 @@ struct LaunchReindexWakeTests {
                             center: NotificationCenter, script: AtEachVolume) async {
         appState.launchReindexWake = LaunchReindexWake(host: host, center: center)
         await pipeline.setVolumeStoredTestHook { _ in await script.volumeStored() }
+    }
+
+    /// L143 (#2250): the stamps and passes the boot runs after the index run inside the hold, which is
+    /// given back once they end. Until L143 the boot ran them after `runLaunchReindex(with:)` returned,
+    /// with the hold given back, so on the Mac App Nap slowed the person roll-up behind other windows.
+    @Test("The hold is kept through the passes that follow the launch's index, and given back after them")
+    func theHoldSpansThePassesThatFollow() async throws {
+        let host = RecordingWakeHost()
+        let script = AtEachVolume(host)
+        try await Self.withLibrary(["frus1969-76v01", "frus1969-76v02"]) { pipeline, appState, _ in
+            await Self.arm(appState, pipeline, host: host, center: NotificationCenter(), script: script)
+            var heldThroughThePassesThatFollow: [Bool] = []
+            await appState.runLaunchReindex(with: pipeline) {
+                heldThroughThePassesThatFollow.append(host.isHeld)
+                _ = await pipeline.runPostIndexPasses()
+                heldThroughThePassesThatFollow.append(host.isHeld)
+            }
+            #expect(script.heldAtStore == [true, true])
+            #expect(heldThroughThePassesThatFollow == [true, true],
+                    "The hold was given back before the passes that follow the index ended")
+            #expect(host.calls == [true, false], "The hold was taken or given back more than once: \(host.calls)")
+            #expect(appState.launchReindexWake.passesRunning == 0)
+        }
     }
 
     @Test("In front, the hold is taken when the launch's pass begins and given back when it ends")
@@ -1603,6 +1634,121 @@ struct LaunchReindexWakeTests {
         }
         #expect(uses == ["AppState.swift: UIApplication.shared.isIdleTimerDisabled = held"],
                 "The idle timer is read or set outside SystemLaunchReindexWakeHost: \(uses)")
+    }
+}
+
+// MARK: - LaunchReindexActivityTests
+
+/// The Mac's activity for a launch's re-index (L143, #2250; decision 1095, the owner's answer 691):
+/// latency-critical work added to user-initiated work that allows idle system sleep, except in Low
+/// Power Mode, and a new activity when the mode changes while it is held. `LaunchReindexActivity`
+/// compiles on every platform, so these run in the iOS unit target, with `Recorder` in place of the
+/// system's activities and of Low Power Mode, and a notification center of their own. The Mac's
+/// host only calls `hold()` and `release()`.
+///
+/// Version history:
+///   1.0 — L143 (#2250): initial implementation
+@Suite("The Mac's re-index activity asks for latency-critical work, except in Low Power Mode (L143, #2250)")
+@MainActor
+struct LaunchReindexActivityTests {
+
+    /// What `Recorder` saw, in order: an activity begun, with its options and its number, or one
+    /// ended, by its number.
+    enum Step: Equatable {
+        case began(ProcessInfo.ActivityOptions, Int)
+        case ended(Int)
+    }
+
+    /// Records each activity in place of the system's, and stands in for Low Power Mode.
+    @MainActor
+    final class Recorder {
+        /// What was begun and ended, in order.
+        var steps: [Step] = []
+
+        /// Whether Low Power Mode is on, as the activity reads it.
+        var lowPowerMode = false
+
+        /// How many activities were begun; each is numbered by it.
+        private var begun = 0
+
+        /// An activity over this recorder that hears `center`.
+        func activity(center: NotificationCenter) -> LaunchReindexActivity {
+            LaunchReindexActivity(
+                begin: { [unowned self] options in
+                    begun += 1
+                    steps.append(.began(options, begun))
+                    return NSNumber(value: begun)
+                },
+                end: { [unowned self] activity in
+                    steps.append(.ended((activity as? NSNumber)?.intValue ?? -1))
+                },
+                lowPowerMode: { [unowned self] in lowPowerMode },
+                center: center)
+        }
+    }
+
+    /// The request with latency-critical work.
+    private static let latencyCritical: ProcessInfo.ActivityOptions =
+        [.userInitiatedAllowingIdleSystemSleep, .latencyCritical]
+
+    /// The request the app made before L143, which Low Power Mode keeps.
+    private static let asBefore: ProcessInfo.ActivityOptions = .userInitiatedAllowingIdleSystemSleep
+
+    /// Posts a change of Low Power Mode as the system does, on `center`.
+    private static func postChange(on center: NotificationCenter) {
+        center.post(name: .NSProcessInfoPowerStateDidChange, object: ProcessInfo.processInfo)
+    }
+
+    @Test("Latency-critical work is added and an idle Mac may still sleep; Low Power Mode asks as before")
+    func theOptions() {
+        let options = LaunchReindexActivity.options(lowPowerMode: false)
+        #expect(options == Self.latencyCritical)
+        #expect(options.contains(.latencyCritical))
+        #expect(!options.contains(.idleSystemSleepDisabled), "An idle Mac could not sleep (decision 401)")
+        #expect(!options.contains(.idleDisplaySleepDisabled), "The display could not sleep")
+        #expect(LaunchReindexActivity.options(lowPowerMode: true) == Self.asBefore)
+    }
+
+    @Test("Held, it begins one activity for the mode it finds, and ends it once when released")
+    func holdAndRelease() {
+        for lowPowerMode in [false, true] {
+            let recorder = Recorder()
+            recorder.lowPowerMode = lowPowerMode
+            let activity = recorder.activity(center: NotificationCenter())
+            activity.hold()
+            activity.hold()
+            #expect(activity.isHeld)
+            activity.release()
+            activity.release()
+            #expect(!activity.isHeld)
+            #expect(recorder.steps == [.began(lowPowerMode ? Self.asBefore : Self.latencyCritical, 1), .ended(1)],
+                    "Low Power Mode \(lowPowerMode): \(recorder.steps)")
+        }
+    }
+
+    /// A post on the main thread reaches an observer on the main queue before `post` returns
+    /// (measured with Darwin's Foundation), so each change here is seen at once. The first check
+    /// proves it, so the checks that nothing happened cannot pass for want of a delivery.
+    @Test("A change of mode while held begins the new activity, then ends the old; released, a change does nothing")
+    func aChangeOfModeWhileHeld() {
+        let recorder = Recorder()
+        let center = NotificationCenter()
+        let activity = recorder.activity(center: center)
+        activity.hold()
+        recorder.lowPowerMode = true
+        Self.postChange(on: center)
+        #expect(recorder.steps == [.began(Self.latencyCritical, 1), .began(Self.asBefore, 2), .ended(1)],
+                "\(recorder.steps)")
+        Self.postChange(on: center)
+        #expect(recorder.steps.count == 3, "A post with the mode unchanged began or ended one: \(recorder.steps)")
+        recorder.lowPowerMode = false
+        Self.postChange(on: center)
+        #expect(Array(recorder.steps.dropFirst(3)) == [.began(Self.latencyCritical, 3), .ended(2)],
+                "\(recorder.steps)")
+        activity.release()
+        recorder.lowPowerMode = true
+        Self.postChange(on: center)
+        #expect(Array(recorder.steps.dropFirst(5)) == [.ended(3)], "\(recorder.steps)")
     }
 }
 

@@ -2,7 +2,7 @@
 
 **Release candidate of 1.1,** the update to 1.0 (1861).
 
-**First launch re-indexes your library once,** from 1.0 or any earlier 1.1 build: several minutes for the whole series, depending on the Mac, at full speed behind other windows. You can read meanwhile.
+**First launch re-indexes your library once,** from 1.0 or any earlier 1.1 build: several minutes for the whole series, at full speed behind other windows, except in Low Power Mode. You can read meanwhile.
 
 ## New since 1.0 (1861)
 

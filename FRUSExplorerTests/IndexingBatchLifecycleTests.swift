@@ -231,6 +231,8 @@ struct IndexingBatchLifecycleTests {
 ///
 /// Version history:
 ///   1.0 — #1526: initial implementation
+///   1.1 — L143 (#2250, decision 1093): the source scan reads `runLaunchReindex(with:then:)`, and requires the
+///         passes that follow to run after its pass
 @Suite("Indexing — the indexed-volume set across whole-index passes")
 @MainActor
 struct IndexedVolumeSetTests {
@@ -490,17 +492,24 @@ struct IndexedVolumeSetTests {
                     "\(hub)'s Rebuild Index does not go through AppState.rebuildSearchIndex(pipeline:)")
         }
         // L82 (#2118): the boot's date re-index goes through `runLaunchReindex(with:)`, the launch's
-        // own entry point, which runs `indexAllVolumes(with:)` and so re-reads the set after it.
+        // own entry point, which runs `indexAllVolumes(with:)` and so re-reads the set after it. Since
+        // L143 (#2250, decision 1093) it also takes the passes that follow, as a trailing closure it
+        // runs inside its hold once the pass has returned.
         let app = try #require(byPath["FRUSExplorer/App/FRUSExplorerApp.swift"])
         #expect(app.contains("await appState.runLaunchReindex(with: pipeline)"),
-                "boot's date re-index does not go through AppState.runLaunchReindex(with:)")
+                "boot's date re-index does not go through AppState.runLaunchReindex(with:then:)")
         let appState = try #require(byPath["FRUSExplorer/App/AppState.swift"])
-        let launch = try #require(appState.range(of: "func runLaunchReindex(with pipeline: IndexingPipeline) async"),
-                                  "AppState.runLaunchReindex(with:) moved")
-        let launchBody = try #require(WindowTargetingTests.balancedBlock(in: appState, from: launch.upperBound),
-                                      "AppState.runLaunchReindex(with:)'s braces never balance")
-        #expect(launchBody.contains("await indexAllVolumes(with: pipeline)"),
-                "AppState.runLaunchReindex(with:) does not go through AppState.indexAllVolumes(with:)")
+        // The body starts after the `then:` parameter's default, `{}`, whose braces would balance first.
+        let signature = try Regex(#"func runLaunchReindex\(with pipeline: IndexingPipeline,\s*then passesThatFollow: @MainActor \(\) async -> Void = \{\}\) async"#)
+        let launch = try #require(appState.firstMatch(of: signature), "AppState.runLaunchReindex(with:then:) moved")
+        let launchBody = try #require(WindowTargetingTests.balancedBlock(in: appState, from: launch.range.upperBound),
+                                      "AppState.runLaunchReindex(with:then:)'s braces never balance")
+        let pass = try #require(launchBody.range(of: "await indexAllVolumes(with: pipeline)"),
+                                "AppState.runLaunchReindex(with:then:) does not go through AppState.indexAllVolumes(with:)")
+        let following = try #require(launchBody.range(of: "await passesThatFollow()"),
+                                     "AppState.runLaunchReindex(with:then:) does not run the passes that follow")
+        #expect(pass.upperBound <= following.lowerBound,
+                "AppState.runLaunchReindex(with:then:) runs the passes that follow before the pass")
     }
 }
 

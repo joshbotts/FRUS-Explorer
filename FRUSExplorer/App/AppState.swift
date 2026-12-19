@@ -215,6 +215,10 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          move the signal
 ///   4.38 — L147 (#2272): `seriesMapChoice`, the map a reader chose from a document's On the Map menu, which the
 ///          window whose request it names takes
+///   4.39 — L143 (#2250): `runLaunchReindex(with:then:)` runs the passes that follow the launch's index inside its
+///          hold, so on the Mac App Nap no longer slows the person roll-up behind other windows
+///   4.40 — L143 (#2250, decision 1095): `LaunchReindexActivity`, the Mac's activity for the hold, which asks for
+///          latency-critical work except in Low Power Mode
 
 // MARK: - CloudKitSyncState
 
@@ -357,16 +361,20 @@ protocol LaunchReindexWakeHosting: AnyObject {
 ///   however it ends, and when the app leaves the front (`didEnterBackgroundNotification`), and
 ///   taken again when the app is in front with the pass still running
 ///   (`didBecomeActiveNotification`, decision 400): a pass begun in a background run takes it at
-///   the app's first activation.
-/// - **The Mac**, which does not suspend an app in the background: the hold is an activity that
-///   keeps App Nap from slowing the app while its windows are behind others', from the pass's
-///   start to its end. It lets an idle Mac sleep (decision 401).
+///   the app's first activation. Since L143 (#2250), "the pass" is the index pass and the passes
+///   the boot runs after it, the person roll-up among them.
+/// - **The Mac**, which does not suspend an app in the background: the hold is an activity, from
+///   the pass's start to the end of the passes that follow it, that keeps App Nap away and, except
+///   in Low Power Mode, asks for latency-critical work (`LaunchReindexActivity`, decision 1095). It
+///   lets an idle Mac sleep (decision 401).
 ///
-/// Only the launch's pass holds it (`AppState.runLaunchReindex(with:)`). Settings ▸ Rebuild
+/// Only the launch's pass holds it (`AppState.runLaunchReindex(with:then:)`). Settings ▸ Rebuild
 /// Index, a download's pass and the reconcile of unindexed volumes hold nothing.
 ///
 /// Version history:
 ///   1.0 — L82 (#2118): initial implementation
+///   1.1 — L143 (#2250): held through the passes that follow the index pass, as well as the pass
+///   1.2 — L143 (#2250, decision 1095): on the Mac, latency-critical work except in Low Power Mode
 @MainActor
 final class LaunchReindexWake {
 
@@ -461,11 +469,12 @@ final class LaunchReindexWake {
 }
 
 /// The system's switch for `LaunchReindexWake`: on iPhone and iPad the idle timer, which nothing
-/// else in the app sets, so `false` gives back what the system had; on the Mac an activity that
-/// keeps App Nap away.
+/// else in the app sets, so `false` gives back what the system had; on the Mac the activity that
+/// `LaunchReindexActivity` begins and ends.
 ///
 /// Version history:
 ///   1.0 — L82 (#2118): initial implementation
+///   1.1 — L143 (#2250, decision 1095): the Mac's activity is `LaunchReindexActivity`'s
 @MainActor
 final class SystemLaunchReindexWakeHost: LaunchReindexWakeHosting {
 
@@ -480,25 +489,119 @@ final class SystemLaunchReindexWakeHost: LaunchReindexWakeHosting {
         UIApplication.shared.isIdleTimerDisabled = held
     }
     #else
-    /// The activity, while held.
-    private var activity: (any NSObjectProtocol)?
+    /// The activity, which asks for latency-critical work except in Low Power Mode (decision 1095).
+    private let activity = LaunchReindexActivity()
 
     /// Always: the Mac does not suspend an app in the background, where App Nap slows it.
     var mayHold: Bool { true }
 
     /// Begins the activity, or ends it.
     func setHeld(_ held: Bool) {
-        if held {
-            guard activity == nil else { return }
-            activity = ProcessInfo.processInfo.beginActivity(
-                options: .userInitiatedAllowingIdleSystemSleep,
-                reason: "Re-indexing the library after an update")
-        } else if let activity {
-            ProcessInfo.processInfo.endActivity(activity)
-            self.activity = nil
-        }
+        if held { activity.hold() } else { activity.release() }
     }
     #endif
+}
+
+/// The activity the Mac's hold begins for a launch's re-index (L143, #2250; decision 1095, the owner's
+/// answer 691): user-initiated work that lets an idle Mac sleep (decision 401), with
+/// latency-critical work added, except in Low Power Mode, where the request is the one the app
+/// made before.
+///
+/// Measured on L143's Mac with the app hidden, under the user-initiated request alone: about 30
+/// seconds after the launch, macOS ran the pass at utility priority, mostly on the efficiency
+/// cores, and it took 398.2 s. With latency-critical work added, it ran at user-initiated priority,
+/// 98% of its cycles on the performance cores, and took 230.9 s, while the process drew 2,777 J
+/// against 1,252 J. Apple reserves the flag "for activities like audio or video recording", so it
+/// is asked for only while the hold lasts, and not in Low Power Mode.
+///
+/// If Low Power Mode is turned on or off while the hold lasts, an activity with the options for the
+/// new mode begins and then the old one ends, so App Nap is kept away throughout.
+///
+/// It compiles on every platform, so the unit target, which runs on iOS, runs its rule
+/// (`LaunchReindexActivityTests`); only the Mac's host makes one.
+///
+/// Version history:
+///   1.0 — L143 (#2250): initial implementation
+@MainActor
+final class LaunchReindexActivity {
+
+    /// The options for the hold: user-initiated work that allows idle system sleep, and
+    /// latency-critical work as well unless Low Power Mode is on.
+    nonisolated static func options(lowPowerMode: Bool) -> ProcessInfo.ActivityOptions {
+        lowPowerMode ? .userInitiatedAllowingIdleSystemSleep
+                     : [.userInitiatedAllowingIdleSystemSleep, .latencyCritical]
+    }
+
+    /// Begins an activity with the options given: the system's, or a test's recorder.
+    private let begin: (ProcessInfo.ActivityOptions) -> any NSObjectProtocol
+
+    /// Ends an activity `begin` returned.
+    private let end: (any NSObjectProtocol) -> Void
+
+    /// Whether Low Power Mode is on now.
+    private let lowPowerMode: () -> Bool
+
+    /// Where Low Power Mode's changes are posted: the default center, or a test's own.
+    private let center: NotificationCenter
+
+    /// The activity while held, with the options it was begun with.
+    private var current: (activity: any NSObjectProtocol, options: ProcessInfo.ActivityOptions)?
+
+    /// The observer of Low Power Mode's changes while held.
+    private var observer: (any NSObjectProtocol)?
+
+    /// - Parameters:
+    ///   - begin: Begins an activity. Default: the system's, with the reason the app gave before.
+    ///   - end: Ends one. Default: the system's.
+    ///   - lowPowerMode: Whether Low Power Mode is on. Default: the system's answer.
+    ///   - center: Where Low Power Mode's changes are posted. Default: `.default`.
+    init(begin: @escaping (ProcessInfo.ActivityOptions) -> any NSObjectProtocol = {
+             ProcessInfo.processInfo.beginActivity(options: $0,
+                                                   reason: "Re-indexing the library after an update")
+         },
+         end: @escaping (any NSObjectProtocol) -> Void = { ProcessInfo.processInfo.endActivity($0) },
+         lowPowerMode: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
+         center: NotificationCenter = .default) {
+        self.begin = begin
+        self.end = end
+        self.lowPowerMode = lowPowerMode
+        self.center = center
+    }
+
+    /// Whether an activity is held now.
+    var isHeld: Bool { current != nil }
+
+    /// Begins the activity with the options for the mode it finds, unless one is held, and hears
+    /// Low Power Mode's changes. The system posts them off the main thread, so they are heard on
+    /// the main queue.
+    func hold() {
+        guard current == nil else { return }
+        let options = Self.options(lowPowerMode: lowPowerMode())
+        current = (begin(options), options)
+        observer = center.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil,
+                                      queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.powerStateChanged() }
+        }
+    }
+
+    /// Ends the activity, if one is held, and stops hearing Low Power Mode's changes.
+    func release() {
+        if let observer { center.removeObserver(observer) }
+        observer = nil
+        guard let current else { return }
+        end(current.activity)
+        self.current = nil
+    }
+
+    /// Low Power Mode was turned on or off: while held, an activity with the options for the new
+    /// mode begins, and then the old one ends.
+    func powerStateChanged() {
+        guard let held = current else { return }
+        let options = Self.options(lowPowerMode: lowPowerMode())
+        guard options != held.options else { return }
+        current = (begin(options), options)
+        end(held.activity)
+    }
 }
 
 @Observable
@@ -2952,19 +3055,28 @@ final class AppState {
     }
 
     /// The launch's whole-library re-index, the pass a new index version asks for at the first
-    /// launch after an update: ``indexAllVolumes(with:)``, which re-reads the set after it (#1526).
+    /// launch after an update: ``indexAllVolumes(with:)``, which re-reads the set after it (#1526),
+    /// then `passesThatFollow`, the stamps and the passes the boot runs after the index.
     /// The boot's one whole-library call; Settings ▸ Rebuild Index calls ``indexAllVolumes(with:)``
     /// itself.
     ///
-    /// The device is kept awake while the pass runs (L82, #2118; plan of record decision 399): the
-    /// pass holds ``launchReindexWake`` and gives it back when it returns, however it ended, since
-    /// `indexAllVolumes(with:)` swallows a failed pass's error and the kit's pass does not stop for
-    /// a cancelled task. The wake gives it back too while the app is out of the front.
-    func runLaunchReindex(with pipeline: IndexingPipeline) async {
+    /// The device is kept awake while the pass and the passes that follow run (L82, #2118; plan of
+    /// record decision 399; L143, #2250): the call holds ``launchReindexWake`` and gives it back
+    /// when it returns, however it ended, since `indexAllVolumes(with:)` swallows a failed pass's
+    /// error and the kit's pass does not stop for a cancelled task. The wake gives it back too
+    /// while the app is out of the front. Until L143 the hold was given back when the index pass
+    /// returned, so on the Mac App Nap slowed the person roll-up behind other windows (#2250).
+    ///
+    /// - Parameters:
+    ///   - pipeline: The app's pipeline.
+    ///   - passesThatFollow: What the boot runs after the index, inside the hold. Default: nothing.
+    func runLaunchReindex(with pipeline: IndexingPipeline,
+                          then passesThatFollow: @MainActor () async -> Void = {}) async {
         let wake = launchReindexWake
         wake.passBegan()
         defer { wake.passEnded() }
         await indexAllVolumes(with: pipeline)
+        await passesThatFollow()
     }
 
     /// Settings ▸ Rebuild Index: wipes the search index, rebuilds it from every downloaded volume,

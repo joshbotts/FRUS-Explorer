@@ -4768,6 +4768,9 @@ struct IndexingThrottleTests {
 
             let after = await pipeline.effectiveBatchSize
             #expect(after == 20, "Memory warning must reduce batch size to 20")
+            // L143 (#2145): and a whole-library pass to one parser, however much memory the device has.
+            let parsers = await pipeline.testEffectiveConcurrencyLimit()
+            #expect(parsers == 1, "A memory warning must bring a whole-library pass back to one parser")
         }
     }
     #endif
@@ -4963,19 +4966,45 @@ struct IndexingMemoryTests {
         }
     }
 
-    /// Verifies that `effectiveConcurrencyLimit` is 1 on iOS and equals
-    /// `concurrencyLimit` on macOS, keeping the iOS memory cap in place.
-    @Test("effectiveConcurrencyLimit is 1 on iOS, concurrencyLimit on macOS")
+    /// Verifies that `effectiveConcurrencyLimit` is the device's parser limit on iOS (L143, #2145) and
+    /// equals `concurrencyLimit` on macOS.
+    @Test("effectiveConcurrencyLimit is the device's parser limit on iOS, concurrencyLimit on macOS")
     func effectiveConcurrencyLimitPlatform() async throws {
         try await withTempDir { dir in
             let (pipeline, _) = try await makeTestPipeline(dir: dir)
             let limit = await pipeline.testEffectiveConcurrencyLimit()
             #if os(iOS)
-            #expect(limit == 1, "iOS must cap concurrency to 1 to bound peak RSS")
+            let expected = IndexingPipeline.iOSParserLimit(
+                requested: 2, physicalMemory: ProcessInfo.processInfo.physicalMemory, memoryWarningReceived: false)
+            #expect(limit == expected, "iOS parses as many volumes at once as its memory allows")
             #else
             #expect(limit == 2, "macOS should use the caller-supplied concurrencyLimit (2 in tests)")
             #endif
         }
+    }
+
+    /// L143 (#2145): an iPhone or iPad with 6 GB or more parses two volumes at once, one with 4 GB, and one
+    /// after a memory warning, never more than the pipeline was asked for.
+    @Test("iOSParserLimit: two from the memory floor until a memory warning, never above the request")
+    func iOSParserLimitByMemory() {
+        let gib: UInt64 = 1_073_741_824
+        let floor = IndexingPipeline.twoParserMemoryFloor
+        #expect(floor == 5 * gib)
+        // A 4 GB device can't report more than 4 GiB.
+        #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: 4 * gib, memoryWarningReceived: false) == 1)
+        #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: floor - 1, memoryWarningReceived: false) == 1)
+        #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: floor, memoryWarningReceived: false) == 2)
+        // What three devices reported on iOS 27.3 (L143): an iPhone 14 Pro sold with 6 GB, an iPhone 17 Pro
+        // with 12 and an M1 iPad Pro with 16. Each parses two.
+        for reported: UInt64 in [5_938_446_336, 12_291_620_864, 16_475_127_808] {
+            #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: reported, memoryWarningReceived: false) == 2,
+                    "A device reporting \(reported) bytes")
+        }
+        // After a memory warning, one.
+        #expect(IndexingPipeline.iOSParserLimit(requested: 4, physicalMemory: 12 * gib, memoryWarningReceived: true) == 1)
+        // Never above the pipeline's own limit, and never below one.
+        #expect(IndexingPipeline.iOSParserLimit(requested: 1, physicalMemory: 12 * gib, memoryWarningReceived: false) == 1)
+        #expect(IndexingPipeline.iOSParserLimit(requested: 0, physicalMemory: 12 * gib, memoryWarningReceived: false) == 1)
     }
 }
 

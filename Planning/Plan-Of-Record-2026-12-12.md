@@ -1471,6 +1471,54 @@ They are the planning session's, and the owner can change any of them.
     - It is in `~/Library/Caches/FRUS-Explorer/l157/h/`, with a README. It reads the steps from a `ci.yml` with Ruby's YAML and runs their text with stubs that can stall on cue, and it needs nothing from the app.
     - It replaces `kill` with a guard that signals only the case's own process group, and its `pgrep`, `pkill`, `killall`, `sudo` and `xcrun` refuse anything else and log it. That protection belongs to this Mac's sessions, not to the project, and the record says what it showed.
 
+### L143's, 2026-12-18 and 19
+
+*1091 to 1098 are L143's. 1095 is the owner's answers 691 and 695, 1097 the owner's answers 690, 692 and 694, and 1098's wording the owner's answer 696; the others are the row's own choices, where its brief and the orchestrator left them, provisional until the owner keeps them.*
+
+1091. **An iPhone or iPad parses two volumes at once from 5 GiB of memory** (#2145's "about 6 GB or more", shaped).
+    - **The rule:** `IndexingPipeline.iOSParserLimit(requested:physicalMemory:memoryWarningReceived:)` gives two where `ProcessInfo.processInfo.physicalMemory` is at least `twoParserMemoryFloor`, 5 GiB, and one below it, never more than the pipeline's `concurrencyLimit` (4 in the app). Only `indexAllVolumes()` reads it; `indexVolume`, which a download calls, is as it was.
+    - **Why 5 GiB:** the issue's figure is a size sold, and a device reports less memory than it's sold with. On iOS 27.3 the owner's iPhone 14 Pro, sold with 6 GB, reported 5,938,446,336 bytes (5.53 GiB); the iPhone 17 Pro, sold with 12 GB, 12,291,620,864 (11.45 GiB); and the M1 iPad Pro, sold with 16 GB, 16,475,127,808 (15.34 GiB). A floor a gibibyte below 6 gives two parsers to the 6 GB phone, with half a gibibyte to spare, and one to a 4 GB device, which can't report more than 4 GiB.
+    - **What it costs in memory:** on the Mac at iOS's settings, two parsers' peak RSS was 105 MB more than one's (525 MB against 423, over two runs each). On the three devices, with two parsers, the app's footprint peaked at 218 to 316 MB in the pass, where iOS allowed the app about 3.2 to 5.4 GB.
+
+1092. **From a memory warning on, a whole-library pass parses one volume at a time** (the row's own).
+    - **The rule:** `reduceForMemoryPressure()`, which already brought the batches down to 20 documents (Session 51), sets `memoryWarningReceived`, and `iOSParserLimit` then gives one for the rest of the pipeline's life.
+    - **How the window narrows:** `indexAllVolumes()` counts the volumes it's parsing and refills only up to the limit. After a warning, the volumes in progress finish, and the next starts once none is left. No parse is cancelled. On `v2` the window started one volume for each volume stored, which would have kept two going after a warning.
+    - **Why one:** a device that warns has shown its memory is short, and one parser is what every iPhone and iPad ran before L143.
+
+1093. **The launch's hold lasts through the passes that follow the re-index** (#2250, as the brief put it).
+    - **The rule:** `AppState.runLaunchReindex(with:then:)` runs the passes that follow before it lets the hold go: the date re-index's stamps, the person roll-up, the broken references and the subjects (`runPostIndexPasses`), the Spotlight rebuild's check and the read-only stores' refresh. On the Mac the hold is an activity that keeps App Nap away (decision 1095 says what it asks for); on an iPhone or iPad it keeps Auto-Lock off while the app is in front.
+    - **Measured on the Mac, hidden:** on `v2` the passes after the re-index, to the roll-up's last line, ran after the hold had ended, at background QoS, in 29.1 to 48.5 s over four runs. Inside the hold they took 12.4 s at utility QoS (`row-app-3`), and 8.2 s at user-initiated with decision 1095 (`row-app-4-latency`).
+
+1094. **Volumes are stored as they finish, with no buffer to put them back in the library's order** (the row's own).
+    - **What changes on iOS:** with two parsers a volume can finish before the one listed before it, and it's stored first, as on the Mac since it began parsing four at once.
+    - **What stays the same:** at iOS's settings on the Mac, the index two parsers made held the same rows as one parser's, table by table (`compare-index.py`, L91's): 35 tables each, with the same schemas. 17 are the same in their order. 11 hold the same rows in another order. Three, `cross_references`, `page_ranges` and `person_mentions`, hold the same rows under other ids. FTS5's index holds the same documents' sizes and the same vocabulary, its data under another segment's number.
+    - **Nothing keeps those ids past a pass:** the five reads that order by them, `PageSpanResolver`'s two, `CrossReferenceStore.citedReferences(forDocuments:)` and the pipeline's two page-reference passes, each read one volume's rows, which a pass stores together, in its documents' order.
+    - **A reorder buffer** would hold a finished volume's rows in memory until the one before it was stored: more memory, for an order nothing reads.
+
+1095. **The Mac's hold asks for latency-critical work, except in Low Power Mode** (the owner's answers 691, "Fast, except Low Power", and 695, "Both as shown", for the two lines).
+    - **What the app asks for:** while the launch's re-index and the passes after it run, `LaunchReindexActivity` begins the activity with `[.userInitiatedAllowingIdleSystemSleep, .latencyCritical]`. In Low Power Mode it asks for `.userInitiatedAllowingIdleSystemSleep` alone, as the app did before. If the mode changes while the hold lasts, the activity for the new mode begins and then the old one ends.
+    - **Measured, with the app hidden:** the row's pass took 230.9 s against 398.2 s. The whole process drew 2,777 J (0.77 Wh) against 1,252 J (0.35 Wh). The extra is about 0.6% of this 15-inch MacBook Air's 66.5 Wh battery, once per update that re-indexes.
+    - **Idle system sleep stays allowed** (decision 401); `.userInteractive` would have disabled it. Apple reserves the flag "for activities like audio or video recording", so it's asked for only while the hold lasts.
+    - **Not measured:** a covered window with the flag, and how much the faster re-index slows the apps in front.
+    - **The two lines** add "except in Low Power Mode", in the wording the owner approved: the macOS manual's re-index paragraph, and the Mac TestFlight notes' line 5, which drops ", depending on the Mac" to stay within the notes' 4,000 characters (now 4,000).
+
+1096. **How the row measured** (the row's own).
+    - **The gap first** (decision 183), on `v2` at `6918a187`: the Mac check copy, launched hidden, with R12's library cloned and `-frusExplorer.dateIndexVersion 77`, so the launch re-indexes the whole library. `proc_pid_rusage` was sampled twice a second for instructions, cycles, CPU time at each QoS, the energy and the peak footprint, and the app's log gave the marks. The copy's preferences were put back before each launch.
+    - **The kit:** a bench of the kit's pipeline over the same library at iOS's settings, batches of 50, with one parser and two, twice each.
+    - **iOS:** the row's code built as an app of its own, "FRUS L143" (`bottsywattsy.FRUS-Explorer.l143`, a local store, no iCloud). It prints its time, its footprint and its peak, the memory the device reports, and what iOS still allows it (`os_proc_available_memory`), since a device's log can't be collected here without `sudo`. It ran on the row's simulator under iOS 27.0, then on the owner's three devices (decision 1097).
+
+1097. **The devices: the test app on the owner's iPhone 17 Pro, M1 iPad Pro and iPhone 14 Pro** (the owner's answers 690, "Test app"; 692, "Add it"; and 694, "Register it").
+    - **What ran:** "FRUS L143", built unsigned and signed here with the team's wildcard development profile and the owner's Apple Development certificate. It has no iCloud: its entitlements are a development app's own (its identifier, its team and `get-task-allow`) and its own keychain group. For the 14 Pro, Xcode registered the phone in the team by building a throwaway project once (694), and regenerated that profile with it. Nothing else changed in the team.
+    - **The steps,** each device in turn: `devicectl device install app`; the preferences, then a whole library (6.6 GB: 553 volumes' files, their 553 figure images and the index at version 78) copied into the test app's own container; `devicectl device process launch --console`, with the date index's stamp at 77 so the launch re-indexes the whole library, as an update's does, and with the figure pass skipped; and the app quit by its own process once the passes after the re-index had ended. Nothing was removed, and the owner's own app and its data weren't touched. The owner deleted the test app afterwards.
+    - **Why a test app:** it gave the time and the peak memory before the merge, where a TestFlight build timed by stopwatch would give the time alone, after both Wave 6 rows had merged (690).
+    - **A first try on the iPhone 17 Pro was spoiled** and isn't counted: the app was opened by hand during the copy, so the launch got no arguments, and it ran the figure pass and re-indexed with the welcome screen up. The run script then copied the preferences first, and refused to launch while the app was running or after its preferences had changed.
+
+1098. **The iOS TestFlight notes' re-index time and *What's New*'s are written at 1.1.1's build bump, in the wording the owner chose in 696** (the row's own, where the orchestrator left it).
+    - **Why there:** the build bump rewrites both TestFlight notes for the new build, and *What's New* with them, as 1.1's time (answer 481) was left to R11. L144, at index version 79, lands before it.
+    - **What waits:** `Docs/TestFlight-Instructions-ios.md:5` ("for the whole series, about 20 minutes on an iPhone or iPad") and `Planning/app-store-connect/paste/whats-new.txt:30`, with its copy in `Planning/Store-Listing-Draft.md:398`. The Wave 6 question in §1 quotes 1.1's time as 1.1's, and stays.
+    - **The figures** are this row's record's: from the launch to the re-index's end, 11 min 19 s on an iPhone 17 Pro, 13 min 8 s on an M1 iPad Pro and 13 min 19 s on an iPhone 14 Pro. A device with 4 GB, such as an iPhone 13, 13 mini or third-generation iPhone SE, keeps one parser and 1.1's time.
+    - **The owner's answer** (696, at 00:41:40 UTC on 2026-12-19): "13, recent devices", the first of the four choices put. The iOS TestFlight notes will say "…for the whole series, about 13 minutes on a recent iPhone or iPad.", and *What's New* "For the whole series, that takes about 13 minutes on a recent iPhone or iPad, and several minutes on a Mac."
+
 ---
 
 ## 1. The rows, in landing order
@@ -1517,7 +1565,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L139 | #2229 | Counts of one | The words at one, four zeros, and two lines more (answers 668 to 670) | L124, L132, L136 |
 | L140 | #2260 | The warning color | The color, and the caveats' gray (answers 680 and 681) | L139 |
 | **Wave 6** | | **What needs a re-index, if the owner takes it (decision 850)** | | |
-| L143 | #2145, #2250 | A whole-library re-index takes less time | An iPhone and an iPad, for a run each | The owner's decision |
+| L143 | #2145, #2250 | A whole-library re-index takes less time | Three devices for a run each, the Mac's speed and two of its lines (answers 690 to 692, 694 and 695) | The owner's decision |
 | L144 | #2257 | Ten dates, and the central files footnotes cite | — | L143 |
 | **Beside the waves** | | | | |
 | L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253, #2266 | The UI tests and their runbook, and the harvest tool's check | — | Before R14 |
@@ -2673,10 +2721,43 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 
 **Once it is finished,** if the Office still hasn't published, the orchestrator puts one more question to the owner: whether all, some or none of the rest of the copy strategy goes into 1.1.1 too (decision 859).
 
-**L143. A whole-library re-index takes less time** (#2145, #2250). Medium; shared code. It changes no stored row, so it owes no index version.
+**L143. A whole-library re-index takes less time** (#2145, #2250; the owner's answers 689 to 692, 694 and 695; decisions 1091 to 1098). Medium; shared code. It changes no stored row, so it owes no index version.
 - **#2250 first,** since its cause isn't known: the app's work counted over one re-index on the Mac, with each document donated to Spotlight and without, and with the hold on App Nap kept through the passes that follow.
 - **#2145:** two parsers in place of one where a device has the memory, about 6 GB or more. At iOS's settings on the Mac, that took 41% off the time and wrote the same rows.
 - **Shows:** time and peak memory for the whole library on an iPhone and an iPad; a full index the same as one parser's, table by table; and the times for the TestFlight notes and *What's New*.
+
+
+**L143's record, 2026-12-18 and 19.** Built on `claude/l143-reindex-time` from `6918a187` (#2307, L157's), in its own session and worktree, `elegant-morse-e918c6`, from 20:02 UTC. Commits: `e5627902` (the change, its tests, and the ranges it moved), `d9cc39a1` (the Mac's figures in `iOSParserLimit`'s comment), `d5478fe8` (two declarations made internal), `a3346a40` (decision 1095's activity, its tests and four ranges), `0c7fca5a` (the Mac's two lines, answer 695), `df4855f7` (the devices' figures in the floor's comment and its test), `f4e9159e` and `39efdcd3` (this record, the session log and decision 1098), `5ec075c2` (the decisions' numbers), `72382de1` (the fix to the two tests the first landing set failed on, with its record), and this record's last lines, at the head.
+
+- **What it changes:**
+    - **`FRUSCoreKit/Search/IndexingPipeline.swift`:** `iOSParserLimit(requested:physicalMemory:memoryWarningReceived:)` and `twoParserMemoryFloor` (decision 1091), `memoryWarningReceived` (decision 1092), and the window's count in `indexAllVolumes()` (decision 1094). Its version history 4.81.
+    - **`FRUSExplorer/App/AppState.swift` and `FRUSExplorerApp.swift`:** `runLaunchReindex(with:then:)`, with the date re-index's passes inside it (decision 1093); `LaunchReindexActivity`, the Mac's activity for the hold, which `SystemLaunchReindexWakeHost` begins and ends (decision 1095). Their histories 4.39 and 4.40, and 4.51.
+    - **The Mac's two lines** (answer 695): `Docs/macOS-User-Manual.md:188` and `Docs/TestFlight-Instructions-mac.md:5` add "except in Low Power Mode", and the notes drop ", depending on the Mac".
+    - **Tests:** `IndexingMemoryTests.iOSParserLimitByMemory` (the floor; 4 GiB, a byte under the floor and the floor itself; what the three devices reported; a warning; one requested and none) and `effectiveConcurrencyLimitPlatform`; `IndexingThrottleTests.batchSizeIsReducedUnderMemoryPressure`, which also requires one parser after a warning; `LaunchReindexWakeTests.theHoldSpansThePassesThatFollow`; and `LaunchReindexActivityTests` (the options in each mode, a hold and its release in each, and a change of mode while held and after the release), which runs in the iOS unit target since the type compiles on every platform. The source scans of `IndexedVolumeSetTests` and `LiveActivityLifecycleTests` read the launch's new shape.
+- **#2250's cause, found first** (decision 183): on `v2` at `6918a187`, with the copy hidden, its pass took 352.8 to 435.1 s over four runs, against 262.5 and 278.5 s for the kit's bench with the same settings, four parsers. The app's instructions were within 1.2% of the bench's (12.75e12 against 12.60e12), so Spotlight isn't the gap: only `indexVolume` donates, and the pass never calls it. The gap is the QoS: about 30 s after the launch, macOS lowers a hidden app's threads from user-initiated to utility, which runs on the efficiency cores while the rest of the Mac is busy. 91 to 93% of the pass's CPU time was at utility, and 9.8 to 15.3% of its cycles ran on the performance cores, or 50.4% in the run during which the rest of the Mac went quiet. The hold doesn't prevent it. The passes after it ran at background QoS, after the hold had ended.
+- **Before and after:**
+
+| | Before | The row |
+|---|---|---|
+| The kit's bench on the Mac at iOS's settings | `v2`, one parser: 658.2 and 654.3 s; peak RSS 418 and 428 MB | Two parsers: 361.3 and 364.7 s; peak RSS 519 and 530 MB |
+| The iOS app on the simulator (iOS 27.0) | The row's code held to one parser: 737.3 s; peak footprint 182 MB in the pass | Two parsers: 467.3 s; 155 MB |
+| The Mac, hidden: the pass | `v2`: 352.8 to 435.1 s | 230.9 s with decision 1095; 398.2 s without its flag |
+| The Mac, hidden: the passes after it, to the roll-up's last line | `v2`: 29.1 to 48.5 s, background QoS, after the hold | 8.2 s, user-initiated; 12.4 s, utility, without the flag |
+| iPhone 17 Pro (12 GB, iOS 27.3) | Not timed on 1.1's last builds | The pass 675.2 s, the passes after it 19.5 s; from the launch, 11 min 19 s to the pass's end and 11 min 38 s to theirs; peak footprint 276 MB in the pass, 285 MB after |
+| M1 iPad Pro 12.9-inch (16 GB, iPadOS 27.3) | 1.1: 20 min 57 s, from opening it to the banner's end (answer 480) | 783.8 s, then 21.1 s; from the launch, 13 min 8 s and 13 min 29 s; 316 MB |
+| iPhone 14 Pro (6 GB, iOS 27.3) | 1864, 1.1's work: 20 min 16 s in front (R9c's log) | 794.8 s, then 19.4 s; from the launch, 13 min 19 s and 13 min 38 s; 218 MB |
+
+- **How each path is known to have been reached:** the bench prints its parsers and its batches, and its summary line its volumes and its time. The copy's log names its pass (`indexAllVolumes: starting 553 volumes (concurrency=4)`), its end ("553 indexed, 0 failed") and the roll-up ("Person rollup consolidated"), and the sampler's QoS columns say where the time went. The test app prints `parsers=2` and `physicalMemory=` at the pass's start, from the rule itself, and the simulator's index after each run held 553 volumes and 321,749 revisions at version 78. The Mac's and the simulator's logs show no memory warning. A device's log isn't read here, so whether one came there isn't known; the peaks, 218 to 316 MB, sat far under what iOS allowed.
+- **Found in the row's own measuring:** the first two hidden runs meant for the row's code (`row-app-1`, `row-app-2-latency`) were built from `v2`'s, since the copy's tree hadn't been given the row's files. A diff of the tree against the worktree found it; the next job copied them in and checked before it built. Their figures stand as `v2`'s. The first try on the iPhone 17 Pro was spoiled (decision 1097).
+- **Found at the landing:** the first landing set, at `5ec075c2`, failed 2 of 9,681 unit tests and passed the rest. `IndexedVolumeSetTests` (`IndexingBatchLifecycleTests.swift`) anchored on `runLaunchReindex(with:)`'s old signature, and `LiveActivityLifecycleTests` (`IndexingSummaryCardTests.swift`) expected the launch's end on the line after its call. The row's `then:` closure changed both. The first now anchors past the closure's `{}` default, whose braces would balance first, and also requires the passes that follow to come after the pass; the second accepts the closure's brace. Each suite's history 1.1. The development jobs had run only the row's own suites: a signature change reaches the suites that read source, so the tests are grepped for the old signature before the landing set.
+- **EditableContent:** 9 ranges re-pointed in 8 blocks, in `FRUSExplorerApp.swift` (5) and `AppState.swift` (4), and a bullet in `Amendment-Log.md`. No text changes.
+- **The manuals and the website** give no time for a re-index (searched for a line naming minutes and indexing). Only the TestFlight notes (`Docs/TestFlight-Instructions-ios.md:5`, `-mac.md:5`) and 1.1's *What's New* (`Planning/app-store-connect/paste/whats-new.txt`) do. The word cloud's "about twenty minutes" (iOS manual :1429, Mac manual :1184, `05-Analytics.md:4066`) is the corpus-wide cloud's own pass, which this row doesn't change.
+- **Shared code:** `FRUSCoreKit/Search/IndexingPipeline.swift` and its suite. No index version and no new stored property.
+- **Checks:** job 5 at `d9cc39a1`: `swift build --target FRUSCoreKit` with no warnings; `swift test --filter FRUSCoreKitTests`, 3,917 tests in 479 suites; build-for-testing on the row's simulator (iOS 27.0), with the two known warnings alone; the row's six suites, 125 tests. Job 7 at `d5478fe8` with decision 1095's change: the Mac build and build-for-testing, each with the two known warnings alone; `LaunchReindexActivityTests`, `LaunchReindexWakeTests`, `EditableContentKeyTests` and `CodingStandardsAuditTests`, 109 tests. `Scripts/check_repo_hygiene.py` passed 7 of 7 after the two lines. Job 8 at `df4855f7`: `swift test --filter` for the two suites it changed, 5 tests in 2 suites.
+- **The landing set,** at `72382de1` (tree `2f4fe360`), from 00:58 to 01:17 UTC on 2026-12-19, in one `Scripts/heavy.sh` call, under Xcode 27.3 on macOS 27.3: first the two suites the first set failed on, 26 tests; the kit's build; `swift test`, 40 runs, 6,061 tests in 719 suites, all passed, with no proof written again; build-for-testing; the whole unit target on the row's iPhone 17 simulator under iOS 27.0, 9,681 tests in 1,226 suites, 9,664 passed and 17 skipped, none failed; the Mac build; `Scripts/check_repo_hygiene.py`, seven of seven. Both builds were incremental, with the two known warnings alone where they compiled: the app's code in the first set, at `5ec075c2`, and the two tests in the run of their suites before this set.
+- **Not run:** the Mac app in front of other windows, or covered, with the flag; the simulator's repeat at two parsers, which the devices made unnecessary.
+- **For the TestFlight notes and *What's New*:** the iOS line's time is written at 1.1.1's build bump, in the owner's wording, "about 13 minutes on a recent iPhone or iPad" (answer 696, decision 1098).
+- **Owed:** after the merge, the web edition's note and the memory hub's record.
 
 **L144. Ten dates, and the central files footnotes cite** (#2257). Medium; shared code. Index version 79, once.
 - **#2257:** ten documents of 1862, dated by their year alone, start on December 31, 1861.
@@ -2880,6 +2961,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Not run:** C, which doesn't run on a pull request, so its first run with this watchdog is the push after the merge. The real `sudo -n spindump`, which the harness stubs: answer 688 lets C run it on GitHub's runner alone.
 - **For the TestFlight notes:** none; testers see no change.
 - **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
+- **Merged** as #2307, `6918a187`, a squash onto `b6addd78` (#2306, L156's) at 19:53:36 UTC on 2026-12-18, from its head `d398d1de`, whose tree, `6439ae7a7`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L143, at its head.
 
 ---
 

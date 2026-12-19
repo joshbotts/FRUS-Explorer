@@ -355,6 +355,8 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///   4.50 — L149: File ▸ New lists no *New Project Home Window* and no *New Research Note Window*, which opened on
 ///          *No Project Selected* and *No Note Being Composed* (`.commandsRemoved()` on the two groups); and neither
 ///          window takes tabs, since a tab bar's "+" opened it on the same hint (`.windowTabbingDisallowed()`)
+///   4.51 — L143 (#2250): the date re-index's stamps and the passes after it run inside the launch pass's hold
+///          (`AppState.runLaunchReindex(with:then:)`), so on the Mac App Nap no longer slows the person roll-up
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -3059,30 +3061,33 @@ struct FRUSExplorerApp: App {
                     print("[FRUSExplorer] Background re-index triggered (dateReindex=true, ftsRebuild=\(ftsRebuildNeeded)).")
                     #endif
                     // The pass, then a re-read of which volumes the index holds (#1526): the pass
-                    // reports no volume as it finishes it, and ended by storing an empty id.
-                    await appState.runLaunchReindex(with: pipeline)
-                    #if os(iOS)
-                    appState.launchIndexPassDidEnd()
-                    #endif
-                    await pipeline.markDateReindexComplete()
-                    if ftsRebuildNeeded { await pipeline.markFTSRebuildReindexComplete() }
-                    // Rebuild the materialised person rollup after the persons table changes, then
-                    // the broken-reference flags and (#308) the subject facet table for any newly
-                    // indexed volumes: the kit's post-index passes, in this order.
-                    let overrides = PersonClusterOverrideStore.snapshot(context: modelContainer.mainContext)
-                    await pipeline.runPostIndexPasses(overrides: overrides) { @MainActor in
-                        // A launch-time rebuild renumbers every rollup id, and the People browser
-                        // and analytics can already be on screen by the time it finishes (#747).
-                        PersonRollupRefresh.published(appState: appState)
+                    // reports no volume as it finishes it, and ended by storing an empty id. What
+                    // follows it runs inside the pass's hold (L143, #2250), so on the Mac App Nap
+                    // doesn't slow the person roll-up while the window is behind others.
+                    await appState.runLaunchReindex(with: pipeline) {
+                        #if os(iOS)
+                        appState.launchIndexPassDidEnd()
+                        #endif
+                        await pipeline.markDateReindexComplete()
+                        if ftsRebuildNeeded { await pipeline.markFTSRebuildReindexComplete() }
+                        // Rebuild the materialised person rollup after the persons table changes, then
+                        // the broken-reference flags and (#308) the subject facet table for any newly
+                        // indexed volumes: the kit's post-index passes, in this order.
+                        let overrides = PersonClusterOverrideStore.snapshot(context: modelContainer.mainContext)
+                        await pipeline.runPostIndexPasses(overrides: overrides) { @MainActor in
+                            // A launch-time rebuild renumbers every rollup id, and the People browser
+                            // and analytics can already be on screen by the time it finishes (#747).
+                            PersonRollupRefresh.published(appState: appState)
+                        }
+                        // W-9 step 1: re-donate Spotlight items once per donated-shape bump
+                        // (v2 adds textContent, the field semantic search matches against).
+                        // Gated + idempotent; a no-op when the current shape has been donated.
+                        try? await pipeline.rebuildSpotlightIndexIfNeeded()
+                        // Reopen the read-only stores now that the rebuild + WAL checkpoints have
+                        // settled — the boot-time connections opened before this Task can be left
+                        // stale, blanking cross-reference / person analytics until relaunch (#275).
+                        appState.refreshReadOnlyStores()
                     }
-                    // W-9 step 1: re-donate Spotlight items once per donated-shape bump
-                    // (v2 adds textContent, the field semantic search matches against).
-                    // Gated + idempotent; a no-op when the current shape has been donated.
-                    try? await pipeline.rebuildSpotlightIndexIfNeeded()
-                    // Reopen the read-only stores now that the rebuild + WAL checkpoints have
-                    // settled — the boot-time connections opened before this Task can be left
-                    // stale, blanking cross-reference / person analytics until relaunch (#275).
-                    appState.refreshReadOnlyStores()
                     #if DEBUG
                     print("[FRUSExplorer] Background re-index complete.")
                     #endif
