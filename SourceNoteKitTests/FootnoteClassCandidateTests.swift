@@ -278,6 +278,39 @@ struct FootnoteClassCandidateTests {
         #expect(!FootnoteCitationScanner.marksTheCommissionsNumber("the Hague Conf", rest: " 12 delegates"))
     }
 
+    // MARK: - A class filed "in file" (L144, the owner's answer 700)
+
+    /// A class at the end of a sentence of prose, after *in file* or *in Department of State file*, is read, with its
+    /// serial and no refusal (plan of record row L144, found outside its row; the owner's answer 700, index version
+    /// 79). Each text is the corpus's own, as the parser gives it: `frus1951v04p1` d283's note 3; the last sentence of
+    /// `frus1952-54v03` d166's note 2; `frus1950v03` d357's note 3, whose file has a qualifier; the last sentence of
+    /// `frus1951v04p1` d164's note 5; and `frus1951v04p2` d372's note 2. The last two print a qualifier the volume
+    /// glosses (`751.5–<gloss>MAP</gloss>/4–1651`), with a space each side in the note's text, and d372's has a
+    /// hyphen before the phrase (*aide-mémoire*) that the serial test must not read.
+    @Test("A class filed in file at the end of a sentence is read (L144)", arguments: [
+        ("A memorandum of this conversation is in file 740.00/6–2051.", "740.00"),
+        ("A copy of Mr. Morton’s letter to Senator Jenner is in Department of State file 315.3/7–1654.", "315.3"),
+        ("A memorandum of their conversation, not printed, is in file 396.1–LO/5–1550.", "396.1-LO"),
+        ("All of the above telegrams are in file 751.5– MAP /4–1651.", "751.5-MAP"),
+        ("The aide-mémoire summarized here, dated January 26, is in file 768.5– MAP /1–2651.", "768.5-MAP"),
+    ] as [(String, String)])
+    func aClassFiledInFileIsRead(note: String, key: String) throws {
+        let c = try candidate(key, in: note)
+        #expect(c.evidence.carriesSerial, "\(key) was read with no serial in: \(note)")
+        #expect(c.refusal == nil, "\(key) was refused as \(c.refusal ?? "nil")")
+    }
+
+    /// The phrase is an anchor only before a dotted class and its item: a case number, a bare phrase and a class
+    /// with no item give nothing, and an absence claim is still refused.
+    @Test("In file reads only a dotted class with its item (L144)")
+    func inFileReadsOnlyADottedClassWithItsItem() {
+        #expect(FootnoteCitationScanner.classAfterInFile("The despatch is in file 774/12.") == nil)
+        #expect(FootnoteCitationScanner.classAfterInFile("No copy of it is in the Department's files.") == nil)
+        #expect(FootnoteCitationScanner.classAfterInFile("The figure is in file 740.00 of the Embassy.") == nil)
+        #expect(FootnoteCitationScanner.classAfterInFile("It is in file 740.00/6–2051.") == "740.00")
+        #expect(candidates("No copy has been found in file 740.00/6–2051.").map(\.refusal) == ["absenceClaim"])
+    }
+
     /// A lot of 1968 named for the Paris talks on Vietnam prints the conference's name before a year, and gives no
     /// class to refuse: `frus1964-68v07` d271's note 3.
     @Test("A lot named for the Paris talks of 1968 is not the Commission's file (L144)")

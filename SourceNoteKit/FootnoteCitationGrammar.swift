@@ -133,7 +133,9 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///          serial (`396.1–GE/7–2255`, `501.BB Palestine/9–2247`), and a class read after the Commission's
 ///          designation is refused as `commissionFile` (``FootnoteCitationScanner/namesTheCommissionsFile(_:key:)``),
 ///          the designation's *Conf.* kept in one clause with its number
-///          (``FootnoteCitationScanner/marksTheCommissionsNumber(_:rest:)``)
+///          (``FootnoteCitationScanner/marksTheCommissionsNumber(_:rest:)``); and a class filed *in file* or *in
+///          Department of State file* at the end of a sentence of prose is read where the class reader reads none
+///          (``FootnoteCitationScanner/classAfterInFile(_:)``, the owner's answer 700)
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -531,6 +533,43 @@ public struct FootnoteCitationScanner: Sendable {
     static let commissionFileRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"\bParis\s+Peace\s+Conf(?:erence|\.)?,?\s*(?=\d)"#, options: .caseInsensitive)
 
+    /// The class a clause files a paper under after *in file* or *in Department of State file*, where the class
+    /// reader reads none (plan of record row L144, found outside its row; the owner's answer 700, index version 79):
+    /// *A memorandum of this conversation is in file 740.00/6–2051.* (`frus1951v04p1` d283's note 3). The reader
+    /// takes a class that leads its segment or follows a file-number label, so a class at the end of a sentence of
+    /// prose was never read: 450 such citations in 415 documents, of which the index at version 78 stored 25.
+    ///
+    /// Anchored, as #784's design asks of footnote prose: the phrase is the anchor, and only the text from the class
+    /// on reaches the class reader, which reads it as it reads a source note's citation, the class first and then
+    /// its item. The prose before the phrase never does, so the reader's calibration to a citation's bound holds.
+    /// The phrase must stand directly before a dotted class and its item's slash (`740.00/`, `396.1–LO/`), so a
+    /// Numerical File case number (`in file 774/12`) and a number in prose give nothing, and the candidate then
+    /// meets the harvest's own gates (its serial, the schedule and the vocabulary) as any other does. A qualifier the
+    /// volume glosses reaches the note's text with a space each side (*in file 751.5– MAP /4–1651*, `frus1951v04p1`
+    /// d164's note 5), and the phrase allows it, for the four of the 450 that were missed for that reason alone (the
+    /// row's own decision, within answer 700).
+    static func classAfterInFile(_ clause: String) -> String? {
+        textAfterInFile(clause).flatMap { SourceNoteParser.decimalClassLocation(inCitation: $0) }
+    }
+
+    /// The text from the class on, after *in file* or *in Department of State file*, or `nil` where the phrase does
+    /// not stand directly before a dotted class and its item. ``classCandidate(inClause:)`` tests the serial of a
+    /// class read here on this text, not on the clause: the test closes only a clause's first dash, so a hyphen in
+    /// the prose before the phrase would leave a glossed qualifier's dash open and its item unread (*The
+    /// aide-mémoire summarized here … is in file 768.5– MAP /1–2651*, `frus1951v04p2` d372's note 2).
+    static func textAfterInFile(_ clause: String) -> String? {
+        guard let regex = inFileAnchorRegex,
+              let match = regex.firstMatch(in: clause, range: NSRange(clause.startIndex..., in: clause)),
+              let end = Range(match.range, in: clause)?.upperBound else { return nil }
+        return String(clause[end...])
+    }
+
+    /// *in file* or *in Department of State file*, directly before a dotted class, a qualifier after a dash, and the
+    /// item's slash, with a space allowed each side of the dash and the qualifier, as a glossed qualifier prints.
+    static let inFileAnchorRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"\bin\s+(?:Department\s+of\s+State\s+)?file\s+(?=\d{3}[0-9A-Za-z]*\.[0-9A-Za-z]+(?:\s*[–—-]\s*[0-9A-Za-z]+)?\s*/)"#,
+        options: .caseInsensitive)
+
     /// Whether the clause is an `Ibid.` reference carrying no anchor of its own.
     static func isIbidClause(_ clause: String) -> Bool {
         clause.range(of: #"\bibid\b"#, options: [.regularExpression, .caseInsensitive]) != nil
@@ -755,7 +794,10 @@ extension FootnoteCitationScanner {
     /// ``classCandidates(inNote:)``, factored out so the #1014 gap walker reads clauses through
     /// the identical rule rather than through a second implementation that could drift.
     static func classCandidate(inClause clause: String) -> FootnoteClassCandidate? {
-        guard let key = SourceNoteParser.decimalClassLocation(inCitation: clause) else {
+        // A class filed *in file* is read, and its serial tested, on the text from the class on (L144).
+        let read = SourceNoteParser.decimalClassLocation(inCitation: clause)
+        let filed = read == nil ? textAfterInFile(clause) : nil
+        guard let key = read ?? filed.flatMap({ SourceNoteParser.decimalClassLocation(inCitation: $0) }) else {
             return nil
         }
         let lowered = clause.lowercased()
@@ -770,8 +812,9 @@ extension FootnoteCitationScanner {
             // clause with the SAME helper `decimalClassLocation` applies before it reads a key,
             // so `501. BC Indonesia/1-2045` is tested in the spelling the key was derived from
             // rather than the printed one; and since index version 77 in any spelling the one
-            // spelling folds, since the key is that spelling (`860c.01/198` for `860C.01`).
-            carriesSerial: SourceNoteParser.printsClassBeforeSerial(clause, key: key))
+            // spelling folds, since the key is that spelling (`860c.01/198` for `860C.01`). A class
+            // filed *in file* is tested on the text from the class on (``textAfterInFile(_:)``).
+            carriesSerial: SourceNoteParser.printsClassBeforeSerial(filed ?? clause, key: key))
         let refusal: String?
         if isAbsenceClaim(clause) {
             refusal = "absenceClaim"
