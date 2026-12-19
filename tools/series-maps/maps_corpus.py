@@ -17,8 +17,9 @@ Ports, so the maps agree with the app's index:
     the app's own measurement moves about 2,200 of 55,000 such references
   * a reference to a page of ANOTHER volume is not resolved here: `maps_data` takes those pairs from
     the bundled `resolved-edge-index.json`, which the app resolved itself
-  * dates: `frus:doc-dateTime-min`/`-max` under the #1326 same-instant rule, and one day where the
-    two are one moment, as in the index since version 78 (#2071; `extractDateRange`)
+  * dates: `frus:doc-dateTime-min`/`-max` under the #1326 same-instant rule, with the day of the date's
+    own bound where the date gives no time, as in the index since version 79 (#2257), and one day where
+    the two are one moment, as since version 78 (#2071; `extractDateRange`)
 
 At corpus `216cdb76` the ports reproduce the app's counts exactly: 314,616 documents, 2,714,106
 references scanned, 181,907 inside documents, 77,898 document-to-document references of which
@@ -85,36 +86,63 @@ def same_instant_day(inst, attr):
     return full_date(attr)
 
 
-def _winning_min(dates):
+def _winning_min_date(dates):
     # each date: (when, from, to, notBefore, notAfter, inDateline), in document order
     for pick in (lambda d: d[5] and d[0], lambda d: d[5] and d[1], lambda d: d[5] and d[3],
                  lambda d: d[0]):
         for d in dates:
             v = pick(d)
             if v:
-                return v
-    return None
+                return v, d
+    return None, None
 
 
-def _winning_max(dates):
+def _winning_max_date(dates):
     for pick in (lambda d: d[5] and d[2], lambda d: d[5] and d[4], lambda d: d[5] and d[0],
                  lambda d: d[0]):
         for d in dates:
             v = pick(d)
             if v:
-                return v
+                return v, d
+    return None, None
+
+
+def _winning_min(dates):
+    return _winning_min_date(dates)[0]
+
+
+def _winning_max(dates):
+    return _winning_max_date(dates)[0]
+
+
+def same_instant_bound_day(inst, attr, bounds):
+    """The day of the winning `<date>`'s own bound, where the winner names no time and the bound names the
+    corpus's instant (#2257, index version 79: `IndexingPipeline.sameInstantBoundDay`). `frus1872p2v5` d108's
+    `when="1862"` begins the year at `notBefore="1862-01-01T00:00:00-04:56"`, which the corpus writes at -05:00
+    as the last minutes of 1861."""
+    if not inst or not attr or "T" in attr:
+        return None
+    for bound in bounds:
+        day = same_instant_day(inst, bound)
+        if day:
+            return day
     return None
 
 
 def date_range(dtmin, dtmax, dates):
     """(min, max) as `yyyy-MM-dd`, as `IndexingPipeline.extractDateRange` stores them."""
-    wmin = _winning_min(dates)
+    wmin, dmin = _winning_min_date(dates)
     if dtmin:
-        mn = same_instant_day(dtmin, wmin) or full_date(dtmin)
+        mn = (same_instant_day(dtmin, wmin)
+              or same_instant_bound_day(dtmin, wmin, (dmin[3], dmin[1]) if dmin else ())
+              or full_date(dtmin))
     else:
         mn = full_date(wmin) if wmin else None
     if dtmax:
-        mx = same_instant_day(dtmax, _winning_max(dates)) or end_date(dtmax)
+        wmax, dmax = _winning_max_date(dates)
+        mx = (same_instant_day(dtmax, wmax)
+              or same_instant_bound_day(dtmax, wmax, (dmax[4], dmax[2]) if dmax else ())
+              or end_date(dtmax))
         if dtmin and dtmin == dtmax and "T" in dtmax:
             # Index version 78 (#2071): two values that are one moment date the document to one day, the
             # start's. The rule above reads each end from its own <date>, so the two could part, which

@@ -633,6 +633,9 @@ public struct ArchiveCitation: Sendable {
 ///          class's subdivision read joined (`500.A15 a 1/–` is `500.A15a1`, where the scan stored
 ///          `500.A15`), and a country's letter after a spaced class dot with no full stop after it left
 ///          unread, a misprint (`790. C11`)
+///   1.29 — 2026-12-19 (L144, index version 79, a finding of L72's): `printsClassBeforeSerial(_:key:)` reads a
+///          class whose qualifier stands between it and the item's slash, with a dash or a space (`396.1–GE/`,
+///          `110.12–McG/`, `501.BB Palestine/`, `740.0011 European War 1939/`), as standing before its serial
 public struct SourceNoteParser {
 
     public init() {}
@@ -1508,6 +1511,14 @@ public struct SourceNoteParser {
     /// evidence (#834), which read `key` as literal text until index version 77 gave every class one spelling, and
     /// then refused 283 footnote citations whose class has a lowercase letter.
     ///
+    /// Since index version 79 (plan of record row L144, a finding of L72's), a class whose qualifier stands between
+    /// it and the slash stands before its serial too, when the class reader reads the class, its qualifier and the
+    /// slash as `key`: with a dash, `396.1–GE/7–2255` (the file `396.1-GE`), `751G.5—MSP/` and `110.12–McG/10–1762`
+    /// (the file `110.12`, whose name the reader drops), and spaced, `501.BB Palestine/9–2247`, `740.00119
+    /// EW/1–2045` and `740.0011 European War 1939/10905`, the spellings a source note's class is read in as one file.
+    /// Until then the qualifier hid the serial, so a footnote's file of any of these shapes was refused as a number
+    /// with none.
+    ///
     /// - Parameters:
     ///   - clause: A footnote's clause, as `FootnoteCitationScanner` splits it.
     ///   - key: The class the clause yields (`decimalClassLocation(inCitation:volumeYear:)`).
@@ -1516,15 +1527,34 @@ public struct SourceNoteParser {
         let collapsed = collapsingClassPunctuation(clause)
         if collapsed.range(of: NSRegularExpression.escapedPattern(for: key) + #"\s*/"#,
                            options: [.regularExpression, .caseInsensitive]) != nil { return true }
-        guard let regex = classBeforeSlashRegex else { return false }
-        return regex.matches(in: collapsed, range: NSRange(collapsed.startIndex..., in: collapsed)).contains { match in
-            Range(match.range(at: 1), in: collapsed).map { canonicalDecimalSpelling(String(collapsed[$0])) == key } ?? false
+        let range = NSRange(collapsed.startIndex..., in: collapsed)
+        // The class as printed, given its one spelling; or the class with its qualifier, as the class reader reads
+        // it with the item's slash after it.
+        let readsAsKey: (NSTextCheckingResult) -> Bool = { match in
+            guard let printed = Range(match.range(at: 1), in: collapsed).map({ String(collapsed[$0]) }) else {
+                return false
+            }
+            return canonicalDecimalSpelling(printed) == key || decimalClassLocation(inCitation: printed + "/") == key
         }
+        if let regex = classBeforeSlashRegex, regex.matches(in: collapsed, range: range).contains(where: readsAsKey) {
+            return true
+        }
+        guard let spaced = spacedQualifierBeforeSlashRegex else { return false }
+        return spaced.matches(in: collapsed, range: range).contains(where: readsAsKey)
     }
 
-    /// A dotted class as a clause may print it, and the slash after it.
+    /// A dotted class as a clause may print it, a qualifier joined to it by a dash included, and the slash after it.
     private static let classBeforeSlashRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"(?<![0-9A-Za-z.])(\d{2,3}[A-Za-z]{0,2}(?:[.\-–][0-9A-Za-z]+)+)\s*/"#, options: [])
+        pattern: #"(?<![0-9A-Za-z.])(\d{2,3}[A-Za-z]{0,2}(?:[.\-–—][0-9A-Za-z]+)+)\s*/"#, options: [])
+
+    /// A dotted class, a space and a qualifier that opens on a capital, of one word or more and with a year or none,
+    /// and the slash after it (index version 79): `501.BB Palestine/`, `740.00119 EW/`, `711.00111 Armament
+    /// Control/`, `740.0011 European War 1939/`. The dot is required, so a count in prose (`1,500 Tons/day`) prints
+    /// no class here.
+    private static let spacedQualifierBeforeSlashRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"(?<![0-9A-Za-z.])(\d{2,3}[A-Za-z]{0,2}\.[0-9A-Za-z]+(?:[.\-–—][0-9A-Za-z]+)*"#
+            + #"\s+[A-Z][A-Za-z.&'’]*(?:\s+(?:[A-Z][A-Za-z.&'’]*|of|and|the|for))*(?:\s+\d{4})?)\s*/"#,
+        options: [])
 
     /// A country's class (6, 7 or 8), its full stop, a letter and a full stop before a digit: `856.E.00`.
     private static let countryLetterBetweenDotsRegex: NSRegularExpression? = try? NSRegularExpression(

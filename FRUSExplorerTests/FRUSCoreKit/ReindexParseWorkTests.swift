@@ -37,6 +37,7 @@ import FTS5Store
 ///
 /// Version history:
 ///   1.0 — L91 (#2118): initial implementation
+///   1.1 — 2026-12-19 (L144, #2257, index version 79): a bound is read only where the winning value names no time
 @Suite("Re-index — a volume's parse does each piece of work once (#2118)")
 struct ReindexParseWorkTests {
 
@@ -249,5 +250,35 @@ struct ReindexParseWorkTests {
     func aMissingValueNamesNoDay() {
         #expect(IndexingPipeline.sameInstantDay(instant: nil, attribute: "1962-10-22T00:17:00-04:00") == nil)
         #expect(IndexingPipeline.sameInstantDay(instant: "1962-10-21T23:17:00-05:00", attribute: nil) == nil)
+    }
+
+    // MARK: A bound's day (#2257, index version 79)
+
+    @Test("A bound is read only where the winning value names no time, and only a bound that names one")
+    func aBoundIsReadOnlyWhereTheValueNamesNoTime() {
+        // `frus1872p2v5` d108's start: the corpus's value, and its `<date>`'s `notBefore`, one moment.
+        let instant = "1861-12-31T23:56:00-05:00"
+        let bound = "1862-01-01T00:00:00-04:56"
+        let cases: [(attribute: String, bounds: [String?], day: String?, reads: Int)] = [
+            // A year whose bound names the corpus's moment: the bound's day, from its value and the corpus's.
+            ("1862", [bound, nil], "1862-01-01", 2),
+            ("1862", [nil, bound], "1862-01-01", 2),
+            // A value that names a time is `sameInstantDay`'s alone, and its bounds are never read.
+            ("1862-01-01T00:00:00-04:56", [bound], nil, 0),
+            // A bound with no time, or none, names no moment and costs no read.
+            ("1862", ["1862-01-01", nil], nil, 0),
+            // A bound naming another moment is read, and gives no day.
+            ("1862-07", ["1862-07-01T00:00:00-04:32"], nil, 2),
+        ]
+        for c in cases {
+            let tally = ParseWorkTally()
+            let day = ParseWorkTally.$current.withValue(tally) {
+                IndexingPipeline.sameInstantBoundDay(instant: instant, attribute: c.attribute, bounds: c.bounds)
+            }
+            #expect(day == c.day && tally.instantsRead == c.reads, """
+                \(c.attribute) with \(c.bounds.map { $0 ?? "nil" }): \(day ?? "nil") after \(tally.instantsRead) \
+                reads, where \(c.day ?? "nil") after \(c.reads) was expected.
+                """)
+        }
     }
 }

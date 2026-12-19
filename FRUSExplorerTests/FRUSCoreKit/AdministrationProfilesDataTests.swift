@@ -437,8 +437,12 @@ struct AdministrationProfilesDataTests {
         // filed a day early. Nixon 13,611 → 13,609 and Ford 4,333 → 4,336 — and across the whole
         // artifact 45 documents stop being "ranges" at all, because their min and max straddled
         // midnight only in the −05:00 rendering (point 303,359 → 303,404, range 11,212 → 11,167).
-        #expect(nixon?.pointDocCount == 13609)
-        #expect(ford?.pointDocCount == 4336)
+        // L144 (#2257, index version 79) moved the same way: a date given alone takes its first day from its own
+        // bound where the bound names the corpus's instant, which put 126 documents' first day one day later and 25
+        // of them on their last (point 303,451 → 303,476, range 11,165 → 11,140), Nixon 13,609 → 13,610 and Ford
+        // 4,336 → 4,338. No document changed administration.
+        #expect(nixon?.pointDocCount == 13610)
+        #expect(ford?.pointDocCount == 4338)
         #expect(nixon?.president == "Richard M. Nixon")
         #expect(ford?.president == "Gerald R. Ford")
 

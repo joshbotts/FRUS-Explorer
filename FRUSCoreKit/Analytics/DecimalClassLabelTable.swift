@@ -25,6 +25,8 @@ import SourceNoteKit
 ///          gives (`init(contentsOf:)`), as `SubjectNumericLabelTable` is, for
 ///          `ArchivalCollectionsData.make`; `DecimalClassLabelStore`, which reads the app's bundle,
 ///          stays in the app
+///   1.2 — 2026-12-19 (plan of record row L144): `composes` admits a key under any of the schedules,
+///          not the 1910-1949 one alone (the owner's answer 701)
 public struct DecimalClassLabelTable: Decodable, Sendable {
 
     /// Artifact schema version.
@@ -106,6 +108,37 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         }
     }
 
+    /// Whether `key` composes under any of the schedules — the **indexing** test, not the display
+    /// one (#834).
+    ///
+    /// ## Under any schedule, not the 1910-1949 one alone (plan of record row L144)
+    /// Footnotes, nearly all in volumes from the 1940s on, cite files whose numbers compose only under
+    /// the later schedules: `501.BB`, `888.2553`, `962A.7162B`. Asked of the 1910-1949 schedule alone,
+    /// 3,988 class rows of the corpus's footnotes were refused for composing only in a later one
+    /// (measured over the corpus before this); the owner's answer 701 admits them. It asks whether the
+    /// key composes in some schedule, not in the one that governs the citing volume's years, which
+    /// would also refuse rows the 1910-1949 test admits (737, among them `674`, `774` and `683`,
+    /// measured before answer 698's rules): a file number keeps the schedule it was filed under,
+    /// whatever years the volume that prints it covers.
+    ///
+    /// ## This is deliberately NOT `gloss(for:coveringYears:) != nil`
+    /// `gloss` additionally requires the class to be country-ARRANGED and a span one schedule
+    /// governs, because it is producing words for a reader. Indexing must admit every well-formed
+    /// key, so reusing `gloss` here would silently refuse classes 0-5 and 9 — and the bundled
+    /// artifact, which uses the shared rule, would then count citations the indexed table refused.
+    /// The two surfaces would disagree about the same footnote with nothing on screen to explain it.
+    ///
+    /// Delegates to `SourceNoteKit.DecimalScheduleComposition` so the app and the generator apply
+    /// one rule; the schedules are injected rather than re-read.
+    func composes(_ key: String) -> Bool {
+        schedules.contains { schedule in
+            DecimalScheduleComposition.composes(
+                key,
+                classes: Set(schedule.classes.keys),
+                countries: Set(schedule.countries.keys.map { $0.lowercased() }))
+        }
+    }
+
     /// A key's reading in plain words, or `nil` when this table cannot say.
     ///
     /// Silence is the designed outcome for anything uncertain: a wrong gloss on an archival
@@ -117,27 +150,6 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
     ///   - key: A decimal class key as a source note wrote it (`"793.94"`).
     ///   - span: The coverage years the surface's figures describe.
     /// - Returns: `"China and Japan"`, `"Mexico — Petroleum"`, or `nil`.
-    /// Whether `key` composes under the 1910-1949 schedule — the **indexing** test, not the
-    /// display one (#834).
-    ///
-    /// ## This is deliberately NOT `gloss(for:coveringYears:) != nil`
-    /// `gloss` additionally requires the class to be country-ARRANGED (6, 7, 8) because it is
-    /// producing words for a reader. Indexing must admit every well-formed key, so reusing `gloss`
-    /// here would silently refuse classes 0-5 and 9 — and the bundled artifact, which uses the
-    /// shared rule, would then count citations the indexed table refused. The two surfaces would
-    /// disagree about the same footnote with nothing on screen to explain it.
-    ///
-    /// Delegates to `SourceNoteKit.DecimalScheduleComposition` so the app and the generator apply
-    /// one rule; the schedule is injected rather than re-read.
-    func composes(_ key: String) -> Bool {
-        guard let schedule = schedules.first(where: { $0.id == "1910-1949" }) ?? schedules.first
-        else { return false }
-        return DecimalScheduleComposition.composes(
-            key,
-            classes: Set(schedule.classes.keys),
-            countries: Set(schedule.countries.keys.map { $0.lowercased() }))
-    }
-
     func gloss(for key: String, coveringYears span: ClosedRange<Int>) -> String? {
         guard let floor = schedules.map(\.startYear).min(),
               let schedule = schedules.first(where: { $0.governs(span, floor: floor) })

@@ -159,7 +159,7 @@ public enum SeriesMapsExport {
 
     /// The line under the chronology: what it draws, and what it counts and does not draw.
     ///
-    /// "303,031 documents are placed on the day each is dated. Not drawn: 11,165 dated to a span of
+    /// "303,056 documents are placed on the day each is dated. Not drawn: 11,140 dated to a span of
     /// days, months or years and 420 dated before 1860."
     /// - Parameters:
     ///   - chronology: The chronology, under the scope or of the whole series.
@@ -761,7 +761,7 @@ public enum SeriesMapsExport {
     /// - Parameters:
     ///   - index: The bundled series maps' index, or `nil` before it is read.
     ///   - locale: The locale that groups the count.
-    /// - Returns: "Every document on the day the editors dated it. 11,165 dated only to a span are counted, not drawn."
+    /// - Returns: "Every document on the day the editors dated it. 11,140 dated only to a span are counted, not drawn."
     public static func chronologySource(index: SeriesMapArtifacts.Index?,
                                         locale: Locale = .autoupdatingCurrent) -> String {
         let drawn = String(localized: "seriesMaps.header.chronology.source",

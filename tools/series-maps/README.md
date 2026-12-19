@@ -122,9 +122,10 @@ reported until #2256 was `frus1981-88v13` d322, whose ends are one moment: it wa
 - **Documents.** `DocumentIdInventory`: every `div` whose `type` is `document`, with an `xml:id`.
 - **References.** `RefHarvester` and `CrossRefGrammar.resolveDestination`: every `<ref target>`
   inside a document, read as the footnote's when a `<note>` holds it.
-- **Dates.** `IndexingPipeline.extractDateRange`, with #1326's same-instant rule and #2071's, that
-  two ends at one moment are one day. Compared on 2026-12-13 with a full index at version 78, all
-  314,616 documents have the index's two days. Before #2256, all but d322 did.
+- **Dates.** `IndexingPipeline.extractDateRange`, with #1326's same-instant rule, #2257's, that a
+  date given with no time takes its day from its own bound where the bound names the same instant,
+  and #2071's, that two ends at one moment are one day. Compared on 2026-12-19 with a full index at
+  version 79, all 314,616 documents have the index's two days. Before #2256, all but d322 did.
 
 At corpora `216cdb76` and `e971439b` the port reproduces the app's own counts exactly. It finds
 314,616 documents and 2,714,106 references, 181,907 of them inside documents. Of those, 77,898 cite
@@ -156,11 +157,11 @@ prints the app's own sentences, cut where they would claim more than the image d
 The graph adds what the provenance flow plate is held to: how many of its links are footnotes, and
 that they chart the editors' annotation practice rather than a relation between the documents.
 
-## Figures at corpus `e971439b` (drawn 2026-12-13)
+## Figures at corpus `e971439b` (drawn 2026-12-19, at index version 79)
 
 - **Chronology.**
-  - 303,031 documents dated to a single day, from 1860 to 20 November 1991.
-  - Not drawn: 11,165 dated only to a span of days, months or years, and 420 dated before 1860.
+  - 303,056 documents dated to a single day, from 1860 to 20 November 1991.
+  - Not drawn: 11,140 dated only to a span of days, months or years, and 420 dated before 1860.
   - The busiest days are 21 and 25 July 1945, at Potsdam, with 81 documents each.
 - **Cross-references.**
   - 146,699 links: 112,325 within a volume and 34,374 between volumes.

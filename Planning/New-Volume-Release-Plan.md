@@ -679,7 +679,7 @@ proof.
 | `SourceProvenanceDataTests` | 269,288 source notes in 523 volumes; 267,255 of them shown | —: the notes of its documents were counted while they were pending | all |
 | `ArchivalAnalyticsTests` | 60,019 notes in one era's volumes; the eras' volumes, `[261, 120, 64, 66, 42]`; 553 | the first, if the volume is of that era (1948 to 1960) | all: the era that gains is the one that holds the volume's middle year |
 | `SubjectNumericLabelGeneratorTests`, `theCoverageBlockIsCurrent` | the usage index's letter-led classes: 1,644 with a subject number (8,065 notes), and 1,796 with a country, an area or an organization (8,830) | — | fails if a new document cites such a class or area that no other does. Then `SubjectNumericLabelGenerator` runs after the usage index, from the handbooks on the owner's Mac, and each label that changes is read against the page |
-| `SeriesMapsRulesTests` | 11,165 documents dated to a span; 139,285 references in footnotes, 146,699 in all | all three: 3 documents more with a span, and 15 links more, each from a footnote | all |
+| `SeriesMapsRulesTests` | 11,140 documents dated to a span; 139,285 references in footnotes, 146,699 in all | all three: 3 documents more with a span, and 15 links more, each from a footnote | all |
 | `SemanticMapSurfaceTests` | 523 volumes with a custodian on the map | — | the volumes, if it prints source notes |
 | `AdministrationProfilesDataTests`, `VolumeAnnotationsTests` | 553 volumes | — | yes |
 | `ExportProofTests`' proof of the semantic map | how many clusters there are, the documents in them and in none, and each one's labels and count | all, in any release that embeds a volume: it draws another map (§4.5) | all |

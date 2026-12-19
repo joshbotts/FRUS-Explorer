@@ -722,8 +722,9 @@ struct SeriesMapsRulesTests {
                 + "\(index.links.footnotes.formatted(.number.locale(locale))) of "
                 + "\(index.links.total.formatted(.number.locale(locale))) are in footnotes.")
         // The counts the owner's answer quoted, read from the bundled index rather than written as literals. It quoted
-        // 11,166 spans: #2256 dated `frus1981-88v13` d322 to one day, as the app's index has since version 78.
-        #expect(index.dates.span == 11_165 && index.links.footnotes == 139_285 && index.links.total == 146_699)
+        // 11,166 spans: #2256 dated `frus1981-88v13` d322 to one day, as the app's index has since version 78, and
+        // L144 (#2257, index version 79) 25 more, whose first day its bound gives: 11,165 → 11,140.
+        #expect(index.dates.span == 11_140 && index.links.footnotes == 139_285 && index.links.total == 146_699)
     }
 
     // MARK: Where the graph's names go (row L93)

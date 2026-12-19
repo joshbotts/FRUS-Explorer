@@ -29,6 +29,9 @@ import Foundation
 ///   1.0 — Session 2026-08-20: #834 commit 1
 ///   1.1 — 2026-11-29 (L72, index version 77): a class printed in a spelling the one spelling folds still carries
 ///          its serial
+///   1.2 — 2026-12-19 (plan of record row L144, index version 79): a qualifier before the serial; a class filed
+///          *in file* (the owner's answer 700); initials read as their capitals, and a qualifier printed in words
+///          keyed as its initials (answer 698)
 @Suite("Footnote class candidates (#834)")
 struct FootnoteClassCandidateTests {
 
@@ -176,6 +179,227 @@ struct FootnoteClassCandidateTests {
     }
 
     // MARK: - Shape
+
+    // MARK: - A qualifier before the serial (L144)
+
+    /// The candidate a note yields for `key`, which must be one: a long note may yield other, shape-only ones.
+    private func candidate(_ key: String, in note: String) throws -> FootnoteClassCandidate {
+        let found = candidates(note).filter { $0.classKey == key }
+        #expect(found.count == 1, """
+            fixture guard: expected one candidate for \(key), got \(found.count) of \(candidates(note).map(\.classKey))
+            """)
+        return try #require(found.first)
+    }
+
+    /// A class whose qualifier stands between it and the item's slash carries its serial too (plan of record row L144,
+    /// a finding of L72's, index version 79). Each note is the corpus's own. With a dash, the file is the class and
+    /// its qualifier, or the class alone where the qualifier is a name (`110.12–McG`); spaced, of one word or
+    /// several, with a year or none, it is the file a source note's class reads it as, but for the four qualifiers
+    /// the corpus prints both in words and in initials, which are keyed by their initials
+    /// (`FootnoteCitationScanner.givingQualifiersAsInitials(_:)`, the owner's answer 698). Until version 79 the
+    /// qualifier hid the serial, and the harvest refused each as a number with none.
+    @Test("A class whose qualifier stands before the slash carries its serial (L144)", arguments: [
+        // A dash: frus1952-54v16 d12, note 1; frus1951v06p1 d304, note 1; frus1950v04 d716, note 2; frus1950v03
+        // d467, note 3; frus1961-63v20 d296, note 2, whose qualifier is a name.
+        ("Earliest notification probable date their arrival Washington will aid our planning.” (396.1–GE/2–2754)",
+         "396.1-GE"),
+        ("Can you give me any info on this subject which might be useful?” (751G.5–MSP/12–1451) From mid-November "
+            + "1951 to February 1952, heavy fighting occurred in the area of Hoa-Binh, southwest of Hanoi, and "
+            + "elsewhere in northern Viet-Nam.", "751G.5-MSP"),
+        ("The custom had apparently been a wartime innovation, and as Stalin was not technically the Head of State "
+            + "the Department saw no reason to continue the practice. (711.11–TR/11–650)", "711.11-TR"),
+        ("Regarding the text of the British proposal, transmitted in Secto 76, not printed (396.1–LO/5–250), see "
+            + "Secto 85 and footnotes thereto, infra.", "396.1-LO"),
+        ("Telegram 492 to Léopoldville, September 25, informed Gullion that it had been decided that McGhee’s visit "
+            + "should take place without delay and that he would arrive in the evening of September 25. (Ibid., "
+            + "110.12–McG/9–2462)", "110.12"),
+        // A space and one word: frus1946v07 d556, note 86. (frus1943 d237's note 4, which prints one file spelt both
+        // ways, has a test of its own below.)
+        ("George Wadsworth, then detailed to the Department as NEA liaison officer to the American delegation (501.BB "
+            + "Palestine/9–2746).", "501.BB"),
+        // Several words, and a year: frus1944v01 d15, note 42; frus1940v02 d493, note 69; frus1933-39 d747, note 5;
+        // and frus1942v05 d276, note 8. A qualifier the corpus prints both in words and in initials is keyed by its
+        // initials (the owner's answer 698).
+        ("the Ambassador requested further instructions on the subject (740.00119 European Advisory "
+            + "Commission/56).", "740.00119-EAC"),
+        ("accepts no responsibility whatsoever for contents of the message.” (740.0011 European War/7345a)",
+         "740.0011-EW"),
+        ("for another Tass accusation that “submarines of other states were finding refuge in Baltic ports”. "
+            + "(740.0011 European War 1939/496)", "740.0011-EW"),
+        ("In telegram No. 336, January 23, 1942, 8 p.m., Ambassador Winant reported that the Ministry of Economic "
+            + "Warfare agreed to all points raised in this telegram (740.00112A EW 1939/6499).", "740.00112A-EW"),
+    ] as [(String, String)])
+    func aQualifierBeforeTheSlashKeepsTheSerial(note: String, key: String) throws {
+        let c = try candidate(key, in: note)
+        #expect(c.evidence.carriesSerial, "\(key) was read with no serial in: \(note)")
+        #expect(c.refusal == nil, "\(key) was refused as \(c.refusal ?? "nil")")
+    }
+
+    /// `frus1943` d237's note 4 prints one file in words and in initials, and both clauses are keyed as its initials
+    /// (the owner's answer 698), each with its serial. Read as a source note reads them, the words would be the class
+    /// alone (`740.00119`), and the note would name two files.
+    @Test("One file printed in words and in initials is one key, twice (L144)")
+    func oneFileInWordsAndInInitialsIsOneKeyTwice() {
+        let note = "“He [Roosevelt] directed that it be repeated to you for your information but not for action.” "
+            + "(740.00119 European War 1939/7–3043; 740.00119 EW/8–143)"
+        let found = candidates(note)
+        let initials = found.filter { $0.classKey == "740.00119-EW" }
+        #expect(initials.count == 2, "got \(found.map(\.classKey))")
+        #expect(!found.contains { $0.classKey == "740.00119" }, "got \(found.map(\.classKey))")
+        #expect(initials.allSatisfy { $0.evidence.carriesSerial && $0.refusal == nil })
+    }
+
+    /// The qualifier is read only where the class reader reads it as the clause's file: another class's qualifier
+    /// still carries no serial for this one, as L72's test above has it for another class's slash.
+    @Test("A qualifier before another class's slash is not this class's serial (L144)")
+    func anotherClassesQualifierIsNotTheSerial() throws {
+        #expect(try !single("file No. 860c.01 and 711.61 Palestine/52").evidence.carriesSerial)
+        #expect(try !single("file No. 860c.01 and 396.1–GE/2–2754").evidence.carriesSerial)
+    }
+
+    // MARK: - The Commission's own file (L144)
+
+    /// The American Commission to Negotiate Peace's classes are its own scheme (RG 256), which a source note keeps out
+    /// of its class column (decision 341); a footnote's row has no record group to tell them apart by, so a class read
+    /// after the Commission's designation is refused (plan of record row L144, a finding of L72's, index version 79).
+    /// `frus1919Parisv08` d5's note 6 prints the designation with a comma, and the harvest stored `181.213302` as
+    /// the Department's class.
+    @Test("A class printed after the Commission's designation is refused as its file (L144)")
+    func theCommissionsFileIsRefused() throws {
+        let c = try candidate("181.213302", in: "The English text filed under Paris Peace Conf, 181.213302/2 has been "
+            + "substituted for the French text which accompanies the minutes as appendix C to HD–46.")
+        #expect(c.refusal == "commissionFile")
+    }
+
+    /// The designation's own full stop ends no sentence: `frus1919Parisv01` d111's note 22 cites the Department's file
+    /// and then the Commission's, and cut after *Conf.*, the Commission's number stood in a clause of its own, which
+    /// the harvest took for the Department's file `184.21`. Kept whole, the clause is the class reader's to read as
+    /// one citation, and it reads no Department class from it; were it to read one, the Commission's designation
+    /// before the number refuses it.
+    @Test("The designation's full stop keeps the Commission's number in its clause (L144)")
+    func theDesignationsFullStopEndsNoSentence() throws {
+        let note = "Sent as telegram No. 88, Nov. 29, 1918, 1 p.m., to the Ambassador in France, for Colonel House "
+            + "(file No. 033.1140/255a). In a telegram of Dec. 11, 1918, the name of Charles Swem, the President’s "
+            + "stenographer, was added to this list (file No. Paris Peace Conf. 184.21/22b)."
+        let department = try candidate("033.1140", in: note)
+        #expect(department.refusal == nil && department.evidence.carriesSerial)
+        #expect(candidates(note).map(\.classKey) == ["033.1140"])
+        #expect(FootnoteCitationScanner.clauses(of: note).contains("file No. Paris Peace Conf. 184.21/22b"),
+                "\(FootnoteCitationScanner.clauses(of: note))")
+        #expect(FootnoteCitationScanner.namesTheCommissionsFile("file No. Paris Peace Conf. 184.21/22b", key: "184.21"))
+        // *Conf.* anywhere else still ends its sentence, and so does the designation before a word.
+        #expect(FootnoteCitationScanner.marksTheCommissionsNumber("file No. Paris Peace Conf", rest: " 184.21/22b)"))
+        #expect(!FootnoteCitationScanner.marksTheCommissionsNumber("delegates to the Paris Peace Conf",
+                                                                   rest: " The next day"))
+        #expect(!FootnoteCitationScanner.marksTheCommissionsNumber("the Hague Conf", rest: " 12 delegates"))
+    }
+
+    // MARK: - A class filed "in file" (L144, the owner's answer 700)
+
+    /// A class at the end of a sentence of prose, after *in file* or *in Department of State file*, is read, with its
+    /// serial and no refusal (plan of record row L144, found outside its row; the owner's answer 700, index version
+    /// 79). Each text is the corpus's own, as the parser gives it: `frus1951v04p1` d283's note 3; the last sentence of
+    /// `frus1952-54v03` d166's note 2; `frus1950v03` d357's note 3, whose file has a qualifier; the last sentence of
+    /// `frus1951v04p1` d164's note 5; and `frus1951v04p2` d372's note 2. The last two print a qualifier the volume
+    /// glosses (`751.5–<gloss>MAP</gloss>/4–1651`), with a space each side in the note's text, and d372's has a
+    /// hyphen before the phrase (*aide-mémoire*) that the serial test must not read.
+    @Test("A class filed in file at the end of a sentence is read (L144)", arguments: [
+        ("A memorandum of this conversation is in file 740.00/6–2051.", "740.00"),
+        ("A copy of Mr. Morton’s letter to Senator Jenner is in Department of State file 315.3/7–1654.", "315.3"),
+        ("A memorandum of their conversation, not printed, is in file 396.1–LO/5–1550.", "396.1-LO"),
+        ("All of the above telegrams are in file 751.5– MAP /4–1651.", "751.5-MAP"),
+        ("The aide-mémoire summarized here, dated January 26, is in file 768.5– MAP /1–2651.", "768.5-MAP"),
+    ] as [(String, String)])
+    func aClassFiledInFileIsRead(note: String, key: String) throws {
+        let c = try candidate(key, in: note)
+        #expect(c.evidence.carriesSerial, "\(key) was read with no serial in: \(note)")
+        #expect(c.refusal == nil, "\(key) was refused as \(c.refusal ?? "nil")")
+    }
+
+    /// The phrase is an anchor only before a dotted class and its item: a case number, a bare phrase and a class
+    /// with no item give nothing, and an absence claim is still refused.
+    @Test("In file reads only a dotted class with its item (L144)")
+    func inFileReadsOnlyADottedClassWithItsItem() {
+        #expect(FootnoteCitationScanner.classAfterInFile("The despatch is in file 774/12.") == nil)
+        #expect(FootnoteCitationScanner.classAfterInFile("No copy of it is in the Department's files.") == nil)
+        #expect(FootnoteCitationScanner.classAfterInFile("The figure is in file 740.00 of the Embassy.") == nil)
+        #expect(FootnoteCitationScanner.classAfterInFile("It is in file 740.00/6–2051.") == "740.00")
+        #expect(candidates("No copy has been found in file 740.00/6–2051.").map(\.refusal) == ["absenceClaim"])
+    }
+
+    /// The phrase takes a qualifier spaced from the class, as the spaced spelling prints it, and keeps its case, so a
+    /// word in lower case after a class is prose (the owner's answer 698). The sentence is the corpus's own: the last
+    /// of `frus1949v03` d457's note 1.
+    @Test("In file takes a qualifier spaced from the class (L144)")
+    func inFileTakesASpacedQualifier() throws {
+        let note = "Copies of these two papers are in file 740.00119 Council/4–2249 and 2549."
+        let c = try candidate("740.00119", in: note)
+        #expect(c.evidence.carriesSerial)
+        #expect(c.refusal == nil)
+        #expect(FootnoteCitationScanner.textAfterInFile("The figure is in file 711.00 the despatch of/12.") == nil)
+    }
+
+    // MARK: - Initials after a class (L144, the owner's answer 698)
+
+    /// Initials printed after a class are read as the capitals they stand for, not as the class's lettered
+    /// subdivision (plan of record row L144; the owner's answer 698): each print is keyed as its undotted print is,
+    /// and the candidate keeps its clause as printed. The dotted prints are the corpus's own.
+    @Test("Initials after a class are read as the capitals they stand for (L144)", arguments: [
+        ("740.0011 E. W. 1939/4356", "740.0011 EW 1939/4356", "740.0011E"),
+        ("811.111 U. S. S. R./549", "811.111 USSR/549", "811.111U"),
+        ("893.00 P. R. Shanghai/74", "893.00 PR Shanghai/74", "893.00P"),
+        ("832.00 T A/3–1054", "832.00 TA/3–1054", "832.00T"),
+    ] as [(String, String, String)])
+    func initialsAfterAClassAreReadAsTheirCapitals(printed: String, undotted: String, letterKey: String) throws {
+        let joined = try #require(FootnoteCitationScanner.classCandidate(inClause: printed))
+        let plain = try #require(FootnoteCitationScanner.classCandidate(inClause: undotted))
+        #expect(joined.classKey == plain.classKey, "\(printed) is keyed \(joined.classKey), \(undotted) \(plain.classKey)")
+        #expect(joined.classKey != letterKey)
+        #expect(joined.evidence.carriesSerial == plain.evidence.carriesSerial)
+        #expect(joined.clause == printed)
+    }
+
+    /// A qualifier the corpus prints after a class both in words and in initials is keyed as its initials are, so one
+    /// file is stored under one key (plan of record row L144; the owner's answer 698), and European War and Pacific
+    /// War stay apart. Every print is the corpus's own, in words and then in initials: `frus1939v01` d445's note 52
+    /// and `frus1940v01` d389's note 59; `frus1942v01` d738's note 97 and `frus1943v03` d885's note 85;
+    /// `frus1933-39` d612's note 2g and `frus1940v03` d260's note 36; `frus1944v01` d15's note 42 and d9's note 35.
+    /// The words may follow a dash: `frus1941v01` d751's note 54.
+    @Test("A qualifier printed in words is keyed as its initials are (L144)", arguments: [
+        ("740.0011 European War 1939/371a", "740.0011 E. W. 1939/4356"),
+        ("740.0011–European War 1939/13538", "740.0011 E. W. 1939/4356"),
+        ("740.00115A Pacific War/213", "740.00115A P.W./10–2743"),
+        ("700.00116 Moral Embargo/1", "700.00116 M. E./148a"),
+        ("740.00119 European Advisory Commission/56", "740.00119 EAC/101"),
+    ] as [(String, String)])
+    func aQualifierInWordsIsKeyedAsItsInitials(words: String, initials: String) throws {
+        let w = try #require(FootnoteCitationScanner.classCandidate(inClause: words))
+        let i = try #require(FootnoteCitationScanner.classCandidate(inClause: initials))
+        #expect(w.classKey == i.classKey, "\(words) is keyed \(w.classKey), \(initials) \(i.classKey)")
+        #expect(w.classKey.contains("-"))
+        #expect(w.clause == words)
+    }
+
+    /// A lone letter before the item's slash is not an initial: it stays the class's lettered subdivision
+    /// (`891.51 A/531`, as the corpus prints it six times).
+    @Test("A lone letter before the slash stays a subdivision (L144)")
+    func aLoneLetterBeforeTheSlashStaysASubdivision() throws {
+        let c = try #require(FootnoteCitationScanner.classCandidate(inClause: "891.51 A/531"))
+        #expect(c.classKey == "891.51A")
+        #expect(FootnoteCitationScanner.joiningInitials("891.51 A/531") == "891.51 A/531")
+    }
+
+    /// A lot of 1968 named for the Paris talks on Vietnam prints the conference's name before a year, and gives no
+    /// class to refuse: `frus1964-68v07` d271's note 3.
+    @Test("A lot named for the Paris talks of 1968 is not the Commission's file (L144)")
+    func theLotOf1968IsNotTheCommissions() {
+        let note = "They also noted additional means by which to “promote a two-sided image,” such as the particular "
+            + "manner in which the combined U.S./GVN delegation arranged itself at the negotiating table and public "
+            + "and private references to the DRV/NLF delegation as the “other side,” “your side,” or “their side.” "
+            + "(National Archives and Records Administration, RG 59, IS/OIS Files: Lot 90 D 345, Paris Peace "
+            + "Conference, 1968-1969, Delto Chron., January 1969)"
+        #expect(candidates(note).allSatisfy { $0.refusal != "commissionFile" }, "\(candidates(note))")
+    }
 
     @Test("A footnote with no class yields nothing")
     func noClassYieldsNothing() {
