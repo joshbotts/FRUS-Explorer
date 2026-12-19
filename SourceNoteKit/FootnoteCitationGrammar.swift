@@ -451,8 +451,9 @@ public struct FootnoteCitationScanner: Sendable {
     /// Whether a period closing `text` is the Commission's designation before its file's number, which ends no
     /// sentence (plan of record row L144, index version 79): `frus1919Parisv01` d111 prints *(file No. Paris Peace
     /// Conf. 184.21/22b)*. Cut after *Conf.*, the number stood in a clause of its own, which the class channel took
-    /// for the Department's file `184.21`: 56 footnotes in the Paris volumes, measured on a full index at version
-    /// 78. Kept whole, the clause names the Commission, and ``namesTheCommissionsFile(_:key:)`` refuses its class.
+    /// for the Department's file `184.21`: 106 class rows in the Paris volumes were stored so, measured on a full
+    /// index at version 78 built with the app's resources. Kept whole, the clause is read as one citation, and the
+    /// class reader reads no class from it; were it to read one, ``namesTheCommissionsFile(_:key:)`` refuses it.
     /// Only *Paris Peace Conf.* before a digit is read so; *Conf.* anywhere else still ends its sentence.
     ///
     /// - Parameters:

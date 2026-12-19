@@ -3845,7 +3845,7 @@ Corpus: these figures come from all %@ volumes this version of FRUS Explorer off
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 126–127 | key: series.export.caveat.corpus.documents %@ %@ -->
 
-Corpus: these figures come from the documents of the whole published FRUS series, %1$@, as counted on %2$@. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes the file counted, in their count's own noun, “553 volumes”, and its day, “December 5, 2026”.)*
+Corpus: these figures come from the documents of the whole published FRUS series, %1$@, as counted on %2$@. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes the file counted, in their count's own noun, “553 volumes”, and its day, “December 19, 2026”.)*
 
 <!-- END SOURCE: series.export.caveat.corpus.documents %@ %@ -->
 

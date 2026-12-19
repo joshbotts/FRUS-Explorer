@@ -1967,8 +1967,10 @@ public actor IndexingPipeline {
     ///     side names a year, a month or a day and no time, that `<date>`'s own `@notBefore` or `@from` (`@notAfter` or
     ///     `@to` for the end) gives the day when it names the corpus's instant
     ///     (`sameInstantBoundDay(instant:attribute:bounds:)`). `frus1872p2v5` d108's *[1862]* began on December 31,
-    ///     1861, and `frus1945Berlinv02` d936, *Undated* under July 26, 1945 at Potsdam, on July 25. 126 documents'
-    ///     first day moves one day later, and no last day moves: 27 dated to a year, 83 to a month and 16 to a day.
+    ///     1861, and `frus1945Berlinv02` d936, a working paper printed *[Undated.]* that its editors date to July 26,
+    ///     1945, on July 25. 126 documents' first day moves one day later, and no last day moves: 27 dated to a year
+    ///     (#2257's twelve in `frus1872p2v4` and `v5`, of six years), 83 to a month and 16 to a day, and 25 of them
+    ///     are now dated to one day (the owner's answer 697).
     ///   - **The class of a central file whose qualifier stands before its serial** (a finding of L72's): a footnote
     ///     printing `396.1–GE/2–2754`, `110.12–McG/9–2462`, `501.BB Palestine/9–2746` or `740.0011 European War
     ///     1939/496` stores its class (`SourceNoteParser.printsClassBeforeSerial(_:key:)`), which the harvest refused
@@ -1976,8 +1978,10 @@ public actor IndexingPipeline {
     ///   - **No class for the Commission's own file** (a finding of L72's): a footnote's class printed after *Paris
     ///     Peace Conf.* is the American Commission to Negotiate Peace's, which a source note keeps out of its class
     ///     column (decision 341), and it is refused (`FootnoteCitationScanner.namesTheCommissionsFile(_:key:)`), the
-    ///     designation's *Conf.* kept in one clause with its number. `frus1919Parisv08` d5 stored `181.213302`, and 56
-    ///     footnotes in the Paris volumes stored a class from *(file No. Paris Peace Conf. 184.21/22b)*.
+    ///     designation's *Conf.* kept in one clause with its number. At version 78, 107 class rows in 75 documents of
+    ///     ten Paris volumes were the Commission's, of 33 classes, and none is stored now: 106 had been cut after
+    ///     *Conf.*, as in *(file No. Paris Peace Conf. 184.21/22b)*, and `frus1919Parisv08` d5 prints the designation
+    ///     with a comma. The Department's 15 rows in those volumes stay (the owner's answer 699).
     public static let currentDateIndexVersion: Int = 79
 
     /// UserDefaults key under which the installed date-index version is persisted.
@@ -9328,10 +9332,11 @@ public actor IndexingPipeline {
     /// nothing and the index stored its first ten characters: the year began on December 31, 1861. The bound
     /// names the same moment, so its local day is the editors' day, as #1326 reads it from an attribute
     /// that names one. Measured over the 553 volumes at corpus `e971439bc`, this moves 126 documents' first
-    /// day, each one day later and none earlier: 27 dated to a year (the ten year-only dates of #2257 among
-    /// them), 83 to a month and 16 to a day (`frus1945Berlinv02` d936, *Babelsberg, July 26, 1945*, began on
-    /// July 25). No last day moves: the end's priority already prefers a dateline's `@notAfter`, which names
-    /// the moment, to its `@when`.
+    /// day, each one day later and none earlier: 27 dated to a year (#2257's twelve in `frus1872p2v4` and
+    /// `v5`, of six years, among them), 83 to a month and 16 to a day (`frus1945Berlinv02` d936, a working
+    /// paper printed *[Undated.]* that its editors date to July 26, 1945, began on July 25). No last day
+    /// moves: the end's priority already prefers a dateline's `@notAfter`, which names the moment, to its
+    /// `@when`.
     ///
     /// The rule reads a bound only where the winner names no time, so a winner that names a different moment
     /// from the corpus's still leaves the corpus's day alone, as `sameInstantDay` does.
