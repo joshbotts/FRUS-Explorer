@@ -244,9 +244,9 @@
       "id" : "grant",
       "number" : 18,
       "party" : "Republican",
-      "pointDocCount" : 4358,
+      "pointDocCount" : 4359,
       "president" : "Ulysses S. Grant",
-      "rangeDocCount" : 130,
+      "rangeDocCount" : 129,
       "start" : "1869-03-04",
       "volumeCount" : 20,
       "volumeCountPointOnly" : 20,
@@ -297,8 +297,8 @@
           "volumeId" : "frus1873p1v2"
         },
         {
-          "pointDocs" : 220,
-          "rangeDocs" : 17,
+          "pointDocs" : 221,
+          "rangeDocs" : 16,
           "volumeId" : "frus1872p2v1"
         },
         {
@@ -2239,9 +2239,9 @@
       "id" : "truman",
       "number" : 33,
       "party" : "Democratic",
-      "pointDocCount" : 53000,
+      "pointDocCount" : 53015,
       "president" : "Harry S. Truman",
-      "rangeDocCount" : 3565,
+      "rangeDocCount" : 3550,
       "start" : "1945-04-12",
       "volumeCount" : 103,
       "volumeCountPointOnly" : 103,
@@ -2267,8 +2267,8 @@
           "volumeId" : "frus1949v06"
         },
         {
-          "pointDocs" : 1131,
-          "rangeDocs" : 4,
+          "pointDocs" : 1132,
+          "rangeDocs" : 3,
           "volumeId" : "frus1946v11"
         },
         {
@@ -2337,8 +2337,8 @@
           "volumeId" : "frus1951v07p1"
         },
         {
-          "pointDocs" : 859,
-          "rangeDocs" : 21,
+          "pointDocs" : 860,
+          "rangeDocs" : 20,
           "volumeId" : "frus1946v08"
         },
         {
@@ -2357,8 +2357,8 @@
           "volumeId" : "frus1951v02"
         },
         {
-          "pointDocs" : 801,
-          "rangeDocs" : 137,
+          "pointDocs" : 806,
+          "rangeDocs" : 132,
           "volumeId" : "frus1945Berlinv02"
         },
         {
@@ -2387,14 +2387,14 @@
           "volumeId" : "frus1950v04"
         },
         {
+          "pointDocs" : 753,
+          "rangeDocs" : 57,
+          "volumeId" : "frus1951v06p1"
+        },
+        {
           "pointDocs" : 751,
           "rangeDocs" : 45,
           "volumeId" : "frus1946v01"
-        },
-        {
-          "pointDocs" : 746,
-          "rangeDocs" : 64,
-          "volumeId" : "frus1951v06p1"
         },
         {
           "pointDocs" : 746,
@@ -2462,8 +2462,8 @@
           "volumeId" : "frus1945v02"
         },
         {
-          "pointDocs" : 620,
-          "rangeDocs" : 44,
+          "pointDocs" : 621,
+          "rangeDocs" : 43,
           "volumeId" : "frus1951v03p1"
         },
         {
@@ -3326,9 +3326,9 @@
       "id" : "kennedy",
       "number" : 35,
       "party" : "Democratic",
-      "pointDocCount" : 9428,
+      "pointDocCount" : 9429,
       "president" : "John F. Kennedy",
-      "rangeDocCount" : 946,
+      "rangeDocCount" : 945,
       "start" : "1961-01-20",
       "volumeCount" : 31,
       "volumeCountPointOnly" : 29,
@@ -3434,14 +3434,14 @@
           "volumeId" : "frus1961-63v01"
         },
         {
-          "pointDocs" : 289,
-          "rangeDocs" : 22,
-          "volumeId" : "frus1961-63v17"
+          "pointDocs" : 290,
+          "rangeDocs" : 19,
+          "volumeId" : "frus1961-63v03"
         },
         {
           "pointDocs" : 289,
-          "rangeDocs" : 20,
-          "volumeId" : "frus1961-63v03"
+          "rangeDocs" : 22,
+          "volumeId" : "frus1961-63v17"
         },
         {
           "pointDocs" : 287,
@@ -3497,9 +3497,9 @@
       "id" : "l-johnson",
       "number" : 36,
       "party" : "Democratic",
-      "pointDocCount" : 13068,
+      "pointDocCount" : 13070,
       "president" : "Lyndon B. Johnson",
-      "rangeDocCount" : 1906,
+      "rangeDocCount" : 1904,
       "start" : "1963-11-22",
       "volumeCount" : 77,
       "volumeCountPointOnly" : 74,
@@ -3525,8 +3525,8 @@
           "volumeId" : "frus1964-68v31"
         },
         {
-          "pointDocs" : 470,
-          "rangeDocs" : 10,
+          "pointDocs" : 471,
+          "rangeDocs" : 9,
           "volumeId" : "frus1964-68v21"
         },
         {
@@ -3585,8 +3585,8 @@
           "volumeId" : "frus1964-68v26"
         },
         {
-          "pointDocs" : 347,
-          "rangeDocs" : 30,
+          "pointDocs" : 348,
+          "rangeDocs" : 29,
           "volumeId" : "frus1964-68v08"
         },
         {
@@ -3898,9 +3898,9 @@
       "id" : "nixon",
       "number" : 37,
       "party" : "Republican",
-      "pointDocCount" : 13609,
+      "pointDocCount" : 13610,
       "president" : "Richard M. Nixon",
-      "rangeDocCount" : 1388,
+      "rangeDocCount" : 1387,
       "start" : "1969-01-20",
       "volumeCount" : 68,
       "volumeCountPointOnly" : 67,
@@ -4001,8 +4001,8 @@
           "volumeId" : "frus1969-76v20"
         },
         {
-          "pointDocs" : 306,
-          "rangeDocs" : 40,
+          "pointDocs" : 307,
+          "rangeDocs" : 39,
           "volumeId" : "frus1969-76v06"
         },
         {
@@ -4254,9 +4254,9 @@
       "id" : "ford",
       "number" : 38,
       "party" : "Republican",
-      "pointDocCount" : 4336,
+      "pointDocCount" : 4338,
       "president" : "Gerald R. Ford",
-      "rangeDocCount" : 529,
+      "rangeDocCount" : 527,
       "start" : "1974-08-09",
       "volumeCount" : 46,
       "volumeCountPointOnly" : 42,
@@ -4292,8 +4292,8 @@
           "volumeId" : "frus1969-76ve06"
         },
         {
-          "pointDocs" : 191,
-          "rangeDocs" : 10,
+          "pointDocs" : 192,
+          "rangeDocs" : 9,
           "volumeId" : "frus1969-76v26"
         },
         {
@@ -4332,8 +4332,8 @@
           "volumeId" : "frus1969-76v31"
         },
         {
-          "pointDocs" : 139,
-          "rangeDocs" : 2,
+          "pointDocs" : 140,
+          "rangeDocs" : 1,
           "volumeId" : "frus1969-76ve08"
         },
         {
@@ -4500,9 +4500,9 @@
       "id" : "carter",
       "number" : 39,
       "party" : "Democratic",
-      "pointDocCount" : 8047,
+      "pointDocCount" : 8049,
       "president" : "Jimmy Carter",
-      "rangeDocCount" : 575,
+      "rangeDocCount" : 573,
       "start" : "1977-01-20",
       "volumeCount" : 37,
       "volumeCountPointOnly" : 36,
@@ -4518,8 +4518,8 @@
           "volumeId" : "frus1977-80v19"
         },
         {
-          "pointDocs" : 468,
-          "rangeDocs" : 27,
+          "pointDocs" : 469,
+          "rangeDocs" : 26,
           "volumeId" : "frus1977-80v15"
         },
         {
@@ -4613,8 +4613,8 @@
           "volumeId" : "frus1977-80v04"
         },
         {
-          "pointDocs" : 207,
-          "rangeDocs" : 6,
+          "pointDocs" : 208,
+          "rangeDocs" : 5,
           "volumeId" : "frus1977-80v30"
         },
         {
@@ -4701,9 +4701,9 @@
       "id" : "reagan",
       "number" : 40,
       "party" : "Republican",
-      "pointDocCount" : 4061,
+      "pointDocCount" : 4062,
       "president" : "Ronald Reagan",
-      "rangeDocCount" : 303,
+      "rangeDocCount" : 302,
       "start" : "1981-01-20",
       "volumeCount" : 17,
       "volumeCountPointOnly" : 17,
@@ -4714,8 +4714,8 @@
           "volumeId" : "frus1981-88v24"
         },
         {
-          "pointDocs" : 435,
-          "rangeDocs" : 15,
+          "pointDocs" : 436,
+          "rangeDocs" : 14,
           "volumeId" : "frus1981-88v13"
         },
         {
@@ -4906,10 +4906,10 @@
       ]
     }
   ],
-  "generated" : "2026-12-05",
+  "generated" : "2026-12-19",
   "schemaVersion" : 1,
-  "totalDocumentsPointDated" : 303451,
-  "totalDocumentsRangeDated" : 11165,
+  "totalDocumentsPointDated" : 303476,
+  "totalDocumentsRangeDated" : 11140,
   "totalDocumentsUndated" : 0,
   "volumeTotals" : {
     "frus1861" : {
@@ -5023,8 +5023,8 @@
       "undatedDocs" : 0
     },
     "frus1872p2v1" : {
-      "pointDocs" : 493,
-      "rangeDocs" : 19,
+      "pointDocs" : 494,
+      "rangeDocs" : 18,
       "undatedDocs" : 0
     },
     "frus1872p2v2" : {
@@ -6073,8 +6073,8 @@
       "undatedDocs" : 0
     },
     "frus1945Berlinv02" : {
-      "pointDocs" : 804,
-      "rangeDocs" : 137,
+      "pointDocs" : 809,
+      "rangeDocs" : 132,
       "undatedDocs" : 0
     },
     "frus1945Malta" : {
@@ -6163,8 +6163,8 @@
       "undatedDocs" : 0
     },
     "frus1946v08" : {
-      "pointDocs" : 859,
-      "rangeDocs" : 21,
+      "pointDocs" : 860,
+      "rangeDocs" : 20,
       "undatedDocs" : 0
     },
     "frus1946v09" : {
@@ -6178,8 +6178,8 @@
       "undatedDocs" : 0
     },
     "frus1946v11" : {
-      "pointDocs" : 1131,
-      "rangeDocs" : 4,
+      "pointDocs" : 1132,
+      "rangeDocs" : 3,
       "undatedDocs" : 0
     },
     "frus1947v01" : {
@@ -6388,8 +6388,8 @@
       "undatedDocs" : 0
     },
     "frus1951v03p1" : {
-      "pointDocs" : 620,
-      "rangeDocs" : 44,
+      "pointDocs" : 621,
+      "rangeDocs" : 43,
       "undatedDocs" : 0
     },
     "frus1951v03p2" : {
@@ -6413,8 +6413,8 @@
       "undatedDocs" : 0
     },
     "frus1951v06p1" : {
-      "pointDocs" : 747,
-      "rangeDocs" : 64,
+      "pointDocs" : 754,
+      "rangeDocs" : 57,
       "undatedDocs" : 0
     },
     "frus1951v06p2" : {
@@ -6843,8 +6843,8 @@
       "undatedDocs" : 0
     },
     "frus1961-63v03" : {
-      "pointDocs" : 289,
-      "rangeDocs" : 20,
+      "pointDocs" : 290,
+      "rangeDocs" : 19,
       "undatedDocs" : 0
     },
     "frus1961-63v04" : {
@@ -7003,8 +7003,8 @@
       "undatedDocs" : 0
     },
     "frus1964-68v08" : {
-      "pointDocs" : 347,
-      "rangeDocs" : 30,
+      "pointDocs" : 348,
+      "rangeDocs" : 29,
       "undatedDocs" : 0
     },
     "frus1964-68v09" : {
@@ -7068,8 +7068,8 @@
       "undatedDocs" : 0
     },
     "frus1964-68v21" : {
-      "pointDocs" : 470,
-      "rangeDocs" : 10,
+      "pointDocs" : 471,
+      "rangeDocs" : 9,
       "undatedDocs" : 0
     },
     "frus1964-68v22" : {
@@ -7168,8 +7168,8 @@
       "undatedDocs" : 0
     },
     "frus1969-76v06" : {
-      "pointDocs" : 308,
-      "rangeDocs" : 40,
+      "pointDocs" : 309,
+      "rangeDocs" : 39,
       "undatedDocs" : 0
     },
     "frus1969-76v07" : {
@@ -7273,8 +7273,8 @@
       "undatedDocs" : 0
     },
     "frus1969-76v26" : {
-      "pointDocs" : 281,
-      "rangeDocs" : 12,
+      "pointDocs" : 282,
+      "rangeDocs" : 11,
       "undatedDocs" : 0
     },
     "frus1969-76v27" : {
@@ -7403,8 +7403,8 @@
       "undatedDocs" : 0
     },
     "frus1969-76ve08" : {
-      "pointDocs" : 262,
-      "rangeDocs" : 3,
+      "pointDocs" : 263,
+      "rangeDocs" : 2,
       "undatedDocs" : 0
     },
     "frus1969-76ve09p1" : {
@@ -7523,8 +7523,8 @@
       "undatedDocs" : 0
     },
     "frus1977-80v15" : {
-      "pointDocs" : 469,
-      "rangeDocs" : 27,
+      "pointDocs" : 470,
+      "rangeDocs" : 26,
       "undatedDocs" : 0
     },
     "frus1977-80v16" : {
@@ -7603,8 +7603,8 @@
       "undatedDocs" : 0
     },
     "frus1977-80v30" : {
-      "pointDocs" : 209,
-      "rangeDocs" : 6,
+      "pointDocs" : 210,
+      "rangeDocs" : 5,
       "undatedDocs" : 0
     },
     "frus1981-88v01" : {
@@ -7643,8 +7643,8 @@
       "undatedDocs" : 0
     },
     "frus1981-88v13" : {
-      "pointDocs" : 437,
-      "rangeDocs" : 15,
+      "pointDocs" : 438,
+      "rangeDocs" : 14,
       "undatedDocs" : 0
     },
     "frus1981-88v16" : {

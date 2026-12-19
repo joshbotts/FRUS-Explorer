@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13",
+ "generated": "2026-12-19",
  "corpusCommit": "e971439bc93cff20e2e72f7ed8a70118b336b954",
  "volumes": 553,
  "documents": 314616,
@@ -20,8 +20,8 @@
  "python": "3.9.6",
  "font": "Inter-Regular.otf",
  "chronology": {
-  "placedDocuments": 303031,
-  "spanningDocuments": 11165,
+  "placedDocuments": 303056,
+  "spanningDocuments": 11140,
   "documentsBefore1860": 420,
   "busiestDayCount": 81,
   "lastDay": "1991-11-20",
@@ -111,7 +111,7 @@
    {
     "decade": 1940,
     "densestMonth": "1945-07",
-    "densestMonthDocuments": 1561,
+    "densestMonthDocuments": 1566,
     "densestMonthLeadVolume": "frus1945Berlinv02",
     "busiestDays": [
      "1945-07-21",
@@ -155,7 +155,8 @@
     "densestMonthDocuments": 283,
     "densestMonthLeadVolume": "frus1977-80v12",
     "busiestDays": [
-     "1980-01-02"
+     "1980-01-02",
+     "1982-04-02"
     ],
     "busiestDayDocuments": 23
    },
