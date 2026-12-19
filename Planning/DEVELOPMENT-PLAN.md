@@ -9767,3 +9767,25 @@ Row L158 of the plan of record from 2026-12-12, built from `v2` at `4cf9950e` (#
 **Found.** Two more headings under code 00, `400`, the export trade, and `600`, international relations in general, read as *The World*: the owner took 400 out (answer 708) and kept 600 (answer 709). A head of 00 read with a second country in `700.00` and `600.12`: the owner had all three fixed (answer 710, decision 1120). The country table's 155 codes that start or end within the later schedules' years, a finding to file after the submission. Every surface that draws a decimal reading is one of the three: the cross-reference graph's class nodes carry none.
 
 **Records.** The plan: the row's record, the brief's sentence on 701 and 702 corrected, decisions 1113 to 1121, and L144's Merged line. The generators' runbook: the generator's entry.
+
+## Session 2026-12-19 — the web edition's S38g: a host can say its volumes are on a server, and the kit's sentences that speak of a device then say "this server"; and the count behind the export sheet's sentence is public
+
+The web edition's phase 6 row S38g (Mac check 44 in its plan), a web-authored pull request as the plan of record from 2026-12-12 places them (§4 and decision 852): #2197 and #2273. One pull request, `claude/host-place-sentences`, cut from `v2` at `c5f27b39` (#2310). The app passes nothing new: every sentence it prints, every proof and every behaviour is as it was.
+
+**What was wrong.**
+- **#2197.** A server holds every volume it serves, but the kit's sentences that the web edition prints speak of a device: Related Documents' *Beyond your library* ("…in 19 volumes you have not downloaded…"); the semantic map's export and its availability lens ("Downloaded", "Colored by whether downloaded on this device"); the series maps' exports; the corpus lines of the analytics exports, About the Series' and the archival dashboards'; a working corpus's coverage, the statement its save prints, and the word cloud's caveat; the method appendix; a collection's citation-only card and its word cloud's notes; and the Archives Visit packet's coverage line ("…indexed on this device."). A host could drop some of them, or replace one in words of its own, but not say where its volumes are.
+- **#2273.** `CollectionExportTally`'s initializers were internal, so a host could not count what an export prints, and the web edition's export sheet could not say the kit's sentence.
+
+**The fix.**
+- **`LibraryPlace`** (`FRUSCoreKit/Models/LibraryPlace.swift`), `.device` or `.server`. A host passes `.server` where the kit takes a place: a parameter of the sentence or the builder, or a field of the host's values it already passes (`AnalyticsProvenance.Host`, `IndexedVolumes`, `QueryMethodAppendix.Host`, `TripPacketExporter`, `CollectionItemHTMLRenderer`, `CollectionWordCloud`). Every member that takes a place keeps its form without one, which prints the device's sentence, so the app's calls are unchanged.
+- **46 server sentences,** each keyed beside the device's (`….server`), in wording the owner chose in two rounds on 2026-12-19, and the packet's five coverage sentences, English literals beside the device's by `TripPacketEnglish`'s rule. Each device sentence keeps its key and its text.
+- **#2273:** `CollectionExportTally.init(documents:options:)` is public; `init()` stays internal.
+- Each changed type gains a version history line. EditableContent: 46 blocks added (15 in `05-Analytics.md`, 6 in `07-Search-and-Browse.md`, 25 in `08-Reading-Research-Collections.md`), 378 ranges re-pointed in four area files, ten symbol fields renamed with their private helpers, and an Amendment-Log bullet. No device block's key or text changes, and no proof is written again.
+
+**The defect, shown first** (decision 183): at `c5f27b39`, the new defect suite over a shim that gives the new names `v2`'s behaviour, the device's sentences: 1 test, 18 issues, among them "94 documents in 19 volumes you have not downloaded…", "Only the 4 volumes indexed on this device…", "Downloaded" and the packet's "indexed on this device".
+
+**Checks**, with Xcode 27.3 on macOS 27.3, each heavy job through `Scripts/heavy.sh`, beside the same runs at `c5f27b39`: the kit's build; `swift test`, whose 40 runs are `v2`'s but for `FRUSCoreKitTests`' 13 new tests in 2 suites; the Mac build and build-for-testing, each with `v2`'s two warning lines; the unit target on an iPhone 17e simulator (iOS 27.0); hygiene; the Mac app's symbols, which lose only private and internal helpers that now take a place, and closures of bodies that moved; and Linux, in `swift:6.4-noble`, where the kits' suites pass and a file outside the kit uses every new public name. The pull request has the figures.
+
+**Owed by the owner:** Mac check 44, then the merge, before `1.1.1-release` is tagged. The web edition's S38a moves its pin past the merge and passes `.server`.
+
+**Not done:** the UI suites, iOS 26.x, a device and a signed run.
