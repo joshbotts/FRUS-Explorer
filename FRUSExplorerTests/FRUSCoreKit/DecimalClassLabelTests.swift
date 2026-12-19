@@ -1106,6 +1106,50 @@ struct DecimalClassLabelTests {
         #expect(CollectionGeneratedBlocks.classReading("702.022", coveringYears: 1955...1957, indexes: indexes)
                     == "Antarctic")
     }
+
+    // MARK: - A head of 00 in a relations class (L158)
+
+    /// The three citations whose head is 00 in a relations class and whose suffix is a country, each with the reading
+    /// it had: `700.00` in `frus1938v01` d82 and `frus1948v04` d519, and `600.12` in `frus1958-60v03mSupp` d582, a
+    /// memorandum of 1960 on the timing of a meeting of the UN Disarmament Commission.
+    static let worldHeadWithASecondCountry: [(key: String, years: ClosedRange<Int>, was: String)] = [
+        ("700.00", 1938...1938, "The World and The World"), ("700.00", 1948...1948, "The World and The World"),
+        ("600.12", 1960...1960, "The World and Mexico"),
+    ]
+
+    /// A head of 00 in a relations class names no second country (plan of record row L158; the owner's answer 710).
+    ///
+    /// In a relations class, 7 under the 1910–1949 schedule and 6 under the later ones, a key names two countries,
+    /// the second after the point. Code 00 is the World, so a head of 00 has no country to stand beside a second:
+    /// `700.00` read as *The World and The World*, and `600.12`, very likely a shortened `600.0012`, the limitation of
+    /// armaments, as *The World and Mexico*. Each now reads as its head does, *The World*, beside the head's own other
+    /// names, and a collection's class reading prints the same. 00 after the point is still a country: 1,093
+    /// citations in documents dated 1910 to 1963 read so, `711.00` as *United States and The World* among them.
+    @Test("A head of 00 in a relations class names no second country (L158)")
+    func aHeadOfTheWorldNamesNoSecondCountry() throws {
+        let table = try table()
+        let indexes = ArchivalIndexes(decimalClassLabels: table)
+        for row in Self.worldHeadWithASecondCountry {
+            let gloss = table.gloss(for: row.key, coveringYears: row.years)
+            #expect(gloss == "The World", """
+                \(row.key) over \(row.years) reads \(gloss ?? "nil"). Until L158 it read \(row.was): the World has \
+                no second country to stand beside.
+                """)
+            let reading = CollectionGeneratedBlocks.classReading(row.key, coveringYears: row.years, indexes: indexes)
+            #expect(reading == "The World",
+                    "\(row.key) over \(row.years) prints \(reading ?? "nil"); it read \(row.was)")
+        }
+        #expect(table.alternates(for: "700.00", coveringYears: 1948...1948).isEmpty)
+        #expect(table.alternates(for: "600.12", coveringYears: 1960...1960) == ["Universe"], """
+            The other names are the head's code's, as they are for `600` itself (the owner's answer 709).
+            """)
+
+        // 00 after the point is still the second country.
+        #expect(table.gloss(for: "711.00", coveringYears: 1910...1949) == "United States and The World")
+        #expect(table.gloss(for: "740.00", coveringYears: 1910...1949) == "Europe and The World")
+        #expect(table.gloss(for: "611.00", coveringYears: 1950...1959) == "United States and The World")
+        #expect(table.gloss(for: "611.00", coveringYears: 1960...1963) == "United States and The World")
+    }
 }
 
 // MARK: - PrimarySubjectFileLabelTests

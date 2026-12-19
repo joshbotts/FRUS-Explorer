@@ -1612,6 +1612,36 @@ struct ArchivalCollectionsDataTests {
         #expect(rows.first { $0.id == "702.022" }?.gloss == "Antarctic")
     }
 
+    /// The ranking reads a head of 00 in a relations class as the World alone (plan of record row L158; the owner's
+    /// answer 710): `700.00`, cited in `frus1938v01` and `frus1948v04`, ranked as *The World and The World* in both
+    /// bands its volumes sit in. 00 after the point is still a country: `711.00` is the United States' relations with
+    /// the world.
+    @Test("A head of 00 in a relations class ranks with no second country (L158)")
+    func aHeadOfTheWorldRanksWithNoSecondCountry() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let labels = try DecimalClassLabelTable(
+            contentsOf: root.appendingPathComponent("FRUSExplorer/Resources/decimal-class-labels.json"))
+        let index = try Self.usage(
+            volumes: ["frus1938v01", "frus1948v04"], noteCounts: [40, 40],
+            classKeys: ["700.00", "711.00"],
+            rows: [(key: 0, volumes: [0, 1], counts: [1, 1]), (key: 1, volumes: [1], counts: [6])])
+        let data = ArchivalCollectionsData.make(
+            authority: [], usage: index,
+            coverage: ["frus1938v01": ArchivalVolumeCoverage(firstYear: 1938, lastYear: 1938),
+                       "frus1948v04": ArchivalVolumeCoverage(firstYear: 1948, lastYear: 1948)],
+            labels: labels)
+        for band in ArchivalEraBand.all.prefix(2) {
+            let rows = data.ranking(band: band, lens: .centralFileClasses, weight: .documents,
+                                    hidingUmbrella: false).rows
+            let world = try #require(rows.first { $0.id == "700.00" }, "band \(band.index) ranks no 700.00")
+            #expect(world.gloss == "The World", "700.00 ranks beside \(world.gloss ?? "nil") in band \(band.index)")
+        }
+        let later = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses, weight: .documents,
+                                 hidingUmbrella: false).rows
+        #expect(later.first { $0.id == "711.00" }?.gloss == "United States and The World")
+    }
+
     @Test("A key cited only by undated volumes produces no row to label")
     func unplacedKeysStaySilent() throws {
         // The invariant behind `gloss(forKey:bands:)` treating a missing span as unreachable: a

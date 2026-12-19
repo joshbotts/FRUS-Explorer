@@ -258,7 +258,8 @@ public struct DecimalClassKey: Sendable, Equatable {
     public let countryNumber: String
     /// The part after the dot, or `nil` when the key has none.
     public let subject: String?
-    /// The second country, for the relations classes where the suffix is itself a country.
+    /// The second country, for the relations classes where the suffix is itself a country and the
+    /// head is not 00, the World's (plan of record row L158).
     public let secondCountry: String?
 
     /// Decomposes `key` against `schedule`.
@@ -302,7 +303,10 @@ public struct DecimalClassKey: Sendable, Equatable {
         // *Internal Affairs of States* — one country and a subject — so reading its suffix as a
         // second country turned `893.51` into "China and France" when it means China's internal
         // affairs, subject .51. A suffix that merely LOOKS like a country code is not one.
-        let second = schedule.relationsClasses.contains(digit)
+        // Nor under a head of 00: code 00 is the World, which has no second country to stand
+        // beside, so `700.00` is the World's own file and its suffix a subject, as the app's table
+        // reads it (plan of record row L158; the owner's answer 710).
+        let second = schedule.relationsClasses.contains(digit) && country.lowercased() != "00"
             ? suffix.flatMap { schedule.countries[$0.lowercased()] != nil ? $0 : nil }
             : nil
         return DecimalClassKey(classDigit: digit, countryNumber: country,

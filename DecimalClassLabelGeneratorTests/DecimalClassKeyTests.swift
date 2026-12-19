@@ -30,7 +30,7 @@ struct DecimalClassKeyTests {
             countryArrangedClasses: ["6", "7", "8"], relationsClasses: ["7"],
             countries: ["61": "Union of Soviet Socialist Republics", "62": "Germany",
                         "11": "United States", "51": "France", "51r": "Algeria", "91": "Iran",
-                        "93": "China"],
+                        "93": "China", "00": "The World"],
             // These fixtures exercise key COMPOSITION, which never reads the co-claimant list.
             countryAlternates: [:],
             subjects: ["8": ["11": "Public order, safety, health, works"]],
@@ -165,6 +165,18 @@ struct DecimalClassKeyTests {
         let relations = try #require(DecimalClassKey.decompose("611.61", in: schedule1959))
         #expect(relations.countryNumber == "11")
         #expect(relations.secondCountry == "61")
+    }
+
+    @Test("A head of 00 names no second country (L158)")
+    func aHeadOfTheWorldNamesNoSecondCountry() throws {
+        // Code 00 is the World, so `700.00` is the World's own file, not its relations with itself, and the
+        // app's table reads it as the World alone (the owner's answer 710). 00 after the point is still the
+        // second country: `711.00` is the United States' relations with the world.
+        let world = try #require(DecimalClassKey.decompose("700.00", in: schedule1949))
+        #expect(world.countryNumber == "00")
+        #expect(world.secondCountry == nil, "700.00 read as the World's relations with \(world.secondCountry ?? "nil")")
+        let unitedStates = try #require(DecimalClassKey.decompose("711.00", in: schedule1949))
+        #expect(unitedStates.secondCountry == "00")
     }
 
     @Test("A schedule knows which years it governs")

@@ -230,6 +230,39 @@ struct ArchivesClassAxisTests {
         }
     }
 
+    /// Every decimal era lists a head of 00 in a relations class with no second country (plan of record row L158; the
+    /// owner's answer 710).
+    ///
+    /// In a relations class, 7 under the 1910–1949 schedule and 6 under the later ones, a key names two countries, the
+    /// second after the point. Code 00 is the World, so a head of 00 names no second: `700.00` was listed as *The World
+    /// and The World* and `600.12` as *The World and Mexico*. Asked with each era's own span, over the rows it lists.
+    /// 00 after the point is still a country.
+    @Test("Every decimal era lists a head of 00 in a relations class with no second country (L158)")
+    func decimalErasListTheWorldsFilesWithNoSecondCountry() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared)
+        let url = try #require(Bundle.main.url(forResource: "manifest", withExtension: "json"))
+        let entries = try JSONDecoder().decode([VolumeManifestEntry].self, from: Data(contentsOf: url))
+        let coverage = ArchivalVolumeCoverage.map(from: entries)
+        let relationsClass = ["1910-1949": "7", "1950-1959": "6", "1960-1963": "6"]
+        let eras = ArchivesClassAxis.eras().filter { $0.system == .decimal }
+        #expect(eras.map(\.scheduleId).sorted() == relationsClass.keys.sorted())
+        var listed = 0
+        for era in eras {
+            let worldHead = (relationsClass[era.scheduleId] ?? "") + "00"
+            let rows = ArchivesClassAxis.rows(inEra: era, usage: usage, coverage: coverage)
+                .filter { $0.key.prefix { $0 != "." } == worldHead }
+            listed += rows.count
+            let paired = rows.filter { $0.gloss != "The World" }
+            #expect(paired.isEmpty, """
+                \(era.title) lists \(paired.count) of its \(rows.count) files under \(worldHead) beside a second \
+                country: \(paired.map { "\($0.key) \($0.gloss ?? "nil") (\($0.documents))" })
+                """)
+        }
+        #expect(listed > 0, "no era lists a file under a head of 00 to check")
+        let early = try #require(eras.first { $0.scheduleId == "1910-1949" })
+        #expect(ArchivesClassAxis.gloss(for: "711.00", era: early) == "United States and The World")
+    }
+
     @Test("Over the real corpus every era carries rows, and they are ordered and drillable")
     func realCorpusRows() throws {
         let usage = try #require(CollectionUsageIndexStore.shared)

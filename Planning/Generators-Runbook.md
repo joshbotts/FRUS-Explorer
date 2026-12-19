@@ -113,7 +113,10 @@ footnotes under the headings (38 and 30 of them under `400`), named a place they
 `countryArranged(for:)` now gives the later schedules classes 4 to 9, and `subjectHeads(for:)`
 writes each schedule's `subjectHeads`, which `DecimalClassKey.decompose` and the app's `gloss` and
 `alternates` refuse. Class 7 is arranged by country throughout, so `702.022`, the Antarctic's own
-file, keeps its reading. No country or class key moved, so `composes`, the index and
+file, keeps its reading. And in a relations class neither `decompose` nor `gloss` reads a second
+country under a head of 00, the World (the owner's answer 710): `700.00` and `600.12`, three source
+notes in all, read as *The World*, while `711.00` stays *United States and The World*; that guard
+reads no list. No country or class key moved, so `composes`, the index and
 `external-citation-index.json`'s vocabulary digest are unmoved, and **this change needs no
 regeneration** beyond the file itself. Regenerated with `GENERATED_DATE=2026-12-19`; at
 `GENERATED_DATE=2026-09-08` the base reproduces the file it replaced byte for byte.
