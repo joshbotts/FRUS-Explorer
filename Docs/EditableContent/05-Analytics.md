@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §5, §12, §13, §18.2, §18.6, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 510 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 525 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -224,7 +224,7 @@ Save as Working Corpus?
 
 #### `workingCorpus.capture.truncated %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.truncationLine(locale:) | lines: 466–467 | key: workingCorpus.capture.truncated %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.truncationLine(locale:) | lines: 487–488 | key: workingCorpus.capture.truncated %@ %@ -->
 
 Saving the first %1$@ of %2$@.
 
@@ -234,7 +234,7 @@ Saving the first %1$@ of %2$@.
 
 #### `workingCorpus.capture.saved %@`
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.outcome(savedName:) | lines: 502–503 | key: workingCorpus.capture.saved %@ -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.outcome(savedName:) | lines: 543–544 | key: workingCorpus.capture.saved %@ -->
 
 Saved as the working corpus “%@”
 
@@ -244,7 +244,7 @@ Saved as the working corpus “%@”
 
 #### `workingCorpus.capture.failed`
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.outcome(savedName:) | lines: 499–500 | key: workingCorpus.capture.failed -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.outcome(savedName:) | lines: 540–541 | key: workingCorpus.capture.failed -->
 
 The working corpus could not be saved.
 
@@ -1258,7 +1258,7 @@ Ranked by a PageRank score computed on this device over the citations the app re
 
 #### Corpus attribution — closes every export
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusAttribution | lines: 566–567 | key: analytics.export.attribution | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusAttribution | lines: 600–601 | key: analytics.export.attribution | shared: iOS+macOS (single edit point) -->
 
 Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 
@@ -1266,7 +1266,7 @@ Source: Foreign Relations of the United States, Office of the Historian, U.S. De
 
 #### Dating rule
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.datingCaveat | lines: 606–607 | key: analytics.export.caveat.dating.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.datingCaveat | lines: 640–641 | key: analytics.export.caveat.dating.v2 | shared: iOS+macOS (single edit point) -->
 
 Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.
 
@@ -1276,7 +1276,7 @@ Note: replaces `analytics.export.caveat.dating` (#1306) — the first time this 
 
 #### Corpus-coverage caveat
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 642–643 | key: analytics.export.caveat.corpus %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 680–681 | key: analytics.export.caveat.corpus %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover only the %@ indexed on this device, not the entire FRUS series. *(Interpolated with the indexed volumes as a count and its noun — “12 volumes”, “1 volume” (#1374 review, round 1, where it read “1 volume(s)”).)*
 
@@ -1288,7 +1288,7 @@ Since row L118 (your answers 237 and 263, 2026-12-06) this sentence is the fallb
 
 *Printed in place of the sentence above when FRUS Explorer has read the online listing of published volumes since it was launched (it reads it at launch when online, and again when you open Volumes & Storage or check for corrections) and every volume the listing names is indexed on this device (row L118, your answer 263). The day is your own calendar day of the last read, with no time. The read is kept in memory only, so after a launch while offline an export names the volumes this version offers instead (the last two sentences below). A file in the listing under 20,000 bytes is a placeholder for a volume not yet published and is not counted. The count is grouped for the reader's locale. The listing names 553 published volumes, so the app prints the form for several; this one is the count rule's.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 625–626 | key: analytics.export.caveat.corpus.checked.one %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 663–664 | key: analytics.export.caveat.corpus.checked.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover the whole FRUS series as checked online on %2$@. Its %1$@ published volume is indexed on this device. *(Interpolated with the published volumes as a count, “1”, and the day of the check, “December 6, 2026”.)*
 
@@ -1296,7 +1296,7 @@ Corpus: counts cover the whole FRUS series as checked online on %2$@. Its %1$@ p
 
 #### Corpus-coverage caveat — every published volume indexed, as checked online (several)
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 627–628 | key: analytics.export.caveat.corpus.checked.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 665–666 | key: analytics.export.caveat.corpus.checked.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover the whole FRUS series as checked online on %2$@. All %1$@ published volumes are indexed on this device. *(Interpolated with the published volumes as a count, grouped, “553”, and the day of the check, “December 6, 2026”.)*
 
@@ -1308,7 +1308,7 @@ Note: these two blocks replace `analytics.export.caveat.corpus.wholeSeries.one` 
 
 *Printed in place of the sentence above when FRUS Explorer has not read the online listing since it was launched, and every volume this version of FRUS Explorer offers is indexed on this device (row L118, your answer 263). It claims no whole series, since volumes may have been published since this version. The bundled catalog offers 553 volumes, so the app prints the form for several; this one is the count rule's.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 634–635 | key: analytics.export.caveat.corpus.offered.one %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 672–673 | key: analytics.export.caveat.corpus.offered.one %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover the %@ volume this version of FRUS Explorer offers, and it is indexed on this device. FRUS Explorer could not check online for volumes published since this version. *(Interpolated with the volumes offered as a count, “1”.)*
 
@@ -1316,15 +1316,52 @@ Corpus: counts cover the %@ volume this version of FRUS Explorer offers, and it 
 
 #### Corpus-coverage caveat — every volume this version offers indexed, not checked online (several)
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 636–637 | key: analytics.export.caveat.corpus.offered.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 674–675 | key: analytics.export.caveat.corpus.offered.many %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover all %@ volumes this version of FRUS Explorer offers, and every one is indexed on this device. FRUS Explorer could not check online for volumes published since this version. *(Interpolated with the volumes offered as a count, grouped, “553”.)*
 
 <!-- END SOURCE: analytics.export.caveat.corpus.offered.many %@ -->
 
+On a server (#2197): the web edition keeps its volumes on its server, not on the reader's device, so its exports print the next five sentences where the app prints the five above, chosen by the same rules. The app never prints them.
+
+#### Corpus-coverage caveat — on a server
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 708–709 | key: analytics.export.caveat.corpus.server %@ -->
+
+Corpus: counts cover only the %@ indexed on this server, not the entire FRUS series. *(Interpolated as the fallback above, with the volumes indexed on the server.)*
+
+<!-- END SOURCE: analytics.export.caveat.corpus.server %@ -->
+
+#### Corpus-coverage caveat — on a server, every published volume indexed, as checked online (one)
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 693–694 | key: analytics.export.caveat.corpus.checked.one.server %@ %@ -->
+
+Corpus: counts cover the whole FRUS series as checked online on %2$@. Its %1$@ published volume is indexed on this server. *(Interpolated as its form for a device above.)*
+
+<!-- END SOURCE: analytics.export.caveat.corpus.checked.one.server %@ %@ -->
+
+#### Corpus-coverage caveat — on a server, every published volume indexed, as checked online (several)
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 695–696 | key: analytics.export.caveat.corpus.checked.many.server %@ %@ -->
+
+Corpus: counts cover the whole FRUS series as checked online on %2$@. All %1$@ published volumes are indexed on this server. *(Interpolated as its form for a device above.)*
+
+<!-- END SOURCE: analytics.export.caveat.corpus.checked.many.server %@ %@ -->
+
+#### Corpus-coverage caveat — on a server, every volume this version offers indexed, not checked online (one)
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 702–703 | key: analytics.export.caveat.corpus.offered.one.server %@ -->
+
+Corpus: counts cover the %@ volume this version of FRUS Explorer offers, and it is indexed on this server. FRUS Explorer could not check online for volumes published since this version. *(Interpolated as its form for a device above.)*
+
+<!-- END SOURCE: analytics.export.caveat.corpus.offered.one.server %@ -->
+
+#### Corpus-coverage caveat — on a server, every volume this version offers indexed, not checked online (several)
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 704–705 | key: analytics.export.caveat.corpus.offered.many.server %@ -->
+
+Corpus: counts cover all %@ volumes this version of FRUS Explorer offers, and every one is indexed on this server. FRUS Explorer could not check online for volumes published since this version. *(Interpolated as its form for a device above.)*
+
+<!-- END SOURCE: analytics.export.caveat.corpus.offered.many.server %@ -->
+
 #### Value-mode caveat
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.valueModeCaveat | lines: 650–651 | key: analytics.export.caveat.values %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.valueModeCaveat | lines: 717–718 | key: analytics.export.caveat.values %@ | shared: iOS+macOS (single edit point) -->
 
 Values: %@. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
 
@@ -1332,7 +1369,7 @@ Values: %@. A share is that period’s matching documents divided by all indexed
 
 #### Year range — when the chart ignores it
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.yearRangeDescription | lines: 588–589 | key: analytics.export.range.notApplied | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.yearRangeDescription | lines: 622–623 | key: analytics.export.range.notApplied | shared: iOS+macOS (single edit point) -->
 
 not applied, since this breakdown covers every year
 
@@ -1345,7 +1382,7 @@ Printed on every exported figure. It used to read "Full method, caveats, and the
 not merely omit the caveats, it asserted they had travelled with the image. It now says where the
 numbers can be got, which is true however the figure is published.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateDataPointer | lines: 534–535 | key: analytics.export.figure.seeData | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateDataPointer | lines: 568–569 | key: analytics.export.figure.seeData | shared: iOS+macOS (single edit point) -->
 
 The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
 
@@ -1358,7 +1395,7 @@ The credit an exported figure carries **on the image**. Before this existed a pl
 application for the U.S. government's documentary edition. This is the one-line form; the full
 sentence in the CSV preamble is `analytics.export.attribution`, and the two should agree.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateAttribution | lines: 523–524 | key: analytics.export.plateAttribution | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateAttribution | lines: 557–558 | key: analytics.export.plateAttribution | shared: iOS+macOS (single edit point) -->
 
 Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
 
@@ -1368,7 +1405,7 @@ Foreign Relations of the United States, published by the Office of the Historian
 
 Printed last on a figure’s short plate (your answer 284, D1), in place of the CSV pointer above. The method is in the CSV and in the metadata of the PNG or PDF FRUS Explorer wrote; “the original file” keeps it true of a plate that is printed, or re-saved by a site that drops an image’s metadata.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateMethodPointer | lines: 544–545 | key: analytics.export.figure.seeMethod | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateMethodPointer | lines: 578–579 | key: analytics.export.figure.seeMethod | shared: iOS+macOS (single edit point) -->
 
 The full method is in the CSV export and the exported image’s metadata.
 
@@ -1612,7 +1649,7 @@ This figure only counts the references in “%@.” *(A paragraph of its own und
 
 #### Population
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.populationCaveat | lines: 313–314 | key: wordcloud.export.caveat.population %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.populationCaveat | lines: 317–318 | key: wordcloud.export.caveat.population %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Population: these counts cover the %1$@ in this scope. The share column divides by %2$@, which is every word counted under the “%3$@” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared. *(Interpolated with the scope's documents as a count and its noun — “4,591 documents”, “1 document” — then the denominator grouped, then the lens's name (#1374 review, round 1: it read “the 4591 document(s)”).)*
 
@@ -1622,21 +1659,48 @@ Population: these counts cover the %1$@ in this scope. The share column divides 
 
 *A working corpus's cloud counts the corpus's documents indexed on the device that made it. The caveat follows Population, and the corpus's own sentence fills its `%@`: “142 of 267 documents indexed on this device”. A corpus wholly indexed takes the first form; one with documents in volumes the device has not indexed, the second.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.coverageCaveat | lines: 378–379 | key: wordcloud.export.caveat.coverage %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.coverageCaveat | lines: 382–383 | key: wordcloud.export.caveat.coverage %@ | shared: iOS+macOS (single edit point) -->
 
 Coverage: %@.
 
 <!-- END SOURCE: wordcloud.export.caveat.coverage -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.coverageCaveat | lines: 381–382 | key: wordcloud.export.caveat.coverage.partial %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.coverageCaveat | lines: 385–386 | key: wordcloud.export.caveat.coverage.partial %@ | shared: iOS+macOS (single edit point) -->
 
 Coverage: %@. These counts cover those documents alone. The working corpus’s other documents are in volumes this device has not indexed.
 
 <!-- END SOURCE: wordcloud.export.caveat.coverage.partial -->
 
+#### Coverage, for a working corpus — on a server (#2197)
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.coverageCaveat(_:place:) | lines: 405–406 | key: wordcloud.export.caveat.coverage.partial.server %@ -->
+
+*The partial form above, where the host keeps its volumes on a server, as the web edition does. `%@` is the server's coverage phrase, below. The app never prints it.*
+
+Coverage: %@. These counts cover those documents alone. The working corpus’s other documents are in volumes this server has not indexed.
+
+<!-- END SOURCE: wordcloud.export.caveat.coverage.partial.server %@ -->
+
+#### The coverage phrase — on a server, one document (#2197)
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusResolution.coverageDescription(for:) | lines: 87–88 | key: workingCorpus.coverage.one.server %@ %@ -->
+
+*The phrase a working corpus's word cloud export prints in its caption and in the coverage lines above, where the host keeps its volumes on a server, as the web edition does, in place of the app's “%2$@ of %1$@ document indexed on this device” (`workingCorpus.coverage.one %@ %@`). `%1$@` is the corpus's documents and `%2$@` how many of them the server has indexed, each grouped; this form is for a corpus of one document, “1 of 1 document indexed on this server”. The app never prints it.*
+
+%2$@ of %1$@ document indexed on this server
+
+<!-- END SOURCE: workingCorpus.coverage.one.server %@ %@ -->
+
+#### The coverage phrase — on a server, several documents (#2197)
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusResolution.coverageDescription(for:) | lines: 89–90 | key: workingCorpus.coverage.many.server %@ %@ -->
+
+*The same phrase for any other count, “142 of 267 documents indexed on this server”, in place of the app's `workingCorpus.coverage.many %@ %@`, which `Proofs/word-cloud.md` quotes. The app never prints it.*
+
+%2$@ of %1$@ documents indexed on this server
+
+<!-- END SOURCE: workingCorpus.coverage.many.server %@ %@ -->
+
 #### Stopwords
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 105–106 | key: wordcloud.export.caveat.stopwords %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 108–109 | key: wordcloud.export.caveat.stopwords %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is %@; classification markings, months, and weekdays (secret, confidential, january…) are %@.
 
@@ -1646,7 +1710,7 @@ Stopwords: common English words are always removed. FRUS boilerplate (telegram, 
 
 *Each `%@` slot above (first the boilerplate filter, then the markings filter) is filled with one of these two fragments, depending on whether that filter is on.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 106–110 | keys: wordcloud.export.caveat.stopwords.excluded, wordcloud.export.caveat.stopwords.kept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 109–113 | keys: wordcloud.export.caveat.stopwords.excluded, wordcloud.export.caveat.stopwords.kept | shared: iOS+macOS (single edit point) -->
 
 **Filter on:** also removed
 
@@ -1655,7 +1719,7 @@ Stopwords: common English words are always removed. FRUS boilerplate (telegram, 
 <!-- END SOURCE: wordcloud.export.caveat.stopwords.excluded/.kept -->
 
 #### Tuning thresholds
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.tuningCaveat(_:locale:) | lines: 339–340 | key: wordcloud.export.caveat.tuning.folded %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.tuningCaveat(_:locale:) | lines: 343–344 | key: wordcloud.export.caveat.tuning.folded %@ | shared: iOS+macOS (single edit point) -->
 
 *(The owner’s wording (row 1.1’s copy pass, answer 395), at the default thresholds. A minimum of one occurrence leaves nothing out, so the occurrence threshold is named only above one, as in the two sentences below. Each %@ is a count and its noun, “3 characters”, singular at one.)*
 
@@ -1664,7 +1728,7 @@ Tuning: words shorter than %@ are left out, and plurals are counted with their s
 <!-- END SOURCE: wordcloud.export.caveat.tuning.folded %@ -->
 
 #### Tuning thresholds: plurals apart
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.tuningCaveat(_:locale:) | lines: 343–344 | key: wordcloud.export.caveat.tuning.apart %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.tuningCaveat(_:locale:) | lines: 347–348 | key: wordcloud.export.caveat.tuning.apart %@ | shared: iOS+macOS (single edit point) -->
 
 *(With plurals counted apart from their singulars.)*
 
@@ -1673,7 +1737,7 @@ Tuning: words shorter than %@ are left out, and plurals are counted apart from t
 <!-- END SOURCE: wordcloud.export.caveat.tuning.apart %@ -->
 
 #### Tuning thresholds: rare words too
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.tuningCaveat(_:locale:) | lines: 355–356 | key: wordcloud.export.caveat.tuning.rare.folded %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.tuningCaveat(_:locale:) | lines: 359–360 | key: wordcloud.export.caveat.tuning.rare.folded %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *(With an occurrence threshold above one: “5 times”.)*
 
@@ -1682,7 +1746,7 @@ Tuning: words shorter than %1$@ and words occurring fewer than %2$@ are left out
 <!-- END SOURCE: wordcloud.export.caveat.tuning.rare.folded %@ %@ -->
 
 #### Tuning thresholds: rare words too, plurals apart
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.tuningCaveat(_:locale:) | lines: 359–360 | key: wordcloud.export.caveat.tuning.rare.apart %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.tuningCaveat(_:locale:) | lines: 363–364 | key: wordcloud.export.caveat.tuning.rare.apart %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Tuning: words shorter than %1$@ and words occurring fewer than %2$@ are left out, and plurals are counted apart from their singulars.
 
@@ -1692,7 +1756,7 @@ Tuning: words shorter than %1$@ and words occurring fewer than %2$@ are left out
 
 *The count is grouped and the sentence agrees with it: one word “was … is … It … it”, several “were … are … They … they” (#1374 review, round 1, where one sentence said “%lld word(s) were”).*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 126–127 | key: wordcloud.export.caveat.hidden.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 129–130 | key: wordcloud.export.caveat.hidden.one | shared: iOS+macOS (single edit point) -->
 
 Hidden words: %@ word was hidden by hand in this cloud and is absent from this export. It was counted before being hidden, so it remains in the denominator above.
 
@@ -1700,7 +1764,7 @@ Hidden words: %@ word was hidden by hand in this cloud and is absent from this e
 
 #### Words hidden by hand — several
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 128–129 | key: wordcloud.export.caveat.hidden.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 131–132 | key: wordcloud.export.caveat.hidden.many | shared: iOS+macOS (single edit point) -->
 
 Hidden words: %@ words were hidden by hand in this cloud and are absent from this export. They were counted before being hidden, so they remain in the denominator above.
 
@@ -1710,13 +1774,13 @@ Hidden words: %@ words were hidden by hand in this cloud and are absent from thi
 
 *#1478, your close-out answer: the sentence names only the lists that removed something, so it never prints “0 words”, and each count is grouped (“1,204 words”) and agrees with its verb. Each count is the size of the list. With both lists empty the export carries no stop-lists sentence. `%@` is the count alone (“1”, “1,204”).*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 412–413 | key: wordcloud.export.caveat.stopLists.global.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 436–437 | key: wordcloud.export.caveat.stopLists.global.one | shared: iOS+macOS (single edit point) -->
 
 Your stop lists: %@ word from your global hidden-word list was removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.
 
 <!-- END SOURCE: wordcloud.export.caveat.stopLists.global.one -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 414–415 | key: wordcloud.export.caveat.stopLists.global.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 438–439 | key: wordcloud.export.caveat.stopLists.global.many | shared: iOS+macOS (single edit point) -->
 
 Your stop lists: %@ words from your global hidden-word list were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.
 
@@ -1726,13 +1790,13 @@ Your stop lists: %@ words from your global hidden-word list were removed before 
 
 *`%1$@` is the count alone (“1”, “3”); `%2$@` is the lens’s name (“Concepts”).*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 420–421 | key: wordcloud.export.caveat.stopLists.lens.one %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 444–445 | key: wordcloud.export.caveat.stopLists.lens.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Your stop lists: %1$@ word from your list for the “%2$@” lens was removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.
 
 <!-- END SOURCE: wordcloud.export.caveat.stopLists.lens.one %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 422–423 | key: wordcloud.export.caveat.stopLists.lens.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 446–447 | key: wordcloud.export.caveat.stopLists.lens.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Your stop lists: %1$@ words from your list for the “%2$@” lens were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.
 
@@ -1742,19 +1806,19 @@ Your stop lists: %1$@ words from your list for the “%2$@” lens were removed 
 
 *Two phrases joined by “and” take “were” at every count. `%1$@` and `%2$@` are each a count with its noun, from the two forms below (“1 word”, “3 words”); `%3$@` is the lens’s name.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 436–437 | key: wordcloud.export.caveat.stopLists.both %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 460–461 | key: wordcloud.export.caveat.stopLists.both %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Your stop lists: %1$@ from your global hidden-word list and %2$@ from your list for the “%3$@” lens were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.
 
 <!-- END SOURCE: wordcloud.export.caveat.stopLists.both %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 429–430 | key: wordcloud.export.caveat.stopLists.words.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 453–454 | key: wordcloud.export.caveat.stopLists.words.one | shared: iOS+macOS (single edit point) -->
 
 %@ word
 
 <!-- END SOURCE: wordcloud.export.caveat.stopLists.words.one -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 431–432 | key: wordcloud.export.caveat.stopLists.words.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 455–456 | key: wordcloud.export.caveat.stopLists.words.many | shared: iOS+macOS (single edit point) -->
 
 %@ words
 
@@ -1762,7 +1826,7 @@ Your stop lists: %1$@ from your global hidden-word list and %2$@ from your list 
 
 #### Active lens
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 188–189 | key: wordcloud.export.caveat.lens %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 191–192 | key: wordcloud.export.caveat.lens %@ | shared: iOS+macOS (single edit point) -->
 
 Lens: the cloud is filtered to the “%@” word list, so this is a subset of the scope’s vocabulary, not its whole frequency ranking.
 
@@ -1776,13 +1840,13 @@ Lens: the cloud is filtered to the “%@” word list, so this is a subset of th
 
 *Changed for decision 38 of the 2026-10-14 plan of record (2026-10-16). The image's two caption segments and the collection plate's line said only that the words were counted, or counted and compared, as printed, where the screen and the CSV also say that another device can count differently. They now carry your sentence, “Counted as printed on this device; another device may count differently.”: the plate as you wrote it, and the image's caption as a segment of its line, in the counted form under Frequency and the counted-and-compared form under Distinctive. Each replaces “not in dictionary forms” (the caption) or “the device that made this cloud was not reducing words to their dictionary forms” (the plate). A collection's cloud is sized by frequency, so its plate has no counted-and-compared form.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.countedAsPrintedCaveat | lines: 480–481 | key: wordcloud.export.caveat.countedAsPrinted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.countedAsPrintedCaveat | lines: 504–505 | key: wordcloud.export.caveat.countedAsPrinted | shared: iOS+macOS (single edit point) -->
 
 Counting: these words were counted as printed. When this cloud was made, the device’s language analysis was not reducing words to their dictionary forms, so “negotiate” and “negotiated” are two words here where a device whose language analysis works counts one. These counts and shares cannot be compared with a cloud counted in dictionary forms.
 
 <!-- END SOURCE: wordcloud.export.caveat.countedAsPrinted -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.countedAsPrintedCaptionSegment | lines: 542–543 | key: wordcloud.export.caption.countedAsPrinted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.countedAsPrintedCaptionSegment | lines: 566–567 | key: wordcloud.export.caption.countedAsPrinted | shared: iOS+macOS (single edit point) -->
 
 counted as printed on this device; another device may count differently
 
@@ -1794,13 +1858,13 @@ Counted as printed on this device; another device may count differently.
 
 <!-- END SOURCE: wordcloud.export.collection.countedAsPrinted -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.comparedAsPrintedCaveat | lines: 492–493 | key: wordcloud.export.caveat.keyness.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.comparedAsPrintedCaveat | lines: 516–517 | key: wordcloud.export.caveat.keyness.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
 
 Keyness reference: because these words were counted as printed, each was scored against a reference for the whole FRUS corpus that was counted as printed too. A device whose language analysis reduces words to their dictionary forms (a Mac, or another iPhone or iPad) scores dictionary forms against a reference counted in dictionary forms, so its keyness table for this scope can differ from this one.
 
 <!-- END SOURCE: wordcloud.export.caveat.keyness.comparedAsPrinted -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.printedFormsCaptionSegment | lines: 529–530 | key: wordcloud.export.caption.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.printedFormsCaptionSegment | lines: 553–554 | key: wordcloud.export.caption.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
 
 counted and compared as printed on this device; another device may count and compare differently
 
@@ -1810,7 +1874,7 @@ counted and compared as printed on this device; another device may count and com
 
 #### An export with no scope chosen (row Copy-5, Copy-2a's finding)
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.scopeDescription | lines: 580–580 | key: analytics.export.scope.indexed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.scopeDescription | lines: 614–614 | key: analytics.export.scope.indexed -->
 
 All indexed volumes *(The Scope line and the plate's facts line of an export of Corpus, Person or Cross-Reference Analytics with no scope chosen, as their scope bar reads. A surface that states the series' corpus keeps “Whole corpus”, `analytics.export.scope.wholeCorpus`.)*
 
@@ -1844,27 +1908,33 @@ day
 
 <!-- END SOURCE: analytics.plate.corpus.period.day -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 425–426 | key: analytics.plate.volumes.series %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 455–456 | key: analytics.plate.volumes.series %@ %@ -->
 
 in the whole series, all %1$@ published when FRUS Explorer checked online on %2$@ *(Ends the first sentence of a short plate counted from the device's index (Corpus and Person Analytics) when every published volume is indexed and FRUS Explorer has checked the series online: the count of volumes, then the reader's day of the check.)*
 
 <!-- END SOURCE: analytics.plate.volumes.series %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 429–430 | key: analytics.plate.volumes.offered %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 459–460 | key: analytics.plate.volumes.offered %@ -->
 
 in all %@ this version of FRUS Explorer offers *(Ends that sentence when every volume this version offers is indexed and FRUS Explorer has not checked online.)*
 
 <!-- END SOURCE: analytics.plate.volumes.offered %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 433–434 | key: analytics.plate.volumes.device %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 467–468 | key: analytics.plate.volumes.device %@ -->
 
 in the %@ this device has indexed *(Ends that sentence otherwise: the count of volumes indexed on the device.)*
 
 <!-- END SOURCE: analytics.plate.volumes.device %@ -->
 
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 463–464 | key: analytics.plate.volumes.server %@ -->
+
+in the %@ this server has indexed *(Ends that sentence in place of the phrase above where the host keeps its volumes on a server, as the web edition does (#2197): the count of volumes indexed on the server. The app never prints it.)*
+
+<!-- END SOURCE: analytics.plate.volumes.server %@ -->
+
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 179–180 | key: analytics.plate.corpus.counts.occurrences %@ %@ -->
 
-The figure counts each time %1$@ occurs %2$@. *(The plate's first sentence: the term, then one of the three volume phrases above.)*
+The figure counts each time %1$@ occurs %2$@. *(The plate's first sentence: the term, then one of the three volume phrases above, or on a server the fourth.)*
 
 <!-- END SOURCE: analytics.plate.corpus.counts.occurrences %@ %@ -->
 
@@ -2217,7 +2287,7 @@ There aren’t enough %@ in this scope to fill a cloud. Try a broader scope or a
 
 #### Axis label
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 505–506 | key: wordcloud.export.axis.keyness -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 529–530 | key: wordcloud.export.axis.keyness -->
 
 Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference
 
@@ -2225,7 +2295,7 @@ Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference
 
 *Added by #1608. The axis label of a Distinctive export whose words were counted as printed and scored against the reference counted as printed.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.keynessAxisLabel | lines: 503–504 | key: wordcloud.export.axis.keyness.printed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.keynessAxisLabel | lines: 527–528 | key: wordcloud.export.axis.keyness.printed -->
 
 Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference, both counted as printed
 
@@ -2237,7 +2307,7 @@ Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference, bo
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 145–146 | key: wordcloud.export.caveat.keyness %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 148–149 | key: wordcloud.export.caveat.keyness %@ %@ %@ -->
 
 *Your answer 452 (row 1.1's copy pass): “series” for “corpus”, the counts grouped, and the day the reference was made written month first, “October 12, 2026”, where it read “generated 2026-10-12”.*
 
@@ -2247,7 +2317,7 @@ Keyness: each word is scored against a built-in reference for the whole FRUS ser
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 150–151 | key: wordcloud.export.caveat.keyness.undated %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 153–154 | key: wordcloud.export.caveat.keyness.undated %@ %@ -->
 
 *The same line for a reference with no day, which drops the clause (your answer 452). It read “was generated unknown”.*
 
@@ -2257,7 +2327,7 @@ Keyness: each word is scored against a built-in reference for the whole FRUS ser
 
 *Added by row L137 (#2239), in your words (answer 652): the line after the one above in a Distinctive export's CSV.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 155–156 | key: wordcloud.export.caveat.keyness.documents -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 158–159 | key: wordcloud.export.caveat.keyness.documents -->
 
 Distinctive counts the scope’s documents alone, as the reference does. It leaves out each volume’s front matter and the editors’ notes that open its chapters.
 
@@ -2269,7 +2339,7 @@ Distinctive counts the scope’s documents alone, as the reference does. It leav
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 166–169 | keys: wordcloud.export.caveat.keyness.complete.one, wordcloud.export.caveat.keyness.complete.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 169–172 | keys: wordcloud.export.caveat.keyness.complete.one, wordcloud.export.caveat.keyness.complete.many -->
 
 **One:** Keyness candidates: every word occurring at least %@ time in this scope was scored.
 
@@ -2283,7 +2353,7 @@ Distinctive counts the scope’s documents alone, as the reference does. It leav
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 161–162 | key: wordcloud.export.caveat.keyness.truncated %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 164–165 | key: wordcloud.export.caveat.keyness.truncated %@ -->
 
 Keyness candidates: only this scope’s %@ most frequent words were scored, so a word that is rare here but unique to it is outside this ranking.
 
@@ -2295,7 +2365,7 @@ Keyness candidates: only this scope’s %@ most frequent words were scored, so a
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 173–174 | key: wordcloud.export.caveat.keyness.cutoff %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 176–177 | key: wordcloud.export.caveat.keyness.cutoff %@ -->
 
 *Your answer 452: “series” for “corpus”, and the count grouped.*
 
@@ -2576,14 +2646,14 @@ A timeline of the entire series
 <!-- END SOURCE: seriesMaps.header.chronology.title -->
 
 #### Chronology: what it draws
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySource(index:locale:) | lines: 767–768 | key: seriesMaps.header.chronology.source | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySource(index:locale:) | lines: 840–841 | key: seriesMaps.header.chronology.source | shared: iOS+macOS (single edit point) -->
 
 Every document on the day the editors dated it.
 
 <!-- END SOURCE: seriesMaps.header.chronology.source -->
 
 #### Chronology: what it counts and does not draw
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySource(index:locale:) | lines: 771–772 | key: seriesMaps.header.chronology.span %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySource(index:locale:) | lines: 844–845 | key: seriesMaps.header.chronology.span %@ | shared: iOS+macOS (single edit point) -->
 
 %@ dated only to a span are counted, not drawn.
 
@@ -2601,14 +2671,14 @@ The entire series’ cross-references
 <!-- END SOURCE: seriesMaps.header.graph.title -->
 
 #### Cross-References: what it draws, before the index is read
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphSource(index:locale:) | lines: 787–788 | key: seriesMaps.header.graph.source | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphSource(index:locale:) | lines: 860–861 | key: seriesMaps.header.graph.source | shared: iOS+macOS (single edit point) -->
 
 Every citation the editors printed from one document to another.
 
 <!-- END SOURCE: seriesMaps.header.graph.source -->
 
 #### Cross-References: what it draws, counted
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphSource(index:locale:) | lines: 791–792 | key: seriesMaps.header.graph.source.counted %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphSource(index:locale:) | lines: 864–865 | key: seriesMaps.header.graph.source.counted %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Every citation the editors printed from one document to another; %1$@ of %2$@ are in footnotes.
 
@@ -2935,7 +3005,7 @@ Each frame lights every mapped document in the volumes published so far — whol
      1961–1963, vol. V”, the second by its volume alone where the two share their years, “vol. XIV” (your
      answer 382). Keep them, positional numbers included. Row Copy-5 rewrote it to the guide and moved it into
      the kit. -->
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceCaveat(from:to:) | lines: 287–289 | key: semanticMap.export.caveat.slice %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceCaveat(from:to:) | lines: 318–320 | key: semanticMap.export.caveat.slice %@ %@ -->
 
 Slice: in place of the map, this figure lays the documents out between two volumes. Left to right is how far each document leans in meaning from %1$@ toward %2$@. Up and down is the middle year its volume covers, with later years higher, not the document’s own date. The map’s region names are left out, because a region’s place is on the map and not on the slice.
 
@@ -3032,7 +3102,7 @@ Untitled
 #### The line under the controls, by kind of set
 *The first sentence of the line when the set has documents on the map. `%1$@` is its documents and `%2$@` the volumes they fall in, each a count with its noun: “12 documents”, “1 volume”.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.inScopeFormat | lines: 714–724 | keys: semanticMap.scope.set.tag %@ %@, semanticMap.scope.set.collection %@ %@, semanticMap.scope.set.workingCorpus %@ %@, semanticMap.scope.set.savedSearch %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.inScopeFormat | lines: 765–775 | keys: semanticMap.scope.set.tag %@ %@, semanticMap.scope.set.collection %@ %@, semanticMap.scope.set.workingCorpus %@ %@, semanticMap.scope.set.savedSearch %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **A tag:** In scope: the tag’s %1$@ on the map, in %2$@.
 
@@ -3047,7 +3117,7 @@ Untitled
 #### Its documents a word cloud does not count
 *After the first sentence: the set's documents on the map that are in volumes this device has not indexed. The map draws them; a word cloud of the same set counts the text of what is indexed here, so where its count is smaller this says why (decision 355). `%@` is the count.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:indexedVolumeIDs:locale:) | lines: 670–674 | keys: semanticMap.scope.set.notIndexed.one, semanticMap.scope.set.notIndexed.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:indexedVolumeIDs:locale:) | lines: 721–725 | keys: semanticMap.scope.set.notIndexed.one, semanticMap.scope.set.notIndexed.many %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** One of them is in a volume not indexed on this device, so a word cloud does not count it.
 
@@ -3058,7 +3128,7 @@ Untitled
 #### Its documents with no point on the map
 *After the first sentence, or after* No mapped documents in this scope. *when none has a point. A chapter's opening, front matter and an appendix carry no point, nor does a volume newer than the map. `%@` is the count.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 682–686 | keys: semanticMap.scope.set.unplaced.one, semanticMap.scope.set.unplaced.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 733–737 | keys: semanticMap.scope.set.unplaced.one, semanticMap.scope.set.unplaced.many %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** One of its documents has no point on the map.
 
@@ -3069,7 +3139,7 @@ Untitled
 #### What a search reached
 *For a saved search, and a collection linked to one, which run on the device over the volumes indexed there. `%@` in the second is a count of volumes with its noun, and in the third a number of results, 1,000, Search's own limit.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 691–700 | keys: semanticMap.scope.set.searchedNone, semanticMap.scope.set.searched %@, semanticMap.scope.set.keptFirst %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 742–751 | keys: semanticMap.scope.set.searchedNone, semanticMap.scope.set.searched %@, semanticMap.scope.set.keptFirst %@ | shared: iOS+macOS (single edit point) -->
 
 **No volume indexed:** No volume is indexed on this device, so the search found nothing.
 
@@ -3089,7 +3159,7 @@ Running the saved search…
 #### A set that has gone
 *The whole line, with no count: a set deleted here or on another device scopes the map to nothing, never to the whole series.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.goneSentence | lines: 735–745 | keys: semanticMap.scope.set.gone.tag, semanticMap.scope.set.gone.collection, semanticMap.scope.set.gone.workingCorpus, semanticMap.scope.set.gone.savedSearch | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.goneSentence | lines: 786–796 | keys: semanticMap.scope.set.gone.tag, semanticMap.scope.set.gone.collection, semanticMap.scope.set.gone.workingCorpus, semanticMap.scope.set.gone.savedSearch | shared: iOS+macOS (single edit point) -->
 
 **A tag:** This tag has been deleted, here or on another device, so nothing is in scope.
 
@@ -3104,7 +3174,7 @@ Running the saved search…
 #### A search that cannot give documents
 *The whole line, with no count. The first is a collection linked to a saved search that has gone; the second a search the device could not run.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 651–655 | keys: semanticMap.scope.set.linkedSearchGone, semanticMap.scope.set.searchFailed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 702–706 | keys: semanticMap.scope.set.linkedSearchGone, semanticMap.scope.set.searchFailed | shared: iOS+macOS (single edit point) -->
 
 **Its saved search gone:** The saved search this collection follows has been deleted, so nothing is in scope.
 
@@ -3200,28 +3270,28 @@ The series maps could not be read.
 **The chronology's rows.** *Computed, never chosen (decision 370): a row's densest month and its busiest day are counted from the documents, under the scope.*
 
 #### The chronology's rows: a row's decade
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.decadeName(_:) | lines: 154–154 | key: seriesMaps.chronology.decade %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.decadeName(_:) | lines: 157–157 | key: seriesMaps.chronology.decade %@ | shared: iOS+macOS (single edit point) -->
 
 %@s
 
 <!-- END SOURCE: seriesMaps.chronology.decade %@ -->
 
 #### The chronology's rows: a row's densest month
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.densestMonthLabel(_:locale:) | lines: 122–123 | key: seriesMaps.chronology.densestMonth %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.densestMonthLabel(_:locale:) | lines: 125–126 | key: seriesMaps.chronology.densestMonth %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Densest month: %1$@, %2$@
 
 <!-- END SOURCE: seriesMaps.chronology.densestMonth %@ %@ -->
 
 #### The chronology's rows: a row's busiest day
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.busiestDayLabel(days:documents:locale:) | lines: 139–140 | key: seriesMaps.chronology.busiestDay %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.busiestDayLabel(days:documents:locale:) | lines: 142–143 | key: seriesMaps.chronology.busiestDay %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Busiest day: %1$@, %2$@
 
 <!-- END SOURCE: seriesMaps.chronology.busiestDay %@ %@ -->
 
 #### The chronology's rows: a row's busiest days, when several tie
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.busiestDayLabel(days:documents:locale:) | lines: 145–146 | key: seriesMaps.chronology.busiestDays %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.busiestDayLabel(days:documents:locale:) | lines: 148–149 | key: seriesMaps.chronology.busiestDays %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Busiest days: %1$@, each with %2$@
 
@@ -3249,42 +3319,42 @@ No document in scope placed in this decade
 **The line under the chronology.** *Says what it places, and what it counts and does not draw; the pieces are joined as a list.*
 
 #### The line under the chronology: the whole series
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySummary(_:isScoped:locale:) | lines: 176–177 | key: seriesMaps.chronology.summary.whole %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySummary(_:isScoped:locale:) | lines: 179–180 | key: seriesMaps.chronology.summary.whole %@ | shared: iOS+macOS (single edit point) -->
 
 %@ placed on the day each is dated.
 
 <!-- END SOURCE: seriesMaps.chronology.summary.whole %@ -->
 
 #### The line under the chronology: under a scope
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySummary(_:isScoped:locale:) | lines: 173–174 | key: seriesMaps.chronology.summary.scoped %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySummary(_:isScoped:locale:) | lines: 176–177 | key: seriesMaps.chronology.summary.scoped %@ | shared: iOS+macOS (single edit point) -->
 
 In scope: %@ placed on the day each is dated.
 
 <!-- END SOURCE: seriesMaps.chronology.summary.scoped %@ -->
 
 #### The line under the chronology: what it does not draw
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySummary(_:isScoped:locale:) | lines: 197–198 | key: seriesMaps.chronology.unplaced %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySummary(_:isScoped:locale:) | lines: 200–201 | key: seriesMaps.chronology.unplaced %@ | shared: iOS+macOS (single edit point) -->
 
 Not drawn: %@.
 
 <!-- END SOURCE: seriesMaps.chronology.unplaced %@ -->
 
 #### The line under the chronology: documents dated to a span
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySummary(_:isScoped:locale:) | lines: 181–182 | key: seriesMaps.chronology.unplaced.span %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySummary(_:isScoped:locale:) | lines: 184–185 | key: seriesMaps.chronology.unplaced.span %@ | shared: iOS+macOS (single edit point) -->
 
 %@ dated to a span of days, months or years
 
 <!-- END SOURCE: seriesMaps.chronology.unplaced.span %@ -->
 
 #### The line under the chronology: documents dated before 1860
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySummary(_:isScoped:locale:) | lines: 186–187 | key: seriesMaps.chronology.unplaced.early %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySummary(_:isScoped:locale:) | lines: 189–190 | key: seriesMaps.chronology.unplaced.early %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ dated before %2$@
 
 <!-- END SOURCE: seriesMaps.chronology.unplaced.early %@ %@ -->
 
 #### The line under the chronology: documents with no date
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySummary(_:isScoped:locale:) | lines: 192–193 | key: seriesMaps.chronology.unplaced.undated %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySummary(_:isScoped:locale:) | lines: 195–196 | key: seriesMaps.chronology.unplaced.undated %@ | shared: iOS+macOS (single edit point) -->
 
 %@ with no date
 
@@ -3314,35 +3384,35 @@ Cited by %@
 <!-- END SOURCE: seriesMaps.graph.citedBy %@ -->
 
 #### The graph's key, labels and line: one link
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.links(_:locale:) | lines: 211–211 | key: seriesMaps.count.links.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.links(_:locale:) | lines: 214–214 | key: seriesMaps.count.links.one | shared: iOS+macOS (single edit point) -->
 
 %@ link
 
 <!-- END SOURCE: seriesMaps.count.links.one -->
 
 #### The graph's key, labels and line: links
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.links(_:locale:) | lines: 212–212 | key: seriesMaps.count.links.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.links(_:locale:) | lines: 215–215 | key: seriesMaps.count.links.many | shared: iOS+macOS (single edit point) -->
 
 %@ links
 
 <!-- END SOURCE: seriesMaps.count.links.many -->
 
 #### The graph's key, labels and line: the line, the whole series
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphSummary(links:linkedDocuments:mask:locale:) | lines: 231–232 | key: seriesMaps.graph.summary.whole %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphSummary(links:linkedDocuments:mask:locale:) | lines: 234–235 | key: seriesMaps.graph.summary.whole %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ between %2$@; %3$@ of the links stand in footnotes.
 
 <!-- END SOURCE: seriesMaps.graph.summary.whole %@ %@ %@ -->
 
 #### The graph's key, labels and line: the line under a scope
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphSummary(links:linkedDocuments:mask:locale:) | lines: 237–238 | key: seriesMaps.graph.summary.scoped %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphSummary(links:linkedDocuments:mask:locale:) | lines: 240–241 | key: seriesMaps.graph.summary.scoped %@ %@ | shared: iOS+macOS (single edit point) -->
 
 In scope: %1$@ between its documents, %2$@ in footnotes.
 
 <!-- END SOURCE: seriesMaps.graph.summary.scoped %@ %@ -->
 
 #### The graph's key, labels and line: the links that leave or enter the scope
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.crossingFormat(leaving:entering:) | lines: 269–270 | key: seriesMaps.graph.summary.crossing %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.crossingFormat(leaving:entering:) | lines: 272–273 | key: seriesMaps.graph.summary.crossing %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ leave the scope and %2$@ enter it, drawn dimmer.
 
@@ -3351,84 +3421,84 @@ In scope: %1$@ between its documents, %2$@ in footnotes.
 **The chronology's export.** *The methods statement a figure prints and a table carries above its rows.*
 
 #### The chronology's export: its title
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyProvenance | lines: 322–323 | key: seriesMaps.chronology.export.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyProvenance | lines: 354–355 | key: seriesMaps.chronology.export.title | shared: iOS+macOS (single edit point) -->
 
 The series’ chronology
 
 <!-- END SOURCE: seriesMaps.chronology.export.title -->
 
 #### The chronology's export: its grouping
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyProvenance | lines: 324–325 | key: seriesMaps.chronology.export.axis | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyProvenance | lines: 356–357 | key: seriesMaps.chronology.export.axis | shared: iOS+macOS (single edit point) -->
 
 By day, a row a decade
 
 <!-- END SOURCE: seriesMaps.chronology.export.axis -->
 
 #### The chronology's export: what it counts
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyProvenance | lines: 330–330 | key: seriesMaps.export.unit | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyProvenance | lines: 362–362 | key: seriesMaps.export.unit | shared: iOS+macOS (single edit point) -->
 
 Documents
 
 <!-- END SOURCE: seriesMaps.export.unit -->
 
 #### The chronology's export: its dating rule
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyProvenance | lines: 333–334 | key: seriesMaps.chronology.export.dating %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyProvenance | lines: 365–366 | key: seriesMaps.chronology.export.dating %@ | shared: iOS+macOS (single edit point) -->
 
 Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, %@. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
 
 <!-- END SOURCE: seriesMaps.chronology.export.dating %@ -->
 
 #### The chronology's export: how to read it
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyProvenance | lines: 342–343 | key: seriesMaps.chronology.export.reading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyProvenance | lines: 375–376 | key: seriesMaps.chronology.export.reading | shared: iOS+macOS (single edit point) -->
 
 How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
 
 <!-- END SOURCE: seriesMaps.chronology.export.reading -->
 
 #### The chronology's export: the table's title
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 929–930 | key: seriesMaps.chronology.table.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 1010–1011 | key: seriesMaps.chronology.table.title | shared: iOS+macOS (single edit point) -->
 
 The series’ chronology, by decade
 
 <!-- END SOURCE: seriesMaps.chronology.table.title -->
 
 #### The chronology's export: column: the decade
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 910–910 | key: seriesMaps.chronology.column.decade | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 991–991 | key: seriesMaps.chronology.column.decade | shared: iOS+macOS (single edit point) -->
 
 Decade
 
 <!-- END SOURCE: seriesMaps.chronology.column.decade -->
 
 #### The chronology's export: column: its documents
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 911–911 | key: seriesMaps.chronology.column.documents | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 992–992 | key: seriesMaps.chronology.column.documents | shared: iOS+macOS (single edit point) -->
 
 Documents
 
 <!-- END SOURCE: seriesMaps.chronology.column.documents -->
 
 #### The chronology's export: column: its densest month
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 912–912 | key: seriesMaps.chronology.column.month | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 993–993 | key: seriesMaps.chronology.column.month | shared: iOS+macOS (single edit point) -->
 
 Densest month
 
 <!-- END SOURCE: seriesMaps.chronology.column.month -->
 
 #### The chronology's export: column: the month's documents
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 913–913 | key: seriesMaps.chronology.column.monthDocuments | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 994–994 | key: seriesMaps.chronology.column.monthDocuments | shared: iOS+macOS (single edit point) -->
 
 Its documents
 
 <!-- END SOURCE: seriesMaps.chronology.column.monthDocuments -->
 
 #### The chronology's export: column: its busiest day
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 914–914 | key: seriesMaps.chronology.column.days | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 995–995 | key: seriesMaps.chronology.column.days | shared: iOS+macOS (single edit point) -->
 
 Busiest day
 
 <!-- END SOURCE: seriesMaps.chronology.column.days -->
 
 #### The chronology's export: column: the day's documents
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 915–915 | key: seriesMaps.chronology.column.dayDocuments | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 996–996 | key: seriesMaps.chronology.column.dayDocuments | shared: iOS+macOS (single edit point) -->
 
 Its documents
 
@@ -3437,28 +3507,28 @@ Its documents
 **The graph's export.** *The footnotes' sentence is the website's image's: they chart the editors' annotation practice, not a relation between the documents.*
 
 #### The graph's export: its title
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 520–521 | key: seriesMaps.graph.export.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 591–592 | key: seriesMaps.graph.export.title | shared: iOS+macOS (single edit point) -->
 
 The series’ cross-references
 
 <!-- END SOURCE: seriesMaps.graph.export.title -->
 
 #### The graph's export: its grouping
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 522–523 | key: seriesMaps.graph.export.axis | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 593–594 | key: seriesMaps.graph.export.axis | shared: iOS+macOS (single edit point) -->
 
 Documents and the editorial cross-references between them
 
 <!-- END SOURCE: seriesMaps.graph.export.axis -->
 
 #### The graph's export: what it counts
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 527–527 | key: seriesMaps.graph.export.unit | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 598–598 | key: seriesMaps.graph.export.unit | shared: iOS+macOS (single edit point) -->
 
 Links
 
 <!-- END SOURCE: seriesMaps.graph.export.unit -->
 
 #### The graph's export: the footnotes
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 491–492 | key: seriesMaps.graph.export.footnotes.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 562–563 | key: seriesMaps.graph.export.footnotes.v2 | shared: iOS+macOS (single edit point) -->
 
 *(Your answer 390 dropped the sentence that opened it, “139,285 of the 146,699 links stand in footnotes.”, which the summary line before it already says; the key is new because the line takes no counts.)*
 
@@ -3468,7 +3538,7 @@ These references reflect the editors’ annotations, which capture different kin
 
 #### The graph's export: how to read position
 <!-- L93 (the sitting's A1): the layout in words of its own, the seed from the index. L76's sentence took the index's note for the tool's maintainers as its %1$@, and read "laid out by The largest connected web laid out by igraph's DrL … (tools/series-maps/maps_graph.py) with seed 18610810". A test holds each step named here to the bundled index's note, so a new layout fails it until this sentence is written again. -->
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 500–501 | key: seriesMaps.graph.export.layout.v2 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 571–572 | key: seriesMaps.graph.export.layout.v2 %@ | shared: iOS+macOS (single edit point) -->
 
 How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is %@, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
 
@@ -3477,7 +3547,7 @@ How to read position: documents are drawn by date, running clockwise from 1860 j
 *(Interpolated with the index's seed, 18610810.)*
 
 #### The graph's export: the lines
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 503–504 | key: seriesMaps.graph.export.links | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 574–575 | key: seriesMaps.graph.export.links | shared: iOS+macOS (single edit point) -->
 
 Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
 
@@ -3485,28 +3555,28 @@ Every line is a citation from one printed document to another: blue-gray in a fo
 
 #### The graph's export: the labels, on a figure
 <!-- L93 (the sitting's A2): said only when the labels are the first ranks with none skipped; the three sentences after it say the rest. Until L93 a figure named "the 3 most cited" while its three labels named ranks 1, 2 and 5. -->
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 739–740 | key: seriesMaps.graph.export.labels %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 812–813 | key: seriesMaps.graph.export.labels %@ | shared: iOS+macOS (single edit point) -->
 
 Labels name the %@ documents in the scope most cited from anywhere in the series using their short form volume and id.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels %@ -->
 
 #### The graph's export: one label, on the most cited
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 735–736 | key: seriesMaps.graph.export.labels.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 808–809 | key: seriesMaps.graph.export.labels.one | shared: iOS+macOS (single edit point) -->
 
 A label names the document in the scope most cited from anywhere in the series, using its short form volume and id.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels.one -->
 
 #### The graph's export: one label, on another rank
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 744–745 | key: seriesMaps.graph.export.labels.rank %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 817–818 | key: seriesMaps.graph.export.labels.rank %@ | shared: iOS+macOS (single edit point) -->
 
 A label names one of the scope’s documents: the one ranked %@ among them by its citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. It names its document using its short form volume and id.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels.rank %@ -->
 
 #### The graph's export: labels that skip a rank
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 750–751 | key: seriesMaps.graph.export.labels.ranks %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 823–824 | key: seriesMaps.graph.export.labels.ranks %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Labels name %1$@ of the scope’s documents: those ranked %2$@ among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id.
 
@@ -3515,70 +3585,70 @@ Labels name %1$@ of the scope’s documents: those ranked %2$@ among them by the
 *(Interpolated with how many labels the figure draws, and their ranks, such as "1, 2, and 5".)*
 
 #### The graph's export: where a label sits
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 514–515 | key: seriesMaps.graph.export.labels.placed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 585–586 | key: seriesMaps.graph.export.labels.placed | shared: iOS+macOS (single edit point) -->
 
 A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels.placed -->
 
 #### The graph's export: the whole graph, on a figure
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.frameSentence | lines: 554–555 | key: seriesMaps.graph.export.frame.whole | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.frameSentence | lines: 626–627 | key: seriesMaps.graph.export.frame.whole | shared: iOS+macOS (single edit point) -->
 
 Frame: the figure shows the whole graph. *(Row L126: the graph’s method said nothing of how much a figure shows. Said where every document is in the figure.)*
 
 <!-- END SOURCE: seriesMaps.graph.export.frame.whole -->
 
 #### The graph's export: part of the graph, on a figure
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.frameSentence | lines: 559–560 | key: seriesMaps.graph.export.frame.part %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.frameSentence | lines: 631–632 | key: seriesMaps.graph.export.frame.part %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Frame: the figure shows part of the graph, with %1$@ of its %2$@. *(In its place where the figure leaves some documents out. Interpolated with how many documents the figure shows, “701”, and “314,616 documents”. The two sentences below follow it on the same line.)*
 
 <!-- END SOURCE: seriesMaps.graph.export.frame.part %@ %@ -->
 
 #### The graph's export: which part
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.frameSentence | lines: 564–565 | key: seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.frameSentence | lines: 636–637 | key: seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 The figure is centered at %1$@ across and %2$@ up on the graph’s own grid, which runs from %3$@ to %4$@ each way. It is %5$@ units wide and %6$@ high. These numbers only record which part of the graph is shown. *(Interpolated with the center, “5,555” and “-1,000”, the grid’s ends, “-30,000” and “30,000”, and the width and height in view, “2,288” and “1,800”.)*
 
 <!-- END SOURCE: seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@ -->
 
 #### The graph's export: the table's title
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 961–962 | key: seriesMaps.graph.table.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 1042–1043 | key: seriesMaps.graph.table.title | shared: iOS+macOS (single edit point) -->
 
 The series’ most-cited documents
 
 <!-- END SOURCE: seriesMaps.graph.table.title -->
 
 #### The graph's export: column: the rank
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 946–946 | key: seriesMaps.graph.column.rank | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 1027–1027 | key: seriesMaps.graph.column.rank | shared: iOS+macOS (single edit point) -->
 
 Rank
 
 <!-- END SOURCE: seriesMaps.graph.column.rank -->
 
 #### The graph's export: column: the volume
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 947–947 | key: seriesMaps.graph.column.volume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 1028–1028 | key: seriesMaps.graph.column.volume | shared: iOS+macOS (single edit point) -->
 
 Volume
 
 <!-- END SOURCE: seriesMaps.graph.column.volume -->
 
 #### The graph's export: column: the document
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 948–948 | key: seriesMaps.graph.column.document | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 1029–1029 | key: seriesMaps.graph.column.document | shared: iOS+macOS (single edit point) -->
 
 Document
 
 <!-- END SOURCE: seriesMaps.graph.column.document -->
 
 #### The graph's export: column: its name
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 949–949 | key: seriesMaps.graph.column.name | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 1030–1030 | key: seriesMaps.graph.column.name | shared: iOS+macOS (single edit point) -->
 
 Name
 
 <!-- END SOURCE: seriesMaps.graph.column.name -->
 
 #### The graph's export: column: the documents citing it
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 950–950 | key: seriesMaps.graph.column.citedBy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 1031–1031 | key: seriesMaps.graph.column.citedBy | shared: iOS+macOS (single edit point) -->
 
 Cited by
 
@@ -3597,49 +3667,56 @@ Corpus: the series maps are bundled files covering the %@ of the published serie
 <!-- END SOURCE: seriesMaps.export.corpus %@ -->
 
 #### Both exports: the corpus (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.corpusSentence | lines: 802–803 | key: seriesMaps.export.corpus.counted %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.corpusSentence | lines: 876–877 | key: seriesMaps.export.corpus.counted %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: the series maps cover the %1$@ FRUS Explorer counted in the published series on %2$@, as the semantic map does. They are drawn whether or not a volume has been downloaded. *(Interpolated with the documents and their noun, “314,616 documents”, and the day the semantic map counted them, “October 15, 2026”. Where a scope’s own sentence follows, the timeline’s line between the two is `semanticMap.export.caveat.scoped.described`, in `08-Reading-Research-Collections.md`; the cross-references’ table has a line of its own below, and their figure has none.)*
 
 <!-- END SOURCE: seriesMaps.export.corpus.counted %@ %@ -->
 
+#### Both exports: the corpus, on a server (#2197)
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.corpusSentence | lines: 878–879 | key: seriesMaps.export.corpus.counted.server %@ %@ -->
+
+Corpus: the series maps cover the %1$@ FRUS Explorer counted in the published series on %2$@, as the semantic map does. They are drawn whether or not a volume is on this server. *(In place of the sentence above where the host keeps its volumes on a server, as the web edition does. Interpolated as the sentence above. The app never prints it.)*
+
+<!-- END SOURCE: seriesMaps.export.corpus.counted.server %@ %@ -->
+
 #### The timeline’s export: the scope
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyCorpusStatement | lines: 821–822 | key: seriesMaps.export.scoped %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyCorpusStatement | lines: 900–901 | key: seriesMaps.export.scoped %@ | shared: iOS+macOS (single edit point) -->
 
 The current scope covers %@ of them; every count in this export is taken inside that scope.
 
 <!-- END SOURCE: seriesMaps.export.scoped %@ -->
 
 #### The cross-references’ table: a scope of volumes (L126)
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphCorpusStatement | lines: 860–861 | key: seriesMaps.graph.export.scoped.table %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphCorpusStatement | lines: 941–942 | key: seriesMaps.graph.export.scoped.table %@ | shared: iOS+macOS (single edit point) -->
 
 The current scope covers %@ of them, and this table lists the most cited of those. Their citations are counted from the whole series, not only from these documents. *(Interpolated with the scope’s documents, “10,476”. Until row L126 the line after the corpus said that every count in the export was taken inside the scope, which the table’s “Cited by” is not.)*
 
 <!-- END SOURCE: seriesMaps.graph.export.scoped.table %@ -->
 
 #### The cross-references’ table: a tag, a set or a president’s term (L126)
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphCorpusStatement | lines: 848–849 | key: seriesMaps.graph.export.scoped.table.described | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphCorpusStatement | lines: 929–930 | key: seriesMaps.graph.export.scoped.table.described | shared: iOS+macOS (single edit point) -->
 
 This table lists the most cited documents in the current scope. Their citations are counted from the whole series, not only from these documents. *(The scope’s own sentence follows, and counts its documents: “In scope: the tag’s 3 documents on the map, in 2 volumes.”)*
 
 <!-- END SOURCE: seriesMaps.graph.export.scoped.table.described -->
 
 #### The cross-references’ figure: a scope of volumes (L126)
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphCorpusStatement | lines: 856–857 | key: seriesMaps.graph.export.scoped %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphCorpusStatement | lines: 937–938 | key: seriesMaps.graph.export.scoped %@ | shared: iOS+macOS (single edit point) -->
 
 The current scope covers %@ of them. *(Interpolated with the scope’s documents, “10,476”. The figure’s lines on its labels say that their citations come from anywhere in the series. For a tag, a set or a president’s term the figure prints only the scope’s own sentence here.)*
 
 <!-- END SOURCE: seriesMaps.graph.export.scoped %@ -->
 
 #### Both exports: the color lens
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.lensSentence(_:) | lines: 868–869 | key: seriesMaps.export.lens %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.lensSentence(_:) | lines: 949–950 | key: seriesMaps.export.lens %@ | shared: iOS+macOS (single edit point) -->
 
 Color lens in effect when this export was taken: %@, the semantic map’s. The lens changes only how the documents are colored.
 
 <!-- END SOURCE: seriesMaps.export.lens %@ -->
 
 #### Both exports: the files
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.artifactSentence(_:locale:) | lines: 885–886 | key: seriesMaps.export.artifact.v2 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.artifactSentence(_:locale:) | lines: 966–967 | key: seriesMaps.export.artifact.v2 %@ | shared: iOS+macOS (single edit point) -->
 
 *(Interpolated with the day the files were made, “December 1, 2026”, written for the reader’s region. Your answer 387: no corpus commit or map digest, and the day month first.)*
 
@@ -3650,182 +3727,182 @@ Files: made on %@, from the FRUS volumes as published that day, with the documen
 **The figures’ short plates (Copy-3).** *Your answer 284 (D1): what each figure prints under it in place of the method above, which goes to the CSV and into the image file’s own metadata. The title, the facts line with the lens (`semanticMap.lens.cluster.plate` and the three after it), the credit and the pointer are shared. The cross-references’ coverage sentence is the semantic map’s (`semanticMap.plate.coverage.whole` and the scoped three, in `08-Reading-Research-Collections.md`).*
 
 #### Of the %1$@ FRUS Explorer counted in the series on %2$@…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 404–405 | key: seriesMaps.chronology.plate.coverage %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 438–439 | key: seriesMaps.chronology.plate.coverage %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Of the %1$@ FRUS Explorer counted in the series on %2$@, the figure draws the %3$@ dated to a single day from %4$@ on. *(Your own wording, from the blind comparison (answer 287). It opens the paragraph for the whole series. Interpolated with “314,616 documents”, “October 15, 2026”, “303,056” and “1860”.)*
 
 <!-- END SOURCE: seriesMaps.chronology.plate.coverage %@ %@ %@ %@ -->
 
 #### Each decade has its own row, with columns for every day.
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlate | lines: 374–375 | key: seriesMaps.chronology.plate.rows | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlate | lines: 408–409 | key: seriesMaps.chronology.plate.rows | shared: iOS+macOS (single edit point) -->
 
 Each decade has its own row, with columns for every day. *(Your own wording, from the blind comparison (answer 287).)*
 
 <!-- END SOURCE: seriesMaps.chronology.plate.rows -->
 
 #### Those columns show a scaled count of the documents that…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlate | lines: 376–377 | key: seriesMaps.chronology.plate.columns | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlate | lines: 410–411 | key: seriesMaps.chronology.plate.columns | shared: iOS+macOS (single edit point) -->
 
 Those columns show a scaled count of the documents that were dated to that day. *(Your own wording, from the blind comparison (answer 287).)*
 
 <!-- END SOURCE: seriesMaps.chronology.plate.columns -->
 
 #### Each row marks its densest month and busiest day.
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlate | lines: 379–380 | key: seriesMaps.chronology.plate.marks | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlate | lines: 413–414 | key: seriesMaps.chronology.plate.marks | shared: iOS+macOS (single edit point) -->
 
 Each row marks its densest month and busiest day. *(Your own wording, from the blind comparison (answer 287). It closes the paragraph, after the lens’s sentence on the colors.)*
 
 <!-- END SOURCE: seriesMaps.chronology.plate.marks -->
 
 #### Of the %1$@, the figure draws the %2$@ dated to a single…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 431–432 | key: seriesMaps.chronology.plate.scope %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 465–466 | key: seriesMaps.chronology.plate.scope %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Of the %1$@, the figure draws the %2$@ dated to a single day from %3$@ on. *(Under a scope it opens the paragraph in place of the series’ sentence, since the chronology draws the scope alone. Interpolated with the scope’s documents, counted and named (see the map’s phrases), “784” and “1860”.)*
 
 <!-- END SOURCE: seriesMaps.chronology.plate.scope %@ %@ %@ -->
 
 #### Of the %1$@, the figure draws the %2$@ dated to a single…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 426–427 | key: seriesMaps.chronology.plate.scope.term %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 460–461 | key: seriesMaps.chronology.plate.scope.term %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Of the %1$@, the figure draws the %2$@ dated to a single day. *(The same under a president’s term, whose days all follow 1860.)*
 
 <!-- END SOURCE: seriesMaps.chronology.plate.scope.term %@ %@ -->
 
 #### one
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 422–422 | key: seriesMaps.chronology.plate.scope.oneDrawn | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 456–456 | key: seriesMaps.chronology.plate.scope.oneDrawn | shared: iOS+macOS (single edit point) -->
 
 one *(Stands for the count where the figure draws one.)*
 
 <!-- END SOURCE: seriesMaps.chronology.plate.scope.oneDrawn -->
 
 #### Of the %1$@, none is dated to a single day from %2$@ on…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 417–418 | key: seriesMaps.chronology.plate.scope.noneDrawn %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 451–452 | key: seriesMaps.chronology.plate.scope.noneDrawn %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Of the %1$@, none is dated to a single day from %2$@ on, so the figure draws none. *(Where none of the scope’s documents is dated to a single day.)*
 
 <!-- END SOURCE: seriesMaps.chronology.plate.scope.noneDrawn %@ %@ -->
 
 #### No document FRUS Explorer counted in the series on %1$@…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 410–411 | key: seriesMaps.chronology.plate.scope.none %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyPlateOpening | lines: 444–445 | key: seriesMaps.chronology.plate.scope.none %@ %@ | shared: iOS+macOS (single edit point) -->
 
 No document FRUS Explorer counted in the series on %1$@, is %2$@, so the figure draws none. *(Where the scope has no document on the map.)*
 
 <!-- END SOURCE: seriesMaps.chronology.plate.scope.none %@ %@ -->
 
 #### The figure covers all %1$@ FRUS Explorer counted in the…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphPlate | lines: 604–605 | key: seriesMaps.graph.plate.covers %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphPlate | lines: 677–678 | key: seriesMaps.graph.plate.covers %@ %@ | shared: iOS+macOS (single edit point) -->
 
 The figure covers all %1$@ FRUS Explorer counted in the series on %2$@, and draws lines to show the cross-references between them that are established in editorial annotation. *(Your own wording, from the blind comparison (answer 287). It opens the plate where the figure shows every document on the graph. Interpolated with “314,616 documents” and “October 15, 2026”.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.covers %@ %@ -->
 
 #### The figure shows part of the graph, with %1$@ of the %2$@…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphPlate | lines: 596–597 | key: seriesMaps.graph.plate.covers.part %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphPlate | lines: 669–670 | key: seriesMaps.graph.plate.covers.part %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 The figure shows part of the graph, with %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@. *(Your answer 567, “Use the first”. It opens the plate in place of the sentence above where the figure, zoomed in, leaves some documents out. Interpolated with how many documents the figure shows, “701”, then “314,616 documents” and “October 15, 2026”.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.covers.part %@ %@ %@ -->
 
 #### It draws lines to show the cross-references that are…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphPlate | lines: 599–600 | key: seriesMaps.graph.plate.lines | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphPlate | lines: 672–673 | key: seriesMaps.graph.plate.lines | shared: iOS+macOS (single edit point) -->
 
 It draws lines to show the cross-references that are established in editorial annotation. *(Your answer 567. It follows the sentence above.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.lines -->
 
 #### Blue-gray lines show footnote references, while amber show…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphPlate | lines: 631–632 | key: seriesMaps.graph.plate.links | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphPlate | lines: 704–705 | key: seriesMaps.graph.plate.links | shared: iOS+macOS (single edit point) -->
 
 Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes). *(Your own wording, from the blind comparison (answer 287).)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.links -->
 
 #### Documents are drawn by date, running clockwise from 1860…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphPlate | lines: 611–612 | key: seriesMaps.graph.plate.position | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphPlate | lines: 684–685 | key: seriesMaps.graph.plate.position | shared: iOS+macOS (single edit point) -->
 
 Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. *(Your own wording, from the blind comparison (answer 287). It opens the second paragraph.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.position -->
 
 #### Text labels identify the %@ most cited across the series.
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 690–691 | key: seriesMaps.graph.plate.labels.whole %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 763–764 | key: seriesMaps.graph.plate.labels.whole %@ | shared: iOS+macOS (single edit point) -->
 
 Text labels identify the %@ most cited across the series. *(Your own wording, from the blind comparison (answer 287). It closes the second paragraph for the whole series. Interpolated with “10 documents”.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels.whole %@ -->
 
 #### A text label identifies the document most cited across the…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 687–688 | key: seriesMaps.graph.plate.labels.whole.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 760–761 | key: seriesMaps.graph.plate.labels.whole.one | shared: iOS+macOS (single edit point) -->
 
 A text label identifies the document most cited across the series. *(The same, for one label.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels.whole.one -->
 
 #### A text label identifies the most cited document that fits…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 694–695 | key: seriesMaps.graph.plate.labels.whole.rank %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 767–768 | key: seriesMaps.graph.plate.labels.whole.rank %@ | shared: iOS+macOS (single edit point) -->
 
 A text label identifies the most cited document that fits, ranked %@ by citations across the series. *(The same, for one label that is not the most cited, which did not fit.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels.whole.rank %@ -->
 
 #### Text labels identify the most cited documents that fit…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 698–699 | key: seriesMaps.graph.plate.labels.whole.ranks %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 771–772 | key: seriesMaps.graph.plate.labels.whole.ranks %@ | shared: iOS+macOS (single edit point) -->
 
 Text labels identify the most cited documents that fit, ranked %@ by citations across the series. *(The same, for labels that skip ranks that did not fit. Interpolated with “1, 2, and 5”.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels.whole.ranks %@ -->
 
 #### This figure only colors and labels the %@.
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphScopeSentence | lines: 659–660 | key: seriesMaps.graph.plate.scope %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphScopeSentence | lines: 732–733 | key: seriesMaps.graph.plate.scope %@ | shared: iOS+macOS (single edit point) -->
 
 This figure only colors and labels the %@. *(Under a scope, its own paragraph after the body, with the labels’ sentence below after it, since the labels name the scope’s most cited.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.scope %@ -->
 
 #### This figure only colors and labels the %1$@, and shows…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphScopeSentence | lines: 663–664 | key: seriesMaps.graph.plate.scope.part %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphScopeSentence | lines: 736–737 | key: seriesMaps.graph.plate.scope.part %@ %@ | shared: iOS+macOS (single edit point) -->
 
 This figure only colors and labels the %1$@, and shows %2$@ of them. *(In its place where the figure leaves some of the scope’s documents out: the map’s sentence, which you saw with answer 567, for the graph.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.scope.part %@ %@ -->
 
 #### None of the documents is %@, so this figure colors and labels…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphPlate | lines: 617–618 | key: seriesMaps.graph.plate.scope.none %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphPlate | lines: 690–691 | key: seriesMaps.graph.plate.scope.none %@ | shared: iOS+macOS (single edit point) -->
 
 None of the documents is %@, so this figure colors and labels none. *(In its place, for a scope with no document on the map.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.scope.none %@ -->
 
 #### This figure does not show the %@, so it colors and labels…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphScopeSentence | lines: 654–655 | key: seriesMaps.graph.plate.scope.outside %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphScopeSentence | lines: 727–728 | key: seriesMaps.graph.plate.scope.outside %@ | shared: iOS+macOS (single edit point) -->
 
 This figure does not show the %@, so it colors and labels none. *(In place of it where every document of the scope is outside the figure: the map’s sentence, which you saw with answer 567, for the graph.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.scope.outside %@ -->
 
 #### Text labels identify the %@ most cited of these documents.…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 705–706 | key: seriesMaps.graph.plate.labels %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 778–779 | key: seriesMaps.graph.plate.labels %@ | shared: iOS+macOS (single edit point) -->
 
 Text labels identify the %@ most cited of these documents. Their citations are counted from the whole series, not only from these documents. *(Under a scope. Interpolated with “10”.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels %@ -->
 
 #### A text label identifies the most cited of these documents.…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 702–703 | key: seriesMaps.graph.plate.labels.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 775–776 | key: seriesMaps.graph.plate.labels.one | shared: iOS+macOS (single edit point) -->
 
 A text label identifies the most cited of these documents. Its citations are counted from the whole series, not only from these documents. *(The same, for one label.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels.one -->
 
 #### A text label identifies the most cited of these documents…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 709–710 | key: seriesMaps.graph.plate.labels.rank %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 782–783 | key: seriesMaps.graph.plate.labels.rank %@ | shared: iOS+macOS (single edit point) -->
 
 A text label identifies the most cited of these documents whose label fits: the one ranked %@. Its citations are counted from the whole series, not only from these documents. *(The same, for one label that is not the most cited.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels.rank %@ -->
 
 #### Text labels identify the most cited of these documents…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 713–714 | key: seriesMaps.graph.plate.labels.ranks %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 786–787 | key: seriesMaps.graph.plate.labels.ranks %@ | shared: iOS+macOS (single edit point) -->
 
 Text labels identify the most cited of these documents whose labels fit: those ranked %@. Their citations are counted from the whole series, not only from these documents. *(The same, for labels that skip ranks. Interpolated with “1, 2, and 5”.)*
 
@@ -3983,21 +4060,21 @@ These documents are drawn as ringed markers, enlarged only so that they can be s
 **The links crossing a scope, by their counts.** *The line under the series graph, and its export's, after its sentence on the links inside the scope. The first count is a phrase of links (*1 link*, *310 links*), the second a number. When neither count is one, the sentence is L76's, in §13.9.*
 
 #### One link leaves the scope, and one enters it
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.crossingFormat(leaving:entering:) | lines: 260–261 | key: seriesMaps.graph.summary.crossing.one %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.crossingFormat(leaving:entering:) | lines: 263–264 | key: seriesMaps.graph.summary.crossing.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ leaves the scope and %2$@ enters it, drawn dimmer.
 
 <!-- END SOURCE: seriesMaps.graph.summary.crossing.one %@ %@ -->
 
 #### One link leaves the scope, and another number enter it
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.crossingFormat(leaving:entering:) | lines: 263–264 | key: seriesMaps.graph.summary.crossing.oneLeaves %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.crossingFormat(leaving:entering:) | lines: 266–267 | key: seriesMaps.graph.summary.crossing.oneLeaves %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ leaves the scope and %2$@ enter it, drawn dimmer.
 
 <!-- END SOURCE: seriesMaps.graph.summary.crossing.oneLeaves %@ %@ -->
 
 #### Another number of links leave the scope, and one enters it
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.crossingFormat(leaving:entering:) | lines: 266–267 | key: seriesMaps.graph.summary.crossing.oneEnters %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.crossingFormat(leaving:entering:) | lines: 269–270 | key: seriesMaps.graph.summary.crossing.oneEnters %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ leave the scope and %2$@ enters it, drawn dimmer.
 
@@ -4010,7 +4087,7 @@ These documents are drawn as ringed markers, enlarged only so that they can be s
 #### The line under the controls
 *The first sentence of the line. `%1$@` is the term's documents on the map, a count with its noun (“10,374 documents”); `%2$@` and `%3$@` the term's first and last days in the reader's form of a date (“January 20, 1961”), the last being the day before the successor's first; `%4$@` the volumes they fall in, a count with its noun. Where the reader's form of a date puts a comma before the year, `%2$@` takes one after it too: “January 20, 1961, to November 21, 1963” (answer 399). The sitting president's term has no last day.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(term:mask:locale:) | lines: 602–608 | keys: semanticMap.scope.term %@ %@ %@ %@, semanticMap.scope.term.sitting %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(term:mask:locale:) | lines: 653–659 | keys: semanticMap.scope.term %@ %@ %@ %@, semanticMap.scope.term.sitting %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **A term that has ended:** In scope: the %1$@ on the map dated in the term, %2$@ to %3$@, in %4$@.
 
@@ -4021,7 +4098,7 @@ These documents are drawn as ringed markers, enlarged only so that they can be s
 #### Its documents dated to a span
 *After the first sentence, where any of the term's documents is dated to a span of days, months or years rather than a day: such a document may begin before the term or end after it. `%@` is the count.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(term:mask:locale:) | lines: 614–620 | keys: semanticMap.scope.term.spans.one, semanticMap.scope.term.spans.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(term:mask:locale:) | lines: 665–671 | keys: semanticMap.scope.term.spans.one, semanticMap.scope.term.spans.many %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** One of them is dated to a span rather than a day, and is in scope because the span overlaps the term.
 
@@ -4070,70 +4147,111 @@ Processing every indexed document. On a full library this takes about twenty min
 ### Semantic map lenses
 
 #### Too few source notes
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | lines: 194–195 | key: semanticMap.legend.noProvenance.v2 -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | lines: 197–198 | key: semanticMap.legend.noProvenance.v2 -->
 
 Too few source notes
 
 <!-- END SOURCE: semanticMap.legend.noProvenance.v2 -->
 
 #### Each volume takes the category its source notes name most…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | lines: 116–117 | key: semanticMap.lens.provenance.caption.v3 -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | lines: 119–120 | key: semanticMap.lens.provenance.caption.v3 -->
 
 Each volume takes the category its source notes name most often — a plurality, not a majority, for 86 of the 499 volumes it colors. Volumes with fewer than ten notes are left uncolored.
 
 <!-- END SOURCE: semanticMap.lens.provenance.caption.v3 -->
 
+#### On This Server (#2197)
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.displayName(for:) | lines: 212–213 | key: semanticMap.lens.availability.server -->
+
+*The availability lens's name where the host keeps its volumes on a server, as the web edition does, in place of the app's “Downloaded” (`semanticMap.lens.availability`). An exported map's caveat names the lens in effect by it. The app never prints it.*
+
+On This Server
+
+<!-- END SOURCE: semanticMap.lens.availability.server -->
+
+#### Not on this server (#2197)
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.legend(for:) | lines: 245–246 | key: semanticMap.legend.notDownloaded.server -->
+
+*The availability lens's legend where the host keeps its volumes on a server, as the web edition does: its first entry, in place of the app's “Not downloaded” (`semanticMap.legend.notDownloaded`). The app never prints it.*
+
+Not on this server
+
+<!-- END SOURCE: semanticMap.legend.notDownloaded.server -->
+
+#### On this server (#2197)
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.legend(for:) | lines: 247–248 | key: semanticMap.legend.downloaded.server -->
+
+*Its second entry, in place of the app's “Downloaded” (`semanticMap.legend.downloaded`). The app never prints it.*
+
+On this server
+
+<!-- END SOURCE: semanticMap.legend.downloaded.server -->
+
 #### Colored by semantic-map region (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 128–128 | key: semanticMap.lens.cluster.plate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 131–131 | key: semanticMap.lens.cluster.plate -->
 
 Colored by semantic-map region *(Set in an exported figure’s facts line, after the scope and the years, on the three maps’ short plates.)*
 
 <!-- END SOURCE: semanticMap.lens.cluster.plate -->
 
 #### Colored by era (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 130–130 | key: semanticMap.lens.era.plate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 133–133 | key: semanticMap.lens.era.plate -->
 
 Colored by era *(Set in an exported figure’s facts line, after the scope and the years, on the three maps’ short plates.)*
 
 <!-- END SOURCE: semanticMap.lens.era.plate -->
 
 #### Colored by whether downloaded on this device (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 132–133 | key: semanticMap.lens.availability.plate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 135–136 | key: semanticMap.lens.availability.plate -->
 
 Colored by whether downloaded on this device *(Set in an exported figure’s facts line, after the scope and the years, on the three maps’ short plates.)*
 
 <!-- END SOURCE: semanticMap.lens.availability.plate -->
 
+#### Colored by whether each volume is on this server (#2197)
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring(for:) | lines: 223–224 | key: semanticMap.lens.availability.plate.server -->
+
+Colored by whether each volume is on this server *(Set in an exported figure’s facts line in place of the fragment above where the host keeps its volumes on a server, as the web edition does. The app never prints it.)*
+
+<!-- END SOURCE: semanticMap.lens.availability.plate.server -->
+
 #### Colored by archival category (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 135–135 | key: semanticMap.lens.provenance.plate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 138–138 | key: semanticMap.lens.provenance.plate -->
 
 Colored by archival category *(Set in an exported figure’s facts line, after the scope and the years, on the three maps’ short plates.)*
 
 <!-- END SOURCE: semanticMap.lens.provenance.plate -->
 
 #### The colors come from similarity clusters measured by an…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 145–146 | key: semanticMap.lens.cluster.plateSentence -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 148–149 | key: semanticMap.lens.cluster.plateSentence -->
 
 The colors come from similarity clusters measured by an AI model. *(Your own wording, from the blind comparison (answer 287). The chronology’s plate, under the regions’ colors.)*
 
 <!-- END SOURCE: semanticMap.lens.cluster.plateSentence -->
 
 #### Each document takes the color of the era its volume covers:…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 148–149 | key: semanticMap.lens.era.plateSentence -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 151–152 | key: semanticMap.lens.era.plateSentence -->
 
 Each document takes the color of the era its volume covers: before 1900, 1900 to 1944, 1945 to 1990, or from 1991. *(The chronology’s plate, under the era’s colors.)*
 
 <!-- END SOURCE: semanticMap.lens.era.plateSentence -->
 
 #### The colors show whether each document’s volume is downloaded…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 151–152 | key: semanticMap.lens.availability.plateSentence -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 154–155 | key: semanticMap.lens.availability.plateSentence -->
 
 The colors show whether each document’s volume is downloaded on this device. *(The chronology’s plate, under the download colors.)*
 
 <!-- END SOURCE: semanticMap.lens.availability.plateSentence -->
 
+#### The colors show whether each document’s volume is on this… (#2197)
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence(for:) | lines: 234–235 | key: semanticMap.lens.availability.plateSentence.server -->
+
+The colors show whether each document’s volume is on this server. *(The chronology’s plate, in place of the sentence above where the host keeps its volumes on a server, as the web edition does. The app never prints it.)*
+
+<!-- END SOURCE: semanticMap.lens.availability.plateSentence.server -->
+
 #### Each document takes the color of the archival category its…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 154–155 | key: semanticMap.lens.provenance.plateSentence -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 157–158 | key: semanticMap.lens.provenance.plateSentence -->
 
 Each document takes the color of the archival category its volume’s source notes name most often. *(The chronology’s plate, under the archival categories’ colors.)*
 

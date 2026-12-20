@@ -62,6 +62,9 @@ import Foundation
 ///          export's are (`ChartInspectorData.csvMethodLines(_:)`); a spreadsheet split them at their commas
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`; the
 ///          results part is built by `resultsPhrase`
+///   1.5 — 2026-12-19 (#2197): where the host's volumes are (``Host/place``, `coverageLines(place:locale:)`): on a
+///          server, as the web edition's are, the coverage block counts what this server records, and the caveats
+///          speak of the server or device that ran each search
 public struct QueryMethodAppendix: Sendable, Equatable {
 
     /// One recorded search, already resolved against the models it points at.
@@ -332,6 +335,18 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     ///   reader's).
     /// - Returns: The block's lines.
     public func coverageLines(locale: Locale) -> [String] {
+        coverageLines(place: .device, locale: locale)
+    }
+
+    /// The coverage block above, where the host's volumes are (#2197). On a server, as the web edition's are, the
+    /// opening line counts the documents you opened, annotated, or placed in a collection as this server records
+    /// them, where the device's counts them on this device; a project's line, and every other line, is the device's.
+    ///
+    /// - Parameters:
+    ///   - place: Where the host's volumes are. `.device` gives ``coverageLines(locale:)``.
+    ///   - locale: The locale that groups the numbers.
+    /// - Returns: The block's lines.
+    public func coverageLines(place: LibraryPlace, locale: Locale) -> [String] {
         let applicable = applicableCoverage
         guard !applicable.isEmpty else { return [] }
         // Whose engagement, said plainly. A project-scoped count attributes a note or a highlight
@@ -339,8 +354,11 @@ public struct QueryMethodAppendix: Sendable, Equatable {
         // is not counted — and a reader recomputing these numbers by hand needs to know which
         // population they describe before the difference looks like an error.
         var lines = [projectName == nil
-            ? String(localized: "appendix.coverage.preamble.device",
-                     defaultValue: "Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection on this device. It does not count what the searches found.")
+            ? (place == .server
+                ? String(localized: "appendix.coverage.preamble.server",
+                         defaultValue: "Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection, as this server records them. It does not count what the searches found.")
+                : String(localized: "appendix.coverage.preamble.device",
+                         defaultValue: "Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection on this device. It does not count what the searches found."))
             : String(localized: "appendix.coverage.preamble.project",
                      defaultValue: "Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection in this project. It does not count what the searches found.")]
         for entry in applicable {
@@ -395,6 +413,11 @@ public struct QueryMethodAppendix: Sendable, Equatable {
         /// The time zone the dates are written in. The CSV's `executed_at` column is ISO 8601 in UTC
         /// whatever this is.
         public var timeZone: TimeZone
+        /// Where the host's volumes are (#2197): the reader's device, as the app's are, or a server, as the web
+        /// edition's are. On a server the coverage block counts what this server records, and the caveats speak of the
+        /// server or device that ran each search, since an appendix there can hold searches a device ran and the
+        /// server imported.
+        public var place: LibraryPlace = .device
 
         /// Creates a host.
         public init(appVersion: String?, resources: IndexingResources = .none,
@@ -405,6 +428,15 @@ public struct QueryMethodAppendix: Sendable, Equatable {
             self.locale = locale
             self.calendar = calendar
             self.timeZone = timeZone
+        }
+
+        /// Creates a host whose volumes are where `place` says (#2197).
+        public init(appVersion: String?, resources: IndexingResources = .none, place: LibraryPlace,
+                    locale: Locale = .autoupdatingCurrent, calendar: Calendar = .autoupdatingCurrent,
+                    timeZone: TimeZone = .autoupdatingCurrent) {
+            self.init(appVersion: appVersion, resources: resources, locale: locale, calendar: calendar,
+                      timeZone: timeZone)
+            self.place = place
         }
     }
 
@@ -451,7 +483,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
                 Self.escapeMarkdownCell(row.scopeProse(resources: host.resources, locale: host.locale))
             ].joined(separator: " | ") + " |")
         }
-        let coverage = coverageLines(locale: host.locale)
+        let coverage = coverageLines(place: host.place, locale: host.locale)
         if !coverage.isEmpty {
             lines.append("")
             lines.append("## " + Self.coverageHeading)
@@ -460,7 +492,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
         lines.append("")
         lines.append("## " + String(localized: "appendix.method.heading",
                                     defaultValue: "How to read this table"))
-        for caveat in caveats(locale: host.locale) { lines.append("- \(caveat)") }
+        for caveat in caveats(place: host.place, locale: host.locale) { lines.append("- \(caveat)") }
         // PV-1: the same sources block the CSV carries, as a section of its own.
         if let heading = sourceLines.first {
             lines.append("")
@@ -490,8 +522,8 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     /// - Returns: The lines.
     public func plainTextLines(for host: Host) -> [String] {
         var lines = [String(localized: "appendix.title", defaultValue: "Method appendix: the search log")]
-        for caveat in caveats(locale: host.locale) { lines.append("— \(caveat)") }
-        let coverage = coverageLines(locale: host.locale)
+        for caveat in caveats(place: host.place, locale: host.locale) { lines.append("— \(caveat)") }
+        let coverage = coverageLines(place: host.place, locale: host.locale)
         if !coverage.isEmpty {
             lines.append("")
             lines.append(Self.coverageHeading)
@@ -573,7 +605,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
         }
         lines.append("\(String(localized: "appendix.field.generated", defaultValue: "Generated")): \(Self.appCredit(version: host.appVersion)), \(formattedGeneratedAt(for: host))")
         lines.append("\(String(localized: "appendix.field.searches", defaultValue: "Searches")): \(rows.count.formatted(.number.locale(host.locale)))")
-        let coverage = coverageLines(locale: host.locale)
+        let coverage = coverageLines(place: host.place, locale: host.locale)
         if !coverage.isEmpty {
             lines.append("")
             lines.append(Self.coverageHeading)
@@ -581,7 +613,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
         }
         lines.append("")
         lines.append(String(localized: "appendix.method.heading", defaultValue: "How to read this table"))
-        for caveat in caveats(locale: host.locale) { lines.append(caveat) }
+        for caveat in caveats(place: host.place, locale: host.locale) { lines.append(caveat) }
         let sourceBlock = sourceLines
         if !sourceBlock.isEmpty {
             lines.append("")
@@ -613,32 +645,58 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     /// one. There is no String Catalog in this app, so `inflect:` markup would ship literally, and
     /// "1 searches hit the app's row ceiling" in a methods section undercuts the care the rest of
     /// the document is making a case for.
-    private func caveats(locale: Locale) -> [String] {
+    ///
+    /// On a server (#2197), whose appendix can hold searches the server ran and searches a device ran and the server
+    /// imported, the caveats that speak of where a search ran say "the server or device that ran it".
+    private func caveats(place: LibraryPlace, locale: Locale) -> [String] {
         var caveats: [String] = [
-            String(localized: "appendix.caveat.snapshot",
-                   defaultValue: "Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.")
+            place == .server
+                ? String(localized: "appendix.caveat.snapshot.server",
+                         defaultValue: "Each count is what the search found when it ran, in the volumes indexed on the server or device that ran it at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.")
+                : String(localized: "appendix.caveat.snapshot",
+                         defaultValue: "Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.")
         ]
         if keywordZeroResultRowCount > 0 {
             // The owner's wording (row *1.1's copy pass*, answer 374). It speaks of the search, not of a term: a search
             // of several words finds nothing where no document holds them together. The count is grouped for the
             // locale (rule 19).
-            caveats.append(keywordZeroResultRowCount == 1
-                ? String(localized: "appendix.caveat.zero.one",
-                         defaultValue: "One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.")
-                : String(localized: "appendix.caveat.zero.many %@",
-                         defaultValue: "Of these searches, \(keywordZeroResultRowCount.formatted(.number.locale(locale))) found nothing. No document in the volumes downloaded at the time matched them, which does not mean that the FRUS series holds none.",
-                         locale: locale))
+            switch (place, keywordZeroResultRowCount == 1) {
+            case (.device, true):
+                caveats.append(String(localized: "appendix.caveat.zero.one",
+                                      defaultValue: "One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none."))
+            case (.device, false):
+                caveats.append(String(localized: "appendix.caveat.zero.many %@",
+                                      defaultValue: "Of these searches, \(keywordZeroResultRowCount.formatted(.number.locale(locale))) found nothing. No document in the volumes downloaded at the time matched them, which does not mean that the FRUS series holds none.",
+                                      locale: locale))
+            case (.server, true):
+                caveats.append(String(localized: "appendix.caveat.zero.one.server",
+                                      defaultValue: "One of these searches found nothing. No document in the volumes indexed at the time matched it, which does not mean that the FRUS series holds none."))
+            case (.server, false):
+                caveats.append(String(localized: "appendix.caveat.zero.many.server %@",
+                                      defaultValue: "Of these searches, \(keywordZeroResultRowCount.formatted(.number.locale(locale))) found nothing. No document in the volumes indexed at the time matched them, which does not mean that the FRUS series holds none.",
+                                      locale: locale))
+            }
         }
         if semanticRowCount > 0 {
             // The Meaning route's own caveat: its counts are a ranked top-K, not a match total,
             // and its zeros are not term absence — different claims than the keyword rows make. Its count is grouped,
             // and no sentence opens on its digits (rule 19, row *1.1's copy pass*, answer 400).
-            caveats.append(semanticRowCount == 1
-                ? String(localized: "appendix.caveat.semantic.one",
-                         defaultValue: "One search ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match the search, so its count is the length of that ranked list, not a number of matches. A zero there does not mean that any term is absent.")
-                : String(localized: "appendix.caveat.semantic.many %@",
-                         defaultValue: "Of these searches, \(semanticRowCount.formatted(.number.locale(locale))) ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
-                         locale: locale))
+            switch (place, semanticRowCount == 1) {
+            case (.device, true):
+                caveats.append(String(localized: "appendix.caveat.semantic.one",
+                                      defaultValue: "One search ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match the search, so its count is the length of that ranked list, not a number of matches. A zero there does not mean that any term is absent."))
+            case (.device, false):
+                caveats.append(String(localized: "appendix.caveat.semantic.many %@",
+                                      defaultValue: "Of these searches, \(semanticRowCount.formatted(.number.locale(locale))) ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
+                                      locale: locale))
+            case (.server, true):
+                caveats.append(String(localized: "appendix.caveat.semantic.one.server",
+                                      defaultValue: "One search ran by meaning rather than by keywords. An AI model on the server or device that ran it ranked documents by how closely they match the search, so its count is the length of that ranked list, not a number of matches. A zero there does not mean that any term is absent."))
+            case (.server, false):
+                caveats.append(String(localized: "appendix.caveat.semantic.many.server %@",
+                                      defaultValue: "Of these searches, \(semanticRowCount.formatted(.number.locale(locale))) ran by meaning rather than by keywords. An AI model on the server or device that ran each search ranked documents by how closely they match it, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
+                                      locale: locale))
+            }
         }
         if floorRowCount > 0 {
             caveats.append(CountCopy.phrase(

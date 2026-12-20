@@ -91,6 +91,8 @@ import Foundation
 ///          its years, so its facts line names them once
 ///   2.2 — 2026-12-13 (row L126, #2212 and #2216): the CSV holds each method line in one cell after its `#`, and
 ///          `exportDate` is the time the file is made, which a host that made the statement earlier sets
+///   2.3 — 2026-12-19 (#2197): where the host's volumes are (``Host/place``, ``IndexedVolumes/place``): on a server, as
+///          the web edition's are, the corpus caveat and a short plate's volumes say "indexed on this server"
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `"sovereignty", "independence" — by Year`.
@@ -265,6 +267,11 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         public var calendar: Calendar
         /// The time zone the export date is written in.
         public var timeZone: TimeZone
+        /// Where the host's volumes are, which the corpus caveat names (#2197): the reader's device, as the app's
+        /// are, or a server, as the web edition's are, whose caveat says "indexed on this server".
+        /// ``corpusCaveat(for:)`` reads it; a short plate reads ``IndexedVolumes/place``, which a host on a server sets
+        /// too.
+        public var place: LibraryPlace = .device
 
         /// Creates a host.
         public init(appVersion: String?, locale: Locale = .autoupdatingCurrent,
@@ -273,6 +280,13 @@ public struct AnalyticsProvenance: Sendable, Equatable {
             self.locale = locale
             self.calendar = calendar
             self.timeZone = timeZone
+        }
+
+        /// Creates a host whose volumes are where `place` says (#2197).
+        public init(appVersion: String?, place: LibraryPlace, locale: Locale = .autoupdatingCurrent,
+                    calendar: Calendar = .autoupdatingCurrent, timeZone: TimeZone = .autoupdatingCurrent) {
+            self.init(appVersion: appVersion, locale: locale, calendar: calendar, timeZone: timeZone)
+            self.place = place
         }
     }
 
@@ -395,6 +409,10 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         /// checked it nor every volume this version offers: what a builder passes as
         /// ``AnalyticsProvenance/seriesCoverage``.
         public let coverage: SeriesCoverage?
+        /// Where the volumes are indexed, which a short plate names (#2197): on the reader's device, or on a server, as
+        /// the web edition's are, whose plate says "in the 3 volumes this server has indexed". The corpus caveat reads
+        /// ``Host/place``, which a host on a server sets too.
+        public let place: LibraryPlace
 
         /// Sets the device's volumes against the catalog.
         ///
@@ -402,9 +420,20 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         ///   - indexedVolumeIds: The volumes indexed on this device.
         ///   - catalog: The volumes this version offers, and the live listing as the host last read it.
         public init(indexedVolumeIds: Set<String>, catalog: SeriesCatalog) {
+            self.init(indexedVolumeIds: indexedVolumeIds, catalog: catalog, place: .device)
+        }
+
+        /// Sets the volumes indexed where `place` says against the catalog (#2197).
+        ///
+        /// - Parameters:
+        ///   - indexedVolumeIds: The volumes indexed on the device or the server.
+        ///   - catalog: The volumes this version offers, and the live listing as the host last read it.
+        ///   - place: Where the volumes are indexed.
+        public init(indexedVolumeIds: Set<String>, catalog: SeriesCatalog, place: LibraryPlace) {
             count = indexedVolumeIds.count
             catalogedCount = catalog.offeredVolumeIds.count
             coverage = catalog.coverage(of: indexedVolumeIds)
+            self.place = place
         }
     }
 
@@ -412,7 +441,8 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// the 3 volumes this device has indexed", or "in all 553 volumes this version of FRUS Explorer offers", or "in the
     /// whole series, all 553 volumes published when FRUS Explorer checked online on December 6, 2026". The cases are
     /// ``corpusCaveat(for:)``'s, and so are its counts: the device's, the catalog's, the listing's. A claim to the whole
-    /// series names the reader's day of the check (decision 566).
+    /// series names the reader's day of the check (decision 566). Where the volumes are on a server
+    /// (``IndexedVolumes/place``, #2197), the last case reads "in the 3 volumes this server has indexed".
     ///
     /// - Parameters:
     ///   - volumes: The volumes indexed on the device, set against the series as the host last checked it.
@@ -429,6 +459,10 @@ public struct AnalyticsProvenance: Sendable, Equatable {
             String(format: String(localized: "analytics.plate.volumes.offered %@",
                                   defaultValue: "in all %@ this version of FRUS Explorer offers"),
                    CountCopy.volumes(count, locale: locale))
+        case nil where volumes.place == .server:
+            String(format: String(localized: "analytics.plate.volumes.server %@",
+                                  defaultValue: "in the %@ this server has indexed"),
+                   CountCopy.volumes(volumes.count, locale: locale))
         case nil:
             String(format: String(localized: "analytics.plate.volumes.device %@",
                                   defaultValue: "in the %@ this device has indexed"),
@@ -616,8 +650,12 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// The whole-series sentence names the listing's published volumes, and the other the catalog's, never the
     /// device's: a device can hold a volume neither lists (``IndexedVolumes``), and "all 555 published volumes" would
     /// then name two volumes nobody published.
+    ///
+    /// A host whose volumes are on a server (``Host/place``, #2197) gets the same three cases in a server's words
+    /// (``serverCorpusCaveat(for:)``).
     public func corpusCaveat(for host: Host) -> String {
         if let corpusStatement { return corpusStatement }
+        if host.place == .server { return serverCorpusCaveat(for: host) }
         switch seriesCoverage {
         case let .wholeSeries(volumes, checkedAt)?:
             return CountCopy.phrase(
@@ -642,6 +680,35 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         return String(format: String(localized: "analytics.export.caveat.corpus %@",
                               defaultValue: "Corpus: counts cover only the %@ indexed on this device, not the entire FRUS series."),
                CountCopy.volumes(indexedVolumeCount, locale: host.locale))
+    }
+
+    /// ``corpusCaveat(for:)``'s three cases where the host's volumes are on a server, as the web edition's are (#2197):
+    /// a server holds every volume it serves, and its caveat says "indexed on this server" where the device's says
+    /// "indexed on this device". The counts and the day are filled in as in the device's caveat.
+    private func serverCorpusCaveat(for host: Host) -> String {
+        switch seriesCoverage {
+        case let .wholeSeries(volumes, checkedAt)?:
+            return CountCopy.phrase(
+                volumes,
+                one: String(localized: "analytics.export.caveat.corpus.checked.one.server %@ %@",
+                            defaultValue: "Corpus: counts cover the whole FRUS series as checked online on %2$@. Its %1$@ published volume is indexed on this server."),
+                many: String(localized: "analytics.export.caveat.corpus.checked.many.server %@ %@",
+                             defaultValue: "Corpus: counts cover the whole FRUS series as checked online on %2$@. All %1$@ published volumes are indexed on this server."),
+                then: [Self.dayText(of: checkedAt, locale: host.locale, timeZone: host.timeZone)],
+                locale: host.locale)
+        case let .offeredByThisVersion(volumes)?:
+            return CountCopy.phrase(
+                volumes,
+                one: String(localized: "analytics.export.caveat.corpus.offered.one.server %@",
+                            defaultValue: "Corpus: counts cover the %@ volume this version of FRUS Explorer offers, and it is indexed on this server. FRUS Explorer could not check online for volumes published since this version."),
+                many: String(localized: "analytics.export.caveat.corpus.offered.many.server %@",
+                             defaultValue: "Corpus: counts cover all %@ volumes this version of FRUS Explorer offers, and every one is indexed on this server. FRUS Explorer could not check online for volumes published since this version."),
+                locale: host.locale)
+        case nil:
+            return String(format: String(localized: "analytics.export.caveat.corpus.server %@",
+                                         defaultValue: "Corpus: counts cover only the %@ indexed on this server, not the entire FRUS series."),
+                          CountCopy.volumes(indexedVolumeCount, locale: host.locale))
+        }
     }
 
     /// The value-mode caveat, spelled out for both modes rather than only for shares.

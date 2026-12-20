@@ -2749,6 +2749,8 @@ public enum ExportFileName {
 ///          are FRUSCoreKit's
 ///   1.1 — L55: ``terms``, ``counting`` and ``distinctive``, which a host fills from the count it drew the image from,
 ///          each none by default; a cloud with no terms prints the image alone, with 1.0's description
+///   1.2 — 2026-12-19 (#2197): ``place``, where the export is made: on a server, as the web edition's exports are, the
+///          lines under the tables speak of the server that made the export, where the device's speak of the device
 public struct CollectionWordCloud: Sendable {
     /// The image, as PNG.
     public let png: Data
@@ -2765,17 +2767,31 @@ public struct CollectionWordCloud: Sendable {
     /// The same count's distinctive terms, by the measure the Word Cloud calls *Distinctive*, or why there are none
     /// (L55); `nil`, the default, prints no second table.
     public let distinctive: Distinctive?
+    /// Where the export is made (#2197), which the lines under the tables name: on the reader's device, whose lines
+    /// speak of "the device that made the export", or on a server, as the web edition's exports are, whose lines speak
+    /// of "the server that made the export". The device's by default. A count as printed
+    /// (``Counting/dictionaryForms`` `false`) keeps the device's line wherever it is made, and so does the distinctive
+    /// table's note on terms compared as printed.
+    public let place: LibraryPlace
 
     /// Creates a word-cloud image, with the terms it places, how they were counted and the same count's distinctive
     /// terms, where a host has them.
     public init(png: Data, pixelWidth: Int, pixelHeight: Int, terms: [Term] = [], counting: Counting? = nil,
                 distinctive: Distinctive? = nil) {
+        self.init(png: png, pixelWidth: pixelWidth, pixelHeight: pixelHeight, terms: terms, counting: counting,
+                  distinctive: distinctive, place: .device)
+    }
+
+    /// Creates a word-cloud image as the form without a place does, made where `place` says (#2197).
+    public init(png: Data, pixelWidth: Int, pixelHeight: Int, terms: [Term] = [], counting: Counting? = nil,
+                distinctive: Distinctive? = nil, place: LibraryPlace) {
         self.png = png
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
         self.terms = terms
         self.counting = counting
         self.distinctive = distinctive
+        self.place = place
     }
 }
 
@@ -2990,7 +3006,7 @@ extension CollectionWordCloud {
     public func tables(locale: Locale = .autoupdatingCurrent) -> [Table] {
         guard !terms.isEmpty else { return [] }
         var tables = [termsTable(locale: locale)]
-        if let distinctive { tables.append(Self.distinctiveTable(distinctive, locale: locale)) }
+        if let distinctive { tables.append(Self.distinctiveTable(distinctive, place: place, locale: locale)) }
         return tables
     }
 
@@ -3007,12 +3023,18 @@ extension CollectionWordCloud {
                 many: String(localized: "collection.wordCloud.table.documents.many %@",
                              defaultValue: "this collection’s %@ documents"),
                 locale: locale)
-            notes.append(String(format: counting.dictionaryForms
-                ? String(localized: "collection.wordCloud.table.counted %@",
-                         defaultValue: "Counted in the full text of %@, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden by the user on the device that made the export.")
-                : String(localized: "collection.wordCloud.table.countedAsPrinted %@",
-                         defaultValue: "Counted in the full text of %@, notes included, whatever this export prints: each word as printed, which another device may count differently, leaving out common words and those hidden by the user on the device that made the export."),
-                documents))
+            let counted = switch (counting.dictionaryForms, place) {
+            case (true, .device):
+                String(localized: "collection.wordCloud.table.counted %@",
+                       defaultValue: "Counted in the full text of %@, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden by the user on the device that made the export.")
+            case (true, .server):
+                String(localized: "collection.wordCloud.table.counted.server %@",
+                       defaultValue: "Counted in the full text of %@, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden by the user on the server that made the export.")
+            case (false, _):
+                String(localized: "collection.wordCloud.table.countedAsPrinted %@",
+                       defaultValue: "Counted in the full text of %@, notes included, whatever this export prints: each word as printed, which another device may count differently, leaving out common words and those hidden by the user on the device that made the export.")
+            }
+            notes.append(String(format: counted, documents))
             notes.append(terms.count >= counting.termCount
                 ? String(localized: "collection.wordCloud.table.shownAll",
                          defaultValue: "The cloud shows every term counted.")
@@ -3036,14 +3058,15 @@ extension CollectionWordCloud {
 
     // MARK: The distinctive terms
 
-    /// The distinctive terms, with the caveats the measure carries on screen, or why there are none.
-    private static func distinctiveTable(_ distinctive: Distinctive, locale: Locale) -> Table {
+    /// The distinctive terms, with the caveats the measure carries on screen, or why there are none, in the words of the
+    /// place the export is made (#2197); a ranking compared as printed keeps the device's note on it (``place``).
+    private static func distinctiveTable(_ distinctive: Distinctive, place: LibraryPlace, locale: Locale) -> Table {
         let caption = String(localized: "collection.wordCloud.distinctive.caption", defaultValue: "Distinctive terms")
         let ranking: Distinctive.Ranking
         switch distinctive {
         case .unavailable(let reason):
             return Table(caption: caption, columns: [], numericColumns: [], rows: [],
-                         notes: [unavailableSentence(reason, locale: locale)])
+                         notes: [unavailableSentence(reason, place: place, locale: locale)])
         case .ranked(let reading):
             ranking = reading
         }
@@ -3111,8 +3134,10 @@ extension CollectionWordCloud {
         return notes
     }
 
-    /// Why there are no distinctive terms, in a sentence printed under the table's caption.
-    private static func unavailableSentence(_ reason: Distinctive.Unavailable, locale: Locale) -> String {
+    /// Why there are no distinctive terms, in a sentence printed under the table's caption. Two of the reasons name the
+    /// place the export is made, the device or the server (#2197).
+    private static func unavailableSentence(_ reason: Distinctive.Unavailable, place: LibraryPlace,
+                                            locale: Locale) -> String {
         switch reason {
         case .noTermsAboveFloor(let minimum):
             return String(format: String(
@@ -3122,9 +3147,15 @@ extension CollectionWordCloud {
         case .nothingOverRepresented:
             return String(localized: "collection.wordCloud.distinctive.unavailable.nothing",
                           defaultValue: "None is listed: this collection uses no word more often than the FRUS corpus does.")
+        case .settingsDiffer where place == .server:
+            return String(localized: "collection.wordCloud.distinctive.unavailable.settings.server",
+                          defaultValue: "None is listed: the Word Cloud’s settings on the server that made this export count words differently from the FRUS corpus reference, so the two cannot be compared.")
         case .settingsDiffer:
             return String(localized: "collection.wordCloud.distinctive.unavailable.settings",
                           defaultValue: "None is listed: the Word Cloud’s settings on the device that made this export count words differently from the FRUS corpus reference, so the two cannot be compared.")
+        case .noReference where place == .server:
+            return String(localized: "collection.wordCloud.distinctive.unavailable.reference.server",
+                          defaultValue: "None is listed: the server that made this export could not compare its count with the FRUS corpus reference.")
         case .noReference:
             return String(localized: "collection.wordCloud.distinctive.unavailable.reference",
                           defaultValue: "None is listed: the device that made this export could not compare its count with the FRUS corpus reference.")

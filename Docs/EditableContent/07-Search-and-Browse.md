@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 635 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 641 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -921,7 +921,7 @@ This document is the closest match a Meaning search found, not every document on
 
 <!-- END SOURCE: corpus.save.meaning.one -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | lines: 319–320 | key: corpus.save.source.meaning %@ -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | lines: 338–339 | key: corpus.save.source.meaning %@ -->
 
 *Stored on a working corpus saved from a Meaning search, and shown wherever the corpus is listed. Interpolated with the number of rows the search returned.*
 
@@ -1464,11 +1464,27 @@ Each count is what the search found when it ran, in the volumes downloaded to th
 
 <!-- END SOURCE: appendix.caveat.snapshot -->
 
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 654–655 | key: appendix.caveat.snapshot.server -->
+
+*On a server (#2197): the web edition prints this in place of the sentence above. A project's searches may have run on the web edition's server or, before the project came to it, in the app on a device, so it names either. The app never prints it.*
+
+Each count is what the search found when it ran, in the volumes indexed on the server or device that ran it at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
+
+<!-- END SOURCE: appendix.caveat.snapshot.server -->
+
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.zero.one -->
 
 One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.
 
 <!-- END SOURCE: appendix.caveat.zero.one -->
+
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 672–673 | key: appendix.caveat.zero.one.server -->
+
+*On a server (#2197): in place of the sentence above, whose “downloaded” is a device's word. The app never prints it.*
+
+One of these searches found nothing. No document in the volumes indexed at the time matched it, which does not mean that the FRUS series holds none.
+
+<!-- END SOURCE: appendix.caveat.zero.one.server -->
 
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.zero.many %@ -->
 
@@ -1478,22 +1494,46 @@ Of these searches, %@ found nothing. No document in the volumes downloaded at th
 
 <!-- END SOURCE: appendix.caveat.zero.many %@ -->
 
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 675–676 | key: appendix.caveat.zero.many.server %@ -->
+
+*On a server (#2197): in place of the sentence above. `%@` is the count, grouped, as above. The app never prints it.*
+
+Of these searches, %@ found nothing. No document in the volumes indexed at the time matched them, which does not mean that the FRUS series holds none.
+
+<!-- END SOURCE: appendix.caveat.zero.many.server %@ -->
+
 <!-- The Meaning route's own caveat (#1127): its counts are a ranked top-K, not a match total, and
      its zeros are not term absence — different claims than the keyword rows make. Both sentences
      are the caveat; neither may be dropped for brevity. -->
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 637–638 | key: appendix.caveat.semantic.one -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 686–687 | key: appendix.caveat.semantic.one -->
 
 One search ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match the search, so its count is the length of that ranked list, not a number of matches. A zero there does not mean that any term is absent.
 
 <!-- END SOURCE: appendix.caveat.semantic.one -->
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 639–640 | key: appendix.caveat.semantic.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 693–694 | key: appendix.caveat.semantic.one.server -->
+
+*On a server (#2197): in place of the sentence above. A search by meaning is ranked where it ran, on the web edition's server or, for a search kept from the app, on a device, so it names either. The app never prints it.*
+
+One search ran by meaning rather than by keywords. An AI model on the server or device that ran it ranked documents by how closely they match the search, so its count is the length of that ranked list, not a number of matches. A zero there does not mean that any term is absent.
+
+<!-- END SOURCE: appendix.caveat.semantic.one.server -->
+
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 689–690 | key: appendix.caveat.semantic.many %@ -->
 
 *`%@` is the count, grouped; it printed through `%lld` until 1.1's copy pass, which put it after “Of these searches,” so that the sentence doesn't open on a count (the owner's answer 400).*
 
 Of these searches, %@ ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
 
 <!-- END SOURCE: appendix.caveat.semantic.many %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 696–697 | key: appendix.caveat.semantic.many.server %@ -->
+
+*On a server (#2197): in place of the sentence above, for the same reason. `%@` is the count, grouped, as above. The app never prints it.*
+
+Of these searches, %@ ran by meaning rather than by keywords. An AI model on the server or device that ran each search ranked documents by how closely they match it, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
+
+<!-- END SOURCE: appendix.caveat.semantic.many.server %@ -->
 
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.floor.one -->
 
@@ -1549,6 +1589,14 @@ Coverage counts the documents in each working corpus that you opened, annotated,
 Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection on this device. It does not count what the searches found.
 
 <!-- END SOURCE: appendix.coverage.preamble.device -->
+
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.coverageLines(place:locale:) | lines: 358–359 | key: appendix.coverage.preamble.server -->
+
+*The same sentence on a server (#2197), when no project heads the export: the web edition records what each reader opened, annotated or placed in a collection on its server. The app never prints it.*
+
+Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection, as this server records them. It does not count what the searches found.
+
+<!-- END SOURCE: appendix.coverage.preamble.server -->
 
 <!-- The three sentences the coverage lines are built from live in DocumentEngagementService, since
      the in-app corpus list states them too and the two must not drift. -->
@@ -1731,7 +1779,7 @@ Reclaimed %@.
 
 <!-- END SOURCE: settings.storage.compact.done %@ -->
 
-<!-- SOURCE: FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | RelatedDocumentsCounts.cohort | lines: 384–385 | key: related.why.cohort %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | RelatedDocumentsCounts.cohort | lines: 386–387 | key: related.why.cohort %@ %@ -->
 
 *The archival “why related” chip (#644). Interpolated with the container name and its size, which is
 grouped since #1586 (“1 of 1,063”).
@@ -3680,7 +3728,7 @@ The closest match of a Meaning search
 
 #### Corpus row — Made from a capture that stopped short of every match (L94)
 <!-- L94 (D7 of the Mac sitting of 2026-12-03), new: the line under a corpus made from others (combined, the documents in common, one subtracted from another, or a part chosen by hand) where one it was made from was cut short at its capture, in Browse's corpus list and Project Home's tiles, and in the method appendix after the corpus's name. In amber. The sitting read "The capture stopped short of every match" under a combination, which has no capture of its own. -->
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | CorpusCaptureTruncation.line | lines: 274–275 | key: browser.corpora.derived.truncated -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | CorpusCaptureTruncation.line | lines: 293–294 | key: browser.corpora.derived.truncated -->
 
 Made from a truncated capture of a set of results that was too large to hold
 
@@ -3688,7 +3736,7 @@ Made from a truncated capture of a set of results that was too large to hold
 
 #### Corpus row — Made from a capture whose completeness is not recorded (L94)
 <!-- L94, new: the same, where one it was made from was captured before the app recorded whether a capture was whole. In grey, as "Capture completeness not recorded" is. -->
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | CorpusCaptureTruncation.line | lines: 290–291 | key: browser.corpora.derived.unrecorded -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | CorpusCaptureTruncation.line | lines: 309–310 | key: browser.corpora.derived.unrecorded -->
 
 Made from a capture whose completeness is not recorded
 

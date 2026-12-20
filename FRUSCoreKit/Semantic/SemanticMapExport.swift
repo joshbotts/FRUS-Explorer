@@ -82,6 +82,8 @@ import SemanticVectorsKit
 ///         that the entire map is in frame, which it never did
 ///   1.11 — 2026-12-13: row L126 — under a scope, the statement no longer says that every count in the export is taken
 ///         inside the scope: the regions table says what it counts, and a figure gives the scope's count alone
+///   1.12 — 2026-12-19 (#2197): `provenance(…place:locale:)`, the statement where the host's volumes are: on a server,
+///         as the web edition's are, the corpus sentence, the lens's name and a figure's facts line say "this server"
 public enum SemanticMapExport {
 
     // MARK: - The figure's frame
@@ -202,6 +204,34 @@ public enum SemanticMapExport {
                                   scopeDescription: String? = nil,
                                   plateScope: SemanticMapPlateScope? = nil,
                                   locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+        provenance(index: index, scopeLabel: scopeLabel, scopedDocumentCount: scopedDocumentCount, lens: lens,
+                   indexedVolumeCount: indexedVolumeCount, figureTitle: figureTitle, slice: slice, frame: frame,
+                   scopeDescription: scopeDescription, plateScope: plateScope, place: .device, locale: locale)
+    }
+
+    /// The methods statement above, where the host's volumes are (#2197). On a server, which holds every volume it
+    /// serves, as the web edition's does, the corpus sentence says the map draws every document whether or not a volume
+    /// is on this server, and that only the volumes indexed on this server can be opened from it; and under the
+    /// availability lens, the lens's name and a figure's facts line say whether a volume is on this server
+    /// (`SemanticMapLens.displayName(for:)`, `plateColoring(for:)`). The rest of the statement is the device's.
+    ///
+    /// - Parameters:
+    ///   - place: Where the host's volumes are. `.device` gives the device's statement, as the form without a place
+    ///     does.
+    ///   - index, scopeLabel, scopedDocumentCount, lens, indexedVolumeCount, figureTitle, slice, frame,
+    ///     scopeDescription, plateScope, locale: As the form without a place takes them.
+    public static func provenance(index: SemanticMapArtifacts.MapIndex,
+                                  scopeLabel: String?,
+                                  scopedDocumentCount: Int?,
+                                  lens: SemanticMapLens,
+                                  indexedVolumeCount: Int?,
+                                  figureTitle: String? = nil,
+                                  slice: (from: String, to: String)? = nil,
+                                  frame: FigureFrame? = nil,
+                                  scopeDescription: String? = nil,
+                                  plateScope: SemanticMapPlateScope? = nil,
+                                  place: LibraryPlace,
+                                  locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: figureTitle ?? String(localized: "semanticMap.export.title",
                                 defaultValue: "Semantic map regions"),
@@ -222,9 +252,10 @@ public enum SemanticMapExport {
                                              scopeDescription: scopeDescription,
                                              // A frame is a figure's; the regions table has none.
                                              isTable: frame == nil,
+                                             place: place,
                                              locale: locale),
             extraCaveats: (slice.map { [sliceCaveat(from: $0.from, to: $0.to)] } ?? [])
-                + caveats(index: index, lens: lens, isSlice: slice != nil, locale: locale)
+                + caveats(index: index, lens: lens, isSlice: slice != nil, place: place, locale: locale)
                 // A slice's frame is the slice's own plane, which the frame's sentence, "the projection has no axis",
                 // gets wrong, and its coordinates cannot restore a slice without its two volumes.
                 + (slice == nil ? frameCaveats(index: index, frame: frame, locale: locale) : []),
@@ -237,10 +268,10 @@ public enum SemanticMapExport {
                 let scope = SemanticMapPlateScope.counted(plateScope, scopeLabel: scopeLabel,
                                                           documents: scopedDocumentCount)
                 guard let slice else {
-                    return plate(index: index, scope: scope, lens: lens, frame: frame, locale: locale)
+                    return plate(index: index, scope: scope, lens: lens, frame: frame, place: place, locale: locale)
                 }
                 return slicePlate(index: index, from: slice.from, to: slice.to, scope: scope, lens: lens,
-                                  frame: frame, locale: locale)
+                                  frame: frame, place: place, locale: locale)
             }())
     }
 
@@ -296,7 +327,8 @@ public enum SemanticMapExport {
     /// not which regions it names. The volumes are named by ``sliceVolumeNames(negative:positive:)``.
     private static func slicePlate(index: SemanticMapArtifacts.MapIndex, from negative: String, to positive: String,
                                    scope: (SemanticMapPlateScope, Int)?, lens: SemanticMapLens,
-                                   frame: FigureFrame?, locale: Locale) -> AnalyticsProvenance.Plate {
+                                   frame: FigureFrame?, place: LibraryPlace,
+                                   locale: Locale) -> AnalyticsProvenance.Plate {
         let reading = [
             coverageSentence(index: index, frame: frame, isSlice: true, locale: locale),
             String(format: String(
@@ -318,7 +350,7 @@ public enum SemanticMapExport {
         return AnalyticsProvenance.Plate(
             paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")],
             scope: scopeSentences(scope, namesRegions: false, frame: frame, locale: locale),
-            coloring: lens.plateColoring)
+            coloring: lens.plateColoring(for: place))
     }
 
     /// What every plate of the map's figure opens with (row Copy-3): the documents the map counted, and the day; and,
@@ -402,7 +434,7 @@ public enum SemanticMapExport {
     /// The method block's sentence that the map is experimental is not here (decision 597, kept by the owner's answer
     /// 287), and the CSV keeps it.
     private static func plate(index: SemanticMapArtifacts.MapIndex, scope: (SemanticMapPlateScope, Int)?,
-                              lens: SemanticMapLens, frame: FigureFrame?,
+                              lens: SemanticMapLens, frame: FigureFrame?, place: LibraryPlace,
                               locale: Locale) -> AnalyticsProvenance.Plate {
         let clustered = CountCopy.documents(index.documentCount - index.layout.unclusteredCount, locale: locale)
         let covers = coverageSentence(index: index, frame: frame, locale: locale)
@@ -430,7 +462,7 @@ public enum SemanticMapExport {
                 ].joined(separator: " "),
             ],
             scope: scopeSentences(scope, namesRegions: true, frame: frame, locale: locale),
-            coloring: lens.plateColoring)
+            coloring: lens.plateColoring(for: place))
     }
 
     /// The corpus sentence, which has to say two different numbers that are easy to conflate: what
@@ -447,21 +479,30 @@ public enum SemanticMapExport {
                                         indexedVolumeCount: Int?,
                                         scopeDescription: String?,
                                         isTable: Bool,
+                                        place: LibraryPlace,
                                         locale: Locale) -> String {
         // Row Copy-3: the day the map counted its documents (decision 566), and the count grouped, where the sentence
-        // said "a bundled artifact covering all 314616 documents in the published series".
-        let whole = String(format: String(
-            localized: "semanticMap.export.caveat.corpus.counted %@ %@",
-            defaultValue: "Corpus: the map covers all %1$@ FRUS Explorer counted in the published series on %2$@, and draws them whether or not a volume has been downloaded."),
+        // said "a bundled artifact covering all 314616 documents in the published series". On a server (#2197), which
+        // holds every volume it serves, a volume is on it or not, and none is downloaded.
+        let counted = switch place {
+        case .device: String(localized: "semanticMap.export.caveat.corpus.counted %@ %@",
+                             defaultValue: "Corpus: the map covers all %1$@ FRUS Explorer counted in the published series on %2$@, and draws them whether or not a volume has been downloaded.")
+        case .server: String(localized: "semanticMap.export.caveat.corpus.counted.server %@ %@",
+                             defaultValue: "Corpus: the map covers all %1$@ FRUS Explorer counted in the published series on %2$@, and draws them whether or not a volume is on this server.")
+        }
+        let whole = String(format: counted,
             CountCopy.documents(index.documentCount, locale: locale),
             AnalyticsProvenance.dayText(ofStamp: index.generated, locale: locale) ?? index.generated)
         // The device-reach clause only where the reader can act on it.
         let base = indexedVolumeCount.map { count in
             // #1374 review, round 1: "(s)" read "1 volume(s)" and the count went ungrouped.
-            whole + " " + String(format: String(
-                localized: "semanticMap.export.caveat.corpus.reach %@",
-                defaultValue: "Only the %@ indexed on this device can be opened from it."),
-                CountCopy.volumes(count, locale: locale))
+            let reach = switch place {
+            case .device: String(localized: "semanticMap.export.caveat.corpus.reach %@",
+                                 defaultValue: "Only the %@ indexed on this device can be opened from it.")
+            case .server: String(localized: "semanticMap.export.caveat.corpus.reach.server %@",
+                                 defaultValue: "Only the %@ indexed on this server can be opened from it.")
+            }
+            return whole + " " + String(format: reach, CountCopy.volumes(count, locale: locale))
         } ?? whole
         guard let scopedDocumentCount else { return base }
         // A scope of the reader's own documents says what the screen said of it (L77): the set's documents and not
@@ -581,7 +622,8 @@ public enum SemanticMapExport {
     ///   - locale: The locale that groups the counts.
     /// - Returns: The caveats.
     private static func caveats(index: SemanticMapArtifacts.MapIndex,
-                                lens: SemanticMapLens, isSlice: Bool = false, locale: Locale) -> [String] {
+                                lens: SemanticMapLens, isSlice: Bool = false, place: LibraryPlace,
+                                locale: Locale) -> [String] {
         let layout = index.layout
         // The sentence the map already prints under itself. An export that dropped it would let a reader treat the
         // distance between two rows' centres as a measurement. A slice's figure leaves it out (row Copy-5): its "no
@@ -611,7 +653,7 @@ public enum SemanticMapExport {
             String(format: String(
                 localized: "semanticMap.export.caveat.lens %@",
                 defaultValue: "Color lens in effect when this export was taken: %1$@. The lens changes only what the points are colored by, never where they sit."),
-                lens.displayName),
+                lens.displayName(for: place)),
             // The owner's wording (row 1.1's copy pass, answer 385).
             String(localized: "semanticMap.export.caveat.identity",
                    defaultValue: "The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document."),

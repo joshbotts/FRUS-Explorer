@@ -370,6 +370,8 @@ public enum WhyRelatedChip: Hashable, Sendable {
 ///   1.1 — 2026-10-11: #1618 — Beyond your library's opening sentence, a volume's count and
 ///          the line for the volumes it does not name
 ///   1.2 — 2026-11-23: FRUS Explorer Light's S26a — Beyond your library's three lines are public
+///   1.3 — 2026-12-19 (#2197): Beyond your library's opening sentence in a server's words, for the web edition
+///          (`offIndexCaption(documents:volumes:isCapped:place:locale:)`)
 public enum RelatedDocumentsCounts {
 
     /// The archival chip: "Lot 54 D 270 · 1 of 1,063".
@@ -433,6 +435,39 @@ public enum RelatedDocumentsCounts {
                         defaultValue: "%1$@ document in %2$@ you have not downloaded reads as close to this one as the matches ranked above."),
             many: String(localized: "related.offIndex.caption.many %@ %@",
                          defaultValue: "%1$@ documents in %2$@ you have not downloaded read as close to this one as the matches ranked above."),
+            then: [inVolumes], locale: locale)
+    }
+
+    /// The section's opening sentence where the host's volumes are (#2197): on the reader's device, the sentence
+    /// above; on a server, "94 documents in 19 volumes this server does not serve read as close to this one as the
+    /// matches ranked above." A server holds every volume it serves, so the volumes beyond it are the ones it does not
+    /// serve, where a device's are the ones the reader has not downloaded. The counts, the verb's agreement and the
+    /// capped form are the device's.
+    ///
+    /// - Parameters:
+    ///   - documents: How many documents cleared the anchor's cut.
+    ///   - volumes: How many volumes hold them.
+    ///   - isCapped: Whether the scan stopped at its cap.
+    ///   - place: Where the host's volumes are. `.device` gives ``offIndexCaption(documents:volumes:isCapped:locale:)``.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The sentence.
+    public static func offIndexCaption(documents: Int, volumes: Int, isCapped: Bool, place: LibraryPlace,
+                                       locale: Locale = .autoupdatingCurrent) -> String {
+        guard place == .server else {
+            return offIndexCaption(documents: documents, volumes: volumes, isCapped: isCapped, locale: locale)
+        }
+        let inVolumes = CountCopy.volumes(volumes, locale: locale)
+        if isCapped {
+            return String(format: String(localized: "related.offIndex.caption.capped.server %@ %@",
+                                         defaultValue: "At least %1$@ documents in %2$@ this server does not serve read as close to this one as the matches ranked above."),
+                          documents.formatted(.number.locale(locale)), inVolumes)
+        }
+        return CountCopy.phrase(
+            documents,
+            one: String(localized: "related.offIndex.caption.one.server %@ %@",
+                        defaultValue: "%1$@ document in %2$@ this server does not serve reads as close to this one as the matches ranked above."),
+            many: String(localized: "related.offIndex.caption.many.server %@ %@",
+                         defaultValue: "%1$@ documents in %2$@ this server does not serve read as close to this one as the matches ranked above."),
             then: [inVolumes], locale: locale)
     }
 
