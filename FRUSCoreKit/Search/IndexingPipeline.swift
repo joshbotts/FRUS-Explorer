@@ -657,6 +657,10 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         central file whose qualifier stands before its serial (`SourceNoteParser.printsClassBeforeSerial(_:key:)`),
 ///         and refuses a class read after the Commission's designation
 ///         (`FootnoteCitationScanner.namesTheCommissionsFile(_:key:)`). `currentDateIndexVersion` → 79
+///  4.83 — 2026-12-21 (plan of record row L159, index version 80, the owner's answer 704): a source note's class is
+///         read as a footnote's (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)`): its initials are
+///         joined, the four files printed in words are given as their initials, and spaced capitals before a year
+///         or after the class's dash are joined as before the slash. `currentDateIndexVersion` → 80
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -1998,7 +2002,25 @@ public actor IndexingPipeline {
     ///   - **A class under any schedule** (the owner's answer 701): a footnote's class is stored when it composes under
     ///     any of the three schedules, not the 1910–1949 one alone (`DecimalClassLabelTable.composes(_:)`): 3,988 more
     ///     direct class rows, measured over the corpus, among them `501.BB` ×687 and `888.2553` ×415.
-    public static let currentDateIndexVersion: Int = 79
+    /// - v79→80 — the one index of version 1.1.1's row L159 (plan of record of 2026-12-12, the owner's answer 704).
+    ///   What a re-index stores differently:
+    ///   - **A source note's class keyed as a footnote's is** (the owner's answer 704): the class reader joins the
+    ///     initials printed after a class, and gives European War, Pacific War, Moral Embargo and European Advisory
+    ///     Commission, printed in words, as their initials, for a source note as version 79 did for a footnote
+    ///     (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)` reads its text through
+    ///     `FootnoteCitationScanner.joiningInitials(_:)` and `givingQualifiersAsInitials(_:)`). Measured over the
+    ///     corpus's 264,793 source notes, the `document_sources` row of 7,093 documents in 85 volumes changes class,
+    ///     from 87 classes to 81, and no other column moves. Of them, 5,602 print one of the four files in words
+    ///     (`740.0011 European War 1939/10905` is `740.0011-EW`, which version 79 stored as `740.0011`); 1,237 print
+    ///     initials that version 79 dropped (`740.0011 P.W./900` is `740.0011-PW`); 252 print initials that version
+    ///     79 read as a class letter (`740.0011 P. W./79` is `740.0011-PW`, not `740.0011P`); and 2 print spaced
+    ///     capitals before a year. `740.0011` held 3,990 documents at version 79 and holds 411 now.
+    ///   - **Spaced capitals before a year or after the class's dash** are joined as before the item's slash, in a
+    ///     source note and a footnote alike: `740.0011 E W 1939/7908½` (`frus1941v02` d86) is `740.0011-EW`, and the
+    ///     two footnotes that print `396.1–P A/` (`frus1951v03p1` d588, and its *Ibid.* in `frus1955-57v04` d78) store
+    ///     `396.1-PA`, the file 128 other footnotes and 152 source notes store, not `396.1P-A`. No other footnote row
+    ///     changes, measured over the 43,665 the index stores directly.
+    public static let currentDateIndexVersion: Int = 80
 
     /// UserDefaults key under which the installed date-index version is persisted.
     public static let dateIndexVersionKey = "frusExplorer.dateIndexVersion"

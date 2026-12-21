@@ -663,7 +663,13 @@ is keyed by name (`130 Petrides, Basil`), so `decimal_class LIKE '123 %' OR deci
 **Every dotted class has one spelling**: a lone class letter in capitals (`760D.61`, never `760d.61`),
 a one-letter qualifier joined (`462.00R`, never `462.00-R`), two or more letters after a dash
 (`740.0011-EW`), no stray full stop (`740.00119`). At 76 one file could sit under two or three keys;
-group on the column as it stands. `external_citations.decimal_class` is spelled the same way. **Two
+group on the column as it stands. `external_citations.decimal_class` is spelled the same way. **From index
+version 80 a source note's qualifier is part of the class, in initials or in words**, as a footnote's has been
+from 79: `740.0011 P. W./79` is `740.0011-PW` (79 stored `740.0011P`), and the four files the corpus prints both
+ways, European War, Pacific War, Moral Embargo and European Advisory Commission, are keyed by their initials
+(`740.0011 European War 1939/10905` is `740.0011-EW`, where 79 stored `740.0011`). At 80, 7,093 documents in 85
+volumes have another key than at 79, 6,839 of them from the bare class: `740.0011` held 3,990 documents at 79 and
+holds 411. Check both indexes' versions before you compare a file's count across them. **Two
 readings are never stored**, since the column is the Department's decimal file and neither is: the
 Paris Peace Conference's own file (`record_group = '256'`, `Paris Peace Conf. 184.01102/146`, the
 American Commission's scheme, whose numbers are often the Department's) and the Numerical File's case
@@ -3511,6 +3517,10 @@ terms are here because they appear in the outputs.
 
 *Version history*
 
+- 1.61 — 2026-12-21: index version 80 (plan of record row L159, the owner's answer 704). §4.4: a source note's
+  `decimal_class` keys a qualifier printed after the class, in initials or in words, as a footnote's has from 79, so
+  `740.0011` holds 411 documents where it held 3,990, and the European War's and the Pacific War's files are
+  `740.0011-EW` and `740.0011-PW`. No change of version or floor.
 - 1.60 — 2026-12-19: the later schedules' class 3 and subject headings name no country (plan of record row L158,
   the owner's answer 703). §4.4 and §14.11: in `decimal-class-labels.json` the 1950–59 and 1960–63 schedules list
   classes 4 to 9 as arranged by country, no longer class 3, and every schedule gains `subjectHeads`, the heads it

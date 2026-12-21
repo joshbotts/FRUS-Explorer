@@ -25,6 +25,8 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-05: #353 / N-1a
+///   1.1 — 2026-12-21 (L159, index version 80, the owner's answer 704): a file the corpus prints both in words and
+///          in initials is keyed by its initials, in a source note as in a footnote
 @Suite("Decimal class rules")
 struct DecimalClassRuleTests {
 
@@ -54,9 +56,16 @@ struct DecimalClassRuleTests {
     @Test("A leading class survives prose in the same segment")
     func leadingClassBeforeProse() {
         #expect(SourceNoteParser.decimalClassLocation(
-            inCitation: "740.0011 European War 1939/12345: Telegram") == "740.0011")
+            inCitation: "740.0011 Mutual Guarantee (Locarno)/25") == "740.0011")
         #expect(SourceNoteParser.decimalClassLocation(
-            inCitation: "740.0112 European War 1939/987") == "740.0112")
+            inCitation: "740.0011 Four Power Pact/20") == "740.0011")
+        // European War, printed in words, is read as its initials since index version 80 (plan of record row L159,
+        // the owner's answer 704), as `740.0011 EW` is: the class keeps the file's qualifier, and the rest is
+        // dropped as prose is. Until 80 these two were this test's prose.
+        #expect(SourceNoteParser.decimalClassLocation(
+            inCitation: "740.0011 European War 1939/12345: Telegram") == "740.0011-EW")
+        #expect(SourceNoteParser.decimalClassLocation(
+            inCitation: "740.0112 European War 1939/987") == "740.0112-EW")
     }
 
     @Test("The leading-token rule cannot reach past the first token")
@@ -117,10 +126,7 @@ struct DecimalClassRuleTests {
     @Test("A qualified subdivision keys the same way in both spellings")
     func qualifiedSubdivisionsAgree() {
         // `740.00119 EW (39)` and `740.00119 EW (Peace)` are subdivisions of one suffixed
-        // class; `740.00119 European War 1939` is a different subdivision of the bare class.
-        // Whether `EW` and `European War` name the same file is an archival judgement this
-        // parser must not make — so it keeps them apart, as NARA wrote them.
-        // Both spellings must agree. The dash form absorbs the suffix because it rides in the
+        // class. Both spellings must agree. The dash form absorbs the suffix because it rides in the
         // first token; the space form has to be taught to, or the two split apart again — the
         // same defect this PR fixes, in mirror image. My first draft of the fix had exactly
         // that asymmetry and this test is what caught it.
@@ -128,10 +134,13 @@ struct DecimalClassRuleTests {
             inCitation: "740.00119 EW (39)/2645") == "740.00119-EW")
         #expect(SourceNoteParser.decimalClassLocation(
             inCitation: "740.00119–EW (39)/2645") == "740.00119-EW")
-        // `European War` is prose, not a code, so it is never absorbed — and the two EW
-        // spellings above stay distinct from it, which is NARA's own distinction, not ours.
+        // `European War` in words names the file `EW` names. Until index version 80 this test held
+        // them apart, as an archival judgement the parser should not make. The corpus prints four
+        // files both ways (European War, Pacific War, Moral Embargo and European Advisory
+        // Commission), and the owner's answers 698 and 704 key the words by their initials: a
+        // footnote's since version 79, a source note's since 80 (plan of record rows L144 and L159).
         #expect(SourceNoteParser.decimalClassLocation(
-            inCitation: "740.00119 European War 1939/1007: Telegram") == "740.00119")
+            inCitation: "740.00119 European War 1939/1007: Telegram") == "740.00119-EW")
     }
 
     @Test("Space-separated subject-numeric classes survive the rewrite unchanged")

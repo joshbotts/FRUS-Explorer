@@ -32,6 +32,8 @@ import Foundation
 ///   1.2 — 2026-12-19 (plan of record row L144, index version 79): a qualifier before the serial; a class filed
 ///          *in file* (the owner's answer 700); initials read as their capitals, and a qualifier printed in words
 ///          keyed as its initials (answer 698)
+///   1.3 — 2026-12-21 (plan of record row L159, index version 80, the owner's answer 704): spaced capitals before a
+///          year are read as their capitals too, and a source note reads initials and words as a footnote does
 @Suite("Footnote class candidates (#834)")
 struct FootnoteClassCandidateTests {
 
@@ -194,10 +196,11 @@ struct FootnoteClassCandidateTests {
     /// A class whose qualifier stands between it and the item's slash carries its serial too (plan of record row L144,
     /// a finding of L72's, index version 79). Each note is the corpus's own. With a dash, the file is the class and
     /// its qualifier, or the class alone where the qualifier is a name (`110.12–McG`); spaced, of one word or
-    /// several, with a year or none, it is the file a source note's class reads it as, but for the four qualifiers
-    /// the corpus prints both in words and in initials, which are keyed by their initials
-    /// (`FootnoteCitationScanner.givingQualifiersAsInitials(_:)`, the owner's answer 698). Until version 79 the
-    /// qualifier hid the serial, and the harvest refused each as a number with none.
+    /// several, with a year or none, it is the file a source note's class reads it as. The four qualifiers the corpus
+    /// prints both in words and in initials are keyed by their initials
+    /// (`FootnoteCitationScanner.givingQualifiersAsInitials(_:)`, the owner's answer 698), in a source note too since
+    /// version 80 (the owner's answer 704). Until version 79 the qualifier hid the serial, and the harvest refused each
+    /// as a number with none.
     @Test("A class whose qualifier stands before the slash carries its serial (L144)", arguments: [
         // A dash: frus1952-54v16 d12, note 1; frus1951v06p1 d304, note 1; frus1950v04 d716, note 2; frus1950v03
         // d467, note 3; frus1961-63v20 d296, note 2, whose qualifier is a name.
@@ -236,8 +239,9 @@ struct FootnoteClassCandidateTests {
     }
 
     /// `frus1943` d237's note 4 prints one file in words and in initials, and both clauses are keyed as its initials
-    /// (the owner's answer 698), each with its serial. Read as a source note reads them, the words would be the class
-    /// alone (`740.00119`), and the note would name two files.
+    /// (the owner's answer 698), each with its serial. Until version 80 a source note read the words as the class alone
+    /// (`740.00119`), which would have made the note name two files; it reads them as their initials since (the owner's
+    /// answer 704).
     @Test("One file printed in words and in initials is one key, twice (L144)")
     func oneFileInWordsAndInInitialsIsOneKeyTwice() {
         let note = "“He [Roosevelt] directed that it be repeated to you for your information but not for action.” "
@@ -343,12 +347,19 @@ struct FootnoteClassCandidateTests {
 
     /// Initials printed after a class are read as the capitals they stand for, not as the class's lettered
     /// subdivision (plan of record row L144; the owner's answer 698): each print is keyed as its undotted print is,
-    /// and the candidate keeps its clause as printed. The dotted prints are the corpus's own.
+    /// and the candidate keeps its clause as printed. The dotted prints are the corpus's own. Spaced capitals before a
+    /// year are read so too since version 80 (plan of record row L159): two source notes print them, `frus1941v02`
+    /// d86 and `frus1944v02` d110, and no footnote the index stores a class for. So are spaced capitals after the
+    /// class's dash: `frus1951v03p1` d588 prints the file `396.1-PA` as *396.1–P A/3–451*, and `frus1955-57v04` d78
+    /// as *Ibid., 396.1–P A/12–1857*, both of which version 79 stored as `396.1P-A`.
     @Test("Initials after a class are read as the capitals they stand for (L144)", arguments: [
         ("740.0011 E. W. 1939/4356", "740.0011 EW 1939/4356", "740.0011E"),
         ("811.111 U. S. S. R./549", "811.111 USSR/549", "811.111U"),
         ("893.00 P. R. Shanghai/74", "893.00 PR Shanghai/74", "893.00P"),
         ("832.00 T A/3–1054", "832.00 TA/3–1054", "832.00T"),
+        ("740.0011 E W 1939/7908½", "740.0011 EW 1939/7908½", "740.0011E"),
+        ("396.1–P A/3–451", "396.1–PA/3–451", "396.1P-A"),
+        ("Ibid., 396.1–P A/12–1857", "Ibid., 396.1–PA/12–1857", "396.1P-A"),
     ] as [(String, String, String)])
     func initialsAfterAClassAreReadAsTheirCapitals(printed: String, undotted: String, letterKey: String) throws {
         let joined = try #require(FootnoteCitationScanner.classCandidate(inClause: printed))

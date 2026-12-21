@@ -140,6 +140,9 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///          (``FootnoteCitationScanner/joiningInitials(_:)``, the owner's answer 698), and a qualifier the corpus
 ///          prints both in words and in initials as its initials
 ///          (``FootnoteCitationScanner/givingQualifiersAsInitials(_:)``, the same answer)
+///   1.4 — 2026-12-21 (L159, index version 80, the owner's answer 704): the class reader reads a source note with
+///          the same two steps (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)`), and spaced capitals
+///          before a year, or after the class's dash, are read as their capitals, as before the item's slash
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -588,7 +591,13 @@ public struct FootnoteCitationScanner: Sendable {
     /// (`740.00119 E.W./7–2744`, `800.51W89 U.S.S.R./20`), initials were read as words and left out of the key: 95
     /// rows more. Joined, initials are keyed as the reader keys their undotted print; a lone letter before the
     /// item's slash stays a subdivision (`891.51 A/531`). Only the reading is joined: a candidate keeps its clause as
-    /// printed, and source notes, which the same reader reads unjoined, keep the keys they had.
+    /// printed. Since index version 80 the class reader joins a source note's initials too
+    /// (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)`, plan of record row L159, the owner's answer
+    /// 704), and spaced capitals before a year are joined as before the slash: `740.0011 E W 1939/7908½` is read as
+    /// `740.0011 EW 1939/7908½` is. Two source notes print that, `frus1941v02` d86 and `frus1944v02` d110, and no
+    /// footnote the index stores a class for. Spaced capitals after the class's dash are joined too: *396.1–P A/3–451*
+    /// (`frus1951v03p1` d588) is the file `396.1-PA`, which the reader read as `396.1P-A`. The corpus prints that
+    /// three times, all in footnotes.
     static func joiningInitials(_ clause: String) -> String {
         var s = clause
         for regex in [dottedInitialsRegex, spacedInitialsRegex].compactMap({ $0 }) {
@@ -615,8 +624,10 @@ public struct FootnoteCitationScanner: Sendable {
     /// file were stored apart. Searching the footnotes for a class printed both ways found these four pairs, and only
     /// these. Given as initials, they move 381 class rows in 17 classes, measured against a full index at version 79
     /// built before this, to keys the channel already used at version 78 (`740.00119-EW`, `740.0011-EW`,
-    /// `740.00119-EAC`). European War and Pacific War stay apart. Source notes, which the same reader reads without
-    /// this, key the words form without its qualifier.
+    /// `740.00119-EAC`). European War and Pacific War stay apart. Since index version 80 the class reader gives a
+    /// source note's words as their initials too (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)`,
+    /// plan of record row L159, the owner's answer 704), so a source note and a footnote printing one of the four
+    /// files give it one key.
     static func givingQualifiersAsInitials(_ clause: String) -> String {
         guard let regex = qualifierInWordsRegex else { return clause }
         let ns = clause as NSString
@@ -649,10 +660,11 @@ public struct FootnoteCitationScanner: Sendable {
     private static let dottedInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12}\s)((?:[A-Z]\.\s*){2,})"#, options: [])
 
-    /// Two or more single capitals, each spaced from the next, directly after a dotted class and a space and before
-    /// the item's slash.
+    /// Two or more single capitals, each spaced from the next, directly after a dotted class and a space or a dash and
+    /// before the item's slash, or before a year and the slash (the dash and the year since index version 80).
     private static let spacedInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12}\s)([A-Z](?:\s[A-Z])+)(?=\s*/)"#, options: [])
+        pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12}(?:\s|\s?[–—-]\s?))([A-Z](?:\s[A-Z])+)(?=\s*(?:\d{4}\s*)?/)"#,
+        options: [])
 
     /// Whether the clause is an `Ibid.` reference carrying no anchor of its own.
     static func isIbidClause(_ clause: String) -> Bool {
@@ -881,7 +893,8 @@ extension FootnoteCitationScanner {
     static func classCandidate(inClause clause: String) -> FootnoteClassCandidate? {
         // The class is read with its initials joined (``joiningInitials(_:)``) and a qualifier printed both ways given
         // as its initials (``givingQualifiersAsInitials(_:)``), and a class filed *in file* is read, and its serial
-        // tested, on the text from the class on (L144). The candidate keeps the clause as printed.
+        // tested, on the text from the class on (L144). The candidate keeps the clause as printed. The class reader
+        // reads every text so since version 80 (L159), and the reading is kept here for the anchor and the serial.
         let reading = givingQualifiersAsInitials(joiningInitials(clause))
         let read = SourceNoteParser.decimalClassLocation(inCitation: reading)
         let filed = read == nil ? textAfterInFile(reading) : nil
