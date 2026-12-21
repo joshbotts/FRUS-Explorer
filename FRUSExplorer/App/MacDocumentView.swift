@@ -1419,9 +1419,10 @@ private struct TrailingIconLabelStyle: LabelStyle {
 ///
 /// macOS gathers windows from the same `WindowGroup(for: DocumentWindowID.self)`
 /// into native tabs (Window ▸ Merge All Windows / the window tab bar), which is how
-/// a researcher views several documents as tabs in one frame. Each window owns its
-/// own navigation stack and `HighlightCoordinator`, independent of the main window
-/// and of every other document window.
+/// a researcher views several documents as tabs in one frame. The tab bar's "+" opens a
+/// tab on the start page, which the group in `FRUSExplorerApp` draws, not this view (L165).
+/// Each window owns its own navigation stack and `HighlightCoordinator`, independent of the
+/// main window and of every other document window.
 ///
 /// Version history:
 ///   1.0 — Session 159: initial implementation (iPad/Mac parity Phase 2 —

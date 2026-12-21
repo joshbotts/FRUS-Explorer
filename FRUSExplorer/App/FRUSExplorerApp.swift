@@ -112,7 +112,7 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 /// can port to iPad as-is; each would become a `WindowGroup` (#241 §3):
 /// | Scene ID                        | Type          | Purpose                                          |
 /// |---------------------------------|---------------|--------------------------------------------------|
-/// | `"frus.document"`               | WindowGroup   | Document windows — native tabbing                |
+/// | `"frus.document"`               | WindowGroup   | Document windows — native tabbing, whose "+" opens the start page |
 /// | `"frus.search"`                 | Window        | Full-text search — persists while reading docs   |
 /// | `"frus.citationLookup"`         | Window        | Citation lookup (⌘⇧F) — the other find flow      |
 /// | `"frus.corpusBrowser"`          | Window        | Corpus browser — independent browsable window    |
@@ -357,6 +357,9 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          window takes tabs, since a tab bar's "+" opened it on the same hint (`.windowTabbingDisallowed()`)
 ///   4.51 — L143 (#2250): the date re-index's stamps and the passes after it run inside the launch pass's hold
 ///          (`AppState.runLaunchReindex(with:then:)`), so on the Mac App Nap no longer slows the person roll-up
+///   4.52 — L165 (#2319): Archival Neighbors, Related Documents and Cross-Volume Provenance windows take no tabs, since a
+///          tab bar's "+" opened each on its hint (`.windowTabbingDisallowed()`); and in a document window's tab bar the "+"
+///          opens the start page, where it said *No Document*
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -1254,16 +1257,17 @@ struct FRUSExplorerApp: App {
         // these open only via openWindow(value: DocumentWindowID(...)) (the File
         // menu's "Open Document in New Window", C2.2). Value identity is (volumeId,
         // documentId), so reopening the same document focuses its existing window.
+        //
+        // The tab bar's "+" opens the group with no value, on the page a new main window opens on (`ContentView`).
+        // That tab is a main window in every respect but its group: a document opened from its Browse opens in it,
+        // and at the next launch it comes back on the start page, as a main window does. Until L165 (#2319) it said
+        // *No Document*, with nothing to choose one by.
         WindowGroup(id: "frus.document", for: DocumentWindowID.self) { $windowID in
             Group {
                 if let id = windowID {
                     MacDocumentWindowView(windowID: id)
                 } else {
-                    ContentUnavailableView(
-                        String(localized: "documentWindow.empty.title",
-                               defaultValue: "No Document"),
-                        systemImage: "doc.text"
-                    )
+                    ContentView()
                 }
             }
             .environment(appState)

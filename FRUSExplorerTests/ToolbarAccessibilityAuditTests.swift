@@ -3364,9 +3364,10 @@ struct OnboardingDockSourceTests {
 
 // MARK: - AppSceneSourceTests
 
-/// Source gate for defects of the app's scene file that L135 and L149 fixed. The unit target runs on iOS, so the Mac's half
-/// is read as the Mac compiles `FRUSExplorerApp.swift`, comments and string literals blanked; what the menus and the
-/// alert do was seen in the Mac check copy (plan of record, L135). In this file because `MaskedSwift` is private to it.
+/// Source gate for defects of the app's scene file that L135, L149 and L165 fixed. The unit target runs on iOS, so the
+/// Mac's half is read as the Mac compiles `FRUSExplorerApp.swift`, comments and string literals blanked; what the menus
+/// and the alert do was seen in the Mac check copy (plan of record, L135). In this file because `MaskedSwift` is private
+/// to it.
 ///
 /// - **#2267.** File ▸ New listed *New New Project Window* and *New About FRUS Explorer Window*, since macOS puts
 ///   *New* and *Window* around each titled window group's title. `.commandsRemoved()` takes each group's entry out,
@@ -3380,10 +3381,14 @@ struct OnboardingDockSourceTests {
 ///   give. `.commandsRemoved()` takes both out too (the owner's answer 615). A tab bar's "+" opened them the same way,
 ///   since SwiftUI's window controller answers it with a new window of the group and no value, so neither window takes
 ///   tabs now (`.windowTabbingDisallowed()`, the owner's answer 629).
+/// - **#2319.** Four more windows had the same "+": Archival Neighbors, Related Documents and Cross-Volume Provenance,
+///   which take no tabs since L165, and a document's own window, which keeps them: its "+" opens the start page.
 ///
 /// Version history:
 ///   1.0 — L135 (#2267, #2268): initial implementation
 ///   1.1 — L149: Project Home and Research Note add nothing to File ▸ New, and take no tabs
+///   1.2 — L165 (#2319): Archival Neighbors, Related Documents and Cross-Volume Provenance take no tabs either, every
+///          group with a hint for no value is held to the same, and a document window's "+" opens the start page
 @Suite("The app's scenes: File ▸ New on the Mac, and one alert for a collection file (#2267, #2268)")
 struct AppSceneSourceTests {
 
@@ -3437,16 +3442,47 @@ struct AppSceneSourceTests {
                       "CrossVolumeProvenanceRequest"])
     func windowsThatNeedAValueTakeNoTabs(_ marker: String) throws {
         let code = try Self.macScenes()
-        let content = try #require(try Self.macGroup(marker, in: code).trailingClosure, "the \(marker) group draws nothing")
-        let parameters = try #require(code.wordOffsets("in", in: content).first, "the \(marker) group's content takes no value")
+        try Self.expectNoTabs(try Self.macGroup(marker, in: code), named: marker, in: code)
+    }
+
+    /// L165 (#2319): a group that draws a hint where its value is missing is one a tab bar's "+" opens on that hint, so
+    /// its window takes no tabs. Read over every group the Mac declares, so that a new one is held to it too.
+    @Test("#2319: every window group with a hint for no value takes no tabs")
+    func everyGroupWithAHintTakesNoTabs() throws {
+        let code = try Self.macScenes()
+        let hinted = code.wordOffsets("WindowGroup").compactMap { code.call(named: "WindowGroup", at: $0) }
+            .filter { group in group.trailingClosure.map { !code.wordOffsets("ContentUnavailableView", in: $0).isEmpty } == true }
+        try #require(hinted.count >= 5, "the scan found \(hinted.count) window groups with a hint, where L165 left five")
+        for group in hinted {
+            let arguments = group.arguments.map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) } ?? "unnamed"
+            try Self.expectNoTabs(group, named: arguments, in: code)
+        }
+    }
+
+    /// L165 (#2319): documents' windows keep their tabs, so where the group has no value it draws the page a new main
+    /// window opens on, `ContentView`, and no hint.
+    @Test("#2319: in a document window's tab bar, + opens the start page")
+    func theDocumentWindowsPlusOpensTheStartPage() throws {
+        let code = try Self.macScenes()
+        let content = try #require(try Self.macGroup("DocumentWindowID", in: code).trailingClosure, "the document group draws nothing")
+        #expect(code.wordOffsets("ContentView", in: content).count == 1,
+                "with no value, the document group doesn't draw the start page a new main window opens on")
+        #expect(code.wordOffsets("ContentUnavailableView", in: content).isEmpty, "with no value, the document group draws a hint")
+        #expect(code.wordOffsets("windowTabbingDisallowed", in: content).isEmpty, "a document's window takes no tabs")
+    }
+
+    /// The first view in the group's content, the window's root view, carries `.windowTabbingDisallowed()`.
+    private static func expectNoTabs(_ group: MaskedSwift.Call, named name: String, in code: MaskedSwift) throws {
+        let content = try #require(group.trailingClosure, "the \(name) group draws nothing")
+        let parameters = try #require(code.wordOffsets("in", in: content).first, "the \(name) group's content takes no value")
         let root = code.skipBlanks(from: parameters + 2)
         var nameEnd = root
         while nameEnd < content.upperBound, MaskedSwift.isIdentifier(code.bytes[nameEnd]) { nameEnd += 1 }
         let view = try #require(code.call(named: code.text(root..<nameEnd), at: root),
-                                "the \(marker) group's content doesn't open on a view")
+                                "the \(name) group's content doesn't open on a view")
         let modifiers = code.modifierChain(after: view.end).map(\.name)
         #expect(modifiers.contains("windowTabbingDisallowed"),
-                "the \(marker) window's root view carries \(modifiers): without .windowTabbingDisallowed(), a tab bar's + opens it empty")
+                "the \(name) window's root view carries \(modifiers): without .windowTabbingDisallowed(), a tab bar's + opens it empty")
     }
 
     /// L149: the hook sets the window's mode as its view moves into the window, before AppKit shows the window and,
