@@ -1490,6 +1490,8 @@ struct FRUSExplorerApp: App {
             .environment(appState)
             .modelContainer(modelContainer)
             .task { await bootSearchInfrastructureOnce() }
+            // No tabs (L165, #2319): a tab bar's "+" opened this window on *No Collection*.
+            .windowTabbingDisallowed()
         }
         .defaultSize(width: 440, height: 520)
 
@@ -1895,6 +1897,10 @@ struct FRUSExplorerApp: App {
             .environment(appState)
             .modelContainer(modelContainer)
             .task { await bootSearchInfrastructureOnce() }
+            #if os(macOS)
+            // No tabs (L165, #2319): a tab bar's "+" opened this window on *No Archival Source*.
+            .windowTabbingDisallowed()
+            #endif
         }
         .defaultSize(width: 520, height: 560)
     }
@@ -1924,6 +1930,10 @@ struct FRUSExplorerApp: App {
             .environment(appState)
             .modelContainer(modelContainer)
             .task { await bootSearchInfrastructureOnce() }
+            #if os(macOS)
+            // No tabs (L165, #2319): a tab bar's "+" opened this window on *No Document Selected*.
+            .windowTabbingDisallowed()
+            #endif
         }
         .defaultSize(width: 520, height: 600)
     }

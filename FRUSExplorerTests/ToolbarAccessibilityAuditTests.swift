@@ -3428,13 +3428,14 @@ struct AppSceneSourceTests {
         return groups[0]
     }
 
-    /// L149 (the owner's answer 629): the window's root view, the first view in its group's content, carries
-    /// `.windowTabbingDisallowed()`. Without it, View ▸ Show Tab Bar, or Prefer tabs: Always with a second window of
-    /// the group, gives the window a tab bar, whose "+" opened it on its hint (seen in the Mac check copy, plan of
-    /// record, L149).
-    @Test("L149: Project Home and Research Note windows take no tabs",
-          arguments: ["ProjectHomeRequest", "NoteComposerRequest"])
-    func projectHomeAndResearchNoteTakeNoTabs(_ marker: String) throws {
+    /// L149 (the owner's answer 629) and L165 (#2319): the window's root view, the first view in its group's content,
+    /// carries `.windowTabbingDisallowed()`. Without it, View ▸ Show Tab Bar, or Prefer tabs: Always with a second
+    /// window of the group, gives the window a tab bar, whose "+" opened it on its hint (seen in the Mac check copy,
+    /// plan of record, L149 and L165).
+    @Test("L149 and #2319: a window that needs a value takes no tabs",
+          arguments: ["ProjectHomeRequest", "NoteComposerRequest", "ArchivalNeighborsRequest", "RelatedDocumentsRequest",
+                      "CrossVolumeProvenanceRequest"])
+    func windowsThatNeedAValueTakeNoTabs(_ marker: String) throws {
         let code = try Self.macScenes()
         let content = try #require(try Self.macGroup(marker, in: code).trailingClosure, "the \(marker) group draws nothing")
         let parameters = try #require(code.wordOffsets("in", in: content).first, "the \(marker) group's content takes no value")
