@@ -111,7 +111,8 @@ struct ResolvedEdgeIndexTests {
         #expect(coverage.sameVolumeSectionEdges <= coverage.sectionEdges)
         #expect(coverage.pageEdges <= coverage.crossVolumePageReferences)
         #expect(coverage.storedEdges == coverage.documentEdges - coverage.sameVolumeEdges
-                + coverage.sectionEdges - coverage.sameVolumeSectionEdges + coverage.pageEdges)
+                + coverage.sectionEdges - coverage.sameVolumeSectionEdges + coverage.pageEdges
+                + (coverage.sectionTargetEdges ?? 0))
         // A18b (index version 71): the references to a page of another volume in the rows the
         // index holds, and the ones rule C resolves through the bundled page map — the figures a
         // full index at version 71 stores (29,391 of 48,604), since the two come from one map
