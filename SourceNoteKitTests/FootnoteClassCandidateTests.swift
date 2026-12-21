@@ -34,6 +34,8 @@ import Foundation
 ///          keyed as its initials (answer 698)
 ///   1.3 — 2026-12-21 (plan of record row L159, index version 80, the owner's answer 704): spaced capitals before a
 ///          year are read as their capitals too, and a source note reads initials and words as a footnote does
+///   1.4 — 2026-12-21 (plan of record row L159, index version 80, the owner's answer 730): a qualifier glossed after a
+///          class's dot is read with the class
 @Suite("Footnote class candidates (#834)")
 struct FootnoteClassCandidateTests {
 
@@ -341,6 +343,71 @@ struct FootnoteClassCandidateTests {
         #expect(c.evidence.carriesSerial)
         #expect(c.refusal == nil)
         #expect(FootnoteCitationScanner.textAfterInFile("The figure is in file 711.00 the despatch of/12.") == nil)
+    }
+
+    // MARK: - A qualifier glossed after a class's dot (L159, the owner's answer 730)
+
+    /// A qualifier the volume glosses directly after a class's dot stays in the class's clause and is joined to it, so
+    /// the class is read with its serial (plan of record row L159, the owner's answer 730, index version 80). The
+    /// volumes print `501.<gloss>BC</gloss>/4–1248`, and the note's text has a space each side of the gloss. Each text
+    /// is the corpus's own: `frus1948v05p1` d252's note 2, after *in Department of State file*; `frus1949v04` d282's
+    /// note 2, in parentheses; the first sentence of `frus1946v01` d194's note 69, after a telegram's time, whose full
+    /// stops the class reader alone would have taken for the class's extension (`501-BC`); part of `frus1950v05` d466's
+    /// note 1, whose first print has no item and still gives nothing; and `frus1946v08` d133's note 66, whose class
+    /// has an extension and is joined by a dash, as 157 source notes key the file. Until version 80 each was cut after
+    /// the dot, and the class ended its clause with no serial (`501`). The candidate keeps its clause as printed.
+    @Test("A qualifier glossed after a class's dot is read with the class (L159)", arguments: [
+        ("The March 30 draft was, according to a summary statement by Tsiang in the 284th meeting of the Security "
+            + "Council on April 17, the third revised draft resolution since the one he had submitted on March 18. "
+            + "(SC, 3rd yr., No. 59, pp. 4–5) A copy of the March 30 draft, not printed, is in Department of State "
+            + "file 501. BC /4–1248. It was followed by further revisions and was not presented in the Security "
+            + "Council.",
+         "501.BC", "file 501. BC /4–1248"),
+        ("In this telegram, not printed, Kohler summarized the Tass account from New York as it appeared in the Soviet "
+            + "press dealing with the Security Council’s meeting of February 17 in which Malik expressed the "
+            + "agreement of the Soviet Union for the nomination of Flückiger as Governor of the Free Territory of "
+            + "Trieste (501. BC /2–1949).",
+         "501.BC", "501. BC /2–1949"),
+        ("The Department had already sent a draft statement for use in introducing the resolution in the Security "
+            + "Council (telegram 48, May 6, 8 p.m., 501. BC /5–646).",
+         "501.BC", "8 p.m., 501. BC /5–646"),
+        ("These messages, as well as the replies from the various posts, are filed under 357. AC in the Department of "
+            + "State files. The Department concluded, on May 23, that “USG approach Arab Govts on behalf negots "
+            + "proposed by PCC appears inadvisable. Missions may in discretion offer informal encouragement.” "
+            + "(Circular telegram of 2 a. m., 357. AC /5–2350)",
+         "357.AC", "2 a. m., 357. AC /5–2350"),
+        ("The Soviet Chargé (Novikov) replied on February 7, 1946, that the Soviet representative to the Far Eastern "
+            + "Commission would be present on February 20 (740.00119. FEAC /2–746).",
+         "740.00119-FEAC", "740.00119. FEAC /2–746"),
+    ] as [(String, String, String)])
+    func aQualifierGlossedAfterTheDotIsRead(note: String, key: String, printed: String) throws {
+        let c = try candidate(key, in: note)
+        #expect(c.evidence.carriesSerial, "\(key) was read with no serial in: \(note)")
+        #expect(c.refusal == nil, "\(key) was refused as \(c.refusal ?? "nil")")
+        #expect(c.clause.contains(printed), "the clause is \(c.clause)")
+        #expect(candidates(note).map(\.classKey) == [key], "\(candidates(note).map(\.classKey))")
+    }
+
+    /// Only a class's digits before the full stop, and two to six capitals and the item's slash after it, keep the
+    /// clause whole: a year, capitals with no slash after them, and a word in title case still end the sentence. The
+    /// join is the class reader's, by the class's own extension, and leaves capitals with no slash after them as they
+    /// are printed.
+    @Test("Only a class's dot before glossed capitals and the item's slash keeps its clause (L159)")
+    func onlyAClassDotBeforeCapitalsAndTheSlashKeepsItsClause() {
+        #expect(FootnoteCitationScanner.marksAGlossedQualifier("is in Department of State file 501",
+                                                               rest: " BC /4–1248. It was"))
+        #expect(FootnoteCitationScanner.marksAGlossedQualifier("740.00119", rest: " FEAC /2–746)."))
+        #expect(!FootnoteCitationScanner.marksAGlossedQualifier("are filed under 357",
+                                                                rest: " AC in the Department of State files."))
+        #expect(!FootnoteCitationScanner.marksAGlossedQualifier("the resolution adopted in 1949", rest: " UN /12"))
+        #expect(!FootnoteCitationScanner.marksAGlossedQualifier("telegram 501", rest: " The Secretary/"))
+        #expect(FootnoteCitationScanner.clauses(of: "A copy, not printed, is in Department of State file 501. BC "
+            + "/4–1248. It was followed by further revisions.")
+            .contains("A copy, not printed, is in Department of State file 501. BC /4–1248"))
+        #expect(FootnoteCitationScanner.joiningGlossedQualifier("8 p.m., 501. BC /5–646") == "8 p.m., 501.BC /5–646")
+        #expect(FootnoteCitationScanner.joiningGlossedQualifier("740.00119. FEAC /2–746") == "740.00119-FEAC /2–746")
+        #expect(FootnoteCitationScanner.joiningGlossedQualifier("filed under 357. AC in the files")
+            == "filed under 357. AC in the files")
     }
 
     // MARK: - Initials after a class (L144, the owner's answer 698)

@@ -660,7 +660,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  4.83 — 2026-12-21 (plan of record row L159, index version 80, the owner's answer 704): a source note's class is
 ///         read as a footnote's (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)`): its initials are
 ///         joined, the four files printed in words are given as their initials, and spaced capitals before a year
-///         or after the class's dash are joined as before the slash. `currentDateIndexVersion` → 80
+///         or after the class's dash are joined as before the slash. A footnote reads a qualifier the volume glosses
+///         after a class's dot (the owner's answer 730). `currentDateIndexVersion` → 80
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2020,6 +2021,12 @@ public actor IndexingPipeline {
     ///     two footnotes that print `396.1–P A/` (`frus1951v03p1` d588, and its *Ibid.* in `frus1955-57v04` d78) store
     ///     `396.1-PA`, the file 128 other footnotes and 152 source notes store, not `396.1P-A`. No other footnote row
     ///     changes, measured over the 43,665 the index stores directly.
+    ///   - **A qualifier the volume glosses after a class's dot**, in a footnote (the owner's answer 730):
+    ///     `frus1948v05p1` d252 prints `501.<gloss>BC</gloss>/4–1248`, and the note's text is *file 501. BC /4–1248*.
+    ///     Version 79 cut the clause after the dot and stored no class. The full stop now ends no sentence there
+    ///     (`FootnoteCitationScanner.marksAGlossedQualifier(_:rest:)`), and the class is joined to the capitals as the
+    ///     class reader joins them (`joiningGlossedQualifier(_:)`): 109 prints in 15 volumes, none stored at version
+    ///     79, among them `501.BC` 70 times, `357.AC` 32 and `501.AA` 3.
     public static let currentDateIndexVersion: Int = 80
 
     /// UserDefaults key under which the installed date-index version is persisted.
