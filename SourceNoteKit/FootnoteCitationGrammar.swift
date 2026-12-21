@@ -146,7 +146,8 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///   1.5 — 2026-12-21 (L159, index version 80, the owner's answer 730): a qualifier the volume glosses after a class's
 ///          dot stays in the class's clause (``FootnoteCitationScanner/marksAGlossedQualifier(_:rest:)``) and is joined
 ///          to the class as the class reader joins it (``FootnoteCitationScanner/joiningGlossedQualifier(_:)``); and
-///          a class filed *in files* is read as one filed *in file* is (``FootnoteCitationScanner/inFileAnchorRegex``)
+///          a class filed *in files* is read as one filed *in file* is (``FootnoteCitationScanner/inFileAnchorRegex``),
+///          and a class filed *in file* where the class read first in its clause has no serial
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -571,7 +572,9 @@ public struct FootnoteCitationScanner: Sendable {
     /// owner's answer 700, index version 79): *A memorandum of this conversation is in file 740.00/6–2051.*
     /// (`frus1951v04p1` d283's note 3). The reader takes a class that leads its segment or follows a file-number label,
     /// so a class at the end of a sentence of prose was never read: 450 such citations in 415 documents, of which the
-    /// index at version 78 stored 25.
+    /// index at version 78 stored 25. Since index version 80 the class filed so is read too where the class reader
+    /// reads a class with no serial before the phrase (plan of record row L159, the owner's answer 730): *ALCO /M
+    /// (50) 131, are in file 763.0221/11–750* (`frus1950v04` d203's note 1) opens its clause on a minutes' number.
     ///
     /// Anchored, as #784's design asks of footnote prose: the phrase is the anchor, and only the text from the class
     /// on reaches the class reader, which reads it as it reads a source note's citation, the class first and then
@@ -959,8 +962,28 @@ extension FootnoteCitationScanner {
         // L159, the owner's answer 730), so the anchor finds the class and the class is read by its own extension.
         let reading = givingQualifiersAsInitials(joiningInitials(joiningGlossedQualifier(clause)))
         let read = SourceNoteParser.decimalClassLocation(inCitation: reading)
-        let filed = read == nil ? textAfterInFile(reading) : nil
-        guard let key = read ?? filed.flatMap({ SourceNoteParser.decimalClassLocation(inCitation: $0) }) else {
+        // The class reader's class, and whether it stands before its serial: the class immediately followed by it,
+        // matched on the punctuation-collapsed clause with the SAME helper `decimalClassLocation` applies before it
+        // reads a key, so `501. BC Indonesia/1-2045` is tested in the spelling the key was derived from rather than the
+        // printed one; and since index version 77 in any spelling the one spelling folds, since the key is that
+        // spelling (`860c.01/198` for `860C.01`), and every class on the clause with its initials joined, as its key
+        // was read.
+        let readSerial = read.map { SourceNoteParser.printsClassBeforeSerial(reading, key: $0) }
+        // A class filed *in file* is read, and its serial tested, on the text from the class on
+        // (``textAfterInFile(_:)``), where the class reader reads none (L144) or, since version 80, where the class it
+        // reads has no serial (L159, the owner's answer 730): *ALCO /M (50) 131, are in file 763.0221/11–750* opens
+        // its clause on a minutes' number, which the class reader reads as a class with no item.
+        let filedText = readSerial == true ? nil : textAfterInFile(reading)
+        let filedKey = filedText.flatMap { SourceNoteParser.decimalClassLocation(inCitation: $0) }
+        let key: String
+        let carriesSerial: Bool
+        if let filedKey, let filedText {
+            key = filedKey
+            carriesSerial = SourceNoteParser.printsClassBeforeSerial(filedText, key: filedKey)
+        } else if let read {
+            key = read
+            carriesSerial = readSerial ?? false
+        } else {
             return nil
         }
         let lowered = clause.lowercased()
@@ -971,14 +994,8 @@ extension FootnoteCitationScanner {
             // prose the label sits mid-sentence ("…transmitted in despatch 44, file No.
             // 711.684/11, not printed").
             namesFileNumber: lowered.contains("file no") || lowered.contains("file number"),
-            // The class immediately followed by its serial. Matched on the punctuation-collapsed
-            // clause with the SAME helper `decimalClassLocation` applies before it reads a key,
-            // so `501. BC Indonesia/1-2045` is tested in the spelling the key was derived from
-            // rather than the printed one; and since index version 77 in any spelling the one
-            // spelling folds, since the key is that spelling (`860c.01/198` for `860C.01`). A class
-            // filed *in file* is tested on the text from the class on (``textAfterInFile(_:)``), and
-            // every class on the clause with its initials joined, as its key was read.
-            carriesSerial: SourceNoteParser.printsClassBeforeSerial(filed ?? reading, key: key))
+            // The class immediately followed by its serial, tested above.
+            carriesSerial: carriesSerial)
         let refusal: String?
         if isAbsenceClaim(clause) {
             refusal = "absenceClaim"

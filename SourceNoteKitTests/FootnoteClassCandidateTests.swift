@@ -35,7 +35,8 @@ import Foundation
 ///   1.3 — 2026-12-21 (plan of record row L159, index version 80, the owner's answer 704): spaced capitals before a
 ///          year are read as their capitals too, and a source note reads initials and words as a footnote does
 ///   1.4 — 2026-12-21 (plan of record row L159, index version 80, the owner's answer 730): a qualifier glossed after a
-///          class's dot is read with the class, and a class filed *in files* as one filed *in file* is
+///          class's dot is read with the class, and a class filed *in files* as one filed *in file* is; and a class
+///          filed *in file* is read after a class with no serial
 @Suite("Footnote class candidates (#834)")
 struct FootnoteClassCandidateTests {
 
@@ -368,6 +369,25 @@ struct FootnoteClassCandidateTests {
         #expect(FootnoteCitationScanner.classAfterInFile("No copy has been found in Department of State files or at "
             + "the Truman Library.") == nil)
         #expect(candidates("No copy has been found in files 740.00/6–2051.").map(\.refusal) == ["absenceClaim"])
+    }
+
+    /// A class filed *in file* is read where the class read first in its clause has no serial (plan of record row
+    /// L159, the owner's answer 730, index version 80): `frus1950v04` d203's note 1 opens its clause on a minutes'
+    /// number, *ALCO /M (50) 131*, which the class reader reads as the class `131` with no item, and version 79 read
+    /// no further. A class read with its serial keeps its place, and one with none keeps it where no dotted class and
+    /// item follow the phrase.
+    @Test("A class filed in file is read after a class with no serial (L159)")
+    func aClassFiledInFileIsReadAfterOneWithNoSerial() throws {
+        let note = "Not found in Department of State files; however the minutes of this meeting, ALCO /M (50) 131, are "
+            + "in file 763.0221/11–750."
+        let c = try candidate("763.0221", in: note)
+        #expect(c.evidence.carriesSerial)
+        #expect(c.refusal == nil, "763.0221 was refused as \(c.refusal ?? "nil")")
+        #expect(candidates(note).map(\.classKey) == ["763.0221"], "\(candidates(note).map(\.classKey))")
+        #expect(candidates("711.00/1–150, and the reply is in file 740.00/1–250").map(\.classKey) == ["711.00"])
+        let caseNumber = candidates("the minutes of this meeting, ALCO /M (50) 131, are in file 774/12.")
+        #expect(caseNumber.map(\.classKey) == ["131"] && caseNumber.allSatisfy { !$0.evidence.carriesSerial },
+                "\(caseNumber.map { ($0.classKey, $0.evidence.carriesSerial) })")
     }
 
     // MARK: - A qualifier glossed after a class's dot (L159, the owner's answer 730)

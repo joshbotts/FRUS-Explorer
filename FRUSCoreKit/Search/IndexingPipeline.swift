@@ -661,7 +661,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         read as a footnote's (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)`): its initials are
 ///         joined, the four files printed in words are given as their initials, and spaced capitals before a year
 ///         or after the class's dash are joined as before the slash. A footnote reads a qualifier the volume glosses
-///         after a class's dot, and a class filed *in files* (the owner's answer 730). `currentDateIndexVersion` → 80
+///         after a class's dot, a class filed *in files*, and a class filed *in file* after one with no serial (the
+///         owner's answer 730). `currentDateIndexVersion` → 80
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2030,6 +2031,10 @@ public actor IndexingPipeline {
     ///   - **A class filed *in files***, in a footnote, is read as one filed *in file* is (the owner's answer 730):
     ///     *are in files 411.409/1–2050 and 1–2350* (`frus1950v03` d701). The body notes print a class with its item
     ///     after *in files* 26 times, and version 79 stored 4 of them (`FootnoteCitationScanner.inFileAnchorRegex`).
+    ///   - **A class filed *in file* after a class with no serial**, in a footnote, is read (the owner's answer 730):
+    ///     `frus1950v04` d203's note opens its clause on a minutes' number, *ALCO /M (50) 131, are in file
+    ///     763.0221/11–750*, and version 79 stored the number as a class with no serial and read no further
+    ///     (`FootnoteCitationScanner.classCandidate(inClause:)`).
     public static let currentDateIndexVersion: Int = 80
 
     /// UserDefaults key under which the installed date-index version is persisted.
