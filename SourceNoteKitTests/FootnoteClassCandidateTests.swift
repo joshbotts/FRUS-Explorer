@@ -35,7 +35,7 @@ import Foundation
 ///   1.3 — 2026-12-21 (plan of record row L159, index version 80, the owner's answer 704): spaced capitals before a
 ///          year are read as their capitals too, and a source note reads initials and words as a footnote does
 ///   1.4 — 2026-12-21 (plan of record row L159, index version 80, the owner's answer 730): a qualifier glossed after a
-///          class's dot is read with the class
+///          class's dot is read with the class, and a class filed *in files* as one filed *in file* is
 @Suite("Footnote class candidates (#834)")
 struct FootnoteClassCandidateTests {
 
@@ -343,6 +343,31 @@ struct FootnoteClassCandidateTests {
         #expect(c.evidence.carriesSerial)
         #expect(c.refusal == nil)
         #expect(FootnoteCitationScanner.textAfterInFile("The figure is in file 711.00 the despatch of/12.") == nil)
+    }
+
+    /// *In files* is read as *in file* is (plan of record row L159, the owner's answer 730, index version 80). Each
+    /// text is the corpus's own: `frus1950v03` d701's note 1; `frus1950v05` d823's note 3, after *in Department of
+    /// State files*; and the second sentence of `frus1950v04` d206's note 8, which names two files and gives the first,
+    /// as a clause does. The body notes print a class with its item after *in files* 26 times, and a full index at
+    /// version 79 stored 4 of them. An absence claim and a phrase with no class after it still give nothing.
+    @Test("A class filed in files is read as one in file is (L159)", arguments: [
+        ("Memoranda of conversation for Secretary Acheson’s discussion with Ambassador Franks on January 20 and with "
+            + "Mr. Hoffman on January 23, neither printed, are in files 411.409/1–2050 and 1–2350.", "411.409"),
+        ("The memoranda recording these conversations of November 16 and 17, not printed, the first prepared on "
+            + "November 16 by T. W. Simons of the Office of South Asian Affairs and the second prepared on November 17 "
+            + "for the Secretary’s signature by T. E. Weil, Assistant Chief of that Office, are in Department of State "
+            + "files 357.AB/11–1650 and 11–1750.", "357.AB"),
+        ("Memoranda of conversation with Webb and Acheson, not printed, are in files 611.63/10–1150 and "
+            + "763.00/10–1150.", "611.63"),
+    ] as [(String, String)])
+    func aClassFiledInFilesIsRead(note: String, key: String) throws {
+        let c = try candidate(key, in: note)
+        #expect(c.evidence.carriesSerial, "\(key) was read with no serial in: \(note)")
+        #expect(c.refusal == nil, "\(key) was refused as \(c.refusal ?? "nil")")
+        #expect(candidates(note).map(\.classKey) == [key], "\(candidates(note).map(\.classKey))")
+        #expect(FootnoteCitationScanner.classAfterInFile("No copy has been found in Department of State files or at "
+            + "the Truman Library.") == nil)
+        #expect(candidates("No copy has been found in files 740.00/6–2051.").map(\.refusal) == ["absenceClaim"])
     }
 
     // MARK: - A qualifier glossed after a class's dot (L159, the owner's answer 730)

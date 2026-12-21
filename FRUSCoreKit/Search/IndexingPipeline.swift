@@ -661,7 +661,7 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         read as a footnote's (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)`): its initials are
 ///         joined, the four files printed in words are given as their initials, and spaced capitals before a year
 ///         or after the class's dash are joined as before the slash. A footnote reads a qualifier the volume glosses
-///         after a class's dot (the owner's answer 730). `currentDateIndexVersion` → 80
+///         after a class's dot, and a class filed *in files* (the owner's answer 730). `currentDateIndexVersion` → 80
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2027,6 +2027,9 @@ public actor IndexingPipeline {
     ///     (`FootnoteCitationScanner.marksAGlossedQualifier(_:rest:)`), and the class is joined to the capitals as the
     ///     class reader joins them (`joiningGlossedQualifier(_:)`): 109 prints in 15 volumes, none stored at version
     ///     79, among them `501.BC` 70 times, `357.AC` 32 and `501.AA` 3.
+    ///   - **A class filed *in files***, in a footnote, is read as one filed *in file* is (the owner's answer 730):
+    ///     *are in files 411.409/1–2050 and 1–2350* (`frus1950v03` d701). The body notes print a class with its item
+    ///     after *in files* 26 times, and version 79 stored 4 of them (`FootnoteCitationScanner.inFileAnchorRegex`).
     public static let currentDateIndexVersion: Int = 80
 
     /// UserDefaults key under which the installed date-index version is persisted.

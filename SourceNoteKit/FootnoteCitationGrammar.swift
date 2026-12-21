@@ -145,7 +145,8 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///          before a year, or after the class's dash, are read as their capitals, as before the item's slash
 ///   1.5 — 2026-12-21 (L159, index version 80, the owner's answer 730): a qualifier the volume glosses after a class's
 ///          dot stays in the class's clause (``FootnoteCitationScanner/marksAGlossedQualifier(_:rest:)``) and is joined
-///          to the class as the class reader joins it (``FootnoteCitationScanner/joiningGlossedQualifier(_:)``)
+///          to the class as the class reader joins it (``FootnoteCitationScanner/joiningGlossedQualifier(_:)``); and
+///          a class filed *in files* is read as one filed *in file* is (``FootnoteCitationScanner/inFileAnchorRegex``)
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -565,11 +566,12 @@ public struct FootnoteCitationScanner: Sendable {
     static let commissionFileRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"\bParis\s+Peace\s+Conf(?:erence|\.)?,?\s*(?=\d)"#, options: .caseInsensitive)
 
-    /// The class a clause files a paper under after *in file* or *in Department of State file*, where the class
-    /// reader reads none (plan of record row L144, found outside its row; the owner's answer 700, index version 79):
-    /// *A memorandum of this conversation is in file 740.00/6–2051.* (`frus1951v04p1` d283's note 3). The reader
-    /// takes a class that leads its segment or follows a file-number label, so a class at the end of a sentence of
-    /// prose was never read: 450 such citations in 415 documents, of which the index at version 78 stored 25.
+    /// The class a clause files a paper under after *in file* or *in Department of State file* (or *in files*, since
+    /// index version 80), where the class reader reads none (plan of record row L144, found outside its row; the
+    /// owner's answer 700, index version 79): *A memorandum of this conversation is in file 740.00/6–2051.*
+    /// (`frus1951v04p1` d283's note 3). The reader takes a class that leads its segment or follows a file-number label,
+    /// so a class at the end of a sentence of prose was never read: 450 such citations in 415 documents, of which the
+    /// index at version 78 stored 25.
     ///
     /// Anchored, as #784's design asks of footnote prose: the phrase is the anchor, and only the text from the class
     /// on reaches the class reader, which reads it as it reads a source note's citation, the class first and then
@@ -584,10 +586,10 @@ public struct FootnoteCitationScanner: Sendable {
         textAfterInFile(clause).flatMap { SourceNoteParser.decimalClassLocation(inCitation: $0) }
     }
 
-    /// The text from the class on, after *in file* or *in Department of State file*, or `nil` where the phrase does
-    /// not stand directly before a dotted class and its item. ``classCandidate(inClause:)`` tests the serial of a
-    /// class read here on this text, not on the clause: the test closes only a clause's first dash, so a hyphen in
-    /// the prose before the phrase would leave a glossed qualifier's dash open and its item unread (*The
+    /// The text from the class on, after *in file*, *in files* or *in Department of State file*, or `nil` where the
+    /// phrase does not stand directly before a dotted class and its item. ``classCandidate(inClause:)`` tests the
+    /// serial of a class read here on this text, not on the clause: the test closes only a clause's first dash, so a
+    /// hyphen in the prose before the phrase would leave a glossed qualifier's dash open and its item unread (*The
     /// aide-mémoire summarized here … is in file 768.5– MAP /1–2651*, `frus1951v04p2` d372's note 2).
     static func textAfterInFile(_ clause: String) -> String? {
         guard let regex = inFileAnchorRegex,
@@ -600,9 +602,12 @@ public struct FootnoteCitationScanner: Sendable {
     /// The qualifier stands after a dash, with a space allowed each side of the dash and the qualifier, as a glossed
     /// qualifier prints; or after a space, capitalised as the class reader reads the spaced spelling (*in file
     /// 740.00119 Council/9–2949*, `frus1949v03` d572's note 3; the owner's answer 698), its case kept where the
-    /// phrase's is not.
+    /// phrase's is not. Since index version 80 *in files* is read as *in file* is (plan of record row L159, the owner's
+    /// answer 730): *are in files 411.409/1–2050 and 1–2350* (`frus1950v03` d701's note 1). The body notes print a
+    /// class with its item after *in files* 26 times, and a full index at version 79 stored 4 of them. A clause that
+    /// names two files gives the first, as any clause does (``classCandidates(inNote:)``).
     static let inFileAnchorRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"\bin\s+(?:Department\s+of\s+State\s+)?file\s+(?=\d{3}[0-9A-Za-z]*\.[0-9A-Za-z]+"#
+        pattern: #"\bin\s+(?:Department\s+of\s+State\s+)?files?\s+(?=\d{3}[0-9A-Za-z]*\.[0-9A-Za-z]+"#
             + #"(?:\s*[–—-]\s*[0-9A-Za-z]+|(?-i:\s+[A-Z][A-Za-z.&'’]*(?:\s+(?:[A-Z][A-Za-z.&'’]*|of|and|the|for))*"#
             + #"(?:\s+\d{4})?))?\s*/)"#,
         options: .caseInsensitive)
