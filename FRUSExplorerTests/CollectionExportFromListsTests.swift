@@ -539,8 +539,9 @@ struct CollectionBibTeXSummaryFreeTests {
     @Test("The documents-only resolve asks for no summary")
     func documentsOnlyAsksForNoSummary() async throws {
         let context = ModelContext(try ModelContainer.makeTestContainer())
+        // Its prompt is in the store: since L174 the full path says first that a prompt is gone, whatever Apple Intelligence can do.
         let (collection, entries) = try CollectionSummaryExportTests.summariesCollection(
-            in: context, documents: ["d1", "d2"], stored: [])
+            in: context, documents: ["d1", "d2"], stored: [], savesPrompt: true)
         let resolver = CollectionContentResolver(appState: AppState(), modelContext: context)
         resolver.appleIntelligence = { .notEnabled }
         let documents = try await resolver.resolveDocuments(collection: collection, entries: entries, allNotes: [],

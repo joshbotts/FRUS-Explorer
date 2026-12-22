@@ -634,7 +634,7 @@ struct SemanticStorageSectionParityTests {
         // silently changed what the automatic paths and the shipped count mean.
         #expect(source.contains("scope: SemanticShardScope = .downloadedVolumesOnly"),
                 "semanticShardsAwaitingDownload must default to the shipped scope")
-        #expect(source.contains("downloadAllSemanticShards(scope: SemanticShardScope = .downloadedVolumesOnly)"),
+        #expect(source.contains("func downloadAllSemanticShards(scope: SemanticShardScope = .downloadedVolumesOnly,"),
                 "downloadAllSemanticShards must default to the shipped scope")
     }
 }

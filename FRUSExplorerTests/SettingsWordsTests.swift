@@ -116,6 +116,9 @@ struct SystemSettingsWordsTests {
         let parts = CloudKitSchemaInventory.deployedOn.split(separator: "-").compactMap { Int($0) }
         try #require(parts.count == 3, "the marker is written yyyy-MM-dd")
         let day = CloudKitSchemaInventory.deployedDay(locale: Locale(identifier: "en_US"))
-        #expect(day == "\(Calendar(identifier: .gregorian).standaloneMonthSymbols[parts[1] - 1]) \(parts[2]), \(parts[0])")
+        // A calendar made by hand has no language of its own, and calls November "M11".
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "en_US")
+        #expect(day == "\(calendar.standaloneMonthSymbols[parts[1] - 1]) \(parts[2]), \(parts[0])")
     }
 }

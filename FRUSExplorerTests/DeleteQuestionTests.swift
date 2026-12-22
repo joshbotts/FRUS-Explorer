@@ -173,7 +173,9 @@ struct DeleteQuestionTests {
     ])
     func deletesRunFromAQuestion(path: String, calls: [String]) throws {
         let code = String(decoding: CodingStandardsAuditTests.maskedCode(try source(path)), as: UTF8.self)
-        #expect(!code.contains(".onDelete"), "\(path) deletes on a swipe again, with no question")
+        // The modifier, and not a page's own `onDeleted`.
+        #expect(code.range(of: #"\.onDelete\b"#, options: .regularExpression) == nil,
+                "\(path) deletes on a swipe again, with no question")
         var questions = ""
         var from = code.startIndex
         while let at = code.range(of: ".asksToDelete(", range: from..<code.endIndex) {
