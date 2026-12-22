@@ -71,8 +71,10 @@ import notify
 ///          `FilterVolumeListTests`, below, is its guard.
 ///   1.3 — 2026-12-17: L151 (the owner's answers 616, 643 and 644): `testFacetsOpensOverAMeaningList`, Facets from the
 ///          binoculars menu over the near question's three rows, naming no whole match, with *Read as* off.
-///   1.4 — 2026-12-21 (row L169): that test looks for the line's new words, *Every result your search found* (the
-///          owner's answer 728), which still show over a keyword match alone.
+///   1.4 — 2026-12-22 (row L169): that test looks for the line's new words, *Every result your search found* (the
+///          owner's answer 728), and `testTheExamineMenuSaysWhatConcordanceAndFacetsRead` finds that line, and
+///          Concordance's, over a keyword match, where no menu drew either until then. It reads the words from iOS 27 on,
+///          and under iOS 26 the items' heights alone, since a label there leaves the line out.
 @MainActor
 final class MeaningResultsSeamTests: XCTestCase {
 
@@ -212,9 +214,8 @@ final class MeaningResultsSeamTests: XCTestCase {
         XCTAssertTrue(facets.waitForExistence(timeout: Self.patience), "The Examine menu has no Facets")
         XCTAssertTrue(facets.isEnabled, "Facets is off in the Examine menu over a Meaning list")
         // Over a list Facets has no line on what it counts, which is a keyword match's alone (the owner's answer 644).
-        let facetsRead = "\(facets.label) \(facets.value.map { "\($0)" } ?? "")"
-        XCTAssertFalse(facetsRead.contains("your search found"),
-                       "Facets says it counts every result a search found, over a Meaning list: \(facetsRead)")
+        XCTAssertFalse(Self.read(facets).contains("your search found"),
+                       "Facets says it counts every result a search found, over a Meaning list: \(Self.read(facets))")
         // Read as stays off: every reading in it reads the words a keyword match found (`offersReadings`).
         let timeline = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Timeline")).firstMatch
         XCTAssertTrue(timeline.waitForExistence(timeout: Self.patience), "The Examine menu has no Timeline")
@@ -230,7 +231,69 @@ final class MeaningResultsSeamTests: XCTestCase {
         keepScreenshot("Facets over the Meaning list")
     }
 
+    /// Over a keyword match the Examine menu says, under *Concordance* and *Facets*, what each reads: one page of the
+    /// results, and every result the search found, past the list's own limit too.
+    ///
+    /// Until row L169 each line was a second text inside its label's title, which no menu draws, and since no test read
+    /// the open menu's lines, nobody saw that neither was there. *Concordance* is an option of a picker, and is written
+    /// as a button so that it can hold its line. So the test chooses it as well: the reading opens, and the menu's
+    /// checkmark moves to it, which VoiceOver says as "selected" (#601).
+    ///
+    /// The lines' words are read from iOS 27 on, where an item's label says its line after its name. Under iOS 26.5 the
+    /// menu draws the line and the label is the name alone, so there a line is known by its height only: it makes its item
+    /// taller than *List*, whose name stands alone.
+    func testTheExamineMenuSaysWhatConcordanceAndFacetsRead() throws {
+        _ = ask(Self.fixturePhrase, expecting: 3)
+        let list = examineItem("List"), concordance = examineItem("Concordance"), facets = examineItem("Facets")
+
+        openTheExamineMenu()
+        keepScreenshot("The Examine menu over a keyword match")
+        XCTAssertTrue(facets.waitForExistence(timeout: Self.patience), "The Examine menu has no Facets")
+        if #available(iOS 27.0, *) {
+            XCTAssertTrue(Self.read(facets).contains("Every result your search found"),
+                          "Facets does not say what it reads: \(Self.read(facets))")
+            XCTAssertTrue(Self.read(concordance).contains("This page"),
+                          "Concordance does not say what it reads: \(Self.read(concordance))")
+        }
+        let nameAlone = list.frame.height
+        XCTAssertGreaterThan(facets.frame.height, nameAlone + 10, "The menu draws no line under Facets")
+        XCTAssertGreaterThan(concordance.frame.height, nameAlone + 10, "The menu draws no line under Concordance")
+        XCTAssertTrue(list.isSelected, "The list is on screen, and List is not checked in the menu")
+        XCTAssertFalse(concordance.isSelected, "Concordance is checked in the menu before it is chosen")
+
+        concordance.tap()
+        // The count above the lines, "6 occurrences …", which no other reading shows.
+        let count = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'occurrence'")).firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: Self.patience), "Concordance was chosen and did not open")
+        openTheExamineMenu()
+        keepScreenshot("The Examine menu with Concordance on")
+        XCTAssertTrue(concordance.waitForExistence(timeout: Self.patience), "The Examine menu has no Concordance")
+        XCTAssertTrue(concordance.isSelected, "Concordance is on screen, and is not checked in the menu")
+        XCTAssertFalse(list.isSelected, "List is still checked in the menu after Concordance was chosen")
+    }
+
     // MARK: Steps
+
+    /// Opens the actions bar's Examine menu, the binoculars, once a list is there for it to read.
+    private func openTheExamineMenu(file: StaticString = #filePath, line: UInt = #line) {
+        let examine = app.descendants(matching: .any).matching(identifier: "search.actions.examine").firstMatch
+        XCTAssertTrue(examine.waitForExistence(timeout: Self.patience), "The actions bar has no Examine menu",
+                      file: file, line: line)
+        XCTAssertTrue(examine.isEnabled, "The Examine menu is off over a list", file: file, line: line)
+        examine.tap()
+        XCTAssertTrue(examineItem("Timeline").waitForExistence(timeout: Self.patience), "The Examine menu did not open",
+                      file: file, line: line)
+    }
+
+    /// An item of the open Examine menu, found by how its name begins, since its line may be read with it.
+    private func examineItem(_ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+    }
+
+    /// What a menu item says: its label and its value, since its line may be in either.
+    private static func read(_ item: XCUIElement) -> String {
+        "\(item.label) \(item.value.map { "\($0)" } ?? "")"
+    }
 
     /// Keeps a picture of the screen in the result bundle, for the pull request's pictures before and after.
     private func keepScreenshot(_ name: String) {

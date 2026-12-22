@@ -760,11 +760,15 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 > Save Search is off while you search within results. Save as Working Corpus keeps these results.
 
-¶58 · Save Search's help while a list is held · `search.saveSearch.layered`
+¶58 · Save Search's help while a list is held, on the Mac · `search.saveSearch.layered`
+
+> This is off while you search within results.
+
+¶59 · the line under Save this search in the More menu, while a list is held, on iPhone and iPad · `search.saveSearch.layered.menu`
 
 > Stopped searching within these results
 
-¶59 · what VoiceOver says when the reader stops searching within results · `search.layer.announce.leave`
+¶60 · what VoiceOver says when the reader stops searching within results · `search.layer.announce.leave`
 
 ## 10. A search that finds nothing
 

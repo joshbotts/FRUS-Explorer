@@ -59,6 +59,8 @@ import Testing
 ///         reason for the three singulars the screens never draw
 ///   1.5 — 2026-12-21 (row L169, the owner's answer 728): section 5 no longer shows the Mac's tooltip over one row,
 ///         since it gives what the app loaded, and `notProofed` says why; section 6's note under Facets takes no count
+///   1.6 — 2026-12-22 (row L169, the owner's answer 800): section 9 shows the line under a dimmed Save this search in the
+///         iPhone's and iPad's menu, which has a string of its own now, and says that the help is the Mac's
 @Suite("Screen proofs: the main paths' text under a fixed host")
 struct ScreenProofTests {
 
@@ -537,7 +539,9 @@ struct ScreenProofTests {
                        "Swap's help, over words in matches")
         document.shows(SearchLayerCopy.heldEngineHelp(engineName: "Keywords"),
                        "the help of the label that takes the engine control's place, on the Mac")
-        document.shows(SearchLayerCopy.saveSearchUnavailable, "Save Search's help while a list is held")
+        document.shows(SearchLayerCopy.saveSearchUnavailable, "Save Search's help while a list is held, on the Mac")
+        document.shows(SearchLayerCopy.saveSearchUnavailableInMenu,
+                       "the line under Save this search in the More menu, while a list is held, on iPhone and iPad")
         document.shows(SearchLayerCopy.leftAnnouncement, "what VoiceOver says when the reader stops searching within results")
     }
 

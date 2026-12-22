@@ -5854,6 +5854,215 @@ extension MaskedSwift {
     }
 }
 
+// MARK: - MenuSecondLineAuditTests
+
+/// Source-tree gate for row L169: **no `Label`'s title holds two `Text`s side by side.**
+///
+/// ## The defect it stops
+/// A menu item can say a second thing in smaller type under its name, and iOS takes that line from a text beside the
+/// item's `Label`. A second text inside the label's own title reads the same in code, and the menu draws the name alone,
+/// with no warning (iOS 26.5, 27.0 and 27.2). Three items were written so: *Facets* and *Concordance* in the binoculars
+/// menu, whose lines say what each covers, and *Save this search* in the More menu, whose line says why it is dimmed
+/// while a list is held. Every test passed, since none read the open menu's second lines, and a picture of the menu
+/// found it. An option of a `Picker` is one view, so its label and the text beside it stand in a `Button`.
+///
+/// ## The rule
+/// Every Swift file under `FRUSExplorer/` is read with comments and string literals blanked and every `#if` branch
+/// kept; the kit draws no view. A `Label`'s title, written as a closure with `icon:` after it or as the `title:`
+/// argument, may hold one `Text` at a time: a stack is one view, so its texts are not counted, and of an `if` and its
+/// `else` only the branch with more is.
+///
+/// ## What it cannot see
+/// - Whether the label is in a menu. It holds every title to the rule: a text under a name is a stack's to place outside
+///   a menu, and beside the label inside one.
+/// - A second line that is not written as `Text(`, such as a view of the app's own.
+/// - A `switch` as a choice between texts. No title holds one.
+///
+/// Version history:
+///   1.0 — row L169 (2026-12-22): initial implementation
+@Suite("A menu item's second line stands beside its Label (row L169)")
+struct MenuSecondLineAuditTests {
+
+    /// A `Label` whose title can draw more than one text side by side.
+    struct Finding: Equatable, CustomStringConvertible {
+        /// The file, under the repository root.
+        let path: String
+        /// The 1-based line the label starts on.
+        let line: Int
+        /// How many texts its title can draw at once.
+        let texts: Int
+        /// The place and the count.
+        var description: String { "\(path):\(line), \(texts) texts" }
+    }
+
+    /// The app's source tree.
+    private static let sourceRoot = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("FRUSExplorer")
+
+    /// Reads every `Label` in `source` whose title is written as views.
+    ///
+    /// - Returns: How many such titles were read, and the ones that can draw more than one text side by side.
+    static func scan(_ source: String, path: String) -> (read: Int, findings: [Finding]) {
+        let code = MaskedSwift(source)
+        var read = 0
+        var findings: [Finding] = []
+        for offset in code.wordOffsets("Label") {
+            guard let label = code.call(named: "Label", at: offset),
+                  let title = label.labelledClosures.contains(where: { $0.label == "icon" })
+                      ? label.trailingClosure
+                      : label.arguments.flatMap({ code.topLevelArgument("title", in: $0) }) else { continue }
+            read += 1
+            let texts = code.textsSideBySide(in: title)
+            if texts > 1 { findings.append(Finding(path: path, line: code.line(at: offset), texts: texts)) }
+        }
+        return (read, findings)
+    }
+
+    /// Every label's title in the app.
+    @Test("No Label's title holds two Texts: a menu draws the first alone")
+    func noTitleHoldsTwoTexts() throws {
+        let files = try FileManager.default.subpathsOfDirectory(atPath: Self.sourceRoot.path)
+            .filter { $0.hasSuffix(".swift") }.sorted()
+        var read = 0
+        var findings: [Finding] = []
+        for file in files {
+            let source = try String(contentsOf: Self.sourceRoot.appendingPathComponent(file), encoding: .utf8)
+            let found = Self.scan(source, path: "FRUSExplorer/\(file)")
+            read += found.read
+            findings += found.findings
+        }
+        // Anti-vacuity, in the test it guards. Measured 2026-12-22: 430 files, 61 titles written as views.
+        print("[MenuSecondLine] \(files.count) files, \(read) label titles written as views, two texts in \(findings.count)")
+        #expect(files.count > 300, "Read only \(files.count) Swift files under \(Self.sourceRoot.path)")
+        #expect(read > 40, "Found only \(read) labels whose title is written as views")
+        #expect(findings.isEmpty, Comment(rawValue: """
+            A Label's title holds two texts, and a menu draws the first alone, so no reader sees the second. In a \
+            menu, write the item as Label(name, systemImage:) with the second Text beside it, as \
+            ResultSelectionBar.actionsMenu does; a Picker's option holds the two in a Button, as \
+            SearchView.examineMenuItems does. Anywhere else, put the two in a stack:
+
+            \(findings.map(\.description).joined(separator: "\n"))
+            """))
+    }
+
+    // MARK: Fixtures (one per rule the scan applies)
+
+    /// A fixture: a label's source, and how many texts the scan must count in its title, `nil` when it reads no title.
+    struct Fixture: Sendable, CustomTestStringConvertible {
+        let name: String
+        let source: String
+        let texts: Int?
+        var testDescription: String { name }
+    }
+
+    static let fixtures: [Fixture] = [
+        Fixture(name: "two texts in the title closure",
+                source: "Label { Text(\"Save\"); Text(why) } icon: { Image(systemName: \"bookmark\") }", texts: 2),
+        Fixture(name: "a second text under a condition, as the three menu items had it",
+                source: """
+                    Label {
+                        Text(String(localized: "search.mode.facets", defaultValue: "Facets"))
+                        if !route.describes(list) { Text(ResultReading.facetsDenominatorDescription) }
+                    } icon: {
+                        Image(systemName: "chart.bar.doc.horizontal")
+                    }
+                    """, texts: 2),
+        Fixture(name: "a second text under an if let",
+                source: "Label { Text(reading.title)\nif let line = reading.line { Text(line) } } icon: { Image(systemName: name) }",
+                texts: 2),
+        Fixture(name: "a group's texts are the title's own",
+                source: "Label { Group { Text(a); Text(b) } } icon: { Image(systemName: name) }", texts: 2),
+        Fixture(name: "a title given as an argument",
+                source: "Label(title: { Text(a); Text(b) }, icon: { Image(systemName: name) })", texts: 2),
+        Fixture(name: "the second text beside the label",
+                source: "Button(action: save) { Label { Text(a) } icon: { Image(systemName: name) }\nText(why) }", texts: 1),
+        Fixture(name: "a stack is one view",
+                source: "Label { VStack(alignment: .leading) { Text(a); Text(b) } } icon: { Image(systemName: name) }",
+                texts: 0),
+        Fixture(name: "an if and its else are one text at a time",
+                source: "Label { if on { Text(a) } else if late { Text(b) } else { Text(c) } } icon: { Image(systemName: name) }",
+                texts: 1),
+        Fixture(name: "a modifier's text is not the title's",
+                source: "Label { Text(a).overlay(alignment: .top) { Text(b) }.badge(Text(c)) } icon: { Image(systemName: name) }",
+                texts: 1),
+        Fixture(name: "a text in the icon is not the title's",
+                source: "Label { Text(a) } icon: { Text(b) }", texts: 1),
+        Fixture(name: "a comment or a string is not code",
+                source: "Label { Text(\"Text(b)\") /* Text(c) */ } icon: { Image(systemName: name) } // Text(d)", texts: 1),
+        Fixture(name: "a label given as words has no title to read",
+                source: "Label(\"Save\", systemImage: \"bookmark\")\nText(why)", texts: nil),
+    ]
+
+    @Test("The scan counts the texts a label's title draws at once", arguments: fixtures)
+    func scanCountsTheTitlesTexts(_ fixture: Fixture) throws {
+        let found = Self.scan(fixture.source, path: "F.swift")
+        guard let texts = fixture.texts else {
+            #expect(found.read == 0, "\(fixture.name): the scan read a title")
+            return
+        }
+        #expect(found.read == 1, "\(fixture.name): the scan read \(found.read) titles")
+        #expect(found.findings == (texts > 1 ? [Finding(path: "F.swift", line: 1, texts: texts)] : []),
+                "\(fixture.name): the scan found \(found.findings)")
+    }
+}
+
+extension MaskedSwift {
+
+    /// The views that hold others as one, so that two texts in one are a single part of a label's title.
+    private static let stacks: Set<String> = ["VStack", "HStack", "ZStack", "LazyVStack", "LazyHStack", "Grid", "ViewThatFits"]
+
+    /// How many `Text`s the code in `range` can draw side by side. A stack is one view, so its texts are not counted; of
+    /// an `if` and its `else`, the branch with more counts; and what a modifier holds is the modifier's.
+    func textsSideBySide(in range: Range<Int>) -> Int {
+        var count = 0
+        var index = range.lowerBound
+        while index < range.upperBound {
+            if bytes[index] == ASCII.openBrace, let close = closing(index) {
+                count += textsSideBySide(in: (index + 1)..<(close - 1))
+                index = close
+            } else if bytes[index] == ASCII.openParen, let close = closing(index) {
+                index = close
+            } else if bytes[index] == ASCII.dot, let name = identifier(at: index + 1, before: range.upperBound),
+                      let modifier = call(named: text(name), at: name.lowerBound) {
+                index = modifier.end
+            } else if let word = identifier(at: index, before: range.upperBound) {
+                switch text(word) {
+                case "if":
+                    let branches = branches(from: word.upperBound, before: range.upperBound)
+                    count += branches.map { textsSideBySide(in: $0) }.max() ?? 0
+                    index = branches.last?.upperBound ?? word.upperBound
+                case let name where Self.stacks.contains(name):
+                    index = call(named: name, at: word.lowerBound)?.end ?? word.upperBound
+                case "Text" where word.upperBound < bytes.count && bytes[word.upperBound] == ASCII.openParen:
+                    count += 1
+                    index = word.upperBound
+                default:
+                    index = word.upperBound
+                }
+            } else {
+                index += 1
+            }
+        }
+        return count
+    }
+
+    /// The blocks of an `if`, each `else if`'s and the `else`'s, braces included, from just past the `if`.
+    private func branches(from offset: Int, before end: Int) -> [Range<Int>] {
+        var blocks: [Range<Int>] = []
+        var index = offset
+        while index < end {
+            // A condition runs to its block's brace, and a closure in it stands in parentheses.
+            if bytes[index] == ASCII.openParen, let close = closing(index) { index = close; continue }
+            guard bytes[index] == ASCII.openBrace else { index += 1; continue }
+            guard let close = closing(index) else { break }
+            blocks.append(index..<close)
+            guard let word = identifier(at: skipBlanks(from: close), before: end), text(word) == "else" else { break }
+            index = word.upperBound
+        }
+        return blocks
+    }
+}
+
 // MARK: - MaskedSwift
 
 /// The ASCII bytes the source scanners compare against.
