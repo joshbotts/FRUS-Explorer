@@ -807,7 +807,7 @@ struct FRUSExplorerApp: App {
     ///   document the batch took failed, and a run asked for then would do the same. The request stays
     ///   stored for the next time the app goes to the background.
     /// - **A run takes every volume it lists.** One whose pass failed stays in
-    ///   `interruptedVolumeIds`, since only a `.complete` removes a volume, so a run asked for on it
+    ///   `interruptedVolumeIds` until a pass finishes it or it is removed, so a run asked for on it
     ///   would fail again.
     /// - **The queue a run's passes opened is still showing at its end.** `indexingBatch` ends only
     ///   after two seconds of quiet, or longer while downloads are pending, so reading it here would
@@ -866,22 +866,22 @@ struct FRUSExplorerApp: App {
             return
         }
         #endif
-        let volumesToIndex = Array(state.interruptedVolumeIds)
-        if volumesToIndex.isEmpty {
-            // No interrupted volumes: index only downloaded-but-unindexed
-            // volumes, never the whole corpus. A healthy, fully-indexed corpus
-            // yields an empty list, so a backgrounding whose only pending work
-            // is word-cloud precompute no longer triggers a spurious full
-            // reindex (which lit the genuine "Indexing…" banner and looked like
-            // an unexplained reindex after a manual rebuild).
-            let unindexed = (try? await pipeline.unindexedDownloadedVolumeIds()) ?? []
-            for volumeId in unindexed {
-                try? await pipeline.indexVolume(volumeId)
-            }
-        } else {
-            for volumeId in volumesToIndex {
-                try? await pipeline.indexVolume(volumeId)
-            }
+        // The volumes cut short first. Until L167 a run that had any took
+        // nothing else, so one volume that failed every time kept every
+        // waiting volume from being indexed in the background.
+        let interrupted = state.interruptedVolumeIds.sorted()
+        for volumeId in interrupted {
+            try? await pipeline.indexVolume(volumeId)
+        }
+        // Then only downloaded-but-unindexed volumes, never the whole
+        // corpus, and none tried above. A healthy, fully-indexed corpus
+        // yields an empty list, so a backgrounding whose only pending work
+        // is word-cloud precompute no longer triggers a spurious full
+        // reindex (which lit the genuine "Indexing…" banner and looked like
+        // an unexplained reindex after a manual rebuild).
+        let unindexed = (try? await pipeline.unindexedDownloadedVolumeIds()) ?? []
+        for volumeId in unindexed where !interrupted.contains(volumeId) {
+            try? await pipeline.indexVolume(volumeId)
         }
         // Then summarize a small, resumable batch if the user opted in. Last
         // because it's the most expensive/thermal work; the cap + expiration
@@ -2909,10 +2909,10 @@ struct FRUSExplorerApp: App {
         }
 
         // Seed interrupted volume IDs from the sentinel store before creating the pipeline
-        // so the UI can show amber badges immediately after the first render.
+        // so the UI can show amber badges immediately after the first render. A volume whose file is not
+        // here is left out, and the sentinel lets go of it (L167).
         let stateTracker = IndexingStateTracker()
-        let interruptedIds = await stateTracker.interruptedVolumeIds()
-        appState.interruptedVolumeIds = Set(interruptedIds)
+        appState.interruptedVolumeIds = await stateTracker.interruptedVolumeIds(withFilesIn: volumesDir)
 
         // Create search infrastructure. Failures are non-fatal: the browser and search
         // views degrade gracefully when indexingPipeline is nil.
