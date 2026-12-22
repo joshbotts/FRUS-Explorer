@@ -4975,7 +4975,7 @@ struct SystemOrangeAuditTests {
 
 /// Source gate for #2260's caveats: **a caveat a reader must read is drawn in the captions' gray, not the palest.**
 /// The owner's answer 681 moved 36 caveats from `.tertiary`, the gray for what a reader may pass over, to `.secondary`,
-/// the gray the app draws its dates, ids and most captions in.
+/// the gray the app draws its dates, ids and most captions in. L164 moved one line more, which explains and is no caveat.
 ///
 /// ## The defect it stops
 /// On `v2` at `d47d940c` 36 caveats, each saying what a figure, a list or a count leaves out or can't show, were
@@ -4988,12 +4988,13 @@ struct SystemOrangeAuditTests {
 /// within eight lines, must be `.foregroundStyle(.secondary)`.
 ///
 /// ## Where it can fail
-/// It names 36 caveats, not a rule: a caveat added in the palest gray passes it, and the other 185 uses of
+/// It names 37 lines, not a rule: a caveat added in the palest gray passes it, and the other 185 uses of
 /// `.tertiary` on `v2` at `d47d940c` (ids, dates, counts, separators, hints and icons, which a reader may pass over)
 /// are outside it by design. A caveat whose code is rewritten fails until its anchor follows it.
 ///
 /// Version history:
 ///   1.0 — L140 (#2260, the owner's answer 681): initial implementation
+///   1.1 — L164: the Mac's line under *Downloading…*, that indexing will begin when the download completes
 struct CaveatGrayAuditTests {
 
     /// A caveat, by its file and the anchor that finds it.
@@ -5017,7 +5018,8 @@ struct CaveatGrayAuditTests {
         }
     }
 
-    /// The 36 caveats: 31 the iPhone draws, 16 of them in a list's rows and 15 outside one, and 5 the Mac alone.
+    /// The 36 caveats, 31 the iPhone draws, 16 of them in a list's rows and 15 outside one, and 5 the Mac alone; and one
+    /// line of the Mac's that explains.
     static let caveats: [Caveat] = [
         // The iPhone, in a list's rows.
         Caveat("FRUSExplorer/Browser/ClustersBrowseView.swift", #""browser.clusters.row.notIndexed""#),
@@ -5061,6 +5063,7 @@ struct CaveatGrayAuditTests {
         Caveat("FRUSExplorer/App/SearchSheet.swift", "if let caption = filterRowCaption {"),
         Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.storage.compact.caveat""#),
         Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.hub.freeUp.recovery.detail""#),
+        Caveat("FRUSExplorer/App/MacCorpusBrowserWindow.swift", #""corpus.volume.downloading.detail""#),
     ]
 
     /// The repository root.
@@ -5068,9 +5071,9 @@ struct CaveatGrayAuditTests {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
-    @Test("#2260: the list names 36 caveats")
-    func namesThirtySix() {
-        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 36)
+    @Test("#2260: the list names 36 caveats and the Mac's line")
+    func namesThirtySeven() {
+        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 37)
     }
 
     @Test("#2260: each caveat is drawn in the captions' gray, not the palest (the owner's answer 681)",
