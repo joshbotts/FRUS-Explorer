@@ -450,6 +450,8 @@ struct ClusterDrillState {
 ///   1.8 — row L101: the label's row is ``BrowsePageNameRow``, by ``BrowsePageName`` (the rule's name
 ///          now), which four more of Browse's pages draw
 ///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.10 — 2026-12-21 (row L169, the owner's answer 728): the period after the saved corpus's name goes inside its
+///         closing quotation mark, and none is added to a name that ends in a mark of its own
 struct ClusterDocumentsView: View {
 
     /// The page's identifier, which `SeriesMapsViewsTests` finds it by (row L79).
@@ -649,8 +651,9 @@ struct ClusterDocumentsView: View {
                                           then: [savedCorpusName, savedCapture.documentKeys.count.formatted()]))
                         .foregroundStyle(FRUSTheme.warningText)
                 } else {
-                    Text(String(localized: "browser.clusters.saved",
-                                defaultValue: "Saved “\(savedCorpusName)”."))
+                    Text(SemanticMapPlateScope.insideQuotes(String(
+                        localized: "browser.clusters.saved",
+                        defaultValue: "Saved “\(savedCorpusName)”.")))
                 }
             }
         }

@@ -25,6 +25,8 @@ import Foundation
 ///   1.2 — #1577 lane 6: the toolbar button's help over a list cut at its ceiling, which a question ranks whole
 ///   1.3 — #1577 lane 7: Swap's title, glyph, name and help
 ///   1.4 — plan of record §6g, found in A8: Swap's help quotes a search that is one phrase once, as the row does
+///   1.5 — 2026-12-22 (row L169, the owner's answer 800): the line under a dimmed Save this search in the iPhone's and
+///         iPad's menu has a string of its own, one sentence, which fits there; the Mac's help keeps its two
 public enum SearchLayerCopy {
 
     /// The Sort menu's way into a ranking, on a keyword list: it is an order, as the menu's others are.
@@ -32,12 +34,21 @@ public enum SearchLayerCopy {
         String(localized: "search.layer.sort.closestToQuestion", defaultValue: "Closest to a Question…")
     }
 
-    /// Save this search's second line while a base is held, when the command is off: a layered search
+    /// The Mac's help on Save this search while a base is held, when the button is off: a layered search
     /// is not saved (the owner's decision 4), and the durable form is the result set. A full sentence with its subject
-    /// (row 1.1's copy pass, answer 423).
+    /// (row 1.1's copy pass, answer 423), since the button is a bookmark that shows no name.
     public static var saveSearchUnavailable: String {
         String(localized: "search.saveSearch.layered",
                defaultValue: "Save Search is off while you search within results. Save as Working Corpus keeps these results.")
+    }
+
+    /// What stands under a dimmed Save this search in the More menu on iPhone and iPad, while a base is held. It is one
+    /// sentence and leaves the command's name out, since the name is right above it: at the default text size a menu
+    /// draws three lines of type under an item's name and cuts the rest, and the help's two sentences need four or more.
+    /// What keeps these results is the menu's next item, Save as Working Corpus… (row L169, the owner's answer 800).
+    public static var saveSearchUnavailableInMenu: String {
+        String(localized: "search.saveSearch.layered.menu",
+               defaultValue: "This is off while you search within results.")
     }
 
     /// What VoiceOver hears when the reader leaves a base.

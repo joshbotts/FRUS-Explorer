@@ -150,6 +150,8 @@ struct FeatureInfoItem: Identifiable {
 ///         popover ran off its screen there with nothing to scroll (the owner's finding).
 ///   1.14 — 2026-11-26 (L26, decision 191): Flows' scope row names a Subject-Numeric file beside a decimal
 ///         number, since from index version 76 its central-file counts hold both.
+///   1.15 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
+///         quotation mark
 struct FeatureInfoButton<Footer: View>: View {
     /// Popover heading and the button's accessibility label.
     let heading: String
@@ -293,7 +295,7 @@ extension FeatureInfoButton where Footer == EmptyView {
                 FeatureInfoItem(
                     title: String(localized: "analytics.info.stemming.title", defaultValue: "Stemming"),
                     detail: String(localized: "analytics.info.stemming.body",
-                                   defaultValue: "English stemming is applied: searching for “negotiate” also matches “negotiating”, “negotiated”, and “negotiations”.")),
+                                   defaultValue: "English stemming is applied: searching for “negotiate” also matches “negotiating,” “negotiated,” and “negotiations.”")),
                 FeatureInfoItem(
                     title: String(localized: "analytics.info.dating.title", defaultValue: "How dates are determined"),
                     detail: String(localized: "analytics.info.dating.body.v3",
@@ -319,7 +321,7 @@ extension FeatureInfoButton where Footer == EmptyView {
                 FeatureInfoItem(
                     title: String(localized: "personAnalytics.info.compare.title", defaultValue: "Comparing people"),
                     detail: String(localized: "personAnalytics.info.compare.detail",
-                                   defaultValue: "Select a ranking bar, or use “Add a person to compare”, to plot several people’s mention trajectories on one chart — each colored line is one person. Remove a person with the ✕ on its chip.")),
+                                   defaultValue: "Select a ranking bar, or use “Add a person to compare,” to plot several people’s mention trajectories on one chart — each colored line is one person. Remove a person with the ✕ on its chip.")),
             ]
         )
     }

@@ -26,6 +26,8 @@ import Foundation
 ///   1.4 — 2026-12-05 (row Copy-1): `sourceNotes(_:locale:)`, `units(_:lens:locale:)` and
 ///         `ArchivalWeight.countPhrase(_:locale:)` take the locale their count is grouped in, the reader's own by
 ///         default, so an export's proof writes them under its fixed host
+///   1.5 — 2026-12-21 (row L169, the owner's answer 738): the Network's group card, `networkGroup`, a sentence for each
+///         state a wedge can hold, out of `ArchivalNetworkView`, which had one for all of them
 public enum ArchivalCounts {
 
     /// "1 source note" / "59,973 source notes" — an era's denominator.
@@ -203,6 +205,101 @@ public enum ArchivalCounts {
             many: String(localized: "archival.network.dock.classes.many",
                          defaultValue: "The %@ squares are central-file classes drawn from inside the Central Files record, which is hidden while they are shown."),
             locale: locale)
+    }
+
+    /// The Network's card for a selected wedge (#825f): how many of the graph's partners its custodian holds, and which
+    /// of those shares the most volumes with the focus.
+    ///
+    /// Each state has a sentence of its own, in the owner's words (row L169, answer 738). One sentence for all of them
+    /// picked out a strongest partner where every one shares the same number, said "6 partners, 6 of them", and gave a
+    /// group's strongest as though it were the graph's: "Of those 5" says which it is. A partner is any node the whole
+    /// graph draws, a class square included.
+    ///
+    /// - Parameters:
+    ///   - category: The custodian whose wedge is selected.
+    ///   - graph: The whole graph, not the one group that "Show Only This Group" leaves drawn.
+    ///   - canLowerThreshold: Whether the slider "Show links above" can go lower, which may bring a partner in.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The card's sentence.
+    public static func networkGroup(_ category: ArchivalRepositoryCategory, in graph: ArchivalNetworkGraph,
+                                    canLowerThreshold: Bool, locale: Locale = .autoupdatingCurrent) -> String {
+        let group = graph.nodes.filter { $0.category == category }
+        let most = group.map(\.sharedVolumeCount).max() ?? 0
+        // The nodes come strongest first by the measure on screen, so of several that tie, the one drawn nearest the focus
+        // is named.
+        guard let first = group.first(where: { $0.sharedVolumeCount == most }) else {
+            return canLowerThreshold
+                ? String(localized: "archival.network.group.sentence.none.lower",
+                         defaultValue: "No partner in this group has a link strong enough to show. Lower “Show links above” to look for weaker ones.")
+                : String(localized: "archival.network.group.sentence.none",
+                         defaultValue: "No partner in this group has a link strong enough to show.")
+        }
+        func number(_ count: Int) -> String { count.formatted(.number.locale(locale)) }
+        let sharing = group.count { $0.sharedVolumeCount == most }
+        // Cut like every name inside a panel sentence (#1468), and without the mark its volume printed after it.
+        let name = ArchivalNetworkBuilder.sentenceName(first.label)
+        let volumes = CountCopy.phrase(most,
+                                       one: String(localized: "archival.network.group.sharedVolumes.one",
+                                                   defaultValue: "%@ shared volume"),
+                                       many: String(localized: "archival.network.group.sharedVolumes.many",
+                                                    defaultValue: "%@ shared volumes"),
+                                       locale: locale)
+        if group.count == graph.nodes.count {
+            switch (group.count, sharing) {
+            case (1, _):
+                return String(format: String(
+                    localized: "archival.network.group.sentence.only %@ %@",
+                    defaultValue: "The full graph shows 1 partner, and it’s in this group: %1$@, with %2$@."),
+                    name, volumes)
+            case (2, 2):
+                return String(format: String(
+                    localized: "archival.network.group.sentence.both.same %@",
+                    defaultValue: "The full graph shows 2 partners, both in this group, with %@ each."), volumes)
+            case (2, _):
+                return String(format: String(
+                    localized: "archival.network.group.sentence.both.leader %@ %@",
+                    defaultValue: "The full graph shows 2 partners, both in this group. %1$@ shares the most volumes: %2$@."),
+                    name, number(most))
+            case (_, group.count):
+                return String(format: String(
+                    localized: "archival.network.group.sentence.all.same %@ %@",
+                    defaultValue: "The full graph shows %1$@ partners, all in this group, with %2$@ each."),
+                    number(group.count), volumes)
+            case (_, 1):
+                return String(format: String(
+                    localized: "archival.network.group.sentence.all.leader %@ %@ %@",
+                    defaultValue: "The full graph shows %1$@ partners, all in this group. %2$@ shares the most volumes: %3$@."),
+                    number(group.count), name, number(most))
+            default:
+                return String(format: String(
+                    localized: "archival.network.group.sentence.all.tie %@ %@ %@ %@",
+                    defaultValue: "The full graph shows %1$@ partners, all in this group. %2$@ is one of %3$@ that share the most volumes: %4$@ each."),
+                    number(group.count), name, number(sharing), number(most))
+            }
+        }
+        let partners = number(graph.nodes.count)
+        switch (group.count, sharing) {
+        case (1, _):
+            return String(format: String(
+                localized: "archival.network.group.sentence.one %@ %@ %@",
+                defaultValue: "The full graph shows %1$@ partners, 1 of them in this group: %2$@, with %3$@."),
+                partners, name, volumes)
+        case (_, group.count):
+            return String(format: String(
+                localized: "archival.network.group.sentence.several.same %@ %@ %@",
+                defaultValue: "The full graph shows %1$@ partners, %2$@ of them in this group, with %3$@ each."),
+                partners, number(group.count), volumes)
+        case (_, 1):
+            return String(format: String(
+                localized: "archival.network.group.sentence.several.leader %@ %@ %@ %@",
+                defaultValue: "The full graph shows %1$@ partners, %2$@ of them in this group. Of those %2$@, %3$@ shares the most volumes: %4$@."),
+                partners, number(group.count), name, number(most))
+        default:
+            return String(format: String(
+                localized: "archival.network.group.sentence.several.tie %@ %@ %@ %@ %@",
+                defaultValue: "The full graph shows %1$@ partners, %2$@ of them in this group. Of those %2$@, %3$@ is one of %4$@ that share the most volumes: %5$@ each."),
+                partners, number(group.count), name, number(sharing), number(most))
+        }
     }
 
     // MARK: Shared class codes (#1257)

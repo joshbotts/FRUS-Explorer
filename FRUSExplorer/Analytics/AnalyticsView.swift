@@ -192,6 +192,8 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///   1.18 — L131 (#2235): the bars' counts, the table's and a term's point read aloud group their digits
 ///          (`formatted()`), where they printed "1234"
 ///   1.19 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.20 — 2026-12-21 (row L169, the owner's answer 728): the period after the term No Results quotes goes inside its
+///         closing quotation mark, and the exact-word message's straight quotation marks are curly
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -1688,7 +1690,7 @@ struct AnalyticsView: View {
                 systemImage: "equal.circle",
                 description: Text(
                     String(localized: "analytics.exactUnsupported.detail",
-                           defaultValue: "\(unsupportedExactTerms.map { "=\($0)" }.formatted(.list(type: .and))) can’t be charted: Analytics counts by word stem in the search index, so it cannot tell \"containment\" from \"container\". Remove the = to chart the stem, or use Search, whose exact-word filter re-reads the stored document text to keep only the exact word.")
+                           defaultValue: "\(unsupportedExactTerms.map { "=\($0)" }.formatted(.list(type: .and))) can’t be charted: Analytics counts by word stem in the search index, so it cannot tell “containment” from “container.” Remove the = to chart the stem, or use Search, whose exact-word filter re-reads the stored document text to keep only the exact word.")
                 )
             )
         } else if isAllResultDataEmpty {
@@ -1698,8 +1700,9 @@ struct AnalyticsView: View {
                 description: Text(isComparing
                     ? String(localized: "analytics.empty.detail.compare",
                              defaultValue: "None of these terms match any indexed documents.")
-                    : String(localized: "analytics.empty.detail",
-                             defaultValue: "No indexed documents match “\(quotedTerm)”."))
+                    : SemanticMapPlateScope.insideQuotes(String(
+                        localized: "analytics.empty.detail",
+                        defaultValue: "No indexed documents match “\(quotedTerm)”.")))
             )
         } else {
             // A comparison is chart-only, since the table shows a single term (D1 review fix), and

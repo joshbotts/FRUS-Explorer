@@ -43,6 +43,7 @@ import Foundation
 ///   1.7 — 2026-12-13 (row L126, #2216): the four tables with a share or a volumes-per-year figure write it in one
 ///          fixed form in the CSV, and take the `locale:` the screen's is written for; and a year or a count is
 ///          written in 0 to 9 in every region, on screen as in the CSV (`plain(_:)`)
+///   1.8 — 2026-12-21 (row L169): `wholePercent(_:)`, which nothing called, is gone
 public enum ChartInspectorAdapters {
 
     // MARK: Audio Graph
@@ -296,18 +297,6 @@ public enum ChartInspectorAdapters {
                 title: title,
                 xLabel: columns[0], yLabel: columns[1],
                 points: countries.map { (label: displayName($0.slug), y: Double($0.volumeCount)) })
-        )
-    }
-
-    /// A `0.0...` proportion formatted as a whole-number percent (e.g. `1.234` →
-    /// `"123%"`) — the per-volume administration proportion, which can exceed
-    /// 100% across administrations under any-overlap.
-    ///
-    /// - Parameter proportion: The fractional proportion.
-    /// - Returns: The localised percent string.
-    public static func wholePercent(_ proportion: Double) -> String {
-        proportion.formatted(
-            FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0))
         )
     }
 

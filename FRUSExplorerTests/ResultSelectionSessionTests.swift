@@ -494,6 +494,8 @@ struct ResultSelectionMacCopyTests {
 /// Version history:
 ///   1.0 — #1576 lane 5: initial implementation
 ///   1.1 — #1683: the limit's reason says what to do, beside the commands it dims
+///   1.2 — 2026-12-21 (row L169): the period goes inside the closing quotation mark, and a tag that ends in a mark of its
+///         own gains none (the owner's answer 728)
 @Suite("Result tagging, the words (#1576 lane 5)")
 struct ResultTaggingCopyTests {
 
@@ -527,9 +529,11 @@ struct ResultTaggingCopyTests {
     @Test("Nothing added says who had the tags already")
     func nothingAdded() {
         #expect(ResultSelectionCopy.tagged(0, alreadyTagged: 1, tagNames: ["Chile"], locale: Self.enUS)
-                == "Nothing added: 1 document already had “Chile”.")
+                == "Nothing added: 1 document already had “Chile.”")
         #expect(ResultSelectionCopy.tagged(0, alreadyTagged: 37, tagNames: ["Chile"], locale: Self.enUS)
-                == "Nothing added: 37 documents already had “Chile”.")
+                == "Nothing added: 37 documents already had “Chile.”")
+        #expect(ResultSelectionCopy.tagged(0, alreadyTagged: 37, tagNames: ["Ask Kissinger?"], locale: Self.enUS)
+                == "Nothing added: 37 documents already had “Ask Kissinger?”")
         #expect(ResultSelectionCopy.tagged(0, alreadyTagged: 1, tagNames: ["Chile", "Copper"], locale: Self.enUS)
                 == "Nothing added: 1 document already had those tags.")
         #expect(ResultSelectionCopy.tagged(0, alreadyTagged: 37, tagNames: ["Chile", "Copper"], locale: Self.enUS)

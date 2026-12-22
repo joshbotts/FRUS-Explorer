@@ -34,6 +34,8 @@ import Foundation
 ///          series only with the day the app checked it online, and otherwise names the volumes this version offers
 ///   1.3 — 2026-12-08 (row Copy-5; D1): the ranking's and the trajectories' figures print a short plate (`Figure`,
 ///          `plate(...)`) in place of the method block, which the CSV keeps
+///   1.4 — 2026-12-21 (row L169, the owner's answer 738): a figure's scope line gives a name that ends in a period no
+///          second one
 public enum PersonAnalyticsExport {
 
     /// Which of Person Analytics' two figures a statement is printed under, with what its short plate says of it (row
@@ -151,8 +153,10 @@ public enum PersonAnalyticsExport {
                    defaultValue: "A document with no date is left out, so these counts differ from Corpus Analytics’."),
         ]
         let scope = scopeLabel.flatMap { $0.isEmpty ? nil : $0 }.map {
-            [String(format: String(localized: "personAnalytics.plate.scope %@",
-                                   defaultValue: "This figure only counts the documents in “%@.”"), $0)]
+            // A name that ends in a period takes no second one (the owner's answer 738).
+            [SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "personAnalytics.plate.scope %@",
+                defaultValue: "This figure only counts the documents in “%@”."), $0))]
         } ?? []
         return AnalyticsProvenance.Plate(paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")],
                                          scope: scope)

@@ -99,9 +99,9 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 
 The metadata's method also holds these lines, which no table's does.
 
-> Frame: rendered at 1144 × 900 points, centered on grid (0, 0) — the entire map is in frame. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
+> Frame: the figure shows the whole map.
 
-A line of the figure's method · `semanticMap.export.caveat.frame %lld %lld %lld %lld %@` · `semanticMap.export.caveat.frame.whole`
+A line of the figure's method · `semanticMap.export.frame.whole`
 
 > Region names shown: 22 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
 
@@ -202,9 +202,9 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.scope.set.workingCorpus %@ %@`
 
-> Frame: rendered at 1144 × 900 points, centered on grid (-16131, -5132) — 46,230 × 36,370 grid units in view, with 188,779 of the map’s 314,616 documents. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
+> Frame: the figure shows part of the map, with 188,779 of its 314,616 documents. The figure is centered at -16,131 across and -5,132 up on the map’s own grid, which runs from -30,000 to 30,000 each way. It is 46,230 units wide and 36,370 high. These numbers only record which part of the map is shown.
 
-A line of the figure's method · `semanticMap.export.caveat.frame %lld %lld %lld %lld %@` · `semanticMap.export.caveat.frame.span.v3 %@ %@ %@ %@`
+A line of the figure's method · `semanticMap.export.frame.part %@ %@` · `semanticMap.export.frame.place %@ %@ %@ %@ %@ %@`
 
 > Region names shown: 4 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
 
@@ -305,9 +305,9 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.scope.term %@ %@ %@ %@` · `semanticMap.scope.term.spans.many %@`
 
-> Frame: rendered at 1144 × 900 points, centered on grid (0, 0) — the entire map is in frame. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
+> Frame: the figure shows the whole map.
 
-A line of the figure's method · `semanticMap.export.caveat.frame %lld %lld %lld %lld %@` · `semanticMap.export.caveat.frame.whole`
+A line of the figure's method · `semanticMap.export.frame.whole`
 
 > Region names shown: 12 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
 
@@ -408,15 +408,15 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.scope.set.collection %@ %@`
 
-> Frame: rendered at 1144 × 900 points, centered on grid (-16178, -7292) — 39,366 × 30,970 grid units in view, with 156,874 of the map’s 314,616 documents. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
+> Frame: the figure shows part of the map, with 156,874 of its 314,616 documents. The figure is centered at -16,178 across and -7,292 up on the map’s own grid, which runs from -30,000 to 30,000 each way. It is 39,366 units wide and 30,970 high. These numbers only record which part of the map is shown.
 
-A line of the figure's method · `semanticMap.export.caveat.frame %lld %lld %lld %lld %@` · `semanticMap.export.caveat.frame.span.v3 %@ %@ %@ %@`
+A line of the figure's method · `semanticMap.export.frame.part %@ %@` · `semanticMap.export.frame.place %@ %@ %@ %@ %@ %@`
 
 > Region names shown: 1 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
 
 A line of the figure's method · `semanticMap.export.caveat.frame.labels %lld %lld`
 
-> The scope’s 24 documents on the map are each drawn as a ringed marker, larger than other documents’ points, so that each can be seen; a marker’s size says nothing about its document.
+> The scope’s 24 documents on the map are drawn as ringed markers, enlarged only so that they can be seen.
 
 A line of the figure's method · `semanticMap.export.caveat.markers.many %@`
 
@@ -541,9 +541,9 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 The metadata's method also holds these lines, which no table's does.
 
-> Frame: rendered at 1144 × 900 points, centered on grid (-16379, -978) — 9,152 × 7,200 grid units in view, with 21,085 of the map’s 314,616 documents. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
+> Frame: the figure shows part of the map, with 21,085 of its 314,616 documents. The figure is centered at -16,379 across and -978 up on the map’s own grid, which runs from -30,000 to 30,000 each way. It is 9,152 units wide and 7,200 high. These numbers only record which part of the map is shown.
 
-A line of the figure's method · `semanticMap.export.caveat.frame %lld %lld %lld %lld %@` · `semanticMap.export.caveat.frame.span.v3 %@ %@ %@ %@`
+A line of the figure's method · `semanticMap.export.frame.part %@ %@` · `semanticMap.export.frame.place %@ %@ %@ %@ %@ %@`
 
 > Region names shown: 5 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
 
@@ -591,9 +591,9 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.scope.set.workingCorpus %@ %@`
 
-> Frame: rendered at 1144 × 900 points, centered on grid (-16379, -978) — 9,152 × 7,200 grid units in view, with 21,085 of the map’s 314,616 documents. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
+> Frame: the figure shows part of the map, with 21,085 of its 314,616 documents. The figure is centered at -16,379 across and -978 up on the map’s own grid, which runs from -30,000 to 30,000 each way. It is 9,152 units wide and 7,200 high. These numbers only record which part of the map is shown.
 
-A line of the figure's method · `semanticMap.export.caveat.frame %lld %lld %lld %lld %@` · `semanticMap.export.caveat.frame.span.v3 %@ %@ %@ %@`
+A line of the figure's method · `semanticMap.export.frame.part %@ %@` · `semanticMap.export.frame.place %@ %@ %@ %@ %@ %@`
 
 > Region names shown: 2 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
 
@@ -641,9 +641,9 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.scope.set.collection %@ %@`
 
-> Frame: rendered at 1144 × 900 points, centered on grid (-20083, 3522) — 9,152 × 7,200 grid units in view, with 12,684 of the map’s 314,616 documents. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
+> Frame: the figure shows part of the map, with 12,684 of its 314,616 documents. The figure is centered at -20,083 across and 3,522 up on the map’s own grid, which runs from -30,000 to 30,000 each way. It is 9,152 units wide and 7,200 high. These numbers only record which part of the map is shown.
 
-A line of the figure's method · `semanticMap.export.caveat.frame %lld %lld %lld %lld %@` · `semanticMap.export.caveat.frame.span.v3 %@ %@ %@ %@`
+A line of the figure's method · `semanticMap.export.frame.part %@ %@` · `semanticMap.export.frame.place %@ %@ %@ %@ %@ %@`
 
 ### The figure of the slice
 
@@ -657,7 +657,7 @@ A line of the figure's method · `semanticMap.export.caveat.frame %lld %lld %lld
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> The figure shows part of the layout, with 61,935 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. Up and down is the middle year its volume covers, with later years higher, not its own date. Positions are approximate, so a small gap means little.
+> The figure shows 61,935 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. Up and down is the middle year its volume covers, with later years higher, not its own date. Positions are approximate, so a small gap means little.
 
 ¶3 · caveat · `semanticMap.plate.coverage.part.slice %@ %@ %@` · `semanticMap.plate.slice.across %@ %@` · `semanticMap.plate.slice.height` · `semanticMap.plate.slice.approximate`
 
@@ -770,9 +770,9 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.export.caveat.scoped.figure %@`
 
-> Frame: rendered at 1144 × 900 points, centered on grid (0, 0) — the entire map is in frame. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
+> Frame: the figure shows the whole map.
 
-A line of the figure's method · `semanticMap.export.caveat.frame %lld %lld %lld %lld %@` · `semanticMap.export.caveat.frame.whole`
+A line of the figure's method · `semanticMap.export.frame.whole`
 
 > Region names shown: 12 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
 

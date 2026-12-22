@@ -87,6 +87,8 @@ import SwiftData
 ///   1.15 — 2026-12-22 (row L162, the owner's answer 732): the derivation runs again when a seed's volume is indexed
 ///         again, as after an update, where an open editor kept the old index's targets and counts; and a derivation
 ///         that a newer one has replaced writes nothing
+///   1.16 — 2026-12-21 (row L169, the owner's answer 728): the comma after a stored target's name goes inside its
+///         closing quotation mark
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -1248,10 +1250,11 @@ struct ArchiveVisitEditorView: View {
                 ForEach(superseded, id: \.self) { key in
                     if let entry = derived.overlay.superseded[key] {
                         storedTargetRow(key, derived: derived) {
-                            Text(String(format: String(localized: "archiveVisit.superseded.caption %@",
-                                                       defaultValue: "Stored target — now part of “%@”, which shows another stored row’s tier, note and exclusion. Kept with your tier and notes; it never deletes itself."),
-                                        derived.model.targets.first { $0.key == entry.targetKey }?.label
-                                            ?? orphanLabel(forKey: entry.targetKey)))
+                            Text(SemanticMapPlateScope.insideQuotes(String(
+                                format: String(localized: "archiveVisit.superseded.caption %@",
+                                               defaultValue: "Stored target — now part of “%@”, which shows another stored row’s tier, note and exclusion. Kept with your tier and notes; it never deletes itself."),
+                                derived.model.targets.first { $0.key == entry.targetKey }?.label
+                                    ?? orphanLabel(forKey: entry.targetKey))))
                             if entry.excluded {
                                 Text(String(localized: "archiveVisit.superseded.excluded",
                                             defaultValue: "Excluded from the packet when it was a target of its own."))
@@ -1642,6 +1645,8 @@ struct ArchiveVisitEditorView: View {
 ///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///         verb or pronoun a count governs agrees with it (the owner's answer 668); deleting a priority with no
 ///         targets says so in a sentence of its own (the owner's answer 669)
+///   1.4 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
+///         quotation mark
 struct ArchiveVisitTierSheet: View {
 
     let plan: ArchiveVisitPlan
@@ -1745,7 +1750,7 @@ struct ArchiveVisitTierSheet: View {
                 .buttonStyle(.plain)
             } footer: {
                 Text(String(localized: "archiveVisit.tiers.footer",
-                            defaultValue: "Targets without a tier stay in Unprioritized, always listed last. An unlabeled tier reads “Priority 1”."))
+                            defaultValue: "Targets without a tier stay in Unprioritized, always listed last. An unlabeled tier reads “Priority 1.”"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
