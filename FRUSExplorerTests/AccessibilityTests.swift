@@ -804,6 +804,75 @@ struct LinkCaptionStyleTests {
                 "\(code) in \(path) is a link's only words, and would turn gray with Increase Contrast on")
     }
 }
+
+/// The indexing banners draw no word cloud behind their lines for a reader who has turned on Increase Contrast or Reduce
+/// Transparency (L164; the owner's answer 828).
+///
+/// ## The defect it stops
+/// The cloud drew whatever the reader had asked for. With Increase Contrast on, a line of the banner read about 3.1:1 over
+/// it in light appearance, and 4.2:1 on the bar alone. The launch and welcome screens already gave their words a plain card
+/// under Reduce Transparency; the banner read neither setting.
+///
+/// ## What it measures
+/// The rule on every combination; and, in a window told its contrast, that the strip follows it. The strip is as tall as a
+/// cloud needs only when it draws one, so its height says whether it did, and needs none of the cloud's words, which live in
+/// a store other suites empty.
+///
+/// ## Where it can fail
+/// A view in a test can't be told that Reduce Transparency is on, so that half is the rule alone.
+///
+/// Version history:
+///   1.0 — L164: initial implementation
+@Suite("The indexing banner draws no word cloud under Increase Contrast or Reduce Transparency", .serialized)
+@MainActor
+struct IndexingCloudStripTests {
+
+    @Test("The cloud is drawn only where it is live and neither setting is on")
+    func theRule() {
+        var drawn = 0, asked = 0
+        for isActive in [true, false] {
+            for contrast in [ColorSchemeContrast.standard, .increased] {
+                for reduceTransparency in [true, false] {
+                    asked += 1
+                    let draws = IndexingCloudStrip.drawsCloud(isActive: isActive, contrast: contrast,
+                                                              reduceTransparency: reduceTransparency)
+                    #expect(draws == (isActive && contrast == .standard && !reduceTransparency), """
+                        live \(isActive), contrast \(contrast), Reduce Transparency \(reduceTransparency): \
+                        the strip \(draws ? "draws" : "doesn't draw") its cloud
+                        """)
+                    drawn += draws ? 1 : 0
+                }
+            }
+        }
+        #expect(asked == 8 && drawn == 1, "\(drawn) of \(asked) combinations draw the cloud, expected one of eight")
+    }
+
+    @Test("In a window told its contrast, the strip has room for a cloud only at normal contrast",
+          arguments: WarningColorContrastTests.Setting.all)
+    func theStripFollowsTheSwitch(_ setting: WarningColorContrastTests.Setting) async throws {
+        let frames = SampleFrames()
+        let view = VStack(spacing: 0) {
+            SampleText(name: "line", frames: frames) { $0 }
+                .frame(maxWidth: .infinity)
+                .indexingCloudStrip(scope: .corpus, isActive: true)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["strip"] = $0 }
+            Spacer(minLength: 0)
+        }
+        // A cloud drifts, so no two pictures of it are the same: only the strip's height is waited for.
+        let host = try HostedView(view, in: setting)
+        defer { host.close() }
+        var heights: [CGFloat] = []
+        while heights.count < 60, heights.suffix(3).count < 3 || Set(heights.suffix(3)).count > 1 || heights.last == 0 {
+            try await Task.sleep(for: .milliseconds(50))
+            heights.append(frames.frames["strip"]?.height ?? 0)
+        }
+        let strip = try #require(frames.frames["strip"]).height, line = try #require(frames.frames["line"]).height
+        #expect(setting.contrast == .high ? strip < line + 1 : strip == IndexingCloudStrip.minimumHeight, """
+            in \(setting.testDescription), the strip is \(strip) pt tall around a line of \(line) pt; a cloud needs \
+            \(IndexingCloudStrip.minimumHeight)
+            """)
+    }
+}
 #endif
 
 // MARK: ReduceMotionTest
