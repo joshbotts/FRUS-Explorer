@@ -2726,6 +2726,235 @@ final class CollectionExportSheetFitTests: XCTestCase {
     }
 }
 
+// MARK: - CollectionExportMenuTests (row L169)
+
+/// The export sheet's two menus say a line under each name: *Paper size* each paper's dimensions, and *Format*, which
+/// the sheet draws at the accessibility text sizes in place of its cards, what each format is for.
+///
+/// Until row L169 each option was a stack of two texts, and a menu draws a stack's first text alone, so no reader saw
+/// either line, and no test opened the menus. An option is a button now, inside the picker, so each test chooses one as
+/// well: the checkmark moves, and the closed control says the chosen name alone, as it did before.
+///
+/// - **Paper size,** at the default text size: the caption under the control follows the choice, and the sheet, closed
+///   and opened again, still shows it, since the choice is this device's (`CollectionPaperSizeMemory`). The test ends on
+///   *Not chosen*, which forgets it, and starts there too, should a stopped run have left a paper.
+/// - **Format,** at AX1, the smallest size that draws it. The sixth format stands at the foot of an iPhone's open menu
+///   there, partly out of view, and is read where it is.
+///
+/// An item's words, its label and value together, are read from iOS 27 on, where its label says its line after its name.
+/// Under iOS 26.5 the menu draws the line and the label is the name alone, so there a paper's line is known by its item's
+/// height only, over *Not chosen*'s, which has no line; and *Format*, where each item has one, by nothing.
+///
+/// **Run it on iPhone 17 and iPad Pro 13-inch (M5)**, where the sheet is a form sheet and its menus open over it. The
+/// Mac's paper menu has no test; `MenuSecondLineAuditTests` holds its form.
+///
+/// Version history:
+///   1.0 — row L169 (2026-12-22): initial implementation
+@MainActor
+final class CollectionExportMenuTests: XCTestCase {
+
+    /// `UITestProjectSeeder.exportCollectionName`.
+    private static let exportCollection = "UI Test Export Collection"
+    private static let listTitle = "Collections"
+    /// The export sheet's title, `export.nav.title`.
+    private static let sheetTitle = "Export collection"
+    private static let patience: TimeInterval = 30
+    /// The formats the sheet offers, in its order, each with its line (`ExportFormat.gridLabel` and `gridCaption`).
+    private static let formats: [(name: String, line: String)] = [
+        ("PDF", "Formatted reader"), ("HTML", "Web page"), ("Word", "Editable .docx"), ("BibTeX", "Reference manager"),
+        ("RIS", "Zotero / EndNote"), (".fruscollection", "Editable copy for a colleague"),
+    ]
+
+    var app: XCUIApplication!
+
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+        try await super.tearDown()
+    }
+
+    /// *Paper size* says each paper's dimensions under its name, and a paper chosen from it is kept on the device.
+    func testThePaperMenuSaysEachPapersDimensions() throws {
+        launch(at: nil)
+        openTheSheet()
+        if !Self.read(paperControl()).contains("Not chosen") { choosePaper("Not chosen") }
+        XCTAssertTrue(paperCaption().hasPrefix("Until you choose"), "No paper is chosen, and the line says: \(paperCaption())")
+
+        openPaperMenu()
+        keepScreenshot("Paper size, none chosen")
+        if #available(iOS 27.0, *) {
+            XCTAssertTrue(says("Letter", "8.5 × 11 in"), "Letter does not say its dimensions: \(readings("Letter"))")
+            XCTAssertTrue(says("A4", "210 × 297 mm"), "A4 does not say its dimensions: \(readings("A4"))")
+        }
+        let nameAlone = height("Not chosen")
+        XCTAssertGreaterThan(height("Letter"), nameAlone + 10, "The menu draws no line under Letter")
+        XCTAssertGreaterThan(height("A4"), nameAlone + 10, "The menu draws no line under A4")
+        XCTAssertTrue(isChecked("Not chosen"), "No paper is chosen, and the menu does not check Not chosen")
+        XCTAssertFalse(isChecked("A4"), "A4 is checked before it is chosen")
+
+        items("A4").firstMatch.tap()
+        waitForThePaper(toSay: "A4")
+        XCTAssertFalse(Self.read(paperControl()).contains("210"),
+                       "The closed control says more than the paper's name: \(Self.read(paperControl()))")
+        XCTAssertTrue(paperCaption().hasPrefix("Kept on this device"), "A4 is chosen, and the line says: \(paperCaption())")
+        keepScreenshot("Paper size, A4 chosen")
+
+        // The choice is the device's: a sheet opened again starts on it.
+        app.navigationBars[Self.sheetTitle].buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars[Self.sheetTitle].waitForNonExistence(timeout: Self.patience), "Close left the sheet open")
+        openTheSheet()
+        XCTAssertTrue(Self.read(paperControl()).contains("A4"),
+                      "The sheet opened again on another paper: \(Self.read(paperControl()))")
+        openPaperMenu()
+        XCTAssertTrue(isChecked("A4"), "A4 is chosen, and the menu does not check it")
+        XCTAssertFalse(isChecked("Not chosen"), "Not chosen is still checked after A4 was chosen")
+        items("Not chosen").firstMatch.tap()
+        waitForThePaper(toSay: "Not chosen")
+    }
+
+    /// *Format* says each format's line under its name, and a format chosen from it is the one Export makes.
+    func testTheFormatMenuSaysEachFormatsLine() throws {
+        launch(at: "UICTContentSizeCategoryAccessibilityM")
+        openTheSheet()
+        let control = element("collection.export.format.menu")
+        XCTAssertTrue(control.waitForExistence(timeout: Self.patience), "The sheet has no Format menu at AX1")
+        XCTAssertTrue(app.buttons["Export PDF"].exists, "The sheet did not open on PDF")
+
+        control.tap()
+        XCTAssertTrue(items("HTML").firstMatch.waitForExistence(timeout: Self.patience), "Format did not open")
+        keepScreenshot("Format at AX1, PDF chosen")
+        if #available(iOS 27.0, *) {
+            for format in Self.formats {
+                XCTAssertTrue(says(format.name, format.line), "\(format.name) does not say its line: \(readings(format.name))")
+            }
+        }
+        XCTAssertTrue(isChecked("PDF"), "PDF is chosen, and the menu does not check it")
+
+        items("Word").firstMatch.tap()
+        XCTAssertTrue(app.buttons["Export Word"].waitForExistence(timeout: Self.patience), "Word was chosen, and Export does not make it")
+        XCTAssertTrue(Self.read(control).contains("Word"), "The closed control does not say Word: \(Self.read(control))")
+        XCTAssertFalse(Self.read(control).contains("Editable"),
+                       "The closed control says more than the format's name: \(Self.read(control))")
+        keepScreenshot("Format at AX1, Word chosen")
+        control.tap()
+        XCTAssertTrue(items("HTML").firstMatch.waitForExistence(timeout: Self.patience), "Format did not open again")
+        XCTAssertTrue(isChecked("Word"), "Word is chosen, and the menu does not check it")
+        XCTAssertFalse(isChecked("PDF"), "PDF is still checked after Word was chosen")
+    }
+
+    // MARK: - Steps
+
+    private func launch(at category: String?) {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "export"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .collections, contentSizeCategory: category)
+        app.launch()
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped,
+                      "Could not open the Collections tab, so this suite would read another screen")
+        XCTAssertTrue(app.navigationBars[Self.listTitle].waitForExistence(timeout: Self.patience),
+                      "The Collections list is not showing")
+    }
+
+    /// Opens the seeded collection's export sheet from its row's menu, and waits until it has counted what it will print.
+    private func openTheSheet() {
+        let row = app.collectionViews.staticTexts[Self.exportCollection].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: Self.patience), "The seeded \"\(Self.exportCollection)\" is not listed")
+        row.press(forDuration: 1.2)
+        let export = app.buttons["Export…"].firstMatch
+        XCTAssertTrue(export.waitForExistence(timeout: Self.patience), "The row's menu has no Export…")
+        export.tap()
+        XCTAssertTrue(app.navigationBars[Self.sheetTitle].waitForExistence(timeout: Self.patience), "Export… opened no sheet")
+        XCTAssertTrue(element("collection.export.sentence").waitForExistence(timeout: Self.patience),
+                      "The sheet never counted what it will print")
+        // The sentence replaced the spinner: let the form settle before it is read.
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// The *Paper size* control, scrolled above the bar at the sheet's foot.
+    private func paperControl() -> XCUIElement {
+        let control = element("collection.export.paper"), bar = element("collection.export.bar")
+        for _ in 1...6 where !(control.exists && control.frame.maxY < bar.frame.minY) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(control.exists, "The sheet has no Paper size under the PDF's card")
+        return control
+    }
+
+    /// What the line under *Paper size* says.
+    private func paperCaption() -> String {
+        let caption = element("collection.export.paper.caption")
+        return caption.waitForExistence(timeout: Self.patience) ? caption.label : "nothing"
+    }
+
+    private func openPaperMenu() {
+        paperControl().tap()
+        XCTAssertTrue(items("Letter").firstMatch.waitForExistence(timeout: Self.patience), "Paper size did not open")
+    }
+
+    private func choosePaper(_ name: String) {
+        openPaperMenu()
+        items(name).firstMatch.tap()
+        waitForThePaper(toSay: name)
+    }
+
+    private func waitForThePaper(toSay name: String) {
+        let deadline = Date().addingTimeInterval(Self.patience)
+        while !Self.read(paperControl()).contains(name), Date() < deadline { Thread.sleep(forTimeInterval: 0.3) }
+        XCTAssertTrue(Self.read(paperControl()).contains(name),
+                      "\(name) was chosen, and Paper size says: \(Self.read(paperControl()))")
+    }
+
+    // MARK: - Reading a menu
+
+    /// The buttons whose names begin so: an open menu's item, and the control itself where its label is its value.
+    private func items(_ name: String) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name))
+    }
+
+    /// What each of those says.
+    private func readings(_ name: String) -> [String] {
+        items(name).allElementsBoundByIndex.map(Self.read)
+    }
+
+    /// Whether the open menu's `name` says `line` with it.
+    private func says(_ name: String, _ line: String) -> Bool {
+        readings(name).contains { $0.contains(line) }
+    }
+
+    /// The height of the open menu's `name`, the tallest of those, since the control itself is lower.
+    private func height(_ name: String) -> CGFloat {
+        items(name).allElementsBoundByIndex.map(\.frame.height).max() ?? 0
+    }
+
+    /// Whether the open menu checks `name`, which VoiceOver says as "selected".
+    private func isChecked(_ name: String) -> Bool {
+        items(name).allElementsBoundByIndex.contains(where: \.isSelected)
+    }
+
+    /// An element's label and value.
+    private static func read(_ element: XCUIElement) -> String {
+        "\(element.label) \(element.value.map { "\($0)" } ?? "")"
+    }
+
+    /// The element whose identifier is `identifier`, of any type.
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// Keeps a picture of the screen in the result bundle, for the pull request's pictures before and after.
+    private func keepScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
+
 /// The seeded document's row text in a collection's Contents: the row speaks "Document UI Test Document One", the
 /// document's header from the index after "Document", or "Document d1" while the volume is not yet indexed (L19).
 @MainActor

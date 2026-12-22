@@ -71,6 +71,8 @@ import UniformTypeIdentifiers
 ///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`; with no
 ///          generated summaries the footer says so in a sentence of its own (IPA-13, the owner's answer 669), and
 ///          "all" gives way at one (668)
+///   1.10 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
+///         quotation mark
 struct DataExportSections: View {
 
     @Environment(AppState.self) private var appState
@@ -230,7 +232,7 @@ struct DataExportSections: View {
             } footer: {
                 Text(String(
                     localized: "settings.export.appendix.footer",
-                    defaultValue: "Every search you ran, in a Markdown table and a CSV. Each row gives the scope the search ran under and how many volumes were indexed at the time. Counts that hit the app’s row ceiling appear as “at least N”, so a partial result is never printed as a total."
+                    defaultValue: "Every search you ran, in a Markdown table and a CSV. Each row gives the scope the search ran under and how many volumes were indexed at the time. Counts that hit the app’s row ceiling appear as “at least N,” so a partial result is never printed as a total."
                 ))
             }
 
@@ -475,7 +477,7 @@ struct DataExportSections: View {
                         folderName: String(localized: "settings.export.markdown.folderName",
                                            defaultValue: "FRUS Research Notes"),
                         message: String(localized: "settings.export.markdown.panelMessage",
-                                        defaultValue: "Choose a folder. Your notes are saved in a new folder inside it, “FRUS Research Notes”, one Markdown file per note."),
+                                        defaultValue: "Choose a folder. Your notes are saved in a new folder inside it, “FRUS Research Notes,” one Markdown file per note."),
                         export: .markdown)
                 } label: {
                     Label(
@@ -521,7 +523,7 @@ struct DataExportSections: View {
                         folderName: String(localized: "settings.export.appendix.folderName",
                                            defaultValue: "FRUS Query Log"),
                         message: String(localized: "settings.export.appendix.panelMessage",
-                                        defaultValue: "Choose a folder. The query log is saved in a new folder inside it, “FRUS Query Log”, as a Markdown table and a CSV."),
+                                        defaultValue: "Choose a folder. The query log is saved in a new folder inside it, “FRUS Query Log,” as a Markdown table and a CSV."),
                         export: .appendix)
                 } label: {
                     Label(
@@ -745,6 +747,8 @@ struct ExportSaveLine: Equatable, Sendable {
 ///
 /// Version history:
 ///   1.0 — R6a (F3): initial implementation
+///   1.1 — 2026-12-21 (row L169, the owner's answer 728): the comma after the new folder's name goes inside its closing
+///         quotation mark
 enum ExportDestinationWriter {
 
     /// Copies `file` to `destination`, replacing a file there, which the save panel has already asked
@@ -783,16 +787,17 @@ enum ExportDestinationWriter {
     }
 
     /// The line under an export saved as a folder of files: how many, the new folder's name, and the
-    /// folder it went into, the count through `CountCopy` so that one note reads "1 file".
+    /// folder it went into, the count through `CountCopy` so that one note reads "1 file". The app names the folder, with
+    /// a number after it at most, so the comma stands inside the quotation mark as it is written (row L169).
     static func savedFolderLine(_ folder: URL, count: Int) -> String {
         let name = folder.lastPathComponent
         let parent = folder.deletingLastPathComponent().lastPathComponent
         return CountCopy.phrase(
             count,
             one: String(localized: "settings.export.saved.folder.one %@",
-                        defaultValue: "Saved %1$@ file in a new folder, “%2$@”, in %3$@."),
+                        defaultValue: "Saved %1$@ file in a new folder, “%2$@,” in %3$@."),
             many: String(localized: "settings.export.saved.folder.many %@",
-                         defaultValue: "Saved %1$@ files in a new folder, “%2$@”, in %3$@."),
+                         defaultValue: "Saved %1$@ files in a new folder, “%2$@,” in %3$@."),
             then: [name, parent])
     }
 

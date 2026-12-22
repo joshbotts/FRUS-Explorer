@@ -27,6 +27,8 @@ import SwiftData
 ///          does not guard
 ///   1.2 — row L101: a scope's spec asks for its name in the page on an iPad, and a spec asks for
 ///          nothing by default
+///   1.3 — 2026-12-22 (row L169, the owner's answer 738): a scope's caption is spelled the American
+///          way, "outside this device’s catalog"
 @MainActor
 struct BrowseScopeTests {
 
@@ -122,7 +124,7 @@ struct BrowseScopeTests {
         #expect(spec.axisKey == "scope:\(s.id.uuidString)")
         let caption = try #require(spec.caption)
         #expect(caption.contains("2 volumes"))
-        #expect(caption.contains("catalogue: 1"))
+        #expect(caption.contains("catalog: 1"))
     }
 
     @Test func untitledScopesGetThePlaceholderName() {
@@ -229,7 +231,7 @@ struct BrowseScopeTests {
         // The list below shows nothing; the tile must not count the series over it (#258).
         let caption = ScopeAxis.subseriesTileCaption(volumes: tileVolumes,
                                                      state: .empty(name: "Cold War Berlin"))
-        #expect(caption == "Browsing within: Cold War Berlin · no volumes this device’s catalogue can show")
+        #expect(caption == "Browsing within: Cold War Berlin · no volumes this device’s catalog can show")
         #expect(!caption.contains("4 volumes"))
     }
 

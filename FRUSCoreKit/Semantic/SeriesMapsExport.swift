@@ -56,6 +56,8 @@ import SemanticVectorsKit
 ///   1.8 — 2026-12-19 (#2197): `chronologyProvenance(…place:locale:)` and `graphProvenance(…place:locale:)`, the
 ///          statements where the host's volumes are: on a server, as the web edition's are, the corpus sentence and a
 ///          figure's availability lens say "this server"
+///   1.9 — 2026-12-21 (row L169, the owner's answer 728): under a scope, the plate of a figure that shows no label says
+///          that the figure only colors the scope's documents, where it said "colors and labels"
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
@@ -609,9 +611,8 @@ public enum SeriesMapsExport {
                               coloringLens: coloringLens, frame: frame, place: place, locale: locale))
     }
 
-    /// The method's line on how much of the graph a figure shows (row L126, #2213), as the map's figure has one
-    /// (``SemanticMapExport``'s frame line) in words of its own: the map's says the projection has no axis, which is
-    /// false of the graph, whose documents stand by their dates. A part gives its count of documents and its place on
+    /// The method's line on how much of the graph a figure shows (row L126, #2213), in the form the map's figure has
+    /// taken since row L169 (``SemanticMapExport``'s frame line). A part gives its count of documents and its place on
     /// the layout's grid, by which two figures can be told to show the same part, and says the numbers do no more.
     ///
     /// - Parameters:
@@ -692,7 +693,8 @@ public enum SeriesMapsExport {
                     scope.phrase(locale: locale)))]
             } else {
                 scopeSentences = [graphScopeSentence(scope, count: count,
-                                                     shown: frame?.inView.scopedDocumentCount ?? count, locale: locale)]
+                                                     shown: frame?.inView.scopedDocumentCount ?? count,
+                                                     showsLabels: labels != nil, locale: locale)]
                     + (labels.map { [$0] } ?? [])
             }
         } else if let labels {
@@ -713,19 +715,26 @@ public enum SeriesMapsExport {
     /// The scope's sentence on the graph's plate: what the figure colors and labels; and, where part of the scope lies
     /// outside the figure, how much of it is shown, or that none of it is (#2213, the owner's answer 567).
     ///
+    /// A figure can show the scope's documents and none of their labels: zoomed in past the most cited, which are the
+    /// ones a label names. It then says only what it colors, in the map's words (row L169, the owner's answer 728).
+    ///
     /// - Parameters:
     ///   - scope: The scope.
     ///   - count: Its documents on the graph, at least one.
     ///   - shown: How many of them the figure shows.
+    ///   - showsLabels: Whether the figure labels any document.
     ///   - locale: The locale that writes the scope's counts and days.
     /// - Returns: The sentence.
-    private static func graphScopeSentence(_ scope: SemanticMapPlateScope, count: Int, shown: Int,
+    private static func graphScopeSentence(_ scope: SemanticMapPlateScope, count: Int, shown: Int, showsLabels: Bool,
                                            locale: Locale) -> String {
         let documents = scope.documents(count, locale: locale)
         guard shown > 0 else {
             return SemanticMapPlateScope.insideQuotes(String(format: String(
                 localized: "seriesMaps.graph.plate.scope.outside %@",
                 defaultValue: "This figure does not show the %@, so it colors and labels none."), documents))
+        }
+        guard showsLabels else {
+            return SemanticMapExport.colorsSentence(documents, count: count, shown: shown, locale: locale)
         }
         guard shown < count else {
             return SemanticMapPlateScope.insideQuotes(String(format: String(

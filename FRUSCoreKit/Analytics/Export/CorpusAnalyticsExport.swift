@@ -37,6 +37,8 @@ import Foundation
 ///   1.3 — 2026-12-08 (row Copy-5; D1): a figure on a date axis prints a short plate (`plate(...)`) in place of the
 ///          method block, which the CSV keeps; `provenance` takes whether the Fit line is shown, and the locale and
 ///          time zone the plate writes in
+///   1.4 — 2026-12-21 (row L169, the owner's answer 738): a figure's plate sets the commas of its terms inside their
+///          quotation marks, and its scope line gives a name that ends in a period no second one
 public enum CorpusAnalyticsExport {
 
     /// Whether the share-of-documents mode applies to `axis`: the date-based By Year and By Decade axes, which have a
@@ -173,22 +175,23 @@ public enum CorpusAnalyticsExport {
         let volumes = AnalyticsProvenance.plateVolumes(indexedVolumes, locale: locale, timeZone: timeZone)
         let quoted = terms.map { "“\(PinnedResultBase.quotable($0))”" }
         let comparing = quoted.count > 1
-        let named = quoted.formatted(.list(type: .and).locale(locale))
+        // A comma goes inside a term's quotation marks, in the list and after it (the owner's answer 738).
+        let named = SemanticMapPlateScope.quotedList(quoted, locale: locale)
         let counts: String = switch (unit, comparing) {
         case (.occurrences, false):
             String(format: String(localized: "analytics.plate.corpus.counts.occurrences %@ %@",
                                   defaultValue: "The figure counts each time %1$@ occurs %2$@."), named, volumes)
         case (.occurrences, true):
-            String(format: String(localized: "analytics.plate.corpus.counts.occurrences.each %@ %@",
-                                  defaultValue: "For each of %1$@, the figure counts each time it occurs %2$@."),
-                   named, volumes)
+            SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "analytics.plate.corpus.counts.occurrences.each %@ %@",
+                defaultValue: "For each of %1$@, the figure counts each time it occurs %2$@."), named, volumes))
         case (.documents, false):
             String(format: String(localized: "analytics.plate.corpus.counts.documents %@ %@",
                                   defaultValue: "The figure counts the documents that contain %1$@ %2$@."), named, volumes)
         case (.documents, true):
-            String(format: String(localized: "analytics.plate.corpus.counts.documents.each %@ %@",
-                                  defaultValue: "For each of %1$@, the figure counts the documents that contain it %2$@."),
-                   named, volumes)
+            SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "analytics.plate.corpus.counts.documents.each %@ %@",
+                defaultValue: "For each of %1$@, the figure counts the documents that contain it %2$@."), named, volumes))
         }
         let forms = String(localized: "analytics.plate.corpus.forms",
                            defaultValue: "A term counts in every form FRUS Explorer’s search matches, such as a plural.")
@@ -249,8 +252,10 @@ public enum CorpusAnalyticsExport {
                      defaultValue: "A document with no date counts in the first year its volume covers.")
             : String(localized: "analytics.plate.corpus.undated.left", defaultValue: "A document with no date is left out.")
         let scope = scopeLabel.flatMap { $0.isEmpty ? nil : $0 }.map {
-            [String(format: String(localized: "analytics.plate.corpus.scope %@",
-                                   defaultValue: "This figure only counts the documents in “%@.”"), $0)]
+            // A name that ends in a period takes no second one (the owner's answer 738).
+            [SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "analytics.plate.corpus.scope %@",
+                defaultValue: "This figure only counts the documents in “%@”."), $0))]
         } ?? []
         return AnalyticsProvenance.Plate(paragraphs: [([counts, forms] + reading).joined(separator: " "),
                                                       [dated, undated].joined(separator: " ")],

@@ -22,6 +22,8 @@ import Foundation
 /// Version history:
 ///   1.0 — #1576 lane 3: initial implementation
 ///   1.1 — #1683: `overLimit` is said beside the two commands it dims, and says only what to do
+///   1.2 — 2026-12-21 (row L169, the owner's answer 728): a period after a collection's or a tag's name goes inside its
+///         closing quotation mark, and none is added to a name that ends in a mark of its own
 public enum ResultSelectionCopy {
 
     /// The More menu's item that enters selection.
@@ -173,13 +175,13 @@ public enum ResultSelectionCopy {
         let single = tagNames.count == 1 ? tagNames[0] : nil
         guard documents > 0 else {
             if let single {
-                return CountCopy.phrase(
+                return SemanticMapPlateScope.insideQuotes(CountCopy.phrase(
                     alreadyTagged,
                     one: String(localized: "search.selection.outcome.noneTagged.one %@ %@",
                                 defaultValue: "Nothing added: %1$@ document already had “%2$@”."),
                     many: String(localized: "search.selection.outcome.noneTagged.many %@ %@",
                                  defaultValue: "Nothing added: %1$@ documents already had “%2$@”."),
-                    then: [single], locale: locale)
+                    then: [single], locale: locale))
             }
             return CountCopy.phrase(
                 alreadyTagged,
@@ -229,7 +231,7 @@ public enum ResultSelectionCopy {
                       CountCopy.documents(documents, locale: locale))
     }
 
-    /// What an Add to Collection did: "Added 31 documents to “Chile”. 6 were already in it."
+    /// What an Add to Collection did: "Added 31 documents to “Chile.” 6 were already in it."
     ///
     /// - Parameters:
     ///   - inserted: Documents added.
@@ -239,17 +241,18 @@ public enum ResultSelectionCopy {
     public static func added(_ inserted: Int, alreadyPresent: Int, to collectionName: String,
                       locale: Locale = .autoupdatingCurrent) -> String {
         guard inserted > 0 else {
-            return CountCopy.phrase(
+            return SemanticMapPlateScope.insideQuotes(CountCopy.phrase(
                 alreadyPresent,
                 one: String(localized: "search.selection.outcome.noneAdded.one %@ %@",
                             defaultValue: "Nothing added: %1$@ was already in “%2$@”."),
                 many: String(localized: "search.selection.outcome.noneAdded.many %@ %@",
                              defaultValue: "Nothing added: %1$@ were already in “%2$@”."),
-                then: [collectionName], locale: locale)
+                then: [collectionName], locale: locale))
         }
-        let added = String(format: String(localized: "search.selection.outcome.added %@ %@",
-                                          defaultValue: "Added %1$@ to “%2$@”."),
-                           CountCopy.documents(inserted, locale: locale), collectionName)
+        let added = SemanticMapPlateScope.insideQuotes(String(format: String(
+            localized: "search.selection.outcome.added %@ %@",
+            defaultValue: "Added %1$@ to “%2$@”."),
+            CountCopy.documents(inserted, locale: locale), collectionName))
         guard alreadyPresent > 0 else { return added }
         return added + " " + CountCopy.phrase(
             alreadyPresent,
@@ -260,7 +263,7 @@ public enum ResultSelectionCopy {
             locale: locale)
     }
 
-    /// What undoing an Add to Collection did: "Removed 31 documents from “Chile”."
+    /// What undoing an Add to Collection did: "Removed 31 documents from “Chile.”"
     ///
     /// - Parameters:
     ///   - removed: Entries removed. Fewer than were added when some were removed another way.
@@ -268,9 +271,10 @@ public enum ResultSelectionCopy {
     ///   - locale: The locale that groups the count; the user's own unless a test passes one.
     public static func removed(_ removed: Int, from collectionName: String,
                         locale: Locale = .autoupdatingCurrent) -> String {
-        String(format: String(localized: "search.selection.outcome.removed %@ %@",
-                              defaultValue: "Removed %1$@ from “%2$@”."),
-               CountCopy.documents(removed, locale: locale), collectionName)
+        SemanticMapPlateScope.insideQuotes(String(format: String(
+            localized: "search.selection.outcome.removed %@ %@",
+            defaultValue: "Removed %1$@ from “%2$@”."),
+            CountCopy.documents(removed, locale: locale), collectionName))
     }
 
     /// What a re-run of the same search dropped: "3 selected results are not in this list now."

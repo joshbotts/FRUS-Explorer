@@ -324,18 +324,18 @@ struct WholeMatchRulesTests {
         var labelled = cut
         labelled.layerBaseLabel = "“negotiations”"
         #expect(labelled.captureProvenanceDescription
-                == "Search results for “negotiations”, ranked by a question — the closest 1,000 of 35,275 matches")
+                == "Search results for “negotiations,” ranked by a question — the closest 1,000 of 35,275 matches")
         var partly = ranking(loaded: 1_000, unranked: 700, size: 35_275, notRanked: 34_975)
         partly.layerBaseLabel = "“negotiations”"
         #expect(partly.captureProvenanceDescription
-                == "Search results for “negotiations”, ranked by a question — the closest 300 of 35,275 matches, and 700 not ranked")
+                == "Search results for “negotiations,” ranked by a question — the closest 300 of 35,275 matches, and 700 not ranked")
         // Nothing ranked: the rows are the list's own inside the set, its highest-scoring, as lane 4 recorded them.
         var none = ranking(loaded: 10, unranked: 10, size: 24, notRanked: 24, total: 24)
         none.layerBaseLabel = "“talks”"
         #expect(none.captureTruncationWarning
                 == "These 10 documents are the highest-scoring of 24 matching documents. Counts you take inside this corpus cover only these documents.")
         #expect(none.captureProvenanceDescription
-                == "Search results for “talks”, ranked by a question — the highest-scoring 10 of 24 matches")
+                == "Search results for “talks,” ranked by a question — the highest-scoring 10 of 24 matches")
         // Filters chosen since: the documents passing them are the match the closest were chosen from.
         let filtered = ranking(loaded: 1_000, size: 4_012, filteredOut: 31_263)
         #expect(filtered.captureTruncationWarning == "These 1,000 documents are the closest to your question of 4,012 matching documents, not all of them. Counts you take inside this corpus cover only these documents.")
@@ -598,7 +598,7 @@ struct WholeMatchRankingTests {
             scope.layerBaseLabel = "“talks”"
             #expect(scope.headerDescription == "None of the 24 results could be ranked")
             #expect(scope.captureProvenanceDescription
-                    == "Search results for “talks”, ranked by a question — the highest-scoring 10 of 24 matches",
+                    == "Search results for “talks,” ranked by a question — the highest-scoring 10 of 24 matches",
                     "the list's own rows, recorded as lane 4 recorded them, not as the closest of anything")
             #endif
         }

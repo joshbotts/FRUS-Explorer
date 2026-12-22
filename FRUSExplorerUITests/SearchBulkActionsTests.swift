@@ -194,6 +194,7 @@ struct BulkActionsScreen {
 /// Version history:
 ///   1.0 — #1576 lane 3: initial implementation
 ///   1.1 — #1576 lane 5: a selection is tagged, and Undo takes the tag back
+///   1.2 — 2026-12-21 (row L169): the outcomes' period is inside the closing quotation mark (the owner's answer 728)
 @MainActor
 final class SearchBulkActionsTests: XCTestCase {
 
@@ -272,14 +273,14 @@ final class SearchBulkActionsTests: XCTestCase {
                       "fixture: the seeded collection should open on \"1 document\": \"\(collection.label)\"")
         collection.tap()
         waitForThePickerToClose()
-        screen.waitFor("search.selection.outcome", toHold: "Added 2 documents to “\(BulkActionsScreen.collectionName)”.",
+        screen.waitFor("search.selection.outcome", toHold: "Added 2 documents to “\(BulkActionsScreen.collectionName).”",
                        "after adding the two picked rows")
         screen.waitForCount("2 selected", "after the add: the picks stay")
 
         let undo = screen.element("search.selection.undo")
         XCTAssertTrue(undo.waitForExistence(timeout: BulkActionsScreen.patience), "The outcome offers no Undo")
         undo.tap()
-        screen.waitFor("search.selection.outcome", toHold: "Removed 2 documents from “\(BulkActionsScreen.collectionName)”.",
+        screen.waitFor("search.selection.outcome", toHold: "Removed 2 documents from “\(BulkActionsScreen.collectionName).”",
                        "after Undo")
         XCTAssertFalse(screen.element("search.selection.undo").exists, "Undo is still offered after it was used")
 
@@ -381,7 +382,7 @@ final class SearchBulkActionsTests: XCTestCase {
         collection.tap()
         waitForThePickerToClose()
         screen.waitFor("search.selection.outcome",
-                       toHold: "Nothing added: 2 were already in “\(BulkActionsScreen.collectionName)”.",
+                       toHold: "Nothing added: 2 were already in “\(BulkActionsScreen.collectionName).”",
                        "after adding the same two again")
         XCTAssertFalse(screen.element("search.selection.undo").exists, "An add that added nothing offers an Undo")
     }

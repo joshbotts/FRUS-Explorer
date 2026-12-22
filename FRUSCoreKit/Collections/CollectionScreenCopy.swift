@@ -24,6 +24,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from the three views
+///   1.1 — 2026-12-21 (row L169, the owner's answer 728): the banner's period goes inside the closing quotation mark after
+///         the project's name, and none is added to a name that ends in a mark of its own
 public enum CollectionScreenCopy {
 
     // MARK: The list
@@ -33,8 +35,9 @@ public enum CollectionScreenCopy {
     /// - Parameter projectName: The active project's name as the app shows it.
     /// - Returns: The sentence.
     public static func filterBannerShowingAll(projectName: String) -> String {
-        String(localized: "collections.filterBanner.showingAll",
-               defaultValue: "Showing collections from every project, including ones outside “\(projectName)”.")
+        SemanticMapPlateScope.insideQuotes(String(
+            localized: "collections.filterBanner.showingAll",
+            defaultValue: "Showing collections from every project, including ones outside “\(projectName)”."))
     }
 
     /// The list's banner while it shows the active project's collections alone.
@@ -46,16 +49,17 @@ public enum CollectionScreenCopy {
     public static func filterBannerFiltered(projectName: String, hidden: Int,
                                             locale: Locale = .autoupdatingCurrent) -> String {
         guard hidden > 0 else {
-            return String(localized: "collections.filterBanner.filtered.noHidden",
-                          defaultValue: "Showing collections for “\(projectName)”.")
+            return SemanticMapPlateScope.insideQuotes(String(
+                localized: "collections.filterBanner.filtered.noHidden",
+                defaultValue: "Showing collections for “\(projectName)”."))
         }
-        return CountCopy.phrase(
+        return SemanticMapPlateScope.insideQuotes(CountCopy.phrase(
             hidden,
             one: String(localized: "collections.filterBanner.filtered.withHidden.one %1$@ %2$@",
                         defaultValue: "Showing collections for “%2$@”. %1$@ other collection is hidden."),
             many: String(localized: "collections.filterBanner.filtered.withHidden.many %1$@ %2$@",
                          defaultValue: "Showing collections for “%2$@”. %1$@ other collections are hidden."),
-            then: [projectName], locale: locale)
+            then: [projectName], locale: locale))
     }
 
     /// A list row's count: documents, not entries, since headings and prose blocks are not documents (#1358).

@@ -464,6 +464,8 @@ final class FacetPanelController {
 ///         stand 24 points tall on the Mac (`stagedRowMinHeight`), where they stood 44
 ///   1.8 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///         verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
+///   1.9 — 2026-12-21 (row L169, the owner's answer 728): Checklist Mode's note takes no count, so the panel no longer
+///         takes `displayedCount`
 struct FacetPanelView: View {
 
     /// The panel's state.
@@ -474,9 +476,6 @@ struct FacetPanelView: View {
     /// Passed in rather than read from `facets` so the preamble can be honest before any
     /// section has loaded, and `nil` when the search could not count it (see the Q-M2 work).
     let matchCount: Int?
-
-    /// How many results the list is currently showing, for the checklist-mode note.
-    let displayedCount: Int
 
     /// Whether the match behind these facets is a subset of the answer to the question — because
     /// the fetch capped, or because the search is inside a corpus that was itself a capped capture.
@@ -617,10 +616,10 @@ struct FacetPanelView: View {
     private var preamble: some View {
         VStack(alignment: .leading, spacing: 3) {
             // **A meaning search describes a different denominator, so it gets a different
-            // sentence.** The keyword wording is built on "the whole match" — a set larger than
-            // the list, which the facets read past. A similarity ranking has no whole match: the
-            // results ARE the set, and these counts describe exactly them. Saying "all N matches"
-            // there would be the same overclaim in a new place.
+            // sentence.** The keyword wording is built on every result the search found — a set that
+            // can be larger than the list, which the facets read past. A similarity ranking finds
+            // nothing past its list: the results ARE the set, and these counts describe exactly them.
+            // Saying "all N matches" there would be the same overclaim in a new place.
             Text(Self.preambleHeadline(matchCount: matchCount, isMeaningSearch: isMeaningSearch,
                                        layerRoute: layerRoute))
                 .font(.callout.weight(.medium))
@@ -660,7 +659,7 @@ struct FacetPanelView: View {
 
     private var checklistNote: some View {
         Label(
-            FacetPanelCopy.checklistNote(displayedCount: displayedCount),
+            FacetPanelCopy.checklistNote,
             systemImage: "checklist")
             .font(.caption2)
             .foregroundStyle(FRUSTheme.warningText)

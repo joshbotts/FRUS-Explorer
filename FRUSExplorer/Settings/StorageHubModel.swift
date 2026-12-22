@@ -26,6 +26,8 @@ import SwiftData
 ///   1.1 — S-2c: lifted here so the iOS hub says the same thing
 ///   1.2 — 2026-09-25: #1374 — through `CountCopy`, so a count of 1,000 or more is grouped
 ///   1.3 — L20 (#1920, HCD-2): Cancel All's button, question and the Mac's queue line
+///   1.4 — 2026-12-21 (row L169, the owner's answer 728): Cancel All's message ends on a word, not on a name that ends
+///         in an ellipsis
 enum HubCopy {
 
     /// "1 volume" / "N volumes" — the app-wide phrase, since the hub's own two keys said the same.
@@ -62,7 +64,7 @@ enum HubCopy {
 
     /// What the question says stays.
     static let cancelAllMessage = String(localized: "settings.hub.active.cancelAll.message",
-        defaultValue: "Volumes already on this device stay. To download the others later, use “Download from GitHub…”.")
+        defaultValue: "Volumes already on this device stay. Use “Download from GitHub…” to download the others later.")
 
     /// The question's button that stops them.
     static let cancelAllConfirm = String(localized: "settings.hub.active.cancelAll.confirm",

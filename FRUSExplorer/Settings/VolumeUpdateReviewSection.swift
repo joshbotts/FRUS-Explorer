@@ -35,6 +35,8 @@ import SwiftData
 ///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`; the
 ///      summary's second sentence is `yoursSentence(changed:yours:)`, which calls one changed document "it" and says
 ///      none of several in words (the owner's answers 668 and 669)
+///   1.3 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
+///         quotation mark
 struct VolumeUpdateReviewSection: View {
 
     @Environment(AppState.self) private var appState
@@ -128,10 +130,10 @@ struct VolumeUpdateReviewSection: View {
             // printed two rows above this footer, so the old text contradicted its own section.
             #if os(macOS)
             Text(String(localized: "settings.updateReview.footer.mac.v2",
-                        defaultValue: "When a volume is updated, the app compares every document with the copy it indexed before and records which ones changed. A document counts as yours if it carries a note, tag, highlight, quotation, collection entry, summary, or archive-visit plan. The Research window lists the changed ones under “Changed by an update”. Opening one shows a banner saying whether its text moved or only its notes and heading changed — unless the update removed the document altogether, in which case it opens the review sheet, the only surface that can still reach it."))
+                        defaultValue: "When a volume is updated, the app compares every document with the copy it indexed before and records which ones changed. A document counts as yours if it carries a note, tag, highlight, quotation, collection entry, summary, or archive-visit plan. The Research window lists the changed ones under “Changed by an update.” Opening one shows a banner saying whether its text moved or only its notes and heading changed — unless the update removed the document altogether, in which case it opens the review sheet, the only surface that can still reach it."))
             #else
             Text(String(localized: "settings.updateReview.footer.v2",
-                        defaultValue: "When a volume is updated, the app compares every document with the copy it indexed before and records which ones changed. A document counts as yours if it carries a note, tag, highlight, quotation, collection entry, summary, or archive-visit plan. The Research tab lists the changed ones under “Changed by an update”. Opening one shows a banner saying whether its text moved or only its notes and heading changed — unless the update removed the document altogether, in which case it opens the review sheet, the only surface that can still reach it."))
+                        defaultValue: "When a volume is updated, the app compares every document with the copy it indexed before and records which ones changed. A document counts as yours if it carries a note, tag, highlight, quotation, collection entry, summary, or archive-visit plan. The Research tab lists the changed ones under “Changed by an update.” Opening one shows a banner saying whether its text moved or only its notes and heading changed — unless the update removed the document altogether, in which case it opens the review sheet, the only surface that can still reach it."))
             #endif
         }
         .task { await reload() }

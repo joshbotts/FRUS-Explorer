@@ -268,4 +268,16 @@ struct HistoricalDateParserTests {
         // Within one year, nothing moves.
         #expect(Self.range("Apr. 16-Aug. 23, 1881") == ["1881-04-16", "1881-08-23"])
     }
+
+    @Test("A start whose year's last digit can't be read opens its decade, and borrows no year")
+    func startWithAnUnreadableLastDigit() {
+        // Venezuela's last roll of notes, 188288899. The roll before ends in 1896.
+        #expect(Self.range("Apr. 2, 189&-Aug. 11, 1906") == ["1890-04-02", "1906-08-11"])
+        #expect(Self.range("Dec. 2. 189Cl-June 30, 1891") == ["1890-12-02", "1891-06-30"])
+        // A year with a letter for its last digit is read in full, and a start's own year comes before a later one.
+        #expect(Self.range("Volume 12- Prussia: May 1, 186l-Dec. 28, 1863") == ["1861-05-01", "1863-12-28"])
+        #expect(Self.range("June 18. 1874; Aug. 11, 187r.-Feb. 25. 1876") == ["1874-06-18", "1876-02-25"])
+        // Three digits with no mark may have lost any of the four: this is 1881's.
+        #expect(Self.range("Volume 56: November 16, 1880 - February 28, 181") == ["1880-11-16", "1881-02-28"])
+    }
 }

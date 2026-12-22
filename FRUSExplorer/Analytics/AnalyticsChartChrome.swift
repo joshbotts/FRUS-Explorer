@@ -413,7 +413,7 @@ struct AnalyticsViewModePicker: View {
         .disabled(isDisabled)
         .help(String(
             localized: "analytics.viewMode.picker.help",
-            defaultValue: "Switch between chart visualisation and a tabular list of the same data"
+            defaultValue: "Switch between chart visualization and a tabular list of the same data"
         ))
     }
 }

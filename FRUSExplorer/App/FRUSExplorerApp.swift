@@ -1737,9 +1737,10 @@ struct FRUSExplorerApp: App {
                         String(localized: "note.composer.empty.title",
                                defaultValue: "No Note Being Composed"),
                         systemImage: "note.text",
+                        // Reached when macOS restores a window that held no request (the owner's answer 738).
                         description: Text(
                             String(localized: "note.composer.empty.detail",
-                                   defaultValue: "Use “Add note” in a document’s Research strip, or open a note from its Research panel.")
+                                   defaultValue: "Open a document, then click Add Note under Notes in its Research rail. To edit a note, click it there.")
                         )
                     )
                 }
