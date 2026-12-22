@@ -25,7 +25,7 @@ import SwiftData
 /// - Every downloaded volume `.xml` file (`DownloadManager.volumesDirectory`), and every
 ///   volume's figure images beside it (#1516, `FigureImageLibrary.removeAllImages()`).
 /// - The full-text search index (`frus.db`), via
-///   `IndexingPipeline.removeAllVolumesFromIndex()`.
+///   `IndexingPipeline.removeAllVolumesFromIndex()`, one that would not open at the launch included (L173).
 /// - `AppState.hasCompletedOnboarding`, returning the app to onboarding so a
 ///   fresh download/index pass can begin.
 ///
@@ -52,6 +52,8 @@ import SwiftData
 ///   1.3 — L132 (#2230): says that the volumes' files are gone (`AppState.volumeFilesDidChange()`), so that
 ///          a view which asks `AppState.isVolumeDownloaded(_:)` is drawn again
 ///   1.4 — L173: and that their match files are (`AppState.semanticShardsDidChange()`)
+///   1.5 — L173: ``resetSearchIndex(appState:erasing:)``, which also empties an index that would not open at the
+///          launch, with the words of the reader's notes in it. What Erase Everything deletes besides goes in its closure
 // MARK: - ResetInventory
 
 /// Which `@Model` types "Erase Everything" deletes, and which it deliberately keeps (#746).
@@ -150,7 +152,13 @@ struct ResetService {
 
     /// Stops every download, deletes downloaded volume XML files and clears the search index, then
     /// returns the app to onboarding.
-    static func resetLocalData(appState: AppState) async {
+    ///
+    /// - Parameters:
+    ///   - appState: The app's state.
+    ///   - erase: What else goes: Erase Everything's records, and nothing for Reset This Device. It is given the emptied
+    ///     index, where there is one.
+    static func resetLocalData(appState: AppState,
+                               erasing erase: @MainActor (IndexingPipeline?) async throws -> Void) async rethrows {
         // L20 (#1920, HCD-2): every download stops and the saved queue empties first. A reset used to
         // leave the queue, which resumed at the next launch online, so neither Reset This Device's
         // nor Erase Everything's "as if newly installed" held; and first, so that no transfer still
@@ -184,8 +192,28 @@ struct ResetService {
         await appState.semanticShardStore?.removeAllShards()
         appState.semanticShardsDidChange()
 
-        // Remove the search index — one bulk DELETE per table, not one call per manifest entry.
-        if let pipeline = appState.indexingPipeline {
+        try await resetSearchIndex(appState: appState) { index in
+            appState.hasCompletedOnboarding = false
+            // The empty-library licence is per pass through the wizard: clearing it here means the
+            // next finish is judged on its own outcome rather than inheriting an old Skip.
+            appState.hasFinishedOnboardingWithoutVolumes = false
+            try await erase(index)
+        }
+    }
+
+    /// Empties the search index, runs `erase`, and starts the app's work with an index that would not open at the launch.
+    ///
+    /// Such an index holds the words of the reader's notes all the same (L173). It is opened again, or a new one made in
+    /// its place, and emptied. Where that can't be done its files are deleted, and the next launch makes a new one.
+    ///
+    /// The app's work with it starts last. It copies the tags' names into the index, and makes records from what it finds
+    /// there, so begun any sooner it could bring back what `erase` deletes.
+    static func resetSearchIndex(appState: AppState,
+                                 erasing erase: @MainActor (IndexingPipeline?) async throws -> Void) async rethrows {
+        let failure = appState.searchIndexFailure
+        var late = try? await failure?.file.openAgainOrReplace()
+        // One bulk DELETE per table, not one call per manifest entry.
+        if let pipeline = appState.indexingPipeline ?? late?.pipeline {
             do {
                 try await pipeline.removeAllVolumesFromIndex()
                 // The tag-name mirror is cleared HERE and deliberately not by adding `user_tags`
@@ -205,15 +233,12 @@ struct ResetService {
                 // fingerprint, so stale counts would otherwise survive here.
                 await appState.analyticsService?.invalidateCache()
             } catch {
-                #if DEBUG
-                print("[ResetService] removeAllVolumesFromIndex failed: \(error)")
-                #endif
+                AppState.searchIndexLog.error("A reset could not empty the index: \(SearchIndexFile.reason(for: error), privacy: .public)")
+                late = nil
             }
         }
-
-        appState.hasCompletedOnboarding = false
-        // The empty-library licence is per pass through the wizard: clearing it here means the
-        // next finish is judged on its own outcome rather than inheriting an old Skip.
-        appState.hasFinishedOnboardingWithoutVolumes = false
+        if let failure, late == nil { failure.file.deleteIndex() }
+        try await erase(appState.indexingPipeline ?? late?.pipeline)
+        if let failure, let late { await appState.startSearchIndex(late, after: failure) }
     }
 }

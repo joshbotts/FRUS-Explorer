@@ -3137,9 +3137,6 @@ final class AppState {
 
     /// The index for Rebuild From Scratch to rebuild, opened again, or made anew, when the launch could not open it
     /// (L173, answer 799). Both hubs ask this first.
-    ///
-    /// An index that opens starts everything the launch would have started with it, and only then is
-    /// ``searchIndexFailure`` cleared, so a page that says what is wrong goes on saying it until there is an index.
     func searchIndexToRebuild() async -> SearchIndexToRebuild {
         if let indexingPipeline { return .ready(indexingPipeline) }
         guard let failure = searchIndexFailure else { return .starting }
@@ -3150,15 +3147,23 @@ final class AppState {
             Self.searchIndexLog.error("No new search index: \(SearchIndexFile.reason(for: error), privacy: .public)")
             return .notMade
         }
+        await startSearchIndex(index, after: failure)
+        return index.isReplacement ? .ready(index.pipeline) : .kept
+    }
+
+    /// Starts everything the launch would have started with an index, with one opened since (L173).
+    ///
+    /// Only then is ``searchIndexFailure`` cleared, so a page that says what is wrong goes on saying it until there is an
+    /// index.
+    func startSearchIndex(_ index: OpenedSearchIndex, after failure: SearchIndexFailure) async {
         await failure.start(index)
         searchIndexFailure = nil
-        guard index.isReplacement else { return .kept }
+        guard index.isReplacement else { return }
         // Empty as it is, it counts as this version's: the rebuild fills it with this version's rows. Marked now and not
         // when it is full, a rebuild that is cut short is finished at the next launch, as a download still waiting for
         // its index is, and not started over.
         await index.pipeline.markDateReindexComplete()
         await index.pipeline.markFTSRebuildReindexComplete()
-        return .ready(index.pipeline)
     }
 
     /// The log of an index that would not open, at the launch or at Rebuild From Scratch.

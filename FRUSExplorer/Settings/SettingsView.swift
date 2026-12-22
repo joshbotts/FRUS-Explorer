@@ -1460,22 +1460,23 @@ struct EraseEverythingView: View {
         Task {
             do {
                 // Delete downloaded volumes and clear the search index.
-                await ResetService.resetLocalData(appState: appState)
-                // R-5 P3b-1 (design Q-9 rider): the change records go too — HERE and nowhere else.
-                // `resetLocalData` is also "Reset This Device", which promises the annotations
-                // return; only Erase Everything erases what the records describe.
-                try? await appState.indexingPipeline?.clearDocumentRevisions()
-                // Delete every SwiftData type `ResetInventory.erased` names, in its order —
-                // dependents before the records they reference, because this sequence is not
-                // transactional (an interrupted reset should leave a harmless orphaned child, not
-                // a dangling reference to a deleted parent). The list moved out of this function
-                // in #746: spelled out inline it fell behind `frusModelTypes` twice, most
-                // recently leaving five CloudKit-synced user-data types alive under a screen that
-                // promises the app "returns to onboarding as if newly installed".
-                // `ResetInventoryTests` fails the moment a new `@Model` is enrolled without a
-                // decision recorded here.
-                for modelType in ResetInventory.erased {
-                    try modelContext.delete(model: modelType)
+                try await ResetService.resetLocalData(appState: appState) { index in
+                    // R-5 P3b-1 (design Q-9 rider): the change records go too — HERE and nowhere else.
+                    // `resetLocalData` is also "Reset This Device", which promises the annotations
+                    // return; only Erase Everything erases what the records describe.
+                    try? await index?.clearDocumentRevisions()
+                    // Delete every SwiftData type `ResetInventory.erased` names, in its order —
+                    // dependents before the records they reference, because this sequence is not
+                    // transactional (an interrupted reset should leave a harmless orphaned child, not
+                    // a dangling reference to a deleted parent). The list moved out of this function
+                    // in #746: spelled out inline it fell behind `frusModelTypes` twice, most
+                    // recently leaving five CloudKit-synced user-data types alive under a screen that
+                    // promises the app "returns to onboarding as if newly installed".
+                    // `ResetInventoryTests` fails the moment a new `@Model` is enrolled without a
+                    // decision recorded here.
+                    for modelType in ResetInventory.erased {
+                        try modelContext.delete(model: modelType)
+                    }
                 }
                 await MainActor.run {
                     appState.activeProjectId = nil

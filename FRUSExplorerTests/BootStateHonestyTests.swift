@@ -52,7 +52,7 @@ import SwiftUI
 ///   2.0 — the M-20 pair converted from source-reading to driving `AppRootRouter`
 ///   2.1 — 2026-12-22 (L173, answer 799): the Search tab tells the two apart by the failure the launch recorded, and
 ///          the placeholder is read by itself, since the message for that failure is in its file
-///   2.2 — 2026-12-22 (L173): a volume removed while there is no index
+///   2.2 — 2026-12-22 (L173): `SearchIndexResetTests`, and a volume removed while there is no index
 @Suite("Boot-state honesty")
 struct BootStateHonestyTests {
 
@@ -531,10 +531,13 @@ private struct IndexFolder: Sendable {
             """.utf8).write(to: volume(volumeId))
     }
 
-    /// Opens the index, indexes the volumes, and lets go of both connections.
+    /// Opens the index, indexes the volumes, with a note of the reader's on the first and the name of a tag, and lets go of
+    /// both connections.
     private static func fill(_ file: SearchIndexFile, with volumeIds: [String]) async throws {
         let index = try await file.open()
         for id in volumeIds { try await index.pipeline.indexVolume(id) }
+        try await index.pipeline.updateNoteText(volumeId: volumeId, documentId: "d1", bodyText: "A quixotic proposal.")
+        try await index.pipeline.replaceUserTagNames([(id: "t1", name: "Escalation")])
         try #require(try index.pipeline.allIndexedVolumeIds() == Set(volumeIds))
     }
 
@@ -551,6 +554,14 @@ private struct IndexFolder: Sendable {
             found[path] = try? Data(contentsOf: url.appendingPathComponent(path))
         }
         return found
+    }
+
+    /// A copy of the index that is damaged inside, where it still opens: the first page of one of its tables.
+    func damagedInside(at table: String) throws -> SearchIndexFile {
+        let copy = SearchIndexFile(databaseURL: url.appendingPathComponent("damaged-inside.db"),
+                                   volumesDirectory: file.volumesDirectory, defaults: file.defaults)
+        try DamagedIndexFile.make(from: file.databaseURL, at: copy.databaseURL, ruining: table)
+        return copy
     }
 
     /// Damages the index so that it will not open.
@@ -747,6 +758,17 @@ struct SearchIndexFileTests {
         try FileManager.default.removeItem(at: folder.volume(removed))
         #expect(try await folder.file.open().pipeline.allIndexedVolumeIds() == [IndexFolder.volumeId, removed, cameBack])
     }
+
+    @Test("A removed volume whose rows can't be taken out yet is taken out when they can")
+    func aRemovalThatFailsIsTriedAgain() async throws {
+        let removed = "frus1961-63v96"
+        let folder = try await IndexFolder(with: [removed])
+        defer { folder.remove() }
+        try FileManager.default.removeItem(at: folder.volume(removed))
+        await folder.file.noteRemoval(of: removed)
+        _ = try await folder.damagedInside(at: "document_cache").open()
+        #expect(try await folder.file.open().pipeline.allIndexedVolumeIds() == [IndexFolder.volumeId])
+    }
 }
 
 // MARK: - SearchIndexRecoveryTests
@@ -891,6 +913,21 @@ struct SearchIndexRecoveryTests {
         #expect(try appState.indexingPipeline?.allIndexedVolumeIds() == [IndexFolder.volumeId])
     }
 
+    /// The hubs then say how many volumes could not be indexed, and never that nothing was deleted.
+    @Test("A rebuild over an index that can be neither emptied nor written over says that it failed, and a later one works")
+    func aRebuildThatCantBeDoneSaysSo() async throws {
+        let folder = try await IndexFolder()
+        defer { folder.remove() }
+        let file = try folder.damagedInside(at: "document_cache")
+        let pipeline = try await file.open().pipeline
+        let appState = AppState()
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.databaseURL.path)
+        #expect(!(await appState.rebuildSearchIndex(pipeline: pipeline)))
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.databaseURL.path)
+        #expect(await appState.rebuildSearchIndex(pipeline: pipeline))
+        #expect(appState.indexedVolumeIds == [IndexFolder.volumeId])
+    }
+
     @Test("While the app is still starting there is nothing to rebuild, and the button is off")
     func aStartingAppHasNothingToRebuild() async {
         let appState = AppState()
@@ -916,6 +953,141 @@ struct SearchIndexRecoveryTests {
         appState.searchIndexFailure = nil
         appState.refreshReadOnlyStores()
         #expect(appState.crossReferenceStore != nil, "control: a store does open over it")
+    }
+}
+
+// MARK: - SearchIndexResetTests
+
+/// Reset This Device and Erase Everything leave nothing of the reader's in the search index, whatever is wrong with it
+/// (L173).
+///
+/// ## What went wrong
+/// The index holds the words of the reader's notes and summaries. A reset could not empty one that was damaged inside, and
+/// passed over one that would not open at the launch. It went on to the end either way, and the words stayed on the device.
+///
+/// ## What these drive
+/// `ResetService.resetSearchIndex(appState:erasing:)`, which both go through, over a real index. The rest of a reset writes
+/// the settings of the app these tests run in, so its order is read from the source.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L173): initial implementation
+@Suite("A reset over a search index that is damaged, or would not open")
+@MainActor
+struct SearchIndexResetTests {
+
+    /// What is wrong with the index when the reader resets the app.
+    enum State: String, CaseIterable, CustomTestStringConvertible {
+        case damagedInside = "open, and damaged inside"
+        case damaged = "not open, and damaged"
+        case whole = "not open, though nothing is wrong with its file"
+
+        var testDescription: String { rawValue }
+    }
+
+    /// Why an index that would not open can't be emptied now either.
+    enum Obstacle: String, CaseIterable, CustomTestStringConvertible {
+        case held = "it still can't be opened"
+        case notEmptied = "it opens, and can't be emptied"
+
+        var testDescription: String { rawValue }
+    }
+
+    /// What was done, in order.
+    @MainActor
+    private final class Steps {
+        var taken: [String] = []
+    }
+
+    /// Erase Everything deletes the reader's records too, and Reset This Device leaves them. The app's work with an index
+    /// that opens late copies the tags' names into it, so it may start only when those records have gone.
+    @Test("The index is emptied, and the app's work with it starts last", arguments: State.allCases, [true, false])
+    func theIndexIsEmptied(_ state: State, everything: Bool) async throws {
+        let folder = try await IndexFolder()
+        defer { folder.remove() }
+        let container = try ModelContainer.makeTestContainer()
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
+        context.insert(UserTag(name: "Escalation"))
+        try context.save()
+
+        let appState = AppState(), steps = Steps()
+        var file = folder.file
+        switch state {
+        case .damagedInside:
+            file = try folder.damagedInside(at: "document_cache")
+            appState.indexingPipeline = try await file.open().pipeline
+        case .damaged, .whole:
+            if state == .damaged { try folder.damage(.brokenHeader) }
+            appState.searchIndexFailure = SearchIndexFailure(file: file) { index in
+                steps.taken.append("started")
+                let tags = (try? ModelContext(container).fetch(FetchDescriptor<UserTag>())) ?? []
+                try? await index.pipeline.replaceUserTagNames(tags.map { (id: $0.id.uuidString, name: $0.name) })
+                appState.indexingPipeline = index.pipeline
+            }
+        }
+        // As the text index has the word.
+        let word = Data("quixot".utf8)
+        try #require(try Data(contentsOf: folder.file.databaseURL).range(of: word) != nil)
+
+        try await ResetService.resetSearchIndex(appState: appState) { index in
+            steps.taken.append(index == nil ? "erased, with no index" : "erased")
+            guard everything else { return }
+            try await index?.clearDocumentRevisions()
+            try context.delete(model: UserTag.self)
+        }
+
+        #expect(steps.taken == (state == .damagedInside ? ["erased"] : ["erased", "started"]))
+        #expect(appState.searchIndexFailure == nil && appState.indexedVolumeIds.isEmpty)
+        #expect(try appState.indexingPipeline?.allIndexedVolumeIds() == [])
+        #expect(try DamagedIndexFile.rows("SELECT document_id FROM document_cache", in: file.databaseURL) == [])
+        // Reset This Device leaves the reader's tags in the app, and its work with the index writes their names again.
+        #expect(try DamagedIndexFile.rows("SELECT name FROM user_tags", in: file.databaseURL)
+                == (everything || state == .damagedInside ? [] : ["Escalation"]))
+        // It keeps which documents an update changed, but where they were in a file that couldn't be opened.
+        #expect(try DamagedIndexFile.rows("SELECT document_id FROM document_revisions", in: file.databaseURL)
+                == (everything || state == .damaged ? [] : ["d1"]))
+        // Of an index emptied where it is, the file keeps what was deleted in its free pages.
+        if state != .whole {
+            for part in SearchIndexFile.files(at: file.databaseURL) + SearchIndexFile.files(at: file.setAsideURL) {
+                #expect((try? Data(contentsOf: part))?.range(of: word) == nil, "\(part.lastPathComponent) holds the note's word")
+            }
+        }
+    }
+
+    @Test("Where that can't be done the index's files are deleted, and no other, and the next launch makes a new one",
+          arguments: Obstacle.allCases)
+    func theFilesAreDeleted(_ obstacle: Obstacle) async throws {
+        let folder = try await IndexFolder()
+        defer { folder.remove() }
+        let beside = folder.neighbours()
+        var holder: OpaquePointer?
+        defer { sqlite3_close(holder) }
+        switch obstacle {
+        case .held:
+            let opened = sqlite3_open(folder.file.databaseURL.path, &holder)
+            try #require(opened == SQLITE_OK)
+            let held = sqlite3_exec(holder, "PRAGMA locking_mode=EXCLUSIVE; BEGIN IMMEDIATE; CREATE TABLE held (a)", nil, nil, nil)
+            try #require(held == SQLITE_OK)
+        case .notEmptied:
+            try DamagedIndexFile.rows("""
+                CREATE TRIGGER stop BEFORE DELETE ON document_cache BEGIN SELECT RAISE(ABORT, 'Stopped.'); END
+                """, in: folder.file.databaseURL)
+        }
+
+        let appState = AppState(), steps = Steps()
+        appState.searchIndexFailure = SearchIndexFailure(file: folder.file) { _ in steps.taken.append("started") }
+        await ResetService.resetSearchIndex(appState: appState) { index in
+            steps.taken.append(index == nil ? "erased, with no index" : "erased")
+        }
+        #expect(steps.taken == ["erased, with no index"])
+        for part in SearchIndexFile.files(at: folder.file.databaseURL) {
+            #expect(!FileManager.default.fileExists(atPath: part.path), "\(part.lastPathComponent) is still on the device")
+        }
+        #expect(!folder.holdsOneSetAside && folder.neighbours() == beside)
+        #expect(appState.searchIndexFailure != nil, "the pages say that there is an index, and there is none")
+        sqlite3_close(holder)
+        holder = nil
+        #expect(try await folder.file.open().pipeline.allIndexedVolumeIds().isEmpty)
     }
 }
 
@@ -1159,6 +1331,29 @@ struct SearchIndexFailurePagesTests {
             "let pipeline = await appState.indexingPipeline", "try? await pipeline?.removeVolume(volumeId)",
             "if pipeline == nil { indexFile.noteRemoval(of: volumeId) }",
         ], in: boot[deletion.upperBound...], "a volume removed with no index stays in the index that opens next")
+    }
+
+    /// What `SearchIndexResetTests` can't run: a reset writes the settings of the app that hosts it.
+    @Test("Both resets empty the index after the volumes have gone, and Erase Everything deletes its records in between")
+    func theResetsEmptyTheIndex() throws {
+        let service = try Self.code("Settings/ResetService.swift")
+        let declaration = try #require(service.range(of: "static func resetLocalData("))
+        let reset = try #require(WindowTargetingTests.balancedBlock(in: service, from: declaration.upperBound))
+        Self.expectInOrder([
+            "await appState.downloadManager?.cancelAll()", "try? FileManager.default.removeItem(at: file)",
+            "await appState.semanticShardStore?.removeAllShards()",
+            "try await resetSearchIndex(appState: appState) { index in appState.hasCompletedOnboarding = false",
+            "try await erase(index) }",
+        ], in: reset, "a reset does its steps in another order")
+
+        let settings = try Self.code("Settings/SettingsView.swift")
+        let call = try #require(settings.range(of: "ResetService.resetLocalData(appState: appState)"))
+        let everything = try #require(WindowTargetingTests.balancedBlock(in: settings, from: call.upperBound))
+        Self.expectInOrder(["index?.clearDocumentRevisions()", "for modelType in ResetInventory.erased {",
+                            "try modelContext.delete(model: modelType)"],
+                           in: everything, "Erase Everything deletes its records when the index has started again")
+        #expect(try Self.code("Settings/DataRecoveryView.swift")
+            .contains("await ResetService.resetLocalData(appState: appState) { _ in }"))
     }
 }
 

@@ -456,6 +456,12 @@ struct SearchIndexFile: Sendable {
         }
     }
 
+    /// Deletes the index, and one that was set aside. For a reset, which promises that the index goes, where it can't be
+    /// opened to be emptied (`ResetService.resetSearchIndex(appState:erasing:)`).
+    func deleteIndex() {
+        delete(Self.files(at: databaseURL) + Self.files(at: setAsideURL))
+    }
+
     /// Deletes each of `files` that is there.
     private func delete(_ files: [URL]) {
         for file in files { try? FileManager.default.removeItem(at: file) }

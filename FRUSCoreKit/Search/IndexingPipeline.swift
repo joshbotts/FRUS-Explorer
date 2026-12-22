@@ -672,6 +672,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         until the next launch. Nothing the parse gives changes, so no index version
 ///  4.85 — 2026-12-22 (plan of record row L173, the owner's answer 799): a pipeline that cannot be made closes its
 ///         connection, so a host that sets a damaged index aside gets back the room it takes. No index version
+///  4.86 — 2026-12-22 (plan of record row L173, part 14): `removeAllVolumesFromIndex()` over an index that opens but is
+///         damaged inside writes a new, empty one over it (`overwriteWithEmptyIndex()`), where one ruined page had
+///         stopped the wipe, or the passes after it. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -3053,7 +3056,7 @@ public actor IndexingPipeline {
                 sqlite3_close(h)
                 throw IndexingError.databaseOpenFailed(message: msg)
             }
-            if let userStore, let message = Self.attachUserStore(userStore, to: h) {
+            if let userStore, let message = Self.attach(userStore, as: Self.attachedUserStoreSchema, to: h) {
                 sqlite3_close(h)
                 throw IndexingError.databaseOpenFailed(message: message)
             }
@@ -3113,14 +3116,15 @@ public actor IndexingPipeline {
         if let db = auxDb { sqlite3_close_v2(db) }
     }
 
-    /// Attaches the store at `url` to `handle` as `attachedUserStoreSchema`, read-only: its
+    /// Attaches the database at `url` to `handle` as `schema`, read-only: its
     /// percent-encoded `file:` URL with `?mode=ro`, bound rather than spliced into the statement, so any
-    /// path attaches. Not `immutable`: the host writes to the store while it is attached.
+    /// path attaches. Not `immutable`: another connection writes to it while it is attached.
+    /// `handle` must be open with `SQLITE_OPEN_URI`.
     ///
-    /// - Returns: SQLite's message when the store could not be attached, or `nil`.
-    private static func attachUserStore(_ url: URL, to handle: OpaquePointer) -> String? {
+    /// - Returns: SQLite's message when the database could not be attached, or `nil`.
+    private static func attach(_ url: URL, as schema: String, to handle: OpaquePointer) -> String? {
         var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(handle, "ATTACH DATABASE ? AS \(attachedUserStoreSchema)", -1, &stmt, nil) == SQLITE_OK,
+        guard sqlite3_prepare_v2(handle, "ATTACH DATABASE ? AS \(schema)", -1, &stmt, nil) == SQLITE_OK,
               let stmt else {
             return String(cString: sqlite3_errmsg(handle))
         }
@@ -3433,11 +3437,115 @@ public actor IndexingPipeline {
     /// making it suitable for the app-reset path where iterating 500+ entries would
     /// cause the UI to hang for tens of seconds.
     ///
+    /// ## An index that is damaged inside (L173)
+    /// An index with a ruined page in its middle opens. The page stops the wipe, which reads every page it frees, or, in
+    /// a table the wipe leaves alone, the volumes' passes after it. So where SQLite says that the index is damaged, a
+    /// new, empty one is written over it, with what a wipe keeps (`overwriteWithEmptyIndex()`).
+    ///
+    /// - Throws: What stopped the wipe, where it isn't damage, or what stopped the new index.
+    public func removeAllVolumesFromIndex() async throws {
+        do {
+            try wipeEveryVolume()
+        } catch where Self.isDamage(error) {
+            try overwriteWithEmptyIndex()
+            return
+        }
+        // The index is wiped by now, so where no new one can be made the passes go on with this one, and report each
+        // volume that they can't store.
+        if !isSound() { try? overwriteWithEmptyIndex() }
+        logger.info("removeAllVolumesFromIndex: complete")
+    }
+
+    /// Whether `error` is SQLite saying that the index is damaged: a page that isn't what it should be, or a file that is
+    /// no database, extended codes included. A full disk, a lock or a read that failed is not damage, and a new index
+    /// written over a good one for that would lose it for nothing.
+    nonisolated static func isDamage(_ error: any Error) -> Bool {
+        guard case IndexingError.sqliteError(let code, _) = error else { return false }
+        return [SQLITE_CORRUPT, SQLITE_NOTADB].contains(code & 0xFF)
+    }
+
+    /// Whether SQLite finds the index sound, by its `quick_check`, which reads what the tables hold and stops at the first
+    /// fault. Over a wiped index of the whole series it takes about a tenth of a second.
+    private func isSound() -> Bool {
+        do {
+            let check = try auxPrepare("PRAGMA quick_check(1)")
+            defer { sqlite3_finalize(check) }
+            return try !auxStep(check) || auxColumnString(check, 0) == "ok"
+        } catch {
+            return !Self.isDamage(error)
+        }
+    }
+
+    /// Writes a new, empty index over this one, which is damaged (L173).
+    ///
+    /// SQLite's backup writes page by page and reads nothing it replaces, so no ruined page stops it, and every other
+    /// connection to the file reads the new index from its next statement on. The new index is made in memory by what
+    /// makes one at an opening.
+    ///
+    /// What a wipe leaves alone because no volume's file can give it back goes into the new index first: the documents an
+    /// update changed, with what the reader has looked at (`document_revisions`), and the names of the tags
+    /// (`user_tags`). A table that can't be read starts over. The person roll-up isn't carried over: with no members it
+    /// is out of date, and whatever refreshes it after a rebuild makes it again (`consolidatePersonRollupIfNeeded`).
+    private func overwriteWithEmptyIndex() throws {
+        logger.error("The index is damaged. Writing a new, empty one over it.")
+        let new = try Self.open(":memory:")
+        defer { sqlite3_close(new) }
+        // A file with a write-ahead log takes a copy of its own page size alone. The other is the text index's version.
+        for setting in ["page_size", "user_version"] {
+            try Self.exec("PRAGMA \(setting) = \(auxScalarInt("PRAGMA \(setting)"))", on: new)
+        }
+        try Self.exec(FTS5Schema.frusDocuments.createTableSQL(ifNotExists: true), on: new)
+        try Self.exec(FTS5Schema.frusDocuments.createVocabTableSQL(ifNotExists: true), on: new)
+        try Self.setupDatabase(new)
+
+        // An index that can't be attached is one whose tables can't be read, and each says so below.
+        _ = Self.attach(databaseURL, as: "damaged", to: new)
+        for (table, columns) in [("document_revisions", "volume_id, document_id, content_hash, body_hash, changed_at, "
+                                                        + "change_kind, reviewed_at, index_version"),
+                                 ("user_tags", "tag_id, name")] {
+            do {
+                try Self.exec("INSERT INTO main.\(table) (\(columns)) SELECT \(columns) FROM damaged.\(table)", on: new)
+            } catch {
+                logger.error("\(table, privacy: .public) can't be read, and starts over: \(error, privacy: .public)")
+            }
+        }
+
+        // A connection of its own: a copy can't be made onto one that is in the middle of reading.
+        let file = try Self.open(databaseURL.path)
+        defer { sqlite3_close(file) }
+        try Self.exec("PRAGMA busy_timeout = 5000", on: file)
+        let copy = sqlite3_backup_init(file, "main", new, "main")
+        let result = copy == nil ? sqlite3_errcode(file) : sqlite3_backup_step(copy, -1)
+        sqlite3_backup_finish(copy)
+        guard result == SQLITE_DONE else {
+            let message = String(cString: sqlite3_errmsg(file))
+            logger.error("No new index could be written: SQLite \(result, privacy: .public), \(message, privacy: .public)")
+            throw IndexingError.sqliteError(code: result, message: message)
+        }
+        // Gives back the room the damaged index took, unless something is reading it. The next checkpoint does then.
+        try? Self.exec("PRAGMA wal_checkpoint", on: file)
+        logger.info("A new, empty index is written over the damaged one.")
+    }
+
+    /// Opens the database at `path`, which must be there unless it is `:memory:`, to read and write.
+    private static func open(_ path: String) throws -> OpaquePointer {
+        var handle: OpaquePointer?
+        let result = sqlite3_open_v2(path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_URI | SQLITE_OPEN_FULLMUTEX, nil)
+        guard result == SQLITE_OK, let handle else {
+            let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown"
+            sqlite3_close(handle)
+            throw IndexingError.sqliteError(code: result, message: message)
+        }
+        return handle
+    }
+
+    /// Empties every table that holds what the volumes' files say, and both text indexes.
+    ///
     /// The FTS5 sync triggers are dropped for the duration: per-row trigger
     /// maintenance across ~80k rows would take minutes, whereas the FTS5
     /// `delete-all` command plus an untriggered table delete is near-instant. The
     /// triggers are recreated before returning (also on failure).
-    public func removeAllVolumesFromIndex() async throws {
+    private func wipeEveryVolume() throws {
         for sql in FTS5Schema.frusDocuments.dropTriggerSQL() { try auxExec(sql) }
         for sql in FTS5Schema.userContent.dropTriggerSQL() { try auxExec(sql) }
         defer {
@@ -3462,7 +3570,6 @@ public actor IndexingPipeline {
             defer { sqlite3_finalize(stmt) }
             try auxStep(stmt)
         }
-        logger.info("removeAllVolumesFromIndex: complete")
     }
 
     /// Performs a bounded amount of FTS5 segment merging on both tables.
@@ -9630,15 +9737,7 @@ public actor IndexingPipeline {
 
     /// Called from `init` (nonisolated context) to configure WAL mode and create tables.
     private static func setupDatabase(_ db: OpaquePointer) throws {
-        func exec(_ sql: String) throws {
-            var errmsg: UnsafeMutablePointer<CChar>?
-            let rc = sqlite3_exec(db, sql, nil, nil, &errmsg)
-            guard rc == SQLITE_OK else {
-                let msg = errmsg.map { String(cString: $0) } ?? "unknown"
-                sqlite3_free(errmsg)
-                throw IndexingError.sqliteError(code: rc, message: msg)
-            }
-        }
+        func exec(_ sql: String) throws { try Self.exec(sql, on: db) }
         // Schema-introspection helpers for idempotent migrations. `name`/`table` are always
         // hardcoded literals here, so string interpolation is safe (no user input).
         func tableExists(_ name: String) -> Bool {
@@ -15504,9 +15603,12 @@ public actor IndexingPipeline {
         else          { try inTransaction(body) }
     }
 
-    private func auxExec(_ sql: String) throws {
+    private func auxExec(_ sql: String) throws { try Self.exec(sql, on: auxDb) }
+
+    /// Runs `sql` on `db`, and reads no rows.
+    private static func exec(_ sql: String, on db: OpaquePointer?) throws {
         var errmsg: UnsafeMutablePointer<CChar>?
-        let rc = sqlite3_exec(auxDb, sql, nil, nil, &errmsg)
+        let rc = sqlite3_exec(db, sql, nil, nil, &errmsg)
         guard rc == SQLITE_OK else {
             let msg = errmsg.map { String(cString: $0) } ?? "unknown"
             sqlite3_free(errmsg)

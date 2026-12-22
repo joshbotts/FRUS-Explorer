@@ -536,6 +536,7 @@ struct IndexedVolumeSetTests {
 ///   1.0 — 2026-12-22 (L173): initial implementation
 ///   1.1 — 2026-12-22 (L173, answer 799): and after Rebuild From Scratch makes an index in place of one that would not
 ///          open, whose old file held the only copy the index had of the reader's work
+///   1.2 — 2026-12-22 (L173): and over an index that is damaged inside, which the wipe writes a new one over
 @Suite("Indexing — Search keeps the reader's work after every pass (L173)")
 @MainActor
 struct ReaderWorkAfterIndexingTests {
@@ -544,6 +545,7 @@ struct ReaderWorkAfterIndexingTests {
     enum Pass: String, CaseIterable, CustomTestStringConvertible {
         case rebuild = "Rebuild From Scratch"
         case newIndex = "Rebuild From Scratch in place of an index that would not open"
+        case damagedIndex = "Rebuild From Scratch over an index that is damaged inside"
         case launchReindex = "the launch's re-index of the whole library"
         case waitingVolume = "the launch's pass over a volume that came down while the app was closed"
         case ownFile = "a file of the reader's own"
@@ -551,7 +553,7 @@ struct ReaderWorkAfterIndexingTests {
         var testDescription: String { rawValue }
 
         /// Whether the index holds the volume before the pass, with the reader's work in it.
-        var startsIndexed: Bool { self == .rebuild || self == .launchReindex }
+        var startsIndexed: Bool { [.rebuild, .damagedIndex, .launchReindex].contains(self) }
     }
 
     /// The documents Search finds for each kind of the reader's work.
@@ -715,6 +717,17 @@ struct ReaderWorkAfterIndexingTests {
                                    pipeline: pipeline,
                                    service: SearchService(fts5Store: try FTS5Store(databaseURL: file.databaseURL),
                                                           pipeline: pipeline))
+            case .damagedIndex:
+                let database = library.directory.appendingPathComponent("damaged.db")
+                try DamagedIndexFile.make(from: library.directory.appendingPathComponent("test.db"), at: database,
+                                          ruining: "document_cache")
+                let store = try FTS5Store(databaseURL: database)
+                let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database,
+                                                    volumesDirectory: library.volumes,
+                                                    userContent: StoredUserContent(container: library.container))
+                #expect(await appState.rebuildSearchIndex(pipeline: pipeline), "the damage stopped the wipe")
+                searched = Library(directory: library.directory, volumes: library.volumes, container: library.container,
+                                   pipeline: pipeline, service: SearchService(fts5Store: store, pipeline: pipeline))
             case .launchReindex:
                 await appState.runLaunchReindex(with: library.pipeline)
             case .waitingVolume:
