@@ -9,6 +9,7 @@
 import CoreSpotlight
 import Foundation
 import OSLog
+import SQLite3
 import SwiftData
 
 // MARK: - IndexingPipeline + the app
@@ -33,6 +34,8 @@ import SwiftData
 ///          fields as plain text, where it wrote the stored JSON
 ///   1.2 — 2026-11-27 (CI fix): `SpotlightDonor` reaches Spotlight only outside a unit test's host
 ///   1.3 — 2026-12-22 (L173, decision 1165): `StoredUserContent`, and the initialiser's `userContent:`
+///   1.4 — 2026-12-22 (L173, answer 799): `SearchIndexFile`, which opens the index, and opens it again or makes a
+///          new one when the launch could not
 extension IndexingPipeline {
 
     /// Creates a pipeline over the app's bundled resources, its settings and Spotlight.
@@ -285,6 +288,229 @@ struct StoredUserContent: DocumentUserContentSource {
                                 userTagIds: $0.value.tags)
         }
     }
+}
+
+// MARK: - OpenedSearchIndex
+
+/// The search index, open: its FTS5 store, and the pipeline over the same file.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L173, answer 799): initial implementation
+struct OpenedSearchIndex: Sendable {
+
+    /// The FTS5 store.
+    let store: FTS5Store
+
+    /// The pipeline.
+    let pipeline: IndexingPipeline
+
+    /// Whether the file is a new one, made in place of one that would not open
+    /// (``SearchIndexFile/openAgainOrReplace()``). It is empty, and the rebuild that asked for it fills it.
+    var isReplacement = false
+}
+
+// MARK: - SearchIndexFile
+
+/// The search index's file: how the launch opens it, and how Rebuild From Scratch opens it again, or makes a new
+/// one, when the launch could not (L173, answer 799).
+///
+/// ## What is deleted, and when
+/// Only the index's own files, each by its name (``files(at:)``). The folder they are in holds the reader's volumes
+/// and both SwiftData stores too, so nothing here lists the folder or matches a pattern.
+///
+/// The old index is never deleted to make room for a new one. It is set aside under another name, which takes no
+/// space, and deleted once the new one is open. When no new one can be made, as on a full disk, it goes back.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L173, answer 799): initial implementation
+struct SearchIndexFile: Sendable {
+
+    /// The index's file, `frus.db`.
+    let databaseURL: URL
+
+    /// The folder the volumes are in.
+    let volumesDirectory: URL
+
+    /// Where the pipeline keeps the sentinel of a volume it is storing.
+    var stateTracker: IndexingStateTracker?
+
+    /// The reader's notes, summaries and tags, for the rows each pass writes.
+    var userContent: (any DocumentUserContentSource)?
+
+    /// Where the pipeline's stamps are kept: the app's settings, unless a test passes its own.
+    var defaults: UserDefaults = .standard
+
+    /// The files SQLite may keep a database in: the database, its write-ahead log, that log's shared index and a
+    /// rollback journal.
+    static func files(at url: URL) -> [URL] {
+        ["", "-wal", "-shm", "-journal"].map { URL(fileURLWithPath: url.path + $0) }
+    }
+
+    /// Where an index that would not open waits while a new one is made in its place.
+    var setAsideURL: URL {
+        databaseURL.deletingLastPathComponent().appendingPathComponent("frus-set-aside.db")
+    }
+
+    /// Opens the index, or makes an empty one where there is no file.
+    ///
+    /// Once an index is open, one that was set aside is deleted. That is how ``openAgainOrReplace()`` ends, and if the
+    /// app was stopped before it could, the next launch does it. And the volumes that were removed while there was no
+    /// index are taken out of it (``noteRemoval(of:)``), before anything can read their rows.
+    ///
+    /// - Throws: The store's error or the pipeline's, which ``reason(for:)`` puts in words for the log.
+    func open() async throws -> OpenedSearchIndex {
+        let store = try FTS5Store(databaseURL: databaseURL)
+        let pipeline = try IndexingPipeline(
+            fts5Store: store, databaseURL: databaseURL, volumesDirectory: volumesDirectory,
+            stateTracker: stateTracker, defaults: defaults, userContent: userContent)
+        delete(Self.files(at: setAsideURL))
+        for volumeId in await notedRemovals {
+            // One that is on the device again keeps its rows. One whose rows can't be deleted now stays noted.
+            let volume = volumesDirectory.appendingPathComponent("\(volumeId).xml")
+            if !FileManager.default.fileExists(atPath: volume.path) {
+                guard (try? await pipeline.removeVolume(volumeId)) != nil else { continue }
+            }
+            await forgetRemoval(of: volumeId)
+        }
+        return OpenedSearchIndex(store: store, pipeline: pipeline)
+    }
+
+    /// Notes in the app's settings that a volume was removed while the app had no index, so that ``open()`` takes its
+    /// rows out.
+    ///
+    /// The index that would not open may be whole. On a full disk the reader removes volumes to make room, and Rebuild
+    /// From Scratch or the next launch then opens it and keeps it, with the rows of every volume they removed.
+    @MainActor
+    func noteRemoval(of volumeId: String) {
+        defaults.set(notedRemovals.union([volumeId]).sorted(), forKey: Self.notedRemovalsKey)
+    }
+
+    /// Takes one volume out of the list, and leaves any that was noted meanwhile.
+    @MainActor
+    private func forgetRemoval(of volumeId: String) {
+        defaults.set(notedRemovals.subtracting([volumeId]).sorted(), forKey: Self.notedRemovalsKey)
+    }
+
+    /// The volumes removed while the app had no index.
+    @MainActor
+    private var notedRemovals: Set<String> { Set(defaults.stringArray(forKey: Self.notedRemovalsKey) ?? []) }
+
+    /// Where the app's settings keep ``notedRemovals``.
+    private static let notedRemovalsKey = "frus.searchIndex.volumesRemovedWithoutIndex"
+
+    /// Opens the index that would not open at the launch, or makes a new, empty one in its place.
+    ///
+    /// It tries the file again first, since one that would not open isn't always damaged: the disk may have been full,
+    /// or iOS may have started the app while the device was locked. A file that opens this time is used, and nothing is
+    /// deleted. Nor is one that SQLite could not open for a reason that passes (``mayBeDamage(_:)``).
+    ///
+    /// - Parameter open: How a file is opened. Default: ``open()``. A test passes one that fails as it would on a disk
+    ///   that is full.
+    /// - Returns: The index, which says whether it is new (``OpenedSearchIndex/isReplacement``).
+    /// - Throws: What stopped it. The old file is then where it was.
+    func openAgainOrReplace(
+        opening open: (SearchIndexFile) async throws -> OpenedSearchIndex = { try await $0.open() }
+    ) async throws -> OpenedSearchIndex {
+        do {
+            return try await open(self)
+        } catch {
+            guard Self.mayBeDamage(error) else { throw error }
+        }
+        let index = Self.files(at: databaseURL), aside = Self.files(at: setAsideURL)
+        delete(aside)
+        try rename(index, to: aside)
+        do {
+            var opened = try await open(self)
+            opened.isReplacement = true
+            return opened
+        } catch {
+            delete(index)
+            try? rename(aside, to: index)
+            throw error
+        }
+    }
+
+    /// Whether an index that would not open may be damaged. Not when SQLite says that another connection holds the
+    /// file, or that there was no memory or no room: each of those passes, and the file may be whole.
+    static func mayBeDamage(_ error: any Error) -> Bool {
+        let code: Int32? = switch error {
+        case FTS5Error.sqliteError(let code, _): code
+        case IndexingError.sqliteError(let code, _): code
+        default: nil
+        }
+        // The low byte is the primary code, where a connection gives extended ones.
+        return code.map { ![SQLITE_BUSY, SQLITE_LOCKED, SQLITE_NOMEM, SQLITE_FULL].contains($0 & 0xFF) } ?? true
+    }
+
+    /// What stopped the index opening, for the log: SQLite's code where there is one, and its message. Neither names a
+    /// file.
+    static func reason(for error: any Error) -> String {
+        switch error {
+        case FTS5Error.sqliteError(let code, let message), IndexingError.sqliteError(let code, let message):
+            return "SQLite \(code), \(message)"
+        case FTS5Error.openFailed(_, let message), FTS5Error.schemaCreationFailed(let message),
+             IndexingError.databaseOpenFailed(let message):
+            return message
+        default:
+            return "\((error as NSError).domain) \((error as NSError).code)"
+        }
+    }
+
+    /// Deletes each of `files` that is there.
+    private func delete(_ files: [URL]) {
+        for file in files { try? FileManager.default.removeItem(at: file) }
+    }
+
+    /// Gives each of `files` that is there the name beside it in `names`, or none of them: a rename that fails puts
+    /// back those before it.
+    private func rename(_ files: [URL], to names: [URL]) throws {
+        var renamed: [(old: URL, new: URL)] = []
+        for (old, new) in zip(files, names) where FileManager.default.fileExists(atPath: old.path) {
+            do {
+                try FileManager.default.moveItem(at: old, to: new)
+                renamed.append((old, new))
+            } catch {
+                for pair in renamed.reversed() { try? FileManager.default.moveItem(at: pair.new, to: pair.old) }
+                throw error
+            }
+        }
+    }
+}
+
+// MARK: - SearchIndexFailure
+
+/// A search index that would not open at the launch, and how to start the app's work with it once one is open
+/// (L173, answer 799).
+///
+/// `AppState.searchIndexFailure` holds it from the launch until there is an index. It is how the app tells an index
+/// that failed to open from one that isn't open yet: a missing pipeline means either.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L173, answer 799): initial implementation
+struct SearchIndexFailure {
+
+    /// The index's file.
+    let file: SearchIndexFile
+
+    /// The launch's own steps with an index, for one that opens later in the session.
+    let start: @MainActor (OpenedSearchIndex) async -> Void
+}
+
+// MARK: - SearchIndexToRebuild
+
+/// What Rebuild From Scratch has to rebuild (`AppState.searchIndexToRebuild()`; L173, answer 799).
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L173, answer 799): initial implementation
+enum SearchIndexToRebuild {
+    /// The index: the one the app has been using, or a new one in place of a file that would not open.
+    case ready(IndexingPipeline)
+    /// None. The file that would not open at the launch opened this time, so it was kept, and nothing was deleted.
+    case kept
+    /// None. No new index could be made, and nothing was deleted.
+    case notMade
+    /// None yet: the app is still starting.
+    case starting
 }
 
 // MARK: - IndexingResources + the app's bundle

@@ -756,14 +756,16 @@ enum CitationLookupFocus: Hashable, Sendable {
 ///
 /// The guard copies the S6 Archival Neighbors rule: a window restored at relaunch
 /// races app boot, and `appState.citationMatchingEngine` is assigned only when
-/// `bootDownloadManager()` finishes (unconditionally — even with zero downloads), so
-/// `nil` means exactly "still booting". Without the guard, a Look Up pressed in that
+/// `bootDownloadManager()` finishes (even with zero downloads), so `nil` means "still
+/// booting", or that the search index would not open, which the window then says (L173).
+/// Without the guard, a Look Up pressed in that
 /// window would render the definitive "not available until a volume is downloaded"
 /// error as a lie. Reading the `@Observable` property in `body` re-evaluates the view
 /// and swaps the placeholder for the form the moment the engine exists.
 ///
 /// Version history:
 ///   1.0 — Session 2026-07-04 (macOS UI audit B4): initial implementation
+///   1.1 — L173 (the owner's answer 799): an index that would not open is said
 struct CitationLookupWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -776,6 +778,7 @@ struct CitationLookupWindowView: View {
                 ProgressView(String(localized: "archivalNeighbors.preparingIndex",
                                     defaultValue: "Preparing your index…"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .givesWayToIndexFailure(in: appState)
                     .frame(minWidth: 560, minHeight: 440)
             } else {
                 CitationLookupView()

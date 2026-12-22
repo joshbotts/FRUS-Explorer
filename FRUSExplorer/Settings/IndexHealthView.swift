@@ -33,6 +33,7 @@ import SwiftUI
 ///
 /// Version history:
 ///   1.0 — Session 162: initial implementation
+///   1.1 — L173 (the owner's answer 799): an index that would not open is said, where the row read "Index up to date"
 struct IndexHealthView: View {
 
     @Environment(AppState.self) private var appState
@@ -49,8 +50,10 @@ struct IndexHealthView: View {
 
     // MARK: - Derived status
 
-    /// The three states the status row can report.
+    /// The states the status row can report.
     private enum HealthStatus {
+        /// The index would not open, and nothing has opened or replaced it since.
+        case wouldNotOpen
         /// A volume is being parsed/indexed right now.
         case updating
         /// The on-disk index was built by an older pipeline version; the
@@ -74,6 +77,7 @@ struct IndexHealthView: View {
     }
 
     private var status: HealthStatus {
+        if appState.searchIndexFailure != nil { return .wouldNotOpen }
         // Queue-grained: per volume this dropped back to `.upToDate` in every gap,
         // so the chip alternated all the way through a multi-volume download.
         if appState.indexingBatch != nil { return .updating }
@@ -93,9 +97,11 @@ struct IndexHealthView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(statusTitle)
                         .font(.callout)
-                    Text(statusDetail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    if let statusDetail {
+                        Text(statusDetail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer(minLength: 8)
                 integrityButton
@@ -112,6 +118,9 @@ struct IndexHealthView: View {
     @ViewBuilder
     private var statusIcon: some View {
         switch status {
+        case .wouldNotOpen:
+            Image(systemName: "exclamationmark.triangle")
+                .foregroundStyle(FRUSTheme.warningText)
         case .updating:
             ProgressView()
                 .controlSize(.small)
@@ -126,6 +135,8 @@ struct IndexHealthView: View {
 
     private var statusTitle: String {
         switch status {
+        case .wouldNotOpen:
+            return SearchIndexFailureCopy.title
         case .updating:
             return String(localized: "indexHealth.status.updating",
                           defaultValue: "Updating index…")
@@ -138,8 +149,12 @@ struct IndexHealthView: View {
         }
     }
 
-    private var statusDetail: String {
+    /// The index's version, or `nil` for one that would not open: what to do about that is the button above, which the
+    /// message everywhere else sends the reader to.
+    private var statusDetail: String? {
         switch status {
+        case .wouldNotOpen:
+            return nil
         case .updating:
             return String(
                 format: String(localized: "indexHealth.detail.updating %lld",

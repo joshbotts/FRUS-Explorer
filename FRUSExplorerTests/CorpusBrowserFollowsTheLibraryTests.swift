@@ -2132,7 +2132,8 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
     @Test("A removal and a reset say that a volume's file has gone")
     func theRemovalsSaySo() throws {
         let boot = try Self.source("App/FRUSExplorerApp.swift")
-        let start = try #require(boot.range(of: "onVolumeDeleted: indexPipeline.map { pipeline in"))
+        // Made without a pipeline since L173's part 12, which asks for it as a volume is removed.
+        let start = try #require(boot.range(of: "onVolumeDeleted: {"))
         let end = try #require(boot.range(of: "preferences: downloadPreferences", range: start.upperBound..<boot.endIndex))
         let removal = boot[start.upperBound..<end.lowerBound]
         #expect(removal.contains("appState.volumeFilesDidChange()"),

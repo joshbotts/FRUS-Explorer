@@ -1330,6 +1330,7 @@ final class SemanticMapModel {
 ///         chose from a document's On the Map menu (`takeChosenMap(arriving:)`), and the map's cards scroll in the
 ///         map's room where it is shorter than they are (`cardsInTheMapsRoom`): a document's card made the window
 ///         taller than an iPhone's sheet, and Meaning's header rose under the bar
+///   1.16 — L173 (the owner's answer 799): the graph's sheet says that the index would not open
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1796,6 +1797,7 @@ struct SemanticMapSpikeView: View {
                 BootPlaceholderView(
                     detail: String(localized: "graphSheet.preparing.detail",
                                    defaultValue: "The cross-reference graph will appear in a moment."))
+                    .givesWayToIndexFailure(in: appState)
                     .presentationDetents([.medium, .large], selection: $graphSheetDetent)
             }
         }

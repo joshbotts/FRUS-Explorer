@@ -514,6 +514,31 @@ extension SettingsStatusRow where Action == EmptyView {
     }
 }
 
+extension SearchIndexToRebuild {
+
+    /// The line under Rebuild From Scratch where asking left nothing to rebuild, in both storage hubs (L173).
+    @MainActor @ViewBuilder
+    var statusRow: some View {
+        switch self {
+        case .notMade:
+            SettingsStatusRow(
+                label: String(localized: "settings.hub.rebuild.notMade",
+                              defaultValue: "The app couldn’t build a new search index"),
+                detail: String(localized: "settings.hub.rebuild.notMade.detail",
+                               defaultValue: "Nothing was deleted. Make sure this device has free space, then choose Rebuild From Scratch again."),
+                state: .error)
+        case .kept:
+            SettingsStatusRow(
+                label: String(localized: "settings.hub.rebuild.kept",
+                              defaultValue: "The search index opened this time, so the app kept it"),
+                detail: String(localized: "settings.hub.rebuild.kept.detail",
+                               defaultValue: "Nothing was deleted or rebuilt."))
+        case .ready, .starting:
+            EmptyView()
+        }
+    }
+}
+
 // MARK: - SettingsNewItemRow
 
 /// The "New …" row that ends every settings list (S-3b).

@@ -366,6 +366,9 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          their notes, summaries and tags back into the rows it writes, and a download's hook no longer does; an
 ///          iCloud import that has settled brings Search the summaries and corrected types it brought, beside the
 ///          notes and tags
+///   4.55 — L173 (the owner's answer 799): a search index that will not open is recorded, with what is left to do once
+///          one is there, so Rebuild From Scratch can open it again or make a new one and finish the launch; and the
+///          download manager asks for the index as each volume lands or goes, not once for the launch
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -1142,6 +1145,7 @@ struct FRUSExplorerApp: App {
                     BootPlaceholderView(
                         detail: String(localized: "graphWindow.preparing.detail",
                                        defaultValue: "The cross-reference graph will appear in a moment."))
+                        .givesWayToIndexFailure(in: appState)
                 } else {
                     // Genuinely no request: an empty window, correctly stated.
                     ContentUnavailableView(
@@ -1554,8 +1558,8 @@ struct FRUSExplorerApp: App {
         //
         // Trends mode: most-mentioned-people-by-era + multi-person mention-trajectory
         // comparison + two-person relationship dynamics. Network mode (CA-8): the
-        // full-frame person co-mention ego graph. Over the local index; degrades to a
-        // placeholder while `appState.personMentionStore` is nil (index unavailable).
+        // full-frame person co-mention ego graph. Over the local index; says why there is none
+        // while `appState.personMentionStore` is nil.
         Window(String(localized: "personAnalytics.window.title", defaultValue: "Person Analytics"),
                id: "frus.personAnalytics") {
             PersonAnalyticsView()
@@ -1572,8 +1576,8 @@ struct FRUSExplorerApp: App {
         //
         // Most-referenced documents (in-degree), the citation degree distribution, a bounded
         // volume-to-volume heat matrix, and offline-PageRank landmark documents — over the
-        // local index. A sibling of frus.analytics / frus.personAnalytics; degrades to a
-        // placeholder while `appState.crossReferenceStore` is nil (index unavailable).
+        // local index. A sibling of frus.analytics / frus.personAnalytics; says why there is none
+        // while `appState.crossReferenceStore` is nil.
         Window(String(localized: "crossRefAnalytics.window.title", defaultValue: "Cross-Reference Analytics"),
                id: "frus.crossRefAnalytics") {
             CrossReferenceAnalyticsView()
@@ -2919,19 +2923,11 @@ struct FRUSExplorerApp: App {
         let interruptedIds = await stateTracker.interruptedVolumeIds()
         appState.interruptedVolumeIds = Set(interruptedIds)
 
-        // Create search infrastructure. Failures are non-fatal: the browser and search
-        // views degrade gracefully when indexingPipeline is nil.
-        let fts5Store = try? FTS5Store(databaseURL: dbURL)
-        if let store = fts5Store,
-           let pipeline = try? IndexingPipeline(
-               fts5Store: store,
-               databaseURL: dbURL,
-               volumesDirectory: volumesDir,
-               stateTracker: stateTracker,
-               // L173: every pass puts the reader's notes, summaries and tags back into the rows it
-               // writes, from the store they are in.
-               userContent: StoredUserContent(container: modelContainer)
-           ) {
+        // What the launch does with the search index once it is open: here, or later in the session
+        // when Rebuild From Scratch opens one that would not open now (L173, answer 799).
+        @MainActor func startWithIndex(_ index: OpenedSearchIndex) async {
+            let store = index.store
+            let pipeline = index.pipeline
             #if DEBUG
             // #1301 round 2: bring the UI-test fixture to the state this run asks for BEFORE the
             // pipeline is published, so the first Browse render already sees it — a re-index for a
@@ -3030,6 +3026,10 @@ struct FRUSExplorerApp: App {
                 pageRangeStore: pageRangeStore,
                 volumesDirectory: volumesDir
             )
+
+            // A new index in place of one that would not open is empty, and the rebuild that asked for
+            // it is about to fill it (L173): nothing below has anything to do.
+            guard !index.isReplacement else { return }
 
             // Trigger background index migrations when schema versions require it.
             // Two independent flags, with different costs:
@@ -3277,12 +3277,56 @@ struct FRUSExplorerApp: App {
             }
         }
 
+        // Sync DocumentTagAssignment records from SwiftData into document_cache (FTS5)
+        // so search tag-filtering reflects the CloudKit-synced state. Also runs the
+        // one-time migration that promotes legacy document_cache.user_tag_ids values
+        // (pre-DocumentTagAssignment) to proper SwiftData records. The launch's last step, or the
+        // late start's (L173).
+        @MainActor func syncTagsIntoIndex() {
+            guard let pipeline = appState.indexingPipeline,
+                  let store = appState.crossReferenceStore else { return }
+            Task {
+                await syncDocumentTagAssignmentsToFTS5(
+                    pipeline: pipeline,
+                    store: store,
+                    modelContainer: modelContainer,
+                    cloudKitEnabled: containerSetup.cloudKitEnabled
+                )
+            }
+        }
+
+        // Open the index. A launch whose index will not open goes on without one. The failure is
+        // recorded, so that the pages that read the index can say what is wrong and Rebuild From
+        // Scratch can put it right (L173): until then a missing pipeline looked like a launch that
+        // had not finished.
+        let indexFile = SearchIndexFile(
+            databaseURL: dbURL, volumesDirectory: volumesDir, stateTracker: stateTracker,
+            // Every pass puts the reader's notes, summaries and tags back into the rows it writes,
+            // from the store they are in.
+            userContent: StoredUserContent(container: modelContainer))
+        do {
+            let index = try await indexFile.open()
+            await startWithIndex(index)
+        } catch {
+            AppState.searchIndexLog.error("The search index would not open: \(SearchIndexFile.reason(for: error), privacy: .public)")
+            appState.searchIndexFailure = SearchIndexFailure(file: indexFile) { index in
+                // The rest of the launch has run without an index by then, so what it gives an index,
+                // or takes from one, is seen to here. The launch's own steps come after it, with
+                // nothing to wait for behind them: the work they start opens the stores again, which
+                // it may only once the failure is gone.
+                await appState.summarizationService?.useIndex(index.pipeline)
+                appState.keepingCurrent.indexesDownloads = true
+                await startWithIndex(index)
+                syncTagsIntoIndex()
+            }
+        }
+
         #if os(iOS)
         // #1642: end a Live Activity the last process left, which nothing here is driving: the
         // app was killed while it indexed or summarized, and its activity went on showing the
         // progress as it stood. Here, after this launch has decided on its own index passes (each
         // has said so above), so the activity a resumed pass is about to take over is kept; and
-        // outside the block above, so it runs when the index could not be opened too.
+        // outside `startWithIndex(_:)`, so it runs when the index could not be opened too.
         appState.endLeftoverLiveActivities()
         #endif
 
@@ -3297,10 +3341,6 @@ struct FRUSExplorerApp: App {
             progress: appState.backgroundSummarizationProgress
         )
         SummarizationPromptSeeder.seed(in: modelContainer)
-
-        // Capture the pipeline reference here on the MainActor (where appState is isolated)
-        // so the onVolumeDownloaded closure can call indexVolume without a main-actor hop.
-        let indexPipeline = appState.indexingPipeline
 
         // L20 (#1920): a UI test's downloads wait or fail with no network, their queue kept in a
         // defaults suite of their own (`UITestBrowseSeams.downloadSeam`). Inert without
@@ -3324,7 +3364,7 @@ struct FRUSExplorerApp: App {
                 appState.downloadQueue = state.allQueuedVolumeIds
                 appState.keepingCurrent.downloadStateDidChange(state)
             },
-            onVolumeDownloaded: indexPipeline.map { pipeline in
+            onVolumeDownloaded: {
                 // Capture modelContainer so the closure can reconcile the reviews after indexing.
                 let container = modelContainer
                 // L14: the pass counts itself, from its first line to its last, so that a run of the
@@ -3342,6 +3382,10 @@ struct FRUSExplorerApp: App {
                     // superseded text from cache while the index — and the change banner — describe
                     // the new one. Idempotent, so a first download pays nothing.
                     await appState.documentASTCache.removeVolume(volumeId)
+                    // L173: the index is asked for as each volume lands, and not once for the launch. A
+                    // launch that could not open it has none until Rebuild From Scratch, whose pass
+                    // indexes the volumes that landed before it.
+                    guard let pipeline = await appState.indexingPipeline else { return }
                     // #1660: Keeping Current's row for an updated volume reads Updated, or why not,
                     // when this ends.
                     let indexFailure: String?
@@ -3374,15 +3418,18 @@ struct FRUSExplorerApp: App {
                     print("[FRUSExplorer] Auto-indexed \(volumeId).")
                     #endif
                 }
-            },
-            onVolumeDeleted: indexPipeline.map { pipeline in
+            }(),
+            onVolumeDeleted: {
                 // Remove the volume's FTS5 rows, auxiliary-table rows, and Spotlight
                 // items whenever a volume file is deleted, regardless of which UI
                 // path triggered the deletion. removeVolume is idempotent, so paths
                 // that already cleaned the index themselves are unaffected.
                 { @Sendable [appState] volumeId in
-                    try? await pipeline.removeVolume(volumeId)
+                    // L173: asked for here too. With no index, the rows go when it next opens.
+                    let pipeline = await appState.indexingPipeline
+                    try? await pipeline?.removeVolume(volumeId)
                     await MainActor.run {
+                        if pipeline == nil { indexFile.noteRemoval(of: volumeId) }
                         appState.markVolumeUnindexed(volumeId)
                         // R-5 P3b-1: the unreviewed read now excludes volumes with no cache rows,
                         // so a removal changes its answer — tell the three readers.
@@ -3407,7 +3454,7 @@ struct FRUSExplorerApp: App {
                     // L173: Volumes & Storage's Semantic Vectors section counts what is left.
                     await appState.semanticShardsDidChange()
                 }
-            },
+            }(),
             preferences: downloadPreferences,
             // #1660: how each transfer ended, for Keeping Current's rows. #1757: and for the indexing
             // queue's count, which takes in a volume that landed and lets go of one that never will.
@@ -3421,7 +3468,7 @@ struct FRUSExplorerApp: App {
         )
         // With no index there is no re-index after a download, so an update reads Updated when
         // its transfer ends rather than waiting for one.
-        appState.keepingCurrent.indexesDownloads = indexPipeline != nil
+        appState.keepingCurrent.indexesDownloads = appState.indexingPipeline != nil
         appState.downloadManager = dm
 
         // #1516: the reader's scheme handler and the exports draw a figure's image from this store.
@@ -3711,21 +3758,7 @@ struct FRUSExplorerApp: App {
         }
         #endif
 
-        // Sync DocumentTagAssignment records from SwiftData into document_cache (FTS5)
-        // so search tag-filtering reflects the CloudKit-synced state. Also runs the
-        // one-time migration that promotes legacy document_cache.user_tag_ids values
-        // (pre-DocumentTagAssignment) to proper SwiftData records.
-        if let pipeline = appState.indexingPipeline,
-           let store = appState.crossReferenceStore {
-            Task {
-                await syncDocumentTagAssignmentsToFTS5(
-                    pipeline: pipeline,
-                    store: store,
-                    modelContainer: modelContainer,
-                    cloudKitEnabled: containerSetup.cloudKitEnabled
-                )
-            }
-        }
+        syncTagsIntoIndex()
 
         // Wave R-2a: `appState.loggingContext` was wired here — a hand-made `ModelContext` that
         // existed only for `AppState.logEvent`. Both are gone; the three trail writers use the

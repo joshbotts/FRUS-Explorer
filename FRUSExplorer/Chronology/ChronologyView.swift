@@ -76,6 +76,8 @@ import Combine
 ///   1.16 — L148: on the Mac the chart's overlay follows the pointer with an AppKit tracking area of its own
 ///          (`PointerTrackingArea`) in place of `.onContinuousHover`, so the card goes on following after a key typed
 ///          in another window
+///   1.17 — L173 (the owner's answer 799): with no index it says that the app is starting or that the index would not
+///          open, and no longer asks for a volume to be indexed
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -153,7 +155,7 @@ struct ChronologyView: View {
         NavigationStack(path: $navigationPath) {
             Group {
                 if appState.indexingPipeline == nil {
-                    unavailablePlaceholder
+                    BootPlaceholderView().givesWayToIndexFailure(in: appState)
                 } else {
                     VStack(spacing: 0) {
                         rangeBar
@@ -1288,19 +1290,6 @@ struct ChronologyView: View {
             Button(String(localized: "chronology.done", defaultValue: "Done")) { closeWindow() }
         }
         #endif
-    }
-
-    // MARK: - Placeholder
-
-    private var unavailablePlaceholder: some View {
-        ContentUnavailableView(
-            String(localized: "chronology.unavailable.title", defaultValue: "Chronology Unavailable"),
-            systemImage: "calendar",
-            description: Text(String(
-                localized: "chronology.unavailable.detail",
-                defaultValue: "The search index is not available. Index at least one volume to browse by date."
-            ))
-        )
     }
 
     // MARK: - Helpers

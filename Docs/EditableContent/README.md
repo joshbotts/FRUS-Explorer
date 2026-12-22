@@ -37,7 +37,7 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
 ## How to read this file
 
 - **Block text = what the app shows now.** A block is the text between a `SOURCE` comment and its `END SOURCE`
-  comment. Edit it in place; only text inside blocks is written back, by key. (The thirty-five blocks under a
+  comment. Edit it in place; only text inside blocks is written back, by key. (The thirty-eight blocks under a
   RETIRED banner are the exception: their strings are gone from the app.)
 - **✎ = your edit that is not in the app as you wrote it.** It sits directly under its block. Since lane WB
   (2026-09-30) the only ✎ boxes are the eight edits it held and the three it shipped with a name or phrase

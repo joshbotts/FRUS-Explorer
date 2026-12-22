@@ -294,6 +294,8 @@ enum DocumentSheet: Identifiable {
 ///          did nothing
 ///   3.32 — L173: a document whose type the reader corrects is drawn again where they are, with its badge and title,
 ///          where the page kept its old shape until it was opened again
+///   3.33 — L173 (the owner's answer 799): the graph's sheet says that the index would not open, where it was about
+///          to appear for good
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -1140,9 +1142,11 @@ struct DocumentView: View {
                     // store is nil during search-infrastructure boot and briefly while the read-only
                     // stores are recreated after an in-session reindex, so this is reachable, not
                     // theoretical. Says "still starting" instead, reusing #753's placeholder.
+                    // An index that would not open is said in its place (L173).
                     BootPlaceholderView(
                         detail: String(localized: "graphSheet.preparing.detail",
                                        defaultValue: "The cross-reference graph will appear in a moment."))
+                        .givesWayToIndexFailure(in: appState)
                         .presentationDetents([.medium, .large], selection: $graphSheetDetent)
                 }
             case .summarizePromptPicker:

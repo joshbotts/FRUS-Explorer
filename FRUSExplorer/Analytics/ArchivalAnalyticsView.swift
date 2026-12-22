@@ -77,6 +77,7 @@ import Charts
 ///   1.16 — 2026-12-13 (row L126, #2212 and #2216): its exports go through `SeriesExportBox`, which gives each the time
 ///         it is made, in place of this view's own copy of the box's two functions; and the composition's CSV writes
 ///         its shares in one fixed form
+///   1.17 — L173 (the owner's answer 799): Your Library says that the index would not open, where it counted for good
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -1378,6 +1379,7 @@ struct ArchivalAnalyticsView: View {
         } else {
             loadingState(String(localized: "archival.library.loading",
                                 defaultValue: "Counting your indexed source notes…"))
+                .givesWayToIndexFailure(in: appState)
         }
     }
 

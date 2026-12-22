@@ -534,6 +534,8 @@ struct IndexedVolumeSetTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-22 (L173): initial implementation
+///   1.1 — 2026-12-22 (L173, answer 799): and after Rebuild From Scratch makes an index in place of one that would not
+///          open, whose old file held the only copy the index had of the reader's work
 @Suite("Indexing — Search keeps the reader's work after every pass (L173)")
 @MainActor
 struct ReaderWorkAfterIndexingTests {
@@ -541,6 +543,7 @@ struct ReaderWorkAfterIndexingTests {
     /// A pass that writes a volume's rows, run here as the app runs it.
     enum Pass: String, CaseIterable, CustomTestStringConvertible {
         case rebuild = "Rebuild From Scratch"
+        case newIndex = "Rebuild From Scratch in place of an index that would not open"
         case launchReindex = "the launch's re-index of the whole library"
         case waitingVolume = "the launch's pass over a volume that came down while the app was closed"
         case ownFile = "a file of the reader's own"
@@ -687,9 +690,31 @@ struct ReaderWorkAfterIndexingTests {
             try #require(try await library.found() == (pass.startsIndexed ? Found.everything : Found()))
 
             let appState = AppState()
+            var searched = library
             switch pass {
             case .rebuild:
                 #expect(await appState.rebuildSearchIndex(pipeline: library.pipeline), "the wipe failed")
+            case .newIndex:
+                let name = library.directory.lastPathComponent
+                let settings = try #require(UserDefaults(suiteName: name))
+                defer { settings.removePersistentDomain(forName: name) }
+                let file = SearchIndexFile(databaseURL: library.directory.appendingPathComponent("damaged.db"),
+                                           volumesDirectory: library.volumes,
+                                           userContent: StoredUserContent(container: library.container),
+                                           defaults: settings)
+                try Data(String(repeating: "Not an index. ", count: 1_000).utf8).write(to: file.databaseURL)
+                appState.searchIndexFailure = SearchIndexFailure(file: file) { [weak appState] index in
+                    appState?.indexingPipeline = index.pipeline
+                }
+                guard case .ready(let pipeline) = await appState.searchIndexToRebuild() else {
+                    Issue.record("Rebuild From Scratch made no new index")
+                    return
+                }
+                #expect(await appState.rebuildSearchIndex(pipeline: pipeline), "the wipe failed")
+                searched = Library(directory: library.directory, volumes: library.volumes, container: library.container,
+                                   pipeline: pipeline,
+                                   service: SearchService(fts5Store: try FTS5Store(databaseURL: file.databaseURL),
+                                                          pipeline: pipeline))
             case .launchReindex:
                 await appState.runLaunchReindex(with: library.pipeline)
             case .waitingVolume:
@@ -702,7 +727,7 @@ struct ReaderWorkAfterIndexingTests {
                 try await library.pipeline.indexVolume(added)
             }
 
-            #expect(try await library.found() == Found.everything,
+            #expect(try await searched.found() == Found.everything,
                     "after \(pass.rawValue) and with no relaunch, Search is missing some of what the reader wrote")
         }
     }
@@ -785,20 +810,21 @@ struct ReaderWorkAfterIndexingTests {
         }
     }
 
-    /// The boot's pipeline is given the reader's store, a download's hook leaves the put-back to its pass, and the
+    /// The boot's index is given the reader's store, a download's hook leaves the put-back to its pass, and the
     /// settled import brings all four. Each is a call in the app's own source, which no test above can see.
-    @Test("The boot gives the pipeline the reader's store, and a settled import puts all four back")
+    /// (`SearchIndexFile` hands the store to the pipeline it opens: the second pass above drives that.)
+    @Test("The boot gives its index the reader's store, and a settled import puts all four back")
     func theAppIsWired() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let source = try String(contentsOf: root.appendingPathComponent("FRUSExplorer/App/FRUSExplorerApp.swift"),
                                 encoding: .utf8)
         let code = source.split(separator: "\n", omittingEmptySubsequences: false)
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
-        let boot = try #require(code.range(of: "try? IndexingPipeline("), "the boot's pipeline moved")
+        let boot = try #require(code.range(of: "SearchIndexFile("), "the boot's index moved")
         let arguments = try #require(WindowTargetingTests.balancedBlock(in: code, from: boot.lowerBound,
                                                                         open: "(", close: ")"))
         #expect(arguments.contains("userContent: StoredUserContent(container: modelContainer)"),
-                "the app's pipeline has no reader's store, so a rebuild leaves Search without their work: \(arguments)")
+                "the app's index has no reader's store, so a rebuild leaves Search without their work: \(arguments)")
         for writer in [".updateSummaryText(", ".clearSummaryText(", ".updateNoteText(", ".updateUserTagIds("] {
             #expect(!code.contains(writer), "the boot or a download writes a column itself with \(writer)")
         }

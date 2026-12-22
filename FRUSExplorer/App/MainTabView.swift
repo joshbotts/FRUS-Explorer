@@ -611,8 +611,8 @@ struct BrowserTabView: View {
 /// "Find by citation" entry (in its "More" overflow menu) and presents
 /// `CitationLookupView` as a local sheet.
 ///
-/// When `appState.searchService` is unavailable (database not yet opened),
-/// a `ContentUnavailableView` placeholder is shown instead.
+/// Until there is an `appState.searchService`, it says that the app is starting, or that its search index would not
+/// open.
 ///
 /// Version history:
 ///   1.0 — Session 44: initial implementation
@@ -620,6 +620,8 @@ struct BrowserTabView: View {
 ///          applied outside `SearchView`'s own `NavigationStack` and never reached
 ///          the nav bar (silently unreachable). Moved into `SearchView` itself
 ///          (its "More" overflow menu).
+///   1.2 — L173 (the owner's answer 799): an index that would not open is said in the owner's words, by the failure
+///          the launch recorded, in place of "Search Unavailable"
 private struct SearchTabView: View {
 
     @Environment(AppState.self) private var appState
@@ -629,29 +631,19 @@ private struct SearchTabView: View {
             SearchView(
                 searchService: service
             )
-        } else if !appState.isBootComplete {
+        } else {
             // #753 (audit M-23): while the app is still starting, say so. This tab used to answer
             // "Search Unavailable — the search index is not available" over a fully built index of
             // 316,839 documents, purely because `searchService` is assigned deep into the async
             // boot. That message reads as permanent breakage, and it was also indistinguishable
-            // from a genuine store-open failure — the case the branch below still covers.
+            // from a genuine store-open failure, which the launch now records (L173).
             //
             // macOS Search fixed exactly this and named the principle: never render the definitive
             // empty state as a lie. The iOS tab was simply never given the same treatment.
             BootPlaceholderView(
                 detail: String(localized: "search.preparing.detail",
                                defaultValue: "Search will be ready in a moment."))
-        } else {
-            // Boot finished and there is still no service: a real failure, correctly stated.
-            ContentUnavailableView(
-                String(localized: "search.unavailable.title",
-                       defaultValue: "Search Unavailable"),
-                systemImage: "magnifyingglass",
-                description: Text(
-                    String(localized: "search.unavailable.detail",
-                           defaultValue: "The search index is not available.")
-                )
-            )
+                .givesWayToIndexFailure(in: appState)
         }
     }
 }

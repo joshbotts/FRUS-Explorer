@@ -224,6 +224,9 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.42 — L173 (the owner's answer 761): `markVolumeIndexed(_:)` tells `downloadedVolumes` too, so Volumes & Storage's
 ///          "not yet indexed" follows each pass while the page is open; and `semanticShardsGeneration`, which its Semantic
 ///          Vectors section hears a match file come or go by
+///   4.43 — L173 (the owner's answer 799): `searchIndexFailure`, a search index that would not open at the launch, where
+///          a missing pipeline had also meant that the app was starting; and `searchIndexToRebuild()`, which opens it
+///          again or makes a new one in its place when the reader asks for a rebuild
 
 // MARK: - CloudKitSyncState
 
@@ -1709,8 +1712,16 @@ final class AppState {
     // MARK: - Search Infrastructure
 
     /// The shared indexing pipeline. Created at boot by `FRUSExplorerApp` alongside
-    /// `DownloadManager`; `nil` if the database could not be opened.
+    /// `DownloadManager`; `nil` until then, and for as long as the database will not open
+    /// (``searchIndexFailure``).
     var indexingPipeline: IndexingPipeline?
+
+    /// The search index that would not open at this launch, or `nil` when it opened or the app is still starting
+    /// (L173, answer 799).
+    ///
+    /// What the app says of an index it cannot open, and Rebuild From Scratch, go by this and not by a missing
+    /// ``indexingPipeline``, which is missing while the app starts as well.
+    var searchIndexFailure: SearchIndexFailure?
 
     /// The shared search service. Created at boot alongside `indexingPipeline`;
     /// `nil` if the FTS5 database could not be opened.
@@ -1915,7 +1926,9 @@ final class AppState {
     }
 
     func refreshReadOnlyStores() {
-        guard let databaseURL else { return }
+        // L173: a store opens its file at its first read, so over an index that would not open it would stand here as
+        // if there were one, and a page would list nothing in place of saying what is wrong.
+        guard let databaseURL, searchIndexFailure == nil else { return }
         crossReferenceStore = try? CrossReferenceStore(databaseURL: databaseURL,
                                                        volumes: manifestStore.bundledEntries)
         personMentionStore = try? PersonMentionStore(databaseURL: databaseURL)
@@ -3117,6 +3130,39 @@ final class AppState {
         await indexAllVolumes(with: pipeline)
         await passesThatFollow()
     }
+
+    /// Whether Rebuild From Scratch has something to do: an index to rebuild, or one that would not open to open again
+    /// or replace. Both hubs' buttons go by it.
+    var canRebuildSearchIndex: Bool { indexingPipeline != nil || searchIndexFailure != nil }
+
+    /// The index for Rebuild From Scratch to rebuild, opened again, or made anew, when the launch could not open it
+    /// (L173, answer 799). Both hubs ask this first.
+    ///
+    /// An index that opens starts everything the launch would have started with it, and only then is
+    /// ``searchIndexFailure`` cleared, so a page that says what is wrong goes on saying it until there is an index.
+    func searchIndexToRebuild() async -> SearchIndexToRebuild {
+        if let indexingPipeline { return .ready(indexingPipeline) }
+        guard let failure = searchIndexFailure else { return .starting }
+        let index: OpenedSearchIndex
+        do {
+            index = try await failure.file.openAgainOrReplace()
+        } catch {
+            Self.searchIndexLog.error("No new search index: \(SearchIndexFile.reason(for: error), privacy: .public)")
+            return .notMade
+        }
+        await failure.start(index)
+        searchIndexFailure = nil
+        guard index.isReplacement else { return .kept }
+        // Empty as it is, it counts as this version's: the rebuild fills it with this version's rows. Marked now and not
+        // when it is full, a rebuild that is cut short is finished at the next launch, as a download still waiting for
+        // its index is, and not started over.
+        await index.pipeline.markDateReindexComplete()
+        await index.pipeline.markFTSRebuildReindexComplete()
+        return .ready(index.pipeline)
+    }
+
+    /// The log of an index that would not open, at the launch or at Rebuild From Scratch.
+    nonisolated static let searchIndexLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "SearchIndex")
 
     /// Settings ▸ Rebuild Index: wipes the search index, rebuilds it from every downloaded volume,
     /// and re-reads which volumes it now holds. Both hubs call this.

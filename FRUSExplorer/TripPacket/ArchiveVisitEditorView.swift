@@ -87,6 +87,8 @@ import SwiftData
 ///   1.15 — 2026-12-22 (row L162, the owner's answer 732): the derivation runs again when a seed's volume is indexed
 ///         again, as after an update, where an open editor kept the old index's targets and counts; and a derivation
 ///         that a newer one has replaced writes nothing
+///   1.16 — L173 (the owner's answer 799): an index that would not open is said, where the targets were derived for
+///          good
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -415,6 +417,7 @@ struct ArchiveVisitEditorView: View {
             BootPlaceholderView(detail: String(
                 localized: "archiveVisit.editor.deriving",
                 defaultValue: "Deriving research targets from the plan’s documents…"))
+                .givesWayToIndexFailure(in: appState)
                 .frame(maxHeight: .infinity)
         } else {
             switch tab {

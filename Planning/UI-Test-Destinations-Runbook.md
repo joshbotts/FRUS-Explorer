@@ -80,7 +80,8 @@ pipeline had attached and the volume was indexed before either test looked, and 
 own premise, on `v2` @ `af64ceae` as on a branch. Now `FRUS_UI_TEST_HOLD_PIPELINE=1` and
 `FRUS_UI_TEST_FINISH_SEEDED_DOWNLOAD_ON_SIGNAL=1` hold each seam until the test posts a Darwin
 notification (`notify_post`, which crosses from the runner to the app in one simulator), and each
-test posts it once it has seen "Search Index Unavailable" or "Index Required". `BrowseSeamSignalTests`
+test posts it once it has seen "Preparing your index…" ("Search Index Unavailable" until L173) or "Index
+Required". `BrowseSeamSignalTests`
 (unit target) holds the names the two sides share. **Give the suite 600 seconds a test on the
 iPhone, not 300, and 1,500 on the iPad:**
 `testLevelStateSurvivesBackOnPushPath`, the phone's control, took 368 and 358 seconds in two runs

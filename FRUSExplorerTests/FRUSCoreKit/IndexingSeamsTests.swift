@@ -18,6 +18,12 @@ import Testing
 import UIKit
 #endif
 #endif
+// SQLite3 is the system's on Apple platforms; on Linux the web edition supplies CSQLite.
+#if canImport(SQLite3)
+import SQLite3
+#else
+import CSQLite
+#endif
 // The package builds FTS5Store as a module of its own; Xcode compiles it into the app.
 #if canImport(FTS5Store)
 import FTS5Store
@@ -34,6 +40,7 @@ import FTS5Store
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S23d's follow-up): a host reads the subject index the
 ///          providers decoded once
 ///   1.3 — 2026-12-22 (L173, decision 1165): a pass puts back what the host's reader wrote
+///   1.4 — 2026-12-22 (L173, answer 799): a pipeline that is not made holds nothing of its index
 @Suite("FRUSCoreKit — the indexer's seams")
 struct IndexingSeamsTests {
 
@@ -74,6 +81,44 @@ struct IndexingSeamsTests {
             </TEI>
             """
         try Data(xml.utf8).write(to: dir.appendingPathComponent("volumes/\(volumeId).xml"))
+    }
+
+    /// A host may make a new index in place of one that would not open. A connection the failed pipeline left open would
+    /// keep the old file, and the room it takes, until the host quit.
+    @Test("A pipeline that can't be made closes its connection to the index")
+    func aPipelineThatIsNotMadeClosesItsConnection() async throws {
+        try await withTempDir { dir in
+            let database = dir.appendingPathComponent("damaged.sqlite")
+            /// The first value `question` gives after `statements`, on a connection of its own, or what SQLite says is wrong.
+            func answer(to question: String, after statements: String = "") -> String {
+                var handle: OpaquePointer?
+                var statement: OpaquePointer?
+                defer { sqlite3_finalize(statement); sqlite3_close(handle) }
+                guard sqlite3_open(database.path, &handle) == SQLITE_OK,
+                      sqlite3_exec(handle, statements, nil, nil, nil) == SQLITE_OK,
+                      sqlite3_prepare_v2(handle, question, -1, &statement, nil) == SQLITE_OK,
+                      sqlite3_step(statement) == SQLITE_ROW, let text = sqlite3_column_text(statement, 0) else {
+                    return String(cString: sqlite3_errmsg(handle))
+                }
+                return String(cString: text)
+            }
+            // A view under a table's name stands in for the damage: SQLite takes it for the table until the pipeline
+            // asks for an index on it, which a view can't have.
+            #expect(answer(to: "SELECT name FROM sqlite_master", after: """
+                PRAGMA journal_mode = WAL; CREATE VIEW cross_references AS SELECT 1 AS source_volume_id
+                """) == "cross_references")
+            let stopped = #expect(throws: IndexingError.self) {
+                try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: dir.appendingPathComponent("other.sqlite")),
+                                     databaseURL: database, volumesDirectory: dir, resources: .none,
+                                     defaults: InMemoryIndexingStampStore())
+            }
+            guard case .sqliteError(let code, _)? = stopped, code == SQLITE_ERROR else {
+                Issue.record("precondition: the pipeline stops at its schema, and it stopped at \(String(describing: stopped))")
+                return
+            }
+            // A file leaves write-ahead logging only for the one connection that is open to it.
+            #expect(answer(to: "PRAGMA journal_mode = DELETE") == "delete", "the failed pipeline is still connected to its index")
+        }
     }
 
     @Test("The in-memory stamp store answers as UserDefaults does for the values the pipeline stores")

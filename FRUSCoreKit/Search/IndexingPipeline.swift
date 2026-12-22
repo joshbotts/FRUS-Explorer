@@ -670,6 +670,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         corrected, which a single volume's pass alone had put back, and their notes, summaries and tags, which
 ///         no pass had, read from the host (`DocumentUserContentSource`). A rebuild had left Search without all four
 ///         until the next launch. Nothing the parse gives changes, so no index version
+///  4.85 — 2026-12-22 (plan of record row L173, the owner's answer 799): a pipeline that cannot be made closes its
+///         connection, so a host that sets a damaged index aside gets back the room it takes. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -3056,7 +3058,14 @@ public actor IndexingPipeline {
                 throw IndexingError.databaseOpenFailed(message: message)
             }
         } else {
-            try Self.setupDatabase(h)
+            do {
+                try Self.setupDatabase(h)
+            } catch {
+                // L173: the pipeline is not made, so nothing else would close the connection, and it would hold a
+                // file that is damaged, and the room it takes, until the app quits.
+                sqlite3_close(h)
+                throw error
+            }
         }
         Self.registerExactWordFunction(h)
         SearchStatementStop.install(on: h)

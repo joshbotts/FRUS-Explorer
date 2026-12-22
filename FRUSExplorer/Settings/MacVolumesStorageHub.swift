@@ -70,6 +70,8 @@ import UniformTypeIdentifiers
 ///   1.5 — L173 (the owner's answer 761): measured again when the download queue empties and when the indexing it
 ///          started has ended (`MeasuresAgainAfterDownloads`), so a volume that arrives while the page is open is
 ///          counted and listed
+///   1.6 — L173 (the owner's answer 799): Rebuild From Scratch works on an index that would not open, and says so
+///          where that leaves nothing to rebuild; Index Remaining is off without an index, as on iPhone and iPad
 struct MacVolumesStorageHub: View {
 
     // MARK: - Batch tracking
@@ -151,6 +153,9 @@ struct MacVolumesStorageHub: View {
     }
     /// Number of volumes that failed during the most recent indexing run.
     @State private var bulkIndexingFailureCount: Int? = nil
+    /// What Rebuild From Scratch came to where it left nothing to rebuild, for the line under it. The line goes when
+    /// the reader leaves the page or asks for a rebuild again (L173).
+    @State private var notRebuilt: SearchIndexToRebuild? = nil
     /// Non-nil while a Settings-triggered bulk indexing batch is active.
     @State private var settingsBatch: BatchKind? = nil
     /// The interrupted volume currently being re-indexed, or `"all"` during the sweep.
@@ -230,6 +235,7 @@ struct MacVolumesStorageHub: View {
         }
         // L173 (the owner's answer 761): a volume that arrives while the page is open is counted and listed.
         .modifier(MeasuresAgainAfterDownloads(measure: loadReport))
+        .onDisappear { notRebuilt = nil }
         .fileImporter(
             isPresented: $isImporting,
             allowedContentTypes: [.xml],
@@ -264,6 +270,7 @@ struct MacVolumesStorageHub: View {
             Button(String(localized: "settings.hub.rebuild.confirm",
                           defaultValue: "Delete & Rebuild"), role: .destructive) {
                 bulkIndexingFailureCount = nil
+                notRebuilt = nil
                 Task { await rebuildIndex() }
             }
             Button(String(localized: "settings.hub.rebuild.cancel",
@@ -547,7 +554,7 @@ struct MacVolumesStorageHub: View {
                                 defaultValue: "Index Remaining"))
                 }
                 .buttonStyle(.bordered)
-                .disabled(actionsBusy)
+                .disabled(actionsBusy || appState.indexingPipeline == nil)
                 .controlHelp(
                     String(localized: "settings.hub.indexRemaining.a11y.v2",
                            defaultValue: "Index volumes not yet fully indexed"),
@@ -564,7 +571,7 @@ struct MacVolumesStorageHub: View {
                 }
                 .buttonStyle(.bordered)
                 .tint(.red)
-                .disabled(actionsBusy)
+                .disabled(actionsBusy || !appState.canRebuildSearchIndex)
                 .controlHelp(
                     String(localized: "settings.hub.rebuild.a11y",
                            defaultValue: "Delete the search index and rebuild it"),
@@ -573,6 +580,8 @@ struct MacVolumesStorageHub: View {
                     systemImage: "trash.circle"
                 )
             }
+
+            notRebuilt?.statusRow
 
             if let failures = bulkIndexingFailureCount, failures > 0 {
                 SettingsStatusRow(
@@ -1131,10 +1140,19 @@ struct MacVolumesStorageHub: View {
     /// this does not touch. Search reads a copy of the notes, summaries and tags, and of the document
     /// types the reader corrected, from the index: the wipe takes that copy too, and the pass puts it
     /// back into each volume's rows as it stores them (L173, `IndexingPipeline.restoreUserContent`).
+    ///
+    /// An index that would not open at the launch is opened again first, or a new one made in its place (L173, answer
+    /// 799). Where that leaves nothing to rebuild, a line under the button says so.
     private func rebuildIndex() async {
-        guard let pipeline = appState.indexingPipeline else { return }
         let total = storageReport?.perVolume.count ?? 0
         settingsBatch = .rebuildAll(total: total)
+        let index = await appState.searchIndexToRebuild()
+        guard case .ready(let pipeline) = index else {
+            notRebuilt = index
+            settingsBatch = nil
+            await loadReport()
+            return
+        }
         // The wipe, the pass and the re-read of which volumes the index now holds (#1526): the
         // pass reports no volume as it finishes it, so without the re-read the app treated nothing
         // as indexed until a relaunch.

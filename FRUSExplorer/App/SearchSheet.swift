@@ -182,6 +182,8 @@ import SwiftUI
 ///   1.39 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.40 — L165 (the owner's answer 732): a row whose result is a section of a volume gives the volume's id alone over
 ///          its heading (`SearchResultRow.location`), where it said "Doc preface" over *Preface*
+///   1.41 — L173 (the owner's answer 799): an index that would not open is said, where the window prepared one for
+///          good
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -347,6 +349,7 @@ struct MacSearchWindowView: View {
             ProgressView(String(localized: "search.preparingIndex",
                                 defaultValue: "Preparing your index…"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .givesWayToIndexFailure(in: appState)
         } else {
             loadedBody
         }

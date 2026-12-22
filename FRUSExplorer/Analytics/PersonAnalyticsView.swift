@@ -99,9 +99,8 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 /// undated documents would mismatch this dated-only numerator.
 ///
 /// ## No-index degradation
-/// When `appState.personMentionStore` is `nil` (index unavailable), a
-/// `ContentUnavailableView` placeholder is shown instead — mirroring how `AnalyticsView`
-/// handles a `nil` `analyticsService`.
+/// When `appState.personMentionStore` is `nil`, it says that the app is starting, or that its
+/// search index would not open, as `AnalyticsView` does of a `nil` `analyticsService`.
 ///
 /// ## Platform placement
 /// - **macOS**: standalone `frus.personAnalytics` Window.
@@ -139,6 +138,8 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///   1.9 — 2026-12-05 (row Copy-1b): the exports' statement and the decade-share caveat are the kit's
 ///         (`PersonAnalyticsExport`), over what this screen holds
 ///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.11 — L173 (the owner's answer 799): with no index it says that the app is starting or that the index would not
+///          open, and no longer asks for a volume to be indexed
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -508,7 +509,7 @@ struct PersonAnalyticsView: View {
         NavigationStack {
             Group {
                 if appState.personMentionStore == nil {
-                    unavailablePlaceholder
+                    BootPlaceholderView().givesWayToIndexFailure(in: appState)
                 } else {
                     VStack(spacing: 0) {
                         scopeBar
@@ -1358,18 +1359,6 @@ struct PersonAnalyticsView: View {
             }
         }
         #endif
-    }
-
-    // MARK: - Placeholder
-
-    private var unavailablePlaceholder: some View {
-        ContentUnavailableView(
-            String(localized: "personAnalytics.unavailable.title", defaultValue: "Person Analytics Unavailable"),
-            systemImage: "person.2.slash",
-            description: Text(String(
-                localized: "personAnalytics.unavailable.detail",
-                defaultValue: "The search index is not available. Index at least one volume to enable person analytics."))
-        )
     }
 
     // MARK: - Actions

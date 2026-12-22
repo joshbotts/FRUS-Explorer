@@ -584,13 +584,15 @@ struct BackgroundTaskIndexWorkTests {
         }
 
         // A download's pass: the closure the download manager runs counts itself before its first
-        // suspension and stops counting at its last line, the volume's pass in between.
-        let downloaded = try #require(Self.codeRanges(of: "onVolumeDownloaded: indexPipeline.map", in: boot).first,
+        // suspension and stops counting at its last line, the volume's pass in between. (Until L173 the
+        // boot made it from its pipeline, `indexPipeline.map`. It is made without one now, and asks for
+        // the pipeline as it runs, since an index may open after the boot.)
+        let downloaded = try #require(Self.codeRanges(of: "onVolumeDownloaded: {", in: boot).first,
                                       "The boot gives the download manager no post-download pass")
-        let map = try #require(WindowTargetingTests.balancedBlock(in: source, from: downloaded.upperBound))
-        #expect(!Self.codeRanges(of: "let indexWork = appState.indexWorkInFlight", in: map).isEmpty,
+        let hook = try #require(WindowTargetingTests.balancedBlock(in: source, from: downloaded.lowerBound))
+        #expect(!Self.codeRanges(of: "let indexWork = appState.indexWorkInFlight", in: hook).isEmpty,
                 "The download's pass does not hold the app's count")
-        let closureStart = try #require(Self.codeRanges(of: "return { @Sendable volumeId in", in: map).first,
+        let closureStart = try #require(Self.codeRanges(of: "return { @Sendable volumeId in", in: hook).first,
                                         "The download's pass moved")
         let closure = try #require(WindowTargetingTests.balancedBlock(in: source, from: closureStart.lowerBound))
         let begin = try #require(Self.codeRanges(of: "indexWork.begin()", in: closure).first,
