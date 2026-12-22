@@ -163,31 +163,64 @@ public enum SemanticModeStripCopy {
                count.formatted())
     }
 
-    /// The sentence under "No semantic matches yet" — a pure function so a test can pin each case.
+    /// The heading over ``emptyStatement(disclosure:locale:)``: "No semantic matches yet" where match files are what's
+    /// missing, since a search with them may find some, and otherwise a keyword search's own "No Results" (L174, the owner's
+    /// answer 800).
     ///
-    /// A run inside a document set (#1577 lane 1) is worded by what became of the set. "Nothing in
-    /// the scorable corpus reads close" would be untrue there: the set is ranked whole, with no
-    /// threshold, so an empty list never means nothing was close.
+    /// - Parameter disclosure: The run's disclosure, or `nil` when it has none.
+    /// - Returns: The heading.
+    public static func emptyTitle(disclosure: SemanticSearchBackend.Disclosure?) -> String {
+        guard let disclosure, disclosure.isEmptyForWantOfMatchFiles else { return ZeroResultCopy.title }
+        return String(localized: "search.semantic.empty.title", defaultValue: "No semantic matches yet")
+    }
+
+    /// The sentence under that heading, which says why nothing is listed — a pure function so a test can pin each case.
+    ///
+    /// Nothing is ever too far from a search to be listed: the closest candidates are ranked with no threshold, inside a
+    /// document set (#1577 lane 1) and across the series alike. So an empty list never means that nothing was close, which
+    /// "Nothing in the scorable corpus reads close to this search." said here until L174, under a strip that read "Your
+    /// filters removed 14 matches." Across the series the sentence names the first of these that holds:
+    /// - the filters removed matches. A filter of volumes also drops the ones in volumes that aren't on the device, which
+    ///   the disclosure doesn't count, so with nothing else to blame a filtered search says this too;
+    /// - match files are missing for some of the closest candidates;
+    /// - this device's index doesn't hold the matches.
     ///
     /// - Parameters:
     ///   - disclosure: The run's disclosure, or `nil` when it has none.
     ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
-    /// - Returns: The sentence.
+    /// - Returns: The sentence, or `nil` where the run leaves no reason to give.
     public static func emptyStatement(disclosure: SemanticSearchBackend.Disclosure?,
-                                      locale: Locale = .autoupdatingCurrent) -> String {
-        if let disclosure, let setSize = disclosure.rankedWithin {
+                                      locale: Locale = .autoupdatingCurrent) -> String? {
+        guard let disclosure else { return nil }
+        if let setSize = disclosure.rankedWithin {
             return SemanticUnscoredCopy.emptyInsideSet(
                 setSize: setSize, ranked: disclosure.rankedCount ?? 0,
                 filteredOut: disclosure.filteredOut,
                 volumes: disclosure.unscoredVolumes, downloading: disclosure.downloadingVolumes,
                 locale: locale)
         }
-        return (disclosure?.unscoredVolumes ?? 0) > 0
-            ? SemanticUnscoredCopy.warming(
-                volumes: disclosure?.unscoredVolumes ?? 0,
-                downloading: disclosure?.downloadingVolumes ?? 0, locale: locale)
-            : String(localized: "search.semantic.empty.none",
-                     defaultValue: "Nothing in the scorable corpus reads close to this search.")
+        if disclosure.isEmptyForWantOfMatchFiles {
+            return SemanticUnscoredCopy.warming(volumes: disclosure.unscoredVolumes,
+                                                downloading: disclosure.downloadingVolumes, locale: locale)
+        }
+        if disclosure.filteredOut == 0, disclosure.notIndexedHere > 0 {
+            return String(localized: "search.semantic.empty.notIndexed",
+                          defaultValue: "None of the matches the app found is in this device’s index.")
+        }
+        guard disclosure.filtersApplied else { return nil }
+        return String(localized: "search.semantic.empty.filtered",
+                      defaultValue: "None of the matches the app found passes all of your filters. Try changing or removing one.")
+    }
+}
+
+extension SemanticSearchBackend.Disclosure {
+    /// Whether missing match files are why the run listed nothing. It's read only of a run that did.
+    ///
+    /// Inside a document set they are when no member could be ranked and some of them want a file. Across the series they
+    /// are unless the filters removed a match, which is a reason the reader can act on at once.
+    var isEmptyForWantOfMatchFiles: Bool {
+        guard unscoredVolumes > 0 else { return false }
+        return rankedWithin.map { $0 > 0 && rankedCount == 0 } ?? (filteredOut == 0)
     }
 }
 

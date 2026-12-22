@@ -227,7 +227,7 @@ struct SummaryBlockView: View {
                     // seeder runs only at launch — and a regeneration then did nothing at all.
                     if case .unavailable = resolution {
                         Text(String(localized: "summary.block.noPrompt",
-                                    defaultValue: "No summarization prompt is available. Add one in Settings ▸ Research ▸ Summarization."))
+                                    defaultValue: "No summarization prompt is available. Add one in Settings → Research → Summarization."))
                             .font(.caption2)
                             .foregroundStyle(FRUSTheme.warningText)
                     } else if case .standardFallback(let p) = resolution, vm.activeSummary != nil {

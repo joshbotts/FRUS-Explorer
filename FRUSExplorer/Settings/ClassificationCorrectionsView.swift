@@ -104,7 +104,7 @@ struct ClassificationCorrectionsSheet: View {
                        defaultValue: "No Corrections"),
                 systemImage: "arrow.uturn.backward.circle",
                 description: Text(String(localized: "classification.corrections.empty.detail",
-                    defaultValue: "Documents you reclassify from the Research panel appear here, where you can restore FRUS’s own classification."))
+                    defaultValue: "Documents you reclassify from the Research rail appear here, where you can restore FRUS’s own classification."))
             )
         } else {
             List {

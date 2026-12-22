@@ -4106,7 +4106,6 @@ extension CodingStandardsAuditTests {
         #"search.selection.undo.hint.add"#,
         #"search.selection.undo.hint.mark"#,
         #"search.selection.undo.hint.tag"#,
-        #"search.semantic.empty.none"#,
         #"search.semantic.error.empty"#,
         #"search.semantic.error.failed"#,
         #"search.semantic.error.failed.mac"#,

@@ -309,7 +309,7 @@ struct SearchFilterView: View {
             Text(String(localized: "search.filter.resultPreview.header", defaultValue: "Result Preview"))
         } footer: {
             Text(String(localized: "search.filter.resultPreview.footer",
-                        defaultValue: "Lines of matched context shown per result on this screen."))
+                        defaultValue: "How many lines of a document’s text each result on this screen shows."))
         }
     }
 

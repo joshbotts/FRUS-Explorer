@@ -664,28 +664,28 @@ mistag the app went on quoting the old reading — and the Undo beside it put th
 into the index. Both now read FRUS's parse as it stands.
 
 #### When FRUS adopts the reader's correction
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1348–1349 | key: panel.classification.overrideNowRedundant | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1389–1390 | key: panel.classification.overrideNowRedundant | shared: iOS+macOS (single edit point) -->
 
 FRUS now tags this the same way, so your correction no longer changes anything. You can restore FRUS’s classification.
 
 <!-- END SOURCE: panel.classification.overrideNowRedundant -->
 
 #### FRUS's own tagging, beside the reader's correction
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1351–1352 | key: panel.classification.overridden %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1392–1393 | key: panel.classification.overridden %@ | shared: iOS+macOS (single edit point) -->
 
 FRUS tags this as %@ — reclassified by you.
 
 <!-- END SOURCE: panel.classification.overridden %@ -->
 
 #### The inline noun for an editorial note
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1354–1355 | key: panel.classification.note.inline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1395–1396 | key: panel.classification.note.inline | shared: iOS+macOS (single edit point) -->
 
 an editorial note
 
 <!-- END SOURCE: panel.classification.note.inline -->
 
 #### The inline noun for a document
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1356–1357 | key: panel.classification.document.inline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1397–1398 | key: panel.classification.document.inline | shared: iOS+macOS (single edit point) -->
 
 a document
 
@@ -796,7 +796,7 @@ Regenerate
 #### No prompt to summarize with
 <!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | lines: 229–230 | key: summary.block.noPrompt | shared: macOS only -->
 
-No summarization prompt is available. Add one in Settings ▸ Research ▸ Summarization.
+No summarization prompt is available. Add one in Settings → Research → Summarization.
 
 <!-- END SOURCE: summary.block.noPrompt -->
 
@@ -4957,23 +4957,47 @@ Source: your own reading.
 ### The classification override — the rail warning and the Settings corrections list (W-4, #1097)
 
 *W-4 let a reader reclassify a document the corpus filed oddly; #1097 moved the control into the
-Research rail's classification ⓘ popover by owner decision. The warning is the anomaly disclosure
-#279 requires — what follows the override (body styling, badges, filters, counts, exports, across
-devices) and what cannot (the bundled series-analytics dashboards, computed from the published
-corpus). Softening the "cannot see this change" sentence would turn a disclosed limit into a
-silent inconsistency.*
+Research rail's classification ⓘ popover by owner decision. The question before a correction says what
+follows it (styling, badges, filters, counts, exports, and other devices) and what doesn't, which #279
+requires: the charts in the FRUS Research Guide, computed from the published corpus. Leaving that sentence
+out would turn a disclosed limit into a silent inconsistency. Restoring FRUS's classification has a question of
+its own since L174, and an iPhone's leaves out other windows, which it never has.*
 
-#### The override confirmation warning
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | reclassify confirmation | lines: 1386–1387 | key: classification.override.warning.v2 -->
+#### The question before a correction, on iPad and the Mac
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1305–1306 | key: classification.override.warning.v3 | shared: iPad and macOS -->
 
-The document’s body styling, badges, search filters, counts, and exports will follow the new classification on all your devices. Bundled series-analytics dashboards are computed from the published corpus and cannot see this change, and other open windows reflect it when reopened. You can restore FRUS’s own classification at any time from here or from Settings ▸ Search.
+The document’s styling and badges, Search’s filters, counts, and exports will follow your correction, on your other devices too once they sync. The charts in the FRUS Research Guide won’t. Other open windows show the change when you reopen them. You can restore FRUS’s classification at any time, here or in Settings → Reading & Search → Search.
 
-<!-- END SOURCE: classification.override.warning.v2 -->
+<!-- END SOURCE: classification.override.warning.v3 -->
+
+#### The question before a correction, on iPhone
+
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1308–1309 | key: classification.override.warning.phone | shared: iPhone only -->
+
+The document’s styling and badges, Search’s filters, counts, and exports will follow your correction, on your other devices too once they sync. The charts in the FRUS Research Guide won’t. You can restore FRUS’s classification at any time, here or in Settings → Reading & Search → Search.
+
+<!-- END SOURCE: classification.override.warning.phone -->
+
+#### The question before restoring FRUS’s classification, on iPad and the Mac
+
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1311–1312 | key: classification.restore.warning | shared: iPad and macOS -->
+
+The document’s styling and badges, Search’s filters, counts, and exports will follow FRUS’s classification again, on your other devices too once they sync. Other open windows show the change when you reopen them.
+
+<!-- END SOURCE: classification.restore.warning -->
+
+#### The question before restoring FRUS’s classification, on iPhone
+
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1314–1315 | key: classification.restore.warning.phone | shared: iPhone only -->
+
+The document’s styling and badges, Search’s filters, counts, and exports will follow FRUS’s classification again, on your other devices too once they sync.
+
+<!-- END SOURCE: classification.restore.warning.phone -->
 
 #### The corrections list — empty state
 <!-- SOURCE: FRUSExplorer/Settings/ClassificationCorrectionsView.swift | lines: 106–107 | key: classification.corrections.empty.detail -->
 
-Documents you reclassify from the Research panel appear here, where you can restore FRUS’s own classification.
+Documents you reclassify from the Research rail appear here, where you can restore FRUS’s own classification.
 
 <!-- END SOURCE: classification.corrections.empty.detail -->
 

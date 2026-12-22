@@ -622,6 +622,23 @@ private struct ProjectHomeReadingHost: View {
 }
 #endif
 
+// MARK: - WorkingCorporaRow
+
+/// What the row that opens Working Corpora, under Projects, says of them.
+enum WorkingCorporaRow {
+
+    /// "3 corpora", or "3 corpora · 1 not fully indexed": a corpus with nothing indexed is one of those (L174; until then a
+    /// bare number, and "partly indexed").
+    static func detail(count: Int, notFullyIndexed: Int) -> String {
+        let corpora = CountCopy.phrase(count,
+                                       one: String(localized: "settings.corpora.detail.one", defaultValue: "%@ corpus"),
+                                       many: String(localized: "settings.corpora.detail.many", defaultValue: "%@ corpora"))
+        guard notFullyIndexed > 0 else { return corpora }
+        return corpora + " · " + String(format: String(localized: "settings.corpora.detail.notFullyIndexed %@",
+                                                       defaultValue: "%@ not fully indexed"), notFullyIndexed.formatted())
+    }
+}
+
 // MARK: - ProjectsSettingsView
 
 /// iOS Settings → Research → Projects — the hub for the research trio (S-3b).
@@ -893,17 +910,6 @@ private struct ProjectsSettingsView: View {
                                              defaultValue: "%@ tags")))
     }
 
-    /// "3 corpora", or "3 corpora · 1 not fully indexed": a corpus with nothing indexed is one of those (L174; until then a
-    /// bare number, and "partly indexed").
-    nonisolated static func corporaDetail(count: Int, notFullyIndexed: Int) -> String {
-        let corpora = CountCopy.phrase(count,
-                                       one: String(localized: "settings.corpora.detail.one", defaultValue: "%@ corpus"),
-                                       many: String(localized: "settings.corpora.detail.many", defaultValue: "%@ corpora"))
-        guard notFullyIndexed > 0 else { return corpora }
-        return corpora + " · " + String(format: String(localized: "settings.corpora.detail.notFullyIndexed %@",
-                                                       defaultValue: "%@ not fully indexed"), notFullyIndexed.formatted())
-    }
-
     /// The corpora row's detail: how many, and how many this device cannot fully reach.
     private var workingCorporaDetail: String {
         guard !workingCorpora.isEmpty else {
@@ -911,7 +917,7 @@ private struct ProjectsSettingsView: View {
         }
         let resolver = WorkingCorpusResolver(indexedVolumeIds: appState.indexedVolumeIds)
         let partial = workingCorpora.filter { !resolver.resolve($0).isComplete }.count
-        return Self.corporaDetail(count: workingCorpora.count, notFullyIndexed: partial)
+        return WorkingCorporaRow.detail(count: workingCorpora.count, notFullyIndexed: partial)
     }
 
     private var scopesDetail: String {
@@ -1715,10 +1721,10 @@ struct DisplaySettingsView: View {
         switch ReadingWidth.currentLadder {
         case .phone:
             return String(localized: "settings.display.readingWidth.footer.phone",
-                          defaultValue: "How long a document’s lines may grow: about 63 characters at Narrow, 77 at Standard and 100 at Wide, at Medium text. In portrait the screen is narrower than all three.")
+                          defaultValue: "How long a document’s lines may grow: about 63 characters at Narrow, 77 at Standard, and 100 at Wide, at Medium text. In portrait the screen is narrower than all three.")
         case .wide:
             return String(localized: "settings.display.readingWidth.footer.wide",
-                          defaultValue: "How long a document’s lines may grow: about 77 characters at Narrow, 100 at Standard and 145 at Wide, at Medium text. A narrower window, or the Research panel beside the document, makes them shorter.")
+                          defaultValue: "How long a document’s lines may grow: about 77 characters at Narrow, 100 at Standard, and 145 at Wide, at Medium text. A narrower window, or the Research rail beside the document, makes them shorter.")
         }
     }
 
@@ -1742,7 +1748,7 @@ struct DisplaySettingsView: View {
                             defaultValue: "Text Size"))
             } footer: {
                 Text(String(localized: "settings.display.textSize.footer",
-                            defaultValue: "Adjusts the body text size in the Document view."))
+                            defaultValue: "Changes the size of a document’s text, its headings and footnotes included."))
             }
 
             Section {
@@ -1779,7 +1785,7 @@ struct DisplaySettingsView: View {
                             defaultValue: "Chart Colors"))
             } footer: {
                 Text(String(localized: "settings.display.chartColors.footer.v2",
-                            defaultValue: "How many colors the Chronology and Corpus Analytics charts use for their volumes. When more volumes contribute than there are colors, the last color is a gray “Other volumes” holding the rest, so a chart names one volume fewer than its colors. Each chart can override this per view."))
+                            defaultValue: "How many colors the Chronology and Corpus Analytics charts use for their volumes. When more volumes contribute than there are colors, the last color is a gray “Other volumes” holding the rest, so a chart names one volume fewer than its colors. To change it for one chart, use Colors per chart in that chart’s menu."))
             }
 
             Section {
@@ -1805,10 +1811,10 @@ struct DisplaySettingsView: View {
                 // collision the localized-key lesson warns about.
                 #if os(macOS)
                 Text(String(localized: "settings.display.citationStyle.footer.mac",
-                            defaultValue: "Used for Copy Citation, Share Citation, and the citation popover’s default. The popover can still switch styles per-presentation for comparison."))
+                            defaultValue: "Used when you copy or share a citation. Cite, in the Research rail, opens with it and lets you compare the others. New collections start with it too, and each can choose its own."))
                 #else
                 Text(String(localized: "settings.display.citationStyle.footer",
-                            defaultValue: "Used when copying or sharing a citation."))
+                            defaultValue: "Used when you copy or share a citation. New collections start with it too, and each can choose its own."))
                 #endif
             }
 
@@ -1877,8 +1883,14 @@ struct DisplaySettingsView: View {
             } header: {
                 Text(String(localized: "settings.display.tips.header", defaultValue: "Discovery Tips"))
             } footer: {
+                // Each platform's own: the page-turn edges and the ways to read a result set have no tip on the Mac (L174).
+                #if os(macOS)
+                Text(String(localized: "settings.display.tips.footer.mac",
+                            defaultValue: "Tips point out controls that are easy to miss, such as the rows in Search’s Facets and the reference list in the cross-reference graph. A tip stops appearing once you use its control, close it, or have seen it three times. This brings them all back."))
+                #else
                 Text(String(localized: "settings.display.tips.footer",
-                            defaultValue: "Tips point out controls that are easy to miss — the Research button, the page-turn edges, the ways to read a result set. Each retires once you use the control it describes. This brings them all back."))
+                            defaultValue: "Tips point out controls that are easy to miss, such as the page-turn edges and the ways to read a result set. A tip stops appearing once you use its control, close it, or have seen it three times. This brings them all back."))
+                #endif
             }
         }
         #if os(macOS)
@@ -1935,7 +1947,7 @@ struct SearchDefaultsView: View {
             Section(header: Text(String(localized: "settings.search.scope.header",
                                         defaultValue: "Default Search Scope")),
                     footer: Text(String(localized: "settings.search.scope.footer",
-                                        defaultValue: "These defaults can be overridden per-session in the Search filter panel. At least one scope stays on — searching nothing has no result to show."))) {
+                                        defaultValue: "Search starts with these, and at least one stays on. You can change them in its filters. If Search is already open, it keeps the settings it has until you change them there. Meaning search ignores them and covers only the documents."))) {
                 Toggle(String(localized: "settings.search.scope.documents",
                               defaultValue: "Documents"),
                        isOn: $scopeDocuments)
@@ -1954,10 +1966,10 @@ struct SearchDefaultsView: View {
                 .disabled(isOnlyEnabledScope(scopeNotes))
                 .accessibilityLabel(
                     String(localized: "settings.search.scope.notes.a11y",
-                           defaultValue: "Include research notes in search results by default")
+                           defaultValue: "Search your research notes by default")
                 )
                 Text(String(localized: "settings.search.scope.notes.detail",
-                            defaultValue: "Include your research notes in search results."))
+                            defaultValue: "Find documents by the words in your notes on them."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Toggle(String(localized: "settings.search.scope.summaries",
@@ -1966,10 +1978,10 @@ struct SearchDefaultsView: View {
                 .disabled(isOnlyEnabledScope(scopeSummaries))
                 .accessibilityLabel(
                     String(localized: "settings.search.scope.summaries.a11y",
-                           defaultValue: "Include AI summaries in search results by default")
+                           defaultValue: "Search AI summaries by default")
                 )
                 Text(String(localized: "settings.search.scope.summaries.detail",
-                            defaultValue: "Include generated summary text in search results."))
+                            defaultValue: "Find documents by the words in their AI summaries."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -2003,12 +2015,12 @@ struct SearchDefaultsView: View {
                 }
             } footer: {
                 Text(String(localized: "settings.search.classificationCorrections.footer",
-                            defaultValue: "Documents you have reclassified between “document” and “editorial note.” This filter, badges, counts, and exports follow your corrections."))
+                            defaultValue: "The documents you’ve reclassified as editorial notes, and the editorial notes you’ve reclassified as documents. Search’s filters, badges, counts, and exports follow your corrections. The charts in the FRUS Research Guide don’t."))
             }
 
             Section {
                 Picker(String(localized: "settings.search.snippet.label",
-                              defaultValue: "Snippet length"),
+                              defaultValue: "Preview length"),
                        selection: $snippetLineCount) {
                     ForEach(1...10, id: \.self) { n in
                         Text(SearchDefaults.snippetLinesLabel(n)).tag(n)
@@ -2018,7 +2030,7 @@ struct SearchDefaultsView: View {
                 Text(String(localized: "settings.search.snippet.header", defaultValue: "Result Preview"))
             } footer: {
                 Text(String(localized: "settings.search.snippet.footer",
-                            defaultValue: "How many lines of matched context each search result shows. Individual search screens can override this default."))
+                            defaultValue: "How many lines of a document’s text each search result shows. Search and Add Documents can each use a different number."))
             }
         }
         #if os(macOS)

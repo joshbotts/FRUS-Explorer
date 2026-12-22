@@ -1821,13 +1821,13 @@ the container is a finding or a filing-cabinet coincidence.*
 
 *The card's Download Search Model button starts the download (B4, 2026-10-15); through build 50 it opened the consent sheet, §1.4c, now retired with the Gemma Terms.*
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModelOfferCopy.offerText(followsKeywordSearch:) | lines: 459–460 | key: search.semantic.offer.body -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModelOfferCopy.offerText(followsKeywordSearch:) | lines: 492–493 | key: search.semantic.offer.body -->
 
 Keyword search found nothing, but the app can also search by what an AI model detects your question to mean — including questions whose words never appear in the documents. The model is a one-time 310 MB download and runs entirely on this device.
 
 <!-- END SOURCE: search.semantic.offer.body -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModelOfferCopy.offerText(followsKeywordSearch:) | lines: 462–463 | key: search.semantic.offer.body.meaning -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModelOfferCopy.offerText(followsKeywordSearch:) | lines: 495–496 | key: search.semantic.offer.body.meaning -->
 
 *The same card in Meaning mode, where no keyword search ran: shown when a Meaning search is submitted and the model is not on the device.*
 
@@ -1835,13 +1835,13 @@ A Meaning search ranks documents by what an AI model detects your question to me
 
 <!-- END SOURCE: search.semantic.offer.body.meaning -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticFallbackCopy.caption | lines: 427–428 | key: search.semantic.results.caption -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticFallbackCopy.caption | lines: 460–461 | key: search.semantic.results.caption -->
 
 Ranked by meaning, not keywords, across the whole series, so your exact words may not appear.
 
 <!-- END SOURCE: search.semantic.results.caption -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticFallbackCopy.caption | lines: 430–431 | key: search.semantic.results.filters -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticFallbackCopy.caption | lines: 463–464 | key: search.semantic.results.filters -->
 
 *After the sentence above, when the keyword search had filters, which results by meaning don't apply (row 1.1's copy pass, the owner's answer 464). It read “Your filters are not applied here.” until then.*
 
@@ -1855,19 +1855,42 @@ Your filters aren’t applied here.
      volume's fetch failed; the second otherwise. Both search surfaces read them from
      SemanticUnscoredCopy. %@ in each is the volume count with its noun ("1 volume", "12 volumes");
      the first was "%lld volumes" until review round 1 (2026-09-30), which read "1 volumes". -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 275–276 | key: search.semantic.empty.warming.v2 %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 308–309 | key: search.semantic.empty.warming.v2 %@ -->
 
 Match files for %@ are still downloading in the background. Searching again in a moment may find more.
 
 <!-- END SOURCE: search.semantic.empty.warming.v2 %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 280–281 | key: search.semantic.empty.notFetching %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 313–314 | key: search.semantic.empty.notFetching %@ -->
 
 Match files for %@ are required. Use Download Match Files for Every Volume in Settings to get the data needed to run this search.
 
 <!-- END SOURCE: search.semantic.empty.notFetching %@ -->
 
-<!-- #1577 lane 1 (2026-10-10): the sentence under "No semantic matches yet" when the search ran
+<!-- L174 (2026-12-22, the owner's answer 800): the heading and the two sentences a Meaning search of the whole series
+     shows where missing match files aren't the reason. The heading is then a keyword search's own, "No Results"
+     (search.empty.title), and stays "No semantic matches yet" over the two sentences above and the last two below. Until
+     then it said "Nothing in the scorable corpus reads close to this search." when the reader's filters had removed every
+     match, and nothing is ever too far to be listed. -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.emptyTitle | lines: 174–174 | key: search.semantic.empty.title -->
+
+No semantic matches yet
+
+<!-- END SOURCE: search.semantic.empty.title -->
+
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.emptyStatement | lines: 211–212 | key: search.semantic.empty.filtered -->
+
+None of the matches the app found passes all of your filters. Try changing or removing one.
+
+<!-- END SOURCE: search.semantic.empty.filtered -->
+
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.emptyStatement | lines: 207–208 | key: search.semantic.empty.notIndexed -->
+
+None of the matches the app found is in this device’s index.
+
+<!-- END SOURCE: search.semantic.empty.notIndexed -->
+
+<!-- #1577 lane 1 (2026-10-10): the sentence under the heading when the search ran
      inside a document set. A set is ranked whole, with no threshold, so an empty list there never
      means that nothing was close, and each of the six says what did happen: the set is empty on
      this device; the closest matches were ranked and the other filters removed them; they were
@@ -1875,37 +1898,37 @@ Match files for %@ are required. Use Download Match Files for Every Volume in Se
      device's copy of a volume does not hold); no document in the set has match data; the match
      files are downloading; or they are not on the device. The first is also the pre-search prompt for an
      empty set. In the last two %@ is the volume count with its noun. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 368–369 | key: search.semantic.empty.set.none -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 401–402 | key: search.semantic.empty.set.none -->
 
 The set you are searching within holds no documents on this device, so there is nothing to rank.
 
 <!-- END SOURCE: search.semantic.empty.set.none -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 373–374 | key: search.semantic.empty.set.filtered -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 406–407 | key: search.semantic.empty.set.filtered -->
 
 None of the closest matches inside the documents you are searching within passes your other filters.
 
 <!-- END SOURCE: search.semantic.empty.set.filtered -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 375–376 | key: search.semantic.empty.set.notIndexed -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 408–409 | key: search.semantic.empty.set.notIndexed -->
 
 None of the closest matches inside the documents you are searching within is indexed on this device.
 
 <!-- END SOURCE: search.semantic.empty.set.notIndexed -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 379–380 | key: search.semantic.empty.set.noVectors -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 412–413 | key: search.semantic.empty.set.noVectors -->
 
 None of the documents you are searching within can be ranked by meaning: the app has no match data for them. Front matter and chapter headings never have any.
 
 <!-- END SOURCE: search.semantic.empty.set.noVectors -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 384–385 | key: search.semantic.empty.set.warming %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 417–418 | key: search.semantic.empty.set.warming %@ -->
 
 Match files for %@ are still downloading in the background. Searching again in a moment may rank the documents you are searching within.
 
 <!-- END SOURCE: search.semantic.empty.set.warming %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 389–390 | key: search.semantic.empty.set.notFetching %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 422–423 | key: search.semantic.empty.set.notFetching %@ -->
 
 The documents you are searching within could not be ranked: match files for %@ are not on this device. Download Missing Match Files in Settings fetches the files for volumes you have downloaded.
 
@@ -1944,13 +1967,13 @@ Meaning search (experimental): the set you’re searching within holds no docume
      removed since the build's match data was made. Such a match was dropped without a word, or
      counted under "Your filters removed" when any filter was set. One and many forms; %@ is the
      count. It names no cause, because the app cannot tell which applies. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.notIndexedHere | lines: 320–321 | key: search.meaning.strip.notIndexed.one -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.notIndexedHere | lines: 353–354 | key: search.meaning.strip.notIndexed.one -->
 
 Of the close matches, %@ isn’t listed: this device’s index doesn’t hold that document.
 
 <!-- END SOURCE: search.meaning.strip.notIndexed.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.notIndexedHere | lines: 322–323 | key: search.meaning.strip.notIndexed.many -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.notIndexedHere | lines: 355–356 | key: search.meaning.strip.notIndexed.many -->
 
 Of the close matches, %@ aren’t listed: this device’s index doesn’t hold those documents.
 
@@ -1960,13 +1983,13 @@ Of the close matches, %@ aren’t listed: this device’s index doesn’t hold t
      forms; %@ is the count. Kept short: it follows the opening, which has just said that front
      matter and chapter headings are not reachable, and on an iPhone the strip sits above the
      results. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.withoutVector | lines: 340–341 | key: search.meaning.strip.withoutVector.one -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.withoutVector | lines: 373–374 | key: search.meaning.strip.withoutVector.one -->
 
 Of the documents in the set, %@ has no match data and can’t be ranked.
 
 <!-- END SOURCE: search.meaning.strip.withoutVector.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.withoutVector | lines: 342–343 | key: search.meaning.strip.withoutVector.many -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.withoutVector | lines: 375–376 | key: search.meaning.strip.withoutVector.many -->
 
 Of the documents in the set, %@ have no match data and can’t be ranked.
 
@@ -1978,13 +2001,13 @@ Of the documents in the set, %@ have no match data and can’t be ranked.
      ways: the count is of the reader's own documents ("12 documents", not "12 possible matches"),
      and the control named is Download Missing Match Files, which fetches files for downloaded volumes.
      %1$@ is the documents with their noun and %2$@ the volumes with theirs. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 297–298 | key: search.meaning.strip.unranked.downloading %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 330–331 | key: search.meaning.strip.unranked.downloading %@ %@ -->
 
 The app couldn’t rank %1$@ in %2$@ yet; their match files are downloading.
 
 <!-- END SOURCE: search.meaning.strip.unranked.downloading %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 302–303 | key: search.meaning.strip.unranked.notFetching %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 335–336 | key: search.meaning.strip.unranked.notFetching %@ %@ -->
 
 The app couldn’t rank %1$@ in %2$@: their match files aren’t on this device. Download Missing Match Files in Settings fetches the files for volumes you’ve downloaded.
 
@@ -2259,14 +2282,14 @@ A date filter keeps documents whose dates overlap the range you set, and leaves 
 ##### Search scope (iOS and iPadOS)
 <!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTipNote.text | lines: 494–495 | key: search.tips.note.scope.ios | shared: iOS+macOS (single edit point) -->
 
-Filters ▸ Search Scope sets what a search reads. Its defaults live in Settings ▸ Reading & Search ▸ Search, and a change made in Filters is not saved as a default.
+Filters → Search Scope sets what a search reads. Its defaults live in Settings → Reading & Search → Search, and a change made in Filters is not saved as a default.
 
 <!-- END SOURCE: search.tips.note.scope.ios -->
 
 ##### Search scope (macOS)
 <!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTipNote.text | lines: 497–498 | key: search.tips.note.scope.mac | shared: iOS+macOS (single edit point) -->
 
-The Search in chips set what this window searches. Their defaults live in Settings ▸ Reading & Search ▸ Search, and a change made with the chips is not saved as a default.
+The Search in chips set what this window searches. Their defaults live in Settings → Reading & Search → Search, and a change made with the chips is not saved as a default.
 
 <!-- END SOURCE: search.tips.note.scope.mac -->
 
@@ -2337,7 +2360,7 @@ No expression. %@ holds something a NEAR can’t: AND, OR, NOT, a minus sign, pa
 
 <!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 586–587 | key: search.error.emptyScope.ios | shared: iOS only -->
 
-Document text, summaries and research notes are all turned off, so there is nothing to search. Turn one on in Filters ▸ Search Scope.
+Document text, summaries, and research notes are all turned off, so there is nothing to search. Turn one on in Filters → Search Scope.
 
 <!-- END SOURCE: search.error.emptyScope.ios -->
 
@@ -3604,13 +3627,13 @@ Enter keywords to search the %@ you are searching within. *(%@ is the set's size
      above. In each, %1$@ is the count of possible matches with its noun and %2$@ the volumes'
      ("1 possible match", "1 volume"), from the forms below; the first was "%lld … %lld" until review
      round 1 (2026-09-30), which read "1 possible matches in 1 volumes". -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 254–255 | key: search.semantic.results.unscored.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 287–288 | key: search.semantic.results.unscored.v2 %@ %@ -->
 
 The app couldn’t rank %1$@ in %2$@ yet; their match files are downloading.
 
 <!-- END SOURCE: search.semantic.results.unscored.v2 %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 259–260 | key: search.semantic.results.unscored.notFetching %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 292–293 | key: search.semantic.results.unscored.notFetching %@ %@ -->
 
 The app couldn’t rank %1$@ in %2$@. Download Match Files for Every Volume in Settings fetches their match files.
 

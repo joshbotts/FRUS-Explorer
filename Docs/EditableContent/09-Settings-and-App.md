@@ -1582,13 +1582,13 @@ Reading Width
 
 <!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1717–1718 | key: settings.display.readingWidth.footer.phone | shared: iPhone only -->
 
-How long a document’s lines may grow: about 63 characters at Narrow, 77 at Standard and 100 at Wide, at Medium text. In portrait the screen is narrower than all three.
+How long a document’s lines may grow: about 63 characters at Narrow, 77 at Standard, and 100 at Wide, at Medium text. In portrait the screen is narrower than all three.
 
 <!-- END SOURCE: settings.display.readingWidth.footer.phone -->
 
 <!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1720–1721 | key: settings.display.readingWidth.footer.wide | shared: iPad and macOS -->
 
-How long a document’s lines may grow: about 77 characters at Narrow, 100 at Standard and 145 at Wide, at Medium text. A narrower window, or the Research panel beside the document, makes them shorter.
+How long a document’s lines may grow: about 77 characters at Narrow, 100 at Standard, and 145 at Wide, at Medium text. A narrower window, or the Research rail beside the document, makes them shorter.
 
 <!-- END SOURCE: settings.display.readingWidth.footer.wide -->
 
@@ -1750,11 +1750,19 @@ Tips will appear again as you reach the controls they point at.
 
 <!-- END SOURCE: settings.display.tips.reset.done -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | key: settings.display.tips.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1885–1886 | key: settings.display.tips.footer | shared: iOS only (iPhone and iPad) -->
 
-Tips point out controls that are easy to miss — the Research button, the page-turn edges, the ways to read a result set. Each retires once you use the control it describes. This brings them all back.
+Tips point out controls that are easy to miss, such as the page-turn edges and the ways to read a result set. A tip stops appearing once you use its control, close it, or have seen it three times. This brings them all back.
 
 <!-- END SOURCE: settings.display.tips.footer -->
+
+#### Footer — Tips point out controls that are easy to miss, on the Mac
+
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1882–1883 | key: settings.display.tips.footer.mac | shared: macOS only -->
+
+Tips point out controls that are easy to miss, such as the rows in Search’s Facets and the reference list in the cross-reference graph. A tip stops appearing once you use its control, close it, or have seen it three times. This brings them all back.
+
+<!-- END SOURCE: settings.display.tips.footer.mac -->
 
 ---
 
@@ -2538,14 +2546,14 @@ This search supplies the documents for %@ smart collections, which will have non
      "Colors per chart: %lld" (settings.display.chartColors.value.v2), where it said volumes. -->
 <!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1781–1782 | key: settings.display.chartColors.footer.v2 -->
 
-How many colors the Chronology and Corpus Analytics charts use for their volumes. When more volumes contribute than there are colors, the last color is a gray “Other volumes” holding the rest, so a chart names one volume fewer than its colors. Each chart can override this per view.
+How many colors the Chronology and Corpus Analytics charts use for their volumes. When more volumes contribute than there are colors, the last color is a gray “Other volumes” holding the rest, so a chart names one volume fewer than its colors. To change it for one chart, use Colors per chart in that chart’s menu.
 
 <!-- END SOURCE: settings.display.chartColors.footer.v2 -->
 
 #### Footer — Used for Copy Citation, Share Citation, and the citation…
 <!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1807–1808 | key: settings.display.citationStyle.footer.mac | shared: macOS only -->
 
-Used for Copy Citation, Share Citation, and the citation popover’s default. The popover can still switch styles per-presentation for comparison.
+Used when you copy or share a citation. Cite, in the Research rail, opens with it and lets you compare the others. New collections start with it too, and each can choose its own.
 
 <!-- END SOURCE: settings.display.citationStyle.footer.mac -->
 
@@ -2557,23 +2565,23 @@ When on, tapping near the left or right edge of a document opens the previous or
 <!-- END SOURCE: settings.display.edgeTapNavigation.a11y -->
 
 #### Footer — These defaults can be overridden per-session in the Search…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1937–1938 | key: settings.search.scope.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1943–1944 | key: settings.search.scope.footer -->
 
-These defaults can be overridden per-session in the Search filter panel. At least one scope stays on — searching nothing has no result to show.
+Search starts with these, and at least one stays on. You can change them in its filters. If Search is already open, it keeps the settings it has until you change them there. Meaning search ignores them and covers only the documents.
 
 <!-- END SOURCE: settings.search.scope.footer -->
 
 #### Footer — Documents you have reclassified between “document” and…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2005–2006 | key: settings.search.classificationCorrections.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2011–2012 | key: settings.search.classificationCorrections.footer -->
 
-Documents you have reclassified between “document” and “editorial note.” This filter, badges, counts, and exports follow your corrections.
+The documents you’ve reclassified as editorial notes, and the editorial notes you’ve reclassified as documents. Search’s filters, badges, counts, and exports follow your corrections. The charts in the FRUS Research Guide don’t.
 
 <!-- END SOURCE: settings.search.classificationCorrections.footer -->
 
-#### Footer — How many lines of matched context each search result shows.…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2020–2021 | key: settings.search.snippet.footer -->
+#### Footer — How many lines of a document’s text each search result shows.…
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2026–2027 | key: settings.search.snippet.footer -->
 
-How many lines of matched context each search result shows. Individual search screens can override this default.
+How many lines of a document’s text each search result shows. Search and Add Documents can each use a different number.
 
 <!-- END SOURCE: settings.search.snippet.footer -->
 

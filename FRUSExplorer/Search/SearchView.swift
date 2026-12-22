@@ -3159,10 +3159,10 @@ struct SnippetLengthOverridePicker: View {
     @Binding var override: Int
 
     var body: some View {
-        Picker(String(localized: "search.snippet.override.label", defaultValue: "Snippet length"),
+        Picker(String(localized: "search.snippet.override.label", defaultValue: "Preview length"),
                selection: $override) {
             Text(String(localized: "search.snippet.override.followGlobal",
-                        defaultValue: "Follow global")).tag(0)
+                        defaultValue: "Same as Settings")).tag(0)
             ForEach(1...10, id: \.self) { n in
                 Text(SearchDefaults.snippetLinesLabel(n)).tag(n)
             }
