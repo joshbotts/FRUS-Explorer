@@ -1152,51 +1152,52 @@ struct HubRemovalRoutingTests {
         }.joined(separator: "\n")
     }
 
-    /// The `Text(...)` call carrying `key`, found by `key`'s literal and read to the parenthesis
-    /// that balances its `Text(`.
-    private static func textCall(carrying key: String, in text: String) throws -> String {
-        let literal = try #require(text.range(of: "\"\(key)\""), "no `\(key)`")
-        let open = try #require(text[..<literal.lowerBound].range(of: "Text(", options: .backwards),
-                                "`\(key)` is not inside a Text(…)")
-        var depth = 1
-        var index = open.upperBound
-        while index < text.endIndex {
-            if text[index] == "(" { depth += 1 }
-            if text[index] == ")" {
-                depth -= 1
-                if depth == 0 { return String(text[open.lowerBound...index]) }
-            }
-            index = text.index(after: index)
-        }
-        Issue.record("`\(key)`'s Text( never closes")
-        return ""
+    /// One message for every device since L174 (the owner's answer 801), in the hubs' shared words. A volume the app's
+    /// catalog doesn't list, the reader's own file or one withdrawn since, has no download to fall back on (#777).
+    @Test("The Remove confirmation says what goes, what stays, and whether the volume can be downloaded again")
+    func removeMessages() {
+        #expect(HubCopy.removeMessage(canDownloadAgain: true)
+                == "The app deletes this volume’s files and its part of the search index. Your notes, highlights, tags, and summaries are kept, and you can download the volume again.")
+        let unlisted = AttributedString(markdownBody: HubCopy.removeMessage(canDownloadAgain: false))
+        #expect(String(unlisted.characters)
+                == "The app deletes this volume’s files and its part of the search index. Your notes, highlights, tags, and summaries are kept. The app can’t download this volume again, because its catalog doesn’t list it. Unless you have the file, you can’t undo this.")
+        let bold = unlisted.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }
+            .map { String(unlisted[$0.range].characters) }
+        #expect(bold == ["The app can’t download this volume again, because its catalog doesn’t list it."])
     }
 
-    @Test("Both side-loaded Remove confirmations read their Markdown, so no asterisks are printed")
-    func sideLoadedRemoveMessagesReadTheirMarkdown() throws {
-        let sites = [("FRUSExplorer/Settings/VolumesStorageHubView.swift", "settings.hub.remove.message.iOS.sideloaded"),
-                     ("FRUSExplorer/Settings/MacVolumesStorageHub.swift", "settings.hub.remove.message.sideloaded")]
-        var checked = 0
-        for (path, key) in sites {
-            let call = try Self.textCall(carrying: key, in: Self.code(try Self.source(path)))
-            #expect(call.hasPrefix("Text(AttributedString(markdownBody: String(localized: \"\(key)\""), """
-                \(path) draws `\(key)` as a plain string, so its `**` prints as asterisks around the \
-                side-loaded warning:
-                \(call)
-                """)
-            let quoted = try #require(call.range(of: "defaultValue: \""), "\(key) has no defaultValue")
-            let rest = call[quoted.upperBound...]
-            let value = String(try #require(rest.range(of: "\")").map { rest[..<$0.lowerBound] }))
-            #expect(value.contains("**"), "precondition: the shipped text carries the owner's bold")
-            let drawn = AttributedString(markdownBody: value)
-            #expect(!String(drawn.characters).contains("*"), "\(key) still prints asterisks: \(drawn)")
-            let bold = drawn.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }
-                .map { String(drawn[$0.range].characters) }
-            #expect(bold == ["This volume was side-loaded, so the app cannot download it again"],
-                    "\(key)'s emphasis did not survive: \(bold)")
-            checked += 1
-        }
-        #expect(checked == 2)
+    /// `Text(_: String)` prints Markdown's asterisks, so each hub reads the message as Markdown.
+    @Test("Both Remove confirmations read their Markdown, so no asterisks are printed",
+          arguments: ["VolumesStorageHubView", "MacVolumesStorageHub"])
+    func removeMessagesReadTheirMarkdown(hub: String) throws {
+        let code = Self.code(try Self.source("FRUSExplorer/Settings/\(hub).swift"))
+        #expect(code.components(separatedBy: "HubCopy.removeMessage(").count == 2, "\(hub) asks once")
+        #expect(code.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .contains("Text(AttributedString(markdownBody: HubCopy.removeMessage( canDownloadAgain: redownloadableVolumeIds.contains("))
+    }
+
+    /// Needs Attention and the rebuild's question, at one and at several, and the rebuild with nothing to read (L174).
+    @Test("Needs Attention's footer and the rebuild's question agree with their count")
+    func hubWords() {
+        #expect(HubCopy.interruptedFooter(1)
+                == "The app didn’t finish indexing this volume, so a search may miss some of its documents. Re-index it to search all of it.")
+        #expect(HubCopy.interruptedFooter(3)
+                == "The app didn’t finish indexing these volumes, so a search may miss some of their documents. Re-index them one at a time, or all at once.")
+        let kept = "Your notes, highlights, summaries, collections, and tags are kept."
+        let holds = "The index holds document text, cross-references, page numbers, dates, and the people named in each document.\n\n" + kept
+        #expect(HubCopy.rebuildMessage(1) == "The app deletes its search index and builds it again by rereading the 1 volume you have. " + holds)
+        #expect(HubCopy.rebuildMessage(12) == "The app deletes its search index and builds it again by rereading the 12 volumes you have. " + holds)
+        #expect(HubCopy.rebuildMessage(0) == "The app deletes its search index and starts a new one. " + kept)
+    }
+
+    /// It asked to read "all 0 volumes" (L174, the owner's answer 801).
+    @Test("Rebuild From Scratch is dimmed with no volume to read again", arguments: ["VolumesStorageHubView", "MacVolumesStorageHub"])
+    func rebuildIsDimmedWithNothingToRead(hub: String) throws {
+        let code = Self.code(try Self.source("FRUSExplorer/Settings/\(hub).swift"))
+        #expect(code.contains("private var hasNothingToRebuild: Bool { storageReport?.perVolume.isEmpty ?? false }"))
+        let button = try #require(code.range(of: "\"settings.hub.rebuild.button\""))
+        let dimmed = try #require(code.range(of: ".disabled(", range: button.upperBound..<code.endIndex))
+        #expect(code[dimmed.lowerBound...].prefix(while: { $0 != "\n" }).contains("hasNothingToRebuild"))
     }
 
     @Test("iOS Free Up Space's rows are disabled while its removal runs (#1432)")

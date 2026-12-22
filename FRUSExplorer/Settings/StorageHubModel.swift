@@ -28,6 +28,8 @@ import SwiftData
 ///   1.3 — L20 (#1920, HCD-2): Cancel All's button, question and the Mac's queue line
 ///   1.4 — 2026-12-21 (row L169, the owner's answer 728): Cancel All's message ends on a word, not on a name that ends
 ///         in an ellipsis
+///   1.5 — L174 (the owner's answer 801): Needs Attention's footer, and what the rebuild's and a removal's questions say,
+///         one text for all three devices
 enum HubCopy {
 
     /// "1 volume" / "N volumes" — the app-wide phrase, since the hub's own two keys said the same.
@@ -73,6 +75,42 @@ enum HubCopy {
     /// The question's button that keeps them.
     static let cancelAllKeep = String(localized: "settings.hub.active.cancelAll.keep",
                                       defaultValue: "Keep Downloading")
+
+    // MARK: Needs Attention, a rebuild and a removal (L174)
+
+    /// Needs Attention's footer. A volume is listed there when its indexing failed or was cut short, so it says only that it
+    /// didn't finish: one stopped before the app wrote anything can still be searched as before.
+    static func interruptedFooter(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "settings.hub.interrupted.footer.one",
+                     defaultValue: "The app didn’t finish indexing this volume, so a search may miss some of its documents. Re-index it to search all of it.")
+            : String(localized: "settings.hub.interrupted.footer.v2",
+                     defaultValue: "The app didn’t finish indexing these volumes, so a search may miss some of their documents. Re-index them one at a time, or all at once.")
+    }
+
+    /// What Rebuild From Scratch asks, over the volumes it would read again. With none, only an index that wouldn't open
+    /// has anything to rebuild, and a new one starts in its place.
+    static func rebuildMessage(_ count: Int) -> String {
+        guard count > 0 else {
+            return String(localized: "settings.hub.rebuild.message.none",
+                          defaultValue: "The app deletes its search index and starts a new one. Your notes, highlights, summaries, collections, and tags are kept.")
+        }
+        return String(format: String(localized: "settings.hub.rebuild.message.v3 %@",
+                                     defaultValue: "The app deletes its search index and builds it again by rereading the %@ you have. The index holds document text, cross-references, page numbers, dates, and the people named in each document.\n\nYour notes, highlights, summaries, collections, and tags are kept."),
+                      volumes(count))
+    }
+
+    /// What removing a volume takes and keeps, as Markdown.
+    ///
+    /// - Parameter canDownloadAgain: Whether the app's catalog lists the volume. One it doesn't came from the reader's own
+    ///   file, or the Office of the Historian has withdrawn it since; the app's copy may be the only one (#777).
+    static func removeMessage(canDownloadAgain: Bool) -> String {
+        canDownloadAgain
+            ? String(localized: "settings.hub.remove.message.v2",
+                     defaultValue: "The app deletes this volume’s files and its part of the search index. Your notes, highlights, tags, and summaries are kept, and you can download the volume again.")
+            : String(localized: "settings.hub.remove.message.v2.unlisted",
+                     defaultValue: "The app deletes this volume’s files and its part of the search index. Your notes, highlights, tags, and summaries are kept. **The app can’t download this volume again, because its catalog doesn’t list it.** Unless you have the file, you can’t undo this.")
+    }
 }
 
 // MARK: - StorageRemovalPlan

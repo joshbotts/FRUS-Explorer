@@ -85,7 +85,7 @@ struct VolumeUpdateReviewSection: View {
                         label: String(localized: "settings.updateReview.none.label",
                                       defaultValue: "No changes waiting"),
                         detail: String(localized: "settings.updateReview.none.detail",
-                                       defaultValue: "No volume update on this device has changed a document since it was last indexed."),
+                                       defaultValue: "There are no changes from volume updates for you to review."),
                         state: .ok)
                 } else {
                     SettingsStatusRow(
@@ -103,9 +103,9 @@ struct VolumeUpdateReviewSection: View {
                     if annotated.count > Self.rowCap {
                         Text(CountCopy.phrase(annotated.count - Self.rowCap,
                                               one: String(localized: "settings.updateReview.more.one",
-                                                          defaultValue: "And %@ more volume with changed annotated documents."),
+                                                          defaultValue: "And %@ more volume with changes to documents that carry your research."),
                                               many: String(localized: "settings.updateReview.more.many",
-                                                           defaultValue: "And %@ more volumes with changed annotated documents.")))
+                                                           defaultValue: "And %@ more volumes with changes to documents that carry your research.")))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -118,23 +118,11 @@ struct VolumeUpdateReviewSection: View {
         } header: {
             Text(String(localized: "settings.updateReview.header", defaultValue: "After an Update"))
         } footer: {
-            // Two keys, split on the platform, because the two halves of the last sentence are
-            // both platform-specific: Research is a TAB on iOS and a WINDOW on macOS (the button
-            // three lines above already branches on exactly that), and the destination differs.
-            // Same key with two texts would be the silent collision the localized-key lesson
-            // warns about; `SettingsView`'s citation-style footer is the shipped precedent.
-            //
-            // Both wordings also drop the old promise that a changed document "opens with a
-            // banner". Since P3b-1 a VANISHED document opens the review sheet instead — no
-            // document view can load a document the update removed — and the vanished count is
-            // printed two rows above this footer, so the old text contradicted its own section.
-            #if os(macOS)
-            Text(String(localized: "settings.updateReview.footer.mac.v2",
-                        defaultValue: "When a volume is updated, the app compares every document with the copy it indexed before and records which ones changed. A document counts as yours if it carries a note, tag, highlight, quotation, collection entry, summary, or archive-visit plan. The Research window lists the changed ones under “Changed by an update.” Opening one shows a banner saying whether its text moved or only its notes and heading changed — unless the update removed the document altogether, in which case it opens the review sheet, the only surface that can still reach it."))
-            #else
-            Text(String(localized: "settings.updateReview.footer.v2",
-                        defaultValue: "When a volume is updated, the app compares every document with the copy it indexed before and records which ones changed. A document counts as yours if it carries a note, tag, highlight, quotation, collection entry, summary, or archive-visit plan. The Research tab lists the changed ones under “Changed by an update.” Opening one shows a banner saying whether its text moved or only its notes and heading changed — unless the update removed the document altogether, in which case it opens the review sheet, the only surface that can still reach it."))
-            #endif
+            // One text on every platform since L174 (the owner's answer 801): it names Research, not the tab or the window,
+            // and says what to do rather than how the app compares. A document the update removed opens the review sheet, and
+            // any other a banner; both say what changed.
+            Text(String(localized: "settings.updateReview.footer.v3",
+                        defaultValue: "When a volume update changes a document that carries your research (a note, tag, highlight, quotation, collection, summary, or Archives Visit), Research lists it under “Changed by an update.” Open it to see what changed."))
         }
         .task { await reload() }
         .onChange(of: appState.indexingBatch) { _, batch in

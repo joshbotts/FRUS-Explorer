@@ -3631,17 +3631,16 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 61
+    static let numberBaselineCeiling = 58
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
-    static let numberScanExemptionsCeiling = 29
+    static let numberScanExemptionsCeiling = 26
 
     /// What a number the scan reads may be when it is not a quantity, or cannot pass 999: each is a reason.
     enum NumberKind: String, Sendable {
         case year = "a year, which is never grouped"
         case page = "a page or a part's number, which is never grouped"
         case statusCode = "an HTTP status code"
-        case formatVersion = "the index's format version"
         case percentage = "a percentage, which stays under 1,000"
         case ordinal = "a step's, a tier's or a summary's place, which stays under 1,000"
         case smallSetting = "a setting's value, which its control keeps under 1,000"
@@ -3649,9 +3648,6 @@ extension CodingStandardsAuditTests {
 
     /// The literals whose `%lld` is not a quantity, each with its kind. Keyed like `numberBaseline`.
     static let numberScanExemptions: [String: NumberKind] = [
-        #"Settings/IndexHealthView.swift | indexHealth.detail.current %lld"#: .formatVersion,
-        #"Settings/IndexHealthView.swift | indexHealth.detail.pending %lld %lld"#: .formatVersion,
-        #"Settings/IndexHealthView.swift | indexHealth.detail.updating %lld"#: .formatVersion,
         #"../FRUSCoreKit/TripPacket/ArchiveVisitOverlay.swift | archiveVisit.tier.unnamed %lld"#: .ordinal,
         #"App/SupportingViews.swift | summary.history.position %lld %lld"#: .ordinal,
         #"App/SupportingViews.swift | summary.history.position.a11y %lld %lld"#: .ordinal,
@@ -3695,7 +3691,6 @@ extension CodingStandardsAuditTests {
         #"Analytics/AnalyticsChartChrome.swift | analytics.scope.subject.indexed %@ %lld %lld"#,
         #"Analytics/ArchivalAnalyticsView.swift | archival.families.count %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | analytics.scope.customScope %@ %lld %lld"#,
-        #"App/AppState.swift | settings.model.error.length %lld %lld"#,
         #"App/MacCorpusBrowserWindow.swift | corpus.section.documents %lld"#,
         #"Browser/VolumeSourcesView.swift | browser.sources.lotFile.divided %lld"#,
         #"Collections/CollectionEntryRows.swift | collection.section.collapsedCount %lld"#,
@@ -3711,13 +3706,11 @@ extension CodingStandardsAuditTests {
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.lasso.truncated %lld %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.region.saved.truncated %lld %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.slice.gutter %lld"#,
-        #"Semantic/SemanticStorageReport.swift | settings.vectors.problems.some.v2 %lld"#,
         #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.a11y.count %lld %lld"#,
         #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.label.count %lld"#,
         #"SeriesAnalytics/TopCollectionsCard.swift | series.provenance.topCollections.umbrella.v2 %lld %lld"#,
         #"Settings/FRUSSettingsView.swift | settings.projects.related.scopes.unindexed %lld"#,
         #"Settings/FRUSSettingsView.swift | settings.summarization.headnotes.many %lld"#,
-        #"Settings/SemanticStorageSection.swift | settings.vectors.download.failed.v2 %lld"#,
         #"Settings/SemanticStorageSection.swift | settings.vectors.download.progress %lld %lld"#,
         #"Settings/SemanticStorageSection.swift | settings.vectors.downloaded.value %lld %lld"#,
         #"Settings/SettingsComponents.swift | settings.hub.summary.downloaded %lld %lld"#,
@@ -4030,7 +4023,6 @@ extension CodingStandardsAuditTests {
         #"history.filtered.empty.detail"#,
         #"history.scope.help"#,
         #"history.searches.empty.detail"#,
-        #"indexHealth.detail.pending %lld %lld"#,
         #"indexHealth.researchState.a11y"#,
         #"indexing.learnWhileWaiting"#,
         #"indexing.queue.mac.expand.expand.help"#,
@@ -4203,7 +4195,6 @@ extension CodingStandardsAuditTests {
         #"settings.hub.corrections.upToDate.detail"#,
         #"settings.hub.download.detail"#,
         #"settings.hub.freeUp.detail.none"#,
-        #"settings.hub.freeUp.recovery.detail"#,
         #"settings.hub.freeUp.selectPrompt"#,
         #"settings.hub.indexFailures.detail"#,
         #"settings.hub.indexFailures.detail.iOS"#,
@@ -4218,7 +4209,6 @@ extension CodingStandardsAuditTests {
         #"settings.model.download.detail"#,
         #"settings.model.error.digest"#,
         #"settings.model.error.http %lld"#,
-        #"settings.model.error.length %lld %lld"#,
         #"settings.model.error.transport"#,
         #"settings.model.present.detail %@"#,
         #"settings.model.unavailable.detail"#,

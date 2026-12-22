@@ -64,18 +64,11 @@ After an Update
 <!-- END SOURCE: settings.updateReview.header -->
 
 #### Section footer
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 135–136 | key: settings.updateReview.footer.v2 | shared: iOS only (the macOS wording is the next block) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 124–125 | key: settings.updateReview.footer.v3 | shared: iOS only (the macOS wording is the next block) -->
 
-When a volume is updated, the app compares every document with the copy it indexed before and records which ones changed. A document counts as yours if it carries a note, tag, highlight, quotation, collection entry, summary, or archive-visit plan. The Research tab lists the changed ones under “Changed by an update.” Opening one shows a banner saying whether its text moved or only its notes and heading changed — unless the update removed the document altogether, in which case it opens the review sheet, the only surface that can still reach it.
+When a volume update changes a document that carries your research (a note, tag, highlight, quotation, collection, summary, or Archives Visit), Research lists it under “Changed by an update.” Open it to see what changed.
 
-<!-- END SOURCE: settings.updateReview.footer.v2 -->
-
-#### After an Update — footer (macOS)
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 132–133 | key: settings.updateReview.footer.mac.v2 | shared: macOS only (Research is a window here, not a tab) -->
-
-When a volume is updated, the app compares every document with the copy it indexed before and records which ones changed. A document counts as yours if it carries a note, tag, highlight, quotation, collection entry, summary, or archive-visit plan. The Research window lists the changed ones under “Changed by an update.” Opening one shows a banner saying whether its text moved or only its notes and heading changed — unless the update removed the document altogether, in which case it opens the review sheet, the only surface that can still reach it.
-
-<!-- END SOURCE: settings.updateReview.footer.mac.v2 -->
+<!-- END SOURCE: settings.updateReview.footer.v3 -->
 
 #### Nothing waiting — label
 <!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 85–86 | key: settings.updateReview.none.label | shared: iOS+macOS (single edit point) -->
@@ -87,7 +80,7 @@ No changes waiting
 #### Nothing waiting — detail
 <!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 87–88 | key: settings.updateReview.none.detail | shared: iOS+macOS (single edit point) -->
 
-No volume update on this device has changed a document since it was last indexed.
+There are no changes from volume updates for you to review.
 
 <!-- END SOURCE: settings.updateReview.none.detail -->
 
@@ -118,7 +111,7 @@ Updates changed documents
 <!-- END SOURCE: settings.updateReview.summary -->
 
 #### Volume row — lead
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 290–293 | keys: settings.updateReview.volume.lead.one, settings.updateReview.volume.lead.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 278–281 | keys: settings.updateReview.volume.lead.one, settings.updateReview.volume.lead.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %1$@ of %2$@ carries your research
 
@@ -127,21 +120,21 @@ Updates changed documents
 <!-- END SOURCE: settings.updateReview.volume.lead.one/.many -->
 
 #### Volume row — part: text
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 278–279 | key: settings.updateReview.part.body %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 266–267 | key: settings.updateReview.part.body %lld | shared: iOS+macOS (single edit point) -->
 
 %lld with changed text
 
 <!-- END SOURCE: settings.updateReview.part.body %lld -->
 
 #### Volume row — part: apparatus
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 282–283 | key: settings.updateReview.part.apparatus %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 270–271 | key: settings.updateReview.part.apparatus %lld | shared: iOS+macOS (single edit point) -->
 
 %lld with changed footnotes, source note, or heading
 
 <!-- END SOURCE: settings.updateReview.part.apparatus %lld -->
 
 #### Volume row — part: gone
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 286–287 | key: settings.updateReview.part.vanished %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 274–275 | key: settings.updateReview.part.vanished %lld | shared: iOS+macOS (single edit point) -->
 
 %lld no longer in the volume
 
@@ -150,9 +143,7 @@ Updates changed documents
 #### More volumes
 <!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 105–108 | keys: settings.updateReview.more.one, settings.updateReview.more.many | shared: iOS+macOS (single edit point) -->
 
-**One:** And %@ more volume with changed annotated documents.
-
-**More:** And %@ more volumes with changed annotated documents.
+**One / several:** And %@ more volume with changes to documents that carry your research. / And %@ more volumes with changes to documents that carry your research.
 
 <!-- END SOURCE: settings.updateReview.more.one/.many -->
 
@@ -164,7 +155,7 @@ Checking for changed documents…
 <!-- END SOURCE: settings.updateReview.loading -->
 
 #### Open Research button
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 212–212 | key: settings.updateReview.openResearch | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 200–200 | key: settings.updateReview.openResearch | shared: iOS+macOS (single edit point) -->
 
 Open Research
 
@@ -173,14 +164,14 @@ Open Research
 ### After an Update — per-volume Mark Reviewed (R-5 P3)
 
 #### Row button
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 156–156 | key: settings.updateReview.markVolumeReviewed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 144–144 | key: settings.updateReview.markVolumeReviewed | shared: iOS+macOS (single edit point) -->
 
 Mark Reviewed
 
 <!-- END SOURCE: settings.updateReview.markVolumeReviewed -->
 
 #### Dialog title
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 166–169 | keys: settings.updateReview.markVolume.title.one, settings.updateReview.markVolume.title.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 154–157 | keys: settings.updateReview.markVolume.title.one, settings.updateReview.markVolume.title.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Mark %@ changed document as reviewed?
 
@@ -189,21 +180,21 @@ Mark Reviewed
 <!-- END SOURCE: settings.updateReview.markVolume.title.one/.many -->
 
 #### Dialog confirm
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 174–174 | key: settings.updateReview.markVolume.confirm | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 162–162 | key: settings.updateReview.markVolume.confirm | shared: iOS+macOS (single edit point) -->
 
 Mark Reviewed
 
 <!-- END SOURCE: settings.updateReview.markVolume.confirm -->
 
 #### Dialog cancel
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 179–179 | key: settings.updateReview.markVolume.cancel | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 167–167 | key: settings.updateReview.markVolume.cancel | shared: iOS+macOS (single edit point) -->
 
 Cancel
 
 <!-- END SOURCE: settings.updateReview.markVolume.cancel -->
 
 #### Dialog message
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 183–184 | key: settings.updateReview.markVolume.message.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 171–172 | key: settings.updateReview.markVolume.message.v2 | shared: iOS+macOS (single edit point) -->
 
 This marks every changed document in the volume as reviewed. With iCloud sync it reaches your other devices too, a few seconds after they next sync or when they next open. Highlights stay flagged until you confirm each one, and the next update re-opens anything that changes again.
 
@@ -243,7 +234,7 @@ Updating re-downloads and re-indexes a volume. Your notes, highlights, tags, and
 
 <!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.sideloaded | lines: 382–383 | key: settings.hub.corrections.sideloaded | shared: iOS+macOS (single edit point) -->
 
-Your side-loaded copy. Update replaces it with the published volume.
+You added this copy from your own file. Update replaces it with the published volume.
 
 <!-- END SOURCE: settings.hub.corrections.sideloaded -->
 
@@ -295,9 +286,9 @@ Your side-loaded copy. Update replaces it with the published volume.
 
 #### Storage & Index footer
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | storageAndIndexSection footer | lines: 558–559 | key: settings.hub.storageIndex.footer | shared: iOS (macOS carries the same text separately) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | storageAndIndexSection footer | lines: 555–556 | key: settings.hub.storageIndex.footer | shared: iOS (macOS carries the same text separately) -->
 
-Notes, highlights, and tags are never affected. For reference: the full FRUS corpus is roughly 3.3 GB of XML plus 3 to 3.5 GB of search index.
+Removing volumes or rebuilding the index doesn’t touch your notes, highlights, or tags. The whole series takes about 3.3 GB for its volumes, and 3 to 3.5 GB for its search index.
 
 <!-- END SOURCE: settings.hub.storageIndex.footer -->
 
@@ -305,7 +296,7 @@ Notes, highlights, and tags are never affected. For reference: the full FRUS cor
 
 #### Cancel All — the button, the question it asks first, and the Mac's queue line
 
-<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | HubCopy (Cancel All) | lines: 51–75 | keys: settings.hub.active.cancelAll, settings.hub.active.queueLine, settings.hub.active.cancelAll.title, settings.hub.active.cancelAll.message, settings.hub.active.cancelAll.confirm, settings.hub.active.cancelAll.keep | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | HubCopy (Cancel All) | lines: 53–77 | keys: settings.hub.active.cancelAll, settings.hub.active.queueLine, settings.hub.active.cancelAll.title, settings.hub.active.cancelAll.message, settings.hub.active.cancelAll.confirm, settings.hub.active.cancelAll.keep | shared: iOS+macOS (single edit point) -->
 
 **The button:** Cancel All
 
@@ -323,37 +314,51 @@ Notes, highlights, and tags are never affected. For reference: the full FRUS cor
 
 #### Rebuild From Scratch — confirmation message
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | rebuild confirmation | lines: 249–250 | key: settings.hub.rebuild.message.v2 | shared: iOS (macOS carries the same text separately) -->
+<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | HubCopy.rebuildMessage(_:) | lines: 98–99 | key: settings.hub.rebuild.message.v3 %@ | shared: iOS+macOS (single edit point) -->
 
-This deletes everything the app has built for searching — document text, cross-references, page numbers, dates and the people named in each document — and builds it again by re-reading all \(volumes) you have downloaded.
+The app deletes its search index and builds it again by rereading the %@ you have. The index holds document text, cross-references, page numbers, dates, and the people named in each document.
 
-Your research notes, highlights, summaries, collections, and tags are stored separately. They are not affected.
+Your notes, highlights, summaries, collections, and tags are kept.
 
-<!-- END SOURCE: settings.hub.rebuild.message.v2 -->
+<!-- END SOURCE: settings.hub.rebuild.message.v3 %@ -->
+
+*%@ is “12 volumes”. With none, the button is dimmed, unless the index itself wouldn’t open; then it asks:*
+
+<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | HubCopy.rebuildMessage(_:) | lines: 95–96 | key: settings.hub.rebuild.message.none | shared: iOS+macOS (single edit point) -->
+
+The app deletes its search index and starts a new one. Your notes, highlights, summaries, collections, and tags are kept.
+
+<!-- END SOURCE: settings.hub.rebuild.message.none -->
 
 #### Free Up Space — removal confirmation
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | MacManageStorageSheet / FreeUpSpaceSheet confirmation | lines: 1726–1727 | key: settings.hub.freeUp.confirm.message | shared: iOS+macOS (single edit point — the Mac adopted these keys when its missing confirmation was added) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | MacManageStorageSheet / FreeUpSpaceSheet confirmation | lines: 1721–1722 | key: settings.hub.freeUp.confirm.message | shared: iOS+macOS (single edit point — the Mac adopted these keys when its missing confirmation was added) -->
 
-The XML files and their search-index rows are deleted from this device. Every one of these volumes can be downloaded again.
+The app deletes these volumes’ files and their part of the search index. Any highlights and tags on them are kept, and you can download the volumes again.
 
 <!-- END SOURCE: settings.hub.freeUp.confirm.message -->
 
 #### Free Up Space — size-estimate note
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | FreeUpSpaceSheet | lines: 1686–1687 | key: settings.hub.freeUp.estimateNote | shared: iOS (macOS carries the same text separately) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | FreeUpSpaceSheet | lines: 1681–1682 | key: settings.hub.freeUp.estimateNote | shared: iOS (macOS carries the same text separately) -->
 
-Each size is the XML file plus an estimate of its share of the search index, 0.86 times the XML. That ratio comes from the full corpus: about 2.9 GB of index for about 3.3 GB of XML. Per volume it runs from roughly 0.7 to 1 times, so treat these sizes as approximate.
+Each size is the volume’s files plus an estimate of its share of the search index. Removing one volume frees only its files. With two or more, the app frees the index’s share too.
 
 <!-- END SOURCE: settings.hub.freeUp.estimateNote -->
 
 #### Needs Attention footer
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | needsAttentionSection footer | lines: 487–488 | key: settings.hub.interrupted.footer.v2 | shared: iOS (macOS carries the same text separately) -->
+<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | HubCopy.interruptedFooter(_:) | lines: 87–88 | key: settings.hub.interrupted.footer.v2 | shared: iOS+macOS (single edit point) -->
 
-These volumes were still being indexed when the app last closed. This section appears only when something needs your attention.
+The app didn’t finish indexing these volumes, so a search may miss some of their documents. Re-index them one at a time, or all at once.
 
 <!-- END SOURCE: settings.hub.interrupted.footer.v2 -->
+
+<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | HubCopy.interruptedFooter(_:), for one volume | lines: 85–86 | key: settings.hub.interrupted.footer.one | shared: iOS+macOS (single edit point) -->
+
+The app didn’t finish indexing this volume, so a search may miss some of its documents. Re-index it to search all of it.
+
+<!-- END SOURCE: settings.hub.interrupted.footer.one -->
 
 
 #### Hero summary line, and the Measuring… placeholder (#1476)
@@ -403,13 +408,13 @@ Measuring…
 
 <!-- END SOURCE: settings.hub.loading -->
 
-<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | StorageHeroContent.unmeasuredValue | lines: 275–275 | key: settings.hub.hero.unmeasured | shared: iOS+macOS (single edit point) — the hero's size before a measurement, or after one fails with no earlier one -->
+<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | StorageHeroContent.unmeasuredValue | lines: 313–313 | key: settings.hub.hero.unmeasured | shared: iOS+macOS (single edit point) — the hero's size before a measurement, or after one fails with no earlier one -->
 
 —
 
 <!-- END SOURCE: settings.hub.hero.unmeasured -->
 
-<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | DownloadedVolumesListModel.heroContent | lines: 482–483 | key: settings.hub.measureFailed | the hero's sentence after a measurement fails with no earlier one, and what VoiceOver reads for its dash then | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift, FRUSExplorer/Settings/MacVolumesStorageHub.swift (the failure row's label) -->
+<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | DownloadedVolumesListModel.heroContent | lines: 520–521 | key: settings.hub.measureFailed | the hero's sentence after a measurement fails with no earlier one, and what VoiceOver reads for its dash then | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift, FRUSExplorer/Settings/MacVolumesStorageHub.swift (the failure row's label) -->
 
 Could not measure storage
 
@@ -417,41 +422,27 @@ Could not measure storage
 
 #### Download options footer (iOS only)
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | optionsSection footer | lines: 673–674 | key: settings.hub.options.footer | shared: iOS only — absorbed the retired iCloud-Backup exclusion note -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | optionsSection footer | lines: 670–671 | key: settings.hub.options.footer | shared: iOS only — absorbed the retired iCloud-Backup exclusion note -->
 
-Volume files are large; Wi-Fi is recommended. Downloaded XML is excluded from iCloud Backup — it can be re-downloaded at any time.
+Volume files are large, so Wi-Fi is best. iCloud Backup leaves them out, because the app can download them again. If you added a volume from your own file, keep that file.
 
 <!-- END SOURCE: settings.hub.options.footer -->
 
 #### Remove-volume confirmation
 
-*Four variants of one message: each platform names itself ("this device" / "this Mac"), and each
-has a side-loaded form whose bold warning is the load-bearing sentence — a side-loaded volume has
-no download to fall back on, so removal can be final. Keep the `**…**` emphasis intact.*
+*Two forms of one message, the same on every device since row L174 (your answer 801): for a volume the app can download again, and for one its catalog doesn’t list, because you added it from a file or the Office of the Historian has withdrawn it since. The bold sentence is the one that matters, since that copy may be the only one. Keep the `**…**` emphasis intact.*
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | remove confirmation | lines: 1293–1294 | key: settings.hub.remove.message.iOS -->
+<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | HubCopy.removeMessage(canDownloadAgain:) | lines: 109–110 | key: settings.hub.remove.message.v2 | shared: iOS+macOS (single edit point) -->
 
-The XML file and its search-index rows are deleted from this device. Your notes, highlights, tags, and summaries for it are kept, and the volume can be downloaded again.
+The app deletes this volume’s files and its part of the search index. Your notes, highlights, tags, and summaries are kept, and you can download the volume again.
 
-<!-- END SOURCE: settings.hub.remove.message.iOS -->
+<!-- END SOURCE: settings.hub.remove.message.v2 -->
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | remove confirmation, side-loaded | lines: 1290–1291 | key: settings.hub.remove.message.iOS.sideloaded -->
+<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | HubCopy.removeMessage(canDownloadAgain:) | lines: 111–112 | key: settings.hub.remove.message.v2.unlisted | shared: iOS+macOS (single edit point) -->
 
-The XML file and its search-index rows are deleted from this device. Your notes, highlights, tags, and summaries for it are kept. **This volume was side-loaded, so the app cannot download it again** — if you no longer have the file, this cannot be undone.
+The app deletes this volume’s files and its part of the search index. Your notes, highlights, tags, and summaries are kept. **The app can’t download this volume again, because its catalog doesn’t list it.** Unless you have the file, you can’t undo this.
 
-<!-- END SOURCE: settings.hub.remove.message.iOS.sideloaded -->
-
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | remove confirmation | lines: 1238–1239 | key: settings.hub.remove.message -->
-
-The XML file and its search-index rows are deleted from this Mac. Your notes, highlights, tags, and summaries for it are kept, and the volume can be downloaded again.
-
-<!-- END SOURCE: settings.hub.remove.message -->
-
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | remove confirmation, side-loaded | lines: 1235–1236 | key: settings.hub.remove.message.sideloaded -->
-
-The XML file and its search-index rows are deleted from this Mac. Your notes, highlights, tags, and summaries for it are kept. **This volume was side-loaded, so the app cannot download it again** — if you no longer have the file, this cannot be undone.
-
-<!-- END SOURCE: settings.hub.remove.message.sideloaded -->
+<!-- END SOURCE: settings.hub.remove.message.v2.unlisted -->
 
 #### Side-loaded — Not in the bundled catalog
 
@@ -1774,28 +1765,28 @@ Tips point out controls that are easy to miss — the Research button, the page-
 ### Storage hub — the reindex and maintenance controls
 
 #### No volumes on this device yet. Download them from GitHub,…
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 401–402 | key: settings.hub.downloaded.empty.iOS.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 399–400 | key: settings.hub.downloaded.empty.iOS.v2 -->
 
 No volumes on this device yet. Download them from GitHub, or add an XML file you already have.
 
 <!-- END SOURCE: settings.hub.downloaded.empty.iOS.v2 -->
 
 #### No volumes on this Mac yet. Download them from GitHub, or…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 388–389 | key: settings.hub.downloaded.empty.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 386–387 | key: settings.hub.downloaded.empty.v2 -->
 
 No volumes on this Mac yet. Download them from GitHub, or add an XML file you already have.
 
 <!-- END SOURCE: settings.hub.downloaded.empty.v2 -->
 
 #### \(HubCopy.volumes(failures)) could not be indexed
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 545–546 | key: settings.hub.indexFailures.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 542–543 | key: settings.hub.indexFailures.v2 -->
 
-\(HubCopy.volumes(failures)) could not be indexed
+The app couldn’t index \(HubCopy.volumes(failures))
 
 <!-- END SOURCE: settings.hub.indexFailures.v2 -->
 
 #### Only volumes not yet fully indexed.
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 523–524 | key: settings.hub.indexRemaining.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 520–521 | key: settings.hub.indexRemaining.detail.v2 -->
 
 *The line under **Index Remaining** in Volumes & Storage ▸ Storage & Index on iPhone and iPad. The button indexes each downloaded volume the index holds no document of, and since #1689 each one whose indexing stopped before the app finished writing it to the index, which can hold some of its documents and not the rest. Until then it passed the second kind over, and the line read "Only volumes not yet indexed." (`settings.hub.indexRemaining.detail`).*
 
@@ -1804,7 +1795,7 @@ Only volumes not yet fully indexed.
 <!-- END SOURCE: settings.hub.indexRemaining.detail.v2 -->
 
 #### Index volumes not yet fully indexed
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 518–519 | key: settings.hub.indexRemaining.a11y.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 515–516 | key: settings.hub.indexRemaining.a11y.v2 -->
 
 *What VoiceOver calls the Mac's **Index Remaining** button; its tooltip is the next block. Since #1689 the button also takes a volume whose indexing stopped before the app finished writing it to the index, so its name no longer reads "Index volumes that have not been indexed yet" (`settings.hub.indexRemaining.a11y`).*
 
@@ -1813,21 +1804,21 @@ Index volumes not yet fully indexed
 <!-- END SOURCE: settings.hub.indexRemaining.a11y.v2 -->
 
 #### Indexes only the volumes that still need it, and leaves t…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 520–521 | key: settings.hub.indexRemaining.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 517–518 | key: settings.hub.indexRemaining.help.v2 -->
 
 Indexes only the volumes that still need it, and leaves the rest untouched
 
 <!-- END SOURCE: settings.hub.indexRemaining.help.v2 -->
 
 #### Deletes what the app has built for searching and builds i…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 537–538 | key: settings.hub.rebuild.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 534–535 | key: settings.hub.rebuild.help.v2 -->
 
 Deletes what the app has built for searching and builds it again from every downloaded volume. Use this if search results look wrong, or if leftovers remain from volumes you deleted.
 
 <!-- END SOURCE: settings.hub.rebuild.help.v2 -->
 
 #### Rebuilds what Spotlight knows about your documents. Quick…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 593–594 | key: settings.hub.spotlight.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 590–591 | key: settings.hub.spotlight.help.v2 -->
 
 Rebuilds what Spotlight knows about your documents. Quicker than a full reindex, because it reuses text the app has already read.
 
@@ -1836,7 +1827,7 @@ Rebuilds what Spotlight knows about your documents. Quicker than a full reindex,
 ### Storage hub — index health
 
 #### The app updates the index by itself when a new version im…
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 585–586 | key: settings.storage.indexHealth.footer.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 582–583 | key: settings.storage.indexHealth.footer.v2 -->
 
 The app updates the index by itself when a new version improves how indexing works. Check Integrity runs a full check whenever you ask for one.
 
@@ -2343,14 +2334,14 @@ No prompts of your own yet. Prompts you create appear here and sync to your othe
 <!-- END SOURCE: settings.summarization.user.empty.where -->
 
 #### Tooltip (macOS) / VoiceOver hint (iOS) — Copies app build, index versions, the indexed volume list…
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.researchStateButton | lines: 200–201 | key: indexHealth.researchState.help -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.researchStateButton | lines: 191–192 | key: indexHealth.researchState.help -->
 
-Copies app build, index versions, the indexed volume list and the vector provenance as JSON — what a reproducible research claim needs to cite
+Copies a record of this index to cite with your research: the app’s version, the index’s version, the volumes in it, and the versions of its subjects and match files.
 
 <!-- END SOURCE: indexHealth.researchState.help -->
 
 #### Tooltip (macOS) / VoiceOver hint (iOS) — Read the whole search index and list any problems in it…
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityButton | lines: 252–253 | key: indexHealth.integrity.help -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityButton | lines: 243–244 | key: indexHealth.integrity.help -->
 
 Read the whole search index and list any problems in it. With a large library, this can take a minute or more.
 
@@ -2359,7 +2350,7 @@ Read the whole search index and list any problems in it. With a large library, t
 #### Tooltip — Compares each downloaded volume against the FRUS repository…
 <!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentSection.swift | KeepingCurrentSection.listButtons | lines: 124–125 | key: settings.hub.corrections.help | shared: macOS only -->
 
-Compares each downloaded volume against the FRUS repository and lists any that changed since you downloaded them
+Compares your volumes with the published copies, and lists any that differ
 
 <!-- END SOURCE: settings.hub.corrections.help -->
 
@@ -2371,28 +2362,28 @@ Re-reads the FRUS repository’s volume list, refreshing each volume’s downloa
 <!-- END SOURCE: settings.hub.catalog.help.v2 -->
 
 #### Tooltip — Lists downloaded volumes with no attached notes…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacVolumesStorageHub.storageAndIndexSection | lines: 503–504 | key: settings.hub.freeUp.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacVolumesStorageHub.storageAndIndexSection | lines: 500–501 | key: settings.hub.freeUp.help | shared: macOS only -->
 
-Lists downloaded volumes with no attached notes, collections, or summaries so you can remove them
+Lists volumes the app can download again that have no notes, collections, or summaries, so you can remove them
 
 <!-- END SOURCE: settings.hub.freeUp.help -->
 
 #### Tooltip — This volume carries notes, collections, or summaries and is…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacAllVolumesSheet.row | lines: 1260–1261 | key: settings.hub.protected.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacAllVolumesSheet.row | lines: 1257–1258 | key: settings.hub.protected.help | shared: macOS only -->
 
-This volume carries notes, collections, or summaries and is never suggested for automatic removal
+This volume has notes, collections, or summaries, so Free Up Space doesn’t list it.
 
 <!-- END SOURCE: settings.hub.protected.help -->
 
 #### Empty state — Every published volume will be queued. Downloads run in the…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacDownloadVolumesSheet.body | lines: 1393–1394 | key: settings.hub.browse.corpus.body | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacDownloadVolumesSheet.body | lines: 1390–1391 | key: settings.hub.browse.corpus.body | shared: macOS only -->
 
-Every published volume will be queued. Downloads run in the background and resume across launches; you can start reading as soon as the first volume lands.
+The app downloads every volume in the series that isn’t already on this Mac.
 
 <!-- END SOURCE: settings.hub.browse.corpus.body -->
 
 #### \(…) · \(…) of XML, plus about as much again in search index.…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacDownloadVolumesSheet.corpusDetail | lines: 1574–1575 | key: settings.hub.browse.corpus.detail | shared: iOS+macOS (one text on both hubs since #1483; VolumesStorageHubView.swift declares it too, in DownloadVolumesBrowseView.scopeFooter) | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacDownloadVolumesSheet.corpusDetail | lines: 1571–1572 | key: settings.hub.browse.corpus.detail | shared: iOS+macOS (one text on both hubs since #1483; VolumesStorageHubView.swift declares it too, in DownloadVolumesBrowseView.scopeFooter) | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
 
 \(HubCopy.volumes(allVolumes.count)) · \(xml) of XML, plus about as much again in search index. Downloads run in the background and resume across launches.
 
@@ -2401,16 +2392,16 @@ Every published volume will be queued. Downloads run in the background and resum
 *The Entire Corpus card’s detail in the Mac’s download sheet, and the footer under the iPhone and iPad picker. The Mac took the second sentence on 2026-10-01: its downloads use the same background transfer and keep the volumes still waiting in their queue. That was checked in the code, not yet tried on a Mac, and a volume that is mid-download when the app quits comes back only if macOS kept that transfer going. On the Mac the panel below the card, the block above this one, says it too.*
 
 #### Select volumes to remove. Only volumes with no attached…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1706–1707 | key: settings.hub.freeUp.subtitle | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1703–1704 | key: settings.hub.freeUp.subtitle | shared: macOS only -->
 
-Select volumes to remove. Only volumes with no attached notes, collections, or summaries are shown.
+Select volumes to remove. Volumes with notes, collections, or summaries aren’t listed, nor are volumes the app can’t download again.
 
 <!-- END SOURCE: settings.hub.freeUp.subtitle -->
 
 #### Empty state — Every downloaded volume has attached notes, collections, or…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1725–1726 | key: settings.hub.freeUp.none.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1722–1723 | key: settings.hub.freeUp.none.detail | shared: macOS only -->
 
-Every downloaded volume has attached notes, collections, or summaries. Remove those individually from “Show all” in Volumes & Storage.
+Free Up Space lists only volumes the app can download again that have no notes, collections, or summaries. To remove any other volume, use the full list in Volumes & Storage.
 
 <!-- END SOURCE: settings.hub.freeUp.none.detail -->
 
@@ -2424,16 +2415,14 @@ Frees %@. Everything else — volumes, notes, keyword search — stays exactly a
 #### Download With Volumes is off, so these will not arrive on…
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | SemanticStorageSection.downloadDetail | lines: 214–215 | key: settings.vectors.download.detail.switchOff -->
 
-Download With Volumes is off, so these will not arrive on their own.
+Download With Volumes is off, so the app won’t download match files on its own.
 
 <!-- END SOURCE: settings.vectors.download.detail.switchOff -->
 
 #### %lld volumes, about %@. Includes volumes you have not…
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | SemanticStorageSection.corpusWideDownloadButton | lines: 244–247 | keys: settings.vectors.downloadAll.detail.one, settings.vectors.downloadAll.detail.many -->
 
-**One:** %1$@ volume, about %2$@. Includes volumes you have not downloaded, so the whole series can be searched by meaning at full precision.
-
-**More:** %1$@ volumes, about %2$@. Includes volumes you have not downloaded, so the whole series can be searched by meaning at full precision.
+**One file / several:** Still to download: %1$@ match file, about %2$@. With it here, a Meaning search covers the whole series, including volumes you haven’t downloaded. / Still to download: %1$@ match files, about %2$@. With all of them here, a Meaning search covers the whole series, including volumes you haven’t downloaded.
 
 <!-- END SOURCE: settings.vectors.downloadAll.detail.one/.many -->
 
@@ -2626,9 +2615,9 @@ Re-read the published list to refresh sizes and download links.
 *One text on both hubs since #1483 (2026-10-01): its one block, `settings.hub.browse.corpus.detail`, is with the Mac hub’s earlier in §18.13, and an edit there is applied to this footer too.*
 
 #### Empty state — Every downloaded volume has attached notes, collections, or…
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | FreeUpSpaceSheet.body | lines: 1673–1674 | key: settings.hub.freeUp.none.detail.iOS | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | FreeUpSpaceSheet.body | lines: 1668–1669 | key: settings.hub.freeUp.none.detail.iOS | shared: iOS only -->
 
-Every downloaded volume has attached notes, collections, or summaries. Remove those individually from the full volume list.
+Free Up Space lists only volumes the app can download again that have no notes, collections, or summaries. To remove any other volume, use the full list in Volumes & Storage.
 
 <!-- END SOURCE: settings.hub.freeUp.none.detail.iOS -->
 
@@ -2924,7 +2913,7 @@ Preparing to summarize…
 
 <!-- END SOURCE: liveactivity.summarizing.preparing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5420–5420 | key: liveactivity.optimizing -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5421–5421 | key: liveactivity.optimizing -->
 
 Finalizing index…
 

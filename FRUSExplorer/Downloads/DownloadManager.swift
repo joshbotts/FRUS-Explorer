@@ -789,6 +789,16 @@ public actor DownloadManager {
         preferences.stringArray(forKey: Self.sideloadedVolumeIdsKey) ?? []
     }
 
+    /// ``isSideloaded(_:)`` for a caller that can't wait for the actor: a document's citation says whether the reader added
+    /// its volume (L174).
+    ///
+    /// - Parameters:
+    ///   - volumeId: The volume.
+    ///   - preferences: Where the record is kept; a test passes its own.
+    nonisolated static func recordsSideload(of volumeId: String, in preferences: UserDefaults = .standard) -> Bool {
+        preferences.stringArray(forKey: sideloadedVolumeIdsKey)?.contains(volumeId) ?? false
+    }
+
     private func clearSideloaded(_ volumeId: String) {
         let ids = sideloadedVolumeIds
         guard ids.contains(volumeId) else { return }

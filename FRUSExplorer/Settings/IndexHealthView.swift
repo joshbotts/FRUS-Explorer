@@ -95,9 +95,11 @@ struct IndexHealthView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(statusTitle)
                         .font(.callout)
-                    Text(statusDetail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    if let statusDetail {
+                        Text(statusDetail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer(minLength: 8)
                 integrityButton
@@ -140,26 +142,15 @@ struct IndexHealthView: View {
         }
     }
 
-    private var statusDetail: String {
+    /// What the reader should know of the status, or `nil` where its title says it all: until L174 (the owner's answer 801)
+    /// it gave the index's format version, and called every pass, one new download's included, a rebuild.
+    private var statusDetail: String? {
         switch status {
-        case .updating:
-            return String(
-                format: String(localized: "indexHealth.detail.updating %lld",
-                               defaultValue: "Rebuilding to format version %lld"),
-                Int64(currentVersion)
-            )
+        case .updating, .upToDate:
+            return nil
         case .updatePending:
-            return String(
-                format: String(localized: "indexHealth.detail.pending %lld %lld",
-                               defaultValue: "Built with format version %lld — version %lld update runs automatically"),
-                Int64(installedVersion), Int64(currentVersion)
-            )
-        case .upToDate:
-            return String(
-                format: String(localized: "indexHealth.detail.current %lld",
-                               defaultValue: "Format version %lld"),
-                Int64(currentVersion)
-            )
+            return String(localized: "indexHealth.detail.pending.v2",
+                          defaultValue: "An earlier version of the app built this index. The app updates it by itself.")
         }
     }
 
@@ -198,7 +189,7 @@ struct IndexHealthView: View {
             String(localized: "indexHealth.researchState.a11y",
                    defaultValue: "Copy a record of this index’s state"),
             detail: String(localized: "indexHealth.researchState.help",
-                           defaultValue: "Copies app build, index versions, the indexed volume list and the vector provenance as JSON — what a reproducible research claim needs to cite"),
+                           defaultValue: "Copies a record of this index to cite with your research: the app’s version, the index’s version, the volumes in it, and the versions of its subjects and match files."),
             systemImage: "doc.on.clipboard"
         )
     }
@@ -274,7 +265,7 @@ struct IndexHealthView: View {
                             .font(.callout)
                     }
                     Text(String(localized: "settings.storage.integrity.suggestion",
-                                defaultValue: "Try “Delete Index & Rebuild” above to fix these problems."))
+                                defaultValue: "To fix these problems, choose Rebuild From Scratch, under Storage & Index."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

@@ -380,7 +380,7 @@ enum KeepingCurrentCopy {
 
     /// The line under a side-loaded copy's title.
     static let sideloaded = String(localized: "settings.hub.corrections.sideloaded",
-                                   defaultValue: "Your side-loaded copy. Update replaces it with the published volume.")
+                                   defaultValue: "You added this copy from your own file. Update replaces it with the published volume.")
 
     /// The line under a failed row's title.
     static func failure(_ failure: KeepingCurrentModel.Failure) -> String {

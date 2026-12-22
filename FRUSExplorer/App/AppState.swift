@@ -1359,7 +1359,7 @@ final class AppState {
         /// then raises the semantic axis gets an axis that scores nothing, because the generator
         /// needs the anchor's shard to build its query vector at all. The remedy is not silent —
         /// Settings' semantic storage section counts the missing shards, names this switch as the
-        /// cause while it is off, and offers **Download Missing Vectors**, which deliberately
+        /// cause while it is off, and offers **Download Missing Match Files**, which deliberately
         /// ignores the switch because pressing a button is the consent it withholds.
         ///
         /// The enum case is kept rather than collapsed into one reason: the two paths still mean
@@ -1603,16 +1603,17 @@ final class AppState {
         switch error {
         case .wrongLength(let expected, let found):
             String(format: String(
-                localized: "settings.model.error.length %lld %lld",
-                defaultValue: "The download was incomplete (%lld of %lld bytes). Try again."),
-                Int64(found), Int64(expected))
+                localized: "settings.model.error.length %@ %@",
+                defaultValue: "The download stopped early, at %1$@ of %2$@. Try again."),
+                ByteCountFormatter.string(fromByteCount: Int64(found), countStyle: .file),
+                ByteCountFormatter.string(fromByteCount: Int64(expected), countStyle: .file))
         case .wrongDigest:
             String(localized: "settings.model.error.digest",
                    defaultValue: "The downloaded file failed verification and was discarded.")
         case .httpStatus(let status):
             String(format: String(
                 localized: "settings.model.error.http %lld",
-                defaultValue: "The server refused the download (HTTP %lld)."),
+                defaultValue: "The server refused the download (error %lld)."),
                 Int64(status))
         case .transport:
             String(localized: "settings.model.error.transport",

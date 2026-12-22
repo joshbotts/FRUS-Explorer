@@ -857,24 +857,24 @@ struct SemanticSetRecordAndCopyTests {
     }
 
     /// The same counts, worded for the run they describe. Inside a set the files wanted are for the
-    /// reader's own volumes, so the sentence names Download Missing Vectors; across the series it
-    /// keeps the #1527 sentence, which names Download Vectors for Every Volume.
-    @Test("The unranked sentence names Download Missing Vectors inside a set, and only there")
+    /// reader's own volumes, so the sentence names Download Missing Match Files; across the series it
+    /// keeps the #1527 sentence, which names Download Match Files for Every Volume.
+    @Test("The unranked sentence names Download Missing Match Files inside a set, and only there")
     @MainActor
     func unrankedSentenceNamesTheRightControl() {
         let inSet = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(unscored: 12, volumes: 3, rankedWithin: 40),
             beyondCount: 0, locale: Self.enUS)
         #expect(inSet.contains("The app couldn’t rank 12 documents in 3 volumes"))
-        #expect(inSet.contains("Download Missing Vectors"))
-        #expect(!inSet.contains("Download Vectors for Every Volume"))
+        #expect(inSet.contains("Download Missing Match Files"))
+        #expect(!inSet.contains("Download Match Files for Every Volume"))
         #expect(!inSet.contains("possible match"))
 
         let series = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(unscored: 12, volumes: 3), beyondCount: 0, locale: Self.enUS)
         #expect(series.contains("12 possible matches in 3 volumes"))
-        #expect(series.contains("Download Vectors for Every Volume"))
-        #expect(!series.contains("Download Missing Vectors"))
+        #expect(series.contains("Download Match Files for Every Volume"))
+        #expect(!series.contains("Download Missing Match Files"))
     }
 
     @Test("Inside a set the strip says downloading only when every unranked volume is")
@@ -922,7 +922,7 @@ struct SemanticSetRecordAndCopyTests {
                   setSize: 40, ranked: 0, volumes: 3, downloading: 3, expected: "still downloading"),
         EmptyCase(name: "match files are missing and not all are downloading",
                   setSize: 40, ranked: 0, filteredOut: 4, volumes: 3, downloading: 2,
-                  expected: "Download Missing Vectors"),
+                  expected: "Download Missing Match Files"),
     ]
 
     @Test("The empty state inside a set names what became of the set", arguments: emptyCases)
@@ -948,7 +948,7 @@ struct SemanticSetRecordAndCopyTests {
             disclosure: Self.disclosure(), locale: Self.enUS).contains("scorable corpus"))
         #expect(SemanticModeStripCopy.emptyStatement(
             disclosure: Self.disclosure(unscored: 5, volumes: 2), locale: Self.enUS)
-            .contains("Download Vectors for Every Volume"))
+            .contains("Download Match Files for Every Volume"))
 
         // Forty in the set, thirty with no vector, ten without their file: none ranked, and the
         // files are what can be fetched.

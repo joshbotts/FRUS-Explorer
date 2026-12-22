@@ -106,7 +106,7 @@ This optional 229 MB download is Google’s EmbeddingGemma model, provided under
 
 <!-- SOURCE: FRUSExplorer/Settings/SemanticModelSection.swift | property: SemanticModelSection | lines: 73–74 | key: settings.model.footer -->
 
-Lets the app understand searches phrased as questions, using a language model that runs entirely on this device — Google’s EmbeddingGemma 2, an optional 310 MB download. The feature is experimental.
+Meaning searches rank documents by what an AI model detects your question to mean. The model, Google’s EmbeddingGemma 2, is an optional 310 MB download that runs entirely on this device. The feature is experimental.
 
 <!-- END SOURCE: settings.model.footer -->
 

@@ -298,8 +298,18 @@ public final class DocumentViewModel {
     /// footnote.
     public var citationProvenanceNote: String? {
         guard volumeEntry?.provenance == .sideloaded else { return nil }
-        return String(localized: "citation.sideloaded.note",
-                      defaultValue: "This volume was side-loaded, not downloaded from the published catalog. The app cannot confirm it is published, so no history.state.gov link is included — check the citation before using it.")
+        return Self.provenanceNote(readerAddedIt: DownloadManager.recordsSideload(of: entry.volumeId))
+    }
+
+    /// The note's words. The same provenance covers two volumes: one the reader added from a file, and one they downloaded
+    /// that the Office of the Historian has withdrawn from its list since. The app keeps a record of the first kind
+    /// (`DownloadManager.markSideloaded(_:)`); without one it says only what is so of both (L174, the owner's answer 803).
+    nonisolated static func provenanceNote(readerAddedIt: Bool) -> String {
+        readerAddedIt
+            ? String(localized: "citation.sideloaded.note",
+                     defaultValue: "You added this volume from a file; it wasn’t downloaded from the published catalog. The app can’t confirm it’s published, so the citation has no history.state.gov link. Check the citation before you use it.")
+            : String(localized: "citation.unlisted.note",
+                     defaultValue: "The app’s catalog doesn’t list this volume. The app can’t confirm it’s published, so the citation has no history.state.gov link. Check the citation before you use it.")
     }
 
     /// A formatted citation plus its canonical URL, suitable for sharing via

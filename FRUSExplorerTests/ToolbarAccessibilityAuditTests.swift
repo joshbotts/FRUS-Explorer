@@ -4751,12 +4751,13 @@ struct SystemOrangeAuditTests {
 /// within eight lines, must be `.foregroundStyle(.secondary)`.
 ///
 /// ## Where it can fail
-/// It names 36 caveats, not a rule: a caveat added in the palest gray passes it, and the other 185 uses of
+/// It names 35 caveats, not a rule: a caveat added in the palest gray passes it, and the other 185 uses of
 /// `.tertiary` on `v2` at `d47d940c` (ids, dates, counts, separators, hints and icons, which a reader may pass over)
 /// are outside it by design. A caveat whose code is rewritten fails until its anchor follows it.
 ///
 /// Version history:
 ///   1.0 — L140 (#2260, the owner's answer 681): initial implementation
+///   1.1 — L174: 35 of them, since the Mac's Free Up Space no longer has a line under its size
 struct CaveatGrayAuditTests {
 
     /// A caveat, by its file and the anchor that finds it.
@@ -4780,7 +4781,7 @@ struct CaveatGrayAuditTests {
         }
     }
 
-    /// The 36 caveats: 31 the iPhone draws, 16 of them in a list's rows and 15 outside one, and 5 the Mac alone.
+    /// The 35 caveats: 31 the iPhone draws, 16 of them in a list's rows and 15 outside one, and 4 the Mac alone.
     static let caveats: [Caveat] = [
         // The iPhone, in a list's rows.
         Caveat("FRUSExplorer/Browser/ClustersBrowseView.swift", #""browser.clusters.row.notIndexed""#),
@@ -4823,7 +4824,6 @@ struct CaveatGrayAuditTests {
         Caveat("FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift", #""source.explorer.related.overflow.many""#),
         Caveat("FRUSExplorer/App/SearchSheet.swift", "if let caption = filterRowCaption {"),
         Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.storage.compact.caveat""#),
-        Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.hub.freeUp.recovery.detail""#),
     ]
 
     /// The repository root.
@@ -4831,9 +4831,9 @@ struct CaveatGrayAuditTests {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
-    @Test("#2260: the list names 36 caveats")
-    func namesThirtySix() {
-        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 36)
+    @Test("#2260: the list names 35 caveats")
+    func namesThirtyFive() {
+        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 35)
     }
 
     @Test("#2260: each caveat is drawn in the captions' gray, not the palest (the owner's answer 681)",

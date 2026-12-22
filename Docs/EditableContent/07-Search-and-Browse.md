@@ -1783,19 +1783,19 @@ rather than hidden: this is the case where the number explains the most.*
 
 <!-- END SOURCE: settings.storage.compact.blocked %@ %@ -->
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 831–832 | key: settings.storage.compact.action | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 832–833 | key: settings.storage.compact.action | shared: iOS+macOS (single edit point) -->
 
 Compact Database
 
 <!-- END SOURCE: settings.storage.compact.action -->
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 841–842 | key: settings.storage.compact.caveat | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 842–843 | key: settings.storage.compact.caveat | shared: iOS+macOS (single edit point) -->
 
-Rewrites the index to give the free space back. Searching is unavailable while it runs — usually a few seconds, longer on a large library. Nothing you have written is affected.
+Rewrites the search index to return its unused space to your device. You can’t search while it runs, which usually takes a few seconds, longer on a large library. Nothing you’ve written changes.
 
 <!-- END SOURCE: settings.storage.compact.caveat -->
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 850–851 | key: settings.storage.compact.done %@ -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 851–852 | key: settings.storage.compact.done %@ -->
 
 *Interpolated with the reclaimed size.*
 
@@ -1863,7 +1863,7 @@ Match files for %@ are still downloading in the background. Searching again in a
 
 <!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 280–281 | key: search.semantic.empty.notFetching %@ -->
 
-Match files for %@ are required. Use Download Vectors for Every Volume in Settings to get the data needed to run this search.
+Match files for %@ are required. Use Download Match Files for Every Volume in Settings to get the data needed to run this search.
 
 <!-- END SOURCE: search.semantic.empty.notFetching %@ -->
 
@@ -1907,7 +1907,7 @@ Match files for %@ are still downloading in the background. Searching again in a
 
 <!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 389–390 | key: search.semantic.empty.set.notFetching %@ -->
 
-The documents you are searching within could not be ranked: match files for %@ are not on this device. Download Missing Vectors in Settings fetches the files for volumes you have downloaded.
+The documents you are searching within could not be ranked: match files for %@ are not on this device. Download Missing Match Files in Settings fetches the files for volumes you have downloaded.
 
 <!-- END SOURCE: search.semantic.empty.set.notFetching %@ -->
 
@@ -1976,7 +1976,7 @@ Of the documents in the set, %@ have no match data and can’t be ranked.
      on the device. Two texts, by #1527's rule: the first only while every such volume's file is
      really downloading, the second otherwise. They differ from the corpus-wide pair below in two
      ways: the count is of the reader's own documents ("12 documents", not "12 possible matches"),
-     and the control named is Download Missing Vectors, which fetches files for downloaded volumes.
+     and the control named is Download Missing Match Files, which fetches files for downloaded volumes.
      %1$@ is the documents with their noun and %2$@ the volumes with theirs. -->
 <!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 297–298 | key: search.meaning.strip.unranked.downloading %@ %@ -->
 
@@ -1986,7 +1986,7 @@ The app couldn’t rank %1$@ in %2$@ yet; their match files are downloading.
 
 <!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 302–303 | key: search.meaning.strip.unranked.notFetching %@ %@ -->
 
-The app couldn’t rank %1$@ in %2$@: their match files aren’t on this device. Download Missing Vectors in Settings fetches the files for volumes you’ve downloaded.
+The app couldn’t rank %1$@ in %2$@: their match files aren’t on this device. Download Missing Match Files in Settings fetches the files for volumes you’ve downloaded.
 
 <!-- END SOURCE: search.meaning.strip.unranked.notFetching %@ %@ -->
 
@@ -3612,7 +3612,7 @@ The app couldn’t rank %1$@ in %2$@ yet; their match files are downloading.
 
 <!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 259–260 | key: search.semantic.results.unscored.notFetching %@ %@ -->
 
-The app couldn’t rank %1$@ in %2$@. Download Vectors for Every Volume in Settings fetches their match files.
+The app couldn’t rank %1$@ in %2$@. Download Match Files for Every Volume in Settings fetches their match files.
 
 <!-- END SOURCE: search.semantic.results.unscored.notFetching %@ %@ -->
 

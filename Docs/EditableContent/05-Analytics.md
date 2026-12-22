@@ -2887,7 +2887,7 @@ Matches share this document’s distinctive wording. Searches only the volumes i
 <!-- END SOURCE: related.weights.lexical.on -->
 
 
-### 13.6 Settings ▸ Volumes & Storage ▸ Semantic Vectors
+### 13.6 Settings ▸ Volumes & Storage ▸ Match Files
 
 *One view mounted by both storage hubs, so every string here is a single edit point.*
 
@@ -2895,7 +2895,7 @@ Matches share this document’s distinctive wording. Searches only the volumes i
 #### Section header
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 73–73 | key: settings.vectors.header | shared: iOS+macOS (single edit point) -->
 
-Semantic Vectors
+Match Files
 
 <!-- END SOURCE: settings.vectors.header -->
 
@@ -2914,7 +2914,7 @@ Volumes / Figures / Index / Summaries / Match Files / Search Model
 
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 89–90 | key: settings.vectors.footer.v4 | shared: iOS+macOS (single edit point) -->
 
-The app can find documents on the same subject even when they use none of the same words. Matches appear in the Related Documents panel, in a section of their own. Each volume needs a small extra file for this, which downloads with the volume and is removed with it (unless you disabled this). The feature is experimental, and how well it works on nineteenth-century material is not yet established.
+The app can find documents on the same subject even when they use none of the same words. Each volume needs a small extra file for this, its match file, which downloads with the volume and is removed with it (unless you disabled this). Meaning searches need these files, and so do the semantic matches in Related Documents. The feature is experimental, and how well it works on nineteenth-century material is not yet established.
 
 <!-- END SOURCE: settings.vectors.footer.v4 -->
 
@@ -2928,37 +2928,35 @@ Download With Volumes
 #### …its detail
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 149–150 | key: settings.vectors.auto.detail.v3 %@ | shared: iOS+macOS (single edit point) -->
 
-Helps Related Documents find documents on the same subject even when they use none of the same words. About %@ per volume.
+Lets Meaning searches and Related Documents find documents on the same subject, even when they use none of the same words. About %@ per volume.
 
 <!-- END SOURCE: settings.vectors.auto.detail.v3 %@ -->
 
 #### …its accessibility hint
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 164–165 | key: settings.vectors.auto.a11y.v3 | shared: iOS+macOS (single edit point) -->
 
-When this is off, the app downloads none of these files on its own — not with a volume, and not when you open Related Documents or search by meaning. You can still download them all with Download Vectors for Every Volume, above.
+When this is off, the app downloads none of these files on its own — not with a volume, and not when you open Related Documents or search by meaning. You can still download them all with Download Match Files for Every Volume, above.
 
 <!-- END SOURCE: settings.vectors.auto.a11y.v3 -->
 
 #### Manual download button
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 177–178 | key: settings.vectors.download.label | shared: iOS+macOS (single edit point) -->
 
-Download Missing Vectors
+Download Missing Match Files
 
 <!-- END SOURCE: settings.vectors.download.label -->
 
 #### …its detail
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 207–210 | keys: settings.vectors.download.detail.v3.one, settings.vectors.download.detail.v3.many | shared: iOS+macOS (single edit point) -->
 
-**One:** %1$@ volume on this device is missing this file. About %2$@ to download, and Related Documents gets better for that volume.
-
-**More:** %1$@ volumes on this device are missing this file. About %2$@ to download, and Related Documents gets better for those volumes.
+**One volume / several:** Meaning searches leave out %1$@ volume on this device until its match file downloads. About %2$@. / Meaning searches leave out %1$@ volumes on this device until their match files download. About %2$@ in all.
 
 <!-- END SOURCE: settings.vectors.download.detail.v3.one/.many -->
 
 #### Remove downloaded vectors
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 338–339 | key: settings.vectors.remove.detail.v2 %@ | shared: iOS+macOS (single edit point) -->
 
-Frees %@. Your volumes, notes and search stay exactly as they are. Related Documents keeps working, but semantic matches are unavailable until these files download again.
+Frees %@. Your volumes, notes, and keyword searches stay exactly as they are. Related Documents keeps working, but semantic matches and Meaning searches are unavailable until the match files download again.
 
 <!-- END SOURCE: settings.vectors.remove.detail.v2 %@ -->
 
@@ -2974,7 +2972,7 @@ Worth using if you were offline when they failed.
 #### When the build carries no vectors
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 358–359 | key: settings.vectors.unavailable.detail.v2 | shared: iOS+macOS (single edit point) -->
 
-This version of the app cannot match documents by subject, so that part of Related Documents is unavailable. Nothing is wrong with your library.
+This version of the app can’t match documents by subject, so Meaning searches and the semantic matches in Related Documents aren’t available. Nothing is wrong with your library.
 
 <!-- END SOURCE: settings.vectors.unavailable.detail.v2 -->
 
