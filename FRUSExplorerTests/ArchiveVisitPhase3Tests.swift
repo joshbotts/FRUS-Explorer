@@ -1356,6 +1356,8 @@ struct ArchiveVisitExporterOverlayTests {
 ///         stored rows as a set, or dropped a row's key, passed every case
 ///   1.2 — decision 62 (A15): `earlierCopyOfTargetRow`, a row whose creation date alone differs,
 ///         which the derivation now reads to choose the row a target shows
+///   1.3 — row L162 (the owner's answer 732): a seed's volume indexed again, which leaves the signature as it was
+///         and moves the passes the editor and the list key on beside it
 @Suite("Archive Visit derivation input signature (#1456)")
 @MainActor
 struct ArchiveVisitInputSignatureTests {
@@ -1555,6 +1557,38 @@ struct ArchiveVisitInputSignatureTests {
             intersected with the seeds' own volumes, or every volume a download finishes \
             re-derives every open plan for nothing.
             """)
+    }
+
+    @Test("A seed's volume indexed again moves the passes a screen keys on, where the signature stays")
+    func aSeedsVolumeIndexedAgainMovesThePasses() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let plan = try makePlan(in: context)
+        plan.addSeeds([("v2", "d9")], includeSource: true, includeExternalRefs: true, in: context)
+        let appState = AppState()
+        func signature() -> ArchiveVisitDerivation.InputSignature {
+            ArchiveVisitDerivation.inputSignature(plan: plan, indexedVolumeIds: appState.indexedVolumeIds)
+        }
+        func passes() -> [String: Int] { signature().indexPasses(in: appState.finishedIndexingPasses) }
+
+        appState.markVolumeIndexed("v1")
+        let first = signature()
+        #expect(passes() == ["v1": 1])
+        appState.markVolumeIndexed("v1")
+        #expect(signature() == first, "the volume was indexed before and is now: the signature has nothing to say")
+        #expect(passes() == ["v1": 2], """
+            v1 holds a seed and was indexed again, as after an update, and the passes did not move, so an open \
+            visit keeps the targets of the file before it.
+            """)
+        appState.markVolumeIndexed("frus1950v01")
+        #expect(passes() == ["v1": 2], "indexing a volume no seed is in derives every open plan again for nothing")
+        // v2 has a pass to its name and has been removed since. The signature says so itself, so the passes keep to
+        // the volumes that derive.
+        appState.markVolumeIndexed("v2")
+        #expect(passes() == ["v1": 2, "v2": 1])
+        appState.markVolumeUnindexed("v2")
+        #expect(signature() == first)
+        #expect(passes() == ["v1": 2])
     }
 
     @Test("Renaming the plan does not move the signature, since the derivation never reads the name")

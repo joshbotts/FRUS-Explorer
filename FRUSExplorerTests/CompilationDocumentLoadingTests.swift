@@ -867,8 +867,8 @@ struct SectionOwnTextBrowseTests {
 
         // iPhone and iPad: the row is drawn from what the loader kept, before the list of sections.
         let compilation = try source("FRUSExplorer/Browser/CompilationView.swift")
-        let body = try slice(compilation, from: "var body: some View {", to: "documentListSection\n        }")
-        let drawn = try #require(body.range(of: "if let ownText = vm.compilationOwnText[cacheKey] {\n                ownTextSection(ownText)"),
+        let body = try slice(compilation, from: "private var sectionContents: some View {", to: "documentListSection\n    }")
+        let drawn = try #require(body.range(of: "if let ownText = vm.compilationOwnText[cacheKey] {\n            ownTextSection(ownText)"),
                                  "the section view no longer draws the section's own row")
         let sections = try #require(body.range(of: "subsectionsList"))
         #expect(drawn.lowerBound < sections.lowerBound, "the row comes above the section's sections")

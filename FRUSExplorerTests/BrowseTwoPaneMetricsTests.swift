@@ -919,6 +919,48 @@ struct BrowseTileVoiceControlTests {
     }
 }
 
+// MARK: - BrowseGridTileTitleTests
+
+/// Every title in Browse's two-column grid is drawn whole in the narrowest tile an iPad gives it (L165, the owner's
+/// answer 732).
+///
+/// The iPad's list pane is 340 points wide. Beside the tab sidebar on iPadOS 26.5 and 27.0, the list insets its rows by
+/// 20 points a side and the grid keeps 10 between its columns, so a tile there is 145 points wide; on 27.2 one is 151.
+/// *Administrations* read *Administra…* in the narrower: a spacer after the title took 8 points of its room, and the
+/// title could shrink to 85% and no further, where it needs about 78%. That's less than the widths alone say, since the
+/// system font sets small type wider: at 80% of its size the word is 82.5% as wide, and still cut. The tiles are found in
+/// `CorpusView`, so one added later is held to this too, and each is drawn as the app draws it, with Bold Text off and
+/// on, and read by Vision.
+///
+/// Version history:
+///   1.0 — L165: initial implementation
+@Suite("Browse root — the grid tiles' titles")
+struct BrowseGridTileTitleTests {
+
+    /// Each grid tile's title and symbol, as `CorpusView` writes them.
+    private static func tiles() throws -> [(title: String, symbol: String)] {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Browser/CorpusView.swift"), encoding: .utf8)
+        let tile = #/BrowseAxisGridTile\(\s*title: String\(localized: "[^"]+",\s*defaultValue: "([^"]+)"\),\s*systemImage: (?:"([^"]+)"|SemanticGlyph\.clusters),/#
+        return source.matches(of: tile).map { (String($0.output.1), $0.output.2.map(String.init) ?? SemanticGlyph.clusters) }
+    }
+
+    @Test("the narrowest tile holds its title whole, with Bold Text too", arguments: [LegibilityWeight.regular, .bold])
+    @MainActor
+    func theNarrowestTileHoldsItsTitle(weight: LegibilityWeight) throws {
+        let tiles = try Self.tiles()
+        try #require(tiles.count == 6, "the scan read \(tiles.count) grid tiles in CorpusView, where L165 left six")
+        let width = (BrowseTwoPaneMetrics.listPaneWidth - 2 * 20 - 10) / 2
+        for tile in tiles {
+            let view = BrowseAxisGridTile(title: tile.title, systemImage: tile.symbol, spokenLabel: tile.title) {}
+                .environment(\.legibilityWeight, weight)
+            let read = try RenderedText.recognizedLines(in: view, width: width)
+            #expect(read.contains { $0.contains(tile.title) },
+                    "a tile \(Int(width)) points wide draws “\(read.joined(separator: " "))” for \(tile.title)")
+        }
+    }
+}
+
 // MARK: - ClusterPageNameRuleTests
 
 /// Where a cluster's page names its cluster in its own content (row L98 of the plan of record from

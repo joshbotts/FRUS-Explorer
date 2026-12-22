@@ -90,6 +90,7 @@ struct NavTitleParentTests {
 /// Version history:
 ///   1.0 — L150 (answers 614, 634, 635 and 636)
 ///   1.1 — L150 (answer 649): the crumb, and no two volumes given the same words
+///   1.2 — L165 (#2318, answer 733): how many lines the bar gives them
 @Suite("A volume's bar title")
 struct VolumeBarTitleRuleTests {
     /// The series' name since 1932.
@@ -153,6 +154,15 @@ struct VolumeBarTitleRuleTests {
         for title in [Self.name, Self.name + "supplement"] {
             #expect(VolumeBarTitle.drawnTitle(for: title) == title)
         }
+    }
+
+    @Test("up to three lines in an iPad window at a compact width, and two everywhere else (#2318, answer 733)")
+    func linesInTheBar() {
+        #expect(VolumeBarTitle.titleLines(isPad: true, isRegularWidth: false) == 3)
+        #expect(VolumeBarTitle.titleLines(isPad: true, isRegularWidth: true) == 2)
+        // An iPhone keeps two, upright and on its side, where the largest iPhones are at a regular width.
+        #expect(VolumeBarTitle.titleLines(isPad: false, isRegularWidth: false) == 2)
+        #expect(VolumeBarTitle.titleLines(isPad: false, isRegularWidth: true) == 2)
     }
 
     @Test("the catalogue: 474 titles lose a name, and 79 keep their words")

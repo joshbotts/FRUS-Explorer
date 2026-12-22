@@ -40,6 +40,9 @@ import Testing
 /// class), the files of people (an officer's code glued to 123, a private person's file by name), and the notes the
 /// parser took for no central file (the Commission's own personnel files, officers' names in editors' brackets).
 ///
+/// And, on the owner's answer 704 (plan of record row L159, index version 80), initials after a class and the four files
+/// the corpus prints both in words and in initials, read as a footnote's are.
+///
 /// Version history:
 ///   1.0 — 2026-11-29 (L72, #2079): initial implementation
 ///   1.1 — 2026-11-29 (L72): a named file's dotless class, a class spaced before a name, a class joined
@@ -51,6 +54,8 @@ import Testing
 ///   1.4 — 2026-11-29 (L72, the owner's answer "As proposed"): a class stored under two or three spellings has one
 ///   1.5 — 2026-11-29 (L72, found by its measure at the head): a space inside a dotted class's subdivision, and a
 ///          country's letter printed with no full stop after it left; the Commission's own file stores no class
+///   1.6 — 2026-12-21 (L159, index version 80, the owner's answer 704): initials after a class, and the four files
+///          printed in words, keyed as a footnote keys them
 @Suite("Decimal class forms (#2079)")
 struct DecimalClassFormsTests {
 
@@ -388,5 +393,47 @@ struct DecimalClassFormsTests {
         // A country's class, its full stop, a space and a letter with no full stop after it, left as a misprint (the
         // owner's answer "Take L72's picks", F): frus1958-60v15 d273 prints Nepal's `790C.11` as `790. C11`.
         #expect(scanned("Source: Department of State, Central Files, 790. C11/6–558. Confidential.") == nil)
+    }
+
+    // MARK: - Initials and the four files in words (L159)
+
+    /// A source note's class is read as a footnote's is (plan of record row L159; the owner's answer 704, index version
+    /// 80). Initials printed after a class are read as the capitals they stand for, with full stops or without, spaced
+    /// or not, before the item's slash or a year. Until version 80 the scan read the first initial as the class's
+    /// lettered subdivision (`740.0011P`), and initials printed without spaces as words, which it left out of the key
+    /// (`740.0011`). European War, Pacific War and European Advisory Commission, printed in words, are read as their
+    /// initials, as the capitals other notes print are; until version 80 they were left out of the key. Each note is the
+    /// corpus's own: `frus1941v04` d20, `frus1941-43` d27, `frus1945Berlinv01` d66, `frus1945v09` d1070, `frus1941v02`
+    /// d86, `frus1944v02` d110 and d241, `frus1941-43` d5, `frus1933-39` d620, `frus1931-41v02` d89 and d222, and
+    /// `frus1944v01` d1.
+    @Test("Initials and the four files in words are keyed as a footnote keys them (L159)", arguments: [
+        ("740.0011 P. W./79: Telegram", "740.0011-PW"),
+        ("740.0011 E. W. 1939/17668", "740.0011-EW"),
+        ("740.0011 E. W. /6–1545: Telegram", "740.0011-EW"),
+        ("740.0011 E W /1–3045: Telegram", "740.0011-EW"),
+        ("740.0011 E W 1939/7908½", "740.0011-EW"),
+        ("740.00112A E W 1939/36384½", "740.00112A-EW"),
+        ("740.0011 E.W./7–2444: Telegram", "740.0011-EW"),
+        ("740.0011 P.W./900: Telegram", "740.0011-PW"),
+        ("700.00116 M. E./24: Telegram", "700.00116-ME"),
+        ("740.0011 European War 1939/10905: Telegram", "740.0011-EW"),
+        ("740.0011 Pacific War/134: Telegram", "740.0011-PW"),
+        ("740.00119 European Advisory Commission/29: Telegram", "740.00119-EAC"),
+    ] as [(String, String)])
+    func initialsAndWordsAreKeyedAsAFootnoteKeysThem(note: String, key: String) {
+        #expect(scanned(note) == key)
+        #expect(stored(note) == key)
+        // The key a footnote printing the same file gives it, which the two now share.
+        #expect(FootnoteCitationScanner.classCandidates(inNote: note).first?.classKey == key)
+    }
+
+    /// What the reading of initials and words leaves as it was: a lone letter before the item's slash is the class's
+    /// lettered subdivision (`frus1910` d153), and a file printed in words other than the four keeps the class alone
+    /// (`frus1925v01` d27 and `frus1933v01` d291).
+    @Test("A lone letter and another file in words keep their keys (L159)")
+    func aLoneLetterAndAnotherFileInWordsKeepTheirKeys() {
+        #expect(stored("File No. 825.415 A/44 A.") == "825.415A")
+        #expect(stored("740.0011 Mutual Guarantee (Locarno)/25") == "740.0011")
+        #expect(stored("740.0011 Four Power Pact/20") == "740.0011")
     }
 }

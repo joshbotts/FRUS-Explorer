@@ -58,6 +58,9 @@ import Foundation
 ///          load gate's message names the side-load retraction's seven sites
 ///   1.3 — FRUSCoreKit, part 1: text only. `VolumeStructure.swift` moved to `FRUSCoreKit/Browser/`
 ///          and lost four lines, so the vacuous-scan measurement is cited at line 196
+///   1.4 — L162 (the owner's answer 732): a section's load and a volume's run again when an indexing pass over the
+///          volume ends, so each key varies with the count of its passes, and a section's rows go on being stored
+///          under a key without it
 @Suite("Browse load keys vary with their payload")
 @MainActor
 struct BrowseLoadKeyTests {
@@ -76,9 +79,10 @@ struct BrowseLoadKeyTests {
             vm.compilationKey(volumeId: "frus1945Malta", sectionId: "ch8")
                 == BrowseLoadKey.compilation(volumeId: "frus1945Malta", sectionId: "ch8"),
             """
-            The task's id and the dictionary the load writes into must be the same string. Two \
-            definitions that agree today are two things to keep in step; `compilationKey` \
-            forwards to `BrowseLoadKey.compilation` so there is nothing to keep in step.
+            The key the load writes its rows under and the one its own id begins with must be the \
+            same string. Two definitions that agree today are two things to keep in step; \
+            `compilationKey` forwards to `BrowseLoadKey.compilation` so there is nothing to keep in \
+            step.
             """
         )
     }
@@ -117,7 +121,26 @@ struct BrowseLoadKeyTests {
         // `BrowserViewModel.select(_:)`, which ASSIGNS the path rather than appending, and on
         // regular-width iPad that list pane stands beside a detail pane that may already hold a
         // volume — a live `.volume → .volume` step.
-        #expect(BrowseLoadKey.volume("frus1945Malta") != BrowseLoadKey.volume("frus1961-63v06"))
+        #expect(BrowseLoadKey.volume("frus1945Malta", finishedPasses: 0)
+                != BrowseLoadKey.volume("frus1961-63v06", finishedPasses: 0))
+    }
+
+    @Test("A section's load and a volume's run again when an indexing pass over the volume ends")
+    func theLoadKeysVaryWithTheFinishedPasses() {
+        func section(_ sectionId: String, _ passes: Int) -> String {
+            BrowseLoadKey.compilationLoad(volumeId: "frus1945Malta", sectionId: sectionId, finishedPasses: passes)
+        }
+        #expect(section("ch8", 1) != section("ch8", 2), """
+            An update leaves the section and its volume as they were, so the count is all that can \
+            have an open page read the new documents. Without it they waited for a relaunch.
+            """)
+        #expect(section("ch8", 1) != section("ch11", 1), "the section went out of the key as the count came in")
+        #expect(section("ch1", 12) != section("ch11", 2) && section("ch1", 1) != section("ch11", 0),
+                "a section and a count run together into another section's key")
+        #expect(section("ch8", 1).hasPrefix(BrowseLoadKey.compilation(volumeId: "frus1945Malta", sectionId: "ch8")),
+                "the load's id is no longer built on the key its rows are stored under")
+        #expect(BrowseLoadKey.volume("frus1945Malta", finishedPasses: 1)
+                != BrowseLoadKey.volume("frus1945Malta", finishedPasses: 2))
     }
 
     @Test("The cluster membership key changes with the cluster")

@@ -27,6 +27,8 @@ import SwiftUI
 ///   1.3 — 2026-10-19 (plan of record §6g): the ranking and every semantic verdict take the
 ///          anchor's year from the index (`RelatedDocumentsRequest.resolvedAnchorYear(pipeline:)`),
 ///          not from the door that opened the document
+///   1.4 — 2026-12-22 (plan of record row L165; the owner's answer 732): a row's chips are ``WhyRelatedChips``, on as
+///          many lines as they need
 struct RelatedDocumentsContent: View {
 
     /// Shared app state — resolves the scope, runs the ranking, and receives the row-tap hand-off.
@@ -592,42 +594,9 @@ struct RelatedDocumentsContent: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            whyRelated(row)
+            WhyRelatedChips(chips: row.whyRelatedChips)
         }
         .padding(.vertical, 2)
-    }
-
-    /// Small chips naming the axes that contributed to this row, strongest first — the "why
-    /// related" affordance (#362).
-    ///
-    /// Generator axes state their **evidence** and scorer axes state their **score**, because a
-    /// generator score is normalised by that anchor's own strongest candidate and so is not a
-    /// quantity worth printing: archival provenance emits a constant, so its chip read exactly
-    /// "100%" on every row it ever rendered, and an identical single citation read "100%" beside a
-    /// lone partner but as little as "21%" beside a 48×-cited one. See ``WhyRelatedChip``.
-    @ViewBuilder
-    private func whyRelated(_ row: RelatedDocumentRow) -> some View {
-        let chips = row.whyRelatedChips
-        if !chips.isEmpty {
-            HStack(spacing: 8) {
-                ForEach(chips, id: \.axis) { axis, chip in
-                    // One computed string drives both the visible chip and the a11y label, so they
-                    // can never disagree. The words are `WhyRelatedChip.displayText` (#1586).
-                    let display = chip.displayText()
-                    HStack(spacing: 2) {
-                        Image(systemName: axis.systemImage)
-                        // The shared-terms chip is far wider than a percentage and this row is a
-                        // single non-wrapping HStack, so it is allowed to truncate rather than
-                        // squeeze the axes beside it out of the row.
-                        Text(display).monospacedDigit().lineLimit(1).truncationMode(.tail)
-                    }
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text("\(axis.displayName), \(display)"))
-                }
-            }
-        }
     }
 
     /// Navigates to the tapped document (Browse tab on iOS; this window's provenance host on macOS
@@ -713,6 +682,70 @@ private struct OffIndexVolumeRow: View {
               let downloadManager = appState.downloadManager else { return }
         downloadQueued = true
         Task { await downloadManager.enqueueDownload(entry) }
+    }
+}
+
+// MARK: - WhyRelatedChips
+
+/// The chips under a related document that name the axes that put it there, strongest first — the "why related"
+/// affordance (#362).
+///
+/// Generator axes state their **evidence** and scorer axes state their **score**, because a
+/// generator score is normalised by that anchor's own strongest candidate and so is not a
+/// quantity worth printing: archival provenance emits a constant, so its chip read exactly
+/// "100%" on every row it ever rendered, and an identical single citation read "100%" beside a
+/// lone partner but as little as "21%" beside a 48×-cited one. See ``WhyRelatedChip``.
+///
+/// A chip that doesn't fit beside the others goes on the next line (L165, the owner's answer 732). Until L165 they
+/// shared one line whatever its width. On an iPhone 17 the archival chip, the widest, lost the count it's there to
+/// give: "Lot 66…" for "Lot 66 D 204 · 1 of 61". At the largest text size every chip lost all its words, and seven of
+/// them made the row wider than the screen, so its heading was cut at both edges. At an accessibility text size each
+/// chip now has a line of its own, and wraps on it.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (plan of record row L165; the owner's answer 732): moved here from `RelatedDocumentsContent`,
+///         on as many lines as the chips need
+struct WhyRelatedChips: View {
+
+    /// The chips, as `RelatedDocumentRow.whyRelatedChips` orders them.
+    let chips: [(axis: SimilarityAxis, chip: WhyRelatedChip)]
+
+    /// The reader's text size: at an accessibility size each chip has a line of its own.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(FlowLayout(spacing: 8))
+        if !chips.isEmpty {
+            layout {
+                ForEach(chips, id: \.axis) { axis, chip in
+                    // One computed string drives both the visible chip and the a11y label, so they
+                    // can never disagree. The words are `WhyRelatedChip.displayText` (#1586).
+                    let display = chip.displayText()
+                    HStack(alignment: stacked ? .firstTextBaseline : .center, spacing: 2) {
+                        Image(systemName: axis.systemImage)
+                        Text(display).monospacedDigit()
+                            .lineLimit(stacked ? nil : 1)
+                            .truncationMode(Self.keepsItsEnd(chip) ? .middle : .tail)
+                    }
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("\(axis.displayName), \(display)"))
+                }
+            }
+        }
+    }
+
+    /// Whether a chip wider than the row is cut in its middle, which keeps its end: the archival chip's count, which
+    /// follows a container's name of any length.
+    ///
+    /// - Parameter chip: The chip.
+    static func keepsItsEnd(_ chip: WhyRelatedChip) -> Bool {
+        if case .cohort = chip { return true }
+        return false
     }
 }
 

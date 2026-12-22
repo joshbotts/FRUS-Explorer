@@ -66,6 +66,15 @@ public enum ResolvedEdgeError: Error, CustomStringConvertible {
 ///   `PageSpanResolver.citedDocument(inVolume:page:form:citing:map:)` over that map — the one
 ///   function the device's store pass calls — so the pair here is the row the device stores. A page
 ///   reference is in no document-to-document count, so it is not counted twice.
+/// - **To a section, by id** (plan of record row L159, the six the A18b finding of October
+///   named): a reference from a document or a section whose target is not a document div but a
+///   row the kit's parser gives a section of another volume. Examples are a chapter whose only text
+///   of its own is the footnote on its heading, and an appendix. The index stores that reference
+///   under the section's id, so a reader with the citing volume sees it, and the file must hold it
+///   for a reader without one. It is counted in `sectionTargetEdges` alone. That keeps the document
+///   funnel, which `tools/series-maps/build_series_maps.py` checks against its own, and the
+///   section funnel as they were. A target that is neither a document div nor a row (an
+///   index-entry anchor) still cites nothing.
 ///
 /// Entirely offline and deterministic: a filename-sorted scan, sorted vocabularies, rows sorted by
 /// key, and `sortedKeys` on the encoder. The index it builds is deterministic in what the map
@@ -83,6 +92,9 @@ public enum ResolvedEdgeError: Error, CustomStringConvertible {
 ///          (`citedPages(in:)`); `build(files:generated:index:)` returns both files, and
 ///          `parsedRows(in:)` (was `sectionReferences(in:)`) keeps every row with each reference's
 ///          form and hint
+///   1.3 — Plan of record row L159 (A18b's six): a row the parser gives a section of another
+///          volume is a cited target (`cited(_:in:)`, was `citedEndpoint(_:in:)`), counted in
+///          `sectionTargetEdges`; the volumes are parsed before pass 2, which needs their rows
 public enum ResolvedEdgeIndexRunner {
 
     /// Where the run reads page rows and facts from.
@@ -150,6 +162,8 @@ public enum ResolvedEdgeIndexRunner {
             [ResolvedEdgeIndex] \(coverage.referencesInSections) references in sections' own \
             rows; \(coverage.sectionEdges) of them cite a document, \
             \(coverage.sameVolumeSectionEdges) in their own volume.
+            [ResolvedEdgeIndex] \(coverage.sectionTargetEdges) references to a section's row in \
+            another volume, from documents and sections.
             [ResolvedEdgeIndex] \(coverage.crossVolumePageReferences) references to a page of \
             another volume; \(coverage.pageEdges) of them cite the document on the page under rule C.
             [ResolvedEdgeIndex] wrote \(size / 1024) KB to \(output.path)
@@ -174,6 +188,16 @@ public enum ResolvedEdgeIndexRunner {
             volumeOrder.append(volumeId)
         }
 
+        // Every row the kit's parser emits for each volume, as the index stores them: pass 3's
+        // citers, and (L159) the sections a reference may cite. A row that is not a document div is
+        // a section's.
+        let parsedRows = try await parsedRows(in: files)
+        var sectionRowIds: [String: Set<String>] = [:]
+        for (volumeId, rows) in parsedRows {
+            let documentsHere = documentIds[volumeId] ?? []
+            sectionRowIds[volumeId] = Set(rows.map(\.rowId).filter { !$0.isEmpty && !documentsHere.contains($0) })
+        }
+
         // Pass 2: harvest, resolve, and keep only what crosses a volume boundary.
         struct Endpoint: Hashable { let volume: String; let document: String }
         var sourcesByTarget: [Endpoint: Set<Endpoint>] = [:]
@@ -182,17 +206,29 @@ public enum ResolvedEdgeIndexRunner {
         var referencesInsideDocuments = 0
         var documentEdges = 0
         var sameVolumeEdges = 0
+        var sectionTargetEdges = 0
         var citingVolumes = Set<String>()
 
-        /// Where `rawTarget`, written in `sourceVolume`, cites a document of a shippable volume, or
-        /// `nil`: the target must be a real document div, not merely what the grammar reads as one.
-        func citedEndpoint(_ rawTarget: String, in sourceVolume: String) -> Endpoint? {
+        /// What a reference cites: a document div, or a row the parser gives a section (L159).
+        enum Cited {
+            /// A document div of a shippable volume.
+            case document(Endpoint)
+            /// A section's row of a shippable volume, under the id the index stores it under.
+            case section(Endpoint)
+        }
+
+        /// What `rawTarget`, written in `sourceVolume`, cites, or `nil`. The target must be a real
+        /// document div or a row the index holds for a section, not merely what the grammar reads
+        /// as a document: an index-entry anchor is neither.
+        func cited(_ rawTarget: String, in sourceVolume: String) -> Cited? {
             guard let (volumeOverride, targetDocument) =
                     CrossRefGrammar.resolveDestination(rawTarget, volumeId: sourceVolume).citedDocument
             else { return nil }
             let targetVolume = volumeOverride ?? sourceVolume
-            guard documentIds[targetVolume]?.contains(targetDocument) == true else { return nil }
-            return Endpoint(volume: targetVolume, document: targetDocument)
+            let endpoint = Endpoint(volume: targetVolume, document: targetDocument)
+            if documentIds[targetVolume]?.contains(targetDocument) == true { return .document(endpoint) }
+            if sectionRowIds[targetVolume]?.contains(targetDocument) == true { return .section(endpoint) }
+            return nil
         }
 
         /// Keeps one citation from `source`, which a reader counting "documents that cite this"
@@ -211,14 +247,23 @@ public enum ResolvedEdgeIndexRunner {
             for ref in refs {
                 guard let sourceDocument = ref.enclosingDocument else { continue }
                 referencesInsideDocuments += 1
-                guard let target = citedEndpoint(ref.rawTarget, in: sourceVolume) else { continue }
-                documentEdges += 1
-                guard target.volume != sourceVolume else {
-                    sameVolumeEdges += 1
+                let source = Endpoint(volume: sourceVolume, document: sourceDocument)
+                switch cited(ref.rawTarget, in: sourceVolume) {
+                case .document(let target):
+                    documentEdges += 1
+                    guard target.volume != sourceVolume else {
+                        sameVolumeEdges += 1
+                        continue
+                    }
+                    keep(source, cites: target, fromNote: ref.isInsideNote)
+                case .section(let target):
+                    // Counted apart, and only across volumes, as the local table holds the rest.
+                    guard target.volume != sourceVolume else { continue }
+                    sectionTargetEdges += 1
+                    keep(source, cites: target, fromNote: ref.isInsideNote)
+                case nil:
                     continue
                 }
-                keep(Endpoint(volume: sourceVolume, document: sourceDocument), cites: target,
-                     fromNote: ref.isInsideNote)
             }
         }
 
@@ -227,23 +272,28 @@ public enum ResolvedEdgeIndexRunner {
         var referencesInSections = 0
         var sectionEdges = 0
         var sameVolumeSectionEdges = 0
-        let parsedRows = try await parsedRows(in: files)
         for file in files {
             let sourceVolume = VolumeCorpusEnumerator.volumeId(for: file)
-            let documentsHere = documentIds[sourceVolume] ?? []
-            for row in parsedRows[sourceVolume] ?? []
-            where !row.rowId.isEmpty && !documentsHere.contains(row.rowId) {
+            let sectionsHere = sectionRowIds[sourceVolume] ?? []
+            for row in parsedRows[sourceVolume] ?? [] where sectionsHere.contains(row.rowId) {
                 referencesInSections += row.references.count
+                let source = Endpoint(volume: sourceVolume, document: row.rowId)
                 for reference in row.references {
-                    guard let target = citedEndpoint(reference.target, in: sourceVolume)
-                    else { continue }
-                    sectionEdges += 1
-                    guard target.volume != sourceVolume else {
-                        sameVolumeSectionEdges += 1
+                    switch cited(reference.target, in: sourceVolume) {
+                    case .document(let target):
+                        sectionEdges += 1
+                        guard target.volume != sourceVolume else {
+                            sameVolumeSectionEdges += 1
+                            continue
+                        }
+                        keep(source, cites: target, fromNote: reference.isInsideNote)
+                    case .section(let target):
+                        guard target.volume != sourceVolume else { continue }
+                        sectionTargetEdges += 1
+                        keep(source, cites: target, fromNote: reference.isInsideNote)
+                    case nil:
                         continue
                     }
-                    keep(Endpoint(volume: sourceVolume, document: row.rowId), cites: target,
-                         fromNote: reference.isInsideNote)
                 }
             }
         }
@@ -318,6 +368,7 @@ public enum ResolvedEdgeIndexRunner {
                 referencesInSections: referencesInSections, sectionEdges: sectionEdges,
                 sameVolumeSectionEdges: sameVolumeSectionEdges,
                 crossVolumePageReferences: pageReferences.count, pageEdges: pageEdges,
+                sectionTargetEdges: sectionTargetEdges,
                 targetCount: targets.count, citingVolumeCount: citingVolumes.count))
         return (edges, map)
     }

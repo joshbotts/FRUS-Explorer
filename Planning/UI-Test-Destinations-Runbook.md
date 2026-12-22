@@ -816,15 +816,15 @@ xcodebuild test \
   -only-testing FRUSExplorerUITests/AuxWindowCloseTests
 ```
 
-**`VolumeRemovalTests` (#1356/#1357) needs an iPad for two of its five tests, and iOS 27 is where
-both issues were found.** The two confirmation-anchor tests exist only where a confirmation dialog
+**`VolumeRemovalTests` (#1356/#1357, #2315) needs an iPad for two of its eight tests, and iOS 27 is where
+the first two issues were found.** The two confirmation-anchor tests exist only where a confirmation dialog
 is a popover — a regular-width size class — so a phone skips them, since there it is an action
 sheet with no source. The skip reads the idiom, not the size class, so run the iPad full-screen:
 a compact Split View or Slide Over window would present an action sheet too, and the tests would
 fail on `app.popovers` instead of skipping (reasoned, not measured). The row
 test asks from two rows and reads each popover against its own row's frame, so it does not depend
-on where one device happens to put a misanchored popover. The other three tests run on both idioms:
-a removed row leaving *Volumes on This Device* with nothing touched while the list itself stays —
+on where one device happens to put a misanchored popover. The other six tests run on both idioms:
+L162's three, below; a removed row leaving *Volumes on This Device* with nothing touched while the list itself stays —
 it PASSED against unfixed `v2` (1.1 s), so it guards wiring, not #1356's symptom;
 `testRemovalMarkSurvivesLeavingTheHub`, which holds the removal open for 40 s through
 `FRUS_UI_TEST_HOLD_STORAGE_REMOVAL` and requires the row to read *removing…* both before and after
@@ -834,7 +834,7 @@ requires the sheet to go on listing the volume it is removing — never "No Remo
 then to close on its own. That test removes the browse fixture's catalogue volume; the next launch
 that seeds the fixture writes it and indexes it again. The suite seeds five side-loaded rows through
 `FRUS_UI_TEST_SEED_STORAGE_ROWS`, which every launch WITHOUT it removes again, and runs with
-`FRUS_UI_TEST_DISABLE_ANIMATIONS=1`. Expect **5 tests, 0 skipped on iPad** and **5 with 2 skipped
+`FRUS_UI_TEST_DISABLE_ANIMATIONS=1`. Expect **8 tests, 0 skipped on iPad** and **8 with 2 skipped
 on iPhone**, and run it on an iOS 27 iPad as well as an iOS 26 one:
 
 ```bash
@@ -875,6 +875,29 @@ after, each iPad warmed and given 600 s, the suite in one run:
   CoreSimulator's launch "did not return a process handle nor launch error", and no crash report was written. The
   13-inch's run before the change launched it in the same order and read it at 19.0 s, so the failure comes and
   goes: L20's twice, R5's twice. R5 runs it alone on both iPads after the suite, in its checklist, and its bullet in the plan of record gives the reading.
+
+**Three of its tests stand in Browse (L162), on an iPhone as on an iPad:**
+- `testBrowseFollowsARemoval` (#2315) asks for the catalogue volume's removal, held for 90 s, goes to the volume's row
+  in Browse before the removal runs, and touches nothing more. The row must lose its *Downloaded* and *Indexed* marks
+  and stay listed. To that list it is a removal made in another window, which the suite does not drive. On the code
+  before L162 it fails on both, 207.7 s on the iPad mini (A17 Pro) and 203.6 s on the iPhone 17, the row still
+  reading both marks two minutes after the confirmation.
+- `testARemovedOwnFilesPageSaysSo` (the owner's answer 738) opens a seeded row's page, removes the volume in Settings
+  and goes back: the page must read *Volume Removed*, with its sentence and no **Download Volume**. On the code before
+  L162 it fails on both at the heading, the page reading *Download Required* (82.5 s on the iPhone 17,
+  114.9 s on the iPad mini).
+- `testAnEmptiedSubseriesSaysWhy` (the owner's answer 790) is launched with *Show downloaded volumes only* on, by an
+  argument that the app never stores. It opens the subseries of the catalogue volume, the only volume of 1961-63 on the
+  device, removes it in Settings and goes back: the page must say that none is downloaded, and its **Show All Volumes**
+  must list the volume again. On the code before L162 it fails on both (79.5 s on the iPhone 17, 118.2 s on the
+  iPad mini), the removed volume still in the list. A simulator with another volume of 1961-63 stops it at its first check.
+
+With L162's change (`0f619a7b8`, 2026-12-22) all eight pass on the iPad mini (A17 Pro), in 572 s under iOS 27.0 and in
+551 s under 26.5. On the iPhone 17 under iOS 27.0 six pass and the two anchor tests skip, in 445 s.
+
+An iPad mini upright shows its tabs on two pages, and the walk from Settings to Browse turns the bar back. The *Previous
+Page* button is still in the tree a moment after the first page has come up, and gone at the tap (*No matches found*), so
+since L162 `TabBarNavigator` waits 1.5 s after each turn back.
 
 **`DownloadCancelAllTests` and `OnboardingBackCancelsDownloadsTests` (#1920, L20, HCD-2, in
 `VolumeRemovalTests.swift`) run on an iPhone and an iPad, and nothing skips.** Both stand on the download
@@ -1988,8 +2011,10 @@ with it (*Test crashed with signal kill*). Each entry says where: at a launch (R
 13-inch); as a second test launched the app (L57); as a window opened or closed (L79's map, and L56's save, five runs of
 five); and 22 seconds into a scenario on the 11-inch (L110). In R11 (2026-12-10 to 12) it killed a warm-up on the 27.0
 13-inch (`9AB3A0C9`) and 8 of `AuxWindowCloseTests`' 11 cases there, and the 13-inch's suites were moved to 27.2,
-where none aborted. None of these came under 27.2. The iPad mini (A17 Pro) has run clean under 27.0 since #1620 was
-closed, in L27's runs and R11's, and keeps it; this Mac has no iPad mini (A17 Pro) under 27.2. So the index names 27.0
+where none aborted. None of these came under 27.2. The iPad mini (A17 Pro) ran clean under 27.0 in L27's
+runs and R11's, and keeps it. It has aborted five times since, with the same frames, each with two of the app's windows up,
+as a walk of L162's dragged one by its bar or its corner, or closed the second by its close button. Narrowing the only
+window by its corner has not done it. This Mac has no iPad mini (A17 Pro) under 27.2. So the index names 27.0
 for an iPad Pro only where the row says why, and a row that names no runtime runs an iPhone and the iPad mini (A17 Pro)
 under 27.0, and any other iPad under 27.2. Of the rows L142 moved, R11 read most on its 27.2 iPad and found what L142 fixed; it read
 `FilterVolumeListTests`, `BrowseRootSelectionTests` and `ResearchSidebarSelectionTests` on 27.0 only, after their 27.2
@@ -2779,17 +2804,19 @@ xcodebuild test \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
-**`VolumeBarTitleTests` (rows L136 and L150 of the plan of record from 2026-12-12, #2261, in `VolumeAnnotationsSectionTests.swift`) runs on an iPhone and an iPad, upright, the iPad in Windowed Apps: four tests, of which the narrow window's skips on the iPhone. The iPhone guards #2261, the iPad a control there, as its log says; both guard L150's words, in the bar (the owner's answers 614, 634, 635 and 636) and in the volume's crumb (649).** It seeds the fixture volume (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`), opens its page with the downloaded-only filter on, and finds the title view in the window's navigation bar by its label, the volume's whole title, which VoiceOver reads. So each test also requires that label.
+**`VolumeBarTitleTests` (rows L136, L150 and L165 of the plan of record from 2026-12-12, #2261 and #2318, in `VolumeAnnotationsSectionTests.swift`) runs on an iPhone and an iPad, upright, the iPad in Windowed Apps: four tests, of which the narrow window's skips on the iPhone. The iPhone guards #2261, the iPad a control there, as its log says; both guard L150's words, in the bar (the owner's answers 614, 634, 635 and 636) and in the volume's crumb (649); and the iPad guards #2318's third line in the narrow window (L165, answer 733).** It seeds the fixture volume (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`), opens its page with the downloaded-only filter on, and finds the title view in the window's navigation bar by its label, the volume's whole title, which VoiceOver reads. So each test also requires that label.
 - `testTheBarGivesTheTitleTwoLines` (L136): measures on one line, in the bar's font (`subheadline`, semibold, at the default size, through UIKit), the words the bar draws, the title without the series' name since L150. Where that line is wider than the title view, it requires the view to be at least one and a half lines tall, and fails as `TITLE HELD TO ONE LINE` otherwise. The log's `[#2261]` line gives the view's size, the line's height and the one line's width.
-- `testTheBarLeavesOffTheSeriesName` (L150): Vision (`.accurate`, no language correction) reads the bar's picture where the title view draws, 4 points either side of its frame and 8 above and below, since the bar draws the title's two lines a little taller than the frame. On the iPhone 17 the second line's ink runs 3.3 points below a frame of 30.7: a picture of the view alone cut its descenders, and Vision read *Exchanges* as *Exchandes* (L150's run 2). The bar's whole height takes in too much: on an iPad at full width the bar holds the floating tab bar above the title, whose words Vision read first (run 3). The words must hold none of *Foreign Relations*, failing as `SERIES' NAME DRAWN`, open with *1961–1963, Volume VI, Kennedy* and hold all of *Kennedy-Khrushchev Exchanges*, letters and digits alone compared. The log's `[L150]` line gives the view's size and the words read.
-- `testTheNarrowWindowsBarLeavesOffTheSeriesName` (L150, iPad): narrows the window by its corner grip at 900 pt/s (`WindowedAppsGrip.narrow`) to its least width, 375 points, then reads the bar as above, but for the title's end: the title view is 175 points wide there, where this title needs three lines even shrunk. It skips on an iPhone, and where the window doesn't come to 100 points narrower than the screen, naming Windowed Apps (Settings ▸ Multitasking & Gestures), so read the count back. `tearDown` widens the window after each test that narrows it, since iPadOS opens a window at its last size. The bar's two tests sort first, and the two that narrow measure against the screen's width, so neither depends on the other's widening.
+- `testTheBarLeavesOffTheSeriesName` (L150): Vision (`.accurate`, no language correction) reads the screen's picture where the title view draws, 4 points either side of its frame and 8 above and below, since the bar draws the title's lines a little taller than the frame. On the iPhone 17 the second line's ink runs 3.3 points below a frame of 30.7: a picture of the view alone cut its descenders, and Vision read *Exchanges* as *Exchandes* (L150's run 2). The bar's whole height takes in too much: on an iPad at full width the bar holds the floating tab bar above the title, whose words Vision read first (run 3). A picture of the bar, which the test cut from until L165, holds too little: in the narrow window the frame of a title of three lines begins 1.5 points above the bar's (30.5 against 32), so the cut took the top off the first line, and Vision read *1961–1963, Volume VI* as *190-3, volme v*. The words must hold none of *Foreign Relations*, failing as `SERIES' NAME DRAWN`, open with *1961–1963, Volume VI, Kennedy* and hold all of *Kennedy-Khrushchev Exchanges*, letters and digits alone compared. The log's `[L150]` line gives the view's size and the words read.
+- `testTheNarrowWindowsBarLeavesOffTheSeriesName` (L150, iPad): narrows the window by its corner grip at 900 pt/s (`WindowedAppsGrip.narrow`) to its least width, 375 points, then opens the page and reads the bar as above, to the title's end since L165: the title view is 175 points wide there, where this title needs three lines even shrunk, so its end tells three lines from two. It opens the page after the narrowing because a title's frame keeps the height it had when its page opened, however the window's width then changes the lines drawn (L165): a test that resizes under an open page has to read the picture, not the frame. It skips on an iPhone, and where the window doesn't come to 100 points narrower than the screen, naming Windowed Apps (Settings ▸ Multitasking & Gestures), so read the count back. `tearDown` widens the window after each test that narrows it, since iPadOS opens a window at its last size. The bar's two tests sort first, and the two that narrow measure against the screen's width, so neither depends on the other's widening.
 - `testTheCrumbLeavesOffTheSeriesName` (L150, the owner's answer 649): finds the volume's crumb in Browse's breadcrumb bar by the whole title VoiceOver reads, as the static text under the bar's title view no wider than a crumb's 220 points (`BrowserBreadcrumbBar.maxCrumbWidth`); the page's heading, by the same name, is wider. Vision reads the crumb's own picture: it must hold none of *Foreign Relations*, failing as `SERIES' NAME DRAWN`, and open with *1961–1963, Volume VI, Kennedy*. An iPad draws the breadcrumb only at a compact width (#238), so there the test first narrows the window, as the narrow window's test does. The log's `[L150]` line gives the crumb's size and the words read.
 
-Each test keeps a picture of the screen (`XCUIScreen`'s, since the app's own takes the screen's leading points while iPadOS centres a narrowed window), and the reading tests the picture they read, of the bar or the crumb.
+Each test keeps a picture of the screen (`XCUIScreen`'s, since the app's own takes the screen's leading points while iPadOS centres a narrowed window), and the reading tests the picture they read, of the title or the crumb.
 
 **Measured** on 2026-12-17, each run under the heavy-job lock. **Before the fix, the test over `v2` at `fafe77b3`: iPhone 17 (`8CAEF406…`), `OS=27.0`: 1 test, 1 failed (23 s)**, the title view 258 × 18.0 points against one line of the bar's 17.9, for a title 681 points long on one line; **iPad Pro 13-inch (M5) (`0A4855C0…`), `OS=27.2`, upright: 1 test, 1 passed (14 s)**, the view 681 × 18.0, one line holding the title. **With the fix: on the iPhone, 1 test, 1 passed (13 s)**, the view 258 × 30.7, two lines; **on the iPad, 1 test, 1 passed (13 s)**, the view 681 × 31.0, a control, as its log said.
 
 **L150's, on 2026-12-17,** each run under the heavy-job lock, on a fresh iPhone 17 (`179ECC9B…`, `OS=27.0`) and iPad Pro 13-inch (M5) (`3B59D8DF…`, `OS=27.2`), each after a warm-up pass of the first two tests, since a fresh simulator's first launch raises the while-indexing guide over Browse. **Before the fix, the suite over `v2` at `4bc5432f` (run 4): on the iPhone, 3 tests, 1 passed, 1 failed and 1 skipped (76 s)**, the title view 258 × 30.7 points and Vision reading *Foreign Relations of the United States, 1961-1963, Volume VI, Kennedy-Khrushc...*; **on the iPad, 3 tests, 1 passed and 2 failed (59 s)**, the view 681 × 31.0 at full width reading the whole title, and in the window narrowed from 1,032 to 375 points 175 × 31.0, reading *Foreign Relations of the United States, 1961-1963,...*. **With the fix: on the iPhone, 3 tests, 2 passed and 1 skipped (50 s)**, the view 258 × 30.7 and Vision reading *1961-1963, Volume VI, Kennedy- Khrushchev Exchanges*; **on the iPad, 3 tests, 3 passed (56 s)**, the view 402 × 31.0 at full width, sized to the words on one line, and 175 × 31.0 in the narrowed window, reading *1961-1963, Volume VI, Kennedy-Khrushchev Exch...*. **With the crumb's test (run 5, answer 649), before the fix, over `4bc5432f`: on the iPhone, 4 tests, 1 passed, 2 failed and 1 skipped (85 s), the crumb 217 × 14.3 points and Vision reading *Foreign Relations of the United State...*; on the iPad, 4 tests, 1 passed and 3 failed (82 s), the crumb 218 × 14.5 in the window narrowed to 375 points, reading the same. With the fix: on the iPhone, 4 tests, 3 passed and 1 skipped (66 s), the crumb 215 × 14.3 and Vision reading *1961-1963, Volume VI, Kennedy-Khr...*; on the iPad, 4 tests, 4 passed (76 s), the crumb 216 × 14.5, reading the same.**
+
+**L165's, on 2026-12-22,** each run under the heavy-job lock, from one build of `2104cd84` with a throwaway switch between two lines and three, on L165's iPhone 17 (`ECCAF4CC…`, `OS=27.0`) and iPad Pro 13-inch (M5) (`ACF6C961…`, `OS=27.2`), each after a warm-up pass of the first test. **On two lines, the code before the fix: on the iPad, 4 tests, 2 passed and 2 failed (69 s)**, the narrow window's title view 175 × 31.0 points and Vision reading *1961-1963, Volume VI, Kennedy-Khrushchev Exch...*; the other failure is `testTheBarLeavesOffTheSeriesName`, since iPadOS opened that run's window at its last width, 375 points, though the app had been removed and installed again. **On three lines: on the iPad, 4 tests, 4 passed (71 s)**, the view 402 × 31.0 at full width and 175 × 47.0 in the narrowed window, each reading *1961-1963, Volume VI, Kennedy-Khrushchev Exchanges*, and the crumb 216 × 14.5, reading *1961-1963, Volume VI, Kennedy-Khr...*; **on the iPhone, which keeps two, 4 tests, 3 passed and 1 skipped (50 s)**, the view 258 × 30.7 and the crumb 215 × 14.3, reading what they read at L150. **The same build then ran on two more iPads of that model, under earlier versions of iPadOS, each after a warm-up: under 27.0 (`92C88708…`), 4 tests, 4 passed (73 s), and under 26.5 (`BA041CD0…`), 4 tests, 4 passed (64 s)**, each view the size it is under 27.2 and reading the same words.
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
