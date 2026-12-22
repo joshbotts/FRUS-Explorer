@@ -27,7 +27,7 @@ import FTS5Store
 /// `body_text` holds a document's source note, heading, dateline and text run together, and the index numbers its words in
 /// order and passes over punctuation. So the last word printed before a heading and the heading's first were neighbours,
 /// and so were the heading's last and the first printed after it. "Long telegram" found 13 telegrams headed *The
-/// Secretary of State to Minister Long*, with *[Telegram]* printed next, and "telegram the secretary of state" 22,304
+/// Secretary of State to Minister Long*, with *[Telegram]* printed next, and "telegram the secretary of state" 22,308
 /// documents whose source note ends in *Telegram*.
 ///
 /// ## The rule
