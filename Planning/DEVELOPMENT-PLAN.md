@@ -9887,3 +9887,81 @@ Row L163 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#
 **Records.** The plan: the row's record, decisions 1186 to 1196, and L162's Merged line. Both manuals, the generators' runbook (`REPARSE_COUNTRY_ROLLS`) and the kit's. EditableContent: three blocks in `06-Archives.md`, 32 ranges re-pointed, and the Amendment-Log's bullet.
 
 **Found, and left for after 1.1.1,** and **not run:** the plan's record.
+
+## Session 2026-12-21 — L169, the sentences already known to be wrong or loose: what a map's figure shows, what a cut search loaded, why a search can't run, what the facets count and what a group of partners shares; a period or a comma inside a closing quotation mark; and the Central Files' circle on the Network
+
+Row L169 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#2311) on `claude/l169-known-copy-errors`, in its own session and worktree: the first of the copy rows that the owner's answer 724 ("Area by area") puts into 1.1.1. The words are the owner's, answers 728, 738 and 800, and answer 732 asked for the circle's mend. No index version, no stored property and no setting.
+
+**Why.** Earlier rows had noted these sentences and left them for a copy row. A map's method said that its numbers could restore the view, which nothing in the app can do. The Mac's tooltip on a cut search said it was showing 7,500 results while Checklist Mode showed fewer. A search that can't run got two reasons, of which at most one was the reader's. The facets were said to describe "the whole match, before any narrowing", and they don't once a facet narrows the search. On the Network, a group's card named a "strongest" partner where every partner shared the same number, and the hint under the ranking pointed at a list that screen has never drawn. Reading the network for its words turned up a fault in the drawing too: a collection whose decimal classes were all too weak for the slider lost the Central Files' circle, and nothing took its place.
+
+**What changed.** Eighty-nine strings: 63 under the keys they had, 23 under new ones and 3 with no key. The record names each file. The map's figure and the graph's now say what they show in one form. Each reason a search is refused has a sentence of its own, and each state of a group's card has one, twelve in all. A period or a comma goes inside a closing quotation mark on screen as in exports: where the app fills in the name, `SemanticMapPlateScope.insideQuotes(_:)` and the new `quotedList(_:locale:)` set it, so a name that ends in a mark of its own gains none. A collection's name loses the period, comma or colon its volume's list printed after it, inside a sentence only (`CollectionNameMarks`, in SourceNoteKit). `ArchivalNetworkBuilder.graph(…)` keeps the circle where no class passes the slider. Two new scans hold the closing mark and American spelling. And the second lines of two of Search's menus and two of the collection export sheet's are drawn, which were in the code and which no iPhone or iPad had shown: what *Facets* and *Concordance* read, why *Save this search* is off while a list is held, each paper's dimensions, and what each format is for.
+
+**Checks.** With the tests alone at `bb54ab91`, 20 failed, each on its old sentence, and the closing-mark scan named 36 strings. Each later batch's tests failed first on the code before it: the circle's 2 (7 issues), the last wordings' 9 (16 issues) and the two cards' names' 2 (33 issues). The group's card was read over 23,247 graphs and 92,988 wedges: every sentence turns up. Of 48,090 cards that name a collection, 1,280 had two marks in a row, and 10 have now, from one book's title. The circle was lost by 8 of 71 collections with decimal classes at the mode's own settings, and by none at the twelve settings read since. The menus' four tests failed first on the code before the mend, on an iPhone 17 under 27.0 and an iPad Pro 13-inch under 27.2, and the one that reads *Save this search* failed again on an iPhone SE while the menu had the Mac's two sentences, which it cuts. Under 26.5 a menu's item says its name alone even where the menu draws its line, so there the pictures and the items' heights show the lines missing before and drawn after. The menus were pictured before and after on an iPhone 17 under 27.0 and 26.5 and an iPad Pro 13-inch under 27.2, and after on an iPhone SE, at the default text size and larger ones. In development, on the code and tests of `b43b4c073`: the kit's build; `FRUSCoreKitTests`, 3,957 tests in 483 suites; 1,284 unit tests in 110 suites, and 146 in 9 after the interface tests' last change; the interface tests, 19 on an iPhone 17, 16 on an iPad Pro 13-inch, 3 on an iPhone SE and 5 on an iPhone 17 under 26.5; and the Mac build. The landing set, at `649956b7b`: `swift test`, 6,152 tests in 726 suites; the unit target, 9,806 tests in 1,238 suites with 17 skipped, as before; the kit's build, the Mac build and the hygiene checks. Nothing failed.
+
+**Found.** Eighteen findings for the rows that follow, in the row's notes: the network dock's "volume-grain" and "node", the "Ibid." strings, "Research panel" beside "Research rail", and the *Central Files* menu, which can read *Decimal classes* over a graph that draws the circle, among them. And one for every interface run: a test that fails inside an `async` `setUp` hangs until its time allowance.
+
+**Records.** The plan: the row's record, decisions 1197 to 1219, and L163's Merged line. The voice guide: the rule for a closing quotation mark (answer 824). EditableContent: 44 texts, 25 blocks added, 6 retired, 2 re-keyed, 713 ranges, and the Amendment-Log's bullet. Five proofs. Both manuals and both Quick Starts, with the website's pages made from them.
+
+## Session 2026-12-22 — L167, a volume whose indexing is cut short is marked at once, and an Archives Visit calls a lot file by the name FRUS prints for it (the owner's answers 712 and 741)
+
+Row L167 of the plan of record from 2026-12-12, built from `v2` at `6dee55b1` (#2324) on `claude/l167-lot-names`, in a session and worktree of its own: two fixes carried since October (decision 1132), and what the owner chose for the second of them (decision 1150). Shared code. No index version, no stored property, no new file.
+
+**What was wrong.**
+- **A pass that failed left no mark until the next launch** (A14). The amber badge, *Needs Attention* and the Mac's banner read a set that was filled at launch alone, so a volume that failed looked like one that nobody had indexed, and Volumes & Storage counted it as indexed.
+- **Found on the way, and mended with it** (the orchestrator's word): a marked volume that was removed stayed in *Needs Attention* for good, and a background run took the marked volumes or the waiting ones, never both.
+- **A lot was labelled by what the index had stored for its first document** (A15): the number alone for most, or a box, or a bare "Files". FRUS prints the lot's name just before the number, and the index keeps no such name.
+
+**The fix.**
+- **`IndexingPipeline.volumesCutShort()`** says what a whole-library pass left cut short, since the pass itself doesn't. `AppState` marks a volume as its pass fails, asks for that list after a whole-library pass, and drops a volume's mark when it's indexed, removed or wiped. The sentinel lets go of it too.
+- **`PrintedLotName`** (at the end of `CollectionGeneratedBlocks.swift`) reads the name from the note's own words, and takes the one that more than half of a lot's notes agree on. `TripPacketBuilder` asks the source notes first and then the footnotes. Sources & Archives asks it for a lot stored under a bare "Files".
+- **A CIA job number says "Job"** in both.
+
+**The defects, shown first** (decision 183): six tests for A14 failed at 09:43 UTC on the unfixed code, and nine for A15 at 11:14. A19 has no fault to show: its test holds the two readers to one answer, and fails on both with the step taken out of them.
+
+**Measured.** Every citation of a lot in a full index at version 80, 13,984 source notes and 8,450 citations in footnotes, by the kit's own code and by a second copy of the rule in Python, with no difference: 3,583 of the 3,946 lots a volume's notes cite have a name. The two copies shared one mistake, a box's number read as a year, which a test made from a volume's own footnote caught. The other 363 have their number alone. The orchestrator read every name.
+
+**Checks,** each heavy job through `Scripts/heavy.sh`. In development: 523 tests in 54 types for A14 (from 09:55 UTC), then the kit's 3,956 tests in 483 suites and 837 test cases in 79 types over all three parts (from 11:56 to 12:07 UTC), the types on the iPhone 17 under iOS 27.0, none failed or skipped. The landing set, at `8121a4160`, this branch with L169's head merged in, from 15:00 to 15:28 UTC: `swift test`, 6,167 tests in 727 suites, none failed; the unit target on the iPhone 17 under iOS 27.0, 9,830 tests in 1,241 suites, 17 skipped and none failed; both apps' builds, with the two known warnings alone; and hygiene, seven of seven.
+
+**Records.** The plan: the row's record and decisions 1220 to 1230. Both manuals' §14.8, one sentence pair. EditableContent: a block for *Job %@*, 109 ranges re-pointed, and the Amendment-Log's bullet. `Docs/screenshots/README.md` marks the three captures that go stale.
+
+**Seen and left,** and **not run:** the plan's record.
+
+## Session 2026-12-22 — L177, one note to the Office of the Historian on errors in its files: wrong dates, wrong page links, and papers filed inside others (the owner's answer 827)
+
+Row L177 of the plan of record from 2026-12-12, built from `v2` at `73aec70f` (#2325) on `claude/l177-office-note`, in a session of its own. It changes files under `Planning/` alone: no app code, no test and no bundled file. Nothing was posted to the Office.
+
+**Why.** The owner said "Yes, draft it" to one note that joins November's finished draft, which was never filed, and the errors found since. The brief's first look had 272 wrong dates, 95 wrong time zones and 16 wrong page links in one volume.
+
+**What it made.** `Planning/OH-Note-2026-12-22.md`: Part A is the text for the Office, and Part B is the owner's alone. Beside it, `office_errors.py`, its printout and ten lists. November's note is marked as replaced, where it stands.
+
+**What it found,** at the Office's `e971439bc`, each count "at least": 383 documents' own dates, 2,115 page links, 196 papers filed inside others, 237 old-style dates, 96 times in the wrong zone, 214 clock times, 194 dates inside documents, 331 dates the editors corrected and the file didn't, and the smaller items. All of November's still stand.
+
+**How it was read.**
+- **Rules pick out the candidates, and reading each one decides.** The session did the reading. The script holds each verdict and its reason, and stops when a rule finds a date or a link that has none. That stopped it on about 80 that had been read as right and never written down.
+- **Something in the files has to settle a row:** a file number, a List of Papers, a reply, a receipt, a heading, or the same meeting in another volume. Otherwise it's a question. For a link, it's what the sentence says it cites.
+- **Rows are found again by their words.** At a later commit the script looks for each by the text around it, so it gives the new line after lines and document numbers have moved.
+
+**What went wrong on the way,** and what caught it.
+- **A letter called right that wasn't:** `frus1881`'s `d636` prints the old style alone, and says so in a note. Checking the note's claims against the files found it, and a search for others like it found eight.
+- **Quotations mended without meaning to:** two of the note's and the lists' had a misread word silently put right ("feeing" for "being," "Former" for "Forster"). A script that looks up every quotation in the files found the first. The second was in the note itself, and was found by reading its source again.
+- **A sentence copied from November's summary:** "after 1945, every volume but four" has no List of Papers. The orchestrator asked for the four by name, and they are of 1945. No volume from 1946 on has one. The note now gives a count of all 553 volumes, made twice: 161 have one.
+
+**Checks.** Forty confirmed rows drawn at random and read again: none changed its mark. Forty links more: none wrong, and a missed neighbor added. All 348 quotations looked up. The script run twice, its eleven files the same byte for byte; then at a made-up later commit in a clone of the row's own, where it told corrected from standing and named the one new error; then at the Office's files of 2025-09-29. November's two scripts run again, both lists byte for byte. Then the orchestrator's own check: all 4,159 rows looked up at their lines, and 62 at random read with their reasons and agreed with. `Scripts/check_repo_hygiene.py`: all 7 passed.
+
+**Records.** The plan: the row, its brief and record, decisions 1231 to 1243 (1232 is the owner's answer 841, on L169's and L167's choices, and 1243 is answer 843, which lets the note into the repository), L167's Merged line, and the owner's step in §8.
+
+**Not done.** No page image was downloaded, so 191 rows wait on the page. The Office's own date rule was copied and not run. The note's five choices, and sending it, are the owner's.
+
+## Session 2026-12-22 — L164, the captions' gray: Increase Contrast darkens a caption in an iPhone or iPad list as it does one outside, a link's caption stays blue, five red buttons get red icons, and eight headings and footers are no longer grayed twice
+
+Row L164 of the plan of record from 2026-12-12, built from `v2` at `b47112aa` (#2326) on `claude/l164-caption-gray`, in its own session and worktree. The owner chose the gray from pictures (answer 835), and approved the small faults found on the way (828 and 840). No index version, no stored property and no setting.
+
+**Why.** L140 found that a caption in an iPhone list reads 4.00:1 on white, and that Increase Contrast, which darkens every caption outside a list, did nothing to it. SwiftUI's `.secondary` is half of the style around it, and in a list's row that is plain black.
+
+**What changed.** One style and two overloads reach every caption on iPhone and iPad, and return SwiftUI's own gray while the switch is off. Lists whose rows can be chosen say which are, so a caption on an iPad's blue row is white. Five captions that are links keep the link's blue. The indexing banners draw no word cloud under Increase Contrast or Reduce Transparency. Five red buttons have red icons. Eight headings and footers are grayed once where they had been grayed twice. On the Mac, one explanatory line left the palest gray.
+
+**Checks.** With the old behavior put back by a throwaway switch, 8 of the 12 drawing tests failed, with 37 issues; as committed, none. Over `v2`, one source gate fails on exactly the eight headings and footers, and the other on the three files that hold the four lists. Of 184 pictures of the real screens, the 32 pairs taken with the switch off that hold nothing mended match pixel for pixel. In development: 3,012 unit tests in 343 suites, the interface tests that choose rows on an iPhone and an iPad, and the Mac build. The landing set, at `8cd72d975`: the unit target, 9,845 tests in 1,247 suites with 17 skipped, as before; the Mac build; and the hygiene checks. Nothing failed.
+
+**Found.** A small test app has to copy where a view sits in the tree, and not only what it is: the first one put every stack a level down, and counted five lines as doubled that aren't. And two chosen rows showed what one had hidden: SwiftUI marks a chosen row on an iPad only once.
+
+**Records.** The plan: the row's record and decisions 1244 to 1252. EditableContent: three blocks, two ranges and the Amendment-Log's bullet. No manual describes any of this.

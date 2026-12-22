@@ -226,8 +226,8 @@ struct SecondaryClauseLotTests {
             Source: National Archives, RG 59, Pedersen Files: Lot 75 D 229, Chron File.             No classification marking.
             """
         #expect(kind(note) == "lotFile")
-        #expect(SourceNoteParser.lotClaimScope(note) == note,
-                "nothing competes with the lot here, so the scope stays whole")
+        // Since index version 81 the scope is the note's opening (the owner's answer 796), which holds the lot.
+        #expect(SourceNoteParser.lotClaimScope(note).contains("Lot 75 D 229"))
     }
 
     /// **The new vocabulary must not reach the classifier**, and this pins what it does not touch.

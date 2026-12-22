@@ -37,6 +37,8 @@ import Testing
 ///   1.2 — 2026-12-09 (row Copy-6m): the count line's sentences moved into FRUSCoreKit's `MacResultCountCopy`, so the
 ///         window is read for the call, and `MacResultCountLabelAuditTests` calls the layer's branch
 ///   1.3 — L129 (#2227): the sort bar's count asks whether a search ran, so its pin is re-taken
+///   1.4 — 2026-12-21 (row L169): the tooltip on a list cut short is given the results the window loaded, not the ones
+///         Checklist Mode leaves on screen
 @Suite("Search within results on the Mac, the wiring (#1577 lane 5)")
 struct MacSearchWithinResultsWiringTests {
 
@@ -444,6 +446,10 @@ struct MacSearchWithinResultsWiringTests {
         // (`MacResultCountLabelAuditTests.layerLineIsTheLayersHeader` calls it; this suite reads source alone).
         #expect(label.contains(Self.squeezed("Text(MacResultCountCopy.countLine(scope: resultSetScope,")))
         #expect(label.contains(Self.squeezed("let truncated = searchVM.isResultSetTruncated && !layered")))
+        // The tooltip says how many results the app loaded. Checklist Mode hides reviewed rows and loads no fewer, so the
+        // number is the loaded results', where it was the shown rows' and could read "the first 380" of 7,500 (row L169).
+        #expect(label.contains(Self.squeezed("MacResultCountCopy.capTooltip(loaded: searchVM.results.count, total: total)")),
+                "the tooltip counts the rows Checklist Mode leaves, not the ones the window loaded")
         #expect(window.contains("if searchVM.isResultSetTruncated, !resultSetScope.route.isLayer {"))
         let list = Self.squeezedCode(try Self.declaration("private var resultsList: some View {", in: Self.window))
         #expect(list.contains(Self.squeezed("""

@@ -317,7 +317,7 @@ public struct SearchParameters: Codable, Sendable, Equatable {
     /// Whether front-matter prose sections (preface, introduction, prefatoryNote, terms, etc.)
     /// should be included in search results. Default `true`.
     ///
-    /// When `false`, rows with `document_cache.is_front_matter = 1` are excluded
+    /// When `false`, rows whose `document_cache.is_front_matter` is not 0 are excluded
     /// inside the search SQL (`IndexingPipeline.searchDocuments`). For volumes
     /// indexed before this field was added (front matter rows have
     /// `is_front_matter = 0` by default), this filter is a no-op until the user reindexes.

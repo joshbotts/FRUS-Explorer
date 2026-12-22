@@ -3923,6 +3923,236 @@ extension MaskedSwift {
     }
 }
 
+// MARK: - HeadingGraySourceTests (L164)
+
+/// Source gate: **on iPhone and iPad, no text in a list's heading or footer has a gray of its own.**
+///
+/// ## The defect it stops
+/// iOS draws a section's heading, and a grouped list's footer, in a gray of its own, and `.foregroundStyle(.secondary)` on
+/// a text there is half of that gray: 1.71:1 on the gray around the list and 1.74:1 in a plain list, beside words at 3.29:1
+/// and 3.44:1. Eight lines read so (the owner's answers 828 and 840), Chronology's under each day's heading among them.
+///
+/// ## What it pins
+/// Every `Text` in the heading or footer of a `Section` or a `WrappingFooterSection`, as iOS compiles it, chains no
+/// `.secondary`, `.tertiary` or `.quaternary`: written there, passed to `header:` or `footer:`, or in a member of the same
+/// type that is named there.
+///
+/// A gray on the slot's OUTERMOST stack or label is not read, because iOS doesn't halve that one: New Batch Run's footer
+/// under **Start** has one, and reads 3.29:1. `CaptionStyleTests.aGrayOnAGray` draws both.
+///
+/// ## Where it can fail
+/// Source scans, so the same answer on every destination. A heading that is a view type of its own is not followed, and a
+/// gray on a stack inside the outermost one, which iOS halves as it does a text's, is not read. A plain list's footer has no
+/// gray of its own on iOS, so a text there may have one; none does.
+///
+/// Version history:
+///   1.0 — L164: initial implementation
+struct HeadingGraySourceTests {
+
+    /// One text with a gray of its own in a heading or a footer.
+    struct Gray: Hashable, CustomStringConvertible {
+        /// The file, under the source root.
+        let path: String
+        /// The 1-based line of the `Text`.
+        let line: Int
+        /// The text's arguments, with comments and strings blanked and the spaces taken out.
+        let text: String
+        var description: String { "\(path):\(line) Text\(text)" }
+    }
+
+    /// How many headings and footers iOS compiles: a floor, so a scan that found none cannot pass.
+    static let slotFloor = 250
+
+    /// The app's source root.
+    private static let sourceRoot: URL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("FRUSExplorer")
+
+    /// Every heading and footer in `source` as iOS compiles it, and each text in one that has a gray of its own.
+    static func read(_ source: String, path: String) -> (slots: Int, grays: Set<Gray>) {
+        let code = MaskedSwift(source).compiled(for: .iOS).code
+        let types = code.typeDeclarations(file: 0)
+        let members = types.flatMap { type in code.members(in: type.body).map { (type: type.name, name: $0.name, body: $0.body) } }
+        var slots = 0
+        var grays: Set<Gray> = []
+        /// Reads the texts in `range`, then those of each member of `type` it names.
+        func read(_ range: Range<Int>, in type: String?, visited: inout Set<String>) {
+            for offset in code.wordOffsets("Text", in: range) {
+                guard let text = code.call(named: "Text", at: offset), let arguments = text.arguments else { continue }
+                let isGray = code.modifierChain(after: text.end).contains { modifier in
+                    guard modifier.name == "foregroundStyle", let style = modifier.arguments else { return false }
+                    return ["(.secondary)", "(.tertiary)", "(.quaternary)"].contains(code.text(style).filter { !$0.isWhitespace })
+                }
+                if isGray {
+                    grays.insert(Gray(path: path, line: code.line(at: offset),
+                                      text: code.text(arguments).filter { !$0.isWhitespace }))
+                }
+            }
+            for member in members where member.type == type && !member.body.contains(range.lowerBound) {
+                guard code.wordOffsets(member.name, in: range).contains(where: { code.referencesOwnMember(at: $0) }),
+                      visited.insert(member.name).inserted else { continue }
+                read(member.body, in: type, visited: &visited)
+            }
+        }
+        for name in ["Section", "WrappingFooterSection"] {
+            for offset in code.wordOffsets(name) {
+                guard let call = code.call(named: name, at: offset) else { continue }
+                let type = types.filter { $0.body.contains(offset) }.min { $0.body.count < $1.body.count }?.name
+                var ranges = call.labelledClosures.filter { ["header", "footer"].contains($0.label) }.map(\.range)
+                if let arguments = call.arguments, ["header", "footer"].contains(where: { code.passesLabel($0, arguments) }) {
+                    ranges.append(arguments)
+                }
+                for range in ranges {
+                    slots += 1
+                    var visited: Set<String> = []
+                    read(range, in: type, visited: &visited)
+                }
+            }
+        }
+        return (slots, grays)
+    }
+
+    @Test("No text in a list's heading or footer has a gray of its own on iPhone and iPad")
+    func noTextHasAGrayOfItsOwn() throws {
+        let paths = try FileManager.default.subpathsOfDirectory(atPath: Self.sourceRoot.path)
+            .filter { $0.hasSuffix(".swift") }
+            .sorted()
+        #expect(paths.count > 300, "scanned \(paths.count) Swift files under \(Self.sourceRoot.path)")
+        var slots = 0
+        var grays: Set<Gray> = []
+        for path in paths {
+            let found = Self.read(try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8), path: path)
+            slots += found.slots
+            grays.formUnion(found.grays)
+        }
+        #expect(slots >= Self.slotFloor, "the scan found \(slots) headings and footers, under \(Self.slotFloor): it is not finding them")
+        #expect(grays.isEmpty, """
+            \(grays.count) line(s) of a heading or footer are grayed twice on iPhone and iPad, once by the list and once by the \
+            app. Take the app's gray off: \(grays.map(\.description).sorted().joined(separator: ", "))
+            """)
+    }
+
+    /// One fixture: a file, and the texts in it that have a gray of their own in a heading or footer.
+    struct Fixture: Sendable, CustomTestStringConvertible {
+        /// What the fixture shows.
+        let label: String
+        /// The file.
+        let source: String
+        /// The arguments of each text the scan should find, in no order.
+        let expected: Set<String>
+        var testDescription: String { label }
+
+        /// Every fixture, one rule each.
+        static let all: [Fixture] = [
+            Fixture(label: "a text in a footer", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } footer: { Text(b).font(.caption).foregroundStyle(.secondary) } } } }
+                """, expected: ["(b)"]),
+            Fixture(label: "a count inside a heading's stack", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } header: { HStack { Text(b); Text(c).foregroundStyle( .tertiary ) } } } } }
+                """, expected: ["(c)"]),
+            Fixture(label: "a gray on the footer's outermost stack, which iOS doesn't halve (control)", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } footer: { VStack { Text(b) }.foregroundStyle(.secondary) } } } }
+                """, expected: []),
+            Fixture(label: "a gray in a row (control)", source: """
+                struct V: View { var body: some View { List { Section { Text(a).foregroundStyle(.secondary) } footer: { Text(b) } } } }
+                """, expected: []),
+            Fixture(label: "a color, which is no level (control)", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } footer: { Text(b).foregroundStyle(Color.secondary) } } } }
+                """, expected: []),
+            Fixture(label: "a text in a function the heading names", source: """
+                struct V: View {
+                    var body: some View { List { Section { Text(a) } header: { title(1) } } }
+                    private func title(_ n: Int) -> some View { VStack { Text(b); Text(c).foregroundStyle(.secondary) } }
+                }
+                """, expected: ["(c)"]),
+            Fixture(label: "a text passed to footer:", source: """
+                struct V: View { var body: some View { Form { Section(footer: Text(b).foregroundStyle(.secondary)) { Text(a) } } } }
+                """, expected: ["(b)"]),
+            Fixture(label: "a gray only the Mac compiles (control)", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } footer: {
+                    Text(b)
+                    #if os(macOS)
+                        .foregroundStyle(.secondary)
+                    #endif
+                } } } }
+                """, expected: []),
+            Fixture(label: "a WrappingFooterSection's footer", source: """
+                struct V: View { var body: some View { List { WrappingFooterSection { Text(a) } footer: { Text(b).foregroundStyle(.secondary) } } } }
+                """, expected: ["(b)"]),
+        ]
+    }
+
+    @Test("The scan reads each fixture as it should", arguments: Fixture.all)
+    func theScanReadsAFixture(_ fixture: Fixture) {
+        let found = Self.read(fixture.source, path: "F.swift")
+        #expect(found.slots == 1, "\(fixture.label): the scan found \(found.slots) headings and footers in it, expected one")
+        #expect(Set(found.grays.map(\.text)) == fixture.expected, "\(fixture.label): the scan found \(found.grays.map(\.description))")
+    }
+}
+
+// MARK: - ChosenRowSourceTests (L164)
+
+/// Source gate for #2317: **each list whose rows can be chosen on an iPhone or iPad says which rows are.**
+///
+/// ## The defect it stops
+/// With Increase Contrast on, a caption is the system's label gray, and a row chosen on an iPad is solid blue: dark gray on
+/// blue, 2.06:1. `CaptionStyle` gives a chosen row's captions the row's own text color instead, and knows a chosen row by
+/// `View.chosenInList(_:)`, since SwiftUI marks only one of several.
+///
+/// ## What it pins
+/// Every `List(selection:)` iOS compiles is in a file that applies `chosenInList` at least once for each such list, but the
+/// ones in ``neverChosen``. `CaptionStyleTests.aCaptionInAChosenRow` reads what the mark does.
+///
+/// ## Where it can fail
+/// A source scan: it counts the marks and doesn't follow them to their list, and can't see that a row is marked by the
+/// wrong choice.
+///
+/// Version history:
+///   1.0 — L164 (#2317): initial implementation
+struct ChosenRowSourceTests {
+
+    /// Files whose list takes a selection and whose rows iOS never chooses: the Research sidebar's are buttons with no tag.
+    static let neverChosen: Set<String> = ["Research/ResearchView.swift"]
+
+    /// How many lists let a reader choose rows on an iPhone or iPad: Collections, Settings' working corpora, and Browse's
+    /// working corpora and a corpus's documents. A floor, so a scan that found none cannot pass.
+    static let listFloor = 4
+
+    /// The app's source root.
+    private static let sourceRoot: URL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("FRUSExplorer")
+
+    /// How many lists in `source` take a selection as iOS compiles it, and how many times it marks a row.
+    static func read(_ source: String) -> (lists: Int, marks: Int) {
+        let code = MaskedSwift(source).compiled(for: .iOS).code
+        let lists = code.wordOffsets("List").filter { offset in
+            code.call(named: "List", at: offset)?.arguments.map { code.opensWithLabel("selection", $0) } == true
+        }
+        return (lists.count, code.wordOffsets("chosenInList").count)
+    }
+
+    @Test("#2317: each list whose rows can be chosen on an iPhone or iPad says which are")
+    func eachListSaysWhichRowsAreChosen() throws {
+        let paths = try FileManager.default.subpathsOfDirectory(atPath: Self.sourceRoot.path)
+            .filter { $0.hasSuffix(".swift") }
+            .sorted()
+        #expect(paths.count > 300, "scanned \(paths.count) Swift files under \(Self.sourceRoot.path)")
+        var lists = 0
+        for path in paths where !Self.neverChosen.contains(path) {
+            let found = Self.read(try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8))
+            lists += found.lists
+            #expect(found.lists == 0 || found.marks >= found.lists, """
+                \(path) has \(found.lists) list(s) whose rows can be chosen, and marks a row \(found.marks) time(s). Give each \
+                row .chosenInList(…), or its captions are dark gray on blue when it is chosen on an iPad with Increase Contrast on
+                """)
+        }
+        #expect(lists >= Self.listFloor, "the scan found \(lists) such lists, under the \(Self.listFloor) there are")
+    }
+}
+
 // MARK: - MacListLastRowsSourceTests
 
 /// Source gate for #2088: **every `List` the Mac compiles has its last rows measured before a scroll reaches them.**
@@ -4738,7 +4968,7 @@ struct SystemOrangeAuditTests {
 
 /// Source gate for #2260's caveats: **a caveat a reader must read is drawn in the captions' gray, not the palest.**
 /// The owner's answer 681 moved 36 caveats from `.tertiary`, the gray for what a reader may pass over, to `.secondary`,
-/// the gray the app draws its dates, ids and most captions in.
+/// the gray the app draws its dates, ids and most captions in. L164 moved one line more, which explains and is no caveat.
 ///
 /// ## The defect it stops
 /// On `v2` at `d47d940c` 36 caveats, each saying what a figure, a list or a count leaves out or can't show, were
@@ -4751,12 +4981,13 @@ struct SystemOrangeAuditTests {
 /// within eight lines, must be `.foregroundStyle(.secondary)`.
 ///
 /// ## Where it can fail
-/// It names 36 caveats, not a rule: a caveat added in the palest gray passes it, and the other 185 uses of
+/// It names 37 lines, not a rule: a caveat added in the palest gray passes it, and the other 185 uses of
 /// `.tertiary` on `v2` at `d47d940c` (ids, dates, counts, separators, hints and icons, which a reader may pass over)
 /// are outside it by design. A caveat whose code is rewritten fails until its anchor follows it.
 ///
 /// Version history:
 ///   1.0 — L140 (#2260, the owner's answer 681): initial implementation
+///   1.1 — L164: the Mac's line under *Downloading…*, that indexing will begin when the download completes
 struct CaveatGrayAuditTests {
 
     /// A caveat, by its file and the anchor that finds it.
@@ -4780,7 +5011,8 @@ struct CaveatGrayAuditTests {
         }
     }
 
-    /// The 36 caveats: 31 the iPhone draws, 16 of them in a list's rows and 15 outside one, and 5 the Mac alone.
+    /// The 36 caveats, 31 the iPhone draws, 16 of them in a list's rows and 15 outside one, and 5 the Mac alone; and one
+    /// line of the Mac's that explains.
     static let caveats: [Caveat] = [
         // The iPhone, in a list's rows.
         Caveat("FRUSExplorer/Browser/ClustersBrowseView.swift", #""browser.clusters.row.notIndexed""#),
@@ -4824,6 +5056,7 @@ struct CaveatGrayAuditTests {
         Caveat("FRUSExplorer/App/SearchSheet.swift", "if let caption = filterRowCaption {"),
         Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.storage.compact.caveat""#),
         Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.hub.freeUp.recovery.detail""#),
+        Caveat("FRUSExplorer/App/MacCorpusBrowserWindow.swift", #""corpus.volume.downloading.detail""#),
     ]
 
     /// The repository root.
@@ -4831,9 +5064,9 @@ struct CaveatGrayAuditTests {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
-    @Test("#2260: the list names 36 caveats")
-    func namesThirtySix() {
-        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 36)
+    @Test("#2260: the list names 36 caveats and the Mac's line")
+    func namesThirtySeven() {
+        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 37)
     }
 
     @Test("#2260: each caveat is drawn in the captions' gray, not the palest (the owner's answer 681)",
@@ -5888,6 +6121,379 @@ extension MaskedSwift {
             counts[text(word), default: 0] += 1
         }
         return counts
+    }
+}
+
+// MARK: - MenuSecondLineAuditTests
+
+/// Source-tree gate for row L169: **a menu's second line is a text beside the name, and never in one view with it.**
+///
+/// ## The defect it stops
+/// A menu item can say a second thing in smaller type under its name, and a menu takes that line from a text beside the
+/// item's `Label`, or beside its first text. A second text inside the label's own title, or in a stack with the first,
+/// reads the same in code, and the menu draws the name alone, with no warning (iOS 26.5, 27.0 and 27.2, macOS 27.3).
+/// Five items were written so: *Facets* and *Concordance* in the binoculars menu, whose lines say what each covers;
+/// *Save this search* in the More menu, whose line says why it is dimmed while a list is held; and every option of the
+/// collection export sheet's *Paper size* and *Format*, whose lines are the sheet's dimensions and what the format is
+/// for. Every test passed, since none read an open menu's second lines, and a picture of the menu found it.
+///
+/// ## The rules
+/// Every Swift file under `FRUSExplorer/` is read with comments and string literals blanked and every `#if` branch
+/// kept; the kit draws no view.
+/// 1. A `Label`'s title, written as a closure with `icon:` after it or as the `title:` argument, may hold one `Text` at
+///    a time: a stack is one view, so its texts are not counted, and of an `if` and its `else` only the branch with more
+///    is.
+/// 2. No option of a `Picker`, and no item of a `Menu` or a `contextMenu`, is a stack of two texts. An option is one
+///    view, so its name and its line stand in a `Button`'s label; the picker answers the tap.
+/// 3. A `Picker` in the menu style whose options are buttons names its own closed value (`currentValueLabel:`). The
+///    Mac's closed control draws the chosen option's own view, so without it the reader sees a button inside the control
+///    (macOS 27.3); a stack of two lines ran out of it above and below.
+///
+/// ## What it cannot see
+/// - Whether a label is in a menu. It holds every title to the first rule: a text under a name is a stack's to place
+///   outside a menu, and beside the label inside one.
+/// - Whether a picker draws a menu. It holds every picker to the second: a list of rows in a form would draw a stack
+///   whole, and none is written so; one that is needs an exception here, with its reason.
+/// - An item written in a property or a view of its own, outside the menu's braces.
+/// - A second line that is not written as `Text(`, such as a view of the app's own.
+/// - A `switch` as a choice between texts. No title holds one.
+///
+/// Version history:
+///   1.0 — row L169 (2026-12-22): initial implementation
+@Suite("A menu's second line stands beside the name (row L169)")
+struct MenuSecondLineAuditTests {
+
+    /// A view in which a menu would lose a text: a `Label`'s title, or a stack.
+    struct Finding: Equatable, CustomStringConvertible {
+        /// The file, under the repository root.
+        let path: String
+        /// The 1-based line the label or the stack starts on.
+        let line: Int
+        /// How many texts it can draw at once.
+        let texts: Int
+        /// The place and the count.
+        var description: String { "\(path):\(line), \(texts) texts" }
+    }
+
+    /// The app's source tree.
+    private static let sourceRoot = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("FRUSExplorer")
+
+    /// Reads every `Label` in `source` whose title is written as views.
+    ///
+    /// - Returns: How many such titles were read, and the ones that can draw more than one text side by side.
+    static func scan(_ source: String, path: String) -> (read: Int, findings: [Finding]) {
+        let code = MaskedSwift(source)
+        var read = 0
+        var findings: [Finding] = []
+        for offset in code.wordOffsets("Label") {
+            guard let label = code.call(named: "Label", at: offset),
+                  let title = label.labelledClosures.contains(where: { $0.label == "icon" })
+                      ? label.trailingClosure
+                      : label.arguments.flatMap({ code.topLevelArgument("title", in: $0) }) else { continue }
+            read += 1
+            let texts = code.textsSideBySide(in: title)
+            if texts > 1 { findings.append(Finding(path: path, line: code.line(at: offset), texts: texts)) }
+        }
+        return (read, findings)
+    }
+
+    /// Reads the options of every `Picker`, and the items of every `Menu` and `contextMenu`, written in `source`.
+    ///
+    /// - Returns: How many were read; each stack in one that can draw more than one text side by side; and the line of
+    ///   each picker in the menu style whose options are buttons and whose closed value has no name of its own.
+    static func scanMenus(_ source: String, path: String) -> (read: Int, stacks: [Finding], unnamed: [String]) {
+        let code = MaskedSwift(source)
+        var read = 0
+        // A picker inside a menu is read twice, so each stack is kept by its place.
+        var stacks: [Int: Int] = [:]
+        var unnamed: [String] = []
+        for name in ["Picker", "Menu", "contextMenu"] {
+            for offset in code.wordOffsets(name) {
+                guard let call = code.call(named: name, at: offset),
+                      let items = call.trailingClosure
+                          ?? call.arguments.flatMap({ code.topLevelArgument("content", in: $0) }) else { continue }
+                read += 1
+                for stack in code.stacks(in: items) {
+                    let texts = code.textsSideBySide(in: stack.content)
+                    if texts > 1 { stacks[stack.start] = texts }
+                }
+                guard name == "Picker", !code.wordOffsets("Button", in: items).isEmpty,
+                      code.modifierChain(after: call.end).contains(where: {
+                          $0.name == "pickerStyle" && code.text($0.arguments ?? 0..<0).contains(".menu")
+                      }),
+                      !call.labelledClosures.contains(where: { $0.label == "currentValueLabel" }) else { continue }
+                unnamed.append("\(path):\(code.line(at: offset))")
+            }
+        }
+        let findings = stacks.sorted { $0.key < $1.key }
+            .map { Finding(path: path, line: code.line(at: $0.key), texts: $0.value) }
+        return (read, findings, unnamed)
+    }
+
+    /// Every Swift file of the app, by its path under `FRUSExplorer/`, with its text.
+    private static func appSources() throws -> [(path: String, text: String)] {
+        try FileManager.default.subpathsOfDirectory(atPath: sourceRoot.path)
+            .filter { $0.hasSuffix(".swift") }.sorted()
+            .map { ("FRUSExplorer/\($0)", try String(contentsOf: sourceRoot.appendingPathComponent($0), encoding: .utf8)) }
+    }
+
+    /// Every label's title in the app.
+    @Test("No Label's title holds two Texts: a menu draws the first alone")
+    func noTitleHoldsTwoTexts() throws {
+        let files = try Self.appSources()
+        var read = 0
+        var findings: [Finding] = []
+        for file in files {
+            let found = Self.scan(file.text, path: file.path)
+            read += found.read
+            findings += found.findings
+        }
+        // Anti-vacuity, in the test it guards. Measured 2026-12-22: 430 files, 61 titles written as views.
+        print("[MenuSecondLine] \(files.count) files, \(read) label titles written as views, two texts in \(findings.count)")
+        #expect(files.count > 300, "Read only \(files.count) Swift files under \(Self.sourceRoot.path)")
+        #expect(read > 40, "Found only \(read) labels whose title is written as views")
+        #expect(findings.isEmpty, Comment(rawValue: """
+            A Label's title holds two texts, and a menu draws the first alone, so no reader sees the second. In a \
+            menu, write the item as Label(name, systemImage:) with the second Text beside it, as \
+            ResultSelectionBar.actionsMenu does; a Picker's option holds the two in a Button, as \
+            SearchView.examineMenuItems does. Anywhere else, put the two in a stack:
+
+            \(findings.map(\.description).joined(separator: "\n"))
+            """))
+    }
+
+    /// Every picker's options and every menu's items in the app.
+    @Test("No menu's option or item is a stack of two Texts, and a menu picker of buttons names its closed value")
+    func noMenuItemStacksItsTexts() throws {
+        let files = try Self.appSources()
+        var read = 0
+        var stacks: [Finding] = []
+        var unnamed: [String] = []
+        for file in files {
+            let found = Self.scanMenus(file.text, path: file.path)
+            read += found.read
+            stacks += found.stacks
+            unnamed += found.unnamed
+        }
+        // Anti-vacuity, in the test it guards. Measured 2026-12-22: 430 files, 269 pickers and menus.
+        print("[MenuSecondLine] \(files.count) files, \(read) pickers and menus, \(stacks.count) stacks of texts, \(unnamed.count) unnamed")
+        #expect(files.count > 300, "Read only \(files.count) Swift files under \(Self.sourceRoot.path)")
+        #expect(read > 200, "Found only \(read) pickers and menus")
+        #expect(stacks.isEmpty, Comment(rawValue: """
+            A menu's option or item is a stack of two texts, and the menu draws the first alone, so no reader sees the \
+            second. Write the option as Button { … } label: { Text(name); Text(line) } with its tag after it, as \
+            CollectionExportSheet.paperOptions does:
+
+            \(stacks.map(\.description).joined(separator: "\n"))
+            """))
+        #expect(unnamed.isEmpty, Comment(rawValue: """
+            A picker in the menu style has buttons for options and does not name its closed value, so on the Mac its \
+            closed control draws a button inside itself. Give it currentValueLabel: { Text(…) } with the chosen \
+            option's name:
+
+            \(unnamed.joined(separator: "\n"))
+            """))
+    }
+
+    // MARK: Fixtures (one per rule the scan applies)
+
+    /// A fixture: a label's source, and how many texts the scan must count in its title, `nil` when it reads no title.
+    struct Fixture: Sendable, CustomTestStringConvertible {
+        let name: String
+        let source: String
+        let texts: Int?
+        var testDescription: String { name }
+    }
+
+    static let fixtures: [Fixture] = [
+        Fixture(name: "two texts in the title closure",
+                source: "Label { Text(\"Save\"); Text(why) } icon: { Image(systemName: \"bookmark\") }", texts: 2),
+        Fixture(name: "a second text under a condition, as the three menu items had it",
+                source: """
+                    Label {
+                        Text(String(localized: "search.mode.facets", defaultValue: "Facets"))
+                        if !route.describes(list) { Text(ResultReading.facetsDenominatorDescription) }
+                    } icon: {
+                        Image(systemName: "chart.bar.doc.horizontal")
+                    }
+                    """, texts: 2),
+        Fixture(name: "a second text under an if let",
+                source: "Label { Text(reading.title)\nif let line = reading.line { Text(line) } } icon: { Image(systemName: name) }",
+                texts: 2),
+        Fixture(name: "a group's texts are the title's own",
+                source: "Label { Group { Text(a); Text(b) } } icon: { Image(systemName: name) }", texts: 2),
+        Fixture(name: "a title given as an argument",
+                source: "Label(title: { Text(a); Text(b) }, icon: { Image(systemName: name) })", texts: 2),
+        Fixture(name: "the second text beside the label",
+                source: "Button(action: save) { Label { Text(a) } icon: { Image(systemName: name) }\nText(why) }", texts: 1),
+        Fixture(name: "a stack is one view",
+                source: "Label { VStack(alignment: .leading) { Text(a); Text(b) } } icon: { Image(systemName: name) }",
+                texts: 0),
+        Fixture(name: "an if and its else are one text at a time",
+                source: "Label { if on { Text(a) } else if late { Text(b) } else { Text(c) } } icon: { Image(systemName: name) }",
+                texts: 1),
+        Fixture(name: "a modifier's text is not the title's",
+                source: "Label { Text(a).overlay(alignment: .top) { Text(b) }.badge(Text(c)) } icon: { Image(systemName: name) }",
+                texts: 1),
+        Fixture(name: "a text in the icon is not the title's",
+                source: "Label { Text(a) } icon: { Text(b) }", texts: 1),
+        Fixture(name: "a comment or a string is not code",
+                source: "Label { Text(\"Text(b)\") /* Text(c) */ } icon: { Image(systemName: name) } // Text(d)", texts: 1),
+        Fixture(name: "a label given as words has no title to read",
+                source: "Label(\"Save\", systemImage: \"bookmark\")\nText(why)", texts: nil),
+    ]
+
+    /// A fixture: a picker's or a menu's source, how many texts the scan must find in each stack of them, and how many
+    /// pickers it must say name no closed value.
+    struct MenuFixture: Sendable, CustomTestStringConvertible {
+        let name: String
+        let source: String
+        let stacks: [Int]
+        var unnamed = 0
+        var testDescription: String { name }
+    }
+
+    static let menuFixtures: [MenuFixture] = [
+        MenuFixture(name: "an option that is a stack, as the export sheet's two menus had it",
+                    source: """
+                        Picker(selection: $size) {
+                            Text(notChosen).tag(Size?.none)
+                            ForEach(sizes) { size in
+                                VStack(alignment: .leading) {
+                                    Text(size.displayName)
+                                    Text(size.dimensions)
+                                }
+                                .tag(Size?.some(size))
+                            }
+                        } label: { Text(name) }
+                        .pickerStyle(.menu)
+                        """, stacks: [2]),
+        MenuFixture(name: "the same as a button, the closed value named",
+                    source: """
+                        Picker(selection: $size) {
+                            ForEach(sizes) { size in Button { choose(size) } label: { Text(size.name); Text(size.line) }.tag(size) }
+                        } label: { Text(name) } currentValueLabel: { Text(size.name) }
+                        .pickerStyle(.menu)
+                        """, stacks: []),
+        MenuFixture(name: "the same as a button, and nothing names the closed value",
+                    source: """
+                        Picker(selection: $size) {
+                            ForEach(sizes) { size in Button { choose(size) } label: { Text(size.name); Text(size.line) }.tag(size) }
+                        } label: { Text(name) }
+                        .disabled(isExporting)
+                        .pickerStyle(.menu)
+                        """, stacks: [], unnamed: 1),
+        MenuFixture(name: "a picker of buttons inside a menu has no closed control",
+                    source: """
+                        Menu {
+                            Picker(selection: $reading) {
+                                ForEach(readings) { r in Button { read(r) } label: { Label(r.name, systemImage: r.image); Text(r.line) }.tag(r) }
+                            } label: { Text(name) }
+                            .pickerStyle(.inline)
+                        } label: { Text(menuName) }
+                        """, stacks: []),
+        MenuFixture(name: "an item of a menu that is a button round a stack",
+                    source: "Menu(name) { Button { save() } label: { VStack { Text(a); if late { Text(b) } } } }", stacks: [2]),
+        MenuFixture(name: "a menu's own label may be a stack",
+                    source: "Menu { Button(a) { save() } } label: { HStack { Text(b); Text(c) } }", stacks: []),
+        MenuFixture(name: "a context menu's item, and not its preview",
+                    source: "row.contextMenu { HStack { Text(a); Text(b) } } preview: { VStack { Text(c); Text(d) } }", stacks: [2]),
+        MenuFixture(name: "a stack in a picker inside a menu is found once",
+                    source: "Menu(name) { Picker(selection: $x) { VStack { Text(a); Text(b) }.tag(1) } label: { Text(c) } }",
+                    stacks: [2]),
+        MenuFixture(name: "a stack of one text and an image loses no text",
+                    source: "Picker(selection: $x) { HStack { Image(systemName: a); Text(b) }.tag(1) } label: { Text(c) }", stacks: []),
+        MenuFixture(name: "options given as an argument",
+                    source: "Picker(selection: $x, content: { VStack { Text(a); Text(b) }.tag(1) }, label: { Text(c) })", stacks: [2]),
+    ]
+
+    @Test("The scan finds the stacks of texts in a menu, and the menu pickers whose closed value has no name",
+          arguments: menuFixtures)
+    func scanReadsMenus(_ fixture: MenuFixture) {
+        let found = Self.scanMenus(fixture.source, path: "F.swift")
+        #expect(found.read > 0, "\(fixture.name): the scan read no menu")
+        #expect(found.stacks.map(\.texts) == fixture.stacks, "\(fixture.name): the scan found \(found.stacks)")
+        #expect(found.unnamed.count == fixture.unnamed, "\(fixture.name): the scan found \(found.unnamed) unnamed")
+    }
+
+    @Test("The scan counts the texts a label's title draws at once", arguments: fixtures)
+    func scanCountsTheTitlesTexts(_ fixture: Fixture) throws {
+        let found = Self.scan(fixture.source, path: "F.swift")
+        guard let texts = fixture.texts else {
+            #expect(found.read == 0, "\(fixture.name): the scan read a title")
+            return
+        }
+        #expect(found.read == 1, "\(fixture.name): the scan read \(found.read) titles")
+        #expect(found.findings == (texts > 1 ? [Finding(path: "F.swift", line: 1, texts: texts)] : []),
+                "\(fixture.name): the scan found \(found.findings)")
+    }
+}
+
+extension MaskedSwift {
+
+    /// The views that hold others as one, so that two texts in one are a single part of a label's title.
+    private static let stackNames: Set<String> = ["VStack", "HStack", "ZStack", "LazyVStack", "LazyHStack", "Grid", "ViewThatFits"]
+
+    /// Every stack written in `range`, at any depth: where each starts, and what it holds. `ViewThatFits` is left out,
+    /// since it draws one of the views it holds.
+    func stacks(in range: Range<Int>) -> [(start: Int, content: Range<Int>)] {
+        Self.stackNames.subtracting(["ViewThatFits"]).flatMap { name in
+            wordOffsets(name, in: range).compactMap { offset in
+                call(named: name, at: offset)?.trailingClosure.map { (start: offset, content: $0) }
+            }
+        }
+    }
+
+    /// How many `Text`s the code in `range` can draw side by side. A stack is one view, so its texts are not counted; of
+    /// an `if` and its `else`, the branch with more counts; and what a modifier holds is the modifier's.
+    func textsSideBySide(in range: Range<Int>) -> Int {
+        var count = 0
+        var index = range.lowerBound
+        while index < range.upperBound {
+            if bytes[index] == ASCII.openBrace, let close = closing(index) {
+                count += textsSideBySide(in: (index + 1)..<(close - 1))
+                index = close
+            } else if bytes[index] == ASCII.openParen, let close = closing(index) {
+                index = close
+            } else if bytes[index] == ASCII.dot, let name = identifier(at: index + 1, before: range.upperBound),
+                      let modifier = call(named: text(name), at: name.lowerBound) {
+                index = modifier.end
+            } else if let word = identifier(at: index, before: range.upperBound) {
+                switch text(word) {
+                case "if":
+                    let branches = branches(from: word.upperBound, before: range.upperBound)
+                    count += branches.map { textsSideBySide(in: $0) }.max() ?? 0
+                    index = branches.last?.upperBound ?? word.upperBound
+                case let name where Self.stackNames.contains(name):
+                    index = call(named: name, at: word.lowerBound)?.end ?? word.upperBound
+                case "Text" where word.upperBound < bytes.count && bytes[word.upperBound] == ASCII.openParen:
+                    count += 1
+                    index = word.upperBound
+                default:
+                    index = word.upperBound
+                }
+            } else {
+                index += 1
+            }
+        }
+        return count
+    }
+
+    /// The blocks of an `if`, each `else if`'s and the `else`'s, braces included, from just past the `if`.
+    private func branches(from offset: Int, before end: Int) -> [Range<Int>] {
+        var blocks: [Range<Int>] = []
+        var index = offset
+        while index < end {
+            // A condition runs to its block's brace, and a closure in it stands in parentheses.
+            if bytes[index] == ASCII.openParen, let close = closing(index) { index = close; continue }
+            guard bytes[index] == ASCII.openBrace else { index += 1; continue }
+            guard let close = closing(index) else { break }
+            blocks.append(index..<close)
+            guard let word = identifier(at: skipBlanks(from: close), before: end), text(word) == "else" else { break }
+            index = word.upperBound
+        }
+        return blocks
     }
 }
 

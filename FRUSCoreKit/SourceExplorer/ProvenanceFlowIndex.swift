@@ -15,26 +15,29 @@ import Foundation
 /// (#764).
 ///
 /// ## Read this before rendering a cell
-/// **95.3% of these references are footnotes.** Measured on the shipped corpus: 74,252 of 77,898
-/// document-to-document references sit in an editor's note, and 3,646 in document body text. A
+/// **94.6% of these references are footnotes.** Measured on the shipped corpus: 152,349 of 161,107
+/// document-to-document references sit in an editor's note, and 8,758 in document body text. A
 /// cell therefore says *the editors, annotating material from this collection, pointed the reader
 /// at material from that one* — a real and unmapped thing, but **not** "these two archives cite
 /// each other". Any surface built on this owes that sentence.
 ///
-/// ## The two axes are not equals
-/// - **Collections** (``collectionFlows``): 20,704 references between different collections over
-///   4,349 pairs. The heaviest are legible — Nixon NSC Files → Central Files 1970-73 (459),
-///   Kennedy National Security File → Central Files (367), the Whitman File and Central Files in
-///   both directions (288 / 272).
-/// - **Classes** (``classFlows``): 4,672 references between different classes over 2,734 pairs —
-///   **1.7 references per pair**, with a largest single cell of 31 that is one wartime file cited
-///   two ways (`740.00119` → `740.0011-EW`). There is no head to this distribution: the top 100
-///   pairs hold 18.6% of it, against 42.6% on the collection axis.
+/// ## A reference by page counts too (index version 81, the owner's answer 739)
+/// 83,209 of the references name a printed page, and each counts for the document that the app places the page on. The
+/// volumes that cover the years before 1945 cite one another by page alone, so before this 255 of the 553 volumes had any
+/// reference here, and now 527 have.
 ///
-/// The class axis ships as a **measurement, not a feature**. The cause is structural: the `dN`
-/// cross-reference idiom does not exist before 1945 — 298 of 553 volumes contribute no edges at
-/// all — while the decades that do cross-reference heavily cite lot files and libraries rather
-/// than decimal classes. Do not build a class-flow surface on it.
+/// ## The two axes
+/// - **Collections** (``collectionFlows``): 24,970 references between different collections over 5,055 pairs, from 317
+///   volumes. The heaviest are legible: the Kennedy Library's National Security Files → Central Files (447, and 269 the
+///   other way), the Nixon NSC Files → Central Files 1970–73 (402 and 295), and the Johnson Library's National Security
+///   File → Central Files (322 and 194).
+/// - **Classes** (``classFlows``): 28,092 references between different classes over 15,079 pairs, 1.9 a pair, from
+///   370 volumes. The largest single cell is 117 (`740.00119` → `740.00119-EW`), and the top 100 pairs hold 10.4% of the axis,
+///   against 40.4% on the collections'.
+///
+/// The class axis is a **measurement, not a feature**: Flows draws collections alone, and its captions and its export say what
+/// the classes would add. It was thin while only a document's number was read. It isn't now, and whether Flows should
+/// draw it was left for after 1.1.1.
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #764
@@ -42,6 +45,8 @@ import Foundation
 ///          loaded from a URL the host gives (`init(contentsOf:)`); `ProvenanceFlowIndexStore`, which
 ///          reads the app's bundle, stays in the app (`ProvenanceFlowIndexStore.swift`)
 ///   1.2 — 2026-12-06 (row L118, the owner's answer 260): `seriesCount`, its count and the day it was counted
+///   1.3 — 2026-12-22 (row L171, the owner's answers 739 and 798): references by a printed page are in the file, and
+///          `AxisCoverage.volumesBetweenUnits` says how many volumes lead from one unit to another
 public struct ProvenanceFlowIndex: Decodable, Sendable {
 
     /// One ordered (source → target) pair and its reference count.
@@ -73,6 +78,8 @@ public struct ProvenanceFlowIndex: Decodable, Sendable {
         let pairCount: Int
         /// Distinct units at either end.
         let unitCount: Int
+        /// Volumes with a reference from one unit to a different one, or `nil` in a file made before index version 81.
+        let volumesBetweenUnits: Int?
 
         /// References a flow diagram can actually draw.
         var betweenUnitReferences: Int { joinedReferences - sameUnitReferences }
@@ -126,7 +133,7 @@ public struct ProvenanceFlowIndex: Decodable, Sendable {
     /// References **out of** a collection, to other collections, heaviest first.
     ///
     /// Same-unit flows are excluded, because a collection referencing itself is not a hand-off —
-    /// but they are 56% of the joined references, which is why ``Coverage`` keeps the number.
+    /// but they are 59% of the joined references, which is why ``Coverage`` keeps the number.
     func outgoingFlows(fromCollectionId id: String) -> [(collectionId: String, count: Int)] {
         guard let index = collectionIds.firstIndex(of: id) else { return [] }
         return collectionFlows

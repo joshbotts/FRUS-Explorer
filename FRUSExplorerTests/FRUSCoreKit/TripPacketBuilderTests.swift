@@ -65,6 +65,8 @@ import SourceNoteKit
 ///   2.10 — 2026-12-05 (L105, #2073): a class its documents print two ways is one target, over the rows of
 ///          three volumes whose visit listed a class twice at index version 77, and a stored row on either
 ///          spelling answers for it
+///   2.11 — L167 (the owner's answer 741): a lot is called by the name FRUS prints just before its number, by its
+///          number alone where its notes print none or don't agree on one, and a CIA job is called a job
 @Suite("Trip packet builder (#830 T-2)")
 struct TripPacketBuilderTests {
 
@@ -321,7 +323,7 @@ struct TripPacketBuilderTests {
     /// (`ArchiveVisitTargetKeys` has the count, and what a stored row on the old key does). d4
     /// is what still keys on its text: a designation the grammar does not read.
     @MainActor
-    @Test("Department-led and CFPF-origin Subject-Numeric rows key on the class they give, and on their text when they give none")
+    @Test("Department-led and CFPF-origin Subject-Numeric rows key on the class they give, and on their text when they give none; the National Archives' on its collection")
     func otherSubjectNumericOriginsKeyOnTheirClass() async throws {
         let cfpfRaw = "Source: National Archives, RG 59, Central Foreign Policy File, 1970–73, POL 27–14 Arab-Israeli. Confidential."
         let unreadRaw = "Source: Department of State, Central Files, UN 6 ChiCom. Secret; Priority; Exdis."
@@ -330,8 +332,9 @@ struct TripPacketBuilderTests {
             record("v1", "d1", era: "subject_numeric", repository: "Department of State",
                    series: "POL 27 VIET S", rg: "RG-59",
                    rawText: "Source: Department of State, Central Files, POL 27 VIET S. Secret."),
-            // frus1969-76ve11p1/d429 — `.cfpfFile` for its remark, with a class key.
-            record("v1", "d2", era: "subject_numeric", repository: "Department of State", series: "CFPF",
+            // frus1969-76ve11p1/d429 — led by the National Archives, so its key is its collection's (#1543, owner decision
+            // 8). Index version 80 stored it as the CFPF's, for its remark, and its key was its class.
+            record("v1", "d2", era: "subject_numeric", repository: "National Archives", series: "Central Files", rg: "59",
                    rawText: "Source: National Archives, RG 59, Central Files, 1970–1973, POL 15–1 JAM. Confidential. (Ibid., Central Foreign Policy File, [no film number])"),
             // frus1969-76ve09p2/d78 — `.cfpfFile`, a designation in title case.
             record("v1", "d3", era: "subject_numeric", repository: "Department of State", series: "CFPF",
@@ -344,19 +347,20 @@ struct TripPacketBuilderTests {
             documents: [("v1", "d1"), ("v1", "d2"), ("v1", "d3"), ("v1", "d4")], researchQuestion: nil,
             dataSource: stub)
         let byKey = Dictionary(uniqueKeysWithValues: model.targets.map { ($0.key, $0) })
-        #expect(Set(byKey.keys) == ["class|POL 27 VIET S", "class|POL 15-1 JAM",
+        #expect(Set(byKey.keys) == ["class|POL 27 VIET S", "coll|National Archives|Central Files",
                                     "class|POL 27-14 ARAB-ISRAELI", "r|\(unreadRaw)"],
                 "got \(byKey.keys.sorted())")
         #expect(byKey["class|POL 27 VIET S"]?.form == .decimalClass)
         #expect(byKey["class|POL 27 VIET S"]?.label == "Subject-Numeric File POL 27 VIET S")
-        #expect(byKey["class|POL 15-1 JAM"]?.form == .decimalClass)
+        #expect(byKey["coll|National Archives|Central Files"]?.form == .collection)
         #expect(byKey["class|POL 27-14 ARAB-ISRAELI"]?.form == .decimalClass)
         #expect(byKey["class|POL 27-14 ARAB-ISRAELI"]?.label == "Subject-Numeric File POL 27-14 ARAB-ISRAELI")
         #expect(byKey["r|\(unreadRaw)"]?.form == .raw)
         #expect(model.targets.allSatisfy { $0.category == .subjectNumericFile })
         // Each row names its file: the stored identifier, the class key, the read designation.
         #expect(byKey["class|POL 27 VIET S"]?.drawnFrom.first?.fileDesignation == "POL 27 VIET S")
-        #expect(byKey["class|POL 15-1 JAM"]?.drawnFrom.first?.fileDesignation == "POL 15-1 JAM")
+        #expect(byKey["coll|National Archives|Central Files"]?.drawnFrom.first?.fileDesignation == "POL 15-1 JAM",
+                "its parse carries no designation, so the central-files rule reads one from the note, and writes a hyphen")
         #expect(byKey["class|POL 27-14 ARAB-ISRAELI"]?.drawnFrom.first?.fileDesignation == "POL 27-14 ARAB-ISRAELI",
                 "a row keyed on its class prints the class key; through version 68 this one printed “POL 27–14 Arab-Israeli”")
         #expect(byKey["r|\(unreadRaw)"]?.drawnFrom.first?.fileDesignation == "UN 6 ChiCom")
@@ -741,9 +745,10 @@ struct TripPacketBuilderTests {
 
     // MARK: - A drawn-from line names a file only when the note names one (build 48)
 
-    /// frus1961-63v06 d3's source note, verbatim. The parser reads Lot 66 D 204 and hands over,
+    /// frus1961-63v06 d3's source note, verbatim. The parser read Lot 66 D 204 and handed over,
     /// as the lot's folder, the word "Files" — found in "National Security Files", a sentence
-    /// about ANOTHER copy.
+    /// about ANOTHER copy. Since index version 81 it hands over none, for two reasons: the lot is read
+    /// from the note's opening (the owner's answer 796), and the word alone is no file (answer 810).
     private static let v06d3Note = "Source: Department of State, Presidential Correspondence: "
         + "Lot 66 D 204. No classification marking. The source text is a Department of State "
         + "translation of a commercial telegram from Moscow. Another copy of this message is in "
@@ -762,8 +767,9 @@ struct TripPacketBuilderTests {
         + "Also printed in Public Papers of the Presidents of the United States:John F. Kennedy, "
         + "1961, p. 3, and American Foreign Policy: Current Documents, 1961, p. 560."
 
-    /// frus1961-63v06 d15's source note, verbatim; d22's opens the same way. The parser hands
-    /// over the "Files" of the collection's own name, "National Security Files".
+    /// frus1961-63v06 d15's source note, verbatim; d22's opens the same way. The parser handed
+    /// over the "Files" of the collection's own name, "National Security Files", until index version 81
+    /// (the owner's answer 810).
     private static let v06d15Note = "Source: Kennedy Library, National Security Files, Countries "
         + "Series, USSR, Khrushchev Correspondence. Secret; Niact; Verbatim Text. Repeated to "
         + "Moscow. Another copy is in Department of State, Central Files, 761.13/5-1661. A copy of "
@@ -794,11 +800,7 @@ struct TripPacketBuilderTests {
             return
         }
         #expect(lot == "66 D 204", "fixture drift: d3's lot is \(lot)")
-        #expect(identifier == "Files", """
-            fixture drift: the parser no longer hands over the word "Files" as d3's folder \
-            (\(identifier ?? "nil")), so this test no longer holds the builder to anything — \
-            re-derive it
-            """)
+        #expect(identifier == nil, "the parser hands over \(identifier ?? "") as d3's folder again")
         #expect(TripPacketBuilder.fileDesignation(from: parsed) == nil)
         #expect(Self.drawnFromLine(for: Self.v06d3Note) == "FRUS 1961–1963 VI, Document 1.")
     }
@@ -823,10 +825,7 @@ struct TripPacketBuilderTests {
             }
             #expect(library == "Kennedy Library" && collection == "National Security Files",
                     "fixture drift: \(library), \(collection)")
-            #expect(identifier == "Files", """
-                fixture drift: the parser no longer hands over the word "Files" \
-                (\(identifier ?? "nil")) — re-derive this test
-                """)
+            #expect(identifier == nil, "the parser hands over \(identifier ?? "") as the file again")
             #expect(TripPacketBuilder.fileDesignation(from: parsed) == nil, "\(note)")
             #expect(Self.drawnFromLine(for: note) == "FRUS 1961–1963 VI, Document 1.")
         }
@@ -923,7 +922,9 @@ struct TripPacketBuilderTests {
             // Refused: a keyword followed by prose, from a collection's own name.
             ("Source: Johnson Library, Office Files of Harry McPherson, Memoranda for the "
                 + "President, 1967. No classification marking.", nil),           // frus1964-68v05
-            // Refused: the number is in a LATER sentence, so the first sentence is "File." alone.
+            // None from the parser: the note's opening ends on "Whitman File", and the word alone is no file (the
+            // owner's answers 796 and 810). Until index version 81 it was "File. Secret. Drafted on July 13 …", which
+            // this rule refused by its first sentence.
             ("Source: Eisenhower Library, Whitman File. Secret. Drafted on July 13 by "
                 + "Goodpaster.", nil),                                           // frus1955-57v05
         ]
@@ -978,6 +979,220 @@ struct TripPacketBuilderTests {
             dataSource: Stub())
         #expect(model.topicSentence.forExport == "US policy toward Berlin, 1948")
         #expect(!model.topicSentence.needsAttention)
+    }
+
+    // MARK: - A lot by the name FRUS prints for it (L167)
+
+    /// A note that cites a lot, and what a visit of its document alone calls the lot. The fields are those a full index
+    /// at version 80 stores for the document; a long note is cut after the sentence that cites the lot.
+    struct LotNote: Sendable, CustomTestStringConvertible {
+        /// The volume's id, a space and the document's.
+        let place: String
+        /// The lot's number as the note prints it.
+        let lot: String
+        /// What the index stores as the series: a box, a folder, a bare word, or nothing.
+        var series: String?
+        /// The record group.
+        var rg = "59"
+        /// The note.
+        let text: String
+        /// The label, without the record group and the Department that end every one.
+        let label: String
+
+        var testDescription: String { "\(place): \(label)" }
+
+        /// The stored row.
+        var record: CollectionGeneratedBlocks.SourceRecord {
+            let ids = place.split(separator: " ").map(String.init)
+            return .init(volumeId: ids[0], documentId: ids[1], repository: "Department of State", recordGroup: rg,
+                         lotFile: lot, seriesName: series, rawText: text, citationEra: "lot_file")
+        }
+    }
+
+    /// The labels a visit gives its targets, by key.
+    @MainActor
+    private static func labels(_ sources: [CollectionGeneratedBlocks.SourceRecord],
+                               citing footnotes: [String: [ExternalCitation]] = [:]) async -> [String: String] {
+        var documents: [(volumeId: String, documentId: String)] = sources.map { ($0.volumeId, $0.documentId) }
+        for place in footnotes.keys.sorted() {
+            let ids = place.split(separator: "/").map(String.init)
+            documents.append((ids[0], ids[1]))
+        }
+        let model = await TripPacketBuilder.build(documents: documents, researchQuestion: nil,
+                                                  dataSource: Stub(sources: sources, citations: footnotes))
+        return Dictionary(uniqueKeysWithValues: model.targets.map { ($0.key, $0.label) })
+    }
+
+    /// A footnote that cites a lot, as the index stores one.
+    private static func footnote(_ lot: String, _ words: String) -> ExternalCitation {
+        ExternalCitation(anchor: "lotFile", repository: "Department of State", collection: nil, lotFile: lot,
+                         lotFileNorm: SourceNoteParser.lotFileNorm(lot), fileId: nil, inherited: false,
+                         rawText: words, noteOrdinal: 1, noteLabel: "2")
+    }
+
+    /// The owner's four examples first; then what the rule reads past or mends, one note each.
+    @MainActor
+    @Test("A lot is called by the name FRUS prints just before its number", arguments: [
+        LotNote(place: "frus1944v06 d162", lot: "54–D270", text: "Marshall Mission Files, Lot 54–D270: Telegram",
+                label: "Marshall Mission Files, Lot 54–D270"),
+        // The index stores the box.
+        LotNote(place: "frus1944v01 d167", lot: "M–88", series: "Box 2057",
+                text: "CFM Files: Lot M–88: Box 2057: Matthews Files", label: "CFM Files, Lot M–88"),
+        LotNote(place: "frus1958-60v15 d548", lot: "62 D 430",
+                text: "Source: Department of State, OCB Files: Lot 62 D 430, Thailand. Secret.", label: "OCB Files, Lot 62 D 430"),
+        LotNote(place: "frus1948v03 d270", lot: "59 F59", series: "File 850 Marshall Plan", rg: "84",
+                text: "London Embassy Files: Lot 59 F59: File 850 Marshall Plan", label: "London Embassy Files, Lot 59 F59"),
+        // The index stores a bare "Files", and a space at the slash and the dash that the volume doesn't print.
+        LotNote(place: "frus1961-63v18 d165", lot: "72 D 316", series: "Files",
+                text: "Source: Department of State, S/S – NSC Files: Lot 72 D 316, NSAM 227. Secret. An earlier draft of this NSAM is ibid., NEA/NE Files: Lot 66 D 116, POL Saudi Arabia–United States.",
+                label: "S/S–NSC Files, Lot 72 D 316"),
+        // An initial's stop, and "Jr."'s comma, end nothing.
+        LotNote(place: "frus1946v02 d100", lot: "M–88", series: "Box 2063",
+                text: "C.F.M. Files: Lot M–88: Box 2063: US Delegation Minutes", label: "C.F.M. Files, Lot M–88"),
+        // The years the files cover are read past.
+        LotNote(place: "frus1981-88v13 d101", lot: "82D370",
+                text: "Source: Department of State, Executive Secretariat, Files of Alexander M. Haig, Jr., 1981–1982, Lot 82D370, (2) Falklands Crisis—1982. Secret; Nodis.",
+                label: "Files of Alexander M. Haig, Jr., Lot 82D370"),
+        // Letters, and briefing books, are kinds of record.
+        LotNote(place: "frus1951v05 d151", lot: "56 D 459", text: "Secretary’s Letters: Lot 56 D 459: “Defense”",
+                label: "Secretary’s Letters, Lot 56 D 459"),
+        LotNote(place: "frus1969-76v21 d327", lot: "74 D 416", series: "Box 172",
+                text: "Source: Department of State, Executive Secretariat, Briefing Books, 1958–1976, Lot 74 D 416, Box 172. Secret; Immediate; Nodis.",
+                label: "Briefing Books, Lot 74 D 416"),
+        // The volume's misprint.
+        LotNote(place: "frus1947v02 d319", lot: "M–88", series: "Box 104",
+                text: "CFM Flies: Lot M–88: Box 104: Anglo-US-French Conversations", label: "CFM Files, Lot M–88"),
+        // A name inside a sentence.
+        LotNote(place: "frus1946v06 d34", lot: "F–96", series: "Box 369", rg: "84",
+                text: "The source text is located in the Moscow Embassy Files for 1946, Lot F–96, Acc. No. 59 A 543, Part 6, Box 369, File 710 Bulgaria.",
+                label: "Moscow Embassy Files for 1946, Lot F–96"),
+        LotNote(place: "frus1946v10 d564", lot: "52–M45",
+                text: "Copy of this telegram furnished by the Department of Defense (SWNCC Files, Lot 52–M45).",
+                label: "SWNCC Files, Lot 52–M45"),
+        // An "in" inside a name.
+        LotNote(place: "frus1945v06 d791", lot: "57–F103", rg: "84",
+                text: "Records of the Office of the Political Adviser in Japan, Lot 57–F103, 800 Korea–Soviet: Telegram",
+                label: "Records of the Office of the Political Adviser in Japan, Lot 57–F103"),
+        // An "and" inside a name, after its years: they are no citation of another file.
+        LotNote(place: "frus1977-80v02 d10", lot: "80D177",
+                text: "Source: Department of State, Bureau of Human Rights and Humanitarian Affairs, 1976–1977 Human Rights Subject Files and Country Files, Lot 80D177, SHUM —Policies. Confidential. Drafted by Wilson. A copy was sent to Derian.",
+                label: "1976–1977 Human Rights Subject Files and Country Files, Lot 80D177"),
+        // The index stores a number that runs on into the words after it; a later version may store the number alone.
+        LotNote(place: "frus1950v06 d461", lot: "64D563 Files of the Policy Planning Staff",
+                text: "Policy Planning Staff Files: Lot 64D563 Files of the Policy Planning Staff, Department of State, 1947–1953.",
+                label: "Policy Planning Staff Files, Lot 64D563 Files of the Policy Planning Staff"),
+        LotNote(place: "frus1950v06 d461", lot: "64D563",
+                text: "Policy Planning Staff Files: Lot 64D563 Files of the Policy Planning Staff, Department of State, 1947–1953.",
+                label: "Policy Planning Staff Files, Lot 64D563"),
+    ])
+    func aLotTakesTheNamePrintedBeforeIt(_ note: LotNote) async {
+        let labels = await Self.labels([note.record])
+        #expect(labels == ["lot|\(SourceNoteParser.lotFileNorm(note.lot))": "\(note.label), RG \(note.rg), Department of State"])
+    }
+
+    /// A box, a bare "File", a folder and another body of records open no label.
+    @MainActor
+    @Test("A lot whose note prints no name for it is called by its number alone", arguments: [
+        LotNote(place: "frus1944v05 d1187", lot: "122", series: "Box 53", text: "Lot 122, Box 53", label: "Lot 122"),
+        LotNote(place: "frus1964-68v04 d142", lot: "70 D 102", series: "File",
+                text: "Source: Department of State, EA/VN -Vietnam Working Group: Lot 70 D 102, POL 7, Bui Diem Visit. Secret; Limdis.",
+                label: "Lot 70 D 102"),
+        LotNote(place: "frus1950v02 d358", lot: "53 D 26", series: "Folder “Policy”", text: "Lot 53 D 26: Folder “Policy”",
+                label: "Lot 53 D 26"),
+        LotNote(place: "frus1955-57v03mSupp d76", lot: "72D415",
+                text: "Source: Department of State, Central Files, Lot 72D415. Secret; Official–Informal. The enclosure is not printed.",
+                label: "Lot 72D415"),
+        LotNote(place: "frus1946v01 d724", lot: "60D–137",
+                text: "Department of State National Advisory Council Files This file comprises a substantially complete record of the minutes and documents of the National Advisory Council on International Monetary and Financial Problems (the NAC) and its committees. This collection is located in Department of State Lot Files 60D–137.",
+                label: "Lot 60D–137"),
+    ])
+    func aLotWithNoPrintedNameHasItsNumberAlone(_ note: LotNote) async {
+        let labels = await Self.labels([note.record])
+        #expect(labels == ["lot|\(SourceNoteParser.lotFileNorm(note.lot))": "\(note.label), RG \(note.rg), Department of State"])
+    }
+
+    /// Four of the five notes that cite lot 72 D 316 in `frus1961-63v18` print one name, in two spellings, and the first
+    /// of them stores a bare "Files".
+    @MainActor
+    @Test("A lot takes the name more than half of its notes agree on, in its commonest spelling, and no name where they don't agree")
+    func aLotTakesTheNameItsNotesAgreeOn() async {
+        func note(_ document: String, _ series: String?, _ name: String, _ rest: String) -> CollectionGeneratedBlocks.SourceRecord {
+            LotNote(place: "frus1961-63v18 \(document)", lot: "72 D 316", series: series,
+                    text: "Source: Department of State, \(name): Lot 72 D 316, \(rest)", label: "").record
+        }
+        let nsam = note("d192", nil, "NSAM Files", "NSAM 228. Secret.")
+        let five = [note("d165", "Files", "S/S – NSC Files", "NSAM 227. Secret."), nsam,
+                    note("d212", "Box 891", "S/S - NSC Files", "Box 891, NSAM 228. Secret."),
+                    note("d218", nil, "S/S - NSC Files", "NSAM 228. Secret."),
+                    note("d337", "Files", "S/S - NSC Files", "NSAM 262. Secret.")]
+        #expect(await Self.labels(five) == ["lot|72D316": "S/S-NSC Files, Lot 72 D 316, RG 59, Department of State"])
+        #expect(await Self.labels([five[0], nsam]) == ["lot|72D316": "Lot 72 D 316, RG 59, Department of State"])
+    }
+
+    /// The two notes of `frus1950v06` that cite lot 53 D 250 print two names for it. The source notes decide first, then
+    /// the footnotes.
+    @MainActor
+    @Test("Footnotes name a lot whose source notes don't agree, and never outvote source notes that do")
+    func footnotesSettleWhatSourceNotesDoNot() async {
+        let executive = LotNote(place: "frus1950v06 d82", lot: "53D250",
+                                text: "Executive Secretariat Files: Lot 53D250: Under Secretary’s Meetings", label: "").record
+        let meetings = LotNote(place: "frus1950v06 d848", lot: "53 D 250", series: "File—UM Minutes—Memos",
+                               text: "Under Secretary’s Meetings Files: Lot 53 D 250: File—UM Minutes—Memos", label: "").record
+        let footnotes = ["frus1950v06/d68": [Self.footnote(
+            "53D250", "Executive Secretariat Files: Lot 53D250: Under Secretary’s Meetings")]]
+        #expect(await Self.labels([executive, meetings]) == ["lot|53D250": "Lot 53D250, RG 59, Department of State"])
+        #expect(await Self.labels([executive, meetings], citing: footnotes)
+                == ["lot|53D250": "Executive Secretariat Files, Lot 53D250, RG 59, Department of State"])
+        #expect(await Self.labels([meetings], citing: footnotes)
+                == ["lot|53D250": "Under Secretary’s Meetings Files, Lot 53 D 250, RG 59, Department of State"])
+    }
+
+    /// `frus1944v01` d311's footnote; and four that cite another file before an "and": by a box, by a number of the central
+    /// files (`frus1951v05` d116's with a "the" after it), and in words the index leaves out, as `frus1955-57v12` d91's.
+    @MainActor
+    @Test("A lot only footnotes cite takes the name they print, and its number alone where they print none")
+    func aLotOnlyFootnotesCiteTakesTheirName() async {
+        let labels = await Self.labels([], citing: [
+            "frus1944v01/d311": [Self.footnote("55D374", "Hickerson files, Lot 55D374, Box 5339")],
+            "frus1964-68v14/d84": [Self.footnote("73 D 154", "Memoranda of their conversations […] are in the Department of State, S/S–I Miscellaneous Files: Lot 79 D 246, Microfilm Box 50 and S/S–I Miscellaneous Files: Lot 73 D 154, S/AL")],
+            "frus1961-63v22/d81": [Self.footnote("65 D 93", "Further documentation on this proposal is ibid., 811.0093 and FE / EA Files: Lot 65 D 93, Trade with Communist China, 1961")],
+            "frus1951v05/d116": [Self.footnote("59 F 17", "Documentation is in Department of State file 880.2553 and the Tehran Embassy Files: Lot 59 F 17")],
+            "frus1955-57v12/d91": [Self.footnote("62 D 187", "and Conference Files: Lot 62 D 187, CF 647")],
+            "v1/d1": [Self.footnote("64 D 199", "Not printed. (Lot 64 D 199, CF 1)")],
+        ])
+        #expect(labels == ["lot|55D374": "Hickerson files, Lot 55D374",
+                           "lot|73D154": "S/S–I Miscellaneous Files, Lot 73 D 154",
+                           "lot|65D93": "FE/EA Files, Lot 65 D 93",
+                           "lot|59F17": "Tehran Embassy Files, Lot 59 F 17",
+                           "lot|62D187": "Conference Files, Lot 62 D 187",
+                           "lot|64D199": "Lot 64 D 199"])
+    }
+
+    /// 68 notes cite a lot through the National Archives with a box as their series. Each box is a target of its own,
+    /// so the label must go on naming it.
+    @MainActor
+    @Test("A lot cited through the National Archives keeps the box its target is")
+    func aNationalArchivesBoxStaysInItsLabel() async {
+        let note = CollectionGeneratedBlocks.SourceRecord(
+            volumeId: "frus1977-80v02", documentId: "d29", repository: "National Archives", recordGroup: "59",
+            lotFile: "81D113", seriesName: "Box 12",
+            rawText: "Source: National Archives, RG 59, Office of the Deputy Secretary: Records of Warren Christopher, 1977–1980, Lot 81D113, Withdrawn Material, RC #1126, Box 12 of 13. Secret.",
+            citationEra: "structured")
+        #expect(await Self.labels([note])
+                == ["coll|National Archives|Box 12": "Box 12, Lot 81D113, RG 59, National Archives"])
+    }
+
+    /// The index keeps the Central Intelligence Agency's job number where it keeps a lot's.
+    @MainActor
+    @Test("A CIA job number is called a job")
+    func aJobIsCalledAJob() async {
+        let note = CollectionGeneratedBlocks.SourceRecord(
+            volumeId: "frus1945-50Intel", documentId: "d97", repository: "Central Intelligence Agency", recordGroup: nil,
+            lotFile: "83–00036", seriesName: nil,
+            rawText: "Source: Central Intelligence Agency Records, Job 83–00036, Box 3, Folder 16. Secret; American Eyes.",
+            citationEra: "structured")
+        #expect(await Self.labels([note])
+                == ["coll|Central Intelligence Agency|": "Job 83–00036, Central Intelligence Agency"])
     }
 
     // MARK: - A lot cited through the National Archives (#1692)

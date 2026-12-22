@@ -84,6 +84,9 @@ import SemanticVectorsKit
 ///         inside the scope: the regions table says what it counts, and a figure gives the scope's count alone
 ///   1.12 — 2026-12-19 (#2197): `provenance(…place:locale:)`, the statement where the host's volumes are: on a server,
 ///         as the web edition's are, the corpus sentence, the lens's name and a figure's facts line say "this server"
+///   1.13 — 2026-12-21 (row L169, the owner's answer 728): the method's line on a figure's frame says which part of the
+///         map the figure shows, in the graph's form, and no longer that the numbers can restore the view, which the app
+///         has nowhere to enter; and a slice's plate counts what the figure shows, without "part of the layout"
 public enum SemanticMapExport {
 
     // MARK: - The figure's frame
@@ -256,8 +259,8 @@ public enum SemanticMapExport {
                                              locale: locale),
             extraCaveats: (slice.map { [sliceCaveat(from: $0.from, to: $0.to)] } ?? [])
                 + caveats(index: index, lens: lens, isSlice: slice != nil, place: place, locale: locale)
-                // A slice's frame is the slice's own plane, which the frame's sentence, "the projection has no axis",
-                // gets wrong, and its coordinates cannot restore a slice without its two volumes.
+                // A slice is laid out on a plane of its own, and the frame's line gives a part of the map and a place on
+                // the map's grid.
                 + (slice == nil ? frameCaveats(index: index, frame: frame, locale: locale) : []),
             // PV-1: the volumes' documents, placed and grouped by this app's model (`semantic-map-index.json`).
             sources: [.frusText, .appModel],
@@ -355,7 +358,8 @@ public enum SemanticMapExport {
 
     /// What every plate of the map's figure opens with (row Copy-3): the documents the map counted, and the day; and,
     /// for a figure of part of the map, that it is a part, and how many of them it shows (#2213, the owner's answer
-    /// 567).
+    /// 567). A part of a slice says only how many it shows (row L169, the owner's answer 728): it said "part of the
+    /// layout", and a reader has no other name for what a slice is a part of.
     ///
     /// - Parameters:
     ///   - index: The map's index.
@@ -375,7 +379,7 @@ public enum SemanticMapExport {
         }
         let part = isSlice
             ? String(localized: "semanticMap.plate.coverage.part.slice %@ %@ %@",
-                     defaultValue: "The figure shows part of the layout, with %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@.")
+                     defaultValue: "The figure shows %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@.")
             : String(localized: "semanticMap.plate.coverage.part %@ %@ %@",
                      defaultValue: "The figure shows part of the map, with %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@.")
         return String(format: part, frame.documentsShown(locale: locale), documents, counted)
@@ -408,13 +412,7 @@ public enum SemanticMapExport {
                 localized: "semanticMap.plate.scope.outside %@",
                 defaultValue: "This figure does not show the %@, so it colors none."), documents))]
         }
-        let colors = shown < count
-            ? String(format: String(localized: "semanticMap.plate.scope.part %@ %@",
-                                    defaultValue: "This figure only colors the %1$@, and shows %2$@ of them."),
-                     documents, shown.formatted(.number.locale(locale)))
-            : String(format: String(localized: "semanticMap.plate.scope %@",
-                                    defaultValue: "This figure only colors the %@."), documents)
-        var sentences = [SemanticMapPlateScope.insideQuotes(colors)]
+        var sentences = [colorsSentence(documents, count: count, shown: shown, locale: locale)]
         // A region is named under a scope only where it holds five of the scope's documents (the labels' rule), so a
         // smaller scope's figure names none and the sentence would mislead; and so would it on a figure zoomed in to
         // where no region is named (#2213).
@@ -424,6 +422,28 @@ public enum SemanticMapExport {
                                     defaultValue: "It names only their regions."))
         }
         return sentences
+    }
+
+    /// What a plate says of a scope its figure colors, and names nothing of: that it only colors the scope's documents,
+    /// and, where some of them lie outside the figure, how many it shows. The map's figure and a slice's say it, and so
+    /// does the cross-references' where it shows no label (row L169, the owner's answer 728).
+    ///
+    /// - Parameters:
+    ///   - documents: The scope's documents, counted (``SemanticMapPlateScope/documents(_:locale:)``).
+    ///   - count: How many they are.
+    ///   - shown: How many of them the figure shows, at least one.
+    ///   - locale: The locale that groups the count shown.
+    /// - Returns: The sentence.
+    static func colorsSentence(_ documents: String, count: Int, shown: Int, locale: Locale) -> String {
+        guard shown < count else {
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "semanticMap.plate.scope %@",
+                defaultValue: "This figure only colors the %@."), documents))
+        }
+        return SemanticMapPlateScope.insideQuotes(String(format: String(
+            localized: "semanticMap.plate.scope.part %@ %@",
+            defaultValue: "This figure only colors the %1$@, and shows %2$@ of them."),
+            documents, shown.formatted(.number.locale(locale))))
     }
 
     /// The short plate under a figure of the map (row Copy-3; D1 and the owner's answer 287, whose text it is): what the
@@ -660,7 +680,7 @@ public enum SemanticMapExport {
         ]
         // The lens's OWN caveat, which until now reached only the on-screen legend. A lens carries
         // a caption exactly when its colouring would otherwise overstate the evidence — the
-        // provenance lens's categories are a plurality, not a majority, for 86 of the 499 volumes it
+        // provenance lens's categories are a plurality, not a majority, for 76 of the 478 volumes it
         // colours (the caption carries the measured figures) — so
         // an export without it is an export that overstates. Appended last, beside the lens line
         // it qualifies.
@@ -670,38 +690,18 @@ public enum SemanticMapExport {
 
     /// What a figure can say about its own framing, and nothing when there is no figure.
     ///
-    /// Two sentences, because they answer two different questions a reader of a published plate
+    /// Two lines, because they answer two different questions a reader of a published plate
     /// will have: *what am I looking at*, and *why are these the names on it*.
     ///
-    /// The coordinates are stated even though the projection has no axis, scale or origin — and the
-    /// sentence says both things at once. They are not a measurement and must not be read as one;
-    /// they are the parameters that restore this exact view in the app, which is what a methods
-    /// statement is for. Suppressing them because they could be misread would leave a figure whose
-    /// framing is unreproducible.
-    ///
-    /// **"The entire map is in frame" is said where every document is in view** (#2213). It was said where the camera
-    /// reached 32,768 grid units each way, the whole of the grid's int16 plane, but the map is laid out to 30,000 and the
-    /// app frames it at that (`frameAll`), so no figure the app made ever said it. A part gives its count of documents
-    /// too, since an image's metadata holds this line and not the plate.
+    /// - Parameters:
+    ///   - index: The map's index.
+    ///   - frame: The figure's frame, or `nil` where there is no figure.
+    ///   - locale: The locale that groups the numbers.
+    /// - Returns: The lines.
     private static func frameCaveats(index: SemanticMapArtifacts.MapIndex,
                                      frame: FigureFrame?, locale: Locale) -> [String] {
         guard let frame else { return [] }
-        let visible = frame.camera.scale(aspect: FigureFrame.aspect(of: frame.size))
-        let span = frame.inView.isWhole
-            ? String(localized: "semanticMap.export.caveat.frame.whole",
-                     defaultValue: "the entire map is in frame")
-            // Row Copy-3: grouped, where a narrow frame read "12000 × 9000 grid units in view".
-            : String(format: String(localized: "semanticMap.export.caveat.frame.span.v3 %@ %@ %@ %@",
-                                    defaultValue: "%1$@ × %2$@ grid units in view, with %3$@ of the map’s %4$@"),
-                     Int(visible.x * 2).formatted(.number.locale(locale)),
-                     Int(visible.y * 2).formatted(.number.locale(locale)),
-                     frame.documentsShown(locale: locale),
-                     CountCopy.documents(index.documentCount, locale: locale))
-        var lines = [String(format: String(
-            localized: "semanticMap.export.caveat.frame %lld %lld %lld %lld %@",
-            defaultValue: "Frame: rendered at %1$lld × %2$lld points, centered on grid (%3$lld, %4$lld) — %5$@. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin."),
-            Int64(frame.size.width), Int64(frame.size.height),
-            Int64(frame.camera.centre.x), Int64(frame.camera.centre.y), span)]
+        var lines = [frameSentence(frame, index: index, locale: locale)]
         // Only when the figure carries names at all. A slice's figure has none, and prints no frame line (row Copy-5).
         if frame.labelledRegionCount > 0 {
             lines.append(String(format: String(
@@ -710,6 +710,43 @@ public enum SemanticMapExport {
                 Int64(frame.labelledRegionCount), Int64(index.clusters.count)))
         }
         return lines
+    }
+
+    /// The method's line on how much of the map a figure shows (row L169, the owner's answer 728), in the form of the
+    /// cross-references' own (``SeriesMapsExport``'s frame line, row L126). A part gives its count of documents, since an
+    /// image's metadata holds this line and not the plate, and its place on the map's own grid, by which two figures can
+    /// be told to show the same part, and says the numbers do no more. Until L169 the line gave the same numbers as
+    /// "recorded so this exact view can be restored", which nothing in the app can do.
+    ///
+    /// **A figure shows the whole map where every document is in view** (#2213). That was read off the camera, which had
+    /// to reach 32,768 grid units each way, the whole of the grid's int16 plane; but the map is laid out to 30,000 and the
+    /// app frames it at that (`frameAll`), so no figure the app made ever said it.
+    ///
+    /// - Parameters:
+    ///   - frame: The figure's frame.
+    ///   - index: The map's index.
+    ///   - locale: The locale that groups the numbers.
+    /// - Returns: The line.
+    private static func frameSentence(_ frame: FigureFrame, index: SemanticMapArtifacts.MapIndex,
+                                      locale: Locale) -> String {
+        func number(_ value: Int) -> String { value.formatted(.number.locale(locale)) }
+        guard !frame.inView.isWhole else {
+            return String(localized: "semanticMap.export.frame.whole",
+                          defaultValue: "Frame: the figure shows the whole map.")
+        }
+        let visible = frame.camera.scale(aspect: FigureFrame.aspect(of: frame.size))
+        let shows = String(format: String(
+            localized: "semanticMap.export.frame.part %@ %@",
+            defaultValue: "Frame: the figure shows part of the map, with %1$@ of its %2$@."),
+            frame.documentsShown(locale: locale), CountCopy.documents(index.documentCount, locale: locale))
+        // Three sentences after the first, joined into one line of the method.
+        let place = String(format: String(
+            localized: "semanticMap.export.frame.place %@ %@ %@ %@ %@ %@",
+            defaultValue: "The figure is centered at %1$@ across and %2$@ up on the map’s own grid, which runs from %3$@ to %4$@ each way. It is %5$@ units wide and %6$@ high. These numbers only record which part of the map is shown."),
+            number(Int(frame.camera.centre.x)), number(Int(frame.camera.centre.y)),
+            number(-index.gridExtent), number(index.gridExtent),
+            number(Int(visible.x * 2)), number(Int(visible.y * 2)))
+        return shows + " " + place
     }
 
     // MARK: - Table
@@ -781,6 +818,10 @@ public enum SemanticMapExport {
 ///   1.0 — 2026-12-07: row Copy-3 (the owner's answer 287) — initial implementation
 ///   1.1 — 2026-12-08: row Copy-4 (the owner's answer 307) — a name that ends in a question mark, an exclamation mark
 ///         or a period takes no mark after it, and a comma after a name still goes inside (`insideQuotes`)
+///   1.2 — 2026-12-21: row L169 (the owner's answer 728) — `insideQuotes` sets the marks of the app's sentences on
+///         screen that quote a name the reader gave, as it does an export's
+///   1.3 — 2026-12-21: row L169 (the owner's answer 738) — `quotedList(_:locale:)`, which sets the commas of a list of
+///         names; a map's capture names its scope by `phrase(locale:)`
 public enum SemanticMapPlateScope: Sendable, Equatable {
     /// One of the reader's own sets, by its kind and its name.
     case set(SemanticMapScopeRecord.Kind, name: String)
@@ -904,10 +945,13 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
     }
 
     /// A sentence with a period or a comma that follows a closing quotation mark set inside it, as American usage
-    /// sets them: a scope's name is quoted, and its sentence may end or go on after it.
+    /// sets them: a scope's name is quoted, and its sentence may end or go on after it. Since row L169 (the owner's answer
+    /// 728) the sentences on screen that quote a name the reader gave go through it too: a collection's, a tag's, a
+    /// project's, a corpus's or the words they typed. A name the app gives has its mark in the sentence itself, and
+    /// `CodingStandardsAuditTests`' closing-mark scan fails on one that doesn't.
     ///
-    /// Only the sentence's last closing quotation mark is read, which is the scope's name's own: none of the plates'
-    /// sentences quotes anything after the name, and a quotation mark inside the name stays as the reader wrote it.
+    /// Only the sentence's last closing quotation mark is read, which is the name's own: none of the sentences quotes
+    /// anything after the name, and a quotation mark inside the name stays as the reader wrote it.
     /// After a name that ends in a question mark or an exclamation point, no period or comma is added; after one that
     /// ends in a period, no second period, while a comma goes inside as usual (row Copy-4, the owner's answer 307).
     /// Until then every `”.` and `”,` was rewritten, giving “Who Lost China?.” and “Relations with the U.S.S.R..”.
@@ -929,6 +973,32 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
         default:
             return name + String(mark) + "”" + rest
         }
+    }
+
+    /// Names in quotation marks, joined as a list, each comma inside the closing mark it follows: “Berlin,” “Cuba,” and
+    /// “Laos” (row L169, the owner's answer 738). `Foundation` joins them with the commas outside.
+    ///
+    /// The list keeps its comma after a name that ends in a question mark, “Who lost China?,” “Cuba,” and “Laos”, where
+    /// `insideQuotes(_:)` adds none for the sentence: without it, two names would run together.
+    ///
+    /// - Parameters:
+    ///   - quoted: The names, each already in its quotation marks.
+    ///   - locale: The locale that joins them.
+    /// - Returns: The list.
+    static func quotedList(_ quoted: [String], locale: Locale) -> String {
+        var rest = Substring(quoted.formatted(.list(type: .and).locale(locale)))
+        var list = ""
+        // Name by name, so that a mark inside a name stays as the reader wrote it.
+        for name in quoted {
+            guard let found = rest.range(of: name) else { break }
+            list += rest[..<found.upperBound]
+            rest = rest[found.upperBound...]
+            if rest.first == ",", list.hasSuffix("”") {
+                list = String(list.dropLast()) + ",”"
+                rest = rest.dropFirst()
+            }
+        }
+        return list + rest
     }
 }
 

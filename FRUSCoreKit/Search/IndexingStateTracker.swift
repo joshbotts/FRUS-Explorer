@@ -16,7 +16,13 @@ import Foundation
 /// ## Sentinel lifecycle
 /// `markStarted(volumeId:)` records a start timestamp under `"frus.indexingInProgress"`.
 /// `markCompleted(volumeId:)` removes the entry. If the app is killed between those
-/// two calls the entry survives, and `interruptedVolumeIds()` returns it on the next launch.
+/// two calls, or the pass fails, the entry survives, and `interruptedVolumeIds(withFilesIn:)`
+/// returns it on the next launch.
+///
+/// A volume taken off the device loses its entry too (L167): with its index rows
+/// (`IndexingPipeline.removeVolume(_:)`), with the whole index
+/// (`IndexingPipeline.removeAllVolumesFromIndex()`), or at the next read of the entries whose files
+/// are still there.
 ///
 /// ## Purge policy
 /// The dictionary is capped at `maxEntries` (50). When `markStarted` would push the count
@@ -32,6 +38,8 @@ import Foundation
 ///   1.0 — Session 115: initial implementation
 ///   1.1 — FRUSCoreKit, part 2: moved into the kit; it keeps the sentinel in an
 ///          `IndexingStampStore`, which `UserDefaults` satisfies
+///   1.2 — L167: `interruptedVolumeIds(withFilesIn:)`, which leaves out and forgets a volume whose file
+///          has gone, and `forgetAll()`
 public actor IndexingStateTracker {
 
     // MARK: - Configuration
@@ -75,11 +83,33 @@ public actor IndexingStateTracker {
         save(dict)
     }
 
-    /// Returns the volume IDs of any indexing passes that started but never completed.
-    ///
-    /// Call once at app launch to seed `AppState.interruptedVolumeIds`.
+    /// Returns the volume IDs of any indexing passes that started but never completed, those running
+    /// now among them.
     public func interruptedVolumeIds() -> [String] {
         Array(loadDict().keys)
+    }
+
+    /// The volumes `interruptedVolumeIds()` names whose files are in `directory`. The entry of any other
+    /// is removed (L167).
+    ///
+    /// A volume with no file has nothing left to index, so its entry would ask the reader at every
+    /// launch to index what is not there. Removing a volume takes its entry with it; this finds one left
+    /// by a build that did not, or by a file deleted outside the app.
+    ///
+    /// The app calls it at launch, to seed `AppState.interruptedVolumeIds`, and `IndexingPipeline`
+    /// for `volumesCutShort()`.
+    func interruptedVolumeIds(withFilesIn directory: URL) -> Set<String> {
+        let entries = loadDict()
+        let here = entries.filter { volumeId, _ in
+            FileManager.default.fileExists(atPath: directory.appendingPathComponent("\(volumeId).xml").path)
+        }
+        if here.count < entries.count { save(here) }
+        return Set(here.keys)
+    }
+
+    /// Removes every entry, once the index holds no volume, whole or in part (L167).
+    func forgetAll() {
+        save([:])
     }
 
     // MARK: - Persistence (private)

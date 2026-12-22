@@ -76,6 +76,8 @@ import SwiftData
 ///          which the keyboard covered
 ///   1.11 — L131 (#2235): a subseries' count of volumes groups its digits
 ///   1.12 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.13 — 2026-12-21 (row L169, the owner's answer 728): the period after a name no list holds goes inside its
+///         closing quotation mark
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -633,8 +635,9 @@ struct SearchFilterView: View {
     /// What the rows leave unsaid: that there are more people, or that there is no one. `nil` when the rows are all.
     private func note(on matches: PersonNameMatches, for name: String) -> String? {
         if matches.people.isEmpty {
-            return String(localized: "search.personref.matches.none",
-                          defaultValue: "No name in your volumes’ lists of persons matches “\(name)”.")
+            return SemanticMapPlateScope.insideQuotes(String(
+                localized: "search.personref.matches.none",
+                defaultValue: "No name in your volumes’ lists of persons matches “\(name)”."))
         }
         guard matches.isCut else { return nil }
         return String(
@@ -898,7 +901,7 @@ struct SearchFilterView: View {
                         Label(String(localized: "search.corpus.clear",
                                      defaultValue: "Clear working corpus"),
                               systemImage: "xmark.circle")
-                    }
+                    }.destructiveRowColor()
                 }
             }
         }
@@ -1447,7 +1450,7 @@ struct SearchFilterView: View {
                            defaultValue: "Clear Filters"),
                     systemImage: "xmark.circle"
                 )
-            }
+            }.destructiveRowColor()
             .accessibilityLabel(
                 String(localized: "search.clearfilters.a11y",
                        defaultValue: "Clear all filters")

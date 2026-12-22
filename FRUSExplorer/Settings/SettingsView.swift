@@ -394,7 +394,7 @@ enum SideloadCatalogueNotice {
 
     /// The notice's title.
     static let label = String(localized: "settings.hub.sideload.notCatalogued",
-                              defaultValue: "Not in the bundled catalogue")
+                              defaultValue: "Not in the bundled catalog")
 
     /// The notice: what leaves the volume out, and where it can be reached instead.
     static let detail = String(
@@ -1851,6 +1851,8 @@ struct DisplaySettingsView: View {
 /// Version history:
 ///   1.0 — Session 26: iOS search defaults
 ///   1.1 — S-5b: shared with macOS; `SettingsSearchPane` deleted
+///   1.2 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
+///         quotation mark
 struct SearchDefaultsView: View {
     @AppStorage(SearchDefaults.scopeDocumentsKey) private var scopeDocuments    = true
     @AppStorage(SearchDefaults.scopeNotesKey)     private var scopeNotes        = true
@@ -1943,7 +1945,7 @@ struct SearchDefaultsView: View {
                 }
             } footer: {
                 Text(String(localized: "settings.search.classificationCorrections.footer",
-                            defaultValue: "Documents you have reclassified between “document” and “editorial note”. This filter, badges, counts, and exports follow your corrections."))
+                            defaultValue: "Documents you have reclassified between “document” and “editorial note.” This filter, badges, counts, and exports follow your corrections."))
             }
 
             Section {

@@ -253,6 +253,44 @@ struct DecimalClassLabelTests {
         #expect(fifties.countries["51f"] == "French India", "not Mahe, one of six claimants")
     }
 
+    /// Egypt, Syria and the Republic of Guinea have their names after 1950 (decision 1157, the owner's answer 750).
+    ///
+    /// NARA's country table prints an asterisk on the three codes, and the generator read none of them as a code until
+    /// then. So 1950–1959's file of the Suez Canal (`974.7301`) had no name, Egypt's with Israel (`674.84A`) had none
+    /// either, and Great Britain's with Egypt (`641.74`) read as "Great Britain".
+    @Test("Egypt's, Syria's and Guinea's files after 1950 are named (decision 1157)")
+    func theStarredCodesHaveTheirNames() throws {
+        let table = try table()
+        func schedule(_ id: String) throws -> DecimalClassLabelTable.Schedule {
+            try #require(table.schedules.first { $0.id == id })
+        }
+        for id in ["1950-1959", "1960-1963"] {
+            let countries = try schedule(id).countries
+            #expect(countries["74"] == "Egypt", "\(id)")
+            #expect(countries["83"] == "Syria", "\(id)")
+            #expect(countries["70b"] == "Guinea, Republic of", "\(id)")
+        }
+        // The codes meant other places before 1950, and still do.
+        let early = try schedule("1910-1949").countries
+        #expect(early["74"] == "Bulgaria")
+        #expect(early["83"] == "Egypt")
+        #expect(early["90d"] == "Syria")
+        #expect(early["70b"] == nil)
+
+        #expect(table.gloss(for: "674.84A", coveringYears: 1955...1957) == "Egypt and Israel")
+        #expect(table.gloss(for: "974.7301", coveringYears: 1955...1957) == "Egypt")
+        #expect(table.gloss(for: "641.74", coveringYears: 1955...1957) == "Great Britain and Egypt")
+        // A footnote's class 9 is Egypt's alone, since only the later schedules have a class 9.
+        #expect(table.composes("974.7301"))
+
+        // Guinea's row no longer ends the name of the row above it, in any schedule.
+        for schedule in table.schedules {
+            for (code, others) in schedule.countryAlternates ?? [:] {
+                #expect(!others.contains { $0.contains("(Portuguese) Guinea") }, "\(schedule.id) \(code): \(others)")
+            }
+        }
+    }
+
     /// One code, several places — vended honestly (#1257).
     ///
     /// The Department filed a territory under the number of the power holding it, so a code

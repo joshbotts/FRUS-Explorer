@@ -574,8 +574,8 @@ struct ProjectHomeHostTests {
 
     /// The number the app's reader titles a document by (`DocumentViewModel.load`): the document's
     /// `@n`, else the leading number of its head, read through an editorial note's wrapper, else
-    /// none. A host takes the same two steps over the parsed TEI, `printedNumber` and then
-    /// `IndexingPipeline.extractDocumentNumber(from:)` (FRUS Explorer Light's S25c follow-up).
+    /// none. A host asks `IndexingPipeline.documentNumber(of:)` over the parsed TEI, which since index
+    /// version 81 also knows a section, whose heading numbers no document (decision 1155).
     @Test("A document's number, taken from the parsed TEI as the reader takes it, its @n else its head's leading number, is the number the index stores")
     func aDocumentsNumberIsTheIndexsNumber() async throws {
         try await withTempDir { dir in
@@ -583,18 +583,14 @@ struct ProjectHomeHostTests {
             try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
             let url = try writeHeadsVolume(in: volumes)
 
-            // The host's path: the kit's parser over the volume's TEI, then the reader's two steps.
+            // The host's path: the kit's parser over the volume's TEI, then the number the reader takes.
             var numbers: [String: String?] = [:]
             var fallbacks: [String: String?] = [:]
             for documentId in ["preface", "d1", "d2", "d3", "d4", "d5"] {
                 let parsed = try await FRUSDocumentParser().parseDocument(documentId: documentId, volumeURL: url)
                 let document = try #require(parsed, "\(documentId) not parsed")
-                let fallback = IndexingPipeline.extractDocumentNumber(from: document.nodes)
-                // Typed, so that `??` is String?'s: assigned straight into the dictionary's subscript,
-                // which takes a `String??`, a missing `@n` would win over the fallback.
-                let number: String? = document.printedNumber ?? fallback
-                numbers[documentId] = number
-                fallbacks[documentId] = fallback
+                numbers[documentId] = IndexingPipeline.documentNumber(of: document)
+                fallbacks[documentId] = IndexingPipeline.extractDocumentNumber(from: document.nodes)
             }
             // d3's and d4's numbers come from their heads, d4's through the editorial note's wrapper;
             // a head that does not begin with a number, and a section's, give none.

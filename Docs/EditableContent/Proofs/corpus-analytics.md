@@ -103,7 +103,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 
 ¶2 · facts · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.normalize.percent = analytics.axis.percentOfDocuments` · `analytics.plate.corpus.coloring.term` · `analytics.export.credit %@`
 
-> For each of “Berlin” and “Khrushchev”, the figure counts the documents that contain it in the 3 volumes this device has indexed. A term counts in every form FRUS Explorer’s search matches, such as a plural. Each term has its own line, colored as the legend shows. A line’s height is the share of each decade’s documents that contain its term.
+> For each of “Berlin” and “Khrushchev,” the figure counts the documents that contain it in the 3 volumes this device has indexed. A term counts in every form FRUS Explorer’s search matches, such as a plural. Each term has its own line, colored as the legend shows. A line’s height is the share of each decade’s documents that contain its term.
 
 ¶3 · caveat · `analytics.plate.corpus.counts.documents.each %@ %@` · `analytics.plate.volumes.device %@` · `analytics.plate.corpus.forms` · `analytics.plate.corpus.lines` · `analytics.plate.corpus.line.share %@`
 

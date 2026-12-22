@@ -262,7 +262,7 @@ struct ProjectEditorView: View {
                         Label(String(localized: "project.editor.delete",
                                      defaultValue: "Delete Project"),
                               systemImage: "trash")
-                    }
+                    }.destructiveRowColor()
                 }
             } header: {
                 Text(String(localized: "project.editor.manage.header", defaultValue: "Manage"))

@@ -27,7 +27,7 @@ import SourceNoteKit
 /// for the Sources block. Two things are shared rather than re-derived:
 ///
 /// - **the display label** (`tripPacketLabel`) — so a packet group reads like a Sources-block
-///   group;
+///   group, but for a lot's name, which the packet reads from the notes that cite it (L167);
 /// - **the query** — both reach `IndexingPipeline.documentSourcesByKey`, so neither can see a
 ///   different set of source notes.
 ///
@@ -111,6 +111,11 @@ import SourceNoteKit
 ///   1.19 — 2026-12-05 (L105, #2073): a class the packet's rows print two ways is one target, keyed by the spelling
 ///          more of them print over both channels (`ArchiveVisitTargetKeys.sharedClassKeys(_:)`) and labelled by it;
 ///          the drawn-from rows are grouped once both channels' keys are read
+///   1.20 — L167 (the owner's answer 741, decision 1150): a lot is labelled by the name FRUS prints just before its
+///          number (``PrintedLotName``), and by the number alone where its notes print none or don't agree. It was
+///          labelled by what the index stores as its first document's series, most often nothing or a box. No key moves
+///   1.21 — 2026-12-22 (L171, the owner's answer 810): documentation only — the parser no longer hands over the word
+///          "File" or "Files" alone, so `folderDesignation(_:)`'s doc says what it still leaves out, measured again
 @MainActor
 public enum TripPacketBuilder {
 
@@ -251,6 +256,10 @@ public enum TripPacketBuilder {
         }
         let sharedClassKeys = ArchiveVisitTargetKeys.sharedClassKeys(
             placedRows.map(\.keyed.key) + referenceRows.flatMap { $0.citations.map { Self.referenceKey(for: $0).key } })
+        // Each lot's footnotes, for the name they print before its number (L167).
+        let lotFootnotes = Dictionary(grouping: referenceRows.flatMap(\.citations), by: { Self.referenceKey(for: $0).key })
+            .filter { $0.key.hasPrefix("lot|") }
+            .mapValues { notes in notes.map { (lot: $0.lotFile, text: $0.rawText) } }
         for row in placedRows {
             let key = sharedClassKeys[row.keyed.key] ?? row.keyed.key
             if grouped[key] == nil {
@@ -303,6 +312,15 @@ public enum TripPacketBuilder {
                         if !lots.isEmpty { citedLots[key] = .init(parts: lots) }
                     }
                 }
+            }
+            // L167 (the owner's answer 741): a lot is called by the name FRUS prints just before its number. Its source
+            // notes decide first, and its footnotes only where they print none or don't agree: counted together, the
+            // footnotes would take away names the source notes agree on.
+            if key.hasPrefix("lot|") {
+                label = CollectionGeneratedBlocks.tripPacketLabel(
+                    for: record,
+                    lotName: PrintedLotName.agreed(in: entry.records.map { ($0.lotFile, $0.rawText) })
+                        ?? PrintedLotName.agreed(in: lotFootnotes[key] ?? []))
             }
             return (key: key,
                     label: label,
@@ -364,7 +382,9 @@ public enum TripPacketBuilder {
                                                        lotAsPrinted: String?,
                                                        seedings: [TripPacketModel.RefSeeding])? in
             guard let entry = refGrouped[key] else { return nil }
-            return (key: key, form: entry.form, label: entry.label,
+            // A lot only footnotes cite takes the name they print (L167).
+            let lotName = PrintedLotName.agreed(in: lotFootnotes[key] ?? [])
+            return (key: key, form: entry.form, label: [lotName, entry.label].compactMap { $0 }.joined(separator: ", "),
                     repository: entry.repository, lotAsPrinted: entry.lotAsPrinted,
                     seedings: entry.seedings)
         }
@@ -500,6 +520,9 @@ public enum TripPacketBuilder {
     /// such a note's old key answers for its class target (`ArchiveVisitTargetKeys`), and so will the
     /// notes a later index version stores a class for.
     ///
+    /// A lot's label here is its number alone. `build` puts its name before it, which all the notes that
+    /// cite the lot decide (L167).
+    ///
     /// - Parameters:
     ///   - record: the stored source note.
     ///   - category: its provenance category.
@@ -554,7 +577,7 @@ public enum TripPacketBuilder {
         case .lotFile:
             if let lot = record.lotFile, !lot.isEmpty {
                 return ("lot|\(SourceNoteParser.lotFileNorm(lot))",
-                        CollectionGeneratedBlocks.tripPacketLabel(for: record), lot)
+                        CollectionGeneratedBlocks.tripPacketLabel(for: record, lotName: nil), lot)
             }
             return ("r|\(record.rawText)",
                     CollectionGeneratedBlocks.tripPacketLabel(for: record), nil)
@@ -657,7 +680,7 @@ public enum TripPacketBuilder {
     /// (``centralFileDesignation(_:)``), because the packet prints it mid-sentence twice — on the
     /// drawn-from line and inside the citation appendix's NARA template. A CFPF identifier passes
     /// through as the parser returns it; a lot's, a library's or a named series' passes through
-    /// ``folderDesignation(_:)``, which refuses a bare word the parser mistook for one.
+    /// ``folderDesignation(_:)``, which refuses prose the parser took for one.
     public static func fileDesignation(from parsed: ParsedSourceNote) -> String? {
         switch parsed {
         case .centralFiles(_, let fileIdentifier):
@@ -674,15 +697,16 @@ public enum TripPacketBuilder {
     }
 
     /// A lot's, a library's or a named series' designation, or `nil` when the parser's
-    /// box-or-file scan landed on a WORD rather than on a designation (build 48).
+    /// box-or-file scan landed on prose rather than on a designation (build 48).
     ///
-    /// `SourceNoteParser`'s scan takes the first "Box", "Folder" or "File" it finds anywhere in the
-    /// note, up to the next comma — so a collection's own name hands it a bare word. "Source:
-    /// Kennedy Library, National Security Files, Countries Series, …" yields "Files", and so does
-    /// frus1961-63v06 d3's lot note, from a sentence about another copy in the Kennedy Library;
-    /// the packet then printed "— file Files." on a "Published from this file" line. The parser's
-    /// output is left alone, as ``centralFileDesignation(_:)`` leaves it: the index, both Source
-    /// Explorer views and the generators read it too.
+    /// `SourceNoteParser`'s scan takes the first "Box", "Folder" or "File" it finds after the collection's
+    /// repository or the lot's number, up to the next comma, so a collection's own name can hand it a phrase:
+    /// "Johnson Library, Office Files of Harry McPherson, …" yields "Files of Harry McPherson". The packet printed it
+    /// on a "Published from this file" line, "— file Files of Harry McPherson.". The parser's output is left alone
+    /// there, as ``centralFileDesignation(_:)`` leaves it: the index, both Source Explorer views and the generators
+    /// read it too. The word alone ("Files", from "Kennedy Library, National Security Files, Countries Series, …") is
+    /// what this rule was written for, and since index version 81 the parser gives none for it (the owner's answer
+    /// 810).
     ///
     /// Refused when ALL of these hold, each over the identifier's first sentence
     /// (`SourceNoteParser.firstSentence(of:)`), since what follows a stop is the note's next
@@ -694,14 +718,11 @@ public enum TripPacketBuilder {
     /// 3. the word introduces no title — a colon, a dash or an opening quote followed by text
     ///    ("File—Secretary’s Memoranda", "Folder “Delegation Documents”", "File: USSR").
     ///
-    /// Measured over the 269,235 `type="source"` notes a regex scan reads from the 553 manifest
-    /// volumes, driven through `SourceNoteParser` with this rule copied verbatim: it refuses 9,883 of 25,317 library
-    /// designations ("File" 5,747, "Files" 3,486, "file" 419), 715 of 2,492 lot designations
-    /// ("Files" 420, "File" 146) and 210 of 2,198 named-series ones ("Files" 205). What it
-    /// refuses beyond the bare word is a keyword followed by prose from a name or a remark ("Files
-    /// of Harry McPherson", "filed with the source text"); a handful of real ones go with it
-    /// ("File CIA", "SEATO Conference Folder II" read as "Folder II"), which costs the line its
-    /// file clause, never a wrong one.
+    /// Measured on 2026-12-22 over the 264,793 source notes of the index, driven through `SourceNoteParser` with this
+    /// rule copied verbatim: it refuses 36 of 17,045 library designations, 97 of 1,782 lot designations and 2 of 2,085
+    /// named-series ones. Nearly all are a keyword followed by prose from a name or a remark ("Files of Harry McPherson",
+    /// "files of the Policy Planning Staff"). A handful of real ones go with them ("File CIA", "SEATO Conference Folder
+    /// II" read as "Folder II"), which costs the line its file clause, never a wrong one.
     public static func folderDesignation(_ identifier: String) -> String? {
         let head = SourceNoteParser.firstSentence(of: identifier.trimmingCharacters(in: .whitespaces))
         guard head.rangeOfCharacter(from: .decimalDigits) == nil,

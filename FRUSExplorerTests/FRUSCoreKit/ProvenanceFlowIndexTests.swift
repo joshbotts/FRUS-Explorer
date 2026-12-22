@@ -28,6 +28,8 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #764
+///   1.1 — index version 81 (L171): references by page count, so nearly every volume contributes and the class axis is
+///          no longer thin
 @Suite("Provenance flow index — artifact")
 struct ProvenanceFlowIndexTests {
 
@@ -118,27 +120,28 @@ struct ProvenanceFlowIndexTests {
             """)
     }
 
-    @Test("Most of the series contributes no references at all, and that is recorded")
-    func mostVolumesContributeNothing() throws {
-        // The `dN` cross-reference idiom postdates 1945; 298 of 552 volumes have no edges. A
-        // consumer that assumed corpus-wide coverage would misread every empty result.
+    @Test("Nearly every volume cites a document, by its number or by its page")
+    func nearlyEveryVolumeContributes() throws {
+        // Until index version 81 this file read a reference to a document's number alone, a form that postdates 1945,
+        // and 255 of 553 volumes had any. A reference to a printed page counts now (decision 1148), and
+        // 527 have one. If this falls back under half, the generator has stopped reading pages.
         let coverage = try index().coverage
-        #expect(coverage.volumesWithEdges < coverage.volumesScanned / 2, """
-            \(coverage.volumesWithEdges) of \(coverage.volumesScanned) volumes carry edges. The \
-            feature's coverage line depends on this being a minority.
+        #expect(coverage.volumesWithEdges > coverage.volumesScanned * 9 / 10, """
+            \(coverage.volumesWithEdges) of \(coverage.volumesScanned) volumes carry edges. References by page \
+            took this from 255 to 527.
             """)
     }
 
-    @Test("The class axis is thin, which is why it ships as a measurement")
-    func classAxisIsThinnerThanCollections() throws {
+    @Test("The class axis carries as much as the collections', and is still a measurement: Flows draws collections alone")
+    func classAxisIsAsHeavyAsCollections() throws {
+        // It was thin (5,392 references between two files) while only a document's number was read. The volumes that
+        // cite by page are the ones filed by central-file number, so once pages counted it grew to 28,092, beside
+        // the collections' 24,970. Whether Flows should draw it was looked at again then, and left for after 1.1.1.
         let coverage = try index().coverage
-        #expect(coverage.collections.betweenUnitReferences
-                > coverage.classes.betweenUnitReferences * 3, """
-                The class axis is no longer far thinner than the collection axis \
-                (\(coverage.classes.betweenUnitReferences) vs \
-                \(coverage.collections.betweenUnitReferences)). If that has changed, the plan's \
-                recommendation not to build a class-flow surface should be revisited rather than \
-                inherited.
+        #expect(coverage.classes.betweenUnitReferences > coverage.collections.betweenUnitReferences / 2, """
+                The class axis has \(coverage.classes.betweenUnitReferences) references between two files, against \
+                \(coverage.collections.betweenUnitReferences) between two collections. If it is thin again, the \
+                generator has stopped reading references by page.
                 """)
         let perPair = Double(coverage.classes.betweenUnitReferences)
             / Double(max(coverage.classes.pairCount, 1))

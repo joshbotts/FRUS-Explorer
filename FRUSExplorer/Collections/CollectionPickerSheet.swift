@@ -64,6 +64,8 @@ import SwiftData
 ///          Space adds to the collection it is on, as a click on the row does. A Mac list takes keyboard focus as a
 ///          whole and Tab does not reach the buttons in its rows, so a collection could not be chosen without a mouse
 ///   1.12 — 2026-12-09 (row Copy-6m): its words and `CollectionPickerOutcome` are FRUSCoreKit's, word for word
+///   1.13 — 2026-12-21 (row L169, the owner's answer 728): the period after the words a search found no collection for
+///         goes inside their closing quotation mark
 struct CollectionPickerSheet: View {
 
     /// The document being added (its `volumeId`/`documentId` provenance), in the single-document
@@ -302,8 +304,9 @@ struct CollectionPickerSheet: View {
             } else if filtered.isEmpty {
                 VStack(spacing: 8) {
                     Spacer()
-                    Text(String(localized: "collection.picker.noResults",
-                                defaultValue: "No collections match “\(searchText)”."))
+                    Text(SemanticMapPlateScope.insideQuotes(String(
+                        localized: "collection.picker.noResults",
+                        defaultValue: "No collections match “\(searchText)”.")))
                         .foregroundStyle(.secondary)
                     Spacer()
                 }

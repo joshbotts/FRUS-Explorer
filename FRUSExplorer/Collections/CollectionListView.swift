@@ -314,7 +314,7 @@ struct CollectionListView: View {
         #if os(iOS)
         // #1823: Edit chooses rows (the List's own selection, by id), and the toolbar's Delete deletes them.
         List(selection: isEditing ? $selection : nil) {
-            ForEach(filteredCollections) { collection in row(collection) }
+            ForEach(filteredCollections) { collection in row(collection).chosenInList(selection.contains(collection.id)) }
         }
         // On the List, never a Section (the measured reorder trap), and constant: the List's swipe must not turn Edit on.
         .environment(\.editMode, .constant(isEditing ? .active : .inactive))

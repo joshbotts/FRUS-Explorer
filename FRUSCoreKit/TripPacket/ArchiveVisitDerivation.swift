@@ -455,6 +455,18 @@ public enum ArchiveVisitDerivation {
 /// file it was set on (the owner's answer 731): the new file starts with none, and the old choice answers for the
 /// notes left under the old key.
 ///
+/// **Index version 81 moves the keys of the files FRUS prints with a mark** (L171, the owner's answer 766): a mark, a
+/// letter or two and a number after the class, is part of its file's key however it is spaced, so `800.51 W 89/—` is
+/// `class|800.51W89`, where it was `class|800.51W`, and `352.1153 St 2/1` is `class|352.1153St2`, where it was
+/// `class|352.1153`. **A row follows the visit's own notes, not the key's letters**: a row stored on the class a
+/// target's notes gave before their marks were joined (`SourceNoteParser.decimalClassWithoutItsMark(inCitation:volumeYear:)`,
+/// read in ``textKeys(of:)``) answers for that target, where no note of the visit still gives the class. Letters alone
+/// would not do: `683.84A` and `683.84A322` are two files, whose notes were never cut. Where the notes of one old class
+/// went to two files or more, as `class|462.00R`'s do in a visit of `462.00 R 29` and `462.00 R 294`, the row answers
+/// for none, and is kept with its tier, note and exclusion under Stored targets. Measured over a visit of each whole
+/// volume with a row on every class 1.1 gave: 347 rows follow their notes to one file, 28 stay with a class that keeps
+/// notes of its own, and 16 answer for none.
+///
 /// **Several rows can answer for one target** since decision 62: a target that had a row of its
 /// own and a note whose row now follows it there, two notes of one file that each had a row, or a
 /// re-spelled row beside one minted on the new spelling. The target shows one of them
@@ -477,6 +489,8 @@ public enum ArchiveVisitDerivation {
 ///          `class|` key joins any spelling of its class
 ///   1.6 — 2026-12-21 (L159, index version 80): the keys index version 80 moves, measured; no rule changes (the
 ///          owner's answer 731)
+///   1.7 — 2026-12-22 (L171, index version 81, the owner's answer 766): a row on the class a target's notes gave before
+///          their file's mark was joined follows them there (``textKeys(of:)``)
 public enum ArchiveVisitTargetKeys {
 
     /// `key` with every space removed — the form the #1421 re-join cannot change, since it
@@ -604,23 +618,31 @@ public enum ArchiveVisitTargetKeys {
     /// drawn-from document's source note, or a footnote citation's text — to the derived targets
     /// holding such a seeding (decision 62). What ``resolve(storedKeys:derivedKeys:textKeys:)``
     /// reads a stored `r|` key's note by.
+    ///
+    /// And, since index version 81, `class|` and the class a seeding of a class's target gave before its file's mark was
+    /// joined (L171, the owner's answer 766): `class|800.51W` for the target `class|800.51W89` that `800.51 W 89/—`
+    /// is in. A seeding whose class has not moved gives none.
     public static func textKeys(of targets: [TripPacketModel.Target]) -> [String: Set<String>] {
         var keys: [String: Set<String>] = [:]
         for target in targets {
-            for document in target.drawnFrom {
-                keys["r|" + document.sourceNote, default: []].insert(target.key)
+            func add(_ text: String, volumeId: String) {
+                keys["r|" + text, default: []].insert(target.key)
+                guard target.key.hasPrefix(classPrefix),
+                      let cut = SourceNoteParser.decimalClassWithoutItsMark(
+                        inCitation: text, volumeYear: SourceNoteParser.volumeYear(ofVolumeId: volumeId)) else { return }
+                keys[classPrefix + cut, default: []].insert(target.key)
             }
-            for seeding in target.pointedAt {
-                keys["r|" + seeding.rawText, default: []].insert(target.key)
-            }
+            for document in target.drawnFrom { add(document.sourceNote, volumeId: document.volumeId) }
+            for seeding in target.pointedAt { add(seeding.rawText, volumeId: seeding.volumeId) }
         }
         return keys
     }
 
     /// Each stored key's derived target: itself when it still derives; else, for a key on a note's
     /// text, the one target that text sits in now; else the one derived key it
-    /// ``sameTarget(stored:derived:)``s or whose seedings' text it equals once spaces are removed —
-    /// and nothing when that is ambiguous.
+    /// ``sameTarget(stored:derived:)``s or whose seedings' text it equals once spaces are removed; else,
+    /// for a class, the one target whose notes gave it before their file's mark was joined (index
+    /// version 81) — and nothing when that is ambiguous.
     ///
     /// A stored key that names two derived keys resolves to neither: which target a row's state
     /// lands on must never be a guess, and an unresolved row is an orphan, which the plan
@@ -640,6 +662,12 @@ public enum ArchiveVisitTargetKeys {
         let textKeysWithoutSpaces = textKeys.reduce(into: [String: Set<String>]()) { keys, entry in
             keys[spacingInsensitive(entry.key), default: []].formUnion(entry.value)
         }
+        // The classes the targets' notes gave before their marks were joined, by their fold: a plan older than index
+        // version 77 holds `class|800.51-W`.
+        let formerClasses = textKeys.reduce(into: [String: Set<String>]()) { keys, entry in
+            guard entry.key.hasPrefix(classPrefix) else { return }
+            keys[classFold(String(entry.key.dropFirst(classPrefix.count))), default: []].formUnion(entry.value)
+        }
         var resolved: [String: String] = [:]
         for stored in storedKeys {
             if derivedKeys.contains(stored) {
@@ -655,6 +683,10 @@ public enum ArchiveVisitTargetKeys {
             var matches = derivedKeys.filter { sameTarget(stored: stored, derived: $0) }
             if isTextKey {
                 matches.formUnion(textKeysWithoutSpaces[spacingInsensitive(stored)] ?? [])
+            }
+            // Last, so a class a note of the visit still gives keeps its row (L171, the owner's answer 766).
+            if matches.isEmpty, stored.hasPrefix(classPrefix) {
+                matches = formerClasses[classFold(String(stored.dropFirst(classPrefix.count)))] ?? []
             }
             if matches.count == 1, let match = matches.first { resolved[stored] = match }
         }

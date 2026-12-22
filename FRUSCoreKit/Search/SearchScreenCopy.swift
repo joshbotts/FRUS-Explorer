@@ -151,6 +151,8 @@ public enum EmptyLibraryCopy {
 ///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from `SearchSheet.resultCountLabel`
 ///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668)
+///   1.2 — 2026-12-21 (row L169, the owner's answer 728): the tooltip says how many results the app loaded, where it said
+///      it was showing them: Checklist Mode can leave fewer on screen
 public enum MacResultCountCopy {
 
     /// The count line.
@@ -230,7 +232,7 @@ public enum MacResultCountCopy {
     /// The tooltip of the mark beside a count line whose fetch stopped at its ceiling.
     ///
     /// - Parameters:
-    ///   - loaded: How many results are shown.
+    ///   - loaded: How many results the search loaded, whatever Checklist Mode leaves of them on screen.
     ///   - total: The whole query's count, or `nil` when it could not be counted.
     ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
     /// - Returns: The tooltip.
@@ -239,16 +241,16 @@ public enum MacResultCountCopy {
             CountCopy.phrase(
                 $0,
                 one: String(localized: "search.cap.tooltip.one",
-                            defaultValue: "Showing %2$@ of %1$@ match. Narrow your search with a date range, volume filter, or more specific terms to see every result."),
+                            defaultValue: "The app loaded %2$@ of %1$@ match. Narrow your search with a date range, volume filter, or more specific terms to see every result."),
                 many: String(localized: "search.cap.tooltip.many",
-                             defaultValue: "Showing %2$@ of %1$@ matches. Narrow your search with a date range, volume filter, or more specific terms to see every result."),
+                             defaultValue: "The app loaded %2$@ of %1$@ matches. Narrow your search with a date range, volume filter, or more specific terms to see every result."),
                 then: [loaded.formatted(.number.locale(locale))], locale: locale)
         } ?? CountCopy.phrase(
             loaded,
             one: String(localized: "search.cap.tooltip.unknownTotal.one",
-                        defaultValue: "Showing the first %@ match. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms."),
+                        defaultValue: "The app loaded the first %@ match. It couldn’t count the total, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms."),
             many: String(localized: "search.cap.tooltip.unknownTotal.many",
-                         defaultValue: "Showing the first %@ matches. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms."),
+                         defaultValue: "The app loaded the first %@ matches. It couldn’t count the total, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms."),
             locale: locale)
     }
 }
@@ -301,6 +303,8 @@ public enum SearchScopeCopy {
 ///         scope a search ran over, naming what a filter or a working corpus left to search, or giving no line where the
 ///         sentence above already says it (#2223). Until then the last line counted every indexed volume whatever
 ///         narrowed the search
+///   1.5 — 2026-12-21 (row L169, the owner's answer 738): the list of terms that match nothing has its commas inside
+///         their quotation marks
 public enum ZeroResultCopy {
 
     /// The view's heading.
@@ -350,8 +354,9 @@ public enum ZeroResultCopy {
         let emptyTerms = decomposition.emptyOperands.map { quoted($0.text) }
         if let first = emptyTerms.first {
             if emptyTerms.count > 1 {
+                // The list's commas go inside the quotation marks (the owner's answer 738).
                 return String(localized: "search.empty.severalEmpty",
-                              defaultValue: "\(emptyTerms.formatted(.list(type: .and).locale(locale))) match no document in your current scope.")
+                              defaultValue: "\(SemanticMapPlateScope.quotedList(emptyTerms, locale: locale)) match no document in your current scope.")
             }
             // The others are cleared only where the reader searched for another term and every count came back.
             return searchedFor.count > 1 && decomposition.countedEveryTerm
@@ -528,6 +533,8 @@ public enum ZeroResultScope: Equatable, Sendable {
 ///   1.1 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged
 ///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668)
+///   1.3 — 2026-12-21 (row L169, the owner's answer 728): the stem's warning has no comma after the root, which inside the
+///      quotation mark would read as part of it
 public enum QueryInspectorCopy {
 
     /// Under the expression, when part of the query was left out because it only excludes.
@@ -622,7 +629,8 @@ public enum QueryInspectorCopy {
     }
 
     /// The warning under a term whose stem matches other words with the same root: the reader's word and its root in
-    /// quotation marks (row 1.1's copy pass, answer 419).
+    /// quotation marks (row 1.1's copy pass, answer 419). The root is a string of letters to be read exactly, so no comma
+    /// follows it (row L169).
     ///
     /// - Parameters:
     ///   - term: The term as typed, without the quotation marks of a phrase.
@@ -630,7 +638,7 @@ public enum QueryInspectorCopy {
     /// - Returns: The warning.
     public static func stemWarning(term: String, stem: String) -> String {
         String(localized: "search.inspector.stemWarning",
-               defaultValue: "\u{201C}\(term)\u{201D} is searched as \u{201C}\(stem)\u{201D}, so other words with that root match too")
+               defaultValue: "\u{201C}\(term)\u{201D} is searched as \u{201C}\(stem)\u{201D} and finds other words with that root too")
     }
 
     /// Why a term the expression leaves out was not searched. Not "an OR alternative": `-(war -korea)` leaves war out
@@ -666,6 +674,11 @@ public enum QueryInspectorCopy {
 ///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from `FacetPanelView`
 ///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668)
+///   1.2 — 2026-12-21 (row L169, the owner's answer 728): the second line and the checklist's note say what the counts
+///      cover. They said the facets describe "the whole match, before any narrowing", but narrowing by a facet counts
+///      the narrowed search, and over a list Facets counts the list. The note, which gave the rows shown, takes no count
+///   1.3 — 2026-12-21 (row L169, the owner's answer 738): where the total couldn't be counted, the first line says the
+///      panel describes every match, which it does, and not the results loaded
 public enum FacetPanelCopy {
 
     /// The preamble's first line: what the panel describes, counted.
@@ -711,8 +724,9 @@ public enum FacetPanelCopy {
         guard let matchCount else {
             return isMeaningSearch
                 ? String(localized: "facets.preamble.meaning.unknown", defaultValue: "Describing the closest matches")
+                // The counts read every match, not only the results loaded (the owner's answer 738).
                 : String(localized: "facets.preamble.unknown",
-                         defaultValue: "Describing the results loaded. Their total couldn’t be counted.")
+                         defaultValue: "Describing all the matches. Their total couldn’t be counted.")
         }
         if isMeaningSearch {
             return matchCount == 1
@@ -731,7 +745,8 @@ public enum FacetPanelCopy {
     ///
     /// A Meaning search's counts, and a layer's, cover the results themselves, and a row's count is what narrowing to it
     /// returns, because the backend takes the global top N and filters afterwards. A keyword search's facets read past
-    /// the list's cap to the whole match.
+    /// the list's cap, so they count every result, including any the list leaves out. Narrowing by a facet searches again,
+    /// and they count what that finds.
     ///
     /// - Parameters:
     ///   - isMeaningSearch: Whether the rows are a Meaning search's.
@@ -742,18 +757,14 @@ public enum FacetPanelCopy {
             ? String(localized: "facets.preamble.detail.meaning",
                      defaultValue: "Counted over the results themselves, not the whole corpus. Narrowing to a row shows exactly its documents.")
             : String(localized: "facets.preamble.detail",
-                     defaultValue: "Facets read the whole match, before any narrowing you apply below.")
+                     defaultValue: "These counts cover every result your search found, including any the list doesn’t show.")
     }
 
-    /// The note under the preamble while Checklist Mode hides reviewed results.
-    ///
-    /// - Parameters:
-    ///   - displayedCount: The results shown.
-    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
-    /// - Returns: The note.
-    public static func checklistNote(displayedCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
-        String(localized: "facets.checklistNote",
-               defaultValue: "Checklist mode is hiding reviewed results. These facets still describe the whole match, not the \(displayedCount.formatted(.number.locale(locale))) shown.")
+    /// The note under the preamble while Checklist Mode hides reviewed results. It is true over a keyword match and over
+    /// a list, since Checklist Mode takes rows off the screen and off no count.
+    public static var checklistNote: String {
+        String(localized: "facets.checklistNote.v2",
+               defaultValue: "Checklist Mode hides the results you’ve reviewed. These facets still count them.")
     }
 
     /// "Years: 2 included", "Volumes: 1 included · 1 excluded": one section's staged choice, named by its section.

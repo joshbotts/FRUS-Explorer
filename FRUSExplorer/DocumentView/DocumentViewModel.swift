@@ -80,6 +80,7 @@ import SwiftData
 ///   1.16 — L165 (the owner's answer 742): every citation cites `entryAsRead`, which carries the dateline and the note
 ///          flag as well, so BibTeX, RIS, Zotero and a Chicago or Turabian note say the same whichever way the
 ///          document was opened; `printedDateline`
+///   1.17 — L171 (the owner's answer 747): a chapter opened as a page of its own has no document number
 @Observable
 @MainActor
 public final class DocumentViewModel {
@@ -98,7 +99,8 @@ public final class DocumentViewModel {
     public var documentTitle: String?
 
     /// Canonical document number resolved from the parsed document (the div's `@n` — the
-    /// history.state.gov document number — falling back to the `<head>` leading number).
+    /// history.state.gov document number — falling back to the `<head>` leading number), or `nil`
+    /// for a section of the volume, which has none (`IndexingPipeline.documentNumber(of:)`).
     /// Set during `load`.
     ///
     /// Used by `formattedCitation` in preference to `entry.documentNumber`, which is `nil`
@@ -247,8 +249,8 @@ public final class DocumentViewModel {
     }
 
     /// The document as every citation this view model builds cites it — Copy Citation, its share
-    /// message, BibTeX, RIS and Zotero: the parsed number (`resolvedDocumentNumber`), else the
-    /// entry's, through `CitableDocumentNumber.resolve` (#1491). So a document printed without a
+    /// message, BibTeX, RIS and Zotero: the parsed number (`resolvedDocumentNumber`), or the entry's until
+    /// the document is read, through `CitableDocumentNumber.resolve` (#1491). So a document printed without a
     /// number is cited with none, as every export cites it, rather than with the editors'
     /// bracketed description as its number; and the four routes agree, where BibTeX, RIS and
     /// Zotero read the entry's number alone and dropped it for a document opened without one.
@@ -299,7 +301,7 @@ public final class DocumentViewModel {
     public var citationProvenanceNote: String? {
         guard volumeEntry?.provenance == .sideloaded else { return nil }
         return String(localized: "citation.sideloaded.note",
-                      defaultValue: "This volume was side-loaded, not downloaded from the published catalogue. The app cannot confirm it is published, so no history.state.gov link is included — check the citation before using it.")
+                      defaultValue: "This volume was side-loaded, not downloaded from the published catalog. The app cannot confirm it is published, so no history.state.gov link is included — check the citation before using it.")
     }
 
     /// A formatted citation plus its canonical URL, suitable for sharing via
@@ -557,9 +559,9 @@ public final class DocumentViewModel {
             // Resolve the canonical document number from the parsed document (the div's
             // `@n` — the history.state.gov number — with the head-text heuristic as
             // fallback) so the citation carries it regardless of how this document was
-            // opened (a cross-reference tap, say, builds the entry without it).
-            resolvedDocumentNumber = ast.printedNumber
-                ?? IndexingPipeline.extractDocumentNumber(from: ast.nodes)
+            // opened (a cross-reference tap, say, builds the entry without it). A chapter opened
+            // as a page of its own has none, whatever number opens its heading (row L171).
+            resolvedDocumentNumber = IndexingPipeline.documentNumber(of: ast)
             // Named by the same rule as every list (#1372): an editorial note whose printed head
             // only says *Editorial Note* — 2,560 of them — is titled *Editorial Note 2*, so the
             // title agrees with the row the reader tapped. Anything else keeps its printed head,
@@ -624,7 +626,8 @@ public final class DocumentViewModel {
     /// own way.
     var entryAsRead: DocumentBrowserEntry {
         guard renderModel != nil else { return entry }
-        let number = resolvedDocumentNumber ?? entry.documentNumber
+        // The parse's number alone: a window that 1.1 left open on a chapter still passes the chapter's (row L171).
+        let number = resolvedDocumentNumber
         let passed = number != nil ? nil
             : ReadingHistoryTitle.documentTitle(stored: entry.header, volumeTitle: volumeEntry?.title,
                                                 volumeId: entry.volumeId, documentId: entry.documentId)

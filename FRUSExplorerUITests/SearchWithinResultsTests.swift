@@ -280,6 +280,9 @@ struct LayerScreen {
 ///   1.2 — #1577 lane 7: Swap, each way
 ///   1.3 — plan of record §6g: a list held from the fixture's phrase is named with its words quoted once
 ///   1.4 — L142 (#2251): Sort ▸ Closest to a Question… is chosen until the base is held
+///   1.5 — row L169 (2026-12-22): the recalled-search test reads why Save this search is dimmed, under its name, and
+///          that the menu draws the whole of it (the owner's answer 800). It reads the words from iOS 27 on, and under
+///          iOS 26 the lines' count alone
 @MainActor
 final class SearchWithinResultsTests: XCTestCase {
 
@@ -448,6 +451,18 @@ final class SearchWithinResultsTests: XCTestCase {
         XCTAssertFalse(save.isEnabled, "A layered search is not saved")
         let saved = app.buttons["Saved searches"].firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: LayerScreen.patience))
+        // The sentence under its name says why; no menu drew one until row L169. A menu draws three lines of type there at
+        // the default text size and cuts the rest, and from iOS 27 on the label says the whole sentence even then. So the
+        // item's height is read for the lines: each adds about 18 points, on an iPhone and on an iPad, to an item that is
+        // its name alone, as *Saved searches* is. Under iOS 26.5 the label is the name alone, and the height is all there is.
+        let lines = Int(((save.frame.height - saved.frame.height) / 18).rounded())
+        XCTAssertTrue((1...2).contains(lines),
+                      "Save this search has \(lines) lines of type under its name; with none it gives no reason, and a third may be cut")
+        if #available(iOS 27.0, *) {
+            let saveRead = "\(save.label) \(save.value.map { "\($0)" } ?? "")"
+            XCTAssertTrue(saveRead.contains("This is off while you search within results."),
+                          "Save this search is dimmed, and does not say why: \(saveRead)")
+        }
         saved.tap()
         let recall = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", LayerScreen.fixturePhrase)).firstMatch
         XCTAssertTrue(recall.waitForExistence(timeout: LayerScreen.patience), "The saved search is not listed")

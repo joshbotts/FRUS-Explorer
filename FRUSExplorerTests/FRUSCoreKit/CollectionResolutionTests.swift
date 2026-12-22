@@ -1970,13 +1970,15 @@ struct CollectionCoverageTests {
         #expect(sideloaded.isComplete && sideloaded.line() == nil)
     }
 
-    @Test("The shipped file's figures, which the rule's note gives: 265 volumes tag no one, 53 write no source note")
+    /// 53 wrote no source note until index version 81. 22 volumes of 1906 and earlier had marks counted as notes (row L171,
+    /// the owner's answer 795).
+    @Test("The shipped file's figures, which the rule's note gives: 265 volumes tag no one, 75 write no source note")
     func theShippedFiguresHold() throws {
         let index = try CoverageFixtures.shippedAnnotations()
         let tagNoOne = index.volumeIds { !CollectionBlockCoverage.Layer.people.isGiven(by: $0) }
         let noSourceNote = index.volumeIds { !CollectionBlockCoverage.Layer.sourceNotes.isGiven(by: $0) }
-        #expect(tagNoOne.count == 265 && noSourceNote.count == 53, "\(tagNoOne.count), \(noSourceNote.count)")
-        // All but one of the 53 are from 1865 to 1906; the other is a Paris Peace Conference volume of two documents.
+        #expect(tagNoOne.count == 265 && noSourceNote.count == 75, "\(tagNoOne.count), \(noSourceNote.count)")
+        // All but one of the 75 are from 1861 to 1906; the other is a Paris Peace Conference volume of two documents.
         #expect(noSourceNote.filter { !$0.hasPrefix("frus18") && !$0.hasPrefix("frus190") } == ["frus1919Parisv13"])
     }
 
@@ -5028,5 +5030,64 @@ struct CollectionBlocksPrintAndLinkGapTests {
             "Vol frus1969-76ve05p1, pp. 3 and 7. → \(site)frus1969-76ve05p1", "  Short frus1946v06 d669. → none",
             "Vol frus1981-88v16, p. 2. → none", "  Short frus1946v06 d669. → none",
         ])
+    }
+}
+
+// MARK: - L167: a lot's name, and a CIA job
+
+/// What Sources & Archives calls a lot whose stored series is a bare "Files", and a CIA job (the owner's answer 741). The
+/// notes are the corpus's own, as a full index at version 80 stores them.
+///
+/// Version history:
+///   1.0 — L167: initial implementation
+@Suite("L167: a lot's name and a CIA job in Sources & Archives")
+@MainActor
+struct LotNameSourcesTests {
+
+    /// A row of a volume's lot.
+    private static func lot(_ volume: String, _ document: String, _ lot: String, series: String?,
+                            _ note: String) -> CollectionGeneratedBlocks.SourceRecord {
+        .init(volumeId: volume, documentId: document, repository: "Department of State", recordGroup: "59", lotFile: lot,
+              seriesName: series, rawText: note, citationEra: "lot_file")
+    }
+
+    /// The block's rows over `sources`, in their order.
+    private static func rows(_ sources: [CollectionGeneratedBlocks.SourceRecord]) async -> [String] {
+        var source = ThreeBlocksBlockSource()
+        source.sources = sources
+        return await CollectionGeneratedBlocks.resolve(type: .archivalSources,
+                                                       documents: sources.map { ($0.volumeId, $0.documentId) },
+                                                       dataSource: source).rows.map(\.text)
+    }
+
+    @Test("A bare \"Files\" gives way to the lot's printed name, and a box and a note with no series keep their rows")
+    func aBareFilesTakesTheLotsName() async {
+        let rows = await Self.rows([
+            Self.lot("frus1961-63v18", "d165", "72 D 316", series: "Files", "Source: Department of State, S/S – NSC Files: Lot 72 D 316, NSAM 227. Secret."),
+            Self.lot("frus1961-63v18", "d192", "72 D 316", series: nil, "Source: Department of State, NSAM Files: Lot 72 D 316, NSAM 228. Secret."),
+            Self.lot("frus1961-63v18", "d212", "72 D 316", series: "Box 891", "Source: Department of State, S/S - NSC Files: Lot 72 D 316, Box 891, NSAM 228. Secret."),
+        ])
+        #expect(rows == ["Box 891, Lot 72 D 316, RG 59, Department of State", "Document 212",
+                         "Lot 72 D 316, RG 59, Department of State", "Document 192",
+                         "S/S–NSC Files, Lot 72 D 316, RG 59, Department of State", "Document 165"])
+    }
+
+    @Test("A bare \"Files\" whose notes print no name before the number joins the lot's notes with no series")
+    func aBareFilesWithNoNameJoinsTheLot() async {
+        let rows = await Self.rows([
+            Self.lot("frus1951v06p1", "d121", "M–88", series: "Files", "Lot M–88: CFM Files"),
+            Self.lot("frus1951v06p1", "d123", "M–88", series: nil, "Lot M–88"),
+        ])
+        #expect(rows == ["Lot M–88, RG 59, Department of State", "Document 121", "Document 123"])
+    }
+
+    @Test("A CIA job number is called a job")
+    func aJobIsCalledAJob() async {
+        let rows = await Self.rows([.init(
+            volumeId: "frus1945-50Intel", documentId: "d97", repository: "Central Intelligence Agency", recordGroup: nil,
+            lotFile: "83–00036", seriesName: nil,
+            rawText: "Source: Central Intelligence Agency Records, Job 83–00036, Box 3, Folder 16. Secret; American Eyes.",
+            citationEra: "structured")])
+        #expect(rows == ["Job 83–00036, Central Intelligence Agency", "Document 97"])
     }
 }

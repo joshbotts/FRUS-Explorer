@@ -34,7 +34,7 @@ measured failure).
 | `VolumeSourcesIndexGenerator` | `volume-sources-index.json` | `central-files-index.json`; optionally the Catalog |
 | `CollectionAuthorityGenerator` | `collection-authority.json` and its report | the two indexes above |
 | `CollectionUsageIndexGenerator` | `collection-usage-index.json` | the authority, the manifest |
-| `ProvenanceFlowIndexGenerator` | `provenance-flow-index.json` | the authority, the manifest |
+| `ProvenanceFlowIndexGenerator` | `provenance-flow-index.json` | the authority, the manifest; a full index built with the page map, which it builds with the data files in `RESOURCES_DIR`, or `INDEX_DB` |
 | `ResolvedEdgeIndexGenerator` | `resolved-edge-index.json`, `cited-page-map.json` (one run writes both, from a full index it builds of the corpus through the kit's pipeline) | the manifest |
 | `VolumeAnnotationsIndexGenerator` | `volume-annotations-index.json` (what each volume's editors annotated; regenerated with every index bump) | the manifest, `CORPUS_COMMIT` (required); a full index it builds through the kit's pipeline, or `INDEX_DB` |
 | `ExternalCitationIndexGenerator` | `external-citation-index.json` | the authority, `decimal-class-labels.json` |
@@ -47,7 +47,7 @@ measured failure).
 | `SourceExplorerExportGenerator` | `Planning/source-explorer-export/` | the bundled indexes |
 | `LotClaimantsIndexGenerator` | `lot-claimants-index.json` | the record-group harvest |
 | `AccessionSeriesIndexGenerator` | `accession-series-index.json` | the record-group harvest |
-| `SeriesFactsIndexGenerator` | `series-facts-index.json` | the record-group harvest |
+| `SeriesFactsIndexGenerator` | `series-facts-index.json` | the record-group harvest; `central-files-index.json`, `volume-sources-index.json` and `lot-claimants-index.json`, whose series it looks up |
 | `DigitizedRangeIndexGenerator` | `digitized-ranges-index.json`, `roll-scans-index.json` | the record-group harvest only |
 | `PresidentialLibraryCatalogGenerator` | `presidential-library-catalog.json` | NARA Catalog (`CATALOG_API_KEY`), or its cache with `PROJECT_ONLY=1` |
 | `RecordGroupCatalogGenerator` | `Planning/nara-record-group-catalog/` | NARA's public S3 export; start with `PROBE=1` |

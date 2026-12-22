@@ -187,7 +187,7 @@ new volume does to them: 25 in Tier 1, 5 in Tier 2, 11 in Tier 3 and 4 in Tier 4
 | `collection-authority.json` (+ report) | `CollectionAuthorityGenerator -c release` | Re-clusters the whole cross-volume authority. **Ids can move** — #696's `president's `→`presidential ` fold once killed 28 collection ids covering 2,040 documents. Everything downstream must be rebuilt from the *new* authority, never from a stale export. |
 | `collection-usage-index.json` | `CollectionUsageIndexGenerator -c release` | Reads the authority. 674,849 bytes. |
 | `external-citation-index.json` | `ExternalCitationIndexGenerator -c release` | Reads the authority **and** `decimal-class-labels.json`. |
-| `provenance-flow-index.json` | `ProvenanceFlowIndexGenerator -c release` | Reads the authority. |
+| `provenance-flow-index.json` | `ProvenanceFlowIndexGenerator -c release` | Reads the authority, and a full index, which says where the app places each reference to a printed page (row L171). It builds the index with the five data files in `RESOURCES_DIR`, so it runs after the edges and the broken references, on the new `cited-page-map.json` and `broken-refs-index.json`; or it reads one built so, with `INDEX_DB`. It refuses an index of another version, of other volumes, or built with no page map. |
 | `resolved-edge-index.json`, `cited-page-map.json` | `ResolvedEdgeIndexGenerator -c release` (`PAGE_MAP_OUTPUT` names the map's path) | **One run writes both**, from the one full index it builds (`INDEX_DIR` keeps it), and they are committed together: a device resolves a printed page of another volume from the map alone, so the two must come from one map. **Changes for existing volumes too**: cross-volume citations *into* the new volume become resolvable, and the new volume's own outbound citations add inbound edges to documents in volumes already shipped. The map records the index version (`PageSpanResolverTests.theShippedMap` holds it to `currentDateIndexVersion`), so every index bump regenerates it too. |
 | `volume-annotations-index.json` | `VolumeAnnotationsIndexGenerator -c release` (`CORPUS_COMMIT` required) | What each volume's editors annotated (`Planning/Editors-Annotations-Design-2026-11-06.md`). The new volume needs its row. The categories the app reads are counted from a full index of the catalogue: run it after `ResolvedEdgeIndexGenerator` with `INDEX_DB` set to the index that run kept with `INDEX_DIR`, so the corpus is indexed once. **Every index bump regenerates it too**, since the version it records must be the current one. |
 | `broken-refs-index.json` | `CrossRefValidationGenerator -c release`, then `cp Planning/cross-ref-validation/broken-refs-index.json FRUSExplorer/Resources/` | Same two-way effect: refs that were `unknownVolume` may now resolve. Do **not** point `OUTPUT_DIR` at `Resources` — that dumps the CSV and report into the bundle. |
@@ -825,8 +825,8 @@ repository.
 for byte in 25 s; the authority took 112 s and the usage index on it 215 s, and both moved by
 L26's measured changes alone (§10a).
 
-**Phase C — corpus analytics** (independent of each other; any order)
-7. `ExternalCitationIndexGenerator` and `ProvenanceFlowIndexGenerator`, both on the authority step 6
+**Phase C — corpus analytics** (independent of each other, but for `ProvenanceFlowIndexGenerator`, which comes after step 8)
+7. `ExternalCitationIndexGenerator`, on the authority step 6
    wrote (`COLLECTION_AUTHORITY`); `ResolvedEdgeIndexGenerator`, which writes `cited-page-map.json`
    beside the edge index (`PAGE_MAP_OUTPUT`); `SourceProvenanceIndexGenerator`;
    `AdministrationProfilesIndexGenerator`. Give the edge run `INDEX_DIR=<dir>`, then run
@@ -840,7 +840,11 @@ L26's measured changes alone (§10a).
    `tools/corpus-watch/vocabulary.json` with it: the watch's selftest, which
    `Scripts/check_repo_hygiene.py` runs, fails while the two name different commits (row L127).
    `AdministrationProfilesIndexGenerator` takes no `MANIFEST`: it reads every file in `VOLUMES_DIR`.
-8. `CrossRefValidationGenerator`, then copy **only** `broken-refs-index.json` into `Resources/`.
+8. `CrossRefValidationGenerator`, then copy **only** `broken-refs-index.json` into `Resources/`. Then
+   `ProvenanceFlowIndexGenerator`, on the authority step 6 wrote and with `RESOURCES_DIR` naming a folder that holds the
+   new `cited-page-map.json` and `broken-refs-index.json` beside the bundled `person-authority-index.json`,
+   `document-subject-index.json` and `decimal-class-labels.json`: it indexes the corpus with them, to count a reference
+   to a printed page where the app places it (row L171). The index step 7 kept can't serve: it was built before the map.
 9. `CloudVectorsGenerator` (about 21 min on the M5 MacBook, ~50–60 on the Mac of August 2026; writes four files since #1608).
    Set `VERIFY_PRINTED_WALK=1` after a change to the tokenizers or an OS update, as its entry
    says; on 2026-11-26 the run with it took 37.6 min on the M5 (2,258 s), and wrote the four files
@@ -1250,8 +1254,9 @@ for the release:
 <scratch>/chain.zsh <scratch>/new/volumes <scratch>/out <scratch>/control <newCommit> <yyyy-MM-dd> <step…>
 ```
 
-The steps, in order: `manifest sources authority usage flow external edges annotations provenance
-administrations validation cloud`. The date is a day on which `<newCommit>` was the Office's newest,
+The steps, in order: `manifest sources authority usage external edges annotations provenance
+administrations validation flow cloud`. The flows come after `edges` and `validation`, whose page map and
+broken references their index is built with (row L171; §10c's rehearsal ran them before). The date is a day on which `<newCommit>` was the Office's newest,
 since the exports say so (§9). Read the authority's log for lots it couldn't place (§6). **The control
 can be run ahead** (§10, *Beside a control*). Then read what moved in each file with
 `json-moved.py`: from the bundled file to the control is the code's, and from the control to the new
@@ -1462,7 +1467,10 @@ for step in "$@"; do
     authority)   run CollectionAuthorityGenerator collection-authority.json CACHE_DIR=$cache \
                    VOLUME_SOURCES_INDEX=$out/volume-sources-index.json REPORT=$out/collection-authority-report.txt ;;
     usage)       run CollectionUsageIndexGenerator collection-usage-index.json ;;
-    flow)        run ProvenanceFlowIndexGenerator provenance-flow-index.json ;;
+    flow)        mkdir -p $out/data      # after edges and validation: an index of its own, with their files (row L171)
+                 cp $R/{person-authority-index,document-subject-index,decimal-class-labels}.json $out/data/
+                 cp $out/cited-page-map.json $out/validation/broken-refs-index.json $out/data/
+                 run ProvenanceFlowIndexGenerator provenance-flow-index.json RESOURCES_DIR=$out/data ;;
     external)    run ExternalCitationIndexGenerator external-citation-index.json \
                    DECIMAL_LABELS=$R/decimal-class-labels.json SAMPLE_OUTPUT=$out/external-sample.json ;;
     edges)       run ResolvedEdgeIndexGenerator resolved-edge-index.json \

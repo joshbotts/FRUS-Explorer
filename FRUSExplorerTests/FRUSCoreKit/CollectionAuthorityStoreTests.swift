@@ -39,6 +39,8 @@ import SourceNoteKit
 ///   1.4 — index version 69: the record floors follow the regenerated authority (3,985 records)
 ///   1.5 — index version 70 (A18): 3,985 → 3,977 records; the floor stays, and the comment says
 ///          what went
+///   1.6 — index version 81 (L171): 3,977 → 3,874 records, and the floor follows them
+///   1.6 — 2026-12-22 (row L169): the short words the bundled names end in, each read as an abbreviation or not
 @Suite("CollectionAuthorityStore — bundled artifact lookups")
 struct CollectionAuthorityStoreTests {
 
@@ -46,6 +48,19 @@ struct CollectionAuthorityStoreTests {
     private func index() throws -> CollectionAuthorityIndex {
         try #require(CollectionAuthorityStore.shared,
                      "collection-authority.json must decode from the app bundle")
+    }
+
+    /// A volume's list of sources prints a mark of its own after many names. The generator drops it by `CollectionNameMarks`
+    /// (row L171), where a card's sentence had to (row L169), and keeps the period of an abbreviation it knows. The
+    /// generator's report lists the periods it dropped after a short word, which is where a new abbreviation shows.
+    @Test("A bundled name ends in no mark but an abbreviation's period (rows L169 and L171)")
+    func namesEndInNoMarkOfTheirLists() throws {
+        let abbreviations: Set<String> = ["d.c", "c", "u.s", "jr", "dept", "ff", "1975ff"]
+        let names = try index().collections.map(\.name)
+        #expect(names.filter { CollectionNameMarks.inSentence($0) != $0 }.isEmpty)
+        let kept = Set(names.filter { $0.hasSuffix(".") }.compactMap { $0.split(separator: " ").last?.dropLast().lowercased() })
+        #expect(!kept.isEmpty)
+        #expect(kept.isSubset(of: abbreviations), "Kept as abbreviations, and not read: \(kept.subtracting(abbreviations).sorted())")
     }
 
     @Test("The bundled artifact decodes with the expected shape")
@@ -71,8 +86,14 @@ struct CollectionAuthorityStoreTests {
         // a bare class under a heading the authority does not cluster (`POL 7 Saudi Arabia` in
         // frus1969-76ve09p2), refused as an identity as every bare class leaf is
         // (`CollectionKeying.frontMatterIdentity`) and reached by their class.
-        #expect(index.collections.count > 3940,
-                "the artifact carries ~3,985 records; got \(index.collections.count)")
+        //
+        // Index version 81's (L171) was read too: 3,977 → 3,874. The published books that a volume's list of
+        // sources prints after its collections left (decision 1154), 14 records whose names differ from another's
+        // only by a space or a period joined it, three names joined their one lot file (decision 1148), and 32 lots
+        // whose number had run on into other words went under their own (the owner's answer 797). The floor
+        // follows, about 1% under the count again.
+        #expect(index.collections.count > 3_830,
+                "the artifact carries 3,874 records; got \(index.collections.count)")
     }
 
     #if !SWIFT_PACKAGE // the app's cold-start budget, timed where the app runs (CFAbsoluteTimeGetCurrent is Darwin's)
@@ -87,7 +108,7 @@ struct CollectionAuthorityStoreTests {
         let data = try Data(contentsOf: url)
         let decoded = try JSONDecoder().decode(CollectionAuthorityIndex.self, from: data)
         let elapsed = CFAbsoluteTimeGetCurrent() - start
-        #expect(decoded.collections.count > 3940)
+        #expect(decoded.collections.count > 3_830)
         print("[CollectionAuthorityStoreTests] warm-up decode: \(String(format: "%.0f", elapsed * 1000)) ms for \(data.count) bytes")
         #expect(elapsed < 1.0, "warm-up took \(elapsed)s — cold-start budget exceeded")
     }
@@ -258,6 +279,21 @@ struct CollectionAuthorityStoreTests {
         // "PPS Files" is carried by many lot records — ambiguous, must not resolve.
         #expect(index.uniqueRecord(forAliasNorm: CollectionKeying.segmentNorm("PPS Files")) == nil,
                 "a shared alias may never route to one collection")
+    }
+
+    /// L171 (the owner's answer 739): the notes of 1946 to 1950 that give a file by its name alone find the lot those volumes
+    /// say it is, and one collection's spellings find one record. `Matthews Files` is two different lots, and joins neither.
+    @Test("A file's name alone finds its lot, and each spelling its one collection", arguments: [
+        ("CFM Files", "lot:M88"),
+        ("Department of State Atomic Energy Files", "lot:57D688"),
+        ("Department of State Disarmament Files", "lot:58D133"),
+        ("Matthews Files", "txt:|matthews file"),
+        ("J. C. S. Files", "txt:|jcs file"),
+        ("J.C.S. Files", "txt:|jcs file"),
+        ("JCS Files", "txt:|jcs file"),
+    ])
+    func aNameAloneFindsItsLot(note: String, id: String) throws {
+        #expect(try index().record(forParsed: SourceNoteParser().parse(note), note: note)?.id == id)
     }
 
     @Test("Parsed-note lookup: a lot citation lands on its lot record")
@@ -515,6 +551,6 @@ struct CollectionAuthorityStoreTests {
         let index = try index()
         let long = index.collections.filter { $0.name.count > 1_000 }
         #expect(long.isEmpty, "\(long.map { "\($0.id): \($0.name.count)" })")
-        #expect(index.collections.count > 3_940, "read \(index.collections.count) records")
+        #expect(index.collections.count > 3_830, "read \(index.collections.count) records")
     }
 }

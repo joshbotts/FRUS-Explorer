@@ -240,7 +240,7 @@ struct SourceNoteExtractorTests {
           </body></text>
         </TEI>
         """.utf8)
-        let notes = SourceNoteExtractor.extract(fromXML: xml)
+        let notes = SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1952-54v01")
         #expect(notes.count == 3)
         #expect(notes[0] == "763.72110/8937: Telegram")
         #expect(notes[1] == "Source: Department of State, S/S Files: Lot 60 D 627")
@@ -254,9 +254,68 @@ struct SourceNoteExtractorTests {
           <note type="source">Source: <hi type="source">RG 59</hi>, Central Files</note>
         </body></text></TEI>
         """.utf8)
-        let notes = SourceNoteExtractor.extract(fromXML: xml)
+        let notes = SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1961-63v01")
         #expect(notes.count == 1)
         #expect(notes[0] == "Source: RG 59, Central Files")
+    }
+
+    /// Two divisions as `frus1981-88v16` prints them: document 1, whose chapter waits for clearance, and
+    /// document 393, which is published.
+    @Test("The notice of a document not yet released isn't a source note (decision 906)")
+    func skipsTheNoticeOfADocumentNotYetReleased() {
+        let xml = Data("""
+        <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body>
+          <div n="1" subtype="historical-document" type="document-pending" xml:id="d1">
+            <head>Document 1</head>
+            <note rend="inline" type="source">[This document will be published once its chapter has been cleared \
+        for publication. For more information, see <ref target="#about-the-digital-edition">About the Digital \
+        Edition</ref>.]</note>
+          </div>
+          <div n="393" subtype="historical-document" type="document" xml:id="d393">
+            <head>393. Paper Prepared in the Central Intelligence Agency<note n="1" type="source" \
+        xml:id="d393fn1">Source: Central Intelligence Agency, Office of Support Services (DI), Job 90T00114R: \
+        Intelligence Publications Files (1986–1987), Box 1, Folder 38. Secret; Noforn.</note></head>
+          </div>
+        </body></text></TEI>
+        """.utf8)
+        let notes = SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1981-88v16")
+        #expect(notes == ["""
+            Source: Central Intelligence Agency, Office of Support Services (DI), Job 90T00114R: Intelligence \
+            Publications Files (1986–1987), Box 1, Folder 38. Secret; Noforn.
+            """], "What is counted as a source note: \(notes)")
+    }
+
+    /// The British Treasury's own number over `frus1864p1` d201, as its volume tags it and as the same number would be read in
+    /// `frus1907p1`.
+    @Test("A number in a volume of 1906 or earlier isn't a source note (the owner's answer 795)")
+    func anEarlyVolumeHasNone() {
+        let xml = Data("""
+        <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body>
+          <div type="document" n="201" xml:id="d201"><note rend="inline" type="source">57013/1.</note>
+          <head>Her Majesty’s Treasury to Laird Brothers.</head></div>
+        </body></text></TEI>
+        """.utf8)
+        #expect(SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1864p1") == [])
+        #expect(SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1907p1") == ["57013/1."])
+    }
+
+    /// `frus1955-57v15` d105 as it's tagged: its source note, then a mark over the attachment, which a footnote of its own
+    /// classifies.
+    @Test("A mark over an attachment isn't a source note, with a footnote inside it or not (the owner's answer 795)")
+    func aMarkIsNone() {
+        let xml = Data("""
+        <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body>
+          <div type="document" n="105" xml:id="d105"><head>105. Memorandum From the Secretary of State’s Special Assistant
+            (<persName>Russell</persName>)<note n="1" type="source" xml:id="d105fn1">Source: Department of State, <gloss>NEA</gloss>
+            Files: Lot 59 D 518, Cost of Arab-Israel Settlement: FHR’s memo to S, with Spec. Assistant’s reply (Feb 14 and
+            15). Top Secret; Alpha.</note></head>
+          <note rend="inline" type="source"><hi rend="strong">[Attachment]</hi><note n="3" xml:id="d105fn3">Top Secret;
+            Alpha.</note></note></div>
+        </body></text></TEI>
+        """.utf8)
+        #expect(SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1955-57v15")
+                == ["Source: Department of State, NEA Files: Lot 59 D 518, Cost of Arab-Israel Settlement: FHR’s memo to S, with Spec. "
+                    + "Assistant’s reply (Feb 14 and 15). Top Secret; Alpha."])
     }
 }
 
@@ -304,6 +363,27 @@ struct VolumeBucketTests {
         ]
         return (files, ["frus1952-54v01": 1950, "frus1952-54v02": 1950,
                         "frus1964-68v01": 1960, "frus1969-76v01": 1970])
+    }
+
+    /// A volume none of whose documents is released yet has no source note to count, so it has no bucket and no
+    /// place in its decade.
+    @Test("A volume of documents not yet released is counted as one with no notes (decision 906)")
+    func aVolumeNotYetReleasedHasNoBucket() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("prov-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let pending = root.appendingPathComponent("frus1981-88v16.xml")
+        try Data("""
+            <TEI><text><body><div type="document-pending" xml:id="d1"><head>Document 1</head><note rend="inline" \
+            type="source">[This document will be published once its chapter has been cleared for \
+            publication.]</note></div></body></text></TEI>
+            """.utf8).write(to: pending)
+        let scan = SourceProvenanceIndexRunner.build(
+            xmls: [pending], decadeByVolume: ["frus1981-88v16": 1980], generated: "2026-12-22")
+        #expect(scan.index.totalSourceNotes == 0)
+        #expect(scan.index.byDecade.isEmpty)
+        #expect(scan.skippedNoNotes == 1)
     }
 
     @Test("Every scanned volume with notes gets a bucket carrying its own counts")

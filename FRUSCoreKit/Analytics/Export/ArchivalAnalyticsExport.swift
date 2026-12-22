@@ -84,6 +84,8 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///   2.5 — 2026-12-19 (#2197): where the host's volumes are: the corpus line and each builder that prints it take a
 ///          `place:`, and `library` reads its indexed volumes' (`AnalyticsProvenance.IndexedVolumes.place`); on a
 ///          server, as the web edition's are, they say "this server" where they said "you have indexed on this device"
+///   2.6 — 2026-12-21 (row L169, the owner's answer 738): the ranking's scope line gives a name that ends in a period no
+///          second one
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
@@ -354,8 +356,10 @@ public enum ArchivalAnalyticsExport {
                          defaultValue: "FRUS Explorer counts a subject-numeric file under its category and number, so POL 27 VIET S counts as POL 27."),
         ]
         let scope = scopeLabel.map {
-            [String(format: String(localized: "archival.plate.ranking.scope %@",
-                                   defaultValue: "This figure only counts the volumes in “%@.”"), $0)]
+            // A name that ends in a period takes no second one (the owner's answer 738).
+            [SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "archival.plate.ranking.scope %@",
+                defaultValue: "This figure only counts the volumes in “%@”."), $0))]
         } ?? []
         return AnalyticsProvenance.Plate(
             paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")], scope: scope,
@@ -625,17 +629,22 @@ public enum ArchivalAnalyticsExport {
                     defaultValue: "Read this first: %@ of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves."),
                     data.footnoteShare.formatted(.percent.precision(.fractionLength(1)).locale(locale))),
                 String(format: String(
-                    localized: "archival.export.caveat.flows.coverage.v2 %@ %@",
-                    defaultValue: "Coverage: only %1$@ of the %2$@ counted contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period."),
-                    data.volumesWithEdges.formatted(.number.locale(locale)),
-                    CountCopy.volumes(data.volumesScanned, locale: locale)),
-                String(format: String(
-                    localized: "archival.export.caveat.flows.classes.v2 %@ %@ %@",
-                    defaultValue: "Excluded: central-file classes. Across the %1$@ counted, references from one class to another number %2$@ over %3$@ pairs, under two per pair, which is too thin to rank, and there are no labels to rank them with."),
+                    localized: "archival.export.caveat.flows.classes.v3 %@ %@ %@",
+                    defaultValue: "Excluded: references from one central-file class to another. Across the %1$@ counted, they number %2$@ over %3$@ pairs, under two per pair. This table covers collections only."),
                     CountCopy.volumes(data.volumesScanned, locale: locale),
                     data.classBetweenReferences.formatted(.number.locale(locale)),
                     data.classBetweenPairs.formatted(.number.locale(locale))),
             ]
+            // Of the volumes the table draws from, and not of all that have a cross-reference (the owner's answer 798).
+            if let volumes = data.volumesBetweenCollections {
+                caveats.insert(CountCopy.phrase(
+                    volumes,
+                    one: String(localized: "archival.export.caveat.flows.coverage.v3.one",
+                                defaultValue: "Coverage: of the %2$@ counted, %1$@ has a reference from one collection to another. Most volumes that cover the years before 1945 have none, because their source notes name no collection. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period."),
+                    many: String(localized: "archival.export.caveat.flows.coverage.v3.many",
+                                 defaultValue: "Coverage: of the %2$@ counted, %1$@ have a reference from one collection to another. Most volumes that cover the years before 1945 have none, because their source notes name no collection. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period."),
+                    then: [CountCopy.volumes(data.volumesScanned, locale: locale)], locale: locale), at: 1)
+            }
         }
         if data.sameUnitReferences > 0 {
             caveats.append(CountCopy.phrase(

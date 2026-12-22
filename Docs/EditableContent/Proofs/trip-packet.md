@@ -302,7 +302,7 @@ Every repository, with every deliverable.
 > ### Where this came from
 > FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 > FRUS Explorer produced this by matching the FRUS volumes to the National Archives catalog. The matching is FRUS Explorer's own. A record it could not match is left out rather than matched wrongly.
-> FRUS Explorer reads archival units from the volumes' own source notes. Across the series it cannot read 2.0% of those notes, but the share varies widely: about 7% for 1952–1954, and nearly every note before 1906. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
+> FRUS Explorer reads archival units from the volumes’ own source notes. The volumes for 1906 and earlier print none, and neither do some later documents. On December 22, 2026, FRUS Explorer counted 263,696 notes in the series and could not read 1,064 of them, or 0.4%. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
 
 ¶43 · no key: values only
 
@@ -474,7 +474,7 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 > ### Where this came from
 > FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 > FRUS Explorer produced this by matching the FRUS volumes to the National Archives catalog. The matching is FRUS Explorer's own. A record it could not match is left out rather than matched wrongly.
-> FRUS Explorer reads archival units from the volumes' own source notes. Across the series it cannot read 2.0% of those notes, but the share varies widely: about 7% for 1952–1954, and nearly every note before 1906. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
+> FRUS Explorer reads archival units from the volumes’ own source notes. The volumes for 1906 and earlier print none, and neither do some later documents. On December 22, 2026, FRUS Explorer counted 263,696 notes in the series and could not read 1,064 of them, or 0.4%. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
 
 ¶20 · no key: values only
 

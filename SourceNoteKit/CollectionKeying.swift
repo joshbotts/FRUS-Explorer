@@ -154,6 +154,19 @@ public struct CentralFilesReading: Sendable, Equatable {
 ///          `numericalFileCase(ofFileNumber:volumeYear:)` reads a Numerical File case from a file number
 ///   1.9 — 2026-11-29 (L72, index version 77, decision 341): `centralFilesClass(parsed:note:volumeYear:)` gives
 ///          the Commission's own file (RG 256) no class, its comma form (`Paris Peace Conf, 861.77/4`) included
+///   1.10 — 2026-12-22 (L171, index version 81, decision 1154): `sourcesHeading(_:)` and `PublishedSourcesPart`, the one
+///          rule for which rows of a Sources division are published works, shared by the app's Sources parser and both
+///          generator extractors, which each had its own
+///   1.11 — 2026-12-22 (L171, the owner's answer 739, decision 1148): `spacingFolded(_:)`, so that `segmentNorm(_:)` reads
+///          `J. C. S. Files`, `J.C.S. Files` and `JCS Files` as one name. `normalized(_:)` keeps them apart: the index stores
+///          what is read through it
+///   1.12 — 2026-12-22 (L171, the owner's answer 796): a series the National Archives holds keys no collection
+///   1.13 — 2026-12-22 (L171, the owner's answer 797): the test for a film number is the parser's own pattern
+///   1.14 — 2026-12-22 (L171, index version 81, the owner's answer 797): `rowEdge(of:)` and `printedRow(_:)`, the one rule
+///          for the spaces in a row of a Sources division, which the app's Sources parser and both generator extractors
+///          follow; `withoutTagSpaces(_:)`, for a name that the shared list takes from a document's note; and
+///          `segmentNorm(_:)` joins a plural's "s" that a tag has parted from its word
+///   1.15 — 2026-12-22 (L171): `typing(of:)`, by which a collection's documents are found however their notes type its name
 public enum CollectionKeying {
 
     // MARK: - Normal form
@@ -202,6 +215,21 @@ public enum CollectionKeying {
         return s.trimmingCharacters(in: .whitespaces)
     }
 
+    /// `name` with what may differ in the typing of one name taken out: its spaces and its quotation marks, the kind of its dashes
+    /// and apostrophes, and its capitals. "INR – NIE Files" and "INR-NIE files" are typed alike, and so are "Central Files
+    /// 1964–66" and "Central Files 1964-66" (the owner's answer 797, and the orchestrator's yes of 2026-12-22).
+    ///
+    /// Less than ``normalized(_:)``, which also drops a last period or colon, and than ``segmentNorm(_:)``, by which "National
+    /// Security File" and "National Security Files" are one name. A query that has no repository to go by would find another
+    /// library's documents by those.
+    public static func typing(of name: String) -> String {
+        String(name.compactMap { character -> Character? in
+            if character.isWhitespace || quoteMarks.contains(character) { return nil }
+            if apostropheVariants.contains(character) { return "'" }
+            return character == "–" || character == "—" ? "-" : character
+        }).lowercased()
+    }
+
     /// Merge normal form for collection **segments and alias forms**: ``normalized(_:)``
     /// plus a trailing-plural fold of the final word, so `"National Security Files"` ≡
     /// `"National Security File"`. The fold strips one trailing `s` when the final word
@@ -209,21 +237,82 @@ public enum CollectionKeying {
     /// letter runs — `"aides’ files"`), and does not end in `ss` (`"Congress"`,
     /// `"Press"` keep theirs). Repository names keep the plain ``normalized(_:)`` form.
     public static func segmentNorm(_ text: String) -> String {
-        pluralFolded(lexicalFolded(normalized(text)))
+        pluralFolded(lexicalFolded(spacingFolded(normalized(joiningPlurals(text)))))
     }
 
-    /// Folds the two lexical variants the corpus writes for one collection name.
+    /// `text` with a plural's "s" joined to its word, where a tag has parted them (the owner's answer 797, 2026-12-22):
+    /// `<gloss>NIE</gloss>s` is "NIE s" in a document's note (`frus1969-76v19p1` d30) and "NIEs" in its volume's list, and both
+    /// name the CIA's *ODDI Registry of NIEs and SNIEs*.
     ///
-    /// Both are attested across the shipped authority and were splitting real collections:
+    /// Only a small "s": "POL CAMB–VIET S" is a file on South Vietnam. So this reads the name as printed, before ``normalized(_:)``
+    /// puts it in small letters. And only after a word with a capital in it, as an abbreviation that a tag marks has ("NIE s",
+    /// "Memcon s"): 554 of the 557 that the notes and the lists print, and every one in a collection's name. A name already in
+    /// small letters is left as it is, so a key read again is the same key: "papers of harry s. truman" keeps the initial.
+    static func joiningPlurals(_ text: String) -> String {
+        guard text.contains(" s"), let regex = partedPluralRegex else { return text }
+        return regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "$1")
+    }
+
+    /// A word of two letters or more with a capital among them, and the space between it and a small "s" that stands alone.
+    private static let partedPluralRegex = try? NSRegularExpression(pattern: #"\b(?=\w\w)(\w*\p{Lu}\w*) (?=s\b)"#)
+
+    /// A name that a document's note gives, less the spaces that a tag left in it, for the shared list to print (the owner's
+    /// answer 797, 2026-12-22).
+    ///
+    /// The text of a note keeps a space where a tag stands beside a dash or a slash, or before a plural's "s". So the list had
+    /// "DDO –IMS Files" (`frus1951-54Iran` d14), and "NSAM s" (`frus1964-68v24`) beside other volumes' "NSAMs". A space on one
+    /// side only of a dash or a slash goes, and so does the one before the "s". A dash with a space on each side keeps both,
+    /// since some names are printed so. A volume's own list needs none of this: ``printedRow(_:)`` reads it as printed.
+    public static func withoutTagSpaces(_ name: String) -> String {
+        guard name.contains(" "), let regex = oneSidedSpaceRegex else { return name }
+        let joined = joiningPlurals(name)
+        return regex.stringByReplacingMatches(in: joined, range: NSRange(joined.startIndex..., in: joined), withTemplate: "")
+    }
+
+    /// A space on one side only of a dash or a slash.
+    private static let oneSidedSpaceRegex = try? NSRegularExpression(pattern: #"(?<=\S) (?=[–—/-](?! ))|(?<=\S[–—/-]) (?=\S)"#)
+
+    /// Folds the ways the volumes space one collection's name, which split 27 records of the shipped authority into 13 groups:
+    /// - a space inside a bracket: `DCI ( McCone ) Files` beside `DCI (McCone) Files`;
+    /// - a space before an apostrophe: `Kissinger ’s Staff Meetings` beside `Kissinger’s Staff Meetings`;
+    /// - no space before a year: `Central Files1970-73` beside `Central Files 1970–73`;
+    /// - spaces between initials, `C. D. Jackson Papers` beside `C.D. Jackson Papers`. Three initials or more lose their periods
+    ///   too, since they are printed without them: `J. C. S. Files`, `J.C.S. Files` and `JCS Files`.
+    ///
+    /// Here and not in ``normalized(_:)``, though a space is a matter of spelling: the class and the repository an index
+    /// stores for a note are read through ``normalized(_:)``, and none of them needs this.
+    static func spacingFolded(_ norm: String) -> String {
+        guard let regex = spacingRegex else { return norm }
+        var name = norm
+        for match in regex.matches(in: norm, range: NSRange(norm.startIndex..., in: norm)).reversed() {
+            guard let range = Range(match.range, in: name) else { continue }
+            let printed = name[range], letters = printed.filter(\.isLetter)
+            // An empty match is the place of a missing space.
+            name.replaceSubrange(range, with: printed.isEmpty ? " " : letters.count > 2 ? letters : printed.filter { $0 != " " })
+        }
+        return name
+    }
+
+    /// What ``spacingFolded(_:)`` changes: a bracket with its space, an apostrophe with the one before it, the place before a
+    /// year run into a word, and two initials or more, the last without its period where the name ends there
+    /// (``normalized(_:)`` drops it). One pattern, since the list's 13,000 names are all read through it as the app loads it.
+    private static let spacingRegex = try? NSRegularExpression(pattern: #"[(\[] | [)\]]| '(?=s\b| |$)|"#
+        + #"(?<=[a-z]{3})(?=(?:18|19|20)\d\d\b)|(?<![a-z0-9.])(?:[a-z]\. ?)+[a-z](?:\.|$)"#)
+
+    /// Folds the lexical variants the corpus writes for one collection name.
+    ///
+    /// All are attested across the shipped authority and were splitting real collections:
     /// - **adviser / advisor** — Ford's `National Security Adviser` is the library's own
     ///   spelling; FRUS writes both.
     /// - **President's / Presidential** — `President's Handwriting File` beside
     ///   `Presidential Handwriting File`, `Vice President's Security File` beside `Vice
     ///   Presidential Security File`.
+    /// - **CleanUp / Clean Up** — the Eisenhower Library's `Project Clean Up`, which two volumes
+    ///   print as `Project “CleanUp”`.
     ///
     /// Runs **after** ``normalized(_:)`` so the possessive has already been folded to an
     /// ASCII apostrophe; on its own the possessive rule matches nothing, because the corpus
-    /// writes the curly form. Deliberately narrow: this is a fixed pair of spelling
+    /// writes the curly form. Deliberately narrow: this is a fixed list of spelling
     /// variants, not a stemmer. Name-prefix (`Matlock` ⊂ `Jack Matlock`), inversion
     /// (`Papers of George Ball` / `Ball Papers`) and abbreviation (`Sp. Asst. for Nat.
     /// Sec.`) are **not** folded here — those are curation judgements, and one of them
@@ -232,6 +321,7 @@ public enum CollectionKeying {
     static func lexicalFolded(_ norm: String) -> String {
         norm.replacingOccurrences(of: "adviser", with: "advisor")
             .replacingOccurrences(of: "president's ", with: "presidential ")
+            .replacingOccurrences(of: "project cleanup", with: "project clean up")
     }
 
     /// Folds a trailing plural of the last word of a normal-form string — see
@@ -1151,10 +1241,11 @@ public enum CollectionKeying {
         pattern: #"^([A-Za-z]{1,6})(?=$|[\s(/\-–—]|\d)"#)
 
     /// The Central Foreign Policy File's own forms: a film number (`P840114–1808`,
-    /// `P–860122–0281`, `D 750010–1075`), a stated absence of one, the electronic telegrams, a
-    /// reel, or the Department's STARS record numbers.
+    /// `P–860122–0281`, `D 750010–1075`; `SourceNoteParser.filmNumberPattern`, which the parser
+    /// reads one by), a stated absence of one, the electronic telegrams, a reel, or the
+    /// Department's STARS record numbers.
     private static let filmFormRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"\b[PDN]\s?[–\-]?\s?\d{6}\s?[–—\-]\s?\d{4}\b|\[?no (?:film|N|reel) number|Electronic Telegrams|\b[PDN]-?Reel|\breel #|STARS"#,
+        pattern: #"\b\#(SourceNoteParser.filmNumberPattern)\b|\[?no (?:film|N|reel) number|Electronic Telegrams|\b[PDN]-?Reel|\breel #|STARS"#,
         options: .caseInsensitive)
 
     /// A range of years with both ends in 1964…1973 — NARA's blocks are 1964–66, 1967–69 and
@@ -1368,6 +1459,195 @@ public enum CollectionKeying {
         }
     }
 
+    // MARK: - The text of a Sources division's rows
+
+    /// What a tag leaves in a row's text when its element begins no line on the page: a vertical tab, which ``printedRow(_:)``
+    /// takes out again. XML 1.0 allows that character nowhere in a file, so none of a volume's own text is taken for it. It is
+    /// white space to Swift, so a row that holds nothing else still counts as empty.
+    private static let inlineEdge: Character = "\u{B}"
+
+    /// The elements of a Sources division that begin a line on the page, and the footnote, which the page prints apart.
+    private static let lineElements: Set<String> = ["div", "head", "item", "label", "lb", "list", "note", "p"]
+
+    /// What a reader of a Sources division adds to the open row's text at a tag, both where an element opens and where it
+    /// closes: a space for an element that begins a line, and for any other the mark that ``printedRow(_:)`` reads.
+    /// - Parameter element: The element's name.
+    public static func rowEdge(of element: String) -> String {
+        lineElements.contains(element) ? " " : String(inlineEdge)
+    }
+
+    /// The text of a row in a volume's list of sources, joined as the page prints it (the owner's answer 797, 2026-12-22).
+    ///
+    /// Tags cut a row's text up: `<gloss>INR</gloss>–<gloss>NIE</gloss>Files` (`frus1955-57v12`). The app's parser put nothing
+    /// where a tag stands and read "INR–NIEFiles". The shared list's reader put a space at every tag and read "INR – NIE
+    /// Files". `SourcesParserDelegate` (the app), `FrontMatterSourcesExtractor` (`collection-authority.json`) and
+    /// `VolumeSourcesExtractor` (`volume-sources-index.json`) all read a row by this one rule now.
+    ///
+    /// **A tag that begins a line is a space** (``rowEdge(of:)``). **Any other tag adds nothing**, so "INR/GGI Files", "(NSDMs)"
+    /// and "Nixonʼs" come out whole. But some files print two words against each other with only a tag between them, so a space
+    /// stays at such a tag in three kinds of places:
+    /// 1. between two words: "INR–NIE Files";
+    /// 2. between a word and an opening parenthesis: "AID (AFP)" (`frus1964-68v31`);
+    /// 3. between a colon, a semicolon, a comma, a period or a closing parenthesis, and a word: "OASD/ISA Files: FRC 64 A 2382"
+    ///    (`frus1961-63v01`), "TOHAK/HAKTO; HAK Trip" (`frus1969-76v39`), "John McCone, CIA" (`frus1964-68v15`), "Taylor, Maxwell
+    ///    D. Swords and Plowshares" (`frus1961-63v08`), "AID 15 (US) POL" (`frus1969-76v29`).
+    ///
+    /// The word after the tag is two letters or digits, or a capital that stands alone before another ("POL S VIET"). So the "s"
+    /// of "NSDMs" is no word, and neither is a possessive. And no space goes between two small letters, because a page can end
+    /// inside a word (`char<pb/>acter`).
+    ///
+    /// - Parameter text: The row's characters, with ``rowEdge(of:)`` at each tag. A run of white space, such as a line's end in
+    ///   the file and the next line's indentation, counts as one space.
+    public static func printedRow(_ text: String) -> String {
+        let pieces = text.split(whereSeparator: \.isWhitespace)
+        guard var row = pieces.first.map(String.init) else { return "" }
+        for (index, piece) in pieces.enumerated().dropFirst() {
+            let before = pieces[index - 1]
+            let isTagAlone = text[before.endIndex..<piece.startIndex].allSatisfy { $0 == inlineEdge }
+            let next = index + 1 < pieces.count ? pieces[index + 1].first : nil
+            if !isTagAlone || spaceStays(after: before.last, before: piece, then: next) { row += " " }
+            row += piece
+        }
+        return row
+    }
+
+    /// Whether a space stays at a tag that begins no line: the three kinds of places in ``printedRow(_:)``.
+    /// - Parameters:
+    ///   - last: The character before the tag.
+    ///   - piece: The characters after it, up to the next tag or space.
+    ///   - next: The first character after that.
+    private static func spaceStays(after last: Character?, before piece: Substring, then next: Character?) -> Bool {
+        guard let last, let first = piece.first, !(last.isLowercase && first.isLowercase) else { return false }
+        /// U+02BC, the apostrophe of a possessive, is a letter to Unicode.
+        func isInAWord(_ character: Character) -> Bool {
+            (character.isLetter || character.isNumber) && character != "\u{02BC}"
+        }
+        if first == "(" { return isInAWord(last) }
+        guard isInAWord(last) || ":;,.)".contains(last), isInAWord(first) else { return false }
+        if let second = piece.dropFirst().first { return isInAWord(second) }
+        return ("A"..."Z").contains(first) && next.map { ("A"..."Z").contains($0) } == true
+    }
+
+    // MARK: - The published part of a Sources division
+
+    /// One of the two headings a Sources division prints over the parts of its list (decision 1154).
+    public enum SourcesHeading: Sendable, Equatable {
+        /// `Published Sources`, or another wording of it: books, memoirs and documentary collections follow.
+        case published
+        /// `Unpublished Sources`: archival collections follow.
+        case unpublished
+    }
+
+    /// The letter that may come before a Sources heading's words: `Part A. `, `B. `.
+    private static let sourcesPartLetter = #"^(?:part [a-z][.:]? |[a-z]\. )?"#
+
+    /// The published part's headings, lowercased. Most volumes print `Published Sources` or `Selected Published Sources`. The
+    /// others are each one volume's: `Published References` (frus1945-50Intel), `Part B. Published Works` (frus1952-54v04),
+    /// `B. Published Sources (with short titles in parentheses)` (frus1961-63v01), `Published Documentary Collections`
+    /// (frus1964-68v27) and `Documentary Collections and Memoirs` (frus1969-76v40).
+    private static let publishedSourcesRegex = try? NSRegularExpression(
+        pattern: sourcesPartLetter
+            + "(?:(?:selected )?published (?:sources|references|works|documentary collections)"
+            + "|documentary collections and memoirs)"
+            + #"(?: \([^()]*\))?$"#)
+
+    /// The archival part's heading, lowercased.
+    private static let unpublishedSourcesRegex = try? NSRegularExpression(
+        pattern: sourcesPartLetter + "unpublished sources$")
+
+    /// Which of the two headings a line of a Sources division is, or `nil` when it's neither.
+    ///
+    /// The whole line has to be the heading: a line over 60 characters is a paragraph that happens to use the words. A
+    /// heading inside the published part (`Memoirs`, `Documentary Collections`) is neither, since it changes nothing.
+    ///
+    /// - Parameter line: The line's text, whitespace-collapsed.
+    public static func sourcesHeading(_ line: String) -> SourcesHeading? {
+        guard line.count <= 60 else { return nil }
+        var words = line.lowercased()
+        while words.hasSuffix(".") { words.removeLast() }
+        words = words.trimmingCharacters(in: .whitespaces)
+        let whole = NSRange(words.startIndex..., in: words)
+        if publishedSourcesRegex?.firstMatch(in: words, range: whole) != nil { return .published }
+        if unpublishedSourcesRegex?.firstMatch(in: words, range: whole) != nil { return .unpublished }
+        return nil
+    }
+
+    /// Whether a Sources parser is inside the published part of the division it's reading (decision 1154).
+    ///
+    /// The rows of that part are books, not archival collections. 193 of the manifest's 553 volumes open it inside their
+    /// Sources division, by a heading in one of four places (two more, frus1969-76v34 and v36, give it a division of its own):
+    /// - a paragraph of the division, with the books after it: 185 volumes;
+    /// - a paragraph inside an item, with the books after it in the same item: frus1977-80v04, whose items hold nothing else,
+    ///   and frus1969-76ve12, frus1977-80v17p2 and v22, where the item is the last collection's;
+    /// - an item, with the books in its own list: frus1969-76v18 and ve05p1, frus1981-88v11;
+    /// - a paragraph with the books' list inside it: frus1969-76v07.
+    ///
+    /// The part lasts as long as what the heading heads: to the end of the division for a paragraph of the division, and to
+    /// the end of the item for a heading inside one. `Unpublished Sources` ends it sooner, and so does a division inside the
+    /// Sources division, as frus1964-68v06's note on covert actions is. Length never ends it: until index version 81 a
+    /// paragraph over 200 characters did, and in five of the six volumes where that happened the paragraph was a book's
+    /// citation or the part's own introduction, so the books after it were filed as collections or as notes on the sources.
+    ///
+    /// The app's `SourcesParserDelegate`, `CollectionAuthorityGeneratorCore.FrontMatterSourcesExtractor` and
+    /// `VolumeSourcesIndexGeneratorCore.VolumeSourcesExtractor` each hold one and tell it the same things, so a book is a book
+    /// in all three. An item is named by its place on the parser's stack of open items, 0 the outermost.
+    public struct PublishedSourcesPart: Sendable, Equatable {
+
+        /// What the part's heading heads.
+        private enum Scope: Sendable, Equatable {
+            /// The rest of the Sources division.
+            case division
+            /// The rest of one open item.
+            case item(Int)
+        }
+
+        /// What the open part runs to the end of, or `nil` outside it.
+        private var scope: Scope?
+
+        /// A part that isn't open.
+        public init() {}
+
+        /// Whether a row that opens now is a published work.
+        public var isOpen: Bool { scope != nil }
+
+        /// Reads a line that may be a heading, and opens or ends the part by it.
+        ///
+        /// Ask it about a paragraph when the paragraph closes, and about a paragraph's or an item's own words when a list
+        /// opens after them. A heading met inside a part already open leaves that part as wide as it was.
+        ///
+        /// - Parameters:
+        ///   - line: The line's text, whitespace-collapsed.
+        ///   - item: The innermost open item, or `nil` for a paragraph of the division.
+        /// - Returns: The heading the line is, or `nil` when it's neither.
+        @discardableResult
+        public mutating func read(_ line: String, inItem item: Int?) -> SourcesHeading? {
+            let heading = CollectionKeying.sourcesHeading(line)
+            switch heading {
+            case .published:
+                if let item {
+                    if scope == nil { scope = .item(item) }
+                } else {
+                    scope = .division
+                }
+            case .unpublished:
+                scope = nil
+            case nil:
+                break
+            }
+            return heading
+        }
+
+        /// An item closed: a part that its heading opened ends with it.
+        public mutating func itemClosed(_ item: Int) {
+            if scope == .item(item) { scope = nil }
+        }
+
+        /// A division opened inside the Sources division: it's not part of the list.
+        public mutating func divisionOpened() {
+            scope = nil
+        }
+    }
+
     // MARK: - Level-1 identity of a front-matter row
 
     /// Derives the level-1 authority identity of a volume front-matter Sources item —
@@ -1461,8 +1741,10 @@ public enum CollectionKeying {
             // A Department of State series (#1514) is named `Department of State, <series>`, and its
             // leading segment is the HOLDER: keyed on it, every Department series in the corpus would
             // be one collection called "Department of State". These notes keyed nothing while they
-            // were central files with no class, so they key nothing now.
-            if SourceNoteParser.namedSeriesHolder(ofSeriesName: series) == "Department of State" {
+            // were central files with no class, so they key nothing now. Nor does a series the National
+            // Archives holds (`National Archives, PROFS system`, the owner's answer 796), for the same reason.
+            if let holder = SourceNoteParser.namedSeriesHolder(ofSeriesName: series),
+               ["Department of State", "National Archives"].contains(holder) {
                 return nil
             }
             guard let segment = leadingMergeSegment(of: series) else { return nil }
@@ -1532,5 +1814,64 @@ public enum DecimalScheduleComposition {
             if countries.contains(String(rest.prefix(length))) { return true }
         }
         return false
+    }
+}
+
+// MARK: - CollectionNameMarks
+
+/// A collection's name in a sentence, without the mark its volume printed after it.
+///
+/// A volume's list of sources prints a mark of its own after many names. The authority held them as printed until row L171,
+/// and 260 of its 3,977 names ended in one: 245 in a period, 12 in a colon and 3 in a comma (measured 2026-12-22). In a
+/// sentence that mark meets the sentence's: "Rusk Files:, with 3 shared volumes", "ODDI Registry. shares the most volumes:
+/// 3". A period that closes an abbreviation, as "Washington, D.C." does, is part of the name.
+///
+/// It sits beside the identity rules so that whatever reads or writes the authority can use one rule. No identity reads it.
+/// `CollectionAuthorityGeneratorCore.AuthorityBuilder` writes each name by it, so in the bundled list only an abbreviation's
+/// period is left, for a sentence that ends in the name to drop.
+///
+/// Version history:
+///   1.0 — 2026-12-22: row L169
+///   1.1 — 2026-12-22: row L171, the authority's own names are written by it (the owner's answer 746)
+public enum CollectionNameMarks {
+
+    /// The words that end in a period of their own, lower-cased, beside the initials ``closesAbbreviation(_:)`` reads.
+    ///
+    /// They're the ones the bundled names end in. `CollectionAuthorityStoreTests` fails when a name ends in another short
+    /// word and a period, so that a new abbreviation is read and added here.
+    static let abbreviations: Set<String> = ["dept", "ff", "jr"]
+
+    /// The name without its last period, comma or colon, and with no space at its end.
+    ///
+    /// - Parameters:
+    ///   - name: A collection's name, as the authority holds it.
+    ///   - endsSentence: Whether the sentence's own period comes next. An abbreviation's period goes too then, since one
+    ///     period does for both: "…cite both this and … Washington, D.C. In those volumes…".
+    /// - Returns: The name as the sentence prints it.
+    public static func inSentence(_ name: String, endsSentence: Bool = false) -> String {
+        var text = Substring(name)
+        while text.last?.isWhitespace == true { text.removeLast() }
+        guard let mark = text.last, ".,:".contains(mark),
+              mark != "." || endsSentence || !closesAbbreviation(text) else { return String(text) }
+        text.removeLast()
+        // Two names print a space before their period.
+        while text.last?.isWhitespace == true { text.removeLast() }
+        return String(text)
+    }
+
+    /// Whether the period that ends `text` closes an abbreviation: initials ("U.S.", "D. C."), or one of
+    /// ``abbreviations``, which can follow a number ("1975ff.").
+    ///
+    /// An initial alone counts only after another, so "Box A." ends in the list's period.
+    static func closesAbbreviation(_ text: Substring) -> Bool {
+        let words = text.split(whereSeparator: \.isWhitespace)
+        guard let last = words.last?.dropLast() else { return false }
+        let parts = last.split(separator: ".", omittingEmptySubsequences: false)
+        if parts.allSatisfy({ $0.count == 1 && $0.allSatisfy(\.isLetter) }) {
+            guard parts.count == 1 else { return true }
+            guard let before = words.dropLast().last else { return false }
+            return before.count == 2 && before.last == "." && before.first?.isLetter == true
+        }
+        return abbreviations.contains(last.drop(while: \.isNumber).lowercased())
     }
 }

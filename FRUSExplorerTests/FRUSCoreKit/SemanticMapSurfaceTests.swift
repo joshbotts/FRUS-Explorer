@@ -972,7 +972,7 @@ struct SemanticMapSurfaceTests {
     @MainActor
     func provenanceCaptionFiguresAreMeasured() throws {
         let byVolume = try SemanticMapFixture.provenanceByVolume()
-        #expect(byVolume.count == 523, "read \(byVolume.count) volumes")
+        #expect(byVolume.count == 478, "read \(byVolume.count) volumes")
         let dominant = SemanticMapVolumes.dominantProvenance(byVolume: byVolume)
         var pluralityOnly = 0
         for volume in byVolume {
@@ -1969,7 +1969,7 @@ struct SemanticMapExportTests {
     ///
     /// A lens carries a `caption` exactly when its colouring would otherwise overstate the
     /// evidence: the provenance lens assigns each volume the category its source notes name most
-    /// often, which is a plurality and not a majority for 86 of the 499 volumes it colours.
+    /// often, which is a plurality and not a majority for 76 of the 478 volumes it colours.
     /// `provenance` used to
     /// take a lens LABEL, so the caption was structurally unreachable — a figure or CSV taken on
     /// that lens made a stronger claim than the data supports and said nothing about it.
@@ -2007,10 +2007,12 @@ struct SemanticMapExportTests {
             index: index(), scopeLabel: nil, scopedDocumentCount: nil,
             lens: .cluster, indexedVolumeCount: 1, figureTitle: "Semantic map", frame: frame)
         let text = figure.extraCaveats.joined(separator: " ")
-        #expect(text.contains("1144"), "the plate rectangle")
-        #expect(text.contains("120") && text.contains("-240"), "the camera centre")
-        #expect(text.contains("no axis, no scale and no origin"),
+        #expect(text.contains("centered at 120 across and -240 up on the map’s own grid"), "the camera centre")
+        #expect(text.contains("These numbers only record which part of the map is shown."),
                 "the coordinates must be given with the warning against reading them as measurement")
+        // The picture's size in points is no fact about the map, the app has nowhere to enter a camera, and the line on
+        // reading position already says that the map has no axis, scale, or origin (row L169; the owner's answer 728).
+        #expect(!text.contains("1144") && !text.contains("restored") && !text.contains("no axis, no scale"))
 
         // The regions CSV lists every region whatever was on screen, so a frame sentence there
         // would describe a framing the table does not depend on.
@@ -2055,8 +2057,8 @@ struct SemanticMapExportTests {
                 size: CGSize(width: 1144, height: 900),
                 labelledRegionCount: 1, positions: [.zero, SIMD2(-30_000, 21_722)], scopeFlags: nil)
         ).extraCaveats.joined(separator: " ")
-        #expect(text.contains("the entire map is in frame"))
-        #expect(!text.contains("grid units in view"))
+        #expect(text.contains("Frame: the figure shows the whole map."))
+        #expect(!text.contains("units wide"))
     }
 
     /// The caveats are shared by the regions CSV and the figure, so wording that assumes a table

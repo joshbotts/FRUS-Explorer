@@ -24,6 +24,9 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — B-6 + the honesty batch: initial implementation
+///   1.1 — 2026-12-21 (row L169): the three facet enumerations take the serial comma, and none says the facets describe the
+///         whole match before any narrowing, which narrowing by a facet makes untrue (the owner's answer 728); and two empty
+///         screens name commands the reader can find (answer 738)
 @Suite("Claims the code stopped supporting")
 struct CorrectedClaimsTests {
 
@@ -116,6 +119,30 @@ struct CorrectedClaimsTests {
         #expect(shared.contains("settings.hub.catalog.help.v2"))
     }
 
+    // MARK: - Commands named on empty screens
+
+    /// Row L169 (the owner's answer 738). Saved Searches sent the reader to a bookmark button Search doesn't have on iPhone
+    /// or iPad: the command is in its More menu, under the bookmark. The Mac's Research Note window sent them to a
+    /// "Research strip" and a "Research panel", and the button to an "Add note" under neither.
+    @Test("Two empty screens name the commands that fill them, as those commands are named")
+    func emptyScreensNameCommandsThatExist() throws {
+        let saved = try Self.code("FRUSExplorer/Search/SavedSearchesView.swift")
+        #expect(saved.contains("After you run a search, open the More menu (•••) and tap Save this search. You can then run it again from here."))
+        #expect(!saved.contains("Tap the bookmark button"))
+        let search = try Self.code("FRUSExplorer/Search/SearchView.swift")
+        let items = try #require(search.range(of: "private var moreMenuItems: some View"))
+        let menu = try #require(search.range(of: "private var moreMenu: some View"))
+        #expect(search[items.upperBound..<menu.lowerBound].contains("defaultValue: \"Save this search\""))
+        #expect(search[menu.upperBound...].prefix(400).contains("Image(systemName: \"ellipsis.circle\")"))
+
+        let scenes = try Self.code("FRUSExplorer/App/FRUSExplorerApp.swift")
+        #expect(scenes.contains("Open a document, then click Add Note under Notes in its Research rail. To edit a note, click it there."))
+        #expect(!scenes.contains("Research strip"))
+        let rail = try Self.code("FRUSExplorer/DocumentView/ResearchRailView.swift")
+        #expect(rail.contains("String(localized: \"panel.notes.title\", defaultValue: \"Notes\")"))
+        #expect(rail.contains("String(localized: \"panel.notes.add\", defaultValue: \"Add Note\")"))
+    }
+
     // MARK: - The facet enumerations
 
     /// Three strings enumerate what the facets panel breaks a result set down by. The panel has
@@ -132,8 +159,9 @@ struct CorrectedClaimsTests {
         for (file, key) in sites {
             let source = try Self.code(file)
             #expect(source.contains(key), "\(file) must use the new key")
-            #expect(source.contains("document type, archival provenance and subject"),
+            #expect(source.contains("document type, archival provenance, and subject"),
                     "\(file) must name the full set")
+            #expect(!source.contains("the whole match down"), "\(file) says the facets describe the whole match")
             #expect(!source.contains("person, type and provenance"), "\(file) stale enumeration")
         }
         #expect(!(try Self.code("FRUSExplorer/App/DiscoveryTips.swift"))

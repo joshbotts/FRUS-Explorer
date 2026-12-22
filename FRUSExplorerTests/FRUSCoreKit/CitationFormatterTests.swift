@@ -16,6 +16,10 @@ import Foundation
 import SwiftData
 @testable import FRUSExplorer
 #endif
+// The package builds FTS5Store as a module of its own; Xcode compiles it into the app.
+#if canImport(FTS5Store)
+import FTS5Store
+#endif
 
 // MARK: - Fixture Helpers
 
@@ -1508,9 +1512,13 @@ struct PrintedDocumentNumberExportTests {
 
     static let volumeId = "frus1865p1"
 
+    /// The volume the trip packet's test indexes the fixture as, since its drawn-from channel reads source notes, and a volume
+    /// for 1906 or earlier has none since index version 81 (row L171, the owner's answer 795).
+    static let volumeWithSourceNotes = "frus1952-54v01p1"
+
     /// The fixture's five documents. d373 cross-references d373a and appA (the "See also:" line);
     /// d373a and eta_d1 carry a footnote citing an unresolvable lot (a pointed-at seeding in a
-    /// packet); every document has a source note (a drawn-from seeding).
+    /// packet); every document has a source note (a drawn-from seeding, in ``volumeWithSourceNotes``).
     static let volumeXML = """
         <TEI xmlns:frus="http://history.state.gov/frus/ns/1.0"><text><body>
           <div type="document" xml:id="d373" n="373">
@@ -1536,14 +1544,15 @@ struct PrintedDocumentNumberExportTests {
         </body></text></TEI>
         """
 
-    /// The fixture's manifest entry.
-    static func manifestEntry() throws -> VolumeManifestEntry {
+    /// The manifest entry of the volume the fixture is indexed as.
+    static func manifestEntry(_ volumeId: String = PrintedDocumentNumberExportTests.volumeId) throws -> VolumeManifestEntry {
         try #require(ManifestStore().bundledEntries.first { $0.volumeId == volumeId },
                      "the bundled manifest must carry \(volumeId)")
     }
 
-    /// Indexes the fixture into a fresh database under `dir`.
-    static func indexedPipeline(in dir: URL) async throws -> (IndexingPipeline, URL) {
+    /// Indexes the fixture, as `volumeId`, into a fresh database under `dir`.
+    static func indexedPipeline(in dir: URL, as volumeId: String = PrintedDocumentNumberExportTests.volumeId)
+        async throws -> (IndexingPipeline, URL) {
         let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
         try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
         try Data(volumeXML.utf8).write(to: volumes.appendingPathComponent("\(volumeId).xml"))
@@ -1590,11 +1599,13 @@ struct PrintedDocumentNumberExportTests {
     func tripPacketCitesThePrintedNumber() async throws {
         let dir = Self.tempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (pipeline, _) = try await Self.indexedPipeline(in: dir)
+        let volumeId = Self.volumeWithSourceNotes
+        let publication = "(Washington, D.C.: Government Printing Office, 1983)"
+        let (pipeline, _) = try await Self.indexedPipeline(in: dir, as: volumeId)
         let dataSource = TripPacketDataSource(pipeline: pipeline,
-                                              manifestMap: [Self.volumeId: try Self.manifestEntry()])
+                                              manifestMap: [volumeId: try Self.manifestEntry(volumeId)])
         let model = await TripPacketBuilder.build(
-            documents: ["d373", "d373a", "eta_d1", "d710a-1"].map { (Self.volumeId, $0) },
+            documents: ["d373", "d373a", "eta_d1", "d710a-1"].map { (volumeId, $0) },
             researchQuestion: nil, dataSource: dataSource)
 
         let drawn = model.targets.flatMap(\.drawnFrom)
@@ -1613,16 +1624,16 @@ struct PrintedDocumentNumberExportTests {
         let unnumbered = try drawnCitation("d710a-1")
         let letteredFootnote = try pointedCitation("d373a")
         let supplementFootnote = try pointedCitation("eta_d1")
-        #expect(plain.hasSuffix("\(Self.publication), Document 373."), "drawn-from: \(plain)")
-        #expect(lettered.hasSuffix("\(Self.publication), Document 373a."), "drawn-from: \(lettered)")
-        #expect(supplement.hasSuffix("\(Self.publication), Document ETA–1."), "drawn-from: \(supplement)")
-        #expect(unnumbered.hasSuffix("\(Self.publication)."), """
+        #expect(plain.hasSuffix("\(publication), Document 373."), "drawn-from: \(plain)")
+        #expect(lettered.hasSuffix("\(publication), Document 373a."), "drawn-from: \(lettered)")
+        #expect(supplement.hasSuffix("\(publication), Document ETA–1."), "drawn-from: \(supplement)")
+        #expect(unnumbered.hasSuffix("\(publication)."), """
             A document the volume prints without a number is cited without one, never as \
             "Document [Unnumbered …]": \(unnumbered)
             """)
-        #expect(letteredFootnote.hasSuffix("\(Self.publication), Document 373a."),
+        #expect(letteredFootnote.hasSuffix("\(publication), Document 373a."),
                 "pointed-at: \(letteredFootnote)")
-        #expect(supplementFootnote.hasSuffix("\(Self.publication), Document ETA–1."),
+        #expect(supplementFootnote.hasSuffix("\(publication), Document ETA–1."),
                 "pointed-at: \(supplementFootnote)")
     }
 
@@ -2264,5 +2275,116 @@ struct InAppCitationNumberTests {
         #expect(source.ranges(of: "entry: DocumentBrowserEntry").count == 1,
                 "CitationFormatter.swift declares another initializer from an entry")
         #expect(!source.contains("documentNumber: entry.documentNumber"))
+    }
+}
+
+// MARK: - A chapter is not a document (decision 1155)
+
+/// A chapter isn't cited as a document (decision 1155, the owner's answer 747).
+///
+/// Every document of the corpus carries its number in the TEI, as its division's `@n`. For one that carries none, a
+/// volume a reader adds from a file, the index and the reader take the number that opens the heading. Until decision
+/// 1155 they took it from a chapter's heading as well: *7. The President's Log at Tehran* is chapter 7 of the
+/// Conferences at Cairo and Tehran, and was cited as Document 7, which is a message from Stalin to Roosevelt. Thirty
+/// chapters of six volumes were numbered so, 21 of them in the Paris Peace Conference's volume XIII.
+///
+/// Version history:
+///   1.0 — 2026-12-22: L171 (index version 81)
+@Suite("A chapter isn't cited as a document (decision 1155)")
+@MainActor
+struct ChapterCitationTests {
+
+    static let volumeId = "frus1943CairoTehran"
+
+    /// The volume's chapter 7, with its first document and one that carries no `@n`, which no volume of the corpus
+    /// holds. The chapter has a row of its own because its heading has a footnote (index version 70).
+    static let volumeXML = """
+        <TEI xmlns:frus="http://history.state.gov/frus/ns/1.0"><text><body>
+          <div type="chapter" xml:id="ch7">
+            <head>7. The President’s Log at Tehran, November 27–December 2, 1943<note n="1" xml:id="ch7fn1">For the portion of the Log preceding November 27, 1943, see <hi rend="italic">ante</hi>, <ref target="#pg_293">p. 293</ref>.</note></head>
+            <div type="document" subtype="historical-document" xml:id="d353" n="353">
+              <head>Log of the Trip</head>
+              <p>Saturday, November 27th.</p>
+            </div>
+            <div type="document" subtype="historical-document" xml:id="annex">
+              <head>12. The Chargé in Iran (Dreyfus) to the Secretary of State</head>
+              <p>Body.</p>
+            </div>
+          </div>
+        </body></text></TEI>
+        """
+
+    /// A folder of a test's own, which it removes.
+    private static func temporaryFolder() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("chapter-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    /// Indexes the fixture into a fresh database under `dir`.
+    private static func indexedPipeline(in dir: URL) async throws -> IndexingPipeline {
+        let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        try Data(volumeXML.utf8).write(to: volumes.appendingPathComponent("\(volumeId).xml"))
+        let dbURL = dir.appendingPathComponent("test.sqlite")
+        let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: dbURL),
+                                            databaseURL: dbURL, volumesDirectory: volumes, concurrencyLimit: 1)
+        try await pipeline.indexVolume(volumeId)
+        return pipeline
+    }
+
+    /// Every citation the exports build for `entry`, in each style and in BibTeX and RIS, from the number it holds.
+    private static func citations(of entry: DocumentBrowserEntry) throws -> [(name: String, text: String)] {
+        let manifestEntry = try #require(try testManifestEntries().first { $0.volumeId == volumeId })
+        let volume = FRUSVolumeMetadata(manifestEntry)
+        let document = FRUSDocumentMetadata(citing: entry, printedNumber: entry.documentNumber)
+        let url = "https://history.state.gov/historicaldocuments/\(volumeId)/\(entry.documentId)"
+        return CitationStyle.allCases.map { style in
+            (name: style.rawValue, text: style.makeFormatter().format(document: document, volume: volume))
+        } + [
+            (name: "BibTeX", text: BibtexExporter().export(volumeId: volumeId, document: document, volume: volume,
+                                                          year: "1961", url: url)),
+            (name: "RIS", text: RISExporter().export(document: document, volume: volume, year: "1961", url: url)),
+        ]
+    }
+
+    @Test("The index stores no number for a chapter, and a document's own")
+    func theIndexStoresNoNumberForAChapter() async throws {
+        let dir = try Self.temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let pipeline = try await Self.indexedPipeline(in: dir)
+        let stored = try await pipeline.documents(forVolume: Self.volumeId)
+        let chapter = try #require(stored.first { $0.documentId == "ch7" }, "the chapter's heading and note are a row")
+        #expect(chapter.header == "7. The President’s Log at Tehran, November 27–December 2, 1943")
+        #expect(chapter.documentNumber == nil, "chapter 7 is stored as Document \(chapter.documentNumber ?? "")")
+        #expect(stored.first { $0.documentId == "d353" }?.documentNumber == "353")
+        #expect(stored.first { $0.documentId == "annex" }?.documentNumber == "12",
+                "a document with no @n still takes the number that opens its heading")
+    }
+
+    @Test("Chapter 7 of the Tehran volume is cited with no document number, in each style, BibTeX and RIS")
+    func aChapterIsCitedWithNoDocumentNumber() async throws {
+        let dir = try Self.temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let pipeline = try await Self.indexedPipeline(in: dir)
+        let chapter = try #require(try await pipeline.document(forDocumentId: "ch7", inVolume: Self.volumeId))
+        for (name, text) in try Self.citations(of: chapter) {
+            #expect(!text.contains("Document 7") && !text.contains("doc. 7"), "\(name): \(text)")
+        }
+        // A control: the chapter's first document keeps its number in all five.
+        let log = try #require(try await pipeline.document(forDocumentId: "d353", inVolume: Self.volumeId))
+        for (name, text) in try Self.citations(of: log) {
+            #expect(text.contains("Document 353") || text.contains("doc. 353"), "\(name): \(text)")
+        }
+    }
+
+    @Test("A pasted citation of Document 7 doesn't open chapter 7")
+    func aDocumentNumberFindsNoChapter() async throws {
+        let dir = try Self.temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let pipeline = try await Self.indexedPipeline(in: dir)
+        let found = try await pipeline.document(forDocumentNumber: "7", inVolume: Self.volumeId)
+        #expect(found == nil, "Document 7 opens \(found?.documentId ?? "")")
+        #expect(try await pipeline.document(forDocumentNumber: "353", inVolume: Self.volumeId)?.documentId == "d353")
     }
 }

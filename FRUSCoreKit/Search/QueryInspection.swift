@@ -443,6 +443,8 @@ public struct ZeroResultDecomposition: Sendable, Equatable {
 ///         and `emptyConjuncts(parsed:parameters:)` read its empty operands
 ///   1.9 — L129 (#2226): `refusesExclusionsAlone(_:)`, which tells a refused query of exclusions alone from the other
 ///         refusals, through the probe `refusesSomethingSearchable(_:)` reads
+///   1.10 — 2026-12-21 (row L169): `refusesNesting(_:)`, which tells a query of parentheses nested past the parser's limit
+///         from text with nothing to find in it, so that each has a sentence of its own (the owner's answer 728)
 public struct QueryInspector: Sendable {
 
     /// The service every lookup runs through — counts, stems and vocabulary alike.
@@ -581,11 +583,34 @@ public struct QueryInspector: Sendable {
     /// disagree only on `-( OR )`, `-( NOT )` and `-( AND )`, so no refused query holding a term probes to the stand-in
     /// alone.
     static func refusesSomethingSearchable(_ parameters: SearchParameters) -> Bool {
+        guard let probe = refusalProbe(of: parameters).expression else { return true }
+        return probe != refusalProbeAlone
+    }
+
+    /// The parse the rules here read: what the reader typed and excluded, beside the stand-in phrase, which renders every
+    /// part of a query that a search could find.
+    ///
+    /// - Parameter parameters: The refused search's parameters.
+    /// - Returns: The parse.
+    private static func refusalProbe(of parameters: SearchParameters) -> ParsedQuery {
         let beside = StructuredQueryParts(phrase: refusalProbeAnchor, prefixWildcard: nil,
                                           excludedTerms: parameters.excludedTerms)
-        guard let probe = FTS5InlineQueryParser.parseDetailed(parameters.keywords ?? "", structured: beside).expression
-        else { return true }
-        return probe != refusalProbeAlone
+        return FTS5InlineQueryParser.parseDetailed(parameters.keywords ?? "", structured: beside)
+    }
+
+    /// Whether `parameters` is refused because its groups nest past the parser's limit
+    /// (`FTS5InlineQueryParser.maximumGroupDepth`), whatever the parentheses hold (row L169, the owner's answer 728).
+    /// Meaningful only once the combined parse is `nil`.
+    ///
+    /// The limit is the one refusal the stand-in phrase cannot lift, as ``refusesSomethingSearchable(_:)`` measured, but
+    /// for a malformed `NEAR(…)`, which refuses the whole query too and which the parse names. The parser checks the depth
+    /// before it reads any `NEAR`, so past the limit it names none.
+    ///
+    /// - Parameter parameters: The refused search's parameters.
+    /// - Returns: Whether the nesting is what refused it.
+    static func refusesNesting(_ parameters: SearchParameters) -> Bool {
+        let probe = refusalProbe(of: parameters)
+        return probe.expression == nil && probe.malformedProximity == nil
     }
 
     /// Whether `parameters` holds terms and every one of them is excluded: a query of exclusions alone, such as `-Berlin`,
@@ -603,15 +628,13 @@ public struct QueryInspector: Sendable {
     /// else. An operator word the parser demotes to a search word has no operand, so `-(or)`, which excludes the word
     /// or, counts as exclusions alone.
     ///
-    /// Not exclusions alone, so the refusal keeps its own sentence:
+    /// Not exclusions alone, so the refusal has a sentence of its own (``refusesNesting(_:)`` tells the first of these):
     /// - groups nested past the parser's limit, which no probe renders;
     /// - text with nothing searchable in it, such as a lone `"` or `(`, which probes to the stand-in alone;
     /// - a query that searches for a term and is refused all the same, such as `-(war -korea) -korea`, whose `korea`
     ///   inside the group is searched for.
     static func refusesExclusionsAlone(_ parameters: SearchParameters) -> Bool {
-        let beside = StructuredQueryParts(phrase: refusalProbeAnchor, prefixWildcard: nil,
-                                          excludedTerms: parameters.excludedTerms)
-        let probe = FTS5InlineQueryParser.parseDetailed(parameters.keywords ?? "", structured: beside)
+        let probe = refusalProbe(of: parameters)
         guard let expression = probe.expression, expression != refusalProbeAlone else { return false }
         // The stand-in is the probe's one structured operand searched for: it takes the place of the reader's phrase and
         // prefix, and their excluded terms are excluded.

@@ -42,7 +42,7 @@ import UniformTypeIdentifiers
 /// native idiom and S-5's list drops "Storage" and "Add Volumes".
 ///
 /// ## What this pane surfaces that macOS never had
-/// `AppState.interruptedVolumeIds` — volumes whose indexing pass was killed with the app — has
+/// `AppState.interruptedVolumeIds` — volumes whose indexing failed, or was killed with the app — has
 /// been tracked since Session 115 and rendered on iOS only. On macOS the volumes simply came back
 /// missing from search with nothing to explain it. "Needs Attention" is that state, with its
 /// remedy attached.

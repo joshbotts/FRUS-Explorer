@@ -149,7 +149,7 @@ struct ExportCorpusStatementTests {
         var flows = ArchivalFlowsData(
             focus: nil, focusCategory: nil, endpoints: [], allEndpoints: [], totalReferences: 100,
             sameUnitReferences: 0, topPairs: [], footnoteShare: 0.953, volumesWithEdges: 254, volumesScanned: 553,
-            classBetweenReferences: 4_663, classBetweenPairs: 2_730)
+            classBetweenReferences: 4_663, classBetweenPairs: 2_730, volumesBetweenCollections: 240)
         flows.seriesCount = counted
         let locale = Self.host.locale
         let statements = [
@@ -477,7 +477,7 @@ struct ArchivalCountedDayTests {
         let flows = ArchivalFlowsData(
             focus: nil, focusCategory: nil, endpoints: [], allEndpoints: [], totalReferences: 100,
             sameUnitReferences: 0, topPairs: [], footnoteShare: 0.953, volumesWithEdges: 254, volumesScanned: 553,
-            classBetweenReferences: 4_663, classBetweenPairs: 2_730)
+            classBetweenReferences: 4_663, classBetweenPairs: 2_730, volumesBetweenCollections: 240)
         let statements = [
             ArchivalAnalyticsExport.ranking(band: band, lens: .namedCollections, weight: .volumes, hiddenUmbrella: nil,
                                             unitsReached: 753, bandVolumeCount: 120, locale: Self.host.locale),
@@ -950,6 +950,8 @@ struct WholeSeriesDayTests {
 ///          framed as the app frames it, with the lines that only a figure's method holds
 ///   1.9 — 2026-12-17 (row L134, #2228): an eighth situation of the generated blocks, the Persons Index's row where its
 ///          rule leaves no one, over R12's collection of four documents
+///   1.10 — 2026-12-21 (row L169, the owner's answer 728): the cross-references' method says its markers are on the
+///         graph
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 
@@ -1219,7 +1221,8 @@ struct ExportProofTests {
             }
             var figure = statement(ExportProofAppStrings.value("seriesMaps.graph.export.title"), labelled, frame)
             let marked = SemanticMapMarkers.explainedCount(SemanticMapMarkers.rows(scopeFlags: flags ?? []).count, in: frame)
-            if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, locale: ExportProof.locale) {
+            if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, on: .graph,
+                                                             locale: ExportProof.locale) {
                 figure.extraCaveats.append(markers)
             }
             if let markers = SemanticMapMarkers.plateSentence(markedDocumentCount: marked) {

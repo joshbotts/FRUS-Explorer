@@ -243,7 +243,7 @@ public enum ManuscriptRepositoryGuidance {
         Entry(name: "Maureen and Mike Mansfield Library, University of Montana",
               formerName: nil,
               holdings: "Archives and Special Collections in Missoula holds the Mike "
-                      + "Mansfield Papers; most of the collection is not digitised.",
+                      + "Mansfield Papers; most of the collection is not digitized.",
               url: URL(string: "https://www.umt.edu/library/asc/"),
               verification: .fetched,
               spellings: ["University of Montana"]),
