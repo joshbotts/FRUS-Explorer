@@ -9901,3 +9901,27 @@ Row L169 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#
 **Found.** Eighteen findings for the rows that follow, in the row's notes: the network dock's "volume-grain" and "node", the "Ibid." strings, "Research panel" beside "Research rail", and the *Central Files* menu, which can read *Decimal classes* over a graph that draws the circle, among them. And one for every interface run: a test that fails inside an `async` `setUp` hangs until its time allowance.
 
 **Records.** The plan: the row's record, decisions 1197 to 1219, and L163's Merged line. The voice guide: the rule for a closing quotation mark (answer 824). EditableContent: 44 texts, 25 blocks added, 6 retired, 2 re-keyed, 713 ranges, and the Amendment-Log's bullet. Five proofs. Both manuals and both Quick Starts, with the website's pages made from them.
+
+## Session 2026-12-22 — L167, a volume whose indexing is cut short is marked at once, and an Archives Visit calls a lot file by the name FRUS prints for it (the owner's answers 712 and 741)
+
+Row L167 of the plan of record from 2026-12-12, built from `v2` at `6dee55b1` (#2324) on `claude/l167-lot-names`, in a session and worktree of its own: two fixes carried since October (decision 1132), and what the owner chose for the second of them (decision 1150). Shared code. No index version, no stored property, no new file.
+
+**What was wrong.**
+- **A pass that failed left no mark until the next launch** (A14). The amber badge, *Needs Attention* and the Mac's banner read a set that was filled at launch alone, so a volume that failed looked like one that nobody had indexed, and Volumes & Storage counted it as indexed.
+- **Found on the way, and mended with it** (the orchestrator's word): a marked volume that was removed stayed in *Needs Attention* for good, and a background run took the marked volumes or the waiting ones, never both.
+- **A lot was labelled by what the index had stored for its first document** (A15): the number alone for most, or a box, or a bare "Files". FRUS prints the lot's name just before the number, and the index keeps no such name.
+
+**The fix.**
+- **`IndexingPipeline.volumesCutShort()`** says what a whole-library pass left cut short, since the pass itself doesn't. `AppState` marks a volume as its pass fails, asks for that list after a whole-library pass, and drops a volume's mark when it's indexed, removed or wiped. The sentinel lets go of it too.
+- **`PrintedLotName`** (at the end of `CollectionGeneratedBlocks.swift`) reads the name from the note's own words, and takes the one that more than half of a lot's notes agree on. `TripPacketBuilder` asks the source notes first and then the footnotes. Sources & Archives asks it for a lot stored under a bare "Files".
+- **A CIA job number says "Job"** in both.
+
+**The defects, shown first** (decision 183): six tests for A14 failed at 09:43 UTC on the unfixed code, and nine for A15 at 11:14. A19 has no fault to show: its test holds the two readers to one answer, and fails on both with the step taken out of them.
+
+**Measured.** Every citation of a lot in a full index at version 80, 13,984 source notes and 8,450 citations in footnotes, by the kit's own code and by a second copy of the rule in Python, with no difference: 3,583 of the 3,946 lots a volume's notes cite have a name. The two copies shared one mistake, a box's number read as a year, which a test made from a volume's own footnote caught. The other 363 have their number alone. The orchestrator read every name.
+
+**Checks,** each heavy job through `Scripts/heavy.sh`. In development: 523 tests in 54 types for A14 (from 09:55 UTC), then the kit's 3,956 tests in 483 suites and 837 test cases in 79 types over all three parts (from 11:56 to 12:07 UTC), the types on the iPhone 17 under iOS 27.0, none failed or skipped. The landing set, at `8121a4160`, this branch with L169's head merged in, from 15:00 to 15:28 UTC: `swift test`, 6,167 tests in 727 suites, none failed; the unit target on the iPhone 17 under iOS 27.0, 9,830 tests in 1,241 suites, 17 skipped and none failed; both apps' builds, with the two known warnings alone; and hygiene, seven of seven.
+
+**Records.** The plan: the row's record and decisions 1220 to 1230. Both manuals' §14.8, one sentence pair. EditableContent: a block for *Job %@*, 109 ranges re-pointed, and the Amendment-Log's bullet. `Docs/screenshots/README.md` marks the three captures that go stale.
+
+**Seen and left,** and **not run:** the plan's record.

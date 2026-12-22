@@ -387,7 +387,8 @@ private final class FollowingPage {
     private(set) var phase: CorpusVolumePagePhase
     /// How many changes of the presence the page has heard.
     private(set) var changes = 0
-    private var presence: CorpusVolumePresence
+    /// What the page last heard of its volume, which its banner is drawn from.
+    private(set) var presence: CorpusVolumePresence
     private let appState: AppState
 
     init(in appState: AppState, phase: CorpusVolumePagePhase) {
@@ -431,6 +432,7 @@ private final class FollowingPage {
 ///   1.0 — L132 (#2230): initial implementation
 ///   1.1 — L162 (#2312, #2313): each volume's finished passes and cancelled downloads, counted and heard, and the Mac
 ///          page's steps through a real update, a real cancel and a retry's wait
+///   1.2 — L167: a pass that fails, which the page's banner follows
 @Suite("A view that asks AppState about a volume's file or index hears it change (#2230)")
 @MainActor
 struct VolumeFilesSignalTests {
@@ -591,6 +593,20 @@ struct VolumeFilesSignalTests {
             #expect(await eventually { library.appState.currentIndexingProgress == nil })
             #expect(library.appState.finishedIndexingPasses == counts)
             #expect(page.steps.isEmpty, "a launch's re-index took the page's place in its contents: \(page.steps)")
+        }
+    }
+
+    @Test("A pass that fails is heard by the open page, which shows its banner over the contents it has (L167)")
+    func aFailedPassReachesThePage() async throws {
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            let page = FollowingPage(in: library.appState, phase: .ready)
+            try #require(!page.presence.isInterrupted, "precondition: the volume's first pass finished")
+            try "This is not a volume.".write(to: library.manager.volumeURL(for: WiredLibrary.volumeId),
+                                              atomically: true, encoding: .utf8)
+            await #expect(throws: (any Error).self) { try await library.pipeline.indexVolume(WiredLibrary.volumeId) }
+            #expect(await eventually { page.presence.isInterrupted },
+                    "the pass failed, and the open page shows no banner until the app is next opened")
+            #expect(page.steps.isEmpty, "the page left the contents it had: \(page.steps)")
         }
     }
 

@@ -320,6 +320,9 @@ extension CollectionGeneratedBlockDataSource {
 ///          leads to it on history.state.gov, and a row of several pages to their volume's (the owner's answer 595)
 ///   1.17 — L134 (#2228, the owner's answer 593): where the Persons Index's rule leaves no one, its row says the rule
 ///          (`personsIndexBelowThresholdText`), where it said the documents had nothing to list
+///   1.18 — L167 (the owner's answer 741): Sources & Archives lists a lot the index stores under a bare "Files" by the
+///          name its notes print before the number (``PrintedLotName``), as an Archives Visit names every lot; and the
+///          Central Intelligence Agency's job number is a "Job" in both, where it was a "Lot"
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -472,6 +475,13 @@ public enum CollectionGeneratedBlocks {
             self.rawText = rawText
             self.citationEra = citationEra
             self.decimalClass = decimalClass
+        }
+
+        /// The record with `name` as its series.
+        fileprivate func withSeries(_ name: String?) -> SourceRecord {
+            SourceRecord(volumeId: volumeId, documentId: documentId, repository: repository, recordGroup: recordGroup,
+                         lotFile: lotFile, seriesName: name, rawText: rawText, citationEra: citationEra,
+                         decimalClass: decimalClass)
         }
     }
 
@@ -907,13 +917,16 @@ public enum CollectionGeneratedBlocks {
     ///   this block's.
     /// - **A scan** of what the document was printed from, where one is known, is its row's link, with the caveat Source
     ///   Explorer gives its route (``scan(of:filingYear:indexes:)``, J47).
+    /// - **A lot the index stores under a bare "Files"** (L167, the owner's answer 741), "File" or "Folder" is listed by the
+    ///   name FRUS prints for it, "S/S–NSC Files, Lot 72 D 316" (``withLotNames(_:)``): 549 of the 13,984 notes that cite a
+    ///   lot in a full index at version 80. A box keeps a group of its own.
     @MainActor
     private static func archivalSourceRows(
         documents: [(volumeId: String, documentId: String)],
         numbers: [String: String],
         dataSource: some CollectionGeneratedBlockDataSource
     ) async -> Listing {
-        let records = await dataSource.documentSources(for: documents)
+        let records = withLotNames(await dataSource.documentSources(for: documents))
         guard !records.isEmpty else { return Listing() }
         let recordsByKey = Dictionary(records.map { (documentKey(($0.volumeId, $0.documentId)), $0) },
                                       uniquingKeysWith: { first, _ in first })
@@ -981,6 +994,20 @@ public enum CollectionGeneratedBlocks {
             })
         }
         return Listing(rows: rows, volumes: volumes)
+    }
+
+    /// `records`, with a name in place of each lot's bare "Files", "File" or "Folder" (L167): the one that the lot's notes
+    /// stored so agree on (``PrintedLotName/agreed(in:)``). Where they print none, or don't agree, those notes are given no
+    /// series, and so join the lot's documents that have none.
+    private static func withLotNames(_ records: [SourceRecord]) -> [SourceRecord] {
+        func isBare(_ record: SourceRecord) -> Bool {
+            record.lotFile?.isEmpty == false && PrintedLotName.isKindAlone(record.seriesName ?? "")
+        }
+        func lotKey(_ record: SourceRecord) -> String { groupKey(for: record.withSeries(nil)) }
+        let names = Dictionary(grouping: records.filter(isBare), by: lotKey).mapValues { notes in
+            PrintedLotName.agreed(in: notes.map { ($0.lotFile, $0.rawText) })
+        }
+        return records.map { isBare($0) ? $0.withSeries(names[lotKey($0)] ?? nil) : $0 }
     }
 
     /// The year a document's central file was filed in (L54): the file number's own year where it carries one, else the
@@ -1205,6 +1232,13 @@ public enum CollectionGeneratedBlocks {
     /// document grain, which is right for a per-volume outline and wrong for a research target.
     static func tripPacketLabel(for record: SourceRecord) -> String { label(for: record) }
 
+    /// A lot's label in the trip packet, "Marshall Mission Files, Lot 54–D270, RG 59, Department of State" (L167, the owner's
+    /// answer 741): `lotName`, which ``PrintedLotName`` read from the notes that cite it, where the label has the stored
+    /// series, or the number first where there is none. What the index stores as a lot's series is most often a box.
+    static func tripPacketLabel(for record: SourceRecord, lotName: String?) -> String {
+        label(for: record.withSeries(lotName))
+    }
+
     /// A group's label (L54): a central file's, "Central Files, 861.00, RG 59", its class and record group, whatever
     /// wording each note gives its repository; any other group's, 1.0's, its record's label.
     private static func label(for group: SourceGroup) -> String {
@@ -1223,15 +1257,18 @@ public enum CollectionGeneratedBlocks {
         return "r|" + record.rawText
     }
 
-    /// The display label for an archival collection group: series name, lot file,
-    /// record group, and repository in that order (most to least specific), joined with
-    /// commas. Falls back to the truncated raw note text when nothing was parsed.
+    /// The display label for an archival collection group: series name, lot file (or the Central
+    /// Intelligence Agency's job, L167), record group, and repository in that order (most to least
+    /// specific), joined with commas. Falls back to the truncated raw note text when nothing was
+    /// parsed.
     private static func label(for record: SourceRecord) -> String {
         var parts: [String] = []
         if let series = record.seriesName, !series.isEmpty { parts.append(series) }
         if let lot = record.lotFile, !lot.isEmpty {
-            parts.append(String(localized: "collection.generated.sources.lot",
-                                defaultValue: "Lot \(lot)"))
+            // The index keeps the Agency's job number where it keeps a lot's (#808), and its notes print "Job 83–00036".
+            parts.append(record.repository == "Central Intelligence Agency"
+                ? String(localized: "collection.generated.sources.job", defaultValue: "Job \(lot)")
+                : String(localized: "collection.generated.sources.lot", defaultValue: "Lot \(lot)"))
         }
         // `document_sources.record_group` stores TWO forms, and the difference is provenance,
         // not meaning: where a citation names its record group the parser captures a bare
@@ -2690,5 +2727,152 @@ extension CollectionGeneratedBlockType {
         case .abbreviations: return .abbreviations
         case .bibliography, .chronology, .thematicIndex, .archivalFilesCited, .noteOnTheText: return nil
         }
+    }
+}
+
+// MARK: - PrintedLotName
+
+/// The name FRUS prints for a lot file, read from the words just before its number: "Marshall Mission Files" in "Marshall
+/// Mission Files, Lot 54–D270: Telegram" (L167, the owner's answer 741, decision 1150).
+///
+/// The index keeps no such name. Of the 13,984 source notes that cite a lot in a full index at version 80, 11,557 store no
+/// series, 1,576 a box ("Box 2057"), 549 only "Files", "File" or "Folder", and 302 other words. So an Archives Visit's lots read
+/// it from the notes themselves (`TripPacketBuilder`), and so does Sources & Archives for a note that stores the bare word.
+///
+/// **What is read:** the last words before "Lot" that a comma, a colon, a semicolon or a full stop sets apart, past any date
+/// ("Files of Alexander M. Haig, Jr., 1981–1982, Lot 82D370"). They are a name when they hold a word for a kind of record and
+/// something more ("CFM Files", never "Files"), and are not a sentence, a file number or another body of records ("Central
+/// Files"). A name FRUS prints after the number ("Lot M–88: CFM Files") is not read: as often, a folder stands there.
+///
+/// **Measured** over that index, by volume, as a visit usually meets a lot: of the 3,946 lots a volume's source notes or
+/// footnotes cite, 3,583 have a name. The source notes name 2,661 of them, the footnotes 23 whose source notes print none or
+/// don't agree, and 899 that no source note cites.
+enum PrintedLotName {
+
+    /// The name more than half of the notes printing one agree on, in its commonest spelling, or `nil` where they print none
+    /// or don't agree. Spellings that differ only in case, spaces or punctuation are one name ("C.F.M. Files", "CFM files");
+    /// of two printed equally often the first in order is taken, so the documents' order never decides.
+    ///
+    /// - Parameter notes: The notes that cite the lot, each with the lot's number as it prints it.
+    static func agreed(in notes: [(lot: String?, text: String)]) -> String? {
+        let names = notes.compactMap { note in note.lot.flatMap { printed(before: $0, in: note.text) } }
+        guard let agreed = Dictionary(grouping: names, by: compared).values.first(where: { $0.count * 2 > names.count })
+        else { return nil }
+        let spellings = Dictionary(grouping: agreed, by: { $0 }).mapValues(\.count)
+        return spellings.min { ($1.value, $0.key) < ($0.value, $1.key) }?.key
+    }
+
+    /// The name `note` prints just before `lot`, with no space at a slash or a dash, or `nil` where it prints none.
+    ///
+    /// The spaces are the index's: `PrintedText` puts one between two marked-up pieces, so "S/S–NSC Files" is stored as "S/S –
+    /// NSC Files". Of 1,937 source notes whose lot's name has such a space, the volume's file has none in 1,931.
+    static func printed(before lot: String, in note: String) -> String? {
+        let text = oneSpaced(note), number = oneSpaced(lot)
+        guard !number.isEmpty, let cited = text.range(of: number, options: .literal) else { return nil }
+        let lead = sourceWord.removed(from: lotWord.removed(from: String(text[..<cited.lowerBound])))
+        guard var words = clauses(of: lead).last(where: { !$0.isEmpty && !wholeDate.matches($0) }) else { return nil }
+
+        // A sentence around the name: "(SWNCC Files", "located in the Moscow Embassy Files for 1946".
+        if let bracket = words.lastIndex(of: "("), !words[bracket...].contains(")") {
+            words = String(words[words.index(after: bracket)...])
+        }
+        if let place = within.ranges(in: words).last, kind.matches(String(words[place.upperBound...])) {
+            words = String(words[place.upperBound...])
+        }
+        if words.hasSuffix("."), !words.hasSuffix("Jr.") { words.removeLast() }
+        words = misprint.replaced(in: words, by: "Files").trimmingCharacters(in: .whitespaces)
+
+        // The last of several citations: ", and Conference Files", or what follows a number that is no date, "Microfilm Box 50
+        // and S/S–I Miscellaneous Files".
+        if let and = conjunction.ranges(in: words).last {
+            let before = String(words[..<and.lowerBound]), name = String(words[and.upperBound...])
+            if before.isEmpty || date.removed(from: before).contains(where: \.isNumber), isName(name) { words = name }
+        }
+        return isName(words) ? joint.replaced(in: words, by: "$1") : nil
+    }
+
+    /// Whether `series` is only a word for a kind of record, as the parser stores "Files" for "CFM Files: Lot M–88".
+    static func isKindAlone(_ series: String) -> Bool { kindAlone.matches(series.trimmingCharacters(in: .whitespaces)) }
+
+    /// Whether `words` name a body of records. Of the corpus's lots, what runs past 90 letters describes the files instead.
+    private static func isName(_ words: String) -> Bool {
+        !words.isEmpty && words.count <= 90 && kind.matches(words)
+            && ![kindAlone, holder, centralFiles, notInAName, lowerCase].contains { $0.matches(words) }
+    }
+
+    /// What two spellings of one name share: its letters and digits, in lower case.
+    private static func compared(_ name: String) -> String {
+        name.lowercased().replacingOccurrences(of: "&", with: " and ")
+            .split { !($0.isASCII && ($0.isLetter || $0.isNumber || $0 == "/")) }
+            .map { $0 == "file" ? "files" : String($0) }.joined()
+    }
+
+    /// `text` cut at its commas, colons, semicolons and full stops.
+    private static func clauses(of text: String) -> [String] {
+        let stops = clauseEnd.ranges(in: text)
+        return zip([text.startIndex] + stops.map(\.upperBound), stops.map(\.lowerBound) + [text.endIndex])
+            .map { text[$0..<$1].trimmingCharacters(in: CharacterSet(charactersIn: " ,:;–—-(")) }
+    }
+
+    /// `text` with each run of spaces and line ends as one space.
+    private static func oneSpaced(_ text: String) -> String { spaces.replaced(in: text, by: " ") }
+
+    // MARK: What the rule reads by
+
+    /// The words for a kind of record. "Briefing books" is one too, but is a name by itself.
+    private static let kinds = "files?|records?|papers|memoranda|memorandums?|memcons|memos|correspondence|letters|diary|diaries|meetings|minutes|documents|collection|cables|telegrams|messages|summaries|chron(?:ological)?|notebooks?|reports"
+    /// The month, the day or both that may stand before a year.
+    private static let monthAndDay = #"(?:(?:\d{1,2}\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+)?(?:\d{1,2},?\s+)?"#
+    /// A year, or a month or a day with its year.
+    private static let day = monthAndDay + #"(?:19|20)?\d{2}"#
+
+    private static let spaces = Pattern(#"\s+"#)
+    /// "Lot", as the notes lead up to a number with it: ", Lot", ": FRC Lot", " Lot Files", " lot no.".
+    private static let lotWord = Pattern(#"[\s(,:;–—-]*\b(?:FRC\s+)?lots?(?:\s+files?)?(?:\s+(?:no|nos|number)s?\.?)?\s*[:,]?\s*$"#)
+    private static let sourceWord = Pattern(#"^\s*\[?source:?\]?\s*"#)
+    /// Where a clause ends. The stop of an initial ("C.F.M. Files") ends none, nor does the comma before "Jr.", nor its stop.
+    private static let clauseEnd = Pattern(#"[,:;]\s+(?!Jr\b)|(?<!\b[A-Za-z])(?<!\bJr)\.\s+(?=[A-Z])"#, matchingCase: true)
+    private static let wholeDate = Pattern("^\(day)(?:\\s*[–—-]\\s*\(day))?$")
+    /// A date among other words, where two digits alone are a box or a file ("Microfilm Box 50"): its year has the century, and
+    /// only the end of a span goes without ("1972–73").
+    private static let date = Pattern("\\b\(monthAndDay)(?:19|20)\\d{2}\\b(?:\\s*[–—-]\\s*\(day)\\b)?")
+    private static let within = Pattern(#"(?:^|\s)in\s+(?:the\s+)?"#)
+    private static let conjunction = Pattern(#"(?:^|\s)and\s+(?:the\s+)?"#)
+    private static let kind = Pattern("\\b(?:\(kinds)|briefing books)\\b")
+    private static let kindAlone = Pattern("^(?:\(kinds)|folders?)$")
+    /// The volumes' misprints of "Files".
+    private static let misprint = Pattern(#"\b(?:flies|fites|piles|flles)\b"#)
+    /// Who holds the records, which names none.
+    private static let holder = Pattern(#"^(?:(?:RG|Record Group)\s*\d+|(?:the )?Department of State|(?:the )?National Archives(?: and Records Administration)?|Washington National Records Center|WNRC|FRC|Federal Records Center)$"#)
+    private static let centralFiles = Pattern(#"^(?:Department of State )?Central (?:Foreign Policy |Decimal )?Files?$"#)
+    /// A sentence's verb, a word left hanging, a quotation, a file number or another lot.
+    private static let notInAName = Pattern(#"\b(?:is|are|was|were|located|filed|furnished|ibid|no)\b|^See |\b(?:in|and|of|the|from)$|[“”"]|\d\.\d|\bLot \d"#, matchingCase: true)
+    /// The middle of a sentence, unless an office's letters open it ("p/ppr files").
+    private static let lowerCase = Pattern("^[a-z](?![a-z]*/)", matchingCase: true)
+    private static let joint = Pattern(#"\s*([/–—-])\s*"#)
+
+    /// A pattern of the rule's, compiled once. It ignores case unless told not to.
+    private struct Pattern {
+        private let regex: NSRegularExpression?
+
+        init(_ pattern: String, matchingCase: Bool = false) {
+            regex = try? NSRegularExpression(pattern: pattern, options: matchingCase ? [] : .caseInsensitive)
+        }
+
+        /// Every match in `text`, in order.
+        func ranges(in text: String) -> [Range<String.Index>] {
+            (regex?.matches(in: text, range: NSRange(text.startIndex..., in: text)) ?? []).compactMap { Range($0.range, in: text) }
+        }
+
+        /// Whether `text` holds a match.
+        func matches(_ text: String) -> Bool { regex?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil }
+
+        /// `text` with every match replaced by `template`.
+        func replaced(in text: String, by template: String) -> String {
+            regex?.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: template) ?? text
+        }
+
+        /// `text` without its matches.
+        func removed(from text: String) -> String { replaced(in: text, by: "") }
     }
 }
