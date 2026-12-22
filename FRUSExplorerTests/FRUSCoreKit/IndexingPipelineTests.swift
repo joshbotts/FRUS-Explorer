@@ -2828,7 +2828,9 @@ struct AliasFallbackCentralFilesTests {
             ("Source: National Archives, RG 59, Central Files 1960–63, 399.731/7–2561. Secret.",
              .naraCollection, false, "a decimal number cited through the National Archives"),
             ("Source: National Archives, RG 59, Central Files, 1970–1973, POL 15–1 JAM. Confidential. Repeated to Bridgetown. (Ibid., Central Foreign Policy File, [no film number])",
-             .cfpfFile, false, "a designation in a note the parser read as the Central Foreign Policy File"),
+             .naraCollection, false, "a designation with the Central Foreign Policy File in a remark (.cfpfFile until version 81)"),
+            ("Source: National Archives, RG 59, Central Foreign Policy File, 1970–73, POL 27–14 Arab-Israeli. Confidential.",
+             .cfpfFile, false, "a designation cited under the Central Foreign Policy File's name"),
             // Served, as before.
             ("SPA Files: Lot 61-D 146, Box 4581", .lotFile, true, "a lot file"),
             ("Source: National Archives, RG 59, Central Files, 1970–1973, ARA/CAR, Lot 75D393, POL 7 Visits and Meetings. Confidential.",
@@ -2841,7 +2843,9 @@ struct AliasFallbackCentralFilesTests {
              .presidentialLibrary, true, "a library collection"),
             ("Source: SWNCC Files, Series 360. Top Secret.", .namedFileSeries, true, "a named series"),
             ("Source: Carter Library, White House Central Files, Subject File, Federal Government, International Communication Agency, Executive, Box FG–217, FG 298 1/20/77–12/31/78. No classification marking. (National Archives, RG 59, Central Foreign Policy File, P840176–1246)",
-             .cfpfFile, true, "a library-led note read as the Central Foreign Policy File from its remark"),
+             .presidentialLibrary, true, "a library note with the Central Foreign Policy File in a remark (.cfpfFile until version 81)"),
+            ("Source: National Archives, RG 59, Central Foreign Policy File, D780256–0548. Secret; Immediate; Exdis.",
+             .cfpfFile, true, "a film number"),
         ]
         var refused = 0, served = 0
         for fixture in fixtures {
@@ -2851,7 +2855,7 @@ struct AliasFallbackCentralFilesTests {
             #expect(serves == fixture.serves, "\(fixture.why)")
             if fixture.serves { served += 1 } else { refused += 1 }
         }
-        #expect(refused == 7 && served == 7, "read \(refused) refused and \(served) served fixtures")
+        #expect(refused == 8 && served == 8, "read \(refused) refused and \(served) served fixtures")
     }
 }
 

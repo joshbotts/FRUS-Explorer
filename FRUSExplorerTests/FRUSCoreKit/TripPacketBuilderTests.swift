@@ -330,8 +330,9 @@ struct TripPacketBuilderTests {
             record("v1", "d1", era: "subject_numeric", repository: "Department of State",
                    series: "POL 27 VIET S", rg: "RG-59",
                    rawText: "Source: Department of State, Central Files, POL 27 VIET S. Secret."),
-            // frus1969-76ve11p1/d429 — `.cfpfFile` for its remark, with a class key.
-            record("v1", "d2", era: "subject_numeric", repository: "Department of State", series: "CFPF",
+            // frus1969-76ve11p1/d429 — led by the National Archives. Index version 80 stored it as the CFPF's, for its
+            // remark.
+            record("v1", "d2", era: "subject_numeric", repository: "National Archives", series: "Central Files", rg: "59",
                    rawText: "Source: National Archives, RG 59, Central Files, 1970–1973, POL 15–1 JAM. Confidential. (Ibid., Central Foreign Policy File, [no film number])"),
             // frus1969-76ve09p2/d78 — `.cfpfFile`, a designation in title case.
             record("v1", "d3", era: "subject_numeric", repository: "Department of State", series: "CFPF",

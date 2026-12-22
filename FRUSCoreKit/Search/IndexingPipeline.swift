@@ -678,6 +678,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         version 80 left (`FootnoteCitationScanner.joiningInitials(_:)`, `givingQualifiersAsInitials(_:)`)
 ///  4.89 — 2026-12-22 (L171, index version 81, the owner's answer 795): no document of a volume of 1906 or earlier
 ///         stores a source note (`SourceNoteParser.volumeCanHaveSourceNotes(_:)`)
+///  4.90 — 2026-12-22 (L171, index version 81, the owner's answer 796): a document is filed by where its source note
+///         begins, not by an archive that a later remark names (`SourceNoteParser.opening(of:)`)
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2101,6 +2103,13 @@ public actor IndexingPipeline {
     ///     `SourceNoteParser.volumeCanHaveSourceNotes(_:)`): 1,082 documents and 5 chapters in 24 volumes store no
     ///     `source_note` and no `document_sources` row. Theirs was the book's own mark, "[Translation.]" or "No. 23.",
     ///     and the mark stays in `body_text`.
+    ///   - **Filed by where the source note begins** (the owner's answer 796, `SourceNoteParser.opening(of:)`). The rules
+    ///     for the CIA, the Central Foreign Policy File and the National Archives searched the whole note, so a document
+    ///     went under the archive of a copy that a remark names: `frus1964-68v19` d513 opens "Johnson Library,
+    ///     President’s Appointment File" and was stored in the Central Files. They read the opening now. 1,487 documents
+    ///     in 198 volumes change archive, 1,038 of them to a presidential library. 271 keep theirs and take the name, the
+    ///     box, the lot or the job number of their own citation. In 843 more a remark's words leave the collection or the
+    ///     lot's file, or the library takes its one name.
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.
@@ -13384,8 +13393,7 @@ public actor IndexingPipeline {
     /// other wordings: a National-Archives-led RG 59 note, and a note parsed as the Central Foreign
     /// Policy File that gives a Subject-Numeric designation. A note it does not read keeps the
     /// fallback as it was: a lot file, a library collection, a named series, a record-group
-    /// series, and a library-led note the parser read as the Central Foreign Policy File from a
-    /// remark.
+    /// series, and a film number of the Central Foreign Policy File.
     ///
     /// `nonisolated static` so `AliasFallbackCentralFilesTests` asks the rule the query asks.
     nonisolated static func aliasFallbackServes(_ parsed: ParsedSourceNote, note: String) -> Bool {

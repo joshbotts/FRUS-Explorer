@@ -82,13 +82,13 @@ public enum ParsedSourceNote: Sendable, Equatable {
     case centralFiles(recordGroup: String, fileIdentifier: String?)
 
     /// A note that names the State Department Central Foreign Policy File (CFPF) or one of its
-    /// film numbers — in its citation or, as the parser reads it, anywhere in the note.
+    /// film numbers in its citation, or anywhere when its opening names no place (``opening(of:)``).
     /// The file's records are on P-Reels, D-Reels, and N-Reels, and in the AAD
     /// Electronic Telegrams database.
     ///
-    /// A note led by a Subject-Numeric citation whose remark names the CFPF takes this case too
-    /// (`Central Files 1970–73, POL 15–1 JAM. … (Ibid., Central Foreign Policy File, [no film
-    /// number])`); `CollectionKeying.centralFilesForm(parsed:note:)` tells those apart (#1543).
+    /// A Subject-Numeric file cited under the CFPF's name takes this case too (`Central Foreign
+    /// Policy File, 1970–73, POL 27–14 Arab-Israeli`);
+    /// `CollectionKeying.centralFilesForm(parsed:note:)` tells those apart (#1543).
     case cfpfFile(fileIdentifier: String?)
 
     /// State Department lot file. Includes the RG number when it can be extracted.
@@ -644,6 +644,10 @@ public struct ArchiveCitation: Sendable {
 ///          reads a file's mark, its letter and number, joined to its class however FRUS spaces it (`462.00 R 29/254`
 ///          is `462.00R29`, where the scan stored `462.00R`), and `canonicalDecimalSpelling(_:)` gives four marks
 ///          printed in two letterings one
+///   1.32 — 2026-12-22 (L171, index version 81, the owner's answer 796): a document is filed by where its source note
+///          begins (`opening(of:)`), not by an archive that a later remark names, and its collection, box, lot and file
+///          end where the citation ends. The Nixon materials are known under six misprints, and the Bush Library and the
+///          Army's history center each have one name
 public struct SourceNoteParser {
 
     public init() {}
@@ -2112,6 +2116,56 @@ public struct SourceNoteParser {
         return sentences.isEmpty ? [text] : sentences
     }
 
+    // MARK: - The opening (the owner's answer 796)
+
+    /// The opening of a source note: where it says its own document is, before the markings and the editors' remarks, which
+    /// name the archives of other papers.
+    ///
+    /// The opening runs to the classification marking, which 71,126 of the 73,169 notes that open "Source:" print after a
+    /// stop. A stop inside the citation is left in it: "National Archives. RG 59, Central Files 1970-73,
+    /// POL 23-8. Confidential." (`frus1969-76ve01` d112). A note that prints no marking has its first sentence for an
+    /// opening, and there a stop ends nothing after an initial or an abbreviation (``openingAbbreviationRegex``), or before
+    /// "Lot" or "Box": "Marshall Mission Files. Lot 54–D270" (`frus1946v09` d57), "CFM Files. Lot M 88. Box 159"
+    /// (`frus1951v02` d210).
+    ///
+    /// - Parameter note: A source note's text, with or without its "Source:".
+    /// - Returns: The opening with its last stop, or the whole note when nothing follows it.
+    static func opening(of note: String) -> String {
+        let ns = note as NSString
+        let whole = NSRange(location: 0, length: ns.length)
+        if let marking = openingMarkingRegex?.firstMatch(in: note, range: whole) {
+            return ns.substring(to: marking.range.location + marking.range.length).trimmingCharacters(in: .whitespaces)
+        }
+        var from = 0
+        while let stop = openingStopRegex?.firstMatch(in: note, range: NSRange(location: from, length: ns.length - from)) {
+            from = stop.range.location + stop.range.length
+            // The longest abbreviation in the list has five letters; ten characters show the stop's own word.
+            let start = max(0, stop.range.location - 9)
+            let word = ns.substring(with: NSRange(location: start, length: stop.range.location + 1 - start))
+            if !matches(openingAbbreviationRegex, word) { return ns.substring(to: from).trimmingCharacters(in: .whitespaces) }
+        }
+        return note
+    }
+
+    /// The stop, and what closes with it, that a classification marking follows, or the editors' "Extract." before one. No
+    /// note of the series prints a level right after a stop for anything but its marking.
+    private static let openingMarkingRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"[.!?][”"’)\]]*\s+(?=(?:Top Secret|Secret|Confidential|Unclassified|Limited Official Use|Official Use Only|Restricted|No classification marking|Extracts?(?=\.))\b)"#,
+        options: [])
+
+    /// A stop that can end the first sentence of a note that prints no marking, or a quoted folder title that the editors'
+    /// remark follows with no stop: "Lot 62 D 205, “Passports; Procedures & Standards” The L/UNA files are the working files
+    /// of …" (`frus1951v02` d16).
+    private static let openingStopRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"[.!?][”"’)\]]*\s+(?=[A-Z\[“"(])(?!Lots?\b|Box(?:es)?\b)|[”"]\s+(?=The\s)"#,
+        options: [])
+
+    /// An initial, or an abbreviation the citations print, at the end of the text: its stop ends no sentence. "CD." is C. D.
+    /// Jackson, as `frus1955-57v05` d155 prints him.
+    private static let openingAbbreviationRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"(?:\b[A-Z]|\b(?:Acc|Adm|Amb|Asst|Aug|CD|Capt|Chron|Co|Col|Corp|Dec|Dept|Dir|Div|Doc|Docs|Dr|Feb|Gen|Gov|Inc|Jan|Jr|Lt|Maj|Md|Memos?|Misc|Mr|Mrs|Nos?|Nov|Oct|Pt|Sec|Secs|Sen|Sept|Sr|St|Subj|Vols?))\.$"#,
+        options: [])
+
     // MARK: - Classification markings (frus-sources sentence model)
 
     /// Sentence-boundary regex: a terminal `.`/`!`/`?` followed by whitespace and an
@@ -2926,22 +2980,28 @@ public struct SourceNoteParser {
             return .previouslyPublished(citation: body)
         }
 
+        // The rules that look for an archive's name anywhere read the note's claim: its opening, where the opening names a
+        // place (the owner's answer 796). A library's or a manuscript repository's collection is read from it too, so that
+        // no marking or remark runs into the collection's name.
+        let claim = Self.archiveClaim(of: body)
+        let citation = claim.isOpening ? claim.text : body
+
         // CIA Job number → .ciaCollection
-        if let jobResult = tryCIACollection(body) { return jobResult }
+        if let jobResult = tryCIACollection(body, claim: claim) { return jobResult }
 
         // Central Foreign Policy Files / P-Reel / D-Reel / N-Reel → .cfpfFile
         // (checked BEFORE tryNARACollection because CFPF notes include "RG 59"
         //  and would otherwise be misclassified as .naraCollection)
-        if let cfpfResult = tryCFPFCollection(body) { return cfpfResult }
+        if let cfpfResult = tryCFPFCollection(body, claim: claim) { return cfpfResult }
 
         // National Archives or WNRC with an RG number → .naraCollection
-        if let naraResult = tryNARACollection(body) { return naraResult }
+        if let naraResult = tryNARACollection(claim) { return naraResult }
 
         // A note that LEADS with the Nixon Presidential Materials is that collection's citation
         // (#1514). `tryNixonPresidentialMaterials` was reachable only behind a National Archives
         // lead, so the eight notes that open with the collection's own name fell through: six to
         // `.unrecognized` and two — a remark naming the "White House Central Files" — to RG 59.
-        if body.range(of: #"^Nixon Presidential Materials\b"#, options: .regularExpression) != nil,
+        if Self.nixonMaterialsRange(in: body)?.lowerBound == body.startIndex,
            let npm = tryNixonPresidentialMaterials(Self.strippingParentheticals(body)) {
             return npm
         }
@@ -2956,19 +3016,20 @@ public struct SourceNoteParser {
            keyRange.lowerBound == body.startIndex
             || body[..<keyRange.lowerBound].allSatisfy({ $0.isLetter || $0.isWhitespace }),
            body.distance(from: body.startIndex, to: keyRange.lowerBound) <= 24,
-           let libResult = tryPresidentialLibrary(body) {
+           let libResult = tryPresidentialLibrary(citation) {
             return libResult
         }
 
         // Lot file in narrative (State Dept.) → .lotFile
         if let lotResult = tryNarrativeLotFile(body) { return lotResult }
 
-        // Presidential library → .presidentialLibrary
-        if let libResult = tryPresidentialLibrary(body) { return libResult }
+        // Presidential library → .presidentialLibrary, where the note's claim names one
+        if Self.earliestLibraryKeyword(in: claim.searched) != nil,
+           let libResult = tryPresidentialLibrary(citation) { return libResult }
 
         // Lead-gated manuscript repository ("Library of Congress, Manuscript
         // Division, Harriman Papers, …") → .presidentialLibrary (repository role)
-        if let repoResult = tryManuscriptRepositoryLead(body) { return repoResult }
+        if let repoResult = tryManuscriptRepositoryLead(citation) { return repoResult }
 
         // Loose lot styles (lowercase "…files, lot 60 D 665"; en/em-dash lots) —
         // checked BEFORE matchesCentralFiles so a State Dept. lot note yields a lot
@@ -2981,7 +3042,7 @@ public struct SourceNoteParser {
         if let departmentResult = tryDepartmentSeries(body) { return departmentResult }
 
         // State Dept. central files → .centralFiles
-        if matchesCentralFiles(body) {
+        if matchesCentralFiles(claim.searched) {
             let identifier = extractFirstIdentifier(body)
             return .centralFiles(recordGroup: "RG-59", fileIdentifier: identifier)
         }
@@ -3113,6 +3174,69 @@ public struct SourceNoteParser {
                                 fileIdentifier: extractBoxOrFileString(from: remainder))
     }
 
+    // MARK: - The note's claim (the owner's answer 796)
+
+    /// What a note says of where its own document is, for the rules that look for an archive's name anywhere in a note.
+    private struct ArchiveClaim {
+        /// The note's opening where that names a place, else the whole note.
+        let text: String
+        /// ``text`` as those rules search it: an opening without its parentheses, which name copies.
+        let searched: String
+        /// Whether the claim is the opening alone.
+        let isOpening: Bool
+    }
+
+    /// The claim of a narrative note: its opening (``opening(of:)``) where that names an archive or a file series, else the
+    /// whole note.
+    ///
+    /// Until index version 81 the rules for the CIA, the Central Foreign Policy File and the National Archives read the whole
+    /// note, so a document went under the archive of a copy that a remark names: `frus1964-68v19` d513 opens "Johnson
+    /// Library, President’s Appointment File" and was filed in the Department's Central Files. There were 1,487 such
+    /// documents, in 198 volumes. The whole note is still read where the opening names no place, since the 1961–63 abstracts
+    /// open with a summary and cite their archive at the end (``isAbstract(_:after:)``).
+    private static func archiveClaim(of body: String) -> ArchiveClaim {
+        let opening = self.opening(of: body)
+        guard opening.count < body.count, !isAbstract(body, after: opening), namesPlace(withoutSourceLabel(opening)) else {
+            return ArchiveClaim(text: body, searched: body, isOpening: false)
+        }
+        // The last stop belongs to no name, unless an initial prints it ("… Hyde Park, N.Y.").
+        let text = opening.replacingOccurrences(of: #"(?<!\b[A-Z])\.$"#, with: "", options: .regularExpression)
+        return ArchiveClaim(text: text, searched: strippingParentheticals(text), isOpening: true)
+    }
+
+    /// A note's text after its "Source:", for the patterns that ask how a citation begins.
+    private static func withoutSourceLabel(_ note: String) -> String {
+        note.hasPrefix("Source:") ? String(note.dropFirst("Source:".count)).trimmingCharacters(in: .whitespaces) : note
+    }
+
+    /// Whether a note is an abstract: a summary, its marking, a count of pages, then the citation. "Continental Defense.
+    /// Top Secret. 12 pp. NARA, RG 59, S/P – NSC Files: Lot 62 D 1" (`frus1958-60v03mSupp` d15).
+    private static func isAbstract(_ body: String, after opening: String) -> Bool {
+        matches(abstractAfterOpeningRegex, String(body.dropFirst(opening.count)))
+    }
+
+    /// A marking, then a count of pages, right after a note's opening.
+    private static let abstractAfterOpeningRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^\s*(?:[^.]{1,80}\.\s+)?(?:Extracts?\s*[—–-]\s*)?\d{1,3}\s+pp?\.\s"#, options: [])
+
+    /// Whether an opening names an archive, an agency or a file series. A lot number alone doesn't count: the conference
+    /// volumes print one before a box name full of stops ("RSC Lot 60–D 224, Box 96: US Cr. Min. 3", `frus1945v01` d108).
+    private static func namesPlace(_ opening: String) -> Bool {
+        if namesCompetingRepository(opening) || matches(placeRegex, opening) { return true }
+        return matches(institutionLeadRegex, opening) || matches(narrativeNamedSeriesRegex, opening)
+    }
+
+    /// The places an opening can name besides the libraries: the National Archives and the records centers, the CIA, the
+    /// other agencies, and the Department of State, which counts only where the citation begins with it and says more:
+    /// "attended by Department of State personnel" (`frus1952-54v15p1` d15) is prose, and the name alone doesn't tell a lot
+    /// from the Central Files. The Department's Bulletin is a place too, a printed one (`frus1981-88v01` d174).
+    private static let placeRegex: NSRegularExpression? = {
+        let agencies = agencyRepositoryKeywords.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
+        return try? NSRegularExpression(
+            pattern: #"(?i:National Archives|Washington (?:National Records?|Federal Records) Center|Central Intelligence Agency|\#(agencies))|\bWNRC\b|^(?:NARA|CIA|DOS)\b|^(?:RG 59,\s*)?Department of States?(?:\s*[,.:;]\s*\S|\s+Bulletin\b)"#,
+            options: [])
+    }()
+
     // MARK: - National Archives / WNRC
 
     /// Derives the record group from a modern FRC accession number when the note
@@ -3120,7 +3244,7 @@ public struct SourceNoteParser {
     /// `FRC 330–78–0011`, `FRC 330 70 A 1266`, and `FRC 56 79 15`. The old
     /// year-first style (`FRC 62 A 1698`) carries no RG and yields `nil`.
     private static let frcRecordGroupRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"\bFRC:?\s+(\d{2,3})\s*(?:[–—\-]\s*\d{2}\s*[–—\-]|\s\d{2}\s+(?:A\s+)?\d)"#,
+        pattern: #"\bFRC?:?\s+(\d{2,3})\s*(?:[–—\-]\s*\d{2}\s*[–—\-]|\s\d{2}\s+(?:A\s+)?\d)"#,
         options: []
     )
 
@@ -3144,7 +3268,10 @@ public struct SourceNoteParser {
                                   options: .regularExpression)
     }
 
-    private func tryNARACollection(_ body: String) -> ParsedSourceNote? {
+    /// A National Archives or records center note that gives a record group. The archive, the record group, the lot, the box
+    /// and the series are all read from the note's claim, so none of them comes from a remark (the owner's answer 796).
+    private func tryNARACollection(_ claim: ArchiveClaim) -> ParsedSourceNote? {
+        let body = claim.searched
         let naraKeywords = [
             "National Archives and Records Administration",
             "National Archives",
@@ -3189,6 +3316,8 @@ public struct SourceNoteParser {
             if repositoryLeads {
                 rg = extractFRCRecordGroup(from: Self.strippingParentheticals(body))
             }
+            // "Gift Collection (Record Group 200)" (`frus1964-68v15` d141): the opening's own record group, in parentheses.
+            if rg == nil { rg = extractRG(from: claim.text) }
         }
         guard let rg else {
             // No RG number — fall through to let lot file or central files handle it
@@ -3210,9 +3339,9 @@ public struct SourceNoteParser {
         // non-nil, the Nixon short-circuit above never fires, and the note arrives here. Its first
         // fix moved it from `.lotFile` to `.naraCollection` and left `75 D 229` in place — the
         // classification changed and the stored value did not.
-        let lot    = extractLotFile(from: Self.lotClaimScope(body))
-        let box    = extractBoxNumber(from: body)
-        let series = extractSeriesName(from: body, afterRG: rg)
+        let lot    = extractLotFile(from: claim.isOpening ? body : Self.lotClaimScope(body))
+        let box    = extractBoxNumber(from: claim.text)
+        let series = extractSeriesName(from: claim.text, afterRG: rg)
         return .naraCollection(recordGroup: rg, series: series, lotFile: lot, box: box)
     }
 
@@ -3223,9 +3352,7 @@ public struct SourceNoteParser {
     /// only when the body carries no explicit `RG N`, so an explicitly
     /// record-grouped citation still classifies as `.naraCollection`.
     private func tryNixonPresidentialMaterials(_ body: String) -> ParsedSourceNote? {
-        guard let range = body.range(of: #"Nixon Presidential Materials(?:\s+Project)?"#,
-                                     options: [.regularExpression, .caseInsensitive])
-        else { return nil }
+        guard let range = Self.nixonMaterialsRange(in: body) else { return nil }
         let remainder = String(body[range.upperBound...])
             .trimmingCharacters(in: CharacterSet(charactersIn: ",.").union(.whitespaces))
         let collection = remainder.components(separatedBy: ",").first?
@@ -3233,6 +3360,15 @@ public struct SourceNoteParser {
         let fileId = extractBoxOrFileString(from: remainder)
         return .presidentialLibrary(library: "Nixon Presidential Materials",
                                     collection: collection, fileIdentifier: fileId)
+    }
+
+    /// Where a citation names the Nixon Presidential Materials, by that name or by one of the forms the volumes misprint it
+    /// in: "Nixon Presidential Material", "… Files", "Presidental", "President", "NixonPresidential", "Nixon ʼs Presidential".
+    /// 20 notes print one, and until index version 81 each was filed under a foreign archive, a record group or a lot (the
+    /// owner's answer 796).
+    private static func nixonMaterialsRange(in text: String) -> Range<String.Index>? {
+        text.range(of: #"Nixon(?:\s*[’ʼ']s)?\s*President?(?:i?al)?\s+(?:Materials?|Files)\b(?:\s+Project)?"#,
+                   options: [.regularExpression, .caseInsensitive])
     }
 
     /// Extracts a series name from the body after the RG number.
@@ -3243,14 +3379,26 @@ public struct SourceNoteParser {
               let match = regex.firstMatch(in: body, range: NSRange(body.startIndex..., in: body)),
               match.range(at: 1).location != NSNotFound,
               let r = Range(match.range(at: 1), in: body) else { return nil }
-        return String(body[r]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = String(body[r]).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let central = Self.centralFilesSeriesRegex?.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)),
+              let series = Range(central.range(at: 1), in: name) else { return name }
+        return String(name[series])
     }
+
+    /// A Central Files series with its file after it, which is no part of the series' name: "Central Files 788.00/10–3053"
+    /// (`frus1951-54Iran` d341), "Central Files 1970-73. SCI 41 ECE" (`frus1969-76ve01` d307).
+    private static let centralFilesSeriesRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^(Central Files(?:\s*\d{4}\s*[–—-]\s*\d{2,4})?)(?:\.\s|\s\d{3}[A-Z]?\.\d)"#, options: [])
 
     // MARK: - CIA
 
-    private func tryCIACollection(_ body: String) -> ParsedSourceNote? {
-        guard body.range(of: #"\bCentral Intelligence Agency\b|^CIA\b"#,
-                         options: .regularExpression) != nil else { return nil }
+    /// A note whose claim names the Central Intelligence Agency, where nothing before the name holds the document
+    /// (``namesHolder(in:)``).
+    private func tryCIACollection(_ note: String, claim: ArchiveClaim) -> ParsedSourceNote? {
+        let body = claim.searched
+        guard let agency = body.range(of: #"\bCentral Intelligence Agency\b|^CIA\b"#, options: .regularExpression),
+              !Self.namesHolder(in: body[..<agency.lowerBound])
+        else { return nil }
         let jobNumber: String?
         if let regex = Self.jobRegex {
             let ns = NSRange(body.startIndex..., in: body)
@@ -3264,8 +3412,20 @@ public struct SourceNoteParser {
             jobNumber = nil
         }
         let box = extractBoxNumber(from: body)
-        return .ciaCollection(jobNumber: jobNumber, box: box, description: body)
+        return .ciaCollection(jobNumber: jobNumber, box: box, description: note)
     }
+
+    /// Whether the text before an agency's name already names a library or the National Archives, which then holds the
+    /// document: "Kennedy Library, National Security Files, …, Central Intelligence Agency" is a library's folder, and
+    /// "National Archives, RG 263, Records of the Central Intelligence Agency" a record group (the owner's answer 796).
+    private static func namesHolder(in lead: Substring) -> Bool {
+        let lead = String(lead)
+        return earliestLibraryKeyword(in: lead) != nil || matches(nationalArchivesRegex, lead)
+    }
+
+    /// The National Archives by any of its names.
+    private static let nationalArchivesRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"(?i:National Archives)|^NARA\b"#, options: [])
 
     // MARK: - CFPF (Central Foreign Policy Files 1973–1979)
 
@@ -3292,8 +3452,9 @@ public struct SourceNoteParser {
         return false
     }
 
-    private func tryCFPFCollection(_ body: String) -> ParsedSourceNote? {
-        guard matchesCFPF(body) else { return nil }
+    /// A note whose claim names the Central Foreign Policy File. The film number is still looked for in the whole note.
+    private func tryCFPFCollection(_ body: String, claim: ArchiveClaim) -> ParsedSourceNote? {
+        guard matchesCFPF(claim.searched) else { return nil }
         return .cfpfFile(fileIdentifier: extractCFPFIdentifier(from: body))
     }
 
@@ -3350,7 +3511,14 @@ public struct SourceNoteParser {
     /// lot rides along inside it. `strippingParentheticals(_:)` already states the principle
     /// for FRC accessions — a parenthesised archive describes a secondary copy, never the
     /// cited original — so the same call finishes the job here.
+    ///
+    /// ## The note's opening comes first (the owner's answer 796)
+    /// Since index version 81 a note whose opening names a place has that opening for its scope (``archiveClaim(of:)``), so a
+    /// lot, and the box or the file after it, come from the citation alone. The leading sentence is asked only of the other
+    /// notes.
     static func lotClaimScope(_ body: String) -> String {
+        let claim = archiveClaim(of: body)
+        if claim.isOpening { return claim.searched }
         let lead = firstSentence(of: body)
         guard namesCompetingRepository(lead) else { return body }
         return strippingParentheticals(lead)
@@ -3380,9 +3548,12 @@ public struct SourceNoteParser {
     /// Manuscript Division, Harriman Papers, …"` filed under a State Department lot named
     /// later in the note. Only 4 documents, but each is a wrong archive on a named personal
     /// collection — and both keyword sets are read, never written, here.
+    ///
+    /// The Nixon materials count under every name the volumes print for them (``nixonMaterialsRange(in:)``).
     private static func namesCompetingRepository(_ sentence: String) -> Bool {
         let range = NSRange(sentence.startIndex..., in: sentence)
         if centralFilesAnchorRegex?.firstMatch(in: sentence, range: range) != nil { return true }
+        if nixonMaterialsRange(in: sentence) != nil { return true }
         return (libraryKeywords + manuscriptRepositoryKeywords + competingRepositoryLeads).contains {
             sentence.range(of: $0, options: .caseInsensitive) != nil
         }
@@ -3438,6 +3609,11 @@ public struct SourceNoteParser {
         "National Defense University",
     ]
 
+    /// The Bush Library's one name, which 107 of its 109 notes print. `frus1981-88v24` d27 prints "George H. W. Bush Library",
+    /// whose stops and spaces cut it to "Bush Library", and `frus1989-92v31` d134 "Bush Library" alone. Until index version
+    /// 81 fourteen documents were filed under the short name, apart from the others (the owner's answer 796).
+    private static let bushLibraryName = "George H.W. Bush Library"
+
     private func tryPresidentialLibrary(_ body: String) -> ParsedSourceNote? {
         // #353 §3.2: a library named inside a parenthetical is a *secondary copy*, not the
         // cited original — the principle `strippingParentheticals(_:)` already states for FRC
@@ -3453,7 +3629,8 @@ public struct SourceNoteParser {
         // that note is `National Defense University`, so the wrong keyword produced the right
         // answer by accident and the two bugs cancelled.
         if let (keyword, keyRange) = Self.earliestLibraryKeyword(in: searchable) {
-            let library = Self.libraryNameSegment(in: searchable, endingAt: keyRange, keyword: keyword)
+            let printed = Self.libraryNameSegment(in: searchable, endingAt: keyRange, keyword: keyword)
+            let library = printed == "Bush Library" ? Self.bushLibraryName : printed
 
             // Collection = next comma-delimited segment
             let remainder = String(searchable[keyRange.upperBound...])
@@ -3663,7 +3840,7 @@ public struct SourceNoteParser {
     /// anywhere), so a passing mention can never reclassify a note.
     private static let manuscriptRepositoryKeywords = [
         "Library of Congress",
-        "Center of Military History",
+        "Center of Military History", "Center for Military History",
         "Naval Historical Center",
         "National War College",
     ]
@@ -3676,16 +3853,19 @@ public struct SourceNoteParser {
         options: []
     )
 
+    /// The Army's history center by each of the names the notes print. They are filed under one, "Center of Military
+    /// History", which 70 documents had before index version 81: fifteen that print "Center for Military History", or either
+    /// name after "U.S. Army", were filed nowhere, and `frus1964-68v06` d250 at the National Archives (the owner's answer 796).
+    private static let armyHistoryCenterPattern = #"^(?:U\.S\. Army )?Center (?:of|for) Military History\b"#
+
     /// Classifies a citation that *begins* with a known manuscript repository as a
     /// `.presidentialLibrary` (the repository/collection case): library = the
     /// repository, collection = the next comma segment.
     private func tryManuscriptRepositoryLead(_ body: String) -> ParsedSourceNote? {
-        var repoRange: Range<String.Index>? = nil
-        for keyword in Self.manuscriptRepositoryKeywords {
-            if let r = body.range(of: keyword, options: [.caseInsensitive, .anchored]) {
-                repoRange = r
-                break
-            }
+        let center = body.range(of: Self.armyHistoryCenterPattern, options: .regularExpression)
+        var repoRange = center
+        for keyword in Self.manuscriptRepositoryKeywords where repoRange == nil {
+            repoRange = body.range(of: keyword, options: [.caseInsensitive, .anchored])
         }
         if repoRange == nil, let regex = Self.institutionLeadRegex {
             let ns = NSRange(body.startIndex..., in: body)
@@ -3694,7 +3874,8 @@ public struct SourceNoteParser {
             }
         }
         guard let repoRange else { return nil }
-        let repository = String(body[repoRange]).trimmingCharacters(in: .whitespaces)
+        let repository = center != nil ? "Center of Military History"
+            : String(body[repoRange]).trimmingCharacters(in: .whitespaces)
         let remainder = String(body[repoRange.upperBound...])
             .trimmingCharacters(in: CharacterSet(charactersIn: ",").union(.whitespaces))
         let collection = remainder.components(separatedBy: ",").first?
@@ -4054,8 +4235,10 @@ public struct SourceNoteParser {
         guard let leadRegex = Self.departmentLeadRegex,
               let match = leadRegex.firstMatch(in: body, range: NSRange(body.startIndex..., in: body)),
               let leadRange = Range(match.range, in: body) else { return nil }
+        // "INR – NIE Files, Secret." (`frus1955-57v07` d217): the comma goes with the marking it stands before.
         let citation = Self.cuttingRunOnClassification(
             Self.departmentCitation(of: String(body[leadRange.upperBound...])))
+            .trimmingCharacters(in: CharacterSet(charactersIn: ",").union(.whitespaces))
         guard !citation.isEmpty, !Self.matches(Self.departmentCentralFilesRegex, citation)
         else { return nil }
         var segments = citation.components(separatedBy: ", ")
@@ -4169,7 +4352,8 @@ public struct SourceNoteParser {
 
     /// Whether a narrative note is a State central-files citation.
     ///
-    /// The file-series keywords count anywhere in the note. The bare **"Department of State"**
+    /// The file-series keywords count anywhere in the text, which is the note's claim: its opening, where that names a place
+    /// (``archiveClaim(of:)``). The bare **"Department of State"**
     /// counts only in the citation sentence (#1460): a remark mentions the Department constantly —
     /// `frus1961-63v06` d93, a Russian Ministry of Foreign Affairs citation, "made the Russian text
     /// available to the Department of State in September 1995" — and matching it there filed a

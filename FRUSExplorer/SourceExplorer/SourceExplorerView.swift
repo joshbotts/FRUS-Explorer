@@ -600,7 +600,7 @@ struct SourceExplorerView: View {
     ///
     /// A Subject-Numeric citation is read first (#1543), because its parse case says how the note
     /// was worded and not what it cites: the same file is `.centralFiles` through the Department,
-    /// `.naraCollection` through the National Archives and `.cfpfFile` when a remark names the
+    /// `.naraCollection` through the National Archives and `.cfpfFile` when it is cited as the
     /// Central Foreign Policy File, and the three panels those cases draw told three stories about
     /// one file. Every other note takes the panel its case names.
     @ViewBuilder
