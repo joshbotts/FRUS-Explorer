@@ -225,7 +225,7 @@ Updating re-downloads and re-indexes a volume. Your notes, highlights, tags, and
 
 *Since build 51 (#1660, the owner's answers of 2026-10-16) a listed volume's row stays after Update or Update All and shows where its update stands; a failed update offers Retry with its reason; a side-loaded copy's row says Update replaces it; and when the published list cannot be read, a row under the two buttons says why. One shared view on every platform, so each block below is a single edit point.*
 
-<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy | lines: 359–375 | keys: settings.hub.corrections.status.queued, settings.hub.corrections.status.downloading, settings.hub.corrections.status.alreadyDownloading, settings.hub.corrections.status.indexing, settings.hub.corrections.status.updated, settings.hub.corrections.retry | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy | lines: 363–379 | keys: settings.hub.corrections.status.queued, settings.hub.corrections.status.downloading, settings.hub.corrections.status.alreadyDownloading, settings.hub.corrections.status.indexing, settings.hub.corrections.status.updated, settings.hub.corrections.retry | shared: iOS+macOS (single edit point) -->
 
 **Waiting in the queue:** Queued
 
@@ -241,33 +241,33 @@ Updating re-downloads and re-indexes a volume. Your notes, highlights, tags, and
 
 <!-- END SOURCE: settings.hub.corrections.status -->
 
-<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.sideloaded | lines: 378–379 | key: settings.hub.corrections.sideloaded | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.sideloaded | lines: 382–383 | key: settings.hub.corrections.sideloaded | shared: iOS+macOS (single edit point) -->
 
 Your side-loaded copy. Update replaces it with the published volume.
 
 <!-- END SOURCE: settings.hub.corrections.sideloaded -->
 
-<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.failure(_:) | lines: 387–404 | keys: settings.hub.corrections.failed.offline, settings.hub.corrections.failed.timedOut, settings.hub.corrections.failed.server, settings.hub.corrections.failed.other, settings.hub.corrections.failed.indexing, settings.hub.corrections.failed.noURL | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.failure(_:) | lines: 393–410 | keys: settings.hub.corrections.failed.offline, settings.hub.corrections.failed.timedOut, settings.hub.corrections.failed.server, settings.hub.corrections.failed.other, settings.hub.corrections.failed.indexing, settings.hub.corrections.failed.noURL | shared: iOS+macOS (single edit point) -->
 
-**No connection:** The download failed: no connection.
+**No connection:** The download failed because this device isn’t connected to the internet.
 
-**Timed out:** The download failed: it timed out.
+**Timed out:** The download took too long, so the app stopped it. Try again on a steadier connection.
 
-**GitHub sent no volume:** The download failed: GitHub did not send the volume.
+**GitHub sent no volume:** The download failed because GitHub didn’t send the volume.
 
-**Any other cause:** The download failed: \(download.description)
+**Any other cause, a connection that drops partway among them:** The download failed: \(download.description)
 
-**The re-index failed:** The volume downloaded, and indexing it failed: \(description)
+**The re-index failed:** The volume downloaded, but the app couldn’t index it: \(description)
 
 **No catalogue address (not expected, since every listed volume has one):** This volume has no published copy to download.
 
-*(Interpolated with the system's description of the error.)*
+*(Interpolated with the system's description of the error. These are the lines you picked on December 6, 2026, which reached the app with row L174. Until then a connection that dropped partway read “no connection” too, on a device that was online.)*
 
 <!-- END SOURCE: settings.hub.corrections.failed -->
 
 *L20 (#1920, HCD-3): a volume's own page shows the download lines above, with **Retry** (`settings.hub.corrections.retry`) in Download Volume's place, when its download fails with its retries spent, on iPhone and iPad and in the Mac's Corpus Browser, and VoiceOver hears the line as it arrives. Until L20 such a download vanished, and the Mac's page stayed on Downloading….*
 
-<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.listProblem(_:) | lines: 409–435 | keys: settings.hub.corrections.listProblem, settings.hub.corrections.listProblem.offline, settings.hub.corrections.listProblem.rateLimited, settings.hub.corrections.listProblem.rateLimited.noTime, settings.hub.corrections.listProblem.server, settings.hub.corrections.listProblem.unreadable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.listProblem(_:) | lines: 415–441 | keys: settings.hub.corrections.listProblem, settings.hub.corrections.listProblem.offline, settings.hub.corrections.listProblem.rateLimited, settings.hub.corrections.listProblem.rateLimited.noTime, settings.hub.corrections.listProblem.server, settings.hub.corrections.listProblem.unreadable | shared: iOS+macOS (single edit point) -->
 
 **The row's label:** Couldn’t read the published list
 

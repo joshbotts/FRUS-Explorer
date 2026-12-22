@@ -589,8 +589,8 @@ final class VolumeDownloadFailureTests: XCTestCase {
 
 // MARK: - VolumeDownloadFailureAnnouncementTests (L20, #1920, HCD-3)
 
-/// The failure is said to VoiceOver as it arrives on the volume's page: "The download failed: no
-/// connection." (L20, #1920, HCD-3).
+/// The failure is said to VoiceOver as it arrives on the volume's page: "The download failed
+/// because this device isn’t connected to the internet." (L20, #1920, HCD-3).
 ///
 /// The test walks to the page with VoiceOver off, turns it on, and has the app start the download by a
 /// Darwin signal (`UITestBrowseSeams.downloadsOnSignal`), since with VoiceOver on a tap only moves its
@@ -681,7 +681,7 @@ enum UndownloadedVolumeWalk {
     static let volumeId = "frus1961-63v05"
 
     /// What the page says when its download failed as with no connection: Keeping Current's words.
-    static let failureLine = "The download failed: no connection."
+    static let failureLine = "The download failed because this device isn’t connected to the internet."
 
     /// The page's "Downloading…" line.
     static func downloading(in app: XCUIApplication) -> XCUIElement {

@@ -93,7 +93,7 @@ final class KeepingCurrentModel {
     enum Failure: Equatable, Sendable {
         /// The download failed with its automatic retries spent.
         case download(DownloadFailure)
-        /// The volume downloaded, and indexing it failed, with the error's description.
+        /// The volume downloaded, but the app couldn't index it, with the error's description.
         case indexing(String)
         /// The download manager declined it for having no catalogue address. A listed volume is
         /// always a catalogue volume, so this is not expected; it is kept so a decline is never
@@ -336,7 +336,8 @@ final class KeepingCurrentModel {
         }
         if let urlError = error as? URLError {
             switch urlError.code {
-            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff:
+            // Not `.networkConnectionLost`, a connection that dropped partway: the device is online when it's told (L174).
+            case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff:
                 return .offline
             default:
                 return .other(urlError.localizedDescription)
@@ -353,6 +354,9 @@ final class KeepingCurrentModel {
 ///
 /// Version history:
 ///   1.0 — #1660: initial implementation
+///   1.1 — L174: a failed download's lines, as the owner picked them on December 6, 2026; and a connection that dropped
+///          partway, for a volume and for the published list, has the system's words, where it said that the device is
+///          offline
 enum KeepingCurrentCopy {
 
     /// A queued update's status.
@@ -383,22 +387,24 @@ enum KeepingCurrentCopy {
         switch failure {
         case .download(let download):
             switch download.urlErrorCode {
-            case .notConnectedToInternet?, .networkConnectionLost?, .dataNotAllowed?, .internationalRoamingOff?:
+            // A connection that dropped partway isn't one of these: the device may well be online still, and the system's
+            // own words are the true ones (L174).
+            case .notConnectedToInternet?, .dataNotAllowed?, .internationalRoamingOff?:
                 return String(localized: "settings.hub.corrections.failed.offline",
-                              defaultValue: "The download failed: no connection.")
+                              defaultValue: "The download failed because this device isn’t connected to the internet.")
             case .timedOut?:
                 return String(localized: "settings.hub.corrections.failed.timedOut",
-                              defaultValue: "The download failed: it timed out.")
+                              defaultValue: "The download took too long, so the app stopped it. Try again on a steadier connection.")
             case .badServerResponse?:
                 return String(localized: "settings.hub.corrections.failed.server",
-                              defaultValue: "The download failed: GitHub did not send the volume.")
+                              defaultValue: "The download failed because GitHub didn’t send the volume.")
             default:
                 return String(localized: "settings.hub.corrections.failed.other",
                               defaultValue: "The download failed: \(download.description)")
             }
         case .indexing(let description):
             return String(localized: "settings.hub.corrections.failed.indexing",
-                          defaultValue: "The volume downloaded, and indexing it failed: \(description)")
+                          defaultValue: "The volume downloaded, but the app couldn’t index it: \(description)")
         case .noCatalogueURL:
             return String(localized: "settings.hub.corrections.failed.noURL",
                           defaultValue: "This volume has no published copy to download.")
