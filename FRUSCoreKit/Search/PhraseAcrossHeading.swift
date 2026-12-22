@@ -279,7 +279,7 @@ enum PhraseAcrossHeading {
     ///
     /// A heading is stored without the footnotes set in it, and the text has each footnote where its number is printed. So
     /// a heading can stand in the text in two parts, with a footnote between them, as it does in some 860 of the full
-    /// index's 321,749. The first part is then the longest opening run of the heading that the text has. The rest is looked for
+    /// index's 321,742. The first part is then the longest opening run of the heading that the text has. The rest is looked for
     /// between there and the dateline, and is taken only if it stands there once, since a footnote can repeat it: *Copy
     /// transmitted to the Secretary of State by…*
     ///
