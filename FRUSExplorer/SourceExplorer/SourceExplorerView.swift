@@ -1505,8 +1505,8 @@ struct SourceExplorerView: View {
 
     @ViewBuilder
     private func lotFilePanel(recordGroup: String?, lotNumber: String, fileIdentifier: String?) -> some View {
-        // Curation is authoritative over the parser's record group, which defaults every
-        // non-`F` lot to RG 59 — so a curated RG-43 collection would otherwise be labelled
+        // Curation is authoritative over the parser's record group, which is RG 59 for a non-`F` lot
+        // whose note prints none — so a curated RG-43 collection would otherwise be labelled
         // RG 59 here *and* searched under RG 59 in the fallback URL below (#375).
         // P-1: the `??` below collapses two provenances into one String, so the curated answer is
         // kept under its own name. Which lookup answered is the ONLY signal there is — 19 of the

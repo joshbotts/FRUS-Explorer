@@ -790,8 +790,8 @@ struct MacSourceExplorerView: View {
                                                defaultValue: "Type"),
                                   value: String(localized: "source.explorer.lotFile.typeValue",
                                                defaultValue: "State Dept. Lot File"))
-                    // Curation is authoritative over the parser's record group, which defaults
-                    // every non-`F` lot to RG 59 and so mislabels at least one curated
+                    // Curation is authoritative over the parser's record group, which is RG 59 for a
+                    // non-`F` lot whose note prints none, and so mislabels at least one curated
                     // collection that NARA holds in RG 43 (#375). Mirrors the iOS
                     // `lotFilePanel` override — keep in sync.
                     // P-1: the `??` collapses two provenances into one String, so the curated
