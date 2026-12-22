@@ -480,6 +480,8 @@ final class SearchBulkActionsTests: XCTestCase {
 /// Version history:
 ///   1.0 — #1576 lane 3: initial implementation
 ///   1.1 — L152: launches as a reader with iCloud off, and requires their banner
+///   1.2 — L166 (#2320): the Collocates test waits until what it measures has stopped moving, and reads it from one
+///         snapshot of the screen, where it asked for the mode picker's frame up to five times
 @MainActor
 final class ResultSelectionBarFitTests: XCTestCase {
 
@@ -648,19 +650,75 @@ final class ResultSelectionBarFitTests: XCTestCase {
         XCTAssertTrue(rankBy.waitForExistence(timeout: BulkActionsScreen.patience),
                       "Collocates did not replace the list: its Rank by control is not in the tree")
 
-        let field = app.searchFields.firstMatch.frame
         let picker = Self.modePicker(in: app)
         XCTAssertTrue(picker.waitForExistence(timeout: BulkActionsScreen.patience),
                       "The Search tab draws no mode picker, so this test has nothing to measure")
         let more = screen.element("search.actions.more")
         XCTAssertTrue(more.waitForExistence(timeout: BulkActionsScreen.patience), "The actions bar has no More menu")
-        print("[#1576] collocates AX5 field foot \(Int(field.maxY)) picker y \(Int(picker.frame.minY))–\(Int(picker.frame.maxY)) "
-              + "more y \(Int(more.frame.minY))–\(Int(more.frame.maxY)) rank by y \(Int(rankBy.frame.minY))–\(Int(rankBy.frame.maxY))")
-        XCTAssertGreaterThanOrEqual(picker.frame.minY, field.maxY - 0.5, """
-            the mode picker is behind the search field: its top is at \(picker.frame.minY) and the field's foot at \
-            \(field.maxY). A reading taller than its room has moved what is above the results.
+        let reading = try XCTUnwrap(collocatesReadingAtRest(), """
+            the search field, the mode picker, More and Rank by did not come to rest within \
+            \(Int(BulkActionsScreen.patience)) s, so there is nothing to compare
             """)
-        XCTAssertGreaterThanOrEqual(more.frame.minY, picker.frame.maxY - 0.5, "the actions bar is drawn over the mode picker")
+        print("[#1576] collocates AX5 \(reading)")
+        XCTAssertGreaterThanOrEqual(reading.picker.minY, reading.field.maxY - 0.5, """
+            the mode picker is behind the search field: its top is at \(reading.picker.minY) and the field's foot at \
+            \(reading.field.maxY). A reading taller than its room has moved what is above the results.
+            """)
+        XCTAssertGreaterThanOrEqual(reading.more.minY, reading.picker.maxY - 0.5, "the actions bar is drawn over the mode picker")
+    }
+
+    /// Where the Collocates reading's controls are, in one snapshot of the screen.
+    ///
+    /// One, because each frame asked for on its own is a query of its own, seconds apart from the next on this screen.
+    /// The bar above the results moved between two of them, so the test compared where the field had been with where the
+    /// picker then was, and its message gave a third place (#2320).
+    private struct CollocatesReading: Equatable, CustomStringConvertible {
+        /// The search field.
+        var field = CGRect.null
+        /// The Keywords and Meaning picker.
+        var picker = CGRect.null
+        /// The actions bar's More menu.
+        var more = CGRect.null
+        /// The Rank by control.
+        var rankBy = CGRect.null
+
+        /// Finds the four in `root`, each the first the walk meets, as a query's `firstMatch` is, or `nil` when one of
+        /// them is not there.
+        @MainActor
+        init?(_ root: any XCUIElementSnapshot) {
+            func holds(_ segment: String, _ control: any XCUIElementSnapshot) -> Bool {
+                control.elementType == .segmentedControl
+                    && control.children.contains { $0.identifier == segment || $0.label == segment }
+            }
+            var stack = [root]
+            while let next = stack.popLast() {
+                if field.isNull, next.elementType == .searchField { field = next.frame }
+                if more.isNull, next.identifier == "search.actions.more" { more = next.frame }
+                if picker.isNull, holds("Keywords", next) { picker = next.frame }
+                if rankBy.isNull, holds("Evidence", next) { rankBy = next.frame }
+                stack.append(contentsOf: next.children.reversed())
+            }
+            if field.isNull || picker.isNull || more.isNull || rankBy.isNull { return nil }
+        }
+
+        var description: String {
+            func span(_ frame: CGRect) -> String { "\(Int(frame.minY))–\(Int(frame.maxY))" }
+            return "field y \(span(field)) picker y \(span(picker)) more y \(span(more)) rank by y \(span(rankBy))"
+        }
+    }
+
+    /// Reads the Collocates reading's controls once a second until they are where they were a second before, or `nil`
+    /// when they never are.
+    private func collocatesReadingAtRest() -> CollocatesReading? {
+        let deadline = Date().addingTimeInterval(BulkActionsScreen.patience)
+        var before: CollocatesReading?
+        repeat {
+            let now = (try? app.snapshot()).flatMap { CollocatesReading($0) }
+            if let now, now == before { return now }
+            before = now
+            Thread.sleep(forTimeInterval: 1)
+        } while Date() < deadline
+        return nil
     }
 
     /// The Keywords and Meaning picker. By what it holds: the Collocates reading has a segmented
