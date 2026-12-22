@@ -25,7 +25,8 @@ import SwiftData
 /// - Every downloaded volume `.xml` file (`DownloadManager.volumesDirectory`), and every
 ///   volume's figure images beside it (#1516, `FigureImageLibrary.removeAllImages()`).
 /// - The full-text search index (`frus.db`), via
-///   `IndexingPipeline.removeAllVolumesFromIndex()`, one that would not open at the launch included (L173).
+///   `IndexingPipeline.removeAllVolumesFromIndex()`, one that would not open at the launch included, and the room its
+///   file took (L173).
 /// - `AppState.hasCompletedOnboarding`, returning the app to onboarding so a
 ///   fresh download/index pass can begin.
 ///
@@ -54,6 +55,7 @@ import SwiftData
 ///   1.4 — L173: and that their match files are (`AppState.semanticShardsDidChange()`)
 ///   1.5 — L173: ``resetSearchIndex(appState:erasing:)``, which also empties an index that would not open at the
 ///          launch, with the words of the reader's notes in it. What Erase Everything deletes besides goes in its closure
+///   1.6 — L173 (the owner's answer 830): and shrinks its file, which kept its size and those words
 // MARK: - ResetInventory
 
 /// Which `@Model` types "Erase Everything" deletes, and which it deliberately keeps (#746).
@@ -201,17 +203,22 @@ struct ResetService {
         }
     }
 
-    /// Empties the search index, runs `erase`, and starts the app's work with an index that would not open at the launch.
+    /// Empties the search index, runs `erase`, shrinks the index's file, and starts the app's work with an index that would
+    /// not open at the launch.
     ///
     /// Such an index holds the words of the reader's notes all the same (L173). It is opened again, or a new one made in
     /// its place, and emptied. Where that can't be done its files are deleted, and the next launch makes a new one.
     ///
     /// The app's work with it starts last. It copies the tags' names into the index, and makes records from what it finds
     /// there, so begun any sooner it could bring back what `erase` deletes.
+    ///
+    /// Until the file is written again, all that was deleted is still in it, in the pages it freed (the owner's answer 830).
+    /// A reset goes on where that can't be done, on a full disk for one.
     static func resetSearchIndex(appState: AppState,
                                  erasing erase: @MainActor (IndexingPipeline?) async throws -> Void) async rethrows {
         let failure = appState.searchIndexFailure
         var late = try? await failure?.file.openAgainOrReplace()
+        var emptied: IndexingPipeline?
         // One bulk DELETE per table, not one call per manifest entry.
         if let pipeline = appState.indexingPipeline ?? late?.pipeline {
             do {
@@ -232,6 +239,7 @@ struct ResetService {
                 // index; the cache keys are bare query terms with no index
                 // fingerprint, so stale counts would otherwise survive here.
                 await appState.analyticsService?.invalidateCache()
+                emptied = pipeline
             } catch {
                 AppState.searchIndexLog.error("A reset could not empty the index: \(SearchIndexFile.reason(for: error), privacy: .public)")
                 late = nil
@@ -239,6 +247,14 @@ struct ResetService {
         }
         if let failure, late == nil { failure.file.deleteIndex() }
         try await erase(appState.indexingPipeline ?? late?.pipeline)
+        if let emptied {
+            do {
+                try await emptied.vacuumIndex()
+            } catch {
+                AppState.searchIndexLog.error("A reset could not shrink the index: \(SearchIndexFile.reason(for: error), privacy: .public)")
+            }
+            appState.refreshReadOnlyStores()
+        }
         if let failure, let late { await appState.startSearchIndex(late, after: failure) }
     }
 }

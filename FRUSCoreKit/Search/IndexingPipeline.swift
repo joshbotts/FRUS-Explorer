@@ -675,6 +675,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  4.86 — 2026-12-22 (plan of record row L173, part 14): `removeAllVolumesFromIndex()` over an index that opens but is
 ///         damaged inside writes a new, empty one over it (`overwriteWithEmptyIndex()`), where one ruined page had
 ///         stopped the wipe, or the passes after it. No index version
+///  4.87 — 2026-12-22 (plan of record row L173, the owner's answer 830): `vacuumIndex()` writes the log back and
+///         empties it, or the smaller index was in the log alone, and the file kept its size and what was deleted
+///         from it. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -3668,12 +3671,17 @@ public actor IndexingPipeline {
     /// afterwards (`AppState.refreshReadOnlyStores`) or they read empty for the rest of the
     /// session — the #275 trap. The bulk-removal path already does this; any new caller must too.
     ///
+    /// ## The log
+    /// VACUUM writes the smaller index to the write-ahead log, and SQLite copies it into the file by itself only from a log
+    /// of a thousand pages. So a small index kept its size, with all that was deleted still in the file, and a large one
+    /// was left with a log as big as itself (L173). The log is written back and emptied here. If another connection is
+    /// still reading after five seconds, that is left for the next time it is written back.
+    ///
     /// Cost, measured on an FTS5 database of the same page size: **0.38 GiB of live data per
     /// second** on an M-series Mac, so about 7 s for a full-corpus store. Slower on device.
     public func vacuumIndex() async throws {
-        let stmt = try auxPrepare("VACUUM")
-        defer { sqlite3_finalize(stmt) }
-        try auxStep(stmt)
+        try auxExec("VACUUM")
+        try auxExec("PRAGMA wal_checkpoint(TRUNCATE)")
         logger.info("vacuumIndex: complete")
     }
 

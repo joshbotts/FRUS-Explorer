@@ -289,6 +289,8 @@ Row L173 of the plan of record from 2026-12-12 (the owner's answer 795) has the 
 
 An index that will not open at all is the host's to replace, since the store fails before there is a pipeline: the app's half is `SearchIndexFile`, in `FRUSExplorer/Search/IndexingPipeline+App.swift`. For it, a pipeline whose initialiser throws closes its connection, so that a host which sets the file aside gets back the room it takes.
 
+`vacuumIndex()` also writes the write-ahead log back and empties it (`PRAGMA wal_checkpoint(TRUNCATE)`; the owner's answer 830). A `VACUUM` writes the smaller index to the log, and SQLite copies a log into the file by itself only past a thousand pages. So a small index kept its size, with everything deleted from it still in the file, and a large one was left with a log as big as itself. Both resets call it after the wipe. Compact Database and the removal of several volumes called it already, and gain the same. Another connection in the middle of reading holds it up for five seconds at most, and then the log is left for the next time it is written back. `IndexVacuumTests` measures both, with a second connection open.
+
 ## Access, suites and checks
 
 ### What `public` marks

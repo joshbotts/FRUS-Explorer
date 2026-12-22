@@ -48,6 +48,7 @@ import CSQLite
 ///   1.2 — 2026-11-17 (#1909): the file also holds `IndexedVolumeFileTests`, the record of the file
 ///          each volume was indexed from, the per-volume half of what an index records about its TEI
 ///   1.3 — 2026-12-22 (L173): and `DamagedIndexTests`, what a wipe keeps of an index that is damaged inside
+///   1.4 — 2026-12-22 (L173, the owner's answer 830): and `IndexVacuumTests`, what an index takes up once it is made smaller
 @Suite("Document revisions — the change set recorded at index time")
 struct DocumentRevisionsTests {
 
@@ -1377,5 +1378,53 @@ struct DamagedIndexTests {
     func whatIsDamage(_ code: Int32, _ isDamage: Bool) {
         #expect(IndexingPipeline.isDamage(IndexingError.sqliteError(code: code, message: "")) == isDamage)
         #expect(!IndexingPipeline.isDamage(IndexingError.volumeNotFound(volumeId: Self.volumeIds[0])))
+    }
+}
+
+// MARK: - IndexVacuumTests
+
+/// An index made smaller while it is open, as Compact Database, the removal of several volumes and a reset do it (L173).
+///
+/// ## What broke
+/// The smaller index is written to the write-ahead log, which SQLite copies into the file by itself only past a thousand
+/// pages. After a reset the file kept its size, and in it the words of the reader's notes. After Compact Database a large
+/// index had a log as big as itself beside it, and took up more room than before.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L173, the owner's answer 830): initial implementation
+@Suite("FRUSCoreKit — an index made smaller while it is open (L173)")
+struct IndexVacuumTests {
+
+    @Test("The index and its log take up no more room than what is left in it", arguments: [0, 6])
+    func theRoomIsGivenBack(megabytesLeft: Int) async throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vacuumed-index-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let index = folder.appendingPathComponent("frus.db")
+        let store = try FTS5Store(databaseURL: index)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: index, volumesDirectory: folder,
+                                            resources: .none, defaults: InMemoryIndexingStampStore())
+        /// The index's file and its log, as they are on the disk.
+        func onDisk() throws -> [Data] {
+            try ["", "-wal"].map { try Data(contentsOf: URL(fileURLWithPath: index.path + $0)) }
+        }
+
+        // Ten megabytes in ten rows, of which some are deleted.
+        try DamagedIndexFile.rows("CREATE TABLE notes (words TEXT)", in: index)
+        try DamagedIndexFile.rows("""
+            INSERT INTO notes WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10)
+            SELECT replace(hex(zeroblob(50000)), '00', 'a quixotic proposal ') FROM n
+            """, in: index)
+        try DamagedIndexFile.rows("DELETE FROM notes WHERE rowid > \(megabytesLeft)", in: index)
+        try #require(try onDisk().map(\.count).reduce(0, +) > 10_000_000)
+
+        try await pipeline.vacuumIndex()
+        let left = try onDisk(), size = left.map(\.count).reduce(0, +)
+        #expect(size < (megabytesLeft + 1) * 1_000_000, "the file has \(left[0].count) bytes, and the log \(left[1].count)")
+        if megabytesLeft == 0 {
+            #expect(left.allSatisfy { $0.range(of: Data("quixotic".utf8)) == nil }, "what was deleted is still on the disk")
+        }
+        #expect(try DamagedIndexFile.rows("SELECT COUNT(*) FROM notes", in: index) == ["\(megabytesLeft)"])
     }
 }

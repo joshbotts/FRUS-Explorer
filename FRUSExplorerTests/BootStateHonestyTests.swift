@@ -497,8 +497,10 @@ private struct IndexFolder: Sendable {
 
     /// Makes the folder, fills its index and closes it, so that every row is in the database's one file.
     ///
-    /// - Parameter others: The volumes to put there beside ``volumeId``.
-    init(with others: [String] = []) async throws {
+    /// - Parameters:
+    ///   - others: The volumes to put there beside ``volumeId``.
+    ///   - note: The words of the reader's note.
+    init(with others: [String] = [], note: String = "A quixotic proposal.") async throws {
         let name = "frus-index-\(UUID().uuidString)"
         url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         file = SearchIndexFile(databaseURL: url.appendingPathComponent("frus.db"),
@@ -507,7 +509,7 @@ private struct IndexFolder: Sendable {
         try FileManager.default.createDirectory(at: file.volumesDirectory, withIntermediateDirectories: true)
         for neighbour in Self.beside { try Data(neighbour.utf8).write(to: url.appendingPathComponent(neighbour)) }
         for volumeId in [Self.volumeId] + others { try write(volumeId) }
-        try await Self.fill(file, with: [Self.volumeId] + others)
+        try await Self.fill(file, with: [Self.volumeId] + others, note: note)
         // The last connection to close writes the log into the database, and the system's SQLite leaves it there, empty.
         let deadline = ContinuousClock.now + .seconds(10)
         while try logBytes() > 0, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
@@ -533,10 +535,10 @@ private struct IndexFolder: Sendable {
 
     /// Opens the index, indexes the volumes, with a note of the reader's on the first and the name of a tag, and lets go of
     /// both connections.
-    private static func fill(_ file: SearchIndexFile, with volumeIds: [String]) async throws {
+    private static func fill(_ file: SearchIndexFile, with volumeIds: [String], note: String) async throws {
         let index = try await file.open()
         for id in volumeIds { try await index.pipeline.indexVolume(id) }
-        try await index.pipeline.updateNoteText(volumeId: volumeId, documentId: "d1", bodyText: "A quixotic proposal.")
+        try await index.pipeline.updateNoteText(volumeId: volumeId, documentId: "d1", bodyText: note)
         try await index.pipeline.replaceUserTagNames([(id: "t1", name: "Escalation")])
         try #require(try index.pipeline.allIndexedVolumeIds() == Set(volumeIds))
     }
@@ -964,6 +966,8 @@ struct SearchIndexRecoveryTests {
 /// ## What went wrong
 /// The index holds the words of the reader's notes and summaries. A reset could not empty one that was damaged inside, and
 /// passed over one that would not open at the launch. It went on to the end either way, and the words stayed on the device.
+/// So they did, with the room they took, in an index that it had emptied: what is deleted stays in the file until the file
+/// is written again without it.
 ///
 /// ## What these drive
 /// `ResetService.resetSearchIndex(appState:erasing:)`, which both go through, over a real index. The rest of a reset writes
@@ -971,15 +975,20 @@ struct SearchIndexRecoveryTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-22 (L173): initial implementation
-@Suite("A reset over a search index that is damaged, or would not open")
+///   1.1 — 2026-12-22 (L173, the owner's answer 830): an index that nothing is wrong with, and its size
+@Suite("A reset over a search index, damaged or sound, open or not")
 @MainActor
 struct SearchIndexResetTests {
 
-    /// What is wrong with the index when the reader resets the app.
+    /// How the index is when the reader resets the app.
     enum State: String, CaseIterable, CustomTestStringConvertible {
+        case sound = "open, and nothing is wrong with it"
         case damagedInside = "open, and damaged inside"
         case damaged = "not open, and damaged"
         case whole = "not open, though nothing is wrong with its file"
+
+        /// Whether the launch opened it.
+        var isOpen: Bool { self == .sound || self == .damagedInside }
 
         var testDescription: String { rawValue }
     }
@@ -1000,9 +1009,10 @@ struct SearchIndexResetTests {
 
     /// Erase Everything deletes the reader's records too, and Reset This Device leaves them. The app's work with an index
     /// that opens late copies the tags' names into it, so it may start only when those records have gone.
-    @Test("The index is emptied, and the app's work with it starts last", arguments: State.allCases, [true, false])
+    @Test("The index is emptied and its file shrunk, and the app's work with it starts last",
+          arguments: State.allCases, [true, false])
     func theIndexIsEmptied(_ state: State, everything: Bool) async throws {
-        let folder = try await IndexFolder()
+        let folder = try await IndexFolder(note: String(repeating: "A quixotic proposal. ", count: 20_000))
         defer { folder.remove() }
         let container = try ModelContainer.makeTestContainer()
         defer { withExtendedLifetime(container) {} }
@@ -1010,24 +1020,33 @@ struct SearchIndexResetTests {
         context.insert(UserTag(name: "Escalation"))
         try context.save()
 
+        /// What is on the disk of the index at `file`, and of one set aside.
+        func onDisk(_ file: SearchIndexFile) -> [Data] {
+            (SearchIndexFile.files(at: file.databaseURL) + SearchIndexFile.files(at: file.setAsideURL))
+                .compactMap { try? Data(contentsOf: $0) }
+        }
+        // As the text index has the word.
+        let word = Data("quixot".utf8)
+        let before = onDisk(folder.file), size = before.map(\.count).reduce(0, +)
+        try #require(before.contains { $0.range(of: word) != nil })
+
         let appState = AppState(), steps = Steps()
         var file = folder.file
         switch state {
-        case .damagedInside:
-            file = try folder.damagedInside(at: "document_cache")
+        case .sound, .damagedInside:
+            if state == .damagedInside { file = try folder.damagedInside(at: "document_cache") }
+            appState.databaseURL = file.databaseURL
             appState.indexingPipeline = try await file.open().pipeline
         case .damaged, .whole:
             if state == .damaged { try folder.damage(.brokenHeader) }
             appState.searchIndexFailure = SearchIndexFailure(file: file) { index in
-                steps.taken.append("started")
+                let isShrunk = onDisk(folder.file).allSatisfy { $0.range(of: word) == nil }
+                steps.taken.append(isShrunk ? "started" : "started, with the note's words in the file")
                 let tags = (try? ModelContext(container).fetch(FetchDescriptor<UserTag>())) ?? []
                 try? await index.pipeline.replaceUserTagNames(tags.map { (id: $0.id.uuidString, name: $0.name) })
                 appState.indexingPipeline = index.pipeline
             }
         }
-        // As the text index has the word.
-        let word = Data("quixot".utf8)
-        try #require(try Data(contentsOf: folder.file.databaseURL).range(of: word) != nil)
 
         try await ResetService.resetSearchIndex(appState: appState) { index in
             steps.taken.append(index == nil ? "erased, with no index" : "erased")
@@ -1036,22 +1055,22 @@ struct SearchIndexResetTests {
             try context.delete(model: UserTag.self)
         }
 
-        #expect(steps.taken == (state == .damagedInside ? ["erased"] : ["erased", "started"]))
+        #expect(steps.taken == (state.isOpen ? ["erased"] : ["erased", "started"]))
+        // An index that opens late has its stores made with it.
+        #expect(appState.readOnlyStoresGeneration == (state.isOpen ? 1 : 0))
         #expect(appState.searchIndexFailure == nil && appState.indexedVolumeIds.isEmpty)
         #expect(try appState.indexingPipeline?.allIndexedVolumeIds() == [])
         #expect(try DamagedIndexFile.rows("SELECT document_id FROM document_cache", in: file.databaseURL) == [])
         // Reset This Device leaves the reader's tags in the app, and its work with the index writes their names again.
         #expect(try DamagedIndexFile.rows("SELECT name FROM user_tags", in: file.databaseURL)
-                == (everything || state == .damagedInside ? [] : ["Escalation"]))
+                == (everything || state.isOpen ? [] : ["Escalation"]))
         // It keeps which documents an update changed, but where they were in a file that couldn't be opened.
         #expect(try DamagedIndexFile.rows("SELECT document_id FROM document_revisions", in: file.databaseURL)
                 == (everything || state == .damaged ? [] : ["d1"]))
-        // Of an index emptied where it is, the file keeps what was deleted in its free pages.
-        if state != .whole {
-            for part in SearchIndexFile.files(at: file.databaseURL) + SearchIndexFile.files(at: file.setAsideURL) {
-                #expect((try? Data(contentsOf: part))?.range(of: word) == nil, "\(part.lastPathComponent) holds the note's word")
-            }
-        }
+        let after = onDisk(file)
+        #expect(after.allSatisfy { $0.range(of: word) == nil }, "the note's word is still on the device")
+        let shrunk = after.map(\.count).reduce(0, +)
+        #expect(shrunk < size - 200_000, "the index took up \(size) bytes, and takes up \(shrunk)")
     }
 
     @Test("Where that can't be done the index's files are deleted, and no other, and the next launch makes a new one",
