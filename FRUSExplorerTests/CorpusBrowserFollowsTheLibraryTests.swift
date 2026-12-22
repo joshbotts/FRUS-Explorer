@@ -1175,6 +1175,7 @@ private final class DrawnMarks {
 ///          chapter reads itself again after an update (the owner's answer 732); and the page and chapter of a removed
 ///          volume from the reader's own file say so (the owner's answer 738); and an open chapter whose volume has
 ///          gone offers its download
+///   1.2 — L162: the Cross-Reference Graph window's list of volumes asks `AppState` too (the owner's answer 752)
 struct CorpusBrowserFollowsTheLibraryWiringTests {
 
     /// The app's source folder.
@@ -1215,6 +1216,16 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
         // chapter's two. The page's are read in `CorpusVolumePresence(of:in:)` (L162).
         #expect(throughAppState >= 10, "the scan found \(throughAppState) asks through AppState: it reads nothing")
         #expect(window.contains("CorpusVolumePresence(of: volume.volumeId, in: appState)"))
+    }
+
+    @Test("The graph window's list of volumes asks AppState, so a volume indexed or removed joins or leaves it")
+    func theGraphWindowsListAsksAppState() throws {
+        let window = try Self.source("CrossReference/CrossReferenceGraphWindowView.swift")
+        let code = String(decoding: CodingStandardsAuditTests.LexedSource(window).masked, as: UTF8.self)
+        #expect(code.contains("allEntries.filter { appState.isVolumeIndexed($0.volumeId) }"),
+                "the list is drawn from something no view hears change")
+        let itself = code.matches(of: /(\w+)\??\.isVolumeIndexed\(/).filter { $0.output.1 != "appState" }
+        #expect(itself.isEmpty, "the window asks the index itself, once, for the list it draws")
     }
 
     @Test("The volume page follows its volume's presence, and draws a download another window started")
