@@ -661,12 +661,11 @@ public final class DocumentViewModel {
     /// **The fallback passes through the display rule** (``ReadingHistoryTitle``), so a header
     /// that only names the volume (`volumeEntry`'s manifest title) or only the visit's own
     /// `volumeId · documentId` pair is not stored, and the visit reads by its identifiers. Both
-    /// reach this line in practice. `MacDocumentView` records a visit whatever the load's outcome,
-    /// so a `frusexplorer://` link, a Handoff or a History reopen into a volume that is not on the
-    /// Mac arrives with no parsed title and — for a link — the volume's title as its header. And
-    /// the History list reopens an untitled visit with the identifier pair it drew as its header,
-    /// which a headless document (either platform) or a failed Mac load would otherwise store as
-    /// a title that the row then draws twice.
+    /// reach this line for a document with no head: a `frusexplorer://` link opens it with the
+    /// volume's title as its header, and the History list reopens an untitled visit with the
+    /// identifier pair it drew, which would otherwise be stored as a title that the row then draws
+    /// twice. Until L173 the Mac recorded a visit whatever the load's outcome, so a link, a Handoff
+    /// or a History reopen into a volume that wasn't on the Mac brought them here too.
     var readingHistoryTitle: String? {
         if let documentTitle, !documentTitle.isEmpty { return documentTitle }
         return ReadingHistoryTitle.documentTitle(stored: entry.header,
@@ -676,8 +675,8 @@ public final class DocumentViewModel {
     }
 
     /// Inserts a `ReadingHistoryEntry` into the SwiftData context.
-    /// Call this once after the load, passing the active project ID — iOS calls it only after a
-    /// successful one, macOS after every attempt. The entry's `displayTitle` is
+    /// Call this once, after a load that read the document, passing the active project ID. Both
+    /// platforms do: until L173 the Mac called it after every attempt. The entry's `displayTitle` is
     /// ``readingHistoryTitle`` — the parsed title, not the opener's header (#1361), and never a
     /// header that only names the volume or the identifier pair.
     ///

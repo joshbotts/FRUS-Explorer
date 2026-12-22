@@ -126,6 +126,7 @@ import SwiftData
 ///
 /// Version history:
 ///   1.0 — W-4 (#279): initial implementation
+///   1.1 — L173: `effective(volumeId:documentId:pipeline:context:)`, the type a document's page draws it under
 @MainActor
 enum DocumentClassificationOverrideStore {
 
@@ -149,6 +150,17 @@ enum DocumentClassificationOverrideStore {
         fetchAll(context: context).first {
             $0.volumeId == volumeId && $0.documentId == documentId
         }
+    }
+
+    /// The type a document is drawn under: the index's, which has the reader's correction in it, or the correction
+    /// itself where the index doesn't hold the document yet, as when its page loads while its volume is being indexed
+    /// (L173). `nil` leaves the document as FRUS printed it.
+    static func effective(volumeId: String, documentId: String, pipeline: IndexingPipeline?,
+                          context: ModelContext) async -> Bool? {
+        if let indexed = try? await pipeline?.effectiveIsEditorialNote(volumeId: volumeId, documentId: documentId) {
+            return indexed
+        }
+        return override(volumeId: volumeId, documentId: documentId, context: context)?.isEditorialNote
     }
 
     /// Upserts the override for one document — ONE override per anchor, so a second call

@@ -399,6 +399,37 @@ struct ClassificationPipelineTests {
         }
     }
 
+    /// A page draws a document before the index has read its volume when the volume arrives while the page is open
+    /// (L173), and nothing draws the document again when the index has.
+    @Test("A document is drawn under the index's type, and under the reader's correction where the index has none yet")
+    @MainActor
+    func aPageDrawsTheCorrectionBeforeTheIndexHasTheDocument() async throws {
+        let volumeId = "frus1969-76v01"
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        // Not `withTempDir`, which takes no closure of the main actor's.
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSClassificationTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (pipeline, _) = try await makeTestPipeline(dir: dir)
+        func drawn(_ documentId: String, by pipeline: IndexingPipeline?) async -> Bool? {
+            await DocumentClassificationOverrideStore.effective(
+                volumeId: volumeId, documentId: documentId, pipeline: pipeline, context: context)
+        }
+        DocumentClassificationOverrideStore.setOverride(
+            volumeId: volumeId, documentId: "d1", isEditorialNote: true, parsedIsEditorialNote: false, context: context)
+        #expect(await drawn("d1", by: pipeline) == true, "the correction is lost until the document is opened again")
+        #expect(await drawn("d1", by: nil) == true, "and so with no index at all")
+        #expect(await drawn("d2", by: pipeline) == nil, "a document with no correction is drawn as FRUS printed it")
+
+        // Once the index has the volume its answer stands, here before the correction has been put back into it.
+        try writeClassificationFixture(
+            to: dir.appendingPathComponent("volumes").appendingPathComponent("\(volumeId).xml"), volumeId: volumeId)
+        try await pipeline.indexVolume(volumeId)
+        #expect(await drawn("d1", by: pipeline) == false)
+        #expect(await drawn("d2", by: pipeline) == true)
+    }
+
     @Test("The override reaches the search type filter through the one seam")
     func overrideReachesSearchFilter() async throws {
         try await withTempDir { dir in

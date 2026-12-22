@@ -156,10 +156,9 @@ struct HistoryRowID: Hashable, Sendable {
 /// ``documentTitle(stored:volumeTitle:volumeId:documentId:)`` is what every surface below reads
 /// through AND what the writer's header fallback passes through
 /// (`DocumentViewModel.readingHistoryTitle`), so a label the reader refuses is never written. The
-/// writer needs it because it does not only run after a successful load: `MacDocumentView`
-/// records a visit whatever the load's outcome, and a deep link, a Handoff or a History reopen into
-/// a volume that is not on the Mac leaves no parsed title, so the header — the volume's title, for
-/// a link — was the only candidate.
+/// writer needs it because a document with no head has no parsed title, so the header — the
+/// volume's title, for a link — is the only candidate. Until L173 a failed load on the Mac left one
+/// too: `MacDocumentView` recorded a visit whatever the load's outcome.
 ///
 /// ## Why equality and not a looser match
 /// The stored strings equal the volume's title exactly. A row recorded before the writer applied

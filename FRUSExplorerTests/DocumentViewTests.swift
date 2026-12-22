@@ -329,11 +329,12 @@ struct DocumentViewTests {
         #expect(record.displayTitle == nil)
     }
 
-    /// **A failed load records no volume title — the macOS path.** `MacDocumentView` records a
-    /// visit whatever the load's outcome, and a `frusexplorer://` link, Handoff or History reopen
-    /// into a volume that is not on the Mac fails with no parsed title, leaving the header — for a
-    /// link, the volume's title — as the only candidate. Driven through the real load of a file that
-    /// does not exist, with the volume's real manifest entry, as `MacDocumentView.loadDocument`
+    /// **A failed load records no volume title — the macOS path until L173.** `MacDocumentView`
+    /// recorded a visit whatever the load's outcome, and a `frusexplorer://` link, Handoff or History
+    /// reopen into a volume that is not on the Mac fails with no parsed title, leaving the header —
+    /// for a link, the volume's title — as the only candidate. Neither platform records one now, and
+    /// the writer's rule stands for a document with no head. Driven through the real load of a file
+    /// that does not exist, with the volume's real manifest entry, as `MacDocumentView.loadDocument`
     /// passes it. The control beside it — the same failed load reopened from a visit that has a real
     /// title, as a row synced from another device has — keeps that title, so the rule refuses the
     /// volume's title and not every failed load.

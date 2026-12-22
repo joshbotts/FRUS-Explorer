@@ -98,6 +98,10 @@ import WebKit
 ///          (`documentsRead`), where a cross-reference left `d34`
 ///   2.13 — L165 (the owner's answer 732): the buttons at the document's foot, and the place between them, name a
 ///          section of the volume by its own heading (`MacDocumentTitle.pageLabel(for:)`), where they said *Doc persons*
+///   2.14 — L173 (the owner's answer 752): a document whose volume wasn't here loads when the volume arrives
+///          (`DocumentLoadFollower`), where the page turned to *Could not load document*; one opened before the app has
+///          started waits for it, where the page gave up after two seconds; and a visit is recorded once the document
+///          is read, as on iPhone and iPad, and not when the page waits
 @MainActor
 struct MacDocumentView: View {
 
@@ -125,6 +129,9 @@ struct MacDocumentView: View {
     /// The document under its own heading and number once it's read, which is what this view draws and hands to its
     /// panels (`DocumentViewModel.entryAsRead`, L165).
     private var shown: DocumentBrowserEntry { vm.entryAsRead }
+    /// What this page waits for before it can read the document, if anything: the app's start, or a volume that isn't
+    /// here, which the page says. It loads when that comes (L173, the owner's answer 752).
+    @State private var loadGate: DocumentLoadGate = .open
     @State private var prevEntry: DocumentBrowserEntry? = nil
     @State private var nextEntry: DocumentBrowserEntry? = nil
     /// Which edge chevron is hover-revealed in Read mode (C2.4); `nil` = neither.
@@ -224,44 +231,42 @@ struct MacDocumentView: View {
                                       outcome: vm.copyOutcome, reload: { Task { await loadDocument() } })
                     .padding(.top, 40)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let error = vm.loadError {
-                if let dm = appState.downloadManager, !dm.isVolumeDownloaded(entry.volumeId) {
-                    // The load failed because the volume isn't downloaded (e.g. reached
-                    // via history re-open or a deep link). Offer download rather than a
-                    // bare error, so this is never a dead end.
-                    ContentUnavailableView {
-                        Label(String(localized: "document.notDownloaded.title",
-                                     defaultValue: "Volume Not Downloaded"),
-                              systemImage: "arrow.down.circle")
-                    } description: {
-                        Text(String(localized: "document.notDownloaded.detail",
-                                    defaultValue: "This document is in a volume you haven’t downloaded yet."))
-                    } actions: {
-                        Button(String(localized: "document.notDownloaded.download",
-                                      defaultValue: "Download Volume")) {
-                            if let manifestEntry = appState.manifestStore.entry(forVolumeId: entry.volumeId) {
-                                Task { await dm.enqueueDownload(manifestEntry) }
-                            }
+            } else if loadGate == .volumeMissing {
+                // The volume isn't downloaded (e.g. reached via history re-open or a deep
+                // link). Offer download rather than a bare error, so this is never a dead end.
+                ContentUnavailableView {
+                    Label(String(localized: "document.notDownloaded.title",
+                                 defaultValue: "Volume Not Downloaded"),
+                          systemImage: "arrow.down.circle")
+                } description: {
+                    Text(String(localized: "document.notDownloaded.detail",
+                                defaultValue: "This document is in a volume you haven’t downloaded yet."))
+                } actions: {
+                    Button(String(localized: "document.notDownloaded.download",
+                                  defaultValue: "Download Volume")) {
+                        if let dm = appState.downloadManager,
+                           let manifestEntry = appState.manifestStore.entry(forVolumeId: entry.volumeId) {
+                            Task { await dm.enqueueDownload(manifestEntry) }
                         }
-                        .buttonStyle(.borderedProminent)
                     }
-                    .padding(.top, 40)
-                    // L133 (the owner's answer 621): it fills the window as the reader's page does, so the window's
-                    // status bar stays at its foot. In 1.1 it sat in the window's middle with the bar under it.
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    ContentUnavailableView(
-                        "Could not load document",
-                        systemImage: "exclamationmark.triangle",
-                        description: Text(error.localizedDescription)
-                    )
-                    .padding(.top, 40)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)  // L133, as above (answer 621)
+                    .buttonStyle(.borderedProminent)
                 }
+                .padding(.top, 40)
+                // L133 (the owner's answer 621): it fills the window as the reader's page does, so the window's
+                // status bar stays at its foot. In 1.1 it sat in the window's middle with the bar under it.
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let error = vm.loadError {
+                ContentUnavailableView(
+                    "Could not load document",
+                    systemImage: "exclamationmark.triangle",
+                    description: Text(error.localizedDescription)
+                )
+                .padding(.top, 40)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)  // L133, as above (answer 621)
             } else {
-                // Pre-load state: .task hasn't fired yet, or downloadManager wasn't
-                // ready. Never show a blank view — show a spinner so the user sees
-                // the document area is active.
+                // Pre-load state: .task hasn't fired yet, or the app is still starting
+                // (`.awaitingBoot`). Never show a blank view — show a spinner so the user
+                // sees the document area is active.
                 ProgressView()
                     .padding(.top, 40)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)  // L133, as the loading state's (answer 621)
@@ -279,10 +284,7 @@ struct MacDocumentView: View {
             case .rememberLast: break
             }
             await loadDocument()
-            // R-5 P2: this document's recorded change, if an update stamped one.
-            revision = await DocumentChangeBanner.revision(volumeId: entry.volumeId,
-                                                           documentId: entry.documentId,
-                                                           pipeline: appState.indexingPipeline)
+            await readRevision()
             // #988: the note this navigation was aimed at, if any. macOS mounts a fresh
             // MacDocumentView per push, so this runs once per document.
             revealedFootnoteAnchor = entry.footnoteAnchor
@@ -296,6 +298,10 @@ struct MacDocumentView: View {
             // `loadDocument()` above already records the visit via
             // `DocumentViewModel.recordReadingHistory`, and that is the trail now.
         }
+        // L173 (the owner's answer 752): the page loads when what it waits for is here.
+        .modifier(DocumentLoadFollower(volumeId: entry.volumeId, gate: loadGate,
+                                       load: { Task { await loadDocument() } },
+                                       readIndexAgain: { Task { await readNeighbors(); await readRevision() } }))
         .userActivity(AppActivityTypes.document, element: shown) { document, activity in
             activity.title = MacDocumentTitle.headTitle(header: document.header, documentId: document.documentId)
             activity.userInfo = ["volumeId": document.volumeId, "documentId": document.documentId]
@@ -363,11 +369,7 @@ struct MacDocumentView: View {
             // Position-preserving because this token fires on every review write, and a plain
             // `loadSummaries` sends the reader back to summary 1 when they mark a change reviewed.
             vm.reloadSummariesPreservingSelection(context: modelContext)
-            Task {
-                revision = await DocumentChangeBanner.revision(volumeId: entry.volumeId,
-                                                               documentId: entry.documentId,
-                                                               pipeline: appState.indexingPipeline)
-            }
+            Task { await readRevision() }
         }
         .alert(
             String(localized: "personNotFound.title",
@@ -1119,15 +1121,13 @@ struct MacDocumentView: View {
         appState.currentSourceNoteVolumeId = nil
         appState.currentSourceNoteDocumentId = nil
 
-        // Wait for the download manager to be bootstrapped if it isn't yet.
-        // This can happen when a document is opened very early in the app lifecycle
-        // (e.g. from a URL handler or Handoff) before bootApp() completes.
-        var attempts = 0
-        while appState.downloadManager == nil, attempts < 20 {
-            try? await Task.sleep(for: .milliseconds(100))
-            attempts += 1
+        // A document opened very early, as by a window that comes back with the app, a URL or Handoff, is drawn
+        // before the app has a download manager. The page waits for one, however long that takes, and loads then.
+        // Until L173 it looked for two seconds and then gave up for good, with its spinner still turning.
+        guard let dm = appState.downloadManager else {
+            loadGate = .awaitingBoot
+            return
         }
-        guard let dm = appState.downloadManager else { return }
         let volumeURL = dm.volumeURL(for: entry.volumeId)
 
         let volumeEntry = appState.manifestStore.entry(forVolumeId: entry.volumeId)
@@ -1139,13 +1139,20 @@ struct MacDocumentView: View {
             astCache: appState.documentASTCache
         )
         // #279 / W-4: the effective classification — badge and body shape follow it.
-        vm.effectiveClassificationLookup = { [weak appState] volumeId, documentId in
-            guard let pipeline = appState?.indexingPipeline else { return nil }
-            return (try? await pipeline.effectiveIsEditorialNote(
-                volumeId: volumeId, documentId: documentId)) ?? nil
+        vm.effectiveClassificationLookup = { [weak appState, modelContext] volumeId, documentId in
+            await DocumentClassificationOverrideStore.effective(volumeId: volumeId, documentId: documentId,
+                                                                pipeline: appState?.indexingPipeline,
+                                                                context: modelContext)
         }
 
-        await vm.load(volumeURL: volumeURL)
+        // L173 (the owner's answer 752): a volume that isn't here is waited for, not read. Its file can also go while
+        // it's being read.
+        let isHere = dm.isVolumeDownloaded(entry.volumeId)
+        loadGate = isHere ? .open : .volumeMissing
+        if isHere {
+            await vm.load(volumeURL: volumeURL)
+            if vm.renderModel == nil, !dm.isVolumeDownloaded(entry.volumeId) { loadGate = .volumeMissing }
+        }
         // From here the window's title and center name the document as it names itself (L165). A load that failed or
         // was cancelled read nothing, and leaves what an earlier visit in this window read.
         if vm.renderModel != nil { documentsRead[entry.id] = shown }
@@ -1173,20 +1180,31 @@ struct MacDocumentView: View {
         // than a false "no document". This matches `openSources()`'s own `entry.sourceNote ?? ""`.
         appState.currentSourceNote = vm.sourceNote ?? entry.sourceNote ?? ""
 
-        // Recorded whatever the load's outcome, unlike iOS: a link or History reopen into a volume
-        // not on this Mac leaves no parsed title, and the writer then refuses a header that only
-        // names the volume or the identifier pair (`readingHistoryTitle`, #1361).
-        vm.recordReadingHistory(projectId: appState.activeProjectId, in: modelContext)
+        // A visit counts once the document is read, as on iPhone and iPad (L173). A page that waits for its volume, or
+        // says why there's nothing to read, recorded one too, and another each time it loaded.
+        if vm.renderModel != nil {
+            vm.recordReadingHistory(projectId: appState.activeProjectId, in: modelContext)
+        }
         vm.loadSummaries(context: modelContext)
         vm.refreshCrossProjectNoteCount(
             activeProjectId: appState.activeProjectId,
             context: modelContext
         )
 
-        // Load adjacent entries for prev/next navigation buttons. The reading
-        // sequence spans the whole volume — front matter, body, and back matter —
-        // so Prev/Next never skips structured front-matter sections (Persons,
-        // Sources, Table of Contents, Index) the search index leaves out.
+        await readNeighbors()
+
+        #if DEBUG
+        print("[MacDocumentView] Loaded \(entry.volumeId)/\(entry.documentId)")
+        #endif
+    }
+
+    /// Load adjacent entries for prev/next navigation buttons. The reading
+    /// sequence spans the whole volume — front matter, body, and back matter —
+    /// so Prev/Next never skips structured front-matter sections (Persons,
+    /// Sources, Table of Contents, Index) the search index leaves out.
+    ///
+    /// Read again once the index has the volume, for a document drawn before it had (L173).
+    private func readNeighbors() async {
         if let pipeline = appState.indexingPipeline {
             if let docs = try? await pipeline.readingSequence(forVolume: entry.volumeId),
                let idx = docs.firstIndex(where: { $0.documentId == entry.documentId }) {
@@ -1194,10 +1212,12 @@ struct MacDocumentView: View {
                 nextEntry = idx + 1 < docs.count ? docs[idx + 1] : nil
             }
         }
+    }
 
-        #if DEBUG
-        print("[MacDocumentView] Loaded \(entry.volumeId)/\(entry.documentId)")
-        #endif
+    /// R-5 P2: reads this document's recorded change, if an update stamped one.
+    private func readRevision() async {
+        revision = await DocumentChangeBanner.revision(volumeId: entry.volumeId, documentId: entry.documentId,
+                                                       pipeline: appState.indexingPipeline)
     }
 
     /// Routes a tapped in-document cross-reference through
