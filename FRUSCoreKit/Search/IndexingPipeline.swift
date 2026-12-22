@@ -662,7 +662,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         joined, the four files printed in words are given as their initials, and spaced capitals before a year
 ///         or after the class's dash are joined as before the slash. A footnote reads a qualifier the volume glosses
 ///         after a class's dot, a class filed *in files*, and a class filed *in file* after one with no serial (the
-///         owner's answer 730). `currentDateIndexVersion` → 80
+///         owner's answer 730), and a class after the full stop of an abbreviation, an initial or a one-digit date
+///         (the owner's answer 737). `currentDateIndexVersion` → 80
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2035,6 +2036,13 @@ public actor IndexingPipeline {
     ///     `frus1950v04` d203's note opens its clause on a minutes' number, *ALCO /M (50) 131, are in file
     ///     763.0221/11–750*, and version 79 stored the number as a class with no serial and read no further
     ///     (`FootnoteCitationScanner.classCandidate(inClause:)`).
+    ///   - **A class after the full stop of an abbreviation, an initial or a one-digit date**, in a footnote (the
+    ///     owner's answer 737): the class reader ends a sentence at every full stop before a space and a capital, and
+    ///     reads the first, so *Memorandum of conversation by Mr. Satterthwaite, 867N.01/5–3049* (`frus1949v06` d705)
+    ///     gave no class, and nor did 118 citations in 36 volumes. Where a clause gives no class with its serial and no
+    ///     Subject-Numeric designation, which stands with none, it is read again with those full stops left out
+    ///     (`FootnoteCitationScanner.keepingStops(_:)`), and the class is taken only with its serial, so no class the
+    ///     clause gave before moves.
     public static let currentDateIndexVersion: Int = 80
 
     /// UserDefaults key under which the installed date-index version is persisted.

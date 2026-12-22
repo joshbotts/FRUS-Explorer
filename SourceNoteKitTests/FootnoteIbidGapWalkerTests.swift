@@ -29,6 +29,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-27: #1014 W-1
+///   1.1 — 2026-12-22 (plan of record row L159, index version 80, the owner's answer 737): a bare `Ibid.` inherits a
+///          class read past a full stop its clause keeps
 @Suite("Footnote Ibid. gap walker (#1014)")
 struct FootnoteIbidGapWalkerTests {
 
@@ -86,6 +88,38 @@ struct FootnoteIbidGapWalkerTests {
         let observation = try #require(result.observations.first)
         #expect(observation.outcome == .inheritsAdmittedClass(key: "793.94", distance: 1,
                                                               chained: false))
+    }
+
+    /// A bare `Ibid.` after a class read past a full stop its clause keeps inherits that class (plan of record row
+    /// L159, the owner's answer 737, index version 80). `frus1955-57v21` d402's notes 2 and 3, as printed: note 3 cites
+    /// *Ibid., 751J.00/12–756* after *on December 7.*, and its *(Ibid.)* and *ibid.* refer to that citation. Until
+    /// version 80 the clause gave no class, and the first bare `Ibid.` reached past it to note 2's file: the same
+    /// class, one note further back.
+    @Test("A bare Ibid. inherits a class read past a full stop its clause keeps (L159)")
+    func bareIbidInheritsAClassReadPastAKeptStop() throws {
+        let result = walk([
+            "A report of the Katay –Young conversation, November 24, and another summary of the memorandum handed to "
+                + "Young are in telegram 504 from USUN, November 26, not printed. (Ibid., 751J.00/11–2656)",
+            "Katay met with Francis O. Wilcox, Assistant Secretary of State for International Organization Affairs, "
+                + "from 3 to 3:30 p.m. on December 7. A memorandum of that conversation by Byrne, December 7, is "
+                + "Ibid., 751J.00/12–756. From 3:45 to 4:15 p.m., December 7, Katay met with Murphy. The discussion "
+                + "dealt with the difficulty, in Katay’s view, of negotiating with the Pathet Lao because of their "
+                + "subordination to the Viet Minh and the need for U.S. funds to support a Lao counterpropaganda "
+                + "campaign against subversion. Murphy suggested that propaganda could only serve as an auxiliary to "
+                + "unspecified “other action.” A report of the discussion is in a memorandum of conversation by Byrne, "
+                + "December 7.(Ibid.) At 4:20 p.m., December 7, Katay met with Hoover who told Katay that the United "
+                + "States was disturbed to learn that the Pathet Lao were to join the Lao Cabinet. Hoover hoped the "
+                + "report was untrue. Katay stated that if it were true, it was the Prime Minister’s plan, not the "
+                + "government’s. (Memorandum of conversation by Byrne, December 7; ibid.)",
+        ])
+        let first = try #require(result.observations.first)
+        #expect(first.outcome == .inheritsAdmittedClass(key: "751J.00", distance: 0, chained: false),
+                "\(first.outcome)")
+        #expect(result.explicitIbid == 2, "explicit: \(result.explicitIbid)")
+        #expect(result.observations.allSatisfy {
+            if case .inheritsAdmittedClass("751J.00", _, _) = $0.outcome { return true }
+            return false
+        }, "\(result.observations.map(\.outcome))")
     }
 
     // MARK: - The buckets that are NOT the gap

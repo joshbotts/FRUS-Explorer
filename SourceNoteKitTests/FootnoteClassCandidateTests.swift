@@ -37,6 +37,8 @@ import Foundation
 ///   1.4 — 2026-12-21 (plan of record row L159, index version 80, the owner's answer 730): a qualifier glossed after a
 ///          class's dot is read with the class, and a class filed *in files* as one filed *in file* is; and a class
 ///          filed *in file* is read after a class with no serial
+///   1.5 — 2026-12-22 (plan of record row L159, index version 80, the owner's answer 737): a class after a full stop
+///          its clause keeps is read, and a class read with its serial is read as before
 @Suite("Footnote class candidates (#834)")
 struct FootnoteClassCandidateTests {
 
@@ -453,6 +455,100 @@ struct FootnoteClassCandidateTests {
         #expect(FootnoteCitationScanner.joiningGlossedQualifier("740.00119. FEAC /2–746") == "740.00119-FEAC /2–746")
         #expect(FootnoteCitationScanner.joiningGlossedQualifier("filed under 357. AC in the files")
             == "filed under 357. AC in the files")
+    }
+
+    // MARK: - A class after a full stop its clause keeps (L159, the owner's answer 737)
+
+    /// A class after a full stop its clause keeps, an abbreviation's, an initial's or a one-digit date's, is read (plan
+    /// of record row L159, the owner's answer 737, index version 80). The class reader ends a sentence at every full
+    /// stop before a space and a capital and reads the first, so until version 80 each of these clauses gave no class:
+    /// 118 citations in 36 volumes. Each text is the corpus's own: part of `frus1949v06` d705's note 2, after *Mr.*;
+    /// part of `frus1943CairoTehran` d306's note 1, after an initial; `frus1913` d768's note 1, whose class is
+    /// labelled; `frus1950v05` d181's note 8, after *U.S.*; `frus1955-57v17` d208's note 2, after a date of one
+    /// digit; part of `frus1961-63v22` d355's note 8, after an initial and before *ibid.*; and part of `frus1950v05`
+    /// d516's note 3, whose class the volume glosses. The candidate keeps its clause as printed.
+    @Test("A class after a full stop its clause keeps is read (L159)", arguments: [
+        ("Mr. Satterthwaite “made no comment other than to emphasize the fact that the note had been delivered under "
+            + "the instructions of the President.” (Memorandum of conversation by Mr. Satterthwaite, 867N.01/5–3049)",
+         "867N.01", "by Mr. Satterthwaite, 867N.01/5–3049"),
+        ("The text as typed was dictated by Hopkins to Warrant Officer Cornelius in the solarium of the President’s "
+            + "villa on the afternoon of November 24, 1943 (letter from Albert M. Cornelius to the Historical Office, "
+            + "023.1/3–257).",
+         "023.1", "letter from Albert M. Cornelius"),
+        ("Acknowledged Oct. 7, 1911, by the Acting Secretary of State, Mr. Adee, File No. 882.42/6.",
+         "882.42", "Mr. Adee, File No. 882.42/6"),
+        ("This communication, dated May 29 and delivered May 30, from the Acting Representative of the United States "
+            + "at the United Nations, expressed the hope “that the countries of Eastern Europe … will be reminded of "
+            + "the right of Greek children involuntarily in their midst to return to … their own country” (telegram "
+            + "279, May 29, to the U.S. Mission at the United Nations, 781.00/5–2950, also, U.N. doc. A/1284).",
+         "781.00", "to the U.S. Mission"),
+        ("Eban and Shiloah met with Herter, Phleger, Rountree, Wilcox, and Bergus at 10:30 a.m. on March 9. A "
+            + "memorandum of that conversation by Bergus is ibid., 684A.86/3–957, attached to a covering note from "
+            + "Herter to Goodpaster. See footnote 4, Document 203.",
+         "684A.86", "on March 9. A memorandum"),
+        ("(Memorandum from Harriman to U. Alexis Johnson, May 29: ibid., 794C.0221/5-2962)",
+         "794C.0221", "U. Alexis Johnson"),
+        ("Steps should be taken by the Assembly to make it clear that peace talks should be held directly between Arab "
+            + "and Israeli representatives, under the guidance of the PCC, and that they should begin at a set date "
+            + "(Mr. Day’s memorandum of conversation, 357. AC /8–250).",
+         "357.AC", "Mr. Day’s memorandum of conversation, 357. AC /8–250"),
+    ] as [(String, String, String)])
+    func aClassAfterAKeptStopIsRead(note: String, key: String, printed: String) throws {
+        let c = try candidate(key, in: note)
+        #expect(c.evidence.carriesSerial, "\(key) was read with no serial in: \(note)")
+        #expect(c.refusal == nil, "\(key) was refused as \(c.refusal ?? "nil")")
+        #expect(c.clause.contains(printed), "the clause is \(c.clause)")
+        #expect(candidates(note).map(\.classKey) == [key], "\(candidates(note).map(\.classKey))")
+    }
+
+    /// A clause the class reader reads with its serial is read as before, so reading a clause whole moves no class
+    /// (plan of record row L159, the owner's answer 737): a class before the abbreviation is still its clause's first,
+    /// a class filed *in file* after one is still the one read, and a class's own initials, joined before either
+    /// reading, are read as before. A Subject-Numeric designation printed with no serial is admitted so, and is kept
+    /// as read: `frus1969-76v40` d315's note 3 files a copy under *POL 28 GER B.*, a full stop its clause keeps, and
+    /// a file printed after it in the clause is not read in its place. A number read whole that is no class the chain
+    /// admits is still refused, so nothing is stored from it: the Combined Chiefs' papers in `frus1945Berlinv01`
+    /// d479's note 3 (*C. C. S., 866/2*) and the Joint Chiefs' files in `frus1964-68v19` d337's note 2 (*JCS Files,
+    /// 898/392*) give the dotless `866` and `898`, which the shared vocabulary does not key.
+    @Test("Reading a clause whole moves no class read with its serial (L159)")
+    func readingAClauseWholeMovesNoClass() throws {
+        #expect(candidates("711.00/1–150, memorandum by Mr. Smith, 740.00/2–250").map(\.classKey) == ["711.00"])
+        #expect(candidates("Memorandum by Mr. Smith, 711.00/1–150, is in file 740.00/2–250").map(\.classKey)
+            == ["740.00"])
+        #expect(candidates("Memorandum by Smith, 740.0011 E. W. 1939/4356").map(\.classKey) == ["740.0011-EW"])
+        let designation = "Another copy is in the National Archives, RG 59, Central Files 1970–73, POL 28 GER B."
+        #expect(candidates("Attached but not printed. " + designation + " See footnote 5, Document 271.")
+            .map(\.classKey) == ["POL 28 GER B"])
+        #expect(candidates(designation + " The telegram is in 762.00/3–2070.").map(\.classKey) == ["POL 28 GER B"])
+        let verdict = FootnoteIbidGapWalker.shippedAdmissionVerdict(composes: { _ in true })
+        let papers = "A note by the Secretaries of the Combined Chiefs of Staff dated August 1 (C. C. S. 866/3) "
+            + "recorded that the Combined Chiefs of Staff had approved the recommendation in C. C. S. 866/1 as amended "
+            + "by C. C. S., 866/2 (see document No. 480) and that the message to Alexander had been dispatched on July "
+            + "20."
+        let files = "The “Report of the JCS Fact Finding Team: USS Liberty Incident, 8 June 1967,” undated, consisting "
+            + "of an introduction, findings of fact, recommendations, and 6 annexes, one of which includes 77 "
+            + "messages, is attached to the source text as Appendix B. A copy is also in JCS Files, 898/392. The "
+            + "fact-finding team was headed by Major General Joseph R. Russ, USA."
+        for note in [papers, files] {
+            #expect(candidates(note).allSatisfy { verdict($0) != nil },
+                    "\(candidates(note).map { ($0.classKey, verdict($0) ?? "admitted") })")
+        }
+    }
+
+    /// Reading a clause whole leaves out only a full stop before a space and a capital, the stop the class reader takes
+    /// for a sentence's end: an abbreviation's and an initial's go (part of `frus1946v01` d49's note 40), a class's
+    /// initials, joined before, are not there to go, and a full stop before a space and a lower-case letter or a digit
+    /// stays (part of `frus1949v06` d537's note 1).
+    @Test("Reading a clause whole leaves out only the stops the class reader cuts at (L159)")
+    func readingAClauseWholeLeavesOutOnlyKeptStops() {
+        #expect(FootnoteCitationScanner.keepingStops("between Mr. C. M. Marcy of the Department and Mr. Samuel "
+            + "DePalma of the Delegation staff, June 18, 501.AC/5–2846")
+            == "between Mr C M Marcy of the Department and Mr Samuel DePalma of the Delegation staff, June 18, "
+            + "501.AC/5–2846")
+        #expect(FootnoteCitationScanner.keepingStops("in telegram 356, March 17, 2:50 p. m., 501.BB Palestine/3–1749")
+            == "in telegram 356, March 17, 2:50 p. m., 501.BB Palestine/3–1749")
+        #expect(FootnoteCitationScanner.keepingStops(FootnoteCitationScanner.joiningInitials(
+            "Memorandum by Mr. Smith, 740.0011 E. W. 1939/4356")) == "Memorandum by Mr Smith, 740.0011 EW 1939/4356")
     }
 
     // MARK: - Initials after a class (L144, the owner's answer 698)
