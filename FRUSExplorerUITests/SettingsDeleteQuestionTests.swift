@@ -31,7 +31,7 @@ import XCTest
 /// is never stored (`AppState.requestFixICloudSync`), so nothing is cleared at the simulator's next launch.
 ///
 /// ## Devices
-/// **iPhone 17 and iPad Pro 13-inch (M5)**, `OS=27.0`, allowing 600 s a test. Nothing skips.
+/// **iPhone 17** (`OS=27.0`) **and iPad Pro 13-inch (M5)** (`OS=27.2`), allowing 900 s a test. Nothing skips.
 ///
 /// Version history:
 ///   1.0 — L174: initial implementation
@@ -216,6 +216,8 @@ final class SettingsDeleteQuestionTests: XCTestCase {
     private func requireTheSwipeToAsk(about name: String, question: String? = nil, saying: String?,
                                       points: Bool = true) throws {
         let question = question ?? "Delete “\(name)”?"
+        // A prompt of the reader's own stands under the app's eight, below the fold, and a lazy list holds no such row yet.
+        scrollTo(name)
         XCTAssertTrue(row(name).waitForExistence(timeout: Self.patience), "\"\(name)\" is not listed. Texts: \(texts())")
         swipeDelete(name)
         requireQuestion(question)
@@ -237,6 +239,7 @@ final class SettingsDeleteQuestionTests: XCTestCase {
 
     /// Opens `name`'s menu, taps its Delete, and requires the question, which it closes unanswered.
     private func requireTheMenuToAsk(about name: String, saying: String) throws {
+        scrollTo(name)
         XCTAssertTrue(row(name).waitForExistence(timeout: Self.patience), "\"\(name)\" is not listed. Texts: \(texts())")
         row(name).press(forDuration: 1.2)
         tapMenuItem("Delete")
@@ -352,11 +355,14 @@ final class SettingsDeleteQuestionTests: XCTestCase {
 
     // MARK: - Queries
 
-    /// The list's row whose name is `name`: a text of its own, or the start of its button's label.
+    /// The list's row whose name is `name`: a text of its own, or the start of its button's label or of a text that reads
+    /// the whole row.
     private func row(_ name: String) -> XCUIElement {
         let text = app.collectionViews.staticTexts[name].firstMatch
-        return text.exists ? text
-            : app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        if text.exists { return text }
+        let named = NSPredicate(format: "label BEGINSWITH %@", name)
+        let button = app.collectionViews.buttons.matching(named).firstMatch
+        return button.exists ? button : app.collectionViews.staticTexts.matching(named).firstMatch
     }
 
     private func text(containing words: String) -> XCUIElement {
@@ -388,7 +394,7 @@ final class SettingsDeleteQuestionTests: XCTestCase {
 /// How it listens, and why it runs alone on a simulator shut down before it: `CollectionListRowActionsTests`.
 ///
 /// ## Devices
-/// iPhone 17 and iPad Pro 13-inch (M5), `OS=27.0`. It skips below iOS 27.
+/// iPhone 17 (`OS=27.0`) and iPad Pro 13-inch (M5) (`OS=27.2`). It skips below iOS 27.
 ///
 /// Version history:
 ///   1.0 — L174: initial implementation
