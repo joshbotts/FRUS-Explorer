@@ -727,8 +727,8 @@ struct BrowseFollowsTheLibraryTests {
             try FileManager.default.removeItem(at: file)
             #expect(vm.isAbsent(volumeId), "a section of a volume that has gone offers to index it")
             #expect(heard({ _ = vm.isAbsent(volumeId) }, during: { library.appState.volumeFilesDidChange() }))
-            // With Downloaded only on, Browse's groups leave the volume out from now on, and the store still has it,
-            // so its section's page can offer its download.
+            // With Show downloaded volumes only on, Browse's groups leave the volume out from now on, and the store
+            // still has it, so its section's page can offer its download.
             vm.filterDownloadedOnly = true
             #expect(!vm.allSubseriesGroups.contains { $0.volumes.contains { $0.volumeId == volumeId } })
             #expect(vm.manifestStore.downloadableEntry(forVolumeId: volumeId) != nil,
@@ -922,7 +922,7 @@ struct BrowseFollowsTheLibraryTests {
                    "public func isIndexed(_ volumeId: String) -> Bool {",
                    "private func loadStructure(of volumeId: String) async {"]
         // The two drills ask the download manager beside `AppState.indexedVolumeIds`, which a removal and a reset both
-        // change once the file has gone, so their rows are drawn again then. L162 walked a removal in the corpus drill
+        // write once the file has gone, so their rows are drawn again then. L162 walked a removal in the corpus drill
         // before its own change, and each row offered Download; the clusters drill makes the same two reads.
         let drills = ["ClustersBrowseView.swift", "CorpusBrowseView.swift"]
         var throughAppState = 0, throughTheViewModel = 0
@@ -991,8 +991,8 @@ struct BrowseFollowsTheLibraryTests {
         #expect(removed.contains("VolumeRemovedCopy.title") && removed.contains("VolumeRemovedCopy.detail")
                 && !removed.contains("Button"), "Volume Removed is drawn in other words, or over a button (answer 738)")
         let section = try String(contentsOf: folder.appendingPathComponent("CompilationView.swift"), encoding: .utf8)
-        // By the volume's id: with Downloaded only on Browse's groups leave out a volume just removed, and the store
-        // lets go of one that was the reader's own file.
+        // By the volume's id: with Show downloaded volumes only on, Browse's groups leave out a volume just removed,
+        // and the store lets go of one that was the reader's own file.
         #expect(section.contains("""
                         if vm.isAbsent(volumeId) {
                             VolumeDownloadSection(vm: vm, volumeId: volumeId, downloadRequested: $downloadRequested)
@@ -1004,7 +1004,7 @@ struct BrowseFollowsTheLibraryTests {
                 private var volume: VolumeManifestEntry? {
                     vm.manifestStore.entry(forVolumeId: volumeId)
                 }
-            """), "with Downloaded only on, the section page can't name a volume just removed")
+            """), "with Show downloaded volumes only on, the section page can't name a volume just removed")
         let left = try #require(section.range(of: ".onChange(of: appState.downloadQueue.contains(volumeId)) { wasQueued, isQueued in"),
                                 "the section page no longer hears its volume's download end")
         #expect(section[left.upperBound...].prefix(120).contains("if wasQueued, !isQueued { downloadRequested = false }"),
