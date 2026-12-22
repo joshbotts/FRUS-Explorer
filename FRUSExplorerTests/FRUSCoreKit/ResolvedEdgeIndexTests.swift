@@ -48,6 +48,11 @@ import Testing
 ///         9,209 → 38,600 stored, 5,818 → 20,273 documents cited (33 of them sections printed on
 ///         a cited page), 186 → 513 citing volumes, 295,999 → 1,112,590 bytes; `pagesCite` pins
 ///         the Atlantic Charter
+///   1.6 — index version 80 (row L159), regenerated at corpus `e971439bc`: a reference whose
+///         target is a chapter's or an appendix's own row in another volume is cited, counted
+///         apart in `sectionTargetEdges` (A18b's six), so 38,600 → 38,606 stored, 20,273 → 20,276
+///         targets (36 of them sections), 35,901 → 35,907 citing pairs, 1,112,590 → 1,112,785
+///         bytes; `coverageIsConsistent` pins the six
 @Suite("Resolved edge index — artifact")
 struct ResolvedEdgeIndexTests {
 
@@ -130,6 +135,10 @@ struct ResolvedEdgeIndexTests {
         // row to a section whose only text of its own is a footnote on its heading and to the
         // prose kinds the index had left out, and their references make it 572.
         #expect(coverage.sectionEdges - coverage.sameVolumeSectionEdges == 572)
+        // Index version 80 (A18b, row L159): a reference whose target is a chapter's or an
+        // appendix's own row in another volume is cited too, and counted apart. Six, four of them
+        // from 1949 vol. III to the first chapter of 1948 vol. II.
+        #expect(coverage.sectionTargetEdges == 6)
     }
 
     @Test("A section's own text is among a document's citers, under the id the index stores")
