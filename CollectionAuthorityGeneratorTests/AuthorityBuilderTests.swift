@@ -155,6 +155,47 @@ import Testing
         #expect(record.aliases.contains("CFM Files"), "the app finds the lot by the name alone, so the cap keeps it")
     }
 
+    @Test("A name leaves out the mark its volume's list prints after it, and keeps an abbreviation's period")
+    func aNameLeavesOutItsListsMark() {
+        /// A volume's list with one item, `name`.
+        func built(_ name: String) -> AuthorityBuilder.BuildResult {
+            AuthorityBuilder.build(references: [
+                CollectionReference(volumeId: "v1", origin: .frontMatter, repository: "National Archives",
+                                    leadingSegment: name, displayName: name),
+            ], resolver: nil)
+        }
+        for printed in ["Rusk Files:", "Glenn R. Schleede Files,", "ODDI Registry.", "Subject files, Embassy in Tel Aviv."] {
+            let result = built(printed), plain = built(String(printed.dropLast()))
+            #expect(result.collections.map(\.name) == [String(printed.dropLast())])
+            #expect(result.collections == plain.collections, "nothing else moves: its id, its other names and its volumes")
+            #expect(result.markedNames == [printed])
+            #expect(plain.markedNames.isEmpty)
+        }
+        for printed in ["National Defense University, Washington, D. C.", "Papers of Arthur Schlesinger, Jr."] {
+            #expect(built(printed).collections.map(\.name) == [printed])
+            #expect(built(printed).markedNames.isEmpty)
+        }
+    }
+
+    @Test("The mark doesn't decide which printed form of a name wins")
+    func theMarkDoesNotVote() {
+        /// The list of `volume` with one item, `name`.
+        func listed(_ volume: String, _ name: String) -> CollectionReference {
+            CollectionReference(volumeId: volume, origin: .frontMatter, repository: "National Archives", leadingSegment: name,
+                                displayName: name)
+        }
+        let result = AuthorityBuilder.build(references: [
+            listed("v1", "RUSK FILES"), listed("v2", "RUSK FILES"), listed("v3", "Rusk Files:"), listed("v4", "Rusk Files"),
+        ], resolver: nil)
+        #expect(result.collections.map(\.name) == ["RUSK FILES"], "two votes against one and one, as before")
+    }
+
+    @Test("The report asks about a period dropped after a short word")
+    func theReportAsksAboutShortWords() {
+        #expect(AuthorityBuilder.shortEndings(["Rusk Files:", "Subject files, Embassy in Tel Aviv.", "ODDI Registry.", "Records of the Mil."])
+                == ["Subject files, Embassy in Tel Aviv.", "Records of the Mil."])
+    }
+
     @Test("A name that may be another file stays apart from the lot")
     func aNameThatMayBeAnotherFileStaysApart() {
         /// The records of `refs`, a name printed alone and with Lot 122's number by two volumes, and of `others`.

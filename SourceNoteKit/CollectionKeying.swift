@@ -1819,15 +1819,18 @@ public enum DecimalScheduleComposition {
 
 /// A collection's name in a sentence, without the mark its volume printed after it.
 ///
-/// The authority takes a name from a volume's list of sources as the list prints it, and 260 of the 3,977 bundled names end
-/// in the list's own mark: 245 in a period, 12 in a colon and 3 in a comma (measured 2026-12-22). In a sentence that mark
-/// meets the sentence's: "Rusk Files:, with 3 shared volumes", "ODDI Registry. shares the most volumes: 3". A period that
-/// closes an abbreviation, as "Washington, D.C." does, is part of the name.
+/// A volume's list of sources prints a mark of its own after many names. The authority held them as printed until row L171,
+/// and 260 of its 3,977 names ended in one: 245 in a period, 12 in a colon and 3 in a comma (measured 2026-12-22). In a
+/// sentence that mark meets the sentence's: "Rusk Files:, with 3 shared volumes", "ODDI Registry. shares the most volumes:
+/// 3". A period that closes an abbreviation, as "Washington, D.C." does, is part of the name.
 ///
 /// It sits beside the identity rules so that whatever reads or writes the authority can use one rule. No identity reads it.
+/// `CollectionAuthorityGeneratorCore.AuthorityBuilder` writes each name by it, so in the bundled list only an abbreviation's
+/// period is left, for a sentence that ends in the name to drop.
 ///
 /// Version history:
 ///   1.0 — 2026-12-22: row L169
+///   1.1 — 2026-12-22: row L171, the authority's own names are written by it (the owner's answer 746)
 public enum CollectionNameMarks {
 
     /// The words that end in a period of their own, lower-cased, beside the initials ``closesAbbreviation(_:)`` reads.

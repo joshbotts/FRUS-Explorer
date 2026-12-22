@@ -14735,7 +14735,7 @@ public actor IndexingPipeline {
     /// finds its documents however the list prints it.
     ///
     /// Measured over the source notes of the 553 volumes, against the list and the query as they were before: no collection's
-    /// page loses a document, and 65 find 1,280 more. *Central Files 1964–66* missed the 258 whose volumes print "1964-66",
+    /// page loses a document, and 66 find 1,281 more. *Central Files 1964–66* missed the 258 whose volumes print "1964-66",
     /// and *Tom Johnson’s Notes of Meetings*, which had a space before its apostrophe in the list, found none of its 130.
     ///
     /// It reads the words before a stored series' first comma, which are what the list makes a collection's key from, and only

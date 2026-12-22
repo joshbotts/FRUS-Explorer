@@ -12,8 +12,8 @@ import Testing
 // MARK: - CollectionNameMarksTests
 
 /// The mark a volume's list of sources prints after a collection's name, which a sentence drops, and the abbreviations
-/// that keep theirs (row L169). Every name is one the bundled authority holds, or the end of one, but where the test says
-/// it's made up.
+/// that keep theirs (row L169). Every name is one the bundled authority held before row L171 dropped the marks from it, or
+/// the end of one, but where the test says it's made up.
 ///
 /// Version history:
 ///   1.0 — 2026-12-22: row L169

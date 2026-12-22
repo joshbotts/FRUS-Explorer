@@ -256,6 +256,11 @@ public enum CollectionAuthorityRunner {
         lines.append("Names joined to their lot (printed alone and with its number by the same volumes): \(result.joinedNames.count)")
         for (name, lot) in result.joinedNames.sorted(by: { $0.key < $1.key }) { lines.append("  \(name)  →  \(lot)") }
         lines.append("")
+        let shortEndings = AuthorityBuilder.shortEndings(result.markedNames)
+        lines.append("Names without the mark their volume's list prints after them: \(result.markedNames.count)")
+        lines.append("  a period dropped after a short word (is it an abbreviation?): \(shortEndings.count)")
+        for name in shortEndings { lines.append("    \(name)") }
+        lines.append("")
         lines.append("Ambiguous clusters left unmerged (same leading segment, different repositories): \(result.ambiguous.count)")
         lines.append(contentsOf: ambiguousClusterLines(result.ambiguous))
         return lines.joined(separator: "\n") + "\n"

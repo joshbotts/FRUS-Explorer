@@ -47,6 +47,8 @@ public enum AuthorityBuilder {
         public let unclusterableCount: Int
         /// The key of each name that joined its lot, with the lot's key (`"txt:|cfm file"`: `"lot:M88"`).
         public let joinedNames: [String: String]
+        /// The names whose volume's list prints a mark of its own after them, as printed (`Rusk Files:`). The records leave it out.
+        public let markedNames: [String]
     }
 
     /// Inclusion thresholds (documented size discipline — the schema-v2 trim lesson):
@@ -193,11 +195,15 @@ public enum AuthorityBuilder {
 
         // Materialize records under the inclusion thresholds.
         var collections: [AuthorityCollection] = []
+        var markedNames: [String] = []
         for (key, agg) in aggs {
             guard agg.ships else { continue }
 
-            let name = topVote(agg.fmNameVotes) ?? topVote(agg.docNameVotes)
+            // The mark goes after the vote, so that it can't change which of the printed forms wins (decision 1154).
+            let printedName = topVote(agg.fmNameVotes) ?? topVote(agg.docNameVotes)
                 ?? agg.lotFileNorm.map { "Lot \($0)" } ?? key
+            let name = CollectionNameMarks.inSentence(printedName)
+            if name != printedName { markedNames.append(printedName) }
             let repository = topVote(agg.repoVotes)
             let recordGroup = topVote(agg.rgVotes)
             let resolved = agg.lotFileNorm.flatMap { resolver?.resolve(lotNorm: $0) }
@@ -241,7 +247,8 @@ public enum AuthorityBuilder {
         collections.sort { $0.id < $1.id }
 
         return BuildResult(collections: collections, ambiguous: ambiguous,
-                           unclusterableCount: unclusterable, joinedNames: joinedNames)
+                           unclusterableCount: unclusterable, joinedNames: joinedNames,
+                           markedNames: markedNames.sorted())
     }
 
     /// Joins a name to the lot it stands for, where the volumes say so themselves (L171, the owner's answer 739).
@@ -283,6 +290,15 @@ public enum AuthorityBuilder {
             joined[key] = lotKey
         }
         return joined
+    }
+
+    /// The marked names whose period follows a word of four letters or fewer. An abbreviation that `CollectionNameMarks`
+    /// doesn't know loses its period and shows here, so the report lists them to be read.
+    static func shortEndings(_ markedNames: [String]) -> [String] {
+        markedNames.filter { name in
+            guard name.hasSuffix("."), let last = name.split(whereSeparator: \.isWhitespace).last?.dropLast() else { return false }
+            return last.count <= 4 && last.contains(where: \.isLetter)
+        }
     }
 
     /// The most-voted value, ties broken lexicographically (deterministic).
