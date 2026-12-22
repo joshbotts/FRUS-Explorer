@@ -1770,6 +1770,88 @@ struct ArchivalNetworkGroupSentenceTests {
     }
 }
 
+// MARK: - ArchivalNetworkCardNameTests
+
+/// The two cards' sentences around a name that ends in a mark (row L169).
+///
+/// The authority takes a collection's name from a volume's list of sources, and 260 of the 3,977 bundled ones keep the mark
+/// the list printed after it: *Rusk Files:*, *ODDI Registry of NIE and SNIE Files.* Inside a sentence the mark goes, unless
+/// it's the period of an abbreviation; at the sentence's end the abbreviation's goes too, since the sentence has its own.
+///
+/// Version history:
+///   1.0 — 2026-12-22: row L169
+@Suite("Archival network — a card's sentence around a name that ends in a mark (row L169)")
+struct ArchivalNetworkCardNameTests {
+
+    /// Bundled names, one of each kind: as they're filed, before another word or a comma, and before the sentence's period.
+    private static let names: [(filed: String, inside: String, atTheEnd: String)] = [
+        ("ODDI Registry of NIE and SNIE Files.", "ODDI Registry of NIE and SNIE Files", "ODDI Registry of NIE and SNIE Files"),
+        ("Rusk Files:", "Rusk Files", "Rusk Files"),
+        ("Glenn R. Schleede Files,", "Glenn R. Schleede Files", "Glenn R. Schleede Files"),
+        ("National Defense University, Fort McNair, Washington, D.C.", "National Defense University, Fort McNair, Washington, D.C.",
+         "National Defense University, Fort McNair, Washington, D.C"),
+        ("National Defense University, Washington, D. C.", "National Defense University, Washington, D. C.",
+         "National Defense University, Washington, D. C"),
+        ("POL HK – US , political affairs and relations, Hong Kong and the U.S.",
+         "POL HK – US , political affairs and relations, Hong Kong and the U.S.",
+         "POL HK – US , political affairs and relations, Hong Kong and the U.S"),
+        ("Papers of Arthur Schlesinger, Jr.", "Papers of Arthur Schlesinger, Jr.", "Papers of Arthur Schlesinger, Jr"),
+        ("US Govt-State Dept.", "US Govt-State Dept.", "US Govt-State Dept"),
+        ("Conference Files, 1953 ff.", "Conference Files, 1953 ff.", "Conference Files, 1953 ff"),
+        ("INR – NIE Files", "INR – NIE Files", "INR – NIE Files"),
+    ]
+
+    /// A graph of one lot file, or of two, around a focus.
+    private func graph(focus: String, lots: [(name: String, volumes: Int)], documents: Int? = nil) -> ArchivalNetworkGraph {
+        let nodes = lots.enumerated().map { place, lot in
+            ArchivalNetworkNode(id: "lot\(place)", label: lot.name, name: lot.name, kind: .collection, category: .lotFile,
+                                sharedVolumeCount: lot.volumes, sharedDocumentCount: documents, measureValue: 1, relativeStrength: 1)
+        }
+        return ArchivalNetworkGraph(
+            focus: AuthorityCollectionRecord(id: "focus", name: focus, repository: nil, lotFileNorm: nil, volumeIds: ["v1", "v2"]),
+            focusCategory: .stateDepartment, nodes: nodes, nodesAboveThreshold: nodes.count, partnersTotal: nodes.count,
+            strongestMeasureValue: 1, expandedUmbrella: nil)
+    }
+
+    @Test("The group's card: before a comma, and as the sentence's first words")
+    func groupCard() {
+        let us = Locale(identifier: "en_US")
+        for name in Self.names {
+            #expect(ArchivalCounts.networkGroup(.lotFile, in: graph(focus: "Focus", lots: [(name.filed, 3)]),
+                                                canLowerThreshold: true, locale: us)
+                    == "The full graph shows 1 partner, and it’s in this group: \(name.inside), with 3 shared volumes.")
+            #expect(ArchivalCounts.networkGroup(.lotFile, in: graph(focus: "Focus", lots: [(name.filed, 3), ("IO Files", 2)]),
+                                                canLowerThreshold: true, locale: us)
+                    == "The full graph shows 2 partners, both in this group. \(name.inside) shares the most volumes: 3.")
+        }
+    }
+
+    @Test("The selected partner's card: before the sentence's own period, and before a comma")
+    func partnerCard() throws {
+        // An index with no row for the focus, which is what the card's third sentence says.
+        let payload: [String: Any] = [
+            "schemaVersion": 1, "generated": "2026-12-22", "volumes": ["v1", "v2"], "volumeNoteCounts": [0, 0],
+            "collectionIds": ["lot0"], "classKeys": [String](), "categories": [String](),
+            "collections": [["k": 0, "v": [0, 1], "n": [5, 5]]], "classes": [[String: Any]](), "volumeCategories": [[String: Any]](),
+            "coverage": ["volumesScanned": 2, "volumesWithNotes": 2, "noteCount": 0, "notesInACollection": 0,
+                         "notesWithAClassKey": 0, "authorityCollectionCount": 1, "authorityCollectionsReached": 1],
+        ]
+        let usage = try JSONDecoder().decode(CollectionUsageIndex.self, from: JSONSerialization.data(withJSONObject: payload))
+        func detail(_ focus: String, documents: Int?, usage: CollectionUsageIndex?) throws -> String {
+            let graph = graph(focus: focus, lots: [("IO Files", 3)], documents: documents)
+            return ArchivalNetworkBuilder.cardDetail(for: try #require(graph.nodes.first), in: graph, usage: usage)
+        }
+        for name in Self.names {
+            #expect(try detail(name.filed, documents: 31, usage: usage)
+                    == "3 volumes cite both this and \(name.atTheEnd). In those volumes the two jointly supplied 31 documents — for each volume, the smaller of their two document counts, summed.")
+            #expect(try detail(name.filed, documents: nil, usage: usage)
+                    == "3 volumes cite both this and \(name.atTheEnd). No document source note resolves to \(name.inside), so the documents the two supplied are not counted.")
+            #expect(try detail(name.filed, documents: nil, usage: nil)
+                    == "3 volumes cite both this and \(name.atTheEnd). The documents they supplied are not counted, because the document-usage index could not be loaded.")
+        }
+    }
+}
+
 #if !SWIFT_PACKAGE // the dock and the card are SwiftUI views, hosted in UIKit
 // MARK: - ArchivalNetworkNodeCardTests (#1468)
 
