@@ -125,6 +125,61 @@ import Testing
 
     // MARK: Size discipline
 
+    // MARK: A name and its lot (L171, the owner's answer 739)
+
+    /// A source note that gives `name` with a lot's number, or alone when `lot` is nil.
+    private func note(_ volume: String, _ name: String, lot: String? = nil) -> CollectionReference {
+        guard let lot else { return CollectionReference(volumeId: volume, origin: .documentNote, leadingSegment: name) }
+        return CollectionReference(volumeId: volume, origin: .documentNote, repository: "Department of State",
+                                   lotFileNorm: lot, rawLot: lot, seriesAlias: name)
+    }
+
+    @Test("A name the volumes print alone and with its lot's number is the lot")
+    func aNamePrintedAloneJoinsItsLot() throws {
+        // As the volumes print the Council of Foreign Ministers' files: with the number and without it in 1947 and 1950, and
+        // without it all through 1946. The list of 1951 names the lot. Fifteen other names stand before this one in the cap.
+        let refs = [
+            note("frus1946v03", "CFM Files"),
+            note("frus1947v02", "CFM Files"), note("frus1947v02", "CFM Files", lot: "M88"),
+            note("frus1950v05", "CFM files"), note("frus1950v05", "CFM Files", lot: "M88"),
+            CollectionReference(volumeId: "frus1951v03p1", origin: .frontMatter, repository: "Department of State",
+                                lotFileNorm: "M88", rawLot: "Lot M–88", seriesAlias: "CFM Files",
+                                displayName: "CFM Files, Lot M–88"),
+        ] + (0..<15).map { note("frus1951v03p1", "F\($0) M", lot: "M88") }
+        let result = AuthorityBuilder.build(references: refs, resolver: nil)
+        let record = try #require(result.collections.first)
+        #expect(result.collections.map(\.id) == ["lot:M88"])
+        #expect(result.joinedNames == ["txt:|cfm file": "lot:M88"])
+        #expect(record.name == "CFM Files, Lot M–88", "the lot keeps the name its list prints")
+        #expect(record.volumeIds == ["frus1946v03", "frus1947v02", "frus1950v05", "frus1951v03p1"])
+        #expect(record.aliases.contains("CFM Files"), "the app finds the lot by the name alone, so the cap keeps it")
+    }
+
+    @Test("A name that may be another file stays apart from the lot")
+    func aNameThatMayBeAnotherFileStaysApart() {
+        /// The records of `refs`, a name printed alone and with Lot 122's number by two volumes, and of `others`.
+        func records(_ name: String, and others: [CollectionReference]) -> [String] {
+            let both = ["v1", "v2"].flatMap { [note($0, name), note($0, name, lot: "122")] }
+            return AuthorityBuilder.build(references: both + others, resolver: nil).collections.map(\.id)
+        }
+        #expect(records("Secretariat Files", and: []) == ["lot:122"], "what the cases below take away from")
+        #expect(records("Secretariat Files", and: [note("v3", "Secretariat Files", lot: "57D649")])
+                == ["lot:122", "lot:57D649", "txt:|secretariat file"], "another lot has the name")
+        #expect(records("OF Files", and: [CollectionReference(volumeId: "v1", origin: .frontMatter, leadingSegment: "OF Files",
+                                                              displayName: "OF Files, FRC 60 A 293")])
+                == ["lot:122", "txt:|of file"], "a volume's list names another accession")
+        #expect(records("INR Files", and: ["v3", "v4"].map {
+            CollectionReference(volumeId: $0, origin: .documentNote, repository: "National Archives", leadingSegment: "INR Files")
+        }) == ["lot:122", "txt:national archives|inr file", "txt:|inr file"], "a repository has it")
+        #expect(records("Subject Files", and: []) == ["lot:122", "txt:|subject file"], "any office has some")
+
+        // As the volumes print Secretariat Files: one of them, for 1946, gives the lot, and one for 1948 means another file.
+        let once = [note("frus1946v01", "Secretariat Files"), note("frus1946v01", "Secretariat Files", lot: "122"),
+                    note("frus1948v04", "Secretariat Files")]
+        #expect(AuthorityBuilder.build(references: once, resolver: nil).collections.map(\.id)
+                == ["lot:122", "txt:|secretariat file"], "one volume's word isn't enough")
+    }
+
     @Test func docNoteOnlySingletonsAreExcluded() {
         let refs = [
             CollectionReference(volumeId: "v1", origin: .documentNote,

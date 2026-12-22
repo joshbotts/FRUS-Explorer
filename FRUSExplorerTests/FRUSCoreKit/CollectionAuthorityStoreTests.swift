@@ -260,6 +260,21 @@ struct CollectionAuthorityStoreTests {
                 "a shared alias may never route to one collection")
     }
 
+    /// L171 (the owner's answer 739): the notes of 1946 to 1950 that give a file by its name alone find the lot those volumes
+    /// say it is, and one collection's spellings find one record. `Matthews Files` is two different lots, and joins neither.
+    @Test("A file's name alone finds its lot, and each spelling its one collection", arguments: [
+        ("CFM Files", "lot:M88"),
+        ("Department of State Atomic Energy Files", "lot:57D688"),
+        ("Department of State Disarmament Files", "lot:58D133"),
+        ("Matthews Files", "txt:|matthews file"),
+        ("J. C. S. Files", "txt:|jcs file"),
+        ("J.C.S. Files", "txt:|jcs file"),
+        ("JCS Files", "txt:|jcs file"),
+    ])
+    func aNameAloneFindsItsLot(note: String, id: String) throws {
+        #expect(try index().record(forParsed: SourceNoteParser().parse(note), note: note)?.id == id)
+    }
+
     @Test("Parsed-note lookup: a lot citation lands on its lot record")
     func parsedLotNote() throws {
         let index = try index()

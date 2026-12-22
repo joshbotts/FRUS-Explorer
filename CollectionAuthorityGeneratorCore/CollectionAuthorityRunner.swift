@@ -243,7 +243,7 @@ public enum CollectionAuthorityRunner {
                 bucket.notes += extraction.notes.count
                 for key in docNoteKeysByVolume[extraction.volumeId] ?? [] {
                     bucket.clusterable += 1
-                    if ids.contains(key) { bucket.landed += 1 }
+                    if ids.contains(result.joinedNames[key] ?? key) { bucket.landed += 1 }
                 }
                 eras[era] = bucket
             }
@@ -253,6 +253,9 @@ public enum CollectionAuthorityRunner {
             }
             lines.append("")
         }
+        lines.append("Names joined to their lot (printed alone and with its number by the same volumes): \(result.joinedNames.count)")
+        for (name, lot) in result.joinedNames.sorted(by: { $0.key < $1.key }) { lines.append("  \(name)  →  \(lot)") }
+        lines.append("")
         lines.append("Ambiguous clusters left unmerged (same leading segment, different repositories): \(result.ambiguous.count)")
         lines.append(contentsOf: ambiguousClusterLines(result.ambiguous))
         return lines.joined(separator: "\n") + "\n"

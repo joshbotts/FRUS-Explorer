@@ -19,7 +19,9 @@ import VolumeSourcesIndexGeneratorCore
 ///   same repository bucket*** — never across repositories, and an unattributed
 ///   reference (no repository) merges only with other unattributed references;
 /// - a leading segment whose normalized form appears in two or more repository buckets
-///   is reported as an **ambiguous cluster left unmerged** (the records stay separate).
+///   is reported as an **ambiguous cluster left unmerged** (the records stay separate);
+/// - an unattributed name that the volumes themselves give as one lot's joins that lot
+///   (`joinNamesToTheirLots(_:lotsByName:)`).
 ///
 /// Output is deterministic: records sort by `id`, children by class/name, aliases and
 /// volume lists lexicographically; every vote tie breaks lexicographically.
@@ -43,6 +45,8 @@ public enum AuthorityBuilder {
         public let ambiguous: [AmbiguousCluster]
         /// References that carried no clusterable key (for the report).
         public let unclusterableCount: Int
+        /// The key of each name that joined its lot, with the lot's key (`"txt:|cfm file"`: `"lot:M88"`).
+        public let joinedNames: [String: String]
     }
 
     /// Inclusion thresholds (documented size discipline — the schema-v2 trim lesson):
@@ -84,6 +88,14 @@ public enum AuthorityBuilder {
         var fmVolumes: Set<String> = []
         var docVolumes: Set<String> = []
         var children: [String: ChildAgg] = [:]
+        /// A lot's names that volumes also print alone, which the alias cap never drops: the app finds the lot by them.
+        var namesAlone: Set<String> = []
+
+        /// Whether the cluster is a record of the artifact: a lot, a collection some volume's list names, or one the source
+        /// notes of two volumes name.
+        var ships: Bool {
+            lotFileNorm != nil || !fmVolumes.isEmpty || docVolumes.count >= docNoteOnlyVolumeThreshold
+        }
     }
 
     /// The level-1 merge key for a reference, or `nil` when it carries no clusterable
@@ -105,6 +117,8 @@ public enum AuthorityBuilder {
                              resolver: OfflineNAIDResolver?) -> BuildResult {
         var aggs: [String: Agg] = [:]
         var unclusterable = 0
+        /// For each name the volumes print before a lot's number, the volumes that print it before each lot's.
+        var lotsByName: [String: [String: Set<String>]] = [:]
 
         for ref in references {
             guard let key = level1Key(for: ref) else {
@@ -130,7 +144,10 @@ public enum AuthorityBuilder {
                 }
             }
             if let raw = ref.rawLot { agg.aliases.insert(raw) }
-            if let alias = ref.seriesAlias { agg.aliases.insert(alias) }
+            if let alias = ref.seriesAlias {
+                agg.aliases.insert(alias)
+                lotsByName[CollectionKeying.segmentNorm(alias), default: [:]][key, default: []].insert(ref.volumeId)
+            }
             if let segment = ref.leadingSegment { agg.aliases.insert(segment) }
             if let name = ref.displayName { agg.aliases.insert(name) }
             if let text = ref.fullTextAlias { agg.aliases.insert(text) }
@@ -156,6 +173,8 @@ public enum AuthorityBuilder {
             aggs[key] = agg
         }
 
+        let joinedNames = joinNamesToTheirLots(&aggs, lotsByName: lotsByName)
+
         // Ambiguity report: normalized leading segments recurring across repository
         // buckets (textual keys only) — kept unmerged by construction, logged here.
         var segmentBuckets: [String: Set<String>] = [:]
@@ -175,9 +194,7 @@ public enum AuthorityBuilder {
         // Materialize records under the inclusion thresholds.
         var collections: [AuthorityCollection] = []
         for (key, agg) in aggs {
-            let isLot = agg.lotFileNorm != nil
-            guard isLot || !agg.fmVolumes.isEmpty
-                    || agg.docVolumes.count >= docNoteOnlyVolumeThreshold else { continue }
+            guard agg.ships else { continue }
 
             let name = topVote(agg.fmNameVotes) ?? topVote(agg.docNameVotes)
                 ?? agg.lotFileNorm.map { "Lot \($0)" } ?? key
@@ -217,14 +234,55 @@ public enum AuthorityBuilder {
                 lotFileNorm: agg.lotFileNorm,
                 naId: resolved?.naId, catalogURL: resolved?.catalogURL,
                 aliases: cappedAliases(agg.aliases, excludingName: name,
-                                       exempt: Set(topVote(agg.formerNameVotes).map { [$0] } ?? [])),
+                                       exempt: agg.namesAlone.union(topVote(agg.formerNameVotes).map { [$0] } ?? [])),
                 volumeIds: agg.fmVolumes.union(agg.docVolumes).sorted(),
                 children: children))
         }
         collections.sort { $0.id < $1.id }
 
         return BuildResult(collections: collections, ambiguous: ambiguous,
-                           unclusterableCount: unclusterable)
+                           unclusterableCount: unclusterable, joinedNames: joinedNames)
+    }
+
+    /// Joins a name to the lot it stands for, where the volumes say so themselves (L171, the owner's answer 739).
+    ///
+    /// In the volumes for 1946 to 1950 a file is often given with its lot's number once, in a footnote (`CFM Files`, and then
+    /// `Lot M–88`), and by its name alone after that. The list then held the file twice, once as the lot and once as a
+    /// collection with no repository.
+    ///
+    /// A name joins a lot when two volumes or more print it both ways, and nothing says that it may be another file: no volume
+    /// prints it before another lot's number, no volume's list of sources has it as a collection of its own, and no repository
+    /// holds a collection of that name. So `Secretariat Files`, which one volume gives as Lot 122, stays apart. So does
+    /// `Matthews Files`: it's Lot 5 in the volumes for 1944 and 1946, and Lot 53 D 413 in those for the Korean armistice.
+    ///
+    /// The lot keeps its own name.
+    /// - Returns: The key of each name that joined, with its lot's key.
+    private static func joinNamesToTheirLots(_ aggs: inout [String: Agg],
+                                             lotsByName: [String: [String: Set<String>]]) -> [String: String] {
+        var joined: [String: String] = [:]
+        for (name, lots) in lotsByName.sorted(by: { $0.key < $1.key }) {
+            let key = "txt:|" + name
+            guard let (lotKey, volumes) = lots.first, lots.count == 1, !CollectionKeying.isGenericLead(name),
+                  let alone = aggs[key], alone.fmVolumes.isEmpty,
+                  volumes.intersection(alone.docVolumes).count >= docNoteOnlyVolumeThreshold,
+                  !aggs.contains(where: { $0.key != key && $0.key.hasSuffix("|" + name) && $0.value.ships }),
+                  var lot = aggs[lotKey] else { continue }
+            lot.docVolumes.formUnion(alone.docVolumes)
+            lot.aliases.formUnion(alone.aliases)
+            lot.namesAlone.formUnion(alone.aliases.filter { CollectionKeying.segmentNorm($0) == name })
+            for (childKey, child) in alone.children {
+                var both = lot.children[childKey] ?? ChildAgg()
+                both.decimalClass = both.decimalClass ?? child.decimalClass
+                both.docNameVotes.merge(child.docNameVotes, uniquingKeysWith: +)
+                both.aliases.formUnion(child.aliases)
+                both.docVolumes.formUnion(child.docVolumes)
+                lot.children[childKey] = both
+            }
+            aggs[lotKey] = lot
+            aggs[key] = nil
+            joined[key] = lotKey
+        }
+        return joined
     }
 
     /// The most-voted value, ties broken lexicographically (deterministic).

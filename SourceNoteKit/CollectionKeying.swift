@@ -157,6 +157,9 @@ public struct CentralFilesReading: Sendable, Equatable {
 ///   1.10 — 2026-12-22 (L171, index version 81, decision 1154): `sourcesHeading(_:)` and `PublishedSourcesPart`, the one
 ///          rule for which rows of a Sources division are published works, shared by the app's Sources parser and both
 ///          generator extractors, which each had its own
+///   1.11 — 2026-12-22 (L171, the owner's answer 739, decision 1148): `spacingFolded(_:)`, so that `segmentNorm(_:)` reads
+///          `J. C. S. Files`, `J.C.S. Files` and `JCS Files` as one name. `normalized(_:)` keeps them apart: the index stores
+///          what is read through it
 public enum CollectionKeying {
 
     // MARK: - Normal form
@@ -212,21 +215,50 @@ public enum CollectionKeying {
     /// letter runs — `"aides’ files"`), and does not end in `ss` (`"Congress"`,
     /// `"Press"` keep theirs). Repository names keep the plain ``normalized(_:)`` form.
     public static func segmentNorm(_ text: String) -> String {
-        pluralFolded(lexicalFolded(normalized(text)))
+        pluralFolded(lexicalFolded(spacingFolded(normalized(text))))
     }
 
-    /// Folds the two lexical variants the corpus writes for one collection name.
+    /// Folds the ways the volumes space one collection's name, which split 27 records of the shipped authority into 13 groups:
+    /// - a space inside a bracket: `DCI ( McCone ) Files` beside `DCI (McCone) Files`;
+    /// - a space before an apostrophe: `Kissinger ’s Staff Meetings` beside `Kissinger’s Staff Meetings`;
+    /// - no space before a year: `Central Files1970-73` beside `Central Files 1970–73`;
+    /// - spaces between initials, `C. D. Jackson Papers` beside `C.D. Jackson Papers`. Three initials or more lose their periods
+    ///   too, since they are printed without them: `J. C. S. Files`, `J.C.S. Files` and `JCS Files`.
     ///
-    /// Both are attested across the shipped authority and were splitting real collections:
+    /// Here and not in ``normalized(_:)``, though a space is a matter of spelling: the class and the repository an index
+    /// stores for a note are read through ``normalized(_:)``, and none of them needs this.
+    static func spacingFolded(_ norm: String) -> String {
+        guard let regex = spacingRegex else { return norm }
+        var name = norm
+        for match in regex.matches(in: norm, range: NSRange(norm.startIndex..., in: norm)).reversed() {
+            guard let range = Range(match.range, in: name) else { continue }
+            let printed = name[range], letters = printed.filter(\.isLetter)
+            // An empty match is the place of a missing space.
+            name.replaceSubrange(range, with: printed.isEmpty ? " " : letters.count > 2 ? letters : printed.filter { $0 != " " })
+        }
+        return name
+    }
+
+    /// What ``spacingFolded(_:)`` changes: a bracket with its space, an apostrophe with the one before it, the place before a
+    /// year run into a word, and two initials or more, the last without its period where the name ends there
+    /// (``normalized(_:)`` drops it). One pattern, since the list's 13,000 names are all read through it as the app loads it.
+    private static let spacingRegex = try? NSRegularExpression(pattern: #"[(\[] | [)\]]| '(?=s\b| |$)|"#
+        + #"(?<=[a-z]{3})(?=(?:18|19|20)\d\d\b)|(?<![a-z0-9.])(?:[a-z]\. ?)+[a-z](?:\.|$)"#)
+
+    /// Folds the lexical variants the corpus writes for one collection name.
+    ///
+    /// All are attested across the shipped authority and were splitting real collections:
     /// - **adviser / advisor** — Ford's `National Security Adviser` is the library's own
     ///   spelling; FRUS writes both.
     /// - **President's / Presidential** — `President's Handwriting File` beside
     ///   `Presidential Handwriting File`, `Vice President's Security File` beside `Vice
     ///   Presidential Security File`.
+    /// - **CleanUp / Clean Up** — the Eisenhower Library's `Project Clean Up`, which two volumes
+    ///   print as `Project “CleanUp”`.
     ///
     /// Runs **after** ``normalized(_:)`` so the possessive has already been folded to an
     /// ASCII apostrophe; on its own the possessive rule matches nothing, because the corpus
-    /// writes the curly form. Deliberately narrow: this is a fixed pair of spelling
+    /// writes the curly form. Deliberately narrow: this is a fixed list of spelling
     /// variants, not a stemmer. Name-prefix (`Matlock` ⊂ `Jack Matlock`), inversion
     /// (`Papers of George Ball` / `Ball Papers`) and abbreviation (`Sp. Asst. for Nat.
     /// Sec.`) are **not** folded here — those are curation judgements, and one of them
@@ -235,6 +267,7 @@ public enum CollectionKeying {
     static func lexicalFolded(_ norm: String) -> String {
         norm.replacingOccurrences(of: "adviser", with: "advisor")
             .replacingOccurrences(of: "president's ", with: "presidential ")
+            .replacingOccurrences(of: "project cleanup", with: "project clean up")
     }
 
     /// Folds a trailing plural of the last word of a normal-form string — see
