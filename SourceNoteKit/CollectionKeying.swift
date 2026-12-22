@@ -244,15 +244,17 @@ public enum CollectionKeying {
     /// `<gloss>NIE</gloss>s` is "NIE s" in a document's note (`frus1969-76v19p1` d30) and "NIEs" in its volume's list, and both
     /// name the CIA's *ODDI Registry of NIEs and SNIEs*.
     ///
-    /// Only a small "s", after a word of two letters or digits: "POL CAMB–VIET S" is a file on South Vietnam. So this reads the
-    /// name as printed, before ``normalized(_:)`` puts it in small letters.
+    /// Only a small "s": "POL CAMB–VIET S" is a file on South Vietnam. So this reads the name as printed, before ``normalized(_:)``
+    /// puts it in small letters. And only after a word with a capital in it, as an abbreviation that a tag marks has ("NIE s",
+    /// "Memcon s"): 554 of the 557 that the notes and the lists print, and every one in a collection's name. A name already in
+    /// small letters is left as it is, so a key read again is the same key: "papers of harry s. truman" keeps the initial.
     static func joiningPlurals(_ text: String) -> String {
         guard text.contains(" s"), let regex = partedPluralRegex else { return text }
-        return regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "")
+        return regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "$1")
     }
 
-    /// The space before a small "s" that stands alone after a word.
-    private static let partedPluralRegex = try? NSRegularExpression(pattern: #"(?<=\w\w) (?=s\b)"#)
+    /// A word of two letters or more with a capital among them, and the space between it and a small "s" that stands alone.
+    private static let partedPluralRegex = try? NSRegularExpression(pattern: #"\b(?=\w\w)(\w*\p{Lu}\w*) (?=s\b)"#)
 
     /// A name that a document's note gives, less the spaces that a tag left in it, for the shared list to print (the owner's
     /// answer 797, 2026-12-22).

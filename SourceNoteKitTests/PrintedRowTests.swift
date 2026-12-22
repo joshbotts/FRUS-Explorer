@@ -136,6 +136,17 @@ struct PrintedRowTests {
         #expect(!alike("Presidential Correspondence:", "Presidential Correspondence"))
     }
 
+    /// A stored key is read again by whatever checks a list against the rules (`CollectionAuthorityStoreTests`), and the rule for
+    /// a parted plural reads capitals, which a key has none of: it took the initial of "harry s. truman" for a plural.
+    @Test("A key read again is the same key", arguments: [
+        "Papers of Harry S. Truman as President", "Charles S. Murphy Files", "E VIET S", "ODDI Registry of NIE s and SNIE s",
+        "J. C. S. Files", "DCI ( McCone ) Files", "Central Files1970-73",
+    ])
+    func aKeyIsAFixedPoint(_ name: String) {
+        let key = CollectionKeying.segmentNorm(name)
+        #expect(CollectionKeying.segmentNorm(key) == key)
+    }
+
     @Test("A plural that a tag has parted from its word is the same name")
     func partedPlural() {
         #expect(CollectionKeying.segmentNorm("ODDI Registry of NIE s and SNIE s") == CollectionKeying.segmentNorm("ODDI Registry of NIEs and SNIEs"))
