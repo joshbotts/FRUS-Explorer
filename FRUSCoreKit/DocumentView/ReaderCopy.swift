@@ -23,6 +23,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from `DocumentView`
+///   1.1 — L173 (the owner's answer 747): `volumeNotListedDetail`, for a volume the app can't download
 public enum ReaderCopy {
 
     /// A volume as the reader's sentences name it: its short citation, "FRUS, 1961–1963, vol. XIV", or its identifier
@@ -44,6 +45,15 @@ public enum ReaderCopy {
         String(localized: "document.volumeMissing.detail",
                defaultValue: "This document is in \(volume), which isn’t on this device. Download the volume in Browse to read it.")
     }
+
+    /// What the reader says in place of a document whose volume is not on the device and is not in the catalogue, so
+    /// that the app has no address to download it from: most often a volume the reader added from their own file and
+    /// has since removed (L173, the owner's answer 747). No button goes with it.
+    ///
+    /// The app's `VolumeRemovedCopy` says the same of the volume's own page, in words of its own.
+    public static let volumeNotListedDetail = String(
+        localized: "document.volumeMissing.notListed",
+        defaultValue: "The app can’t download this document’s volume, because its catalog doesn’t list it. If you added the volume from your own file, add that file again in Settings → Volumes & Storage.")
 
     /// The message of the alert a cross-reference into a volume that is not downloaded shows.
     ///

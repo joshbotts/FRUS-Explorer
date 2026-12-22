@@ -288,6 +288,8 @@ enum DocumentSheet: Identifiable {
 ///   3.29 — L173 (the owner's answer 752): a document whose volume wasn't here loads when the volume arrives
 ///          (`DocumentLoadFollower`), and asks the index again once it has read the volume, where the page waited to
 ///          be opened again
+///   3.30 — L173 (the owner's answer 747): a document in a volume the catalogue doesn't list says that the app can't
+///          download it, where it sent the reader to Browse, which doesn't list it either
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -980,8 +982,11 @@ struct DocumentView: View {
                                  defaultValue: "Volume Not Downloaded"),
                           systemImage: "arrow.down.circle.dotted")
                 } description: {
-                    Text(ReaderCopy.volumeMissingDetail(volume: ReaderCopy.volumeName(
-                        entry.volumeId, entry: appState.manifestStore.entry(forVolumeId: entry.volumeId))))
+                    // L173 (the owner's answer 747): Browse lists no volume that the catalogue doesn't.
+                    Text(appState.manifestStore.downloadableEntry(forVolumeId: entry.volumeId) == nil
+                         ? ReaderCopy.volumeNotListedDetail
+                         : ReaderCopy.volumeMissingDetail(volume: ReaderCopy.volumeName(
+                             entry.volumeId, entry: appState.manifestStore.entry(forVolumeId: entry.volumeId))))
                 }
             case .awaitingBoot:
                 // The graph scene's #753 treatment, at the level every presentation shares.

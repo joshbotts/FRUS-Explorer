@@ -102,6 +102,8 @@ import WebKit
 ///          (`DocumentLoadFollower`), where the page turned to *Could not load document*; one opened before the app has
 ///          started waits for it, where the page gave up after two seconds; and a visit is recorded once the document
 ///          is read, as on iPhone and iPad, and not when the page waits
+///   2.15 — L173 (the owner's answer 747): a document in a volume the catalogue doesn't list says that the app can't
+///          download it, with no **Download Volume**, which did nothing
 @MainActor
 struct MacDocumentView: View {
 
@@ -234,22 +236,26 @@ struct MacDocumentView: View {
             } else if loadGate == .volumeMissing {
                 // The volume isn't downloaded (e.g. reached via history re-open or a deep
                 // link). Offer download rather than a bare error, so this is never a dead end.
+                // L173 (the owner's answer 747): no button where the catalogue has no address for the volume, since
+                // one could start nothing. The page says so, and how to put back a volume of the reader's own.
+                let download = appState.manifestStore.downloadableEntry(forVolumeId: entry.volumeId)
                 ContentUnavailableView {
                     Label(String(localized: "document.notDownloaded.title",
                                  defaultValue: "Volume Not Downloaded"),
                           systemImage: "arrow.down.circle")
                 } description: {
-                    Text(String(localized: "document.notDownloaded.detail",
-                                defaultValue: "This document is in a volume you haven’t downloaded yet."))
+                    Text(download == nil
+                         ? ReaderCopy.volumeNotListedDetail
+                         : String(localized: "document.notDownloaded.detail",
+                                  defaultValue: "This document is in a volume you haven’t downloaded yet."))
                 } actions: {
-                    Button(String(localized: "document.notDownloaded.download",
-                                  defaultValue: "Download Volume")) {
-                        if let dm = appState.downloadManager,
-                           let manifestEntry = appState.manifestStore.entry(forVolumeId: entry.volumeId) {
-                            Task { await dm.enqueueDownload(manifestEntry) }
+                    if let download {
+                        Button(String(localized: "document.notDownloaded.download",
+                                      defaultValue: "Download Volume")) {
+                            if let dm = appState.downloadManager { Task { await dm.enqueueDownload(download) } }
                         }
+                        .buttonStyle(.borderedProminent)
                     }
-                    .buttonStyle(.borderedProminent)
                 }
                 .padding(.top, 40)
                 // L133 (the owner's answer 621): it fills the window as the reader's page does, so the window's

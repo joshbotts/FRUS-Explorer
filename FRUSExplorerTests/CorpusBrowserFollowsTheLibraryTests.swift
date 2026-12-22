@@ -1527,6 +1527,7 @@ private struct FollowedReaderView: View {
 ///          volume from the reader's own file say so (the owner's answer 738); and an open chapter whose volume has
 ///          gone offers its download
 ///   1.2 — L162: the Cross-Reference Graph window's list of volumes asks `AppState` too (the owner's answer 752)
+///   1.3 — L173 (the owner's answer 747): the page of a document in a volume the catalogue doesn't list says so
 struct CorpusBrowserFollowsTheLibraryWiringTests {
 
     /// The app's source folder.
@@ -1731,6 +1732,26 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
         let words = window[view.upperBound..<end.lowerBound]
         #expect(words.contains("Text(VolumeRemovedCopy.title)") && words.contains("Text(VolumeRemovedCopy.detail)"))
         #expect(!words.contains("Button"))
+    }
+
+    @Test("A document of a volume the catalogue doesn't list says the app can't download it, with no button (answer 747)")
+    func aDocumentOfAnUnlistedVolumeSaysSo() throws {
+        // Each page keeps its title, and what it says and offers of a volume the catalogue lists.
+        let onPhone = try Self.source("DocumentView/DocumentView.swift").replacing(/\s+/, with: " ")
+        #expect(onPhone.contains("""
+            Text(appState.manifestStore.downloadableEntry(forVolumeId: entry.volumeId) == nil \
+            ? ReaderCopy.volumeNotListedDetail \
+            : ReaderCopy.volumeMissingDetail(volume: ReaderCopy.volumeName(
+            """), "an iPhone or iPad sends the reader to Browse for a volume that Browse doesn't list")
+        let onMac = try Self.source("App/MacDocumentView.swift").replacing(/\s+/, with: " ")
+        #expect(onMac.contains("let download = appState.manifestStore.downloadableEntry(forVolumeId: entry.volumeId)"))
+        #expect(onMac.contains("""
+            Text(download == nil ? ReaderCopy.volumeNotListedDetail \
+            : String(localized: "document.notDownloaded.detail",
+            """))
+        #expect(onMac.contains("""
+            } actions: { if let download { Button(String(localized: "document.notDownloaded.download",
+            """), "the Mac offers a download that can't start")
     }
 
     @Test("A removal and a reset say that a volume's file has gone")

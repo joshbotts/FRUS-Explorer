@@ -6035,11 +6035,19 @@ View cross-volume reference counts for this volume — click for details and to 
 #### Empty state — This document is in \(…), which isn’t on this device.…
 <!-- SOURCE: FRUSCoreKit/DocumentView/ReaderCopy.swift | ReaderCopy.volumeMissingDetail(volume:) | lines: 44–45 | key: document.volumeMissing.detail | shared: iOS only -->
 
-*`\(volume)` is the volume's short citation, such as “FRUS, 1961–1963, vol. XIV”, or its identifier when the app's catalogue doesn't list it (row 1.1's copy pass, the owner's answer 413).*
+*`\(volume)` is the volume's short citation, such as “FRUS, 1961–1963, vol. XIV” (row 1.1's copy pass, the owner's answer 413). A volume the app's catalogue doesn't list has the sentence in the next block instead (L173).*
 
 This document is in \(volume), which isn’t on this device. Download the volume in Browse to read it.
 
 <!-- END SOURCE: document.volumeMissing.detail -->
+
+#### Empty state — The app can’t download this document’s volume… (L173)
+<!-- L173, new: under the title Volume Not Downloaded, in place of the sentence above, or the Mac's “This document is in a volume you haven’t downloaded yet.”, for a volume the app's catalogue doesn't list. Most often the reader added it from their own file and has since removed it. No button goes with it (the owner's answer 747, 2026-12-22). Until L173 the iPhone and iPad sent the reader to Browse, which doesn't list the volume, and the Mac's Download Volume did nothing. -->
+<!-- SOURCE: FRUSCoreKit/DocumentView/ReaderCopy.swift | ReaderCopy.volumeNotListedDetail | lines: 55–56 | key: document.volumeMissing.notListed | shared: iOS+macOS -->
+
+The app can’t download this document’s volume, because its catalog doesn’t list it. If you added the volume from your own file, add that file again in Settings → Volumes & Storage.
+
+<!-- END SOURCE: document.volumeMissing.notListed -->
 
 #### Empty state — Not in Your Copy (L133)
 <!-- L133, new: the reader's title for a document the copy of its volume on this device doesn't hold, where that copy isn't the catalogue's file. Most often the Office published the document after the volume was downloaded, and Series Maps, a shared link, a cross-reference or Continue reading from another device still reaches it. Until L133 the reader said “Failed to Load” and “Document 'd460' was not found in the volume.” -->
