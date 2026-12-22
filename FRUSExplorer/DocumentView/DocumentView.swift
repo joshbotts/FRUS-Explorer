@@ -296,6 +296,8 @@ enum DocumentSheet: Identifiable {
 ///          where the page kept its old shape until it was opened again
 ///   3.33 — L173 (the owner's answer 799): the graph's sheet says that the index would not open, where it was about
 ///          to appear for good
+///   3.34 — L173 (the owner's answer 794): *Remove Highlight* points at the highlight that was tapped, where it pointed
+///          at the page
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -398,8 +400,10 @@ struct DocumentView: View {
     /// captures the A9 anchors (offsets + rendering version) instead of freezing
     /// text-only. Nil'd whenever a selection with no valid offsets replaces it.
     @State private var lastValidSelectionRange: (Int, Int)? = nil
-    /// Offsets of a tapped highlight pending the user's delete confirmation.
-    @State private var highlightToDelete: (Int, Int)? = nil
+    /// The highlight tapped last. It's kept once the reader has answered, so that the question doesn't move as it closes.
+    @State private var tappedHighlight: HighlightTap?
+    /// Whether the reader is asked to remove ``tappedHighlight``.
+    @State private var isAskingToRemoveHighlight = false
 
     // MARK: Keyboard + find state (CW-6)
 
@@ -1224,31 +1228,6 @@ struct DocumentView: View {
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
             }
-        }
-        .confirmationDialog(
-            String(localized: "highlight.delete.title", defaultValue: "Remove Highlight"),
-            isPresented: Binding(
-                get:  { highlightToDelete != nil },
-                set:  { if !$0 { highlightToDelete = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button(
-                String(localized: "highlight.delete.confirm", defaultValue: "Remove"),
-                role: .destructive
-            ) {
-                if let (start, end) = highlightToDelete {
-                    deleteHighlight(startOffset: start, endOffset: end)
-                }
-                highlightToDelete = nil
-            }
-            Button(String(localized: "highlight.delete.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {
-                highlightToDelete = nil
-            }
-        } message: {
-            Text(String(localized: "highlight.delete.message",
-                        defaultValue: "This highlight will be permanently removed."))
         }
         // Trailing Research rail — a regular-width iPad only (Phase D; L19, IPA-6; R6a, F8). It shows
         // while `panelVisible` is on, and never where the rail is the `.researchRail` bottom sheet instead
@@ -2160,8 +2139,24 @@ struct DocumentView: View {
             // it offers (a footnote selection gets Look Up in NARA and Note) and clears the
             // selection after one is chosen; this performs it.
             .onSelectionVerb { verb in performSelectionVerb(verb, vm: vm) }
-            .onHighlightTapped  { start, end in highlightToDelete = (start, end) }
+            .onHighlightTapped { tap in
+                tappedHighlight = tap
+                isAskingToRemoveHighlight = true
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // L173 (the owner's answer 794): a highlight has no button of its own, and the question's arrow points at the
+            // view that carries it, so that view is a clear one laid over the letter that was tapped.
+            .overlay {
+                let letter = tappedHighlight?.rect ?? .zero
+                Color.clear
+                    .frame(width: max(letter.width, 1), height: max(letter.height, 1))
+                    .allowsHitTesting(false)
+                    .highlightRemovalConfirmation(isPresented: $isAskingToRemoveHighlight) {
+                        guard let tappedHighlight else { return }
+                        deleteHighlight(startOffset: tappedHighlight.start, endOffset: tappedHighlight.end)
+                    }
+                    .position(x: letter.midX, y: letter.midY)
+            }
 
             documentEdgeNavigationOverlay(vm: vm)
             }

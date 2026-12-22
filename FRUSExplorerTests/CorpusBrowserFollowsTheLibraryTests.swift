@@ -13,6 +13,7 @@ import SQLite3
 import SwiftData
 import SwiftUI
 import Testing
+import TipKit
 import UIKit
 import WebKit
 @testable import FRUSExplorer
@@ -1137,6 +1138,9 @@ private final class HostedPage {
     init(_ page: some View, in appState: AppState) throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                  "the test host has no window scene to host the page in")
+        // One thing can be presented over a page at a time, and the first document opened after the app is installed comes
+        // with a tip, so an alert that a test waits for would never appear (L173). A reader's tap closes the tip first.
+        Tips.hideAllTipsForTesting()
         let window = UIWindow(windowScene: scene)
         container = try ModelContainer.makeTestContainer()
         window.rootViewController = UIHostingController(
@@ -1189,6 +1193,17 @@ private final class HostedPage {
 
     /// The alert over the page, or `nil`.
     var alert: UIAlertController? { window?.rootViewController?.presentedViewController as? UIAlertController }
+
+    /// The kind of thing that is presented over the page, for a failure to name.
+    var presented: String { window?.rootViewController?.presentedViewController.map { "\(type(of: $0))" } ?? "nothing" }
+
+    /// What the popover over the page points at, in the window's points, or `nil` where there is no popover.
+    var popoverAnchor: CGRect? {
+        guard let window, let popover = window.rootViewController?.presentedViewController?.popoverPresentationController
+        else { return nil }
+        guard let view = popover.sourceView else { return popover.sourceItem?.frame(in: window) }
+        return view.convert(popover.sourceRect.isNull ? view.bounds : popover.sourceRect, to: window)
+    }
 
     /// Takes what is presented over the page down, so that the page can be closed.
     func dismissPresented() async -> Bool {
@@ -1594,6 +1609,187 @@ struct UnlistedCrossReferenceTests {
             #expect(await page.dismissPresented())
             _ = await page.close()
         }
+    }
+}
+
+// MARK: - RemovalQuestionTests
+
+/// The question before a note or a highlight is deleted points at what the reader is asked about (L173, the owner's
+/// answer 794).
+///
+/// On iPhone and iPad a confirmation is a popover, whose arrow points at the view that carries it (#1357). These three
+/// hung on the whole page or sheet, so the arrow pointed at no note and at no highlight. A highlight has no button of
+/// its own, so the reader's question hangs on a clear view laid over the letter that was tapped, and its place comes
+/// from the page. The other two hang on the note's row and on the highlight's own **Remove…**.
+///
+/// The reader's page is read, highlighted and tapped here as it runs, and the place is the one UIKit was given for the
+/// popover. Nothing here can press a context menu or a button, so the other two are read from their source. All three
+/// were looked at on an iPhone and an iPad.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("The question before a deletion points at what it's about (answer 794)")
+@MainActor
+struct RemovalQuestionTests {
+
+    /// How the reader has the page when they tap a highlight, and the word that's highlighted.
+    struct Reading: CustomTestStringConvertible, Sendable {
+        let testDescription: String
+        let word: String
+        let magnification: Double
+    }
+
+    /// The first word is on the page's first screen. The other is in its twentieth paragraph.
+    nonisolated static let readings = [
+        Reading(testDescription: "as it opens", word: "p02w10", magnification: 1),
+        Reading(testDescription: "scrolled", word: "p20w15", magnification: 1),
+        Reading(testDescription: "scrolled and magnified", word: "p20w15", magnification: 2),
+    ]
+
+    /// A word's box, as JavaScript that a script here can start with: `box` in the page's client points.
+    private static func finding(_ word: String) -> String {
+        """
+        const texts = document.createTreeWalker(document.querySelector('.frus-document'), NodeFilter.SHOW_TEXT);
+        let found = texts.nextNode();
+        while (found && !found.data.includes('\(word)')) { found = texts.nextNode(); }
+        const letters = new Range(), first = found.data.indexOf('\(word)');
+        letters.setStart(found, first);
+        letters.setEnd(found, first + \(word.count));
+        const box = letters.getBoundingClientRect();
+        """
+    }
+
+    /// The numbers `script` returns as an array, once it returns `count` of them; `nil` before that.
+    private static func numbers(_ count: Int, from script: String, in web: WKWebView) async -> [Double]? {
+        let numbers = (try? await web.evaluateJavaScript("(() => { \(script) })()")) as? [NSNumber]
+        return numbers?.count == count ? numbers?.map(\.doubleValue) : nil
+    }
+
+    /// Magnifies the page and brings `word` to the middle of the view, as far as the page goes, as fingers do. Says
+    /// where in the window the word then stands, by the scroll view's own numbers, once the page has heard of both.
+    ///
+    /// A page that has just loaded can still put its view back at the top and at its own size, so this is done again
+    /// until the page keeps it.
+    private static func bring(_ word: String, magnified scale: CGFloat, in web: WKWebView) async throws -> CGRect {
+        let scroll = web.scrollView
+        var heard: [Double]?
+        for _ in 0..<10 {
+            let place = try #require(await numbers(4, from: """
+                \(finding(word)) const page = document.documentElement.getBoundingClientRect();
+                return [box.x - page.x, box.y - page.y, box.width, box.height];
+                """, in: web), "\(word) isn't on the page").map { $0 * scale }
+            let inPage = CGRect(x: place[0], y: place[1], width: place[2], height: place[3])
+            scroll.setZoomScale(scale, animated: false)
+            scroll.setContentOffset(
+                CGPoint(x: max(0, min(inPage.midX - scroll.bounds.width / 2, scroll.contentSize.width - scroll.bounds.width)),
+                        y: max(0, min(inPage.midY - scroll.bounds.height / 2, scroll.contentSize.height - scroll.bounds.height))),
+                animated: false)
+            // The page and its scroll view are in two processes, so their readings must agree. The page can say where it
+            // is before it has laid itself out there, so the word has to be in its reach as well.
+            var agreeing = 0
+            for _ in 0..<20 where agreeing < 3 {
+                try await Task.sleep(for: .milliseconds(50))
+                heard = await numbers(4, from: """
+                    \(finding(word)) const v = visualViewport;
+                    const reached = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+                    return [v.scale, v.pageLeft, v.pageTop, reached ? 1 : 0];
+                    """, in: web)
+                let agree = heard.map {
+                    abs($0[0] - scale) < 0.01 && abs(scroll.zoomScale - scale) < 0.01
+                        && abs($0[1] * scale - scroll.contentOffset.x) < 1
+                        && abs($0[2] * scale - scroll.contentOffset.y) < 1 && $0[3] == 1
+                }
+                agreeing = agree == true ? agreeing + 1 : 0
+            }
+            if agreeing == 3 { return scroll.convert(inPage, to: nil) }
+        }
+        return try #require(nil as CGRect?, """
+            precondition: the page stands at \(scroll.zoomScale)× and \(scroll.contentOffset), and says \(heard ?? [])
+            """)
+    }
+
+    @Test("Remove Highlight points at the letter that was tapped, wherever the page is", arguments: readings)
+    func theQuestionPointsAtTheHighlight(on reading: Reading) async throws {
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            let text = (1...40).map { p in (1...30).map { String(format: "p%02dw%02d", p, $0) }.joined(separator: " ") }
+                .joined(separator: "</p><p>")
+            let file = library.manager.volumeURL(for: WiredLibrary.volumeId)
+            try WiredLibrary.file(documents: 3).replacing("body text", with: text)
+                .write(to: file, atomically: true, encoding: .utf8)
+            let document = DocumentPageFollowsItsVolumeTests.document
+            let read = DocumentViewModel(entry: document, volumeEntry: nil, parser: FRUSDocumentParser())
+            await read.load(volumeURL: file)
+            let model = try #require(read.renderModel, "precondition: the document can be read")
+            let flat = buildFlatText(from: model)
+            let start = flat.utf16.distance(from: flat.startIndex, to: try #require(flat.range(of: reading.word)).lowerBound)
+
+            let page = try HostedPage(DocumentView(entry: document), in: library.appState)
+            page.container.mainContext.insert(DocumentHighlight(
+                volumeId: document.volumeId, documentId: document.documentId,
+                startOffset: start, endOffset: start + reading.word.utf16.count,
+                renderingVersion: ASTToRenderNodeConverter.renderingVersion(for: model)))
+            try page.container.mainContext.save()
+            try #require(await eventually { page.webView != nil }, "precondition: the page reads its document")
+            let web = try #require(page.webView)
+            var drawn: [Double]?
+            for _ in 0..<200 where drawn != [1] {
+                try await Task.sleep(for: .milliseconds(50))
+                drawn = await Self.numbers(1, from: "return [document.readyState === 'complete' ? CSS.highlights.size : 0];",
+                                           in: web)
+            }
+            try #require(drawn == [1], "precondition: the page draws its highlight")
+
+            let word = try await Self.bring(reading.word, magnified: reading.magnification, in: web)
+            let tapped = await Self.numbers(1, from: """
+                \(Self.finding(reading.word)) const x = box.x + box.width / 2, y = box.y + box.height / 2;
+                document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
+                return [1];
+                """, in: web)
+            try #require(tapped == [1], "precondition: the highlight is where a tap can reach it")
+            let pointsAtTheWord = await eventually(timeout: .seconds(5)) {
+                guard let anchor = page.popoverAnchor else { return false }
+                return abs(anchor.minY - word.minY) < 1 && abs(anchor.maxY - word.maxY) < 1
+                    && anchor.minX > word.minX - 1 && anchor.maxX < word.maxX + 1
+            }
+            #expect(pointsAtTheWord, """
+                the word is at \(word), and the question points at \(page.popoverAnchor.map { "\($0)" } ?? "nothing"), over \
+                \(page.presented)
+                """)
+            #expect(page.alert?.title == "Remove Highlight")
+            #expect(await page.dismissPresented())
+            _ = await page.close()
+        }
+    }
+
+    /// The app's file at `relative`, with each run of white space as one space.
+    private static func source(_ relative: String) throws -> String {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer")
+        return try String(contentsOf: app.appendingPathComponent(relative), encoding: .utf8).replacing(/\s+/, with: " ")
+    }
+
+    @Test("All Notes asks on the note's own row, and the review of changes on the highlight's own button")
+    func theOtherTwoHangOnWhatAsks() throws {
+        let notes = try Self.source("Research/AllNotesScreen.swift")
+        #expect(notes.contains(".buttonStyle(.plain) .modifier(NoteRowDeletion { delete(row) }) }.measuresLastRows()"),
+                "a note's row in the list no longer carries its own question")
+        #expect(notes.contains("""
+            .contextMenu { Button(role: .destructive) { isAsking = true } label: { \
+            Label(NoteEditorDialogCopy.deleteAction, systemImage: "trash") } } \
+            .modifier(DeleteNoteConfirmation(isPresented: $isAsking, delete: delete))
+            """), "the row's Delete no longer asks on the row")
+        #expect(!notes.contains(".confirmationDialog("), "All Notes asks from the page again, whose arrow points at no note")
+
+        let sheet = try Self.source("DocumentView/DocumentChangeReviewSheet.swift")
+        #expect(sheet.contains("""
+            RemoveHighlightButton { searches[highlight.id] = nil HighlightReview.delete(highlight, in: modelContext) \
+            appState.revisionReviewToken += 1 }
+            """), "a highlight's row no longer has a button that asks")
+        #expect(sheet.contains("""
+            { isAsking = true } .buttonStyle(.bordered) .controlSize(.small) \
+            .highlightRemovalConfirmation(isPresented: $isAsking, remove: remove)
+            """), "the button's question no longer hangs on the button")
+        #expect(sheet.components(separatedBy: "confirmationDialog(").count == 2, "the sheet asks from somewhere else too")
     }
 }
 

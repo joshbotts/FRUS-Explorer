@@ -42,6 +42,8 @@ import SwiftData
 ///   1.5 — #1462: on the Mac, Open the plan opens it in the Archives Visits window (`openPlan(_:)`);
 ///         the editor's sheet, which the Mac drew as a strip holding only Done, is iOS only
 ///   1.6 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.7 — L173 (the owner's answer 794): *Remove Highlight* points at the highlight's own **Remove…**, where it pointed
+///         at the sheet
 struct DocumentChangeReviewSheet: View {
 
     let volumeId: String
@@ -73,7 +75,6 @@ struct DocumentChangeReviewSheet: View {
 
     @State private var revision: IndexingPipeline.DocumentRevision?
     @State private var loaded = false
-    @State private var highlightToDelete: DocumentHighlight?
     @State private var stamping = false
     /// The document's block partition as it reads NOW, built once per sheet — the haystack the
     /// re-anchor search runs against (R-5 P3b-3). Nil when the volume is not on this device.
@@ -251,27 +252,6 @@ struct DocumentChangeReviewSheet: View {
             .environment(appState)
         }
         #endif
-        .confirmationDialog(
-            String(localized: "highlight.delete.title", defaultValue: "Remove Highlight"),
-            isPresented: Binding(get: { highlightToDelete != nil },
-                                 set: { if !$0 { highlightToDelete = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "highlight.delete.confirm", defaultValue: "Remove"), role: .destructive) {
-                if let highlight = highlightToDelete {
-                    searches[highlight.id] = nil
-                    HighlightReview.delete(highlight, in: modelContext)
-                    appState.revisionReviewToken += 1
-                }
-                highlightToDelete = nil
-            }
-            Button(String(localized: "highlight.delete.cancel", defaultValue: "Cancel"), role: .cancel) {
-                highlightToDelete = nil
-            }
-        } message: {
-            Text(String(localized: "highlight.delete.message",
-                        defaultValue: "This highlight will be permanently removed."))
-        }
     }
 
     // MARK: - Sections
@@ -377,11 +357,11 @@ struct DocumentChangeReviewSheet: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                 }
-                Button(String(localized: "document.review.highlight.remove", defaultValue: "Remove…"), role: .destructive) {
-                    highlightToDelete = highlight
+                RemoveHighlightButton {
+                    searches[highlight.id] = nil
+                    HighlightReview.delete(highlight, in: modelContext)
+                    appState.revisionReviewToken += 1
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
             }
         }
         .padding(.vertical, 2)
@@ -1096,6 +1076,48 @@ struct DocumentChangeReviewSheet: View {
         _ = try? await pipeline.markDocumentRevisionReviewed(volumeId: volumeId, documentId: documentId)
         await loadRevision()
         appState.revisionReviewToken += 1
+    }
+}
+
+// MARK: - Removing a highlight
+
+/// A highlight's **Remove…**, which asks first.
+///
+/// The question hangs on the button, so that on iPhone and iPad its arrow points at it, and it leaves with the row when
+/// another device removes the highlight (L173, the owner's answer 794).
+private struct RemoveHighlightButton: View {
+    /// Removes the highlight.
+    let remove: () -> Void
+    /// Whether the question is up.
+    @State private var isAsking = false
+
+    var body: some View {
+        Button(String(localized: "document.review.highlight.remove", defaultValue: "Remove…"), role: .destructive) {
+            isAsking = true
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .highlightRemovalConfirmation(isPresented: $isAsking, remove: remove)
+    }
+}
+
+extension View {
+    /// Asks *Remove Highlight*, from the review sheet's **Remove…** and from the reader's page on iPhone and iPad.
+    ///
+    /// Hang it on the view that asks: on iPhone and iPad the question is a popover whose arrow points at the view that
+    /// carries it (#1357). The Mac's reader asks the same with an alert (`MacDocumentView`).
+    ///
+    /// - Parameters:
+    ///   - isPresented: Whether the question is up.
+    ///   - remove: Removes the highlight, once the reader says so.
+    func highlightRemovalConfirmation(isPresented: Binding<Bool>, remove: @escaping () -> Void) -> some View {
+        confirmationDialog(String(localized: "highlight.delete.title", defaultValue: "Remove Highlight"),
+                           isPresented: isPresented, titleVisibility: .visible) {
+            Button(String(localized: "highlight.delete.confirm", defaultValue: "Remove"), role: .destructive, action: remove)
+            Button(String(localized: "highlight.delete.cancel", defaultValue: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(String(localized: "highlight.delete.message", defaultValue: "This highlight will be permanently removed."))
+        }
     }
 }
 

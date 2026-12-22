@@ -661,8 +661,8 @@ struct MacDocumentView: View {
                 // The anchor rect is stale after a scroll; hide the bar immediately.
                 selectionBar.hideNow()
             }
-            .onHighlightTapped { start, end in
-                highlightToDelete = (start, end)
+            .onHighlightTapped { tap in
+                highlightToDelete = (tap.start, tap.end)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Read-mode hover-revealed prev/next chevrons (C2.4) — the rail-off replacement for the

@@ -39,6 +39,9 @@ import Foundation
 //          Excerpt. The flat text, and so every stored highlight's offsets, are unchanged
 //   1.4 — L173: `drawnPartHolding` takes a mark of the book's own ("[Translation.]") as a drawn part
 //          too, now that the page draws its words. The flat text is unchanged
+//   1.5 — L173 (the owner's answer 794): a tap on a highlight says where in the web view the tapped
+//          letter stands, so that a host's question can point at it, and a tap just past a text's last
+//          letter is on that letter, where it was read as one on the text's first
 
 /// Flat-text offset engine, embedded as a Swift string constant so the script
 /// is available in both the app bundle and the unit-test host without any
@@ -90,6 +93,10 @@ window.FRUSOffsets = (() => {
 /// `ReaderHighlight` under `frus-<colour>`, or `frus-stale`. A highlight whose range cannot be
 /// built, from offsets outside the map or a range that throws, is skipped alone.
 ///
+/// A click on a drawn highlight that isn't stale posts `{ startOffset, endOffset, color, rect }` to
+/// `highlightTapped`. `rect`, `{ x, y, w, h }`, is the box of the letter that was clicked, in the web
+/// view's own points, on a page that a pinch has magnified too (L173).
+///
 /// Both readers run this constant. `FRUSExplorer/Resources/frus-highlights.js`, named here as its
 /// canonical source until 2026-10-24, was an older copy that nothing loaded, and was removed on
 /// 2026-10-25.
@@ -139,7 +146,8 @@ window.FRUSHighlights = {
 // Click listener: detect taps within a rendered highlight range and notify Swift.
 // Uses document.caretRangeFromPoint (WebKit) to map the tap point to a character
 // offset, then checks whether that offset falls inside any current highlight.
-// Posts { startOffset, endOffset, color } to the highlightTapped handler.
+// Posts { startOffset, endOffset, color, rect } to the highlightTapped handler, where rect is the box
+// of the letter that was tapped, in the web view's own points.
 document.addEventListener('click', (e) => {
   // Skip if user is making a text selection (mousedown dragged)
   const sel = window.getSelection();
@@ -154,16 +162,14 @@ document.addEventListener('click', (e) => {
   // Convert caret position to flat-text offset using the existing reverse-map
   const map = window.FRUSOffsets.charToNode;
   const node = caretRange.startContainer;
-  const localOff = caretRange.startOffset;
+  let localOff = caretRange.startOffset;
+  // L173: a caret just past a text node's last letter has no entry in the map (#1540). The tap was on
+  // that letter, or beside it. It was read as one on the node's first letter, so a tap beside the end of
+  // a paragraph asked about a highlight at its start.
+  if (node.nodeType === Node.TEXT_NODE && localOff === node.length) localOff -= 1;
   let tapOffset = -1;
   for (let i = 0; i < map.length; i++) {
     if (map[i].node === node && map[i].localOffset === localOff) { tapOffset = i; break; }
-  }
-  // Fallback: if exact localOffset not found, search for the node at any offset
-  if (tapOffset < 0) {
-    for (let i = 0; i < map.length; i++) {
-      if (map[i].node === node) { tapOffset = i; break; }
-    }
   }
   if (tapOffset < 0) return;
 
@@ -174,10 +180,22 @@ document.addEventListener('click', (e) => {
   if (!hl) return;
 
   try {
+    // L173: where the letter stands in the web view, so that the host's question can point at it. Taking
+    // the root's box from the letter's gives its place in the page, wherever a client box is measured
+    // from, and the visual viewport says which part of the page is in view, and how large.
+    const letter = buildRanges(tapOffset, tapOffset + 1)[0].getBoundingClientRect();
+    const page = document.documentElement.getBoundingClientRect();
+    const shown = window.visualViewport;
     webkit.messageHandlers.highlightTapped.postMessage({
       startOffset: hl.startOffset,
       endOffset:   hl.endOffset,
-      color:       hl.color
+      color:       hl.color,
+      rect: {
+        x: (letter.x - page.x - shown.pageLeft) * shown.scale,
+        y: (letter.y - page.y - shown.pageTop) * shown.scale,
+        w: letter.width * shown.scale,
+        h: letter.height * shown.scale
+      }
     });
     e.stopPropagation();
   } catch (_) {}

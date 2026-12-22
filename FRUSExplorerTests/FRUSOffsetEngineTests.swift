@@ -3107,6 +3107,159 @@ struct HighlightSkipRenderTests {
     }
 }
 
+// MARK: - HighlightTapTests
+
+/// A tap on a highlight asks about the highlight that was tapped, and says where in the web view that is (L173, the
+/// owner's answer 794).
+///
+/// On iPhone and iPad the question is a popover, whose arrow has to point somewhere, and until L173 the page said only
+/// which highlight it was. It also read a tap on the right half of a text's last letter, or on the space beside it, as
+/// one on the text's **first** letter: the caret is then just past the last letter, where the offset engine's map has
+/// no entry (#1540 found the same of a drag). So a tap beside the end of a paragraph asked about a highlight at its
+/// start, and a tap there on one that ends the paragraph asked nothing.
+///
+/// Each tap is a `click` at a point of the page, which is what WebKit gives the page for one, and the highlights are
+/// drawn through `renderHighlights(on:)`, the call the reader makes after each load. `RemovalQuestionTests` taps a page
+/// that is scrolled or magnified, which takes a window.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("A tap on a highlight asks about that highlight, and says where it is, in a web view")
+@MainActor
+struct HighlightTapTests {
+
+    /// Two paragraphs. The first ends in a wide letter, whose halves are points apart.
+    private static let fixture = """
+    <div type="document" xml:id="d1">
+      <p>The first cable came by telegram</p>
+      <p>Another paragraph.</p>
+    </div>
+    """
+
+    /// The rendering version the highlights are made at and the page is drawn at, so none is stale.
+    private static let version = "0123456789abcdef"
+
+    /// The page, with a highlight on each of `words` and on "Another", which each reading taps last.
+    private func page(highlighting words: [String]) async throws -> (OffsetEngineTestHarness, String) {
+        let model = try await ListShapeFixtures.renderModel(Self.fixture)
+        let harness = OffsetEngineTestHarness()
+        try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
+        let flat = buildFlatText(from: model)
+        harness.coordinator.currentRenderingVersion = Self.version
+        harness.coordinator.pendingHighlights = try (words + ["Another"]).map {
+            let start = try offset(of: $0, in: flat)
+            return DocumentHighlight(volumeId: "v1", documentId: "d1", startOffset: start, endOffset: start + $0.utf16.count,
+                                     renderingVersion: Self.version)
+        }
+        await harness.coordinator.renderHighlights(on: harness.webView)
+        return (harness, flat)
+    }
+
+    /// The UTF-16 offset of `needle` in `flat`.
+    private func offset(of needle: String, in flat: String) throws -> Int {
+        let range = try #require(flat.range(of: needle), "\"\(needle)\" is not in the flat text")
+        return flat.utf16.distance(from: flat.utf16.startIndex, to: range.lowerBound)
+    }
+
+    /// The box of the letter at `offset`, as the page measures it.
+    private func box(of offset: Int, in harness: OffsetEngineTestHarness) async throws -> CGRect {
+        let raw = try #require(try await harness.evaluateString("""
+            (() => {
+              const at = window.FRUSOffsets.charToNode[\(offset)], letter = new Range();
+              letter.setStart(at.node, at.localOffset);
+              letter.setEnd(at.node, at.localOffset + 1);
+              const box = letter.getBoundingClientRect();
+              return JSON.stringify([box.x, box.y, box.width, box.height]);
+            })()
+            """), "the page returned nothing")
+        let sides = try JSONDecoder().decode([Double].self, from: Data(raw.utf8))
+        try #require(sides.count == 4)
+        return CGRect(x: sides[0], y: sides[1], width: sides[2], height: sides[3])
+    }
+
+    /// Taps the page at `point`.
+    private func tap(_ point: CGPoint, in harness: OffsetEngineTestHarness) async throws {
+        let tapped = try await harness.evaluateString("""
+            (() => {
+              const there = document.elementFromPoint(\(point.x), \(point.y));
+              if (!there) return 'nothing is there';
+              there.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: \(point.x), clientY: \(point.y) }));
+              return 'ok';
+            })()
+            """)
+        try #require(tapped == "ok", "\(point): \(tapped ?? "the page returned nothing")")
+    }
+
+    /// What the page asks about when it's tapped at `point`, or `nil` where it asks nothing. A tap on "Another" follows,
+    /// and its question comes last, so that nothing is told from not yet without waiting.
+    private func question(at point: CGPoint, in harness: OffsetEngineTestHarness, _ flat: String) async throws -> HighlightTap? {
+        let last = try offset(of: "Another", in: flat)
+        let lastLetter = try await box(of: last, in: harness)
+        let (taps, continuation) = AsyncStream.makeStream(of: HighlightTap.self)
+        harness.coordinator.onHighlightTapped = { continuation.yield($0) }
+        defer { harness.coordinator.onHighlightTapped = nil }
+        // It bounds a hang, as `selectionPayload(timeout:after:)`'s does.
+        let timer = Task {
+            try? await Task.sleep(for: .seconds(60))
+            continuation.finish()
+        }
+        defer { timer.cancel() }
+        try await tap(point, in: harness)
+        try await tap(CGPoint(x: lastLetter.minX + 2, y: lastLetter.midY), in: harness)
+        var asked: HighlightTap?
+        for await tap in taps {
+            if tap.start == last { return asked }
+            asked = tap
+        }
+        Issue.record("the page asks nothing about a tap on \"Another\"")
+        return nil
+    }
+
+    @Test("A tap asks about the highlight under it, and one past a line's last letter about that letter's")
+    func aTapIsOnTheLetterItHit() async throws {
+        let (harness, flat) = try await page(highlighting: ["The", "telegram"])
+        let first = try offset(of: "The", in: flat), word = try offset(of: "telegram", in: flat)
+        let firstLetter = try await box(of: first, in: harness)
+        let lastLetter = try await box(of: word + 7, in: harness)
+        try #require(lastLetter.width > 8, "the letter's halves are too near each other to tap: \(lastLetter)")
+        for (name, point, start, letter) in [
+            ("the first letter", CGPoint(x: firstLetter.minX + 2, y: firstLetter.midY), first, firstLetter),
+            ("the last letter's left half", CGPoint(x: lastLetter.minX + 2, y: lastLetter.midY), word, lastLetter),
+            ("the last letter's right half", CGPoint(x: lastLetter.maxX - 2, y: lastLetter.midY), word, lastLetter),
+            ("the space beside it", CGPoint(x: lastLetter.maxX + 60, y: lastLetter.midY), word, lastLetter),
+        ] {
+            let asked = try await question(at: point, in: harness, flat)
+            #expect(asked?.start == start && asked?.end == start + (start == first ? 3 : 8),
+                    "\(name) asks about \(asked.map { "\($0.start)–\($0.end)" } ?? "nothing")")
+            let place = asked?.rect ?? .null
+            #expect(abs(place.minX - letter.minX) < 0.5 && abs(place.minY - letter.minY) < 0.5
+                    && abs(place.maxX - letter.maxX) < 0.5 && abs(place.maxY - letter.maxY) < 0.5,
+                    "\(name): the letter is at \(letter), and the page says \(place)")
+        }
+    }
+
+    @Test("A tap past the last letter of a paragraph doesn't ask about a highlight at its start")
+    func aTapPastTheEndIsNotOnTheStart() async throws {
+        let (harness, flat) = try await page(highlighting: ["The"])
+        let lastLetter = try await box(of: try offset(of: "telegram", in: flat) + 7, in: harness)
+        for (name, x) in [("the last letter's right half", lastLetter.maxX - 2), ("the space beside it", lastLetter.maxX + 60)] {
+            let asked = try await question(at: CGPoint(x: x, y: lastLetter.midY), in: harness, flat)
+            #expect(asked == nil, "\(name) asks about the highlight at the paragraph's start")
+        }
+    }
+
+    @Test("A tap's message needs the highlight's offsets and the letter's box")
+    func aMessageIsRead() {
+        let box = ["x": 12.5, "y": 40, "w": 9, "h": 19.25]
+        let tap = HighlightTap(body: ["startOffset": 3, "endOffset": 10, "color": "yellow", "rect": box])
+        #expect(tap?.start == 3 && tap?.end == 10)
+        #expect(tap?.rect == CGRect(x: 12.5, y: 40, width: 9, height: 19.25))
+        #expect(HighlightTap(body: ["endOffset": 10, "rect": box]) == nil)
+        #expect(HighlightTap(body: ["startOffset": 3, "rect": box]) == nil)
+        #expect(HighlightTap(body: ["startOffset": 3, "endOffset": 10]) == nil)
+    }
+}
+
 // MARK: - IndexEntryLandingWebKitTests
 
 /// The index entry's landing (Lane 2 of `Planning/Editors-Annotations-Followups-2026-11-08.md`)

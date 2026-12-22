@@ -83,7 +83,7 @@ func decodeFRUSSelectionEvent(from body: [String: Any]) -> FRUSSelectionEvent? {
     return .selection(SelectionPayload(start: start, end: end, text: text, rect: rect, scale: scale))
 }
 
-/// Decodes a `{x,y,w,h}` rect dictionary from a selection message body — JS numbers arrive as
+/// Decodes a `{x,y,w,h}` rect dictionary from a selection's or a tapped highlight's message body — JS numbers arrive as
 /// `NSNumber` (and plain `Double`/`Int` from unit tests bridge the same way). Returns `nil` when
 /// absent or any field is missing/non-numeric, so a bar consumer treats it as "no anchor".
 func decodeSelectionRect(_ value: Any?) -> CGRect? {
@@ -93,6 +93,30 @@ func decodeSelectionRect(_ value: Any?) -> CGRect? {
           let w = (d["w"] as? NSNumber)?.doubleValue,
           let h = (d["h"] as? NSNumber)?.doubleValue else { return nil }
     return CGRect(x: x, y: y, width: w, height: h)
+}
+
+// MARK: - HighlightTap
+
+/// A tap on a highlight, as the page reports it (`kHighlightsJS`).
+struct HighlightTap: Equatable {
+
+    /// The highlight's `DocumentHighlight.startOffset`.
+    let start: Int
+    /// The highlight's `DocumentHighlight.endOffset`.
+    let end: Int
+
+    /// The box of the letter that was tapped, in the web view's own points. On iPhone and iPad the question about the
+    /// highlight points at it (L173, the owner's answer 794).
+    let rect: CGRect
+
+    /// Reads a `highlightTapped` message's body, or returns `nil` for one without the offsets or the box.
+    init?(body: [String: Any]) {
+        guard let start = body["startOffset"] as? Int, let end = body["endOffset"] as? Int,
+              let rect = decodeSelectionRect(body["rect"]) else { return nil }
+        self.start = start
+        self.end = end
+        self.rect = rect
+    }
 }
 
 // MARK: - FRUSDocumentWebView
@@ -149,6 +173,7 @@ func decodeSelectionRect(_ value: Any?) -> CGRect? {
 ///   1.2 — Session 144: `renderHighlights(_:)` called after page load
 ///   1.3 — Session 145: `selectionChanged` message handler registered
 ///   1.4 — L173: a document whose type the reader corrects is drawn again where they are (`ReaderPlace`)
+///   1.5 — L173 (the owner's answer 794): a tap on a highlight says where it was (`HighlightTap`)
 public struct FRUSDocumentWebView: View {
 
     /// The document to render.
@@ -197,9 +222,9 @@ public struct FRUSDocumentWebView: View {
     var onSelectionScrolled: (() -> Void)? = nil
 
     /// Called when the user taps within a non-stale highlight range.
-    /// `(startOffset, endOffset)` uniquely identifies the highlight so the
-    /// caller can look it up in SwiftData and offer to delete it.
-    var onHighlightTapped: ((Int, Int) -> Void)? = nil
+    /// The tap's offsets uniquely identify the highlight, so the caller can look
+    /// it up in SwiftData and offer to delete it, where it was tapped.
+    var onHighlightTapped: ((HighlightTap) -> Void)? = nil
 
     /// Stored highlights to render via the CSS Custom Highlight API after each
     /// page load. Updated highlights are re-rendered without a full HTML reload.
@@ -327,9 +352,9 @@ extension FRUSDocumentWebView {
     }
 
     /// Registers a callback fired when the user taps inside a rendered highlight.
-    /// `(startOffset, endOffset)` matches `DocumentHighlight.startOffset`/`endOffset`
+    /// The tap's offsets match `DocumentHighlight.startOffset`/`endOffset`
     /// so the caller can fetch and delete the record from SwiftData.
-    func onHighlightTapped(_ handler: @escaping (Int, Int) -> Void) -> FRUSDocumentWebView {
+    func onHighlightTapped(_ handler: @escaping (HighlightTap) -> Void) -> FRUSDocumentWebView {
         var copy = self; copy.onHighlightTapped = handler; return copy
     }
 }
@@ -537,7 +562,7 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     /// Fired (throttled) when the document scrolls with a live selection — the anchor rect is stale.
     var onSelectionScrolled: (() -> Void)?
     /// Fired when the user taps inside a rendered highlight range.
-    var onHighlightTapped: ((Int, Int) -> Void)?
+    var onHighlightTapped: ((HighlightTap) -> Void)?
 
     /// The selection the page reported last, or `nil` once it reported a clear or a new page loaded
     /// (#1540).
@@ -602,9 +627,9 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
             onSelectionScrolled?()
 
         case "highlightTapped":
-            guard let start = body["startOffset"] as? Int,
-                  let end   = body["endOffset"]   as? Int else { return }
-            onHighlightTapped?(start, end)
+            if let tap = HighlightTap(body: body) {
+                onHighlightTapped?(tap)
+            }
 
         default:
             break
@@ -781,7 +806,7 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
     var onSelectionChanged: ((SelectionPayload) -> Void)?
     var onSelectionCleared: (() -> Void)?
     var onSelectionScrolled: (() -> Void)?
-    var onHighlightTapped:  ((Int, Int) -> Void)?
+    var onHighlightTapped:  ((HighlightTap) -> Void)?
 
     // MARK: NSViewRepresentable
 
@@ -1051,7 +1076,7 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
     var onSelectionChanged: ((SelectionPayload) -> Void)?
     var onSelectionCleared: (() -> Void)?
     var onSelectionScrolled: (() -> Void)?
-    var onHighlightTapped:  ((Int, Int) -> Void)?
+    var onHighlightTapped:  ((HighlightTap) -> Void)?
     /// Performs a verb chosen from the edit menu (#1540). See `FRUSDocumentWebView.onSelectionVerb`.
     var onSelectionVerb:    (@MainActor (SelectionVerb) -> Void)?
 
