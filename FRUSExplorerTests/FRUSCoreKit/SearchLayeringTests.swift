@@ -614,6 +614,24 @@ struct SearchLayerHoldingRulesTests {
         #expect(foundDated.filtersNarrow(datedAndScoped), "a filter set since does")
     }
 
+    /// *Find Documents on This Subject*, in Browse, sets one subject, which no signature recorded until 1.1.1. A list found
+    /// under one was then taken for one found without it, so the Mac's window, left with the Subject token cleared, put the
+    /// subject's rows back and ran no search (`MacSearchViewModel.leaveBase()`).
+    @Test("A list found under one subject was not found without it, nor under another")
+    func wasFoundUnderASubject() {
+        let words = SearchParameters(keywords: "containment")
+        let aerial = SearchParameters(keywords: "containment", subjectRef: "t-12", subjectName: "Aerial reconnaissance")
+        let security = SearchParameters(keywords: "containment", subjectRef: "t-13", subjectName: "Collective Security")
+        let held = base(rows: keywordRows(3), filterSignature: SearchScopeSignature.signature(for: aerial))
+        #expect(held.wasFound(under: aerial))
+        #expect(!held.wasFound(under: words), "the subject has been cleared since")
+        #expect(!held.wasFound(under: security), "another has been set since")
+        #expect(!held.filtersNarrow(aerial) && !held.filtersNarrow(words) && held.filtersNarrow(security))
+        // And a subject set since the list was found narrows a search inside it.
+        let foundWithout = base(rows: keywordRows(3), filterSignature: SearchScopeSignature.signature(for: words))
+        #expect(!foundWithout.wasFound(under: aerial) && foundWithout.filtersNarrow(aerial))
+    }
+
     @Test("Any filter counts as one, a document set, a scope toggle and a topic among them; the words do not")
     func whatSetsAFilter() {
         #expect(!PinnedResultBase.setsAFilter(SearchParameters()))
@@ -624,7 +642,7 @@ struct SearchLayerHoldingRulesTests {
         #expect(PinnedResultBase.setsAFilter(SearchParameters(documentTypeFilter: .documentsOnly)))
         #expect(PinnedResultBase.setsAFilter(SearchParameters(booleanMode: .or)))
         #expect(PinnedResultBase.setsAFilter(SearchParameters(subjectRef: "t-12", subjectName: "Aerial reconnaissance")),
-                "a topic, which the scope signature does not record")
+                "one subject")
     }
 
     @Test("A list is found under a document set whatever the order its keys are given in")
