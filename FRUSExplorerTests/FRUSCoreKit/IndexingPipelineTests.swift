@@ -8014,12 +8014,14 @@ private func writeKeyingFixtureVolume(to url: URL, volumeId: String) throws {
                no responsibility for their accuracy nor endorses their interpretation of the
                events described therein by their respective authors.</p>
             <p>Eisenhower, Dwight D. Waging Peace: The White House Years, 1956–1961. Garden City: Doubleday, 1965.</p>
-            <p>In compliance with the Foreign Relations of the United States statute that
-               requires inclusion of comprehensive documentation on major foreign policy
-               decisions, the editors have further identified within this section the files
-               and collections reviewed but not selected, returning the narrative to
-               ordinary prose after the published rows above.</p>
-            <p>Additional narrative that must stay prose.</p>
+            <div type="section" subtype="note-on-covert-actions" xml:id="actionsstatement">
+              <head>Note on U.S. Covert Actions</head>
+              <p>In compliance with the Foreign Relations of the United States statute that
+                 requires inclusion of comprehensive documentation on major foreign policy
+                 decisions, the editors have identified key documents regarding major covert
+                 actions and intelligence activities.</p>
+              <p>Additional narrative that must stay prose.</p>
+            </div>
           </div>
           <div type="section" subtype="sources" xml:id="published">
             <head>Published sources</head>
@@ -8239,15 +8241,15 @@ struct VolumeSourcesKeyingTests {
         let paper = try entry(entries, containing: "New York Times")
         #expect(paper.kind == .bibliography)
 
-        // A long `Note:` annotation about the list stays in the subtree
-        // (frus1958-60v05's memoirs shape), and the citation after it too.
+        // A long annotation about the list is part of the published part
+        // (frus1958-60v05's memoirs shape), and so is the citation after it.
         let note = try entry(entries, containing: "were consulted at the time")
         #expect(note.kind == .bibliography)
         let memoir = try entry(entries, containing: "Waging Peace")
         #expect(memoir.kind == .bibliography)
 
-        // A long narrative paragraph AFTER the published rows exits the subtree
-        // (frus1964-68v06 continues its sources div with a covert-actions note).
+        // A division of its own after the published rows ends the part
+        // (frus1964-68v06's note on covert actions).
         let exit = try entry(entries, containing: "In compliance with the Foreign Relations")
         #expect(exit.kind == .prose)
         let after = try entry(entries, containing: "Additional narrative")

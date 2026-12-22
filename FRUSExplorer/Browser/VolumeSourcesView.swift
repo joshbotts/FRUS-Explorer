@@ -151,8 +151,8 @@ struct VolumeSourcesView: View {
         sources.enumerated().compactMap { $0.element.kind == .prose ? ($0.offset, $0.element) : nil }
     }
 
-    /// Published-works bibliography rows (a `Published Sources` pseudo-heading
-    /// subtree, a published-sources section, or `listofworks`), shown as plain rows —
+    /// Published-works bibliography rows (the part under a `Published Sources`
+    /// heading, a published-sources section, or `listofworks`), shown as plain rows —
     /// deliberately without neighbor or catalog affordances (they cite books, not
     /// archival collections; audit §2.3 counted 2,634 masquerading as resolvable).
     private var bibliographyEntries: [(offset: Int, entry: VolumeSourceEntry)] {

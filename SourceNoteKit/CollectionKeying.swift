@@ -154,6 +154,9 @@ public struct CentralFilesReading: Sendable, Equatable {
 ///          `numericalFileCase(ofFileNumber:volumeYear:)` reads a Numerical File case from a file number
 ///   1.9 — 2026-11-29 (L72, index version 77, decision 341): `centralFilesClass(parsed:note:volumeYear:)` gives
 ///          the Commission's own file (RG 256) no class, its comma form (`Paris Peace Conf, 861.77/4`) included
+///   1.10 — 2026-12-22 (L171, index version 81, decision 1154): `sourcesHeading(_:)` and `PublishedSourcesPart`, the one
+///          rule for which rows of a Sources division are published works, shared by the app's Sources parser and both
+///          generator extractors, which each had its own
 public enum CollectionKeying {
 
     // MARK: - Normal form
@@ -1365,6 +1368,126 @@ public enum CollectionKeying {
         if attributes["subtype"]?.lowercased() == "index" { return true }
         return [attributes["type"], attributes["xml:id"]].contains {
             $0.map { apparatusDivisionNames.contains($0.lowercased()) } ?? false
+        }
+    }
+
+    // MARK: - The published part of a Sources division
+
+    /// One of the two headings a Sources division prints over the parts of its list (decision 1154).
+    public enum SourcesHeading: Sendable, Equatable {
+        /// `Published Sources`, or another wording of it: books, memoirs and documentary collections follow.
+        case published
+        /// `Unpublished Sources`: archival collections follow.
+        case unpublished
+    }
+
+    /// The letter that may come before a Sources heading's words: `Part A. `, `B. `.
+    private static let sourcesPartLetter = #"^(?:part [a-z][.:]? |[a-z]\. )?"#
+
+    /// The published part's headings, lowercased. Most volumes print `Published Sources` or `Selected Published Sources`. The
+    /// others are each one volume's: `Published References` (frus1945-50Intel), `Part B. Published Works` (frus1952-54v04),
+    /// `B. Published Sources (with short titles in parentheses)` (frus1961-63v01), `Published Documentary Collections`
+    /// (frus1964-68v27) and `Documentary Collections and Memoirs` (frus1969-76v40).
+    private static let publishedSourcesRegex = try? NSRegularExpression(
+        pattern: sourcesPartLetter
+            + "(?:(?:selected )?published (?:sources|references|works|documentary collections)"
+            + "|documentary collections and memoirs)"
+            + #"(?: \([^()]*\))?$"#)
+
+    /// The archival part's heading, lowercased.
+    private static let unpublishedSourcesRegex = try? NSRegularExpression(
+        pattern: sourcesPartLetter + "unpublished sources$")
+
+    /// Which of the two headings a line of a Sources division is, or `nil` when it's neither.
+    ///
+    /// The whole line has to be the heading: a line over 60 characters is a paragraph that happens to use the words. A
+    /// heading inside the published part (`Memoirs`, `Documentary Collections`) is neither, since it changes nothing.
+    ///
+    /// - Parameter line: The line's text, whitespace-collapsed.
+    public static func sourcesHeading(_ line: String) -> SourcesHeading? {
+        guard line.count <= 60 else { return nil }
+        var words = line.lowercased()
+        while words.hasSuffix(".") { words.removeLast() }
+        words = words.trimmingCharacters(in: .whitespaces)
+        let whole = NSRange(words.startIndex..., in: words)
+        if publishedSourcesRegex?.firstMatch(in: words, range: whole) != nil { return .published }
+        if unpublishedSourcesRegex?.firstMatch(in: words, range: whole) != nil { return .unpublished }
+        return nil
+    }
+
+    /// Whether a Sources parser is inside the published part of the division it's reading (decision 1154).
+    ///
+    /// The rows of that part are books, not archival collections. 193 of the manifest's 553 volumes open it inside their
+    /// Sources division, by a heading in one of four places (two more, frus1969-76v34 and v36, give it a division of its own):
+    /// - a paragraph of the division, with the books after it: 185 volumes;
+    /// - a paragraph inside an item, with the books after it in the same item: frus1977-80v04, whose items hold nothing else,
+    ///   and frus1969-76ve12, frus1977-80v17p2 and v22, where the item is the last collection's;
+    /// - an item, with the books in its own list: frus1969-76v18 and ve05p1, frus1981-88v11;
+    /// - a paragraph with the books' list inside it: frus1969-76v07.
+    ///
+    /// The part lasts as long as what the heading heads: to the end of the division for a paragraph of the division, and to
+    /// the end of the item for a heading inside one. `Unpublished Sources` ends it sooner, and so does a division inside the
+    /// Sources division, as frus1964-68v06's note on covert actions is. Length never ends it: until index version 81 a
+    /// paragraph over 200 characters did, and in five of the six volumes where that happened the paragraph was a book's
+    /// citation or the part's own introduction, so the books after it were filed as collections or as notes on the sources.
+    ///
+    /// The app's `SourcesParserDelegate`, `CollectionAuthorityGeneratorCore.FrontMatterSourcesExtractor` and
+    /// `VolumeSourcesIndexGeneratorCore.VolumeSourcesExtractor` each hold one and tell it the same things, so a book is a book
+    /// in all three. An item is named by its place on the parser's stack of open items, 0 the outermost.
+    public struct PublishedSourcesPart: Sendable, Equatable {
+
+        /// What the part's heading heads.
+        private enum Scope: Sendable, Equatable {
+            /// The rest of the Sources division.
+            case division
+            /// The rest of one open item.
+            case item(Int)
+        }
+
+        /// What the open part runs to the end of, or `nil` outside it.
+        private var scope: Scope?
+
+        /// A part that isn't open.
+        public init() {}
+
+        /// Whether a row that opens now is a published work.
+        public var isOpen: Bool { scope != nil }
+
+        /// Reads a line that may be a heading, and opens or ends the part by it.
+        ///
+        /// Ask it about a paragraph when the paragraph closes, and about a paragraph's or an item's own words when a list
+        /// opens after them. A heading met inside a part already open leaves that part as wide as it was.
+        ///
+        /// - Parameters:
+        ///   - line: The line's text, whitespace-collapsed.
+        ///   - item: The innermost open item, or `nil` for a paragraph of the division.
+        /// - Returns: The heading the line is, or `nil` when it's neither.
+        @discardableResult
+        public mutating func read(_ line: String, inItem item: Int?) -> SourcesHeading? {
+            let heading = CollectionKeying.sourcesHeading(line)
+            switch heading {
+            case .published:
+                if let item {
+                    if scope == nil { scope = .item(item) }
+                } else {
+                    scope = .division
+                }
+            case .unpublished:
+                scope = nil
+            case nil:
+                break
+            }
+            return heading
+        }
+
+        /// An item closed: a part that its heading opened ends with it.
+        public mutating func itemClosed(_ item: Int) {
+            if scope == .item(item) { scope = nil }
+        }
+
+        /// A division opened inside the Sources division: it's not part of the list.
+        public mutating func divisionOpened() {
+            scope = nil
         }
     }
 

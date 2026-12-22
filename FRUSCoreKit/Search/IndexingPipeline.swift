@@ -665,6 +665,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         owner's answer 730), and a class after a full stop its clause keeps because it ends no sentence: an
 ///         abbreviation's, an initial's, a one-digit date's, or the one at its head after a closing parenthesis (the
 ///         owner's answer 737). `currentDateIndexVersion` → 80
+///  4.84 — 2026-12-22 (plan of record row L171, index version 81, the owner's answer 746): a volume's published sources
+///         are `bibliography` rows to the end of their part, wherever and however the volume prints its heading
+///         (`CollectionKeying.PublishedSourcesPart`). `currentDateIndexVersion` → 81
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2058,7 +2061,17 @@ public actor IndexingPipeline {
     ///   - **A row read ahead of others in its note gives them a higher `citation_index`**: 24 rows in 21 notes move
     ///     so, among them `frus1955-57v21` d402's two *Ibid.* rows, which now follow the note's own citation. No row
     ///     is lost but the three re-keyed above.
-    public static let currentDateIndexVersion: Int = 80
+    /// - v80→81 — the one index of version 1.1.1's row L171 (plan of record of 2026-12-12). What a re-index stores
+    ///   differently:
+    ///   - **A volume's published sources, to the end of their part** (the owner's answer 746): *Published Sources*
+    ///     opens the part wherever a volume prints it, as a paragraph of the division or as a paragraph or an item of
+    ///     the list, in more wordings than version 80 knew, and no long paragraph ends it
+    ///     (`CollectionKeying.PublishedSourcesPart`). 205 `volume_sources` rows in 17 volumes become `bibliography`:
+    ///     175 stored as archival collections, in 14 volumes, 107 of them under a repository, and 30 stored as notes on
+    ///     the sources. Four headings printed as items become `prose`, and in three volumes the heading leaves the
+    ///     archive's name it had run into (`Washington National Records Center Published Sources`) for a row of its
+    ///     own.
+    public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.
     public static let dateIndexVersionKey = "frusExplorer.dateIndexVersion"
