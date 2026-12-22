@@ -472,10 +472,10 @@ struct CorpusView: View {
                                  defaultValue: "Volumes filed by the editors named on their title pages"))
 
                     // "Annotations", not the axis's own "Editors’ Annotations": a grid tile holds one
-                    // line, and in the iPad's 340 pt list pane a title has 85 to 94 pt beside its icon
-                    // (iPad Pro 13-inch: tiles of 145 to 151 pt, the narrowest with a pane open beside
-                    // the list). The full name needs 99 even at the tile's 70% minimum scale, and
-                    // "Annotations" 80 at full size (Core Text, 14 pt medium).
+                    // line, and in the iPad's 340 pt list pane a title has 83 to 94 pt beside its icon
+                    // (iPad Pro 13-inch: tiles of 145 pt beside the tab sidebar and 149 without it on
+                    // iPadOS 26.5 and 27.0, and of 151 on 27.2). The full name needs 99 even at the
+                    // tile's 70% minimum scale, and "Annotations" 80 at full size (Core Text, 14 pt medium).
                     // VoiceOver hears the full name from the label; the level it opens is titled in full.
                     BrowseAxisGridTile(
                         title: String(localized: "browser.corpus.tile.annotations",
@@ -890,8 +890,8 @@ struct BrowseAxisGridTile: View {
                     .font(.system(size: 21))
                     .foregroundStyle(Color.accentColor)
                     .accessibilityHidden(true)
-                // *Administrations* is drawn at about 78% in the narrowest tile, 145 pt wide beside the iPad's tab
-                // sidebar, and smaller there with Bold Text. The other titles are drawn at their full size (L165).
+                // *Administrations* is drawn at about 78% in the narrowest tile, 145 pt wide beside the tab sidebar on
+                // iPadOS 26.5 and 27.0, and smaller there with Bold Text. The others are drawn at full size (L165).
                 Text(title)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(.primary)
