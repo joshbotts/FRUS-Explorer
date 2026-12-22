@@ -292,3 +292,12 @@ Its suites live in `FRUSExplorerTests/FRUSCoreKit/` and are compiled twice, into
 ### After editing either folder
 
 **Both folders are Foundation-only: after editing either, run `swift build --target FRUSCoreKit` and `swift test --filter FRUSCoreKitTests`.** The app builds even when a kit file names an app type, since it compiles both into one module; only the package and `FRUSCoreKitBoundaryTests` catch it.
+
+### L171: index version 81, what counts as a document's source, its number and its front matter
+
+Row L171 of the plan of record from 2026-12-12 (the owner's answers 739, 746, 747, 795 to 798, 810, 814 and 822) changes what the kit stores and what a host asks of it.
+- **A source note.** The indexing pass keeps none for a volume of 1906 or earlier (`SourceNoteParser.volumeCanHaveSourceNotes(_:)`), nor where the note's own words are only a mark of the book's own (`isPrintedMark(_:)`), so such a document has no `document_sources` row and no stored `classification`. Both functions are SourceNoteKit's and public, and the reader's page asks them too (L173).
+- **A document's number.** `IndexingPipeline.documentNumber(of:)` is public: a document's printed number, or the one its heading gives, and none for a chapter, an appendix or another section of the volume that prints none of its own. `FRUSDocumentAST.isSection` says which those are; it's public, and `false` where the initializer isn't told.
+- **Front matter.** `document_cache.is_front_matter` holds 0, 1 for a page that the volume's editors wrote, and 2 for a historical text printed in front, so a query asks `> 0`. `FRUSDocumentAST.isHistoricalFrontMatter` and `VolumeSection.historicalFrontMatterKinds` are public.
+- **A collection's page.** `collectionNeighbors`, `localCollectionStats` and the alias fallback ask the index how it types each of a collection's names (`IndexingPipeline.withStoredTyping(_:)`, by `CollectionKeying.typing(of:)`), since the bundled names are clean and the notes keep the spaces and hyphens they print. One more query a page, 10 to 25 ms on a full index. No signature changes.
+- **Flows.** `ArchivalFlowsData.volumesBetweenCollections` is public and optional: how many volumes lead from one collection to another, or `nil` over a file made before version 81, when the caption and the export's coverage line aren't printed.
