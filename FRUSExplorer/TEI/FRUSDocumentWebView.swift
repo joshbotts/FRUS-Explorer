@@ -127,10 +127,13 @@ func decodeSelectionRect(_ value: Any?) -> CGRect? {
 /// - `colorScheme` — system appearance (light / dark)
 /// - `textSize` — user text-size preference
 /// - `measure` — the column's greatest width, from the user's Reading Width (#1665)
+/// - `isEditorialNote` — whether the document is drawn as an editorial note, which the reader can
+///   correct while it is open (#279, L173)
 ///
-/// A change to any of these four values triggers a full `loadHTMLString` call. This
+/// A change to any of these five values triggers a full `loadHTMLString` call. This
 /// is acceptable because the web view is always displaying a single document; the
 /// reload is imperceptible at human timescales (~10–50 ms for typical FRUS documents).
+/// A document loaded again under its corrected type keeps the reader's place (`ReaderPlace`).
 ///
 /// ## Interactive callbacks
 /// Callbacks receive the raw ref key from the `frusexplorer://` URL (e.g. `"p_HK1"`
@@ -145,6 +148,7 @@ func decodeSelectionRect(_ value: Any?) -> CGRect? {
 ///   1.1 — Session 142: `FRUSURLSchemeHandler` replaces stub; callbacks dispatched
 ///   1.2 — Session 144: `renderHighlights(_:)` called after page load
 ///   1.3 — Session 145: `selectionChanged` message handler registered
+///   1.4 — L173: a document whose type the reader corrects is drawn again where they are (`ReaderPlace`)
 public struct FRUSDocumentWebView: View {
 
     /// The document to render.
@@ -332,9 +336,6 @@ extension FRUSDocumentWebView {
 
 // MARK: - Signature
 
-/// Equality key used by the coordinator to decide whether to reload the web view.
-///
-/// Captures the four inputs that, when changed, require a new `loadHTMLString` call.
 /// An index entry a "See" reference named, to scroll to within the page on screen (Lane 2 of
 /// `Planning/Editors-Annotations-Followups-2026-11-08.md`). Each tap is a new value, `tap` counting
 /// up, so a second tap on the same entry after the reader has scrolled away lands again; a footnote
@@ -347,19 +348,128 @@ struct IndexEntryReveal: Equatable {
     let tap: Int
 }
 
+/// Equality key used by the coordinator to decide whether to reload the web view.
+///
+/// Captures the five inputs that, when changed, require a new `loadHTMLString` call.
 struct WebViewSignature: Equatable {
     let documentId:  String
     let colorScheme: ColorScheme
     let textSize:    TextSizePreference
     /// The column's greatest width (#1665).
     let measure:     ReaderMeasure
+    /// Whether the document is drawn as an editorial note (`FRUSDocumentRenderModel.isDrawnAsEditorialNote`). Without
+    /// it a corrected document, whose id is the same, was given to the web view and never drawn (L173).
+    let isEditorialNote: Bool
 
     static let empty = WebViewSignature(
         documentId:  "",
         colorScheme: .light,
         textSize:    .medium,
-        measure:     .classic
+        measure:     .classic,
+        isEditorialNote: false
     )
+
+    /// Whether `next` is this page's own document under its corrected type, so that the reader is still reading it and
+    /// keeps their place.
+    func isCorrected(by next: WebViewSignature) -> Bool {
+        documentId == next.documentId && isEditorialNote != next.isEditorialNote
+    }
+}
+
+extension FRUSDocumentRenderModel {
+
+    /// Whether the body is drawn in the editorial note's block, which `FRUSDocumentAST.applyingClassificationOverride`
+    /// puts it in or takes it out of when the reader corrects the document's type (#279).
+    var isDrawnAsEditorialNote: Bool {
+        if case .editorialNoteBlock? = bodyNodes.first { return true }
+        return false
+    }
+}
+
+// MARK: - ReaderPlace
+
+/// Keeps the reader's place when the document they're reading is drawn again (L173).
+///
+/// A page that is loaded again opens at its top. When the reader corrects a document's type the body moves into the
+/// editorial note's block or out of it, its lines break elsewhere, and a distance down the page means another line. So
+/// the place is the first character in view and how far down the view it stands: the document's text is the same under
+/// either type, and so is each character's offset in it (`window.FRUSOffsets`), which is what keeps a highlight on its
+/// words. Below the document's text, among the footnotes, the place is the distance from the page's end. A page at its
+/// top has none, and opens there again.
+///
+/// The page carries its own landing, as the collection preview's does. It runs as the page's body ends, before the page
+/// is first drawn, so that the document's top doesn't show on the way, and again once its images are in.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+enum ReaderPlace {
+
+    /// Where the first character drawn at or after an offset stands in the view, or `null` past the last. A space at
+    /// the end of a line, or the second of two, draws nothing and stands nowhere.
+    private static let box = """
+    const map = window.FRUSOffsets ? window.FRUSOffsets.charToNode : [];
+    const box = (offset) => {
+      for (let i = offset; i < map.length; i++) {
+        const { node, localOffset } = map[i], range = new Range();
+        if (node.nodeType === Node.TEXT_NODE) {
+          range.setStart(node, localOffset);
+          range.setEnd(node, localOffset + 1);
+        } else {
+          range.selectNode(node);
+        }
+        const rect = range.getBoundingClientRect();
+        if (rect.height > 0) { return rect; }
+      }
+      return null;
+    };
+    """
+
+    /// The script that reads the place on the page shown: JSON for ``page(_:landingOn:)``, or `null` at the page's top.
+    static let read = """
+    (() => {
+      if (window.scrollY <= 0) { return null; }
+      \(box)
+      let low = 0, high = map.length;
+      while (low < high) {
+        const middle = (low + high) >> 1, rect = box(middle);
+        if (!rect || rect.bottom > 0) { high = middle; } else { low = middle + 1; }
+      }
+      const rect = box(low);
+      return JSON.stringify(rect
+        ? { offset: low, top: rect.top }
+        : { fromEnd: document.documentElement.scrollHeight - window.scrollY });
+    })()
+    """
+
+    /// `page`, landing on the place that ``read`` gave.
+    ///
+    /// - Parameters:
+    ///   - page: The whole page, as `HTMLTemplate.build(model:colorScheme:textSize:measure:)` writes it.
+    ///   - place: What ``read`` gave, or `nil` for a page that opens at its top.
+    /// - Returns: The page to load.
+    static func page(_ page: String, landingOn place: String?) -> String {
+        guard let place else { return page }
+        // The offset engine is the one the page is given once its body has ended, which is too late to land by.
+        let script = """
+        <script>
+        \(kOffsetEngineJS)
+        (() => {
+          \(box)
+          const place = \(place);
+          const land = () => {
+            const rect = 'offset' in place ? box(place.offset) : null;
+            const y = rect ? window.scrollY + rect.top - place.top
+                           : document.documentElement.scrollHeight - place.fromEnd;
+            window.scrollTo(0, Math.max(0, y));
+          };
+          land();
+          window.addEventListener('load', land);
+        })();
+        </script>
+        """
+        guard let end = page.range(of: "</body>", options: .backwards) else { return page + script }
+        return page.replacingCharacters(in: end.lowerBound..<end.lowerBound, with: script)
+    }
 }
 
 // MARK: - Shared Coordinator
@@ -575,6 +685,24 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         return found
     }
 
+    // MARK: A corrected document (L173)
+
+    /// Loads `html`, the document on the page under its corrected type, where the reader is (``ReaderPlace``). The
+    /// footnote or index entry they came for keeps its record, so the page isn't brought back to it.
+    ///
+    /// - Parameters:
+    ///   - html: The page to load.
+    ///   - signature: The page's signature, which another page may take before the place is read; that one is shown.
+    ///   - webView: The web view the document is drawn in.
+    @MainActor
+    func drawAgain(_ html: String, for signature: WebViewSignature, in webView: WKWebView) {
+        Task { @MainActor in
+            let place = (try? await webView.evaluateJavaScript(ReaderPlace.read)) as? String
+            guard lastSignature == signature else { return }
+            webView.loadHTMLString(ReaderPlace.page(html, landingOn: place), baseURL: nil)
+        }
+    }
+
     // MARK: WKNavigationDelegate
 
     /// After each successful page load, paint any pending highlights and reveal any pending
@@ -705,7 +833,8 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
             documentId:  model.documentId,
             colorScheme: colorScheme,
             textSize:    textSize,
-            measure:     measure
+            measure:     measure,
+            isEditorialNote: model.isDrawnAsEditorialNote
         )
         // Always sync selection callbacks (lightweight — just closure assignments)
         context.coordinator.onSelectionChanged = onSelectionChanged
@@ -714,6 +843,7 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
         context.coordinator.onHighlightTapped  = onHighlightTapped
 
         if context.coordinator.lastSignature != sig {
+            let isCorrected = context.coordinator.lastSignature.isCorrected(by: sig)
             context.coordinator.lastSignature = sig
             context.coordinator.schemeHandler?.register(model: model)
             context.coordinator.schemeHandler?.onPersonTap   = onPersonTap
@@ -722,11 +852,16 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
             context.coordinator.schemeHandler?.onBrokenRefTap = onBrokenRefTap
             let html = HTMLTemplate.build(model: model, colorScheme: colorScheme, textSize: textSize,
                                           measure: measure)
+            context.coordinator.forgetSelection()
+            // L173: the reader corrected the type of the document they're reading, and stays where they are.
+            if isCorrected {
+                context.coordinator.drawAgain(html, for: sig, in: webView)
+                return
+            }
             // A new page: whatever was revealed belonged to the outgoing document, so clear the
             // record and let `didFinish` apply the pending anchor against the incoming one.
             context.coordinator.lastRevealedFootnoteAnchor = nil
             context.coordinator.lastRevealedIndexEntry = nil
-            context.coordinator.forgetSelection()
             webView.loadHTMLString(html, baseURL: nil)
         } else if highlightsChanged || anchorChanged || indexEntryChanged {
             Task { @MainActor in
@@ -978,7 +1113,8 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
             documentId:  model.documentId,
             colorScheme: colorScheme,
             textSize:    textSize,
-            measure:     measure
+            measure:     measure,
+            isEditorialNote: model.isDrawnAsEditorialNote
         )
         context.coordinator.onSelectionChanged = onSelectionChanged
         context.coordinator.onSelectionCleared = onSelectionCleared
@@ -987,6 +1123,7 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
         (webView as? _FRUSEditMenuWebView)?.onSelectionVerb = onSelectionVerb
 
         if context.coordinator.lastSignature != sig {
+            let isCorrected = context.coordinator.lastSignature.isCorrected(by: sig)
             context.coordinator.lastSignature = sig
             context.coordinator.schemeHandler?.register(model: model)
             context.coordinator.schemeHandler?.onPersonTap   = onPersonTap
@@ -995,11 +1132,16 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
             context.coordinator.schemeHandler?.onBrokenRefTap = onBrokenRefTap
             let html = HTMLTemplate.build(model: model, colorScheme: colorScheme, textSize: textSize,
                                           measure: measure)
+            context.coordinator.forgetSelection()
+            // L173: the reader corrected the type of the document they're reading, and stays where they are.
+            if isCorrected {
+                context.coordinator.drawAgain(html, for: sig, in: webView)
+                return
+            }
             // A new page: whatever was revealed belonged to the outgoing document, so clear the
             // record and let `didFinish` apply the pending anchor against the incoming one.
             context.coordinator.lastRevealedFootnoteAnchor = nil
             context.coordinator.lastRevealedIndexEntry = nil
-            context.coordinator.forgetSelection()
             webView.loadHTMLString(html, baseURL: nil)
         } else if highlightsChanged || anchorChanged || indexEntryChanged {
             Task { @MainActor in

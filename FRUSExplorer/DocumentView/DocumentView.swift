@@ -292,6 +292,8 @@ enum DocumentSheet: Identifiable {
 ///          download it, where it sent the reader to Browse, which doesn't list it either
 ///   3.31 — L173: a cross-reference into such a volume says so too, and its alert offers no **Download Volume**, which
 ///          did nothing
+///   3.32 — L173: a document whose type the reader corrects is drawn again where they are, with its badge and title,
+///          where the page kept its old shape until it was opened again
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -1905,13 +1907,9 @@ struct DocumentView: View {
             },
             onOpenTool: { tool in openRailTool(tool, vm: vm) },
             onClassificationChanged: {
-                // #279 / W-4: the body's shape follows the effective classification, so a
-                // reclassification reloads the render model in place — never a stale body
-                // beside a fresh badge.
-                Task {
-                    guard let dm = appState.downloadManager else { return }
-                    await vm.load(volumeURL: dm.volumeURL(for: entry.volumeId))
-                }
+                // #279 / W-4: the body's shape, the badge and the title follow the document's type, never one of them
+                // alone. L173: drawn again where it is, since `load` does nothing for a document already on screen.
+                Task { await vm.redrawAsClassified() }
             })
         // #338 step 2: the rail was presented via `.inspector` (iPad) / `.researchRail` sheet
         // (iPhone) — neither reliably inherited `\.sceneID` (review Finding 1), so publish it

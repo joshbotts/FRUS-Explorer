@@ -105,6 +105,8 @@ import WebKit
 ///   2.15 — L173 (the owner's answer 747): a document in a volume the catalogue doesn't list says that the app can't
 ///          download it, with no **Download Volume**, which did nothing
 ///   2.16 — L173: a cross-reference into such a volume says so too, in an alert with OK alone
+///   2.17 — L173: a document whose type the reader corrects is drawn again where they are, with its badge and title,
+///          where the page kept its old shape until it was opened again
 @MainActor
 struct MacDocumentView: View {
 
@@ -569,10 +571,11 @@ struct MacDocumentView: View {
                 highlightCoordinator.pendingHighlightLink = nil
             },
             onClassificationChanged: {
-                // #279 / W-4: reload so the body's shape follows the new classification.
+                // #279 / W-4: the body's shape, the badge and the title follow the document's type. L173: drawn again
+                // where it is, since `load` does nothing for a document already on screen.
                 Task {
-                    guard let dm = appState.downloadManager else { return }
-                    await vm.load(volumeURL: dm.volumeURL(for: entry.volumeId))
+                    await vm.redrawAsClassified()
+                    if vm.renderModel != nil { documentsRead[entry.id] = shown }
                 }
             })
             .frame(width: width)
