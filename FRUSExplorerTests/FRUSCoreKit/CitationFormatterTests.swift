@@ -1252,35 +1252,30 @@ struct FRUSNoteHeadTests {
 
 struct CitationStyleTests {
 
-    #if !SWIFT_PACKAGE // CitationStyle.current and SettingsKeys are the app's
-    @Test("CitationStyle.current defaults to historyAtState when unset")
-    func defaultsToHistoryAtState() {
-        let defaults = UserDefaults.standard
-        let saved = defaults.object(forKey: SettingsKeys.citationStyle)
-        defer {
-            if let saved { defaults.set(saved, forKey: SettingsKeys.citationStyle) }
-            else { defaults.removeObject(forKey: SettingsKeys.citationStyle) }
-        }
-        defaults.removeObject(forKey: SettingsKeys.citationStyle)
+    #if !SWIFT_PACKAGE // the preference and SettingsKeys are the app's
+    // Each test has defaults of its own. In the app's, which every suite in the process shares, each could remove or
+    // replace the style the other had just written (#2320).
+    @Test("The citation style preference defaults to historyAtState when unset")
+    func defaultsToHistoryAtState() throws {
+        let name = "CitationStyleTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
 
-        #expect(CitationStyle.current == .historyAtState)
+        #expect(CitationStyle.current(in: defaults) == .historyAtState)
     }
 
-    @Test("CitationStyle.current persists and round-trips through UserDefaults")
-    func persistsAndRoundTrips() {
-        let defaults = UserDefaults.standard
-        let saved = defaults.object(forKey: SettingsKeys.citationStyle)
-        defer {
-            if let saved { defaults.set(saved, forKey: SettingsKeys.citationStyle) }
-            else { defaults.removeObject(forKey: SettingsKeys.citationStyle) }
-        }
+    @Test("The citation style preference persists and round-trips through UserDefaults")
+    func persistsAndRoundTrips() throws {
+        let name = "CitationStyleTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
 
-        CitationStyle.current = .chicago
-        #expect(CitationStyle.current == .chicago)
+        CitationStyle.setCurrent(.chicago, in: defaults)
+        #expect(CitationStyle.current(in: defaults) == .chicago)
         #expect(defaults.string(forKey: SettingsKeys.citationStyle) == "chicago")
 
-        CitationStyle.current = .turabian
-        #expect(CitationStyle.current == .turabian)
+        CitationStyle.setCurrent(.turabian, in: defaults)
+        #expect(CitationStyle.current(in: defaults) == .turabian)
     }
     #endif
 
