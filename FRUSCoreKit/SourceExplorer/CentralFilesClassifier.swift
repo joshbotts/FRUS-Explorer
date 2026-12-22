@@ -411,11 +411,22 @@ enum CentralFilesClassifier {
                                   defaultValue: "Dateline is a foreign legation in Washington — a note from the foreign mission."))]
         }
 
-        // In a foreign-legation chapter (1.3), a letter from Washington or from the legation
-        // wherever it wrote is a note FROM it — most of Lord Lyons's notes are datelined
-        // "Washington, <date>" and nothing more — and so is its envoy's to the Secretary while he was
-        // away (#2316). Anything else refuses: the despatch fallback below would name a U.S. mission in
-        // the legation's country, which the chapter does not say.
+        // The same from elsewhere: New York, its summer address, a hotel (#2316). In its own chapter, a paper whose
+        // header names no addressee is left to the next rule: a memorandum (frus1894app1/d737), or one the legation
+        // passed on (frus1865p2/d289).
+        if isForeignLegations, !legationChapter || addressee(inHeader: header) != nil {
+            return [CentralFilesClassification(
+                category: .notesFrom, geoKeys: geoKeys, confidence: .high,
+                // The owner chose this sentence (answer 736).
+                rationale: String(localized: "centralFiles.rationale.noteFromNamedLegation",
+                                  defaultValue: "The dateline names a foreign legation or embassy, so this is a note from that mission."))]
+        }
+
+        // In a foreign-legation chapter (1.3), any other letter from Washington or from a legation
+        // is a note FROM it — most of Lord Lyons's notes are datelined "Washington, <date>" and
+        // nothing more — and so is its envoy's to the Secretary while he was away (#2316). Anything
+        // else refuses: the despatch fallback below would name a U.S. mission in the legation's
+        // country, which the chapter does not say.
         if legationChapter {
             // A letter from the President to a sovereign passes through the legation but is neither
             // note; it is filed with the ceremonial letters, which the index does not carry.
@@ -426,15 +437,6 @@ enum CentralFilesClassifier {
                 category: .notesFrom, geoKeys: geoKeys, confidence: .medium,
                 rationale: String(localized: "centralFiles.rationale.legationNoteFrom",
                                   defaultValue: "Printed in FRUS’s correspondence with the foreign legation in Washington, and not from the Department — a note from the legation."))]
-        }
-
-        // A foreign legation or embassy writing from elsewhere: New York, its summer address, a hotel (#2316).
-        if isForeignLegations {
-            return [CentralFilesClassification(
-                category: .notesFrom, geoKeys: geoKeys, confidence: .high,
-                // The owner chose this sentence (answer 736).
-                rationale: String(localized: "centralFiles.rationale.noteFromNamedLegation",
-                                  defaultValue: "The dateline names a foreign legation or embassy, so this is a note from that mission."))]
         }
 
         // Fallback: datelined abroad. The dateline frequently gives only the city (e.g. "Paris,

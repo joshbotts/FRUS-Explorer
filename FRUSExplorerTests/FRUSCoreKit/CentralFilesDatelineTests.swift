@@ -294,15 +294,54 @@ struct CentralFilesDatelineTests {
         #expect(try answers(for: letter) == [line(.despatches, .high, letter.geoKey, letter.roll)])
     }
 
-    /// A legation's own chapter still answers for it, at Possible, where it names no Washington. And the British
-    /// legation at Lima wrote Lord Stanley, not the Department: the chapter decides that one too.
-    @Test("In its own chapter, a legation's note from elsewhere stays Possible", arguments: [
+    /// Its own chapter makes a legation's note no less sure than another chapter does: from New York, from Newport,
+    /// with no place, from Washington in Spanish, for two legations at once, from Mexico itself, and a telegram the
+    /// Chilean minister handed over. The third from the end is Venezuela's, whose name held ours.
+    @Test("In its own chapter too, a letter from the legation its dateline names is its note, Likely (#2316)", arguments: [
+        Letter("frus1881 d487", "No. 483. Señor Navarro to Mr. Evarts.",
+               "Legation of Mexico, New York, November 15, 1880. (Received November 17.)",
+               ["Mexico", "Correspondence with the legation of Mexico at Washington."], "mexico", "188149369"),
         Letter("frus1881 d12", "No. 12. Mr. Carrié to Mr. Blaine.",
                "Argentine Legation, New York, November 28, 1881. (Received November 29.)",
                ["Argentine Republic.", "Correspondence with the legation of the Argentine Republic at Washington."], "argentina", "188024118"),
+        Letter("frus1891 d512", "Sir Julian Pauncefote to Mr. Wharton.",
+               "British Legation, Newport, R. I., August 8, 1891.",
+               ["Great Britain", "Correspondence with the British Legation at Washington."], "great britain", "188084788"),
+        Letter("frus1865p2 d128", "Mr. Burnley to Mr. Seward",
+               "British Legation, February 17, 1865.",
+               ["Correspondence.", "Correspondence with British legation."], "great britain", "188064340"),
         Letter("frus1881 d120", "No. 120. Mr. Martinez to Mr. Blaine.",
                "Legacion de Chile, Washington, October 28, 1881.",
                ["Chili", "Correspondence with the legation of Chili at Washington."], "chile", "188234458"),
+        Letter("frus1866p2 d541", "Mr. Barreda and Mr. Buruaga to Mr. Seward.",
+               "Legations of Peru and Chili, New York, June 7, 1866.",
+               ["Correspondence.", "Peruvian legation."], "peru", "188261284"),
+        Letter("frus1868p2 d602", "Señor Ribas to Mr. Seward.",
+               "Legation of the United States of Venezuela, West Camp, Ulster Co., N. Y., July 24, 1868.",
+               ["Correspondence.", "Venezuela.", "Legation of Venezuela."], "venezuela", "188284516"),
+        Letter("frus1884 d265", "No. 265. Mr. Romero to Mr. Frelinghuysen.",
+               "Legation of Mexico in the United States, Mexico, June 12, 1884. (Received June 16.)",
+               ["Mexico.", "Correspondence with the legation of Mexico at Washington."], "mexico", "188153647"),
+        Letter("frus1891 d299", "Copy of telegram handed to the Second Assistant Secretary of State by the Chilean minister at Washington.",
+               "Legation of Chile, April 2, 1891.",
+               ["Chile", "Correspondence with the Legation of Chile at Washington."], "chile", "188234458"),
+    ])
+    func aLegationsNoteInItsOwnChapter(_ letter: Letter) throws {
+        #expect(try answers(for: letter) == [line(.notesFrom, .high, letter.geoKey, letter.roll)])
+        #expect(try homes(of: letter).first?.classification.rationale
+                == "The dateline names a foreign legation or embassy, so this is a note from that mission.")
+    }
+
+    /// Neither a paper the British legation passed on nor the German embassy's memorandum says who wrote to whom, so
+    /// each rests on its chapter. So does a letter from the British legation at Lima, which wrote Lord Stanley and not
+    /// the Department.
+    @Test("In a legation's chapter, a paper with no sender, or from its country's legation elsewhere, stays Possible", arguments: [
+        Letter("frus1865p2 d289", "[Untitled]",
+               "[Communicated by the British legation June 14, 1865, and referred to in the preceding note.]",
+               ["Correspondence.", "Correspondence with British legation."], "great britain", "188065083"),
+        Letter("frus1894app1 d737", "Memorandum.",
+               "German Embassy, January 24, 1894.",
+               ["VI. Affairs in the Samoan Islands", "Correspondence Between the Department of State and the German Embassy."], "germany", "188191359"),
         Letter("frus1868p1 d187", "Mr. Jorningham to Lord Stanley",
                "British Legation, Lima, January 27, 1868.",
                ["Correspondence.", "British legation."], "great britain", "188067949"),
