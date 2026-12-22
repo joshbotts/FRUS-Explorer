@@ -37,6 +37,20 @@ struct DatelineMission: Sendable, Equatable {
     }
 }
 
+// MARK: - DatelinePlace
+
+/// Where a dateline that names no mission says its letter was written (#2316).
+enum DatelinePlace: Sendable, Equatable {
+    /// Washington, or a department of state's own dateline here: the U.S. one's, or the Confederate one's at Richmond.
+    case capital
+    /// Anywhere else in the United States.
+    case unitedStates
+    /// It doesn't say: a date alone, `[undated.]`, `[Telegram. — October 29, 1863.]`.
+    case unnamed
+    /// Anywhere else, so abroad.
+    case abroad
+}
+
 // MARK: - What a dateline names
 
 /// What a pre-1906 dateline says about whose letter it is: the mission it names, or else the place (#2316).
@@ -77,6 +91,30 @@ extension CentralFilesClassifier {
         return DatelineMission(isUS: false, geoKeys: countries.flatMap {
             centralAmericanStates.contains($0) ? [$0, "central america"] : [$0]
         }, isAtRome: false)
+    }
+
+    /// Where a dateline that names no mission says its letter was written.
+    ///
+    /// The place is what stands before the date, less the day of the week. It's in the United States only where it
+    /// ends with one of ``unitedStatesPlaces``, and unnamed only where nothing stands there or it opens with one of
+    /// ``textWords``. Newport is Rhode Island's in a letter to the Secretary, and Wales's in two that aren't
+    /// (frus1865p4/d527, d528).
+    static func place(inDateline dateline: String, header: String) -> DatelinePlace {
+        let dl = dateline.lowercased()
+        if dl.contains("washington") || isUSDepartmentDateline(dl) || isConfederateDateline(dl) { return .capital }
+        let words = words(ofDateline: dateline)
+        let date = words.indices.first {
+            HistoricalMonth.number(words[$0]) != nil && !($0 > 0 && words[$0 - 1] == "cape")   // Cape May
+        }
+        let place = words[..<(date ?? words.endIndex)].filter { !weekdays.contains($0) }
+        guard let first = place.first, !textWords.contains(first) else { return .unnamed }
+        let isHere = (1...min(5, place.count)).contains {
+            unitedStatesPlaces.contains(place.suffix($0).joined(separator: " "))
+        }
+        if isHere || (place.last == "newport" && secretaryOfStateAddressee(inHeader: header.lowercased())) {
+            return .unitedStates
+        }
+        return .abroad
     }
 
     // MARK: A U.S. mission's name
@@ -235,6 +273,38 @@ extension CentralFilesClassifier {
         let isToThePope = mission.isAtRome && rolls.contains { $0.title.hasPrefix("Papal States") }
         return rolls.filter { !$0.title.hasPrefix(isToThePope ? "Italy" : "Papal States") }
     }
+
+    // MARK: Places in the United States
+
+    /// How a place in the United States ends in the datelines that no mission's name opens, folded: a state, a town
+    /// printed without one, or an office here. With Newport, they place 596 letters of the 39,273.
+    private static let unitedStatesPlaces: Set = [
+        // States.
+        "cal", "california", "conn", "fla", "illinois", "indiana", "la", "long island", "maryland", "mass", "md", "me",
+        "minn", "minnesota", "n h", "n j", "n y", "new hampshire", "new jersey", "new york", "ohio", "pa", "r i",
+        "texas", "va", "vt", "wash",
+        // Towns, and two streets in New York.
+        "atlantic city", "bar harbor", "beverly", "boston", "brattle borough", "brazos santiago", "broad street",
+        "brooklyn", "catskill station", "chicago", "detroit", "front street", "gloucester", "grand street",
+        "harrisburg", "key west", "lenox", "mouse river", "new london", "new orleans", "new york city", "newburyport",
+        "north hampton", "oakland", "oyster bay", "philadelphia", "portland", "saint louis", "san francisco",
+        "saratoga", "sharon springs", "trenton", "west camp", "west gamp",
+        // Offices.
+        "attorney generals office", "bureau of claims", "collectors office", "harvard university",
+        "house of representatives", "senate op the united states",
+    ]
+
+    /// The words that open a dateline which names no place: what the text is, or how it came. `th` opens a Masonic
+    /// lodge's `24th day of the 3d month, in the year of light 5865` (frus1865p4/d92).
+    private static let textWords: Set = [
+        "communicated", "concluded", "extract", "handed", "memorandum", "mr", "presented", "received", "telegram",
+        "th", "undated",
+    ]
+
+    /// The days of the week, which some datelines print before the date.
+    private static let weekdays: Set = [
+        "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+    ]
 
     // MARK: Reading the words
 

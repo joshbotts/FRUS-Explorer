@@ -311,6 +311,66 @@ struct CentralFilesDatelineTests {
         #expect(try answers(for: letter) == [line(.notesFrom, .medium, letter.geoKey, letter.roll)])
     }
 
+    // MARK: Kind 1: a dateline that names no place abroad
+
+    /// A date alone, or with the day of the week; no date; a telegram's; a lodge's year of light; an office here; and
+    /// towns here, with their state and without.
+    static let noPlaceAbroad = [
+        Letter("frus1906p1 d18", "Mr. Adee to Duke de Arcos.",
+               "August 5, 1901.",
+               ["Argentine Republic", "Treaty between Argentina and Spain dispensing with authentication of signatures of letters rogatory"]),
+        Letter("frus1865p4 d632", "Municipal Council of Toronto",
+               "Tuesday, April 18, 1865.",
+               ["Great Britain and dependencies"]),
+        Letter("frus1865p4 d75", "Corps Legislatif, Deputies of the Left",
+               "undated",
+               ["France"], indexed: "1865-04-30"),
+        Letter("frus1864p4 d51", "The extradition of Colonel Arguelles.",
+               "[undated.]",
+               ["Correspondence.", "Spain."], indexed: "1864-06-01"),
+        Letter("frus1864p1 d180", "Laird Brothers to her Majesty’s Foreign Office.",
+               "[Telegram. — October 29, 1863.]",
+               ["Correspondence.", "Great Britain.", "Correspondence between Her Majesty’s Government and Messrs. Laird Brothers."]),
+        Letter("frus1865p4 d92", "Toleration and Progress Lodge",
+               "24th day of the 3d month, in the year of light 5865",
+               ["France"], indexed: "1865-06-18"),
+        Letter("frus1863p2 d601", "Mr. Coffey to Mr. Seward.",
+               "Attorney General’s Office, July 27, 1863.",
+               ["Selections from consular correspondence.", "Great Britain."]),
+        Letter("frus1886 d258", "No. 254. Messrs. Cushing and McKenney to Mr. Bayard.",
+               "Portland, Me., July 3, 1886. [Received July—.]",
+               ["Great Britain", "Selections from Correspondence of the Department of State with parties interested in American Fishing Vessels Molested in Canadian Waters."]),
+        Letter("frus1862 d541", "Mr. Van Limburg to Mr. Seward.",
+               "Sharon Springs, August 22, 1862.",
+               ["Correspondence.", "Netherlands."]),
+        Letter("frus1867p1 d26", "Mr. O’Connell to Mr. Seward.",
+               "Lafayette, Indiana, November 10, 1866.",
+               ["Correspondence.", "Great Britain."]),
+    ]
+
+    @Test("A dateline that names no place, or one in the United States, is no guess at a despatch (#2316)",
+          arguments: noPlaceAbroad)
+    func noPlaceAbroadIsNoDespatch(_ letter: Letter) throws {
+        #expect(try answers(for: letter) == [])
+    }
+
+    /// The letters nearest those: Newport in Wales, which names no country, an embassy that names no place, and a
+    /// letter to our minister at Buenos Ayres from a citizen there.
+    @Test("A letter from abroad is still guessed to be a despatch", arguments: [
+        Letter("frus1865p4 d527", "Watch Committee of the Corporation of Newport",
+               "Newport, May 2, 1865",
+               ["Great Britain and dependencies"], "great britain", "188541930"),
+        Letter("frus1901 d228", "Mr. White to Mr. Hay.",
+               "Embassy, December 20, 1901.",
+               ["Great Britain", "Award by Great Britain of £600 to Charles Lillywhite, a naturalized United States citizen, on account of his arrest, false imprisonment, and deportation from New Zealand to England"], "great britain", "188593484"),
+        Letter("frus1865p4 d17", "Mr. Tomas Guido to Mr. Kirk.",
+               "Buenos Ayres, May 30, 1865.",
+               ["Argentine Republic"], "argentina", "188924704"),
+    ])
+    func aPlaceAbroadIsStillAGuess(_ letter: Letter) throws {
+        #expect(try answers(for: letter) == [line(.despatches, .medium, letter.geoKey, letter.roll)])
+    }
+
     /// A summer address that names no Washington, in chapters on its own country, on another, and on none.
     @Test("A foreign legation's note from its summer address is its note, and says why (#2316)", arguments: [
         Letter("frus1906p1 d19", "Duke de Arcos to Mr. Hay.",
@@ -330,5 +390,42 @@ struct CentralFilesDatelineTests {
         #expect(try answers(for: letter) == [line(.notesFrom, .high, letter.geoKey, letter.roll)])
         #expect(try homes(of: letter).first?.classification.rationale
                 == "The dateline names a foreign legation or embassy, so this is a note from that mission.")
+    }
+
+    /// Burlingame wrote from New York, on leave, and Noyes's telegram names no place.
+    @Test("A letter to the Secretary by the U.S. minister of its chapter's country is his despatch (#2316)", arguments: [
+        (letter: Letter("frus1866p1 d387", "Mr. Burlingame to Mr. Seward",
+               "New York, February 28, 1866.",
+               ["Correspondence.", "China."], "china", "189031839"),
+         minister: "Anson Burlingame, U.S. Envoy Extraordinary and Minister Plenipotentiary to China (1861–1867)"),
+        (letter: Letter("frus1878 d122", "No. 117. Mr. Noyes to Mr. Evarts.",
+               "[Telegram.—Received May 31, 1878.]",
+               ["France."], "france", "188700819"),
+         minister: "Edward F. Noyes, U.S. Envoy Extraordinary and Minister Plenipotentiary to France (1877–1881)"),
+    ])
+    func aMinisterAwayFromHisPost(_ letter: Letter, _ minister: String) throws {
+        #expect(try answers(for: letter) == [line(.despatches, .high, letter.geoKey, letter.roll)])
+        let home = try #require(try homes(of: letter).first)
+        #expect(home.chiefOfMission != nil)
+        #expect(home.classification.rationale == "From \(minister), to the Department of State: a despatch.")
+    }
+
+    /// The register lists neither the minister, Campbell, nor his secretary, Plumb. The French held the City of Mexico,
+    /// so they wrote from New York and New Orleans. frus1867p2 prints one of Campbell's `to Mr, Seward`.
+    @Test("The U.S. legation to Mexico's letters from New Orleans stay its despatches, and say why (#2316)", arguments: [
+        Letter("frus1866p3 d12", "Mr. Plumb to Mr. Seward",
+               "New York, November 10, 1866.",
+               ["Correspondence.", "Mexico."], "mexico", "189113792"),
+        Letter("frus1867p2 d222", "Mr. Campbell to Mr. Seward",
+               "New Orleans, December 24, 1866.",
+               ["Correspondence.", "Mexico."], "mexico", "189113792"),
+        Letter("frus1867p2 d245", "Mr. Campbell to Mr, Seward",
+               "New Orleans, February 9, 1867.",
+               ["Correspondence.", "Mexico."], "mexico", "189113792"),
+    ])
+    func theLegationToMexicoInNewOrleans(_ letter: Letter) throws {
+        #expect(try answers(for: letter) == [line(.despatches, .medium, letter.geoKey, letter.roll)])
+        #expect(try homes(of: letter).first?.classification.rationale
+                == "The U.S. legation to Mexico was in the United States when this was written, so this is likely its despatch.")
     }
 }

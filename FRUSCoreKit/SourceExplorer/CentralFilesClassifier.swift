@@ -251,7 +251,9 @@ public struct CentralFilesClassification: Sendable, Equatable {
 ///         its three sentences): the dateline decides whose letter it is (`CentralFilesDateline.swift`). Where it
 ///         names a mission, `documentHomes` reads only the titles that name one of the mission's countries, and then
 ///         those countries. A U.S. mission's name is read in 62 more forms, and four countries' legations whose names
-///         hold ours aren't ours.
+///         hold ours aren't ours. The guess that a letter is a despatch needs a dateline that names a place abroad,
+///         and the register of chiefs of mission names the minister who wrote one
+///         (`ChiefsOfMissionRoster.author(header:dateline:geoKeys:rollDates:)`)
 enum CentralFilesClassifier {
 
     /// Returns candidate classifications, best-first, or `[]` when no cue applies (e.g. a
@@ -432,13 +434,12 @@ enum CentralFilesClassifier {
                                   defaultValue: "The dateline names a foreign legation or embassy, so this is a note from that mission."))]
         }
 
-        // Fallback: datelined abroad — no Washington / Department of State marker. The
-        // dateline frequently gives only the city (e.g. "Paris, December 11, 1863.") without
-        // spelling out "Legation of the United States". In these country-arranged volumes such
-        // documents are overwhelmingly despatches from the U.S. mission (or enclosures filmed
-        // with them), so resolve to the country's despatch series.
-        if !dl.trimmingCharacters(in: .whitespaces).isEmpty,
-           !dl.contains("washington"), !isUSDepartmentDateline(dl), !isConfederateDateline(dl) {
+        // Fallback: datelined abroad. The dateline frequently gives only the city (e.g. "Paris,
+        // December 11, 1863.") without spelling out "Legation of the United States". In these
+        // country-arranged volumes such documents are overwhelmingly despatches from the U.S. mission
+        // (or enclosures filmed with them), so resolve to the country's despatch series. A dateline
+        // that names no place, or one in the United States, isn't abroad (#2316).
+        if place(inDateline: dateline, header: header) == .abroad {
             return [CentralFilesClassification(
                 category: .despatches, geoKeys: geoKeys, confidence: .medium,
                 rationale: String(localized: "centralFiles.rationale.despatchAbroad",
@@ -876,13 +877,7 @@ extension CentralFilesClassifier {
     /// description; then the honorific tables. Names are folded and
     /// lose their initials and `Jr.`.
     static func addressee(inHeader header: String) -> CentralFilesAddressee? {
-        var h = header.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        if let r = h.range(of: #"^\[?No\.?\s*[\dIVXL]+[½a-z]?\s*\.?\]?\s*"#, options: .regularExpression) {
-            h = String(h[r.upperBound...])
-        }
-        guard let toRange = h.range(of: " to ") else { return nil }
-        let sender = String(h[..<toRange.lowerBound])
-        var addressee = String(h[toRange.upperBound...])
+        guard case (let sender, var addressee)? = parties(inHeader: header) else { return nil }
         if let ocr = addressee.range(of: #"^Mr,\s+"#, options: .regularExpression) {
             addressee.replaceSubrange(ocr, with: "Mr. ")
         }
@@ -935,6 +930,22 @@ extension CentralFilesClassifier {
             .filter { !["jr", "sr", "jun", "junior"].contains(foldName($0)) }
             .flatMap { foldName($0).split(separator: " ").map(String.init) }
         return CentralFilesAddressee(style: style, names: names, senderIsForeign: senderIsForeign)
+    }
+
+    /// Reads the sender from a document header as ``addressee(inHeader:)`` reads the addressee, or `nil` when the
+    /// header names no addressee and so doesn't say which part is the sender (#2316).
+    static func sender(inHeader header: String) -> CentralFilesAddressee? {
+        parties(inHeader: header).flatMap { addressee(inHeader: "The Secretary of State to \($0.sender)") }
+    }
+
+    /// A header's two sides, split at the first ` to `, less its whitespace runs and leading serial.
+    private static func parties(inHeader header: String) -> (sender: String, addressee: String)? {
+        var h = header.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        if let r = h.range(of: #"^\[?No\.?\s*[\dIVXL]+[½a-z]?\s*\.?\]?\s*"#, options: .regularExpression) {
+            h = String(h[r.upperBound...])
+        }
+        guard let toRange = h.range(of: " to ") else { return nil }
+        return (String(h[..<toRange.lowerBound]), String(h[toRange.upperBound...]))
     }
 
     /// Whether a token is a foreign title, with or without its trailing dot. `M.` and `MM.` count only
@@ -1065,14 +1076,29 @@ public struct ChiefsOfMissionRoster: Sendable {
         guard !addressee.senderIsForeign else { return nil }
         guard dateline.range(of: #"department of state\s+(?:for|and)\s+foreign"#,
                              options: [.regularExpression, .caseInsensitive]) == nil else { return nil }
-        guard let dateISO = Self.letterDayISO(dateline: dateline, rollDates: rollDates),
-              let day = Self.dayNumber(iso: dateISO) else { return nil }
+        return chief(named: addressee.names, geoKeys: geoKeys,
+                     dayISO: Self.letterDayISO(dateline: dateline, rollDates: rollDates))
+    }
 
+    /// The chief of mission who wrote a letter, or `nil` when the register can't say (#2316): the sender is
+    /// U.S.-styled, and names exactly one chief of the geo keys on the letter's day, as
+    /// ``decide(header:dateline:geoKeys:rollDates:)`` reads an addressee's name and day.
+    func author(header: String, dateline: String, geoKeys: [String],
+                rollDates: CountrySeriesRollDates? = nil) -> POCOMChiefOfMission? {
+        guard let sender = CentralFilesClassifier.sender(inHeader: header), sender.style == .usStyle else { return nil }
+        return chief(named: sender.names, geoKeys: geoKeys,
+                     dayISO: Self.letterDayISO(dateline: dateline, rollDates: rollDates))
+    }
+
+    /// The one chief of mission of the geo keys whom these folded names match on the day, or `nil` where none or
+    /// several do, or there is no day.
+    private func chief(named names: [String], geoKeys: [String], dayISO: String?) -> POCOMChiefOfMission? {
+        guard let dayISO, let day = Self.dayNumber(iso: dayISO) else { return nil }
         var bySlug: [String: [POCOMChiefOfMission]] = [:]
         var slugOrder: [String] = []
         for key in geoKeys {
             for chief in chiefsByGeoKey[key] ?? [] where Self.covers(chief, day: day)
-                && Self.nameMatches(addressee.names, chief: chief) {
+                && Self.nameMatches(names, chief: chief) {
                 if bySlug[chief.slug] == nil { slugOrder.append(chief.slug) }
                 bySlug[chief.slug, default: []].append(chief)
             }
@@ -1165,8 +1191,8 @@ public struct CentralFilesResolution: Identifiable, Sendable, Equatable {
     public let rolls: [CountryRoll]
     /// Whose dateline produced this home — the document's, or one enclosure's (B-5).
     public var part: CentralFilesDocumentPart = .document
-    /// The chief of mission the addressee rule matched when it promoted this home to "Likely", or
-    /// `nil`. A surface badges the promoted row with the register it came from.
+    /// The chief of mission the register named when it made this home "Likely", or `nil`: the one an instruction
+    /// went to, or the one who wrote a despatch (#2316). A surface badges the row with the register it came from.
     public var chiefOfMission: POCOMChiefOfMission? = nil
     /// Keyed on the part as well as the category: a document and its enclosure can resolve to the
     /// SAME series, and an id of the category alone silently drops one of the two rows.
@@ -1570,7 +1596,8 @@ extension CentralFilesClassifier {
     /// (``CentralFilesClassification/isDespatchAbroadGuess``) yields nothing, and the walk goes on (L138).
     ///
     /// Where the dateline names a mission, only the titles that name one of its countries count, and those countries
-    /// follow them (``DatelineMission/titles(in:)``, #2316). The rolls are looked up by `rollDates`
+    /// follow them (``DatelineMission/titles(in:)``, #2316). Where it names none and can't place the letter, the
+    /// header may say who wrote it (`homeByAuthor`). The rolls are looked up by `rollDates`
     /// (the hydrated document's, which falls back to the index's date where the dateline prints none,
     /// #1976), or by the dateline's own date where the caller passes none. The addressee rule reads the
     /// dateline's own date, or the Office's where the dateline misprints it (#2255), and never the
@@ -1580,6 +1607,10 @@ extension CentralFilesClassifier {
                               rollDates: CountrySeriesRollDates? = nil) -> [CentralFilesResolution] {
         let span = (rollDates ?? .reading(dateline: dateline, indexed: nil)).span
         let mission = mission(inDateline: dateline, header: header)
+        if mission == nil, let home = homeByAuthor(header: header, dateline: dateline, sectionPath: sectionPath,
+                                                   index: index, roster: roster, rollDates: rollDates, span: span) {
+            return [home]
+        }
         let titles = mission?.titles(in: sectionPath) ?? sectionPath
         for (depth, title) in titles.enumerated() {
             let classifications = classify(header: header, dateline: dateline, chapterCountry: title,
@@ -1608,6 +1639,54 @@ extension CentralFilesClassifier {
         return []
     }
 
+    /// The despatch home of a U.S. minister's letter that its dateline can't place, or `nil` (#2316).
+    ///
+    /// Some ministers wrote to the Secretary of State from home. So a letter to the Secretary that names a place in the
+    /// United States, or none, is checked against the register of chiefs of mission. One from a city abroad isn't: that
+    /// is the guess `classify` makes.
+    ///
+    /// The register lists neither man of the U.S. legation to Mexico of 1866–67, which wrote forty-seven letters from
+    /// Ohio, New York, Texas and New Orleans while the French held the City of Mexico: Lewis D. Campbell, the minister,
+    /// and Edward Lee Plumb, his secretary.
+    private static func homeByAuthor(header: String, dateline: String, sectionPath: [String], index: CentralFilesIndex,
+                                     roster: ChiefsOfMissionRoster, rollDates: CountrySeriesRollDates?,
+                                     span: (from: String, through: String)?) -> CentralFilesResolution? {
+        let headerL = header.lowercased()
+        let place = place(inDateline: dateline, header: header)
+        guard secretaryOfStateAddressee(inHeader: headerL), place == .unitedStates || place == .unnamed
+        else { return nil }
+        let isOfTheLegationToMexico = place == .unitedStates
+            && (headerL.hasPrefix("mr. campbell to ") || headerL.hasPrefix("mr. plumb to "))
+            && span.map { $0.from >= "1866-11-02" && $0.through <= "1867-07-03" } ?? false
+        for title in sectionPath {
+            let geoKeys = GeoKeyNormalizer.keys(from: title)
+            let chief = roster.author(header: header, dateline: dateline, geoKeys: geoKeys, rollDates: rollDates)
+            let classification: CentralFilesClassification
+            if let chief {
+                classification = CentralFilesClassification(
+                    category: .despatches, geoKeys: geoKeys, confidence: .high,
+                    // The owner chose this sentence (answer 736). Its twin for an instruction is `applyAddresseeRule`'s.
+                    rationale: rationale(
+                        String(localized: "centralFiles.rationale.despatchFromChiefOfMission %@ %@ %@ %@",
+                               defaultValue: "From %1$@, U.S. %2$@ to %3$@ (%4$@), to the Department of State: a despatch."),
+                        naming: chief, chapterTitle: title))
+            } else if isOfTheLegationToMexico, geoKeys == ["mexico"] {
+                classification = CentralFilesClassification(
+                    category: .despatches, geoKeys: geoKeys, confidence: .medium,
+                    // The owner chose this sentence (answer 736).
+                    rationale: String(localized: "centralFiles.rationale.legationToMexico",
+                                      defaultValue: "The U.S. legation to Mexico was in the United States when this was written, so this is likely its despatch."))
+            } else {
+                continue
+            }
+            let found = rolls(for: classification, index: index, span: span)
+            if !found.isEmpty {
+                return CentralFilesResolution(classification: classification, rolls: found, chiefOfMission: chief)
+            }
+        }
+        return nil
+    }
+
     /// Promotes the Instructions home when the roster names the addressee as the U.S. chief of mission.
     ///
     /// Applies only when the title classified to BOTH Instructions and Notes to Foreign Missions and
@@ -1627,15 +1706,10 @@ extension CentralFilesClassifier {
               let chief = roster.decide(header: header, dateline: dateline, geoKeys: instruction.geoKeys,
                                         rollDates: rollDates)
         else { return homes }
-        let lastYear = String((chief.lastDayISO ?? chief.firstDayISO).prefix(4))
-        let firstYear = String(chief.firstDayISO.prefix(4))
-        let years = firstYear == lastYear ? firstYear : String(
-            format: String(localized: "centralFiles.rationale.tenureYears %@ %@", defaultValue: "%1$@–%2$@"),
-            firstYear, lastYear)
-        let rationale = String(
-            format: String(localized: "centralFiles.rationale.instructionToChiefOfMission %@ %@ %@ %@",
-                           defaultValue: "From the Department of State to %1$@, U.S. %2$@ to %3$@ (%4$@): an instruction."),
-            chief.displayName, chief.roleLabel, printedCountry(fromChapterTitle: chapterTitle), years)
+        let rationale = rationale(
+            String(localized: "centralFiles.rationale.instructionToChiefOfMission %@ %@ %@ %@",
+                   defaultValue: "From the Department of State to %1$@, U.S. %2$@ to %3$@ (%4$@): an instruction."),
+            naming: chief, chapterTitle: chapterTitle)
         var promoted = homes
         promoted[at] = CentralFilesResolution(
             classification: CentralFilesClassification(category: .instructions, geoKeys: instruction.geoKeys,
@@ -1643,6 +1717,20 @@ extension CentralFilesClassifier {
             rolls: homes[at].rolls, part: homes[at].part, chiefOfMission: chief)
         promoted.removeAll { $0.classification.category == .notesTo }
         return promoted
+    }
+
+    /// A sentence that names a chief of mission, from its format: who, his rank, the country and his years there. The
+    /// country is the chapter's as printed, or by its geo key where the chapter is a foreign legation's.
+    private static func rationale(_ format: String, naming chief: POCOMChiefOfMission, chapterTitle: String) -> String {
+        let lastYear = String((chief.lastDayISO ?? chief.firstDayISO).prefix(4))
+        let firstYear = String(chief.firstDayISO.prefix(4))
+        let years = firstYear == lastYear ? firstYear : String(
+            format: String(localized: "centralFiles.rationale.tenureYears %@ %@", defaultValue: "%1$@–%2$@"),
+            firstYear, lastYear)
+        let isLegationChapter = GeoKeyNormalizer.foreignLegationName(inChapterTitle: chapterTitle) != nil
+        let country = isLegationChapter ? GeoKeyNormalizer.keys(from: chapterTitle).first?.capitalized : nil
+        return String(format: format, chief.displayName, chief.roleLabel,
+                      country ?? printedCountry(fromChapterTitle: chapterTitle), years)
     }
 
     /// A chapter title as printed, for a sentence: its chapter number and `(Continued.)` removed and
