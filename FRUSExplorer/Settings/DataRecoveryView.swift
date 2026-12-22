@@ -734,36 +734,46 @@ struct SchemaDeployStatusView: View {
 ///
 /// Version history:
 ///   1.0 — S-4b: extracted from `ResearchDataExportView`
+///   1.1 — L174 (the owner's answers 815 and 823): it says when it can't make a file, where it said "Preparing export…" for
+///          good; and it says what the CSV's rows are
 struct BrokenReferencesReportView: View {
 
-    @State private var csvURL: URL?
-    @State private var jsonURL: URL?
+    /// The files, once the app has tried to make them.
+    @State private var files: BrokenRefsReportExporter.Files?
 
     var body: some View {
         Form {
             Section {
                 Text(String(localized: "settings.export.brokenRefs.footer",
-                            defaultValue: "Every cross-reference in the printed FRUS volumes that points to a document, page, or volume the corpus does not contain. The list covers the whole corpus. The CSV names each broken target once, not once for every occurrence. A fuller spreadsheet, with one row per occurrence and its source line number, is produced by a separate tool rather than in the app."))
+                            defaultValue: "Every cross-reference in the printed FRUS volumes that points to a document, page, or volume the corpus does not contain. The list covers the whole corpus. The CSV lists a broken target once for each document that cites it, or once for the volume when the reference is outside any document."))
                     .foregroundStyle(.secondary)
             } header: {
                 Text(String(localized: "settings.dataRecovery.reports.about", defaultValue: "About"))
             }
 
             Section {
-                if let csvURL {
-                    ShareLink(item: csvURL) {
-                        Label(String(localized: "settings.export.brokenRefs.csv",
-                                     defaultValue: "Export as CSV"), systemImage: "tablecells")
+                if let files {
+                    if let csvURL = files.csv {
+                        ShareLink(item: csvURL) {
+                            Label(String(localized: "settings.export.brokenRefs.csv",
+                                         defaultValue: "Export as CSV"), systemImage: "tablecells")
+                        }
+                    }
+                    if let jsonURL = files.json {
+                        ShareLink(item: jsonURL) {
+                            Label(String(localized: "settings.export.brokenRefs.json",
+                                         defaultValue: "Export as JSON"), systemImage: "doc.badge.arrow.up")
+                        }
+                    }
+                    if !files.isComplete {
+                        Label(String(localized: "settings.export.brokenRefs.failed",
+                                     defaultValue: "The app couldn’t make these files. Make sure this device has free space, then open Broken Cross-References again."),
+                              systemImage: "exclamationmark.triangle.fill")
+                            .font(.callout)
+                            .foregroundStyle(.red)
                     }
                 } else {
                     preparingRow
-                }
-                if let jsonURL {
-                    ShareLink(item: jsonURL) {
-                        Label(String(localized: "settings.export.brokenRefs.json",
-                                     defaultValue: "Export as JSON"), systemImage: "doc.badge.arrow.up")
-                    }
-                } else {
                     preparingRow
                 }
             } header: {
@@ -778,7 +788,7 @@ struct BrokenReferencesReportView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .task { prepare() }
+        .task { files = BrokenRefsReportExporter.writeFiles(from: BrokenRefsIndexStore.shared) }
     }
 
     @ViewBuilder
@@ -787,27 +797,6 @@ struct BrokenReferencesReportView: View {
             ProgressView()
             Text(String(localized: "settings.export.preparing", defaultValue: "Preparing export…"))
                 .foregroundStyle(.secondary)
-        }
-    }
-
-    /// Writes the bundled broken-refs index to temporary CSV + JSON files for `ShareLink`.
-    private func prepare() {
-        guard let index = BrokenRefsIndexStore.shared else { return }
-        do {
-            let csv = BrokenRefsReportExporter.csv(from: index)
-            let csvPath = FileManager.default.temporaryDirectory
-                .appendingPathComponent("frus-broken-cross-references.csv")
-            try Data(csv.utf8).write(to: csvPath, options: .atomic)
-            csvURL = csvPath
-
-            let jsonPath = FileManager.default.temporaryDirectory
-                .appendingPathComponent("frus-broken-cross-references.json")
-            try BrokenRefsReportExporter.jsonData().write(to: jsonPath, options: .atomic)
-            jsonURL = jsonPath
-        } catch {
-            #if DEBUG
-            print("[BrokenReferencesReportView] export prep failed — \(error)")
-            #endif
         }
     }
 }
