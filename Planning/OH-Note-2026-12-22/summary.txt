@@ -84,6 +84,7 @@ dates-in-old-style.csv, by date
          1  The print adds “New style August 24.”
          1  The print marks it “o. s.”
          1  The print marks it “old style.”
+         2  of them with a slip in the printed year as well
        112  others print both and store the new one
 times-in-zulu.csv, by volume
         80  frus1977-80v12

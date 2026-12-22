@@ -542,11 +542,12 @@ FIELDS["filed"] = ["mark", "volume", "filed inside", "line", "head", "date", "li
 FIELDS["numbers"] = ["mark", "volume", "document", "line", "page", "number", "also a number in the opener"]
 FIELDS["notes"] = ["mark", "volume", "document", "line", "what the file has", "what it should be", "evidence"]
 
+YEAR_TOO = " The printed year is a slip too. "
 def verdicts():
     V = {"days": dated(OWN_DAYS, 2), "others": dated(OTHER_DATES, 3), "zulu": places(ZULU_ZONE), "zulu other": dated(ZULU_TIMES, 2), "times": dated(CLOCK_TIMES, 2),
          "styles": places(TWO_STYLES), "styles right": {}, "old alone": {}, "not two": places(NOT_TWO_STYLES), "corrected": places(CORRECTED), "corrected apart": places(CORRECTED_APART),
          "links": places(LINKS_TO_OWN_PAGES), "away": [], "right volume": {}, "numbers": {}, "links read": places(LINKS_READ)}
-    for l in lines_of(TWO_STYLES_RIGHT): v, d, n, r = l.split(); V["styles right"]["frus" + v, d, int(n)] = r
+    for l in lines_of(TWO_STYLES_RIGHT): v, d, n, r, why = l.split(" ", 4); V["styles right"]["frus" + v, d, int(n)] = (r, YEAR_TOO + why)
     for l in lines_of(OLD_STYLE_ALONE): v, d, n, r, why = l.split(" ", 4); V["old alone"]["frus" + v, d, int(n)] = (r, why)
     for l in lines_of(LINKS_AWAY):
         p = l.split(); V["away"].append((p[0], "frus" + p[1], p[2], [int(n) for n in p[3].split(",")], p[4][1:] if len(p) > 4 else "", p[5][2:].split(",") if len(p) > 5 else []))
@@ -573,7 +574,8 @@ def judge(vid, D, V, R):
         if pair and not value(a).startswith(pair[1].isoformat()):
             if k3 in V["not two"]: used["not two"].add(k3)
             elif k3 in V["styles"]:
-                used["styles"].add(k3); rows.append(date_row("styles", "C", vid, x, V["styles right"].get(k3, pair[1].isoformat()), "The print gives one day in two styles; the file has them as a span of days." if "/" in value(a) else "The print gives both days; the file has the old-style one." if value(a).startswith(pair[0].isoformat()) else "The print gives both days; the file has neither."))
+                used["styles"].add(k3); right, year = V["styles right"].get(k3, (pair[1].isoformat(), ""))
+                rows.append(date_row("styles", "C", vid, x, right, ("The print gives one day in two styles; the file has them as a span of days." if "/" in value(a) else "The print gives both days; the file has the old-style one." if value(a).startswith(pair[0].isoformat()) else "The print gives both days; the file has neither.") + year))
                 continue
             else: open_.append(("two styles", k3, x["t"], value(a)))
         # printed in the old style alone, and marked so
@@ -878,7 +880,8 @@ def more(rows, n, say):
     say("page-links.csv, what the words cite"); table([dict(r, c=r["it cites"].split(" (")[0]) for r in by("links")], say, "c")
     say("page-links.csv, what they open"); table([dict(r, own="a page of their own volume" if re.match(r"(?:%s)?#" % re.escape(r["volume"]), r["opens"]) else "a page of another volume") for r in by("links")], say, "own")
     say("page-links.csv, the volumes with most"); table(by("links"), say, "volume", most=12)
-    say("dates-in-old-style.csv, by date"); table(by("styles"), say, "date of"); table(by("styles"), say, "evidence"); say("    %6s  others print both and store the new one" % num("two styles, the new one stored"))
+    say("dates-in-old-style.csv, by date"); table(by("styles"), say, "date of"); table([dict(r, evidence=r["evidence"].split(YEAR_TOO)[0]) for r in by("styles")], say, "evidence")
+    say("    %6d  of them with a slip in the printed year as well" % sum(YEAR_TOO in r["evidence"] for r in by("styles"))); say("    %6s  others print both and store the new one" % num("two styles, the new one stored"))
     say("times-in-zulu.csv, by volume"); table(by("zulu"), say, "volume"); say("    %6s  of frus1977-80v12’s Zulu times are right" % num("Zulu and stored right: frus1977-80v12"))
     say("times-of-documents.csv, what seems to have happened"); table(by("times"), say, "looks like")
     say("dates-inside-documents.csv, by date"); table(by("others"), say, "date of"); say("    %6d  of them a lunar month taken for a Western one" % sum("month is a lunar one" in r["evidence"] for r in by("others")))
@@ -1614,10 +1617,10 @@ TWO_STYLES = r"""
 1910: d174 33469; d176 33572; d270 39463; d657 63610; d922 78169
 """
 
-# two of them whose printed year is a slip: 1896 is printed 1890, and the letter of 1885 cites a note of January 3, 1885
+# two of them whose printed year is a slip as well: volume, document, line, the right day, what gives the year
 TWO_STYLES_RIGHT = r"""
-1885 d498 64630 1885-03-17
-1896 d398 54739 1896-04-14
+1885 d498 64630 1885-03-17 It answers a note of December 22, 1884 (January 3, 1885).
+1896 d398 54739 1896-04-14 It answers the letter of March 28/April 9, 1896, printed before it.
 """
 
 # dates that the print marks as old style: volume, document, line, the new-style day, why
