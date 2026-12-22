@@ -163,8 +163,9 @@ extension DocumentTagAssignment {
     }
 
     /// Brings the index's tag column level with the assignments in `container`, and, when asked,
-    /// clears the rows no assignment accounts for. The only caller of
-    /// ``tagColumnPlan(for:carrying:sweepingStaleRows:)``, and the tag column's twin of
+    /// clears the rows no assignment accounts for: the only caller of
+    /// ``tagColumnPlan(for:carrying:sweepingStaleRows:)`` that clears (`StoredUserContent` plans the
+    /// writes of one volume by it), and the tag column's twin of
     /// `ResearchNote.reconcileNoteText(container:pipeline:sweepingStaleRows:)`.
     ///
     /// The sweep is a parameter for the reason it is one there. The write half is safe anywhere.

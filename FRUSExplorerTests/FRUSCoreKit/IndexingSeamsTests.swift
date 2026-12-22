@@ -26,25 +26,28 @@ import FTS5Store
 // MARK: - IndexingSeamsTests
 
 /// What the pipeline is given by its host (`IndexingSeams.swift`): the stamp store, the data files,
-/// the donor and the passes after indexing.
+/// the donor, what the reader has written, and the passes after indexing.
 ///
 /// Version history:
 ///   1.0 — FRUSCoreKit, part 2: initial implementation
 ///   1.1 — #1604: the pipeline the app builds is given the Spotlight donor
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S23d's follow-up): a host reads the subject index the
 ///          providers decoded once
+///   1.3 — 2026-12-22 (L173, decision 1165): a pass puts back what the host's reader wrote
 @Suite("FRUSCoreKit — the indexer's seams")
 struct IndexingSeamsTests {
 
-    /// A pipeline over a new database in `dir`, with no data files, its own in-memory stamps and
-    /// `donor`, built through the kit's initialiser, which both compilers have.
-    private func makePipeline(dir: URL, donor: (any IndexedDocumentDonor)? = nil) throws -> IndexingPipeline {
+    /// A pipeline over a new database in `dir`, with no data files, its own in-memory stamps, `donor`
+    /// and `userContent`, built through the kit's initialiser, which both compilers have.
+    private func makePipeline(dir: URL, donor: (any IndexedDocumentDonor)? = nil,
+                              userContent: (any DocumentUserContentSource)? = nil) throws -> IndexingPipeline {
         let database = dir.appendingPathComponent("seams.sqlite")
         let volumes = dir.appendingPathComponent("volumes")
         try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
         return try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database), databaseURL: database,
                                     volumesDirectory: volumes, resources: .none,
-                                    defaults: InMemoryIndexingStampStore(), donor: donor)
+                                    defaults: InMemoryIndexingStampStore(), donor: donor,
+                                    userContent: userContent)
     }
 
     /// A temporary directory for `body`, removed after it.
@@ -198,6 +201,56 @@ struct IndexingSeamsTests {
         }
     }
 
+    /// A pass writes a volume's rows from its file, and the words and tags the index carries for Search
+    /// are the host's, so the pipeline asks for them as it finishes each volume, whichever way the volume
+    /// is stored. What the host leaves out is not cleared: one volume says nothing of whether the host's
+    /// store has all loaded.
+    @Test("A pass puts back what the reader wrote about each volume it stores, and clears nothing the host leaves out")
+    func aPassPutsBackWhatTheReaderWrote() async throws {
+        try await withTempDir { dir in
+            let host = StubUserContent()
+            let pipeline = try makePipeline(dir: dir, userContent: host)
+            let search = SearchService(
+                fts5Store: try FTS5Store(databaseURL: dir.appendingPathComponent("seams.sqlite")), pipeline: pipeline)
+            func found(_ word: String) async throws -> [String] {
+                let parameters = SearchParameters(keywords: word, includeDocumentText: false)
+                return try await search.search(parameters: parameters, limit: 10).map { "\($0.volumeId)/\($0.documentId)" }
+            }
+            func tags() throws -> [String] {
+                try pipeline.documentsWithUserTagIds().map { "\($0.volumeId)/\($0.documentId): \($0.userTagIds)" }
+            }
+            for volumeId in ["frus1970v03", "frus1970v04"] { try writeVolume(volumeId, documents: 2, in: dir) }
+            host.hold([
+                // A document the file does not have: the volume's others are written all the same.
+                DocumentUserContent(documentId: "d9", noteText: "lugubrious", summaryText: nil, userTagIds: nil),
+                DocumentUserContent(documentId: "d1", noteText: "quixotic", summaryText: nil, userTagIds: "A B"),
+                DocumentUserContent(documentId: "d2", noteText: nil, summaryText: "obstreperous", userTagIds: nil),
+            ], for: "frus1970v03")
+
+            // One volume by itself, then the whole library over an empty index: the two store paths.
+            try await pipeline.indexVolume("frus1970v03")
+            #expect(host.asked == ["frus1970v03"])
+            for path in ["a volume indexed by itself", "a pass over the library"] {
+                #expect(try await found("quixotic") == ["frus1970v03/d1"], "\(path) left Search without the note")
+                #expect(try await found("obstreperous") == ["frus1970v03/d2"], "\(path) left Search without the summary")
+                #expect(try tags() == ["frus1970v03/d1: A B"], "\(path) left the index without the tags")
+                #expect(try await found("lugubrious").isEmpty)
+                guard host.asked.count == 1 else { break }
+                try await pipeline.removeAllVolumesFromIndex()
+                #expect(try await found("quixotic").isEmpty, "precondition: the wipe took the reader's words")
+                try await pipeline.indexAllVolumes()
+                #expect(host.asked.sorted() == ["frus1970v03", "frus1970v03", "frus1970v04"],
+                        "a pass asks once for each volume it stores")
+            }
+
+            // The host has nothing to say of the volume now, and what the rows hold stays.
+            host.hold([], for: "frus1970v03")
+            try await pipeline.indexVolume("frus1970v03")
+            #expect(try await found("quixotic") == ["frus1970v03/d1"], "a pass over one volume cleared a note")
+            #expect(try tags() == ["frus1970v03/d1: A B"], "a pass over one volume cleared a document's tags")
+        }
+    }
+
     #if !SWIFT_PACKAGE // UIKit's notification name and the app's bundled stores are the app's
     #if canImport(UIKit)
     @Test("The memory-warning observer listens for UIKit's notification by its name")
@@ -267,6 +320,31 @@ private actor CallCount {
     private(set) var value = 0
     /// Records a call.
     func increment() { value += 1 }
+}
+
+/// A host's store of what its reader wrote, which records the volumes it is asked for.
+private final class StubUserContent: DocumentUserContentSource, @unchecked Sendable {
+    /// Guards the two records.
+    private let lock = NSLock()
+    /// What the reader wrote, by volume.
+    private var written: [String: [DocumentUserContent]] = [:]
+    /// The volumes asked for, in order.
+    private var requests: [String] = []
+
+    /// The volumes asked for so far, in order.
+    var asked: [String] { lock.withLock { requests } }
+
+    /// Replaces what the reader wrote about the documents of `volumeId`.
+    func hold(_ documents: [DocumentUserContent], for volumeId: String) {
+        lock.withLock { written[volumeId] = documents }
+    }
+
+    func userContent(inVolume volumeId: String) -> [DocumentUserContent] {
+        lock.withLock {
+            requests.append(volumeId)
+            return written[volumeId] ?? []
+        }
+    }
 }
 
 /// Records what the pipeline offers and withdraws.

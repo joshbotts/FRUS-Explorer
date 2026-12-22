@@ -127,6 +127,7 @@ import SwiftData
 /// Version history:
 ///   1.0 — W-4 (#279): initial implementation
 ///   1.1 — L173: `effective(volumeId:documentId:pipeline:context:)`, the type a document's page draws it under
+///   1.2 — L173 (decision 1165): `reconcile(context:pipeline:volumeURL:)`, for corrections an iCloud import brought
 @MainActor
 enum DocumentClassificationOverrideStore {
 
@@ -232,6 +233,39 @@ enum DocumentClassificationOverrideStore {
             try? await pipeline.applyClassificationOverrides([restoreEntry],
                                                              volumeId: restore.volumeId)
         }
+        try? await pipeline.applyClassificationOverrides(snapshot(context: context))
+    }
+
+    /// Brings the index level with the corrections in `context` once an iCloud import has settled: each is
+    /// written, and a document whose correction was undone on another device takes back the type FRUS gives it
+    /// (L173, decision 1165).
+    ///
+    /// The second half is the corrections' part of the sweep the notes and tags have there, and it waits for the
+    /// settled store as theirs does. It looks among the corrections this session has applied
+    /// (`IndexingPipeline.classificationOverrides`), because the index does not say which of its types are the
+    /// reader's. So it does not find one that was undone while the app was closed, whose document keeps the reader's
+    /// type until its volume is indexed again. It needs no floor against an empty store: what it compares with is
+    /// what this same store held earlier in the session.
+    ///
+    /// - Parameters:
+    ///   - context: The context to read the corrections from.
+    ///   - pipeline: The index to write through.
+    ///   - volumeURL: Where a volume's file is, for the type FRUS gives the document today
+    ///     (`liveParsedIsEditorialNote`). Without the file, the type it had when it was corrected.
+    static func reconcile(context: ModelContext, pipeline: IndexingPipeline,
+                          volumeURL: (String) -> URL?) async {
+        let corrected = Set(fetchAll(context: context).map(\.documentKey))
+        for undone in await pipeline.classificationOverrides
+        where !corrected.contains("\(undone.volumeId)/\(undone.documentId)") {
+            let type = await liveParsedIsEditorialNote(volumeId: undone.volumeId, documentId: undone.documentId,
+                                                       volumeURL: volumeURL(undone.volumeId))
+                ?? undone.parsedIsEditorialNote
+            try? await pipeline.applyClassificationOverrides(
+                [DocumentClassificationOverrideData(volumeId: undone.volumeId, documentId: undone.documentId,
+                                                    isEditorialNote: type, parsedIsEditorialNote: type)],
+                volumeId: undone.volumeId)
+        }
+        // Read again, since the reader can correct a document while the loop waits.
         try? await pipeline.applyClassificationOverrides(snapshot(context: context))
     }
 }

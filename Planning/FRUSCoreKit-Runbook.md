@@ -28,7 +28,7 @@ change to the kit goes in `CLAUDE.md`'s entry instead.
 
 ### What the indexing pipeline is given: the seams
 
-The pipeline is given what the app reads: `IndexingResources` (the bundled data files, as providers), an `IndexingStampStore` (whose requirements are `UserDefaults`' own methods) and an optional `IndexedDocumentDonor`; the app's half — `IndexingResources.bundled`, `extension UserDefaults: IndexingStampStore`, the Spotlight donor and rebuild, `updateSummary(_:)` and the initialiser every app call site uses — is in `FRUSExplorer/Search/IndexingPipeline+App.swift`, and `runPostIndexPasses` runs the passes after indexing: the app's launch calls it, and the web edition's indexer is to.
+The pipeline is given what the app reads: `IndexingResources` (the bundled data files, as providers), an `IndexingStampStore` (whose requirements are `UserDefaults`' own methods), an optional `IndexedDocumentDonor` and, since 1.1.1's row L173, an optional `DocumentUserContentSource`, which answers with what the reader has written about a volume's documents: each pass puts the notes, summaries and tags it names back into the rows it writes, and clears none (decision 1165). A host whose readers' writing is outside the index's own columns, as the web edition's is, passes none; the app's half — `IndexingResources.bundled`, `extension UserDefaults: IndexingStampStore`, the Spotlight donor and rebuild, `StoredUserContent` over its SwiftData store, `updateSummary(_:)` and the initialiser every app call site uses — is in `FRUSExplorer/Search/IndexingPipeline+App.swift`, and `runPostIndexPasses` runs the passes after indexing: the app's launch calls it, and the web edition's indexer is to.
 
 ### The matching engine's volume catalogue
 

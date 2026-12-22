@@ -9,6 +9,7 @@
 import CoreSpotlight
 import Foundation
 import OSLog
+import SwiftData
 
 // MARK: - IndexingPipeline + the app
 
@@ -19,6 +20,8 @@ import OSLog
 ///   it passes the bundled resources, `UserDefaults` (`.standard` unless a test passes a suite) and
 ///   the Spotlight donor.
 /// - ``IndexingResources/bundled``, the app's stores behind the kit's providers.
+/// - ``StoredUserContent``, the reader's notes, summaries and tags, read from SwiftData for the rows a
+///   pass writes.
 /// - Spotlight: the donated item's shape, its schema version and the rebuild.
 /// - `updateSummary(_:)`, which takes the SwiftData summary.
 ///
@@ -29,6 +32,7 @@ import OSLog
 ///   1.1 — 2026-10-31: `updateSummary(_:)` writes the summary's `indexedText`, a structured summary's
 ///          fields as plain text, where it wrote the stored JSON
 ///   1.2 — 2026-11-27 (CI fix): `SpotlightDonor` reaches Spotlight only outside a unit test's host
+///   1.3 — 2026-12-22 (L173, decision 1165): `StoredUserContent`, and the initialiser's `userContent:`
 extension IndexingPipeline {
 
     /// Creates a pipeline over the app's bundled resources, its settings and Spotlight.
@@ -40,17 +44,21 @@ extension IndexingPipeline {
     ///   - stateTracker: Optional tracker for interrupted-indexing sentinel persistence.
     ///   - concurrencyLimit: Maximum simultaneous XML parsers. Default 4.
     ///   - defaults: Where the pipeline's stamps are kept. Default `.standard`.
+    ///   - userContent: The reader's notes, summaries and tags, which each pass puts back into the rows it
+    ///     writes. The app's boot passes its store (``StoredUserContent``); a test of anything else, none.
     init(
         fts5Store: FTS5Store,
         databaseURL: URL,
         volumesDirectory: URL,
         stateTracker: IndexingStateTracker? = nil,
         concurrencyLimit: Int = 4,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        userContent: (any DocumentUserContentSource)? = nil
     ) throws {
         try self.init(fts5Store: fts5Store, databaseURL: databaseURL, volumesDirectory: volumesDirectory,
                       resources: .bundled, stateTracker: stateTracker,
-                      concurrencyLimit: concurrencyLimit, defaults: defaults, donor: SpotlightDonor())
+                      concurrencyLimit: concurrencyLimit, defaults: defaults, donor: SpotlightDonor(),
+                      userContent: userContent)
     }
 
     /// Updates the summary text for a document that is already in the index.
@@ -220,6 +228,62 @@ struct SpotlightDonor: IndexedDocumentDonor {
     func withdraw(volumeId: String) async {
         guard Self.reachesSpotlight(ProcessInfo.processInfo.environment) else { return }
         try? await CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [volumeId])
+    }
+}
+
+// MARK: - StoredUserContent
+
+/// The reader's notes, summaries and tags, read from the app's SwiftData store for the pipeline to put
+/// back into the rows of each volume it stores (L173, decision 1165).
+///
+/// The values are the ones the launch's replay writes, by the same rules, so the two agree and the
+/// replay after a pass finds nothing to change: one text for all of a document's notes
+/// (`ResearchNote.indexedTextPerDocument(_:)`, #1280), its newest summary that is not a draft
+/// (`GeneratedSummary.newestNonDraftPerDocument(_:)`), and its tags in the column's own order
+/// (`DocumentTagAssignment.tagColumnPlan(for:carrying:sweepingStaleRows:)`).
+///
+/// **It reads one volume's records at a time,** as each volume is stored, and not the library's once
+/// for a pass. A pass over the whole series takes minutes, and a note written during it on a volume
+/// not reached yet would be in no copy read at its start; the note's own write finds no row to change.
+/// The three fetches are cheap beside the volume they follow. Measured on 2026-12-22 on the M5 MacBook
+/// Air, over 553 volumes: 0.2 seconds in all for a library of 2,000 records, 4.8 for 13,000 and 14.9
+/// for 65,000, in a rebuild of about six minutes.
+///
+/// A kind of record that cannot be read is left out, which writes nothing for it and clears nothing.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L173, decision 1165): initial implementation
+struct StoredUserContent: DocumentUserContentSource {
+
+    /// The container the reader's records are in: the app's own.
+    let container: ModelContainer
+
+    func userContent(inVolume volumeId: String) -> [DocumentUserContent] {
+        let context = ModelContext(container)
+        let notes = (try? context.fetch(FetchDescriptor<ResearchNote>(
+            predicate: #Predicate { $0.volumeId == volumeId }))) ?? []
+        let summaries = (try? context.fetch(FetchDescriptor<GeneratedSummary>(
+            predicate: #Predicate { $0.volumeId == volumeId }))) ?? []
+        let assignments = (try? context.fetch(FetchDescriptor<DocumentTagAssignment>(
+            predicate: #Predicate { $0.volumeId == volumeId }))) ?? []
+
+        var written: [String: (note: String?, summary: String?, tags: String?)] = [:]
+        for row in ResearchNote.indexedTextPerDocument(notes) {
+            written[row.documentId, default: (nil, nil, nil)].note = row.text
+        }
+        for summary in GeneratedSummary.newestNonDraftPerDocument(summaries) {
+            written[summary.documentId, default: (nil, nil, nil)].summary = summary.indexedText
+        }
+        let tags = DocumentTagAssignment.tagColumnPlan(
+            for: assignments.map { (volumeId: $0.volumeId, documentId: $0.documentId, tagId: $0.tagId) },
+            carrying: [], sweepingStaleRows: false).writes
+        for row in tags {
+            written[row.documentId, default: (nil, nil, nil)].tags = row.userTagIds
+        }
+        return written.map {
+            DocumentUserContent(documentId: $0.key, noteText: $0.value.note, summaryText: $0.value.summary,
+                                userTagIds: $0.value.tags)
+        }
     }
 }
 

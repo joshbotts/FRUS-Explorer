@@ -1165,8 +1165,10 @@ struct VolumesStorageHubView: View {
     /// inside `storeIndexData` — that is what clears rows orphaned by deleted volumes, duplicate
     /// page ranges from earlier bugs, and accumulated FTS5 b-tree fragmentation.
     ///
-    /// User data (notes, highlights, summaries, collections, tags) lives in SwiftData and is
-    /// completely unaffected.
+    /// The reader's notes, highlights, summaries, collections and tags are SwiftData records, which
+    /// this does not touch. Search reads a copy of the notes, summaries and tags, and of the document
+    /// types the reader corrected, from the index: the wipe takes that copy too, and the pass puts it
+    /// back into each volume's rows as it stores them (L173, `IndexingPipeline.restoreUserContent`).
     private func rebuildIndex() async {
         guard let pipeline = appState.indexingPipeline else { return }
         appState.indexWorkInFlight.begin()

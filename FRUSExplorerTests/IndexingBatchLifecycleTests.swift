@@ -14,6 +14,7 @@
 
 import Testing
 import Foundation
+import SwiftData
 @testable import FRUSExplorer
 
 /// The indexing queue's lifecycle, driven by a real `IndexingPipeline` over two volumes.
@@ -510,6 +511,304 @@ struct IndexedVolumeSetTests {
                                      "AppState.runLaunchReindex(with:then:) does not run the passes that follow")
         #expect(pass.upperBound <= following.lowerBound,
                 "AppState.runLaunchReindex(with:then:) runs the passes that follow before the pass")
+    }
+}
+
+// MARK: - ReaderWorkAfterIndexingTests
+
+/// Search finds the reader's notes, summaries, tags and corrected types after every pass that writes a
+/// volume's rows (L173, decision 1165).
+///
+/// ## What broke
+/// The index holds a copy of the reader's work for Search, and the passes wrote rows without it. A
+/// rebuild left Search without all four, in every volume. A file of the reader's own, and a volume the
+/// launch found waiting, came in without their notes, summaries and tags, and a download without its
+/// tags. The re-index a new index version asks for lost the corrected types. Each came back at the next
+/// launch, since no pass touches the records themselves.
+///
+/// ## What these drive
+/// A real store in memory, a real index on disk, the pass as the app runs it, and the app's search. The
+/// fault was that Search did not hold what the reader had written, so each test asks Search. A download
+/// indexes its volume by the same call as a file of the reader's own, so it has no case here; the last
+/// test holds its hook, and the boot, to it.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L173): initial implementation
+@Suite("Indexing — Search keeps the reader's work after every pass (L173)")
+@MainActor
+struct ReaderWorkAfterIndexingTests {
+
+    /// A pass that writes a volume's rows, run here as the app runs it.
+    enum Pass: String, CaseIterable, CustomTestStringConvertible {
+        case rebuild = "Rebuild From Scratch"
+        case launchReindex = "the launch's re-index of the whole library"
+        case waitingVolume = "the launch's pass over a volume that came down while the app was closed"
+        case ownFile = "a file of the reader's own"
+
+        var testDescription: String { rawValue }
+
+        /// Whether the index holds the volume before the pass, with the reader's work in it.
+        var startsIndexed: Bool { self == .rebuild || self == .launchReindex }
+    }
+
+    /// The documents Search finds for each kind of the reader's work.
+    private struct Found: Equatable {
+        var firstNote: Set<String> = []
+        var secondNote: Set<String> = []
+        var summary: Set<String> = []
+        var draft: Set<String> = []
+        var tag: Set<String> = []
+        var notesOwnTag: Set<String> = []
+        var editorialNotes: Set<String> = []
+
+        /// What the reader's work comes to: two notes, a summary and a tag on `d1`; a headnote's draft on
+        /// `d3`, which Search never has, and a tag that one of the notes has and its document doesn't; and `d1`
+        /// corrected to an editorial note where `d2` was one.
+        static let everything = Found(firstNote: ["d1"], secondNote: ["d1"], summary: ["d1"], draft: [],
+                                      tag: ["d1"], editorialNotes: ["d1"])
+    }
+
+    /// One library: a store with the reader's work in it, an index over a folder of volumes, and what
+    /// the app asks them through.
+    @MainActor
+    private struct Library {
+        let directory: URL
+        let volumes: URL
+        let container: ModelContainer
+        let pipeline: IndexingPipeline
+        let service: SearchService
+
+        /// Writes a volume of three documents to `folder`: `d2` is an editorial note, and so is `d1` when
+        /// `correctedByFRUS` says the Office has since put its type right.
+        func write(_ volumeId: String, to folder: URL, correctedByFRUS: Bool = false) throws {
+            let note = " subtype=\"editorial-note\""
+            let xml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <TEI xmlns="http://www.tei-c.org/ns/1.0">
+                  <teiHeader><fileDesc><titleStmt><title>\(volumeId)</title></titleStmt>
+                  <publicationStmt><date>1990</date></publicationStmt>
+                  <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+                  <text><body><div type="compilation" xml:id="comp1">
+                    <div type="document"\(correctedByFRUS ? note : "") xml:id="d1" n="1"><head>1. Telegram</head><p>Ordinary prose.</p></div>
+                    <div type="document"\(note) xml:id="d2" n="2"><head>2. Editorial Note</head><p>Editorial prose.</p></div>
+                    <div type="document" xml:id="d3" n="3"><head>3. Letter</head><p>Further prose.</p></div>
+                  </div></body></text>
+                </TEI>
+                """
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(xml.utf8).write(to: folder.appendingPathComponent("\(volumeId).xml"))
+        }
+
+        /// What Search finds now, each kind of the reader's work asked for by itself.
+        func found() async throws -> Found {
+            func documents(_ change: (inout SearchParameters) -> Void) async throws -> Set<String> {
+                var parameters = SearchParameters(keywords: "prose")
+                change(&parameters)
+                return Set(try await service.search(parameters: parameters, limit: 100).map(\.documentId))
+            }
+            func word(_ word: String, inNotes: Bool) async throws -> Set<String> {
+                try await documents {
+                    $0.keywords = word
+                    $0.includeDocumentText = false
+                    $0.includeNotes = inNotes
+                    $0.includeSummaries = !inNotes
+                }
+            }
+            return Found(firstNote: try await word("quixotic", inNotes: true),
+                         secondNote: try await word("palimpsest", inNotes: true),
+                         summary: try await word("obstreperous", inNotes: false),
+                         draft: try await word("lugubrious", inNotes: false),
+                         tag: try await documents { $0.userTagIds = [ReaderWorkAfterIndexingTests.tagId.uuidString] },
+                         notesOwnTag: try await documents {
+                             $0.userTagIds = [ReaderWorkAfterIndexingTests.notesOwnTagId.uuidString]
+                         },
+                         editorialNotes: try await documents { $0.documentTypeFilter = .editorialNotesOnly })
+        }
+
+        /// The launch's own replays, which put the reader's work into the rows the index holds.
+        func replayAsTheLaunchDoes() async throws {
+            await GeneratedSummary.reconcileSummaryText(container: container, pipeline: pipeline)
+            await ResearchNote.reconcileNoteText(container: container, pipeline: pipeline, sweepingStaleRows: false)
+            try await pipeline.applyClassificationOverrides(
+                DocumentClassificationOverrideStore.snapshot(context: container.mainContext))
+            await DocumentTagAssignment.reconcileTagColumn(container: container, pipeline: pipeline,
+                                                           sweepingStaleRows: false)
+        }
+    }
+
+    nonisolated private static let volumeId = "frus1961-63v98"
+    nonisolated private static let laterVolumeId = "frus1961-63v99"
+    private static let tagId = UUID()
+    private static let notesOwnTagId = UUID()
+
+    /// Runs `body` over a library whose store holds the reader's work on `volumeId` and whose index is empty.
+    private func withLibrary(_ body: (Library) async throws -> Void) async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("frus-reader-work-\(UUID().uuidString)")
+        let volumes = directory.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        context.insert(ResearchNote(documentId: "d1", volumeId: Self.volumeId, bodyText: "A quixotic proposal.",
+                                    userTagIds: [Self.notesOwnTagId]))
+        context.insert(ResearchNote(documentId: "d1", volumeId: Self.volumeId, bodyText: "Compare the palimpsest."))
+        context.insert(GeneratedSummary(documentId: "d1", volumeId: Self.volumeId, promptId: UUID(),
+                                        responseText: "An obstreperous ambassador."))
+        context.insert(GeneratedSummary(documentId: "d3", volumeId: Self.volumeId, promptId: UUID(),
+                                        responseText: "A lugubrious draft.", isHeadnoteDraft: true))
+        context.insert(DocumentTagAssignment(volumeId: Self.volumeId, documentId: "d1", tagId: Self.tagId))
+        DocumentClassificationOverrideStore.setOverride(
+            volumeId: Self.volumeId, documentId: "d1", isEditorialNote: true, parsedIsEditorialNote: false,
+            context: context)
+        DocumentClassificationOverrideStore.setOverride(
+            volumeId: Self.volumeId, documentId: "d2", isEditorialNote: false, parsedIsEditorialNote: true,
+            context: context)
+        try context.save()
+
+        let database = directory.appendingPathComponent("test.db")
+        let store = try FTS5Store(databaseURL: database)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database, volumesDirectory: volumes,
+                                            concurrencyLimit: 1,
+                                            userContent: StoredUserContent(container: container))
+        try await body(Library(directory: directory, volumes: volumes, container: container, pipeline: pipeline,
+                               service: SearchService(fts5Store: store, pipeline: pipeline)))
+    }
+
+    @Test("Search finds the reader's notes, summary, tag and corrected types after the pass", arguments: Pass.allCases)
+    func searchFindsTheReadersWork(after pass: Pass) async throws {
+        try await withLibrary { library in
+            let ownFile = library.directory.appendingPathComponent("own")
+            try library.write(Self.volumeId, to: pass == .ownFile ? ownFile : library.volumes)
+            if pass.startsIndexed { try await library.pipeline.indexVolume(Self.volumeId) }
+            // The launch has run its replays, which find a row only where the index holds the volume.
+            try await library.replayAsTheLaunchDoes()
+            try #require(try await library.found() == (pass.startsIndexed ? Found.everything : Found()))
+
+            let appState = AppState()
+            switch pass {
+            case .rebuild:
+                #expect(await appState.rebuildSearchIndex(pipeline: library.pipeline), "the wipe failed")
+            case .launchReindex:
+                await appState.runLaunchReindex(with: library.pipeline)
+            case .waitingVolume:
+                let waiting = try library.pipeline.volumesAwaitingIndex(excluding: [])
+                #expect(await library.pipeline.finishIndexing(of: waiting) == [Self.volumeId])
+            case .ownFile:
+                // The two calls both hubs' Add Volume makes.
+                let added = try SideloadValidator().validate(
+                    url: ownFile.appendingPathComponent("\(Self.volumeId).xml"), volumesDirectory: library.volumes)
+                try await library.pipeline.indexVolume(added)
+            }
+
+            #expect(try await library.found() == Found.everything,
+                    "after \(pass.rawValue) and with no relaunch, Search is missing some of what the reader wrote")
+        }
+    }
+
+    /// A pass over the whole series takes minutes, and the reader goes on working. A note's own save finds
+    /// no row for a document whose volume the pass hasn't reached, so the pass has to read it when it gets there.
+    @Test("A note written during a whole-library pass is found, in a volume the pass had yet to reach")
+    func aNoteWrittenDuringThePassIsFound() async throws {
+        try await withLibrary { library in
+            try library.write(Self.volumeId, to: library.volumes)
+            try library.write(Self.laterVolumeId, to: library.volumes)
+            let container = library.container
+            let pipeline = library.pipeline
+            await pipeline.setVolumeStoredTestHook { stored in
+                guard stored == Self.volumeId else { return }
+                await Self.writeNote("A somnolent delegate.", on: "d3", of: Self.laterVolumeId,
+                                     in: container, pipeline: pipeline)
+            }
+            try await pipeline.indexAllVolumes()
+            #expect(try pipeline.allIndexedVolumeIds() == [Self.volumeId, Self.laterVolumeId])
+
+            var parameters = SearchParameters(keywords: "somnolent")
+            parameters.includeDocumentText = false
+            parameters.includeSummaries = false
+            let hits = try await library.service.search(parameters: parameters, limit: 100)
+            #expect(hits.map { "\($0.volumeId)/\($0.documentId)" } == ["\(Self.laterVolumeId)/d3"],
+                    "the note was saved while the pass was running, and Search doesn't have it")
+        }
+    }
+
+    /// Saves a note as the note editor does: the record, then the index's row, which may not exist.
+    private static func writeNote(_ text: String, on documentId: String, of volumeId: String,
+                                  in container: ModelContainer, pipeline: IndexingPipeline) async {
+        let context = container.mainContext
+        context.insert(ResearchNote(documentId: documentId, volumeId: volumeId, bodyText: text))
+        try? context.save()
+        await ResearchNote.reindexNoteText(volumeId: volumeId, documentId: documentId, in: context, pipeline: pipeline)
+    }
+
+    /// Another device's correction arrives as a record, and nothing on this device applies it but the settled import.
+    @Test("A correction made on another device reaches Search when its import settles, and one undone there leaves it")
+    func aSettledImportBringsCorrections() async throws {
+        try await withLibrary { library in
+            try library.write(Self.volumeId, to: library.volumes)
+            let context = library.container.mainContext
+            for correction in DocumentClassificationOverrideStore.fetchAll(context: context) { context.delete(correction) }
+            try context.save()
+            try await library.pipeline.indexVolume(Self.volumeId)
+            try #require(try await library.found().editorialNotes == ["d2"], "the types FRUS prints")
+            @MainActor func settle(withFile: Bool = true) async throws -> Set<String> {
+                await DocumentClassificationOverrideStore.reconcile(
+                    context: context, pipeline: library.pipeline,
+                    volumeURL: { withFile ? library.volumes.appendingPathComponent("\($0).xml") : nil })
+                return try await library.found().editorialNotes
+            }
+
+            let arrived = DocumentClassificationOverrideStore.setOverride(
+                volumeId: Self.volumeId, documentId: "d1", isEditorialNote: true, parsedIsEditorialNote: false,
+                context: context)
+            try context.save()
+            #expect(try await settle() == ["d1", "d2"], "the correction waits for the next launch")
+            try await library.pipeline.indexVolume(Self.volumeId)
+            #expect(try await library.found().editorialNotes == ["d1", "d2"],
+                    "a volume indexed again loses the correction until the next launch")
+
+            // Undone there. The document takes back the type it had when it was corrected, or the one its file
+            // gives today where the file is here to ask.
+            context.delete(arrived)
+            try context.save()
+            #expect(try await settle(withFile: false) == ["d2"], "the correction outlives its undoing")
+            DocumentClassificationOverrideStore.setOverride(
+                volumeId: Self.volumeId, documentId: "d1", isEditorialNote: false, parsedIsEditorialNote: false,
+                context: context)
+            try context.save()
+            #expect(try await settle() == ["d2"])
+            for correction in DocumentClassificationOverrideStore.fetchAll(context: context) { context.delete(correction) }
+            try context.save()
+            try library.write(Self.volumeId, to: library.volumes, correctedByFRUS: true)
+            #expect(try await settle() == ["d1", "d2"], "FRUS has put the type right since, and the older one was restored")
+        }
+    }
+
+    /// The boot's pipeline is given the reader's store, a download's hook leaves the put-back to its pass, and the
+    /// settled import brings all four. Each is a call in the app's own source, which no test above can see.
+    @Test("The boot gives the pipeline the reader's store, and a settled import puts all four back")
+    func theAppIsWired() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("FRUSExplorer/App/FRUSExplorerApp.swift"),
+                                encoding: .utf8)
+        let code = source.split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        let boot = try #require(code.range(of: "try? IndexingPipeline("), "the boot's pipeline moved")
+        let arguments = try #require(WindowTargetingTests.balancedBlock(in: code, from: boot.lowerBound,
+                                                                        open: "(", close: ")"))
+        #expect(arguments.contains("userContent: StoredUserContent(container: modelContainer)"),
+                "the app's pipeline has no reader's store, so a rebuild leaves Search without their work: \(arguments)")
+        for writer in [".updateSummaryText(", ".clearSummaryText(", ".updateNoteText(", ".updateUserTagIds("] {
+            #expect(!code.contains(writer), "the boot or a download writes a column itself with \(writer)")
+        }
+        let debounce = try #require(code.range(of: "appState.orphanedTagRepairDebounce = Task"),
+                                    "the settled import's pass moved")
+        let settled = try #require(WindowTargetingTests.balancedBlock(in: code, from: debounce.upperBound))
+        for call in ["ResearchNote.reconcileNoteText(", "DocumentTagAssignment.reconcileTagColumn(",
+                     "GeneratedSummary.reconcileSummaryText(", "DocumentClassificationOverrideStore.reconcile("] {
+            #expect(settled.contains(call), "a settled import never calls \(call)…)")
+        }
     }
 }
 

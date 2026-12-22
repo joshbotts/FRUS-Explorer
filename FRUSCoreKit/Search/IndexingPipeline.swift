@@ -665,6 +665,11 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         owner's answer 730), and a class after a full stop its clause keeps because it ends no sentence: an
 ///         abbreviation's, an initial's, a one-digit date's, or the one at its head after a closing parenthesis (the
 ///         owner's answer 737). `currentDateIndexVersion` → 80
+///  4.84 — 2026-12-22 (plan of record row L173, decision 1165): every pass puts the reader's work
+///         back into the rows it writes (`restoreUserContent(inVolume:)`, from `storeIndexData`): the types they
+///         corrected, which a single volume's pass alone had put back, and their notes, summaries and tags, which
+///         no pass had, read from the host (`DocumentUserContentSource`). A rebuild had left Search without all four
+///         until the next launch. Nothing the parse gives changes, so no index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -703,6 +708,13 @@ public actor IndexingPipeline {
     /// can ask which donor a host's initialiser passed (#1604): a host that passed none indexes as
     /// before and tells no search index anything, and no other test would say so.
     nonisolated let donor: (any IndexedDocumentDonor)?
+
+    /// What the reader has written, which every pass puts back into the rows it writes
+    /// (`restoreUserContent(inVolume:)`), or `nil`: the app's SwiftData store.
+    ///
+    /// Readable inside the module, and `nonisolated`, as `donor` is and for its reason: a host that
+    /// passed none indexes as before, and its reader's notes leave Search at the next rebuild.
+    nonisolated let userContent: (any DocumentUserContentSource)?
 
     /// Effective concurrency cap used by `indexAllVolumes`.
     ///
@@ -2868,6 +2880,8 @@ public actor IndexingPipeline {
     ///     passes `UserDefaults.standard` by default.
     ///   - resources: The bundled data files (`IndexingResources`). Required for the same reason.
     ///   - donor: What indexing tells a system search index, or `nil`.
+    ///   - userContent: What the reader has written, which each pass puts back into the rows it writes,
+    ///     or `nil` for a host that keeps no reader's writing in the index.
     public init(
         fts5Store: FTS5Store,
         databaseURL: URL,
@@ -2876,11 +2890,13 @@ public actor IndexingPipeline {
         stateTracker: IndexingStateTracker? = nil,
         concurrencyLimit: Int = 4,
         defaults: any IndexingStampStore,
-        donor: (any IndexedDocumentDonor)? = nil
+        donor: (any IndexedDocumentDonor)? = nil,
+        userContent: (any DocumentUserContentSource)? = nil
     ) throws {
         try self.init(fts5Store: fts5Store, databaseURL: databaseURL, volumesDirectory: volumesDirectory,
                       resources: resources, stateTracker: stateTracker, concurrencyLimit: concurrencyLimit,
-                      defaults: defaults, donor: donor, readOnly: false, immutable: false, userStore: nil)
+                      defaults: defaults, donor: donor, userContent: userContent,
+                      readOnly: false, immutable: false, userStore: nil)
     }
 
     /// Opens an index another program built, read-only and immutable, to search and browse it:
@@ -2922,7 +2938,8 @@ public actor IndexingPipeline {
         try self.init(fts5Store: fts5Store, databaseURL: databaseURL,
                       volumesDirectory: volumesDirectory ?? databaseURL.deletingLastPathComponent(),
                       resources: resources, stateTracker: nil, concurrencyLimit: 1,
-                      defaults: InMemoryIndexingStampStore(), donor: nil, readOnly: true, immutable: true,
+                      defaults: InMemoryIndexingStampStore(), donor: nil, userContent: nil,
+                      readOnly: true, immutable: true,
                       userStore: userStore)
     }
 
@@ -2959,7 +2976,8 @@ public actor IndexingPipeline {
         try self.init(fts5Store: fts5Store, databaseURL: databaseURL,
                       volumesDirectory: volumesDirectory ?? databaseURL.deletingLastPathComponent(),
                       resources: resources, stateTracker: nil, concurrencyLimit: 1,
-                      defaults: InMemoryIndexingStampStore(), donor: nil, readOnly: true, immutable: false,
+                      defaults: InMemoryIndexingStampStore(), donor: nil, userContent: nil,
+                      readOnly: true, immutable: false,
                       userStore: userStore)
     }
 
@@ -2975,6 +2993,7 @@ public actor IndexingPipeline {
         concurrencyLimit: Int,
         defaults: any IndexingStampStore,
         donor: (any IndexedDocumentDonor)?,
+        userContent: (any DocumentUserContentSource)?,
         readOnly: Bool,
         immutable: Bool,
         userStore: URL?
@@ -2988,6 +3007,7 @@ public actor IndexingPipeline {
         self.concurrencyLimit = concurrencyLimit
         self.defaults = defaults
         self.donor = donor
+        self.userContent = userContent
 
         let (stream, continuation) = AsyncStream.makeStream(of: IndexingProgress.self)
         _progress = stream
@@ -3184,10 +3204,6 @@ public actor IndexingPipeline {
         }
         await stateTracker?.markCompleted(volumeId: volumeId)
         emit(.completed(volumeCount: 1, documentCount: data.documentCache.count))
-        // #279 / W-4: re-assert this volume's classification overrides. The upsert just
-        // restored the parsed TEI values (deliberately — upstream fixes must propagate for
-        // every non-overridden document), so the user's corrections replay on top.
-        try? applyClassificationOverrides(classificationOverrides, volumeId: volumeId)
 
         finished = true
         emitUpdate(IndexingProgressUpdate(
@@ -7843,6 +7859,12 @@ public actor IndexingPipeline {
             if stopsBetweenBatches { try Task.checkCancellation() }
         }
 
+        // L173: the reader's work goes back into the rows just written. Placed HERE for the reason the
+        // subject rows below are: there are two store paths, and a call added to one of them left the
+        // other without it. After the last batch, so that a note saved while the batches were written
+        // is read, and before the volume's last write, so that a volume whose pass finished has it.
+        restoreUserContent(inVolume: data.volumeId)
+
         // --- Remaining auxiliary tables — separate transactions per operation ---
         //
         // IMPORTANT: do NOT combine these into a single monolithic transaction.
@@ -10492,6 +10514,10 @@ public actor IndexingPipeline {
     /// silently wiped them on every re-index, leaving notes/summaries unsearchable
     /// until the next boot-time sync.) Keeping the same row also preserves its
     /// rowid, which the external-content FTS5 tables use as their key.
+    ///
+    /// `is_editorial_note` is replaced, so that a type FRUS has since put right reaches every document
+    /// the reader has not corrected; `restoreUserContent(inVolume:)` then writes the reader's
+    /// corrections back, and what a row that is new to the index lacks.
     ///
     /// The `DO UPDATE SET` list names the corpus columns, so only the
     /// `frus_documents` sync trigger (`AFTER UPDATE OF header, dateline,
@@ -15254,24 +15280,14 @@ public actor IndexingPipeline {
         return result
     }
 
-    /// Applies column assignments to a single `document_cache` row, skipping the
-    /// write entirely when every assigned column already holds its new value.
-    ///
-    /// The `SET` list is built from `assignments` (column names are compile-time
-    /// constants at every call site, never user input). Naming only the columns
-    /// being changed matters: the FTS5 sync triggers are `AFTER UPDATE OF <cols>`,
-    /// so a summary/note write re-tokenizes only `user_content`, and a tags-only
-    /// write touches no FTS5 index at all.
-    ///
-    /// The value guard (`col IS NOT ?` disjunction — `IS NOT` so NULLs compare
-    /// correctly) makes redundant writes match zero rows, so no trigger fires and
-    /// no text is re-tokenized. This is what lets the boot-time SwiftData → index
-    /// sync replay every stored summary and note each launch at negligible cost:
-    /// in the steady state every statement is a no-op.
-    ///
-    /// Logs a warning when the document is not in the cache at all (the write is
-    /// then a no-op, matching the previous fetch-then-update behaviour).
     // MARK: - Classification overrides (#279 / W-4)
+
+    /// The corrections every pass puts back into a volume it stores (`restoreUserContent(inVolume:)`):
+    /// the set the last whole-set `applyClassificationOverrides` call was given. The launch, an iCloud
+    /// import once it has settled, an import of a research file and the store's persist-and-apply tail
+    /// each make one, so a correction made on another device is in it when that device's import has
+    /// settled, where it waited for the next launch until L173.
+    private(set) var classificationOverrides: [DocumentClassificationOverrideData] = []
 
     /// Applies the user's document-classification overrides into
     /// `document_cache.is_editorial_note` — the ONE seam every consumer reads live (search
@@ -15285,16 +15301,11 @@ public actor IndexingPipeline {
     /// whose volume is not indexed is a SILENT no-op — the override reactivates when the
     /// volume indexes, per the `PersonClusterOverride` rule — so no warning probe here.
     ///
-    /// Callers: the launch replay (after the summary/note replay), the per-volume replay
-    /// after `indexVolume` completes (a re-index restores the parsed TEI value by design —
-    /// the upsert keeps propagating upstream fixes for every non-overridden document — so
-    /// the override must be re-asserted), and the override store's persist-and-apply tail.
-    /// The override set cached on this actor for the per-volume replay after `indexVolume`
-    /// — refreshed by every whole-set `applyClassificationOverrides` call (boot, and the
-    /// store's persist-and-apply tail). A synced override arriving from another device
-    /// mid-session reaches this cache at the next boot replay.
-    private var classificationOverrides: [DocumentClassificationOverrideData] = []
-
+    /// Callers: the launch's replay (after the summaries and notes), the settled iCloud import, the
+    /// import of a research file, the override store's persist-and-apply tail, and
+    /// `restoreUserContent(inVolume:)` for each volume a pass stores: the upsert writes the type the
+    /// parse gives, by design, so that a type FRUS has put right reaches every document with no
+    /// correction, and the reader's corrections are written after it.
     public func applyClassificationOverrides(
         _ overrides: [DocumentClassificationOverrideData],
         volumeId: String? = nil
@@ -15357,6 +15368,64 @@ public actor IndexingPipeline {
         return header.isEmpty ? nil : header
     }
 
+    /// Puts the reader's work back into the rows of a volume a pass has just written: the types they
+    /// corrected, then their notes, summaries and tags (L173, decision 1165).
+    ///
+    /// No pass touches the records themselves, which are the host's. The index holds a copy of them for
+    /// Search, and a pass writes rows without it: a rebuild deletes the rows first, a volume new to the
+    /// index has none, and a volume indexed again takes the type its parse gives
+    /// (`documentCacheUpsertSQL`). Until L173 only `indexVolume` put anything back, and that the
+    /// corrected types alone; the rest waited for the next launch.
+    ///
+    /// **It writes, and never clears.** Clearing a column rests on the host's whole store having
+    /// loaded, and one volume says nothing of that: a reader with no note in this volume is the
+    /// ordinary case. The app clears in its own passes over the whole library.
+    ///
+    /// Each document's columns are written at once, so its words are indexed once, and those that
+    /// already hold their values are left alone. A failure is logged and never fails the pass: the
+    /// launch's replay writes what this could not.
+    private func restoreUserContent(inVolume volumeId: String) {
+        do {
+            try applyClassificationOverrides(classificationOverrides, volumeId: volumeId)
+        } catch {
+            logger.error("restoreUserContent: types failed for \(volumeId, privacy: .public): \(String(describing: error), privacy: .public)")
+        }
+        guard let documents = userContent?.userContent(inVolume: volumeId), !documents.isEmpty else { return }
+        do {
+            try inTransaction {
+                for document in documents {
+                    let columns: [(column: String, value: String?)] = [
+                        (column: "note_text", value: document.noteText),
+                        (column: "summary_text", value: document.summaryText),
+                        (column: "user_tag_ids", value: document.userTagIds),
+                    ].filter { $0.value != nil }
+                    guard !columns.isEmpty else { continue }
+                    try updateCacheColumns(volumeId: volumeId, documentId: document.documentId,
+                                           label: "restoreUserContent", assignments: columns)
+                }
+            }
+        } catch {
+            logger.error("restoreUserContent: notes, summaries and tags failed for \(volumeId, privacy: .public): \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Applies column assignments to a single `document_cache` row, skipping the
+    /// write entirely when every assigned column already holds its new value.
+    ///
+    /// The `SET` list is built from `assignments` (column names are compile-time
+    /// constants at every call site, never user input). Naming only the columns
+    /// being changed matters: the FTS5 sync triggers are `AFTER UPDATE OF <cols>`,
+    /// so a summary/note write re-tokenizes only `user_content`, and a tags-only
+    /// write touches no FTS5 index at all.
+    ///
+    /// The value guard (`col IS NOT ?` disjunction — `IS NOT` so NULLs compare
+    /// correctly) makes redundant writes match zero rows, so no trigger fires and
+    /// no text is re-tokenized. This is what lets the boot-time SwiftData → index
+    /// sync replay every stored summary and note each launch at negligible cost:
+    /// in the steady state every statement is a no-op.
+    ///
+    /// Logs a warning when the document is not in the cache at all (the write is
+    /// then a no-op, matching the previous fetch-then-update behaviour).
     private func updateCacheColumns(
         volumeId: String,
         documentId: String,
