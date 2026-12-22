@@ -33,6 +33,8 @@ import SwiftData
 ///          documents those this device has indexed (`indexedVolumeIds`), and what it amounts to here (`coverage`)
 ///   1.5 — 2026-12-12: #2210 (L124) — a saved search by person finds its person in the index as it stands
 ///          (`personMentionStore`), as Search does when it is opened
+///   1.6 — 2026-12-22: L172 (the owner's answer 740) — a date range is every document dated in it, where it was the
+///          earliest 5,000
 @MainActor
 struct WordCloudScopeResolver {
 
@@ -205,10 +207,13 @@ struct WordCloudScopeResolver {
             return Resolved(scope: scope, title: title, keys: keys, isCorpus: false)
 
         case let .dateRange(startISO, endISO):
+            // Every document dated in the range (L172, the owner's answer 740). It was the earliest 5,000, under the
+            // whole range's title: 1961 to 1963, which holds 10,892, stopped at April 14, 1962, six months before the
+            // Cuban missile crisis. The read is Chronology's own for the save of a range, which takes the documents its
+            // list does, with no limit and none of their display fields.
             let range = DateRange(earliest: startISO, latest: endISO)
-            let rows = (try await pipeline?.documentsInDateRange(
-                range, scopeVolumeIds: nil, ascending: true, limit: Self.dateRangeKeyLimit)) ?? []
-            let keys = rows.map { WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
+            let entries = (try await pipeline?.documentDatesInDateRange(range)) ?? []
+            let keys = entries.map { WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
             return Resolved(
                 scope: scope,
                 title: WordCloudScope.dateRangeTitle(startISO: startISO, endISO: endISO),
@@ -216,10 +221,6 @@ struct WordCloudScopeResolver {
             )
         }
     }
-
-    /// Hard cap on documents pulled for a date-range cloud, mirroring the Chronology
-    /// browser's load limit so a very wide range stays responsive.
-    private static let dateRangeKeyLimit = 5000
 
     /// A working corpus's `"volumeId/documentId"` keys as the count's keys, split at the first `/`, in their order; a
     /// key with no `/` is skipped, never invented into a document (`CorporaAxis.volumeSections`' rule).

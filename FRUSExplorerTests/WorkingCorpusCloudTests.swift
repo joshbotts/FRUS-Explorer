@@ -37,6 +37,8 @@ import Testing
 //          (`aStorePassDuringTheCount`), and the order the callers read in, from their source, shown first
 //   1.7 — 2026-12-17 (row L137, #2239): the series' cloud planted on disk carries the tally of the series' documents
 //          that a count made with the series' list carries, so that only the index's change has it counted again
+//   1.8 — 2026-12-22 (row L172, the owner's answer 740): a date range's cloud counts every document dated in it
+//          (`DateRangeCloudTests`)
 
 // MARK: - The gap, shown first
 
@@ -338,6 +340,155 @@ struct WorkingCorpusCloudLoadTests {
             #expect(after.coverage?.coverageDescription == "0 of 3 documents indexed on this device")
             withExtendedLifetime(container) {}
         }
+    }
+}
+
+// MARK: - A date range's cloud (L172)
+
+/// A cloud for a range of dates counts every document dated in it (row L172, the owner's answer 740). It read the
+/// earliest 5,000 and carried the whole range's title: a cloud of 1961 to 1963, which holds 10,892 documents, stopped at
+/// April 14, 1962, and one of World War II at July 11, 1940.
+///
+/// Over an index of one volume, `vol1`, with 5,020 documents dated two to a day from January 1, 1945 on. The last 20
+/// alone hold *armistice*.
+@Suite("L172 — a date range's cloud counts every document in it", .serialized)
+@MainActor
+struct DateRangeCloudTests {
+
+    /// How many documents the volume holds, and how many of them, the last, hold *armistice*.
+    private static let documents = 5_020, late = 20
+
+    /// The range the volume's documents are dated in, and more.
+    private static let range = WordCloudScope.dateRange(startISO: "1945-01-01", endISO: "1955-12-31")
+
+    /// The progress a count reports, gathered from whichever thread reports it.
+    private final class ProgressCalls: @unchecked Sendable {
+        private let lock = NSLock()
+        private var calls: [(processed: Int, total: Int)] = []
+        func record(_ processed: Int, _ total: Int) { lock.withLock { calls.append((processed, total)) } }
+        var all: [(processed: Int, total: Int)] { lock.withLock { calls } }
+    }
+
+    /// The day document `number` is dated, two documents to a day.
+    private static func day(_ number: Int) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let first = calendar.date(from: DateComponents(year: 1945, month: 1, day: 1))!
+        let parts = calendar.dateComponents([.year, .month, .day],
+                                            from: calendar.date(byAdding: .day, value: (number - 1) / 2, to: first)!)
+        return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+    }
+
+    /// `body` over an app state whose word cloud reads the volume's index, with the folder it is in.
+    private func withIndex(
+        _ body: @MainActor (AppState, ModelContext, IndexingPipeline) async throws -> Void
+    ) async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSDateRangeCloud-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let documents = (1...Self.documents).map { number in
+            """
+            <div type="document" xml:id="d\(number)"><head>\(number). Telegram</head>
+            <dateline><date when="\(Self.day(number))">\(Self.day(number))</date></dateline>
+            <p>The \(number > Self.documents - Self.late ? "armistice" : "treaty") holds.</p></div>
+            """
+        }
+        try Data("<?xml version=\"1.0\"?><TEI><text><body>\(documents.joined())</body></text></TEI>".utf8)
+            .write(to: volumes.appendingPathComponent("vol1.xml"))
+        let databaseURL = dir.appendingPathComponent("test.sqlite")
+        let store = try FTS5Store(databaseURL: databaseURL)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: databaseURL,
+                                            volumesDirectory: volumes, concurrencyLimit: 1)
+        try await pipeline.indexVolume("vol1")
+        let state = AppState()
+        state.indexingPipeline = pipeline
+        state.searchService = SearchService(fts5Store: store, pipeline: pipeline)
+        state.wordFrequencyService = WordFrequencyService(pipeline: pipeline)
+        let container = try ModelContainer.makeTestContainer()
+        try await body(state, container.mainContext, pipeline)
+        withExtendedLifetime(container) {}
+    }
+
+    @Test("Every document dated in the range is counted, the latest among them, and the count says how far it has come")
+    func everyDocumentIsCounted() async throws {
+        try await withIndex { state, context, pipeline in
+            let calls = ProgressCalls()
+            let loaded = try await WordCloudLoader.load(
+                scope: Self.range, excludeBoilerplate: true, hiddenWords: [], limit: 50,
+                appState: state, modelContext: context, progress: { calls.record($0, $1) })
+            #expect(loaded.result.documentCount == Self.documents)
+            let counts = Dictionary(uniqueKeysWithValues: loaded.result.terms.map { ($0.term, $0.count) })
+            #expect(counts["armistice"] == Self.late, "the range's last documents were left out: \(counts)")
+            #expect(counts["treaty"] == Self.documents - Self.late)
+            #expect(calls.all.count > 10, "a range of \(Self.documents) documents reported \(calls.all.count) steps")
+            #expect(calls.all.last.map { $0.processed == Self.documents && $0.total == Self.documents } == true)
+
+            // The count this made is on disk where a launch with a working tagger keeps one (#1373), so it is taken out.
+            WordCloudDiskCache.remove(key: WordCloudDiskCache.key(
+                signature: Self.range.signature, limit: 50, includeDiplomatic: true,
+                extras: WordCloudSettings.extraStopwords(for: .allTerms).sorted().joined(separator: ","),
+                tuning: WordCloudSettings.tuning.cacheToken,
+                fingerprint: try await WordCloudDiskCache.fingerprint(of: pipeline)))
+
+            // A narrower range is its own documents, as before.
+            let day = try await WordCloudLoader.load(
+                scope: .dateRange(startISO: "1945-01-02", endISO: "1945-01-03"), excludeBoilerplate: true,
+                hiddenWords: [], limit: 50, appState: state, modelContext: context)
+            #expect(day.result.documentCount == 4)
+        }
+    }
+
+    @Test("Leaving the cloud stops the count: a load whose task is cancelled ends at its next step and gives no cloud")
+    func leavingStopsTheCount() async throws {
+        try await withIndex { state, context, _ in
+            let calls = ProgressCalls()
+            let load = Task { @MainActor in
+                try await WordCloudLoader.load(
+                    scope: Self.range, excludeBoilerplate: true, hiddenWords: [], limit: 50,
+                    appState: state, modelContext: context,
+                    progress: { processed, total in
+                        calls.record(processed, total)
+                        // As `.task(id:)` cancels it when the cloud's page goes.
+                        withUnsafeCurrentTask { $0?.cancel() }
+                    })
+            }
+            await #expect(throws: CancellationError.self) { _ = try await load.value }
+            #expect(calls.all.count == 1, "the count went on for \(calls.all.count) steps after its task was cancelled")
+        }
+    }
+
+    /// Which counts outlive the launch, and which show the bar: the two the loader asks of every scope.
+    @Test("A date range's count is kept on disk and shows its progress, as a subseries' and a subject's do")
+    func whichCountsAreKept() {
+        let id = UUID()
+        let kept: [WordCloudScope] = [.subseries(subseriesId: "1961–1963"), Self.range,
+                                      .subjectCategory(category: "Arms Control", subcategory: nil)]
+        let held: [WordCloudScope] = [.document(volumeId: "vol1", documentId: "d1"), .volume(volumeId: "vol1"),
+                                      .collection(id: id), .userTag(id: id), .savedSearch(id: id), .customScope(id: id)]
+        for scope in kept {
+            #expect(WordCloudLoader.keepsOnDisk(scope) && WordCloudLoader.reportsProgress(scope), "\(scope)")
+        }
+        for scope in held {
+            #expect(!WordCloudLoader.keepsOnDisk(scope) && !WordCloudLoader.reportsProgress(scope), "\(scope)")
+        }
+        // A working corpus shows its progress and is held in memory (L65).
+        #expect(WordCloudLoader.reportsProgress(.workingCorpus(id: id)) && !WordCloudLoader.keepsOnDisk(.workingCorpus(id: id)))
+    }
+
+    /// The number of terms asked for is part of what a count is kept under, so the two have to ask for one number.
+    @Test("A comparison asks for the count the Word Cloud asks for, so the cloud it is opened from is not counted twice")
+    func aComparisonReusesTheCount() throws {
+        typealias Scan = NaturalLanguageReadinessScanTests
+        let folder = Scan.repoRoot.appending(path: "FRUSExplorer/Analytics/WordCloud")
+        let comparison = Scan.code(try String(contentsOf: folder.appending(path: "WordCloudComparisonView.swift"), encoding: .utf8))
+        let cloud = Scan.code(try String(contentsOf: folder.appending(path: "WordCloudView.swift"), encoding: .utf8))
+        #expect(comparison.contains("limit: WordCloudLoader.standardTermLimit,"))
+        #expect(cloud.contains("private static let termLimit = WordCloudLoader.standardTermLimit"))
+        #expect(cloud.contains("limit: Self.termLimit, lens: lens,"))
+        #expect(comparison.components(separatedBy: "result.terms").count - 1 == 2,
+                "the column shows the count's words past its first 80, or none: \(comparison.components(separatedBy: "result.terms").count - 1)")
     }
 }
 
