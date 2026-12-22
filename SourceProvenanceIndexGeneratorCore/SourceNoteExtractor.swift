@@ -43,13 +43,17 @@ import SourceNoteKit
 ///         released aren't collected
 ///   1.3 — 2026-12-22 (L171, the owner's answer 795): the caller passes the volume's id, and a volume of 1906 or
 ///         earlier yields nothing
+///   1.4 — 2026-12-22 (L171, the owner's answer 795): a mark of the book's own ("[Attachment]") is no source note in a
+///         later volume either
 public final class SourceNoteExtractor: NSObject, XMLParserDelegate, @unchecked Sendable {
 
     /// Extracts the whitespace-collapsed text of every `type="source"` element from a
     /// volume's TEI XML. Returns an empty array when the volume has no source notes.
     ///
     /// A volume of 1906 or earlier has none, whatever it tags as one
-    /// (`SourceNoteParser.volumeCanHaveSourceNotes(_:)`, the owner's answer 795).
+    /// (`SourceNoteParser.volumeCanHaveSourceNotes(_:)`, the owner's answer 795). A later one tags 1,930 marks of the book's
+    /// own as source notes, most of them over an attachment, and they aren't collected
+    /// (`SourceNoteParser.isPrintedMark(_:)`).
     ///
     /// - Parameters:
     ///   - data: The raw TEI XML bytes.
@@ -73,6 +77,10 @@ public final class SourceNoteExtractor: NSObject, XMLParserDelegate, @unchecked 
     private var sourceDepth: Int?
     /// Accumulated characters for the currently-open source element.
     private var buffer = ""
+    /// Those of them that stand in no footnote inside it: a mark can hold one, "[Attachment]" with the note *Top Secret*.
+    private var ownWords = ""
+    /// The depth at which the outermost footnote inside the source element started, or `nil` outside one.
+    private var footnoteDepth: Int?
     /// The depth at which the open division of a document not yet released started, or `nil` outside one.
     private var pendingDepth: Int?
 
@@ -89,12 +97,16 @@ public final class SourceNoteExtractor: NSObject, XMLParserDelegate, @unchecked 
         if sourceDepth == nil, pendingDepth == nil, type == "source" {
             sourceDepth = elementDepth
             buffer = ""
+            ownWords = ""
+        } else if sourceDepth != nil, footnoteDepth == nil, elementName == "note" {
+            footnoteDepth = elementDepth
         }
     }
 
     public func parser(_ parser: XMLParser, foundCharacters string: String) {
         guard sourceDepth != nil else { return }
         buffer += string
+        if footnoteDepth == nil { ownWords += string }
     }
 
     public func parser(_ parser: XMLParser,
@@ -103,9 +115,10 @@ public final class SourceNoteExtractor: NSObject, XMLParserDelegate, @unchecked 
                        qualifiedName qName: String?) {
         defer { elementDepth -= 1 }
         if pendingDepth == elementDepth { pendingDepth = nil }
+        if footnoteDepth == elementDepth { footnoteDepth = nil }
         if let depth = sourceDepth, elementDepth == depth {
             let text = Self.collapseWhitespace(buffer)
-            if !text.isEmpty { notes.append(text) }
+            if !text.isEmpty, !SourceNoteParser.isPrintedMark(ownWords) { notes.append(text) }
             sourceDepth = nil
             buffer = ""
         }

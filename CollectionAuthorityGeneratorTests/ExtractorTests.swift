@@ -1122,21 +1122,33 @@ struct PublishedSourcesPartTests {
 @Suite("A volume of 1906 or earlier has no source notes (the owner's answer 795)")
 struct EarlyVolumeNoteTests {
 
-    private static let letter = Data("""
+    /// A letter with `note` as its one source-tagged note.
+    private static func letter(_ note: String) -> Data {
+        Data("""
         <TEI><text><body><div type="chapter">
-          <div type="document" n="3" subtype="historical-document" xml:id="d3">
-            <head><persName type="from">Count Meysenbug</persName> to <persName type="from">Baron Wydenbruck</persName></head>
-            <note rend="inline" rendition="#center" type="source">[Translation.]</note>
-            <p><hi rend="smallcaps">Baron</hi>: It is with the deepest indignation that the imperial government has heard.</p>
+          <div type="document" n="201" subtype="historical-document" xml:id="d201">
+            <note rend="inline" type="source">\(note)</note>
+            <head><persName type="from">Her Majesty’s Treasury</persName> to <persName type="to">Laird Brothers</persName>.</head>
+            <p><hi rend="smallcaps">Gentlemen:</hi> In reply to your letter of the 12th instant, I am commanded by the lords.</p>
           </div>
         </div></body></text></TEI>
         """.utf8)
+    }
 
-    @Test("The same letter gives no note in frus1865p4 and one in frus1907p1")
+    @Test("The Treasury's number gives no note in frus1864p1, whose letter it is, and one in frus1907p1")
     func theVolumeDecides() {
-        #expect(DocumentNoteExtractor.extract(fromXML: Self.letter, volumeId: "frus1865p4").map(\.note) == [])
-        let later = DocumentNoteExtractor.extract(fromXML: Self.letter, volumeId: "frus1907p1")
-        #expect(later.map(\.note) == ["[Translation.]"])
-        #expect(later.map(\.documentId) == ["d3"])
+        #expect(DocumentNoteExtractor.extract(fromXML: Self.letter("57013/1."), volumeId: "frus1864p1").map(\.note) == [])
+        let later = DocumentNoteExtractor.extract(fromXML: Self.letter("57013/1."), volumeId: "frus1907p1")
+        #expect(later.map(\.note) == ["57013/1."])
+        #expect(later.map(\.documentId) == ["d201"])
+    }
+
+    @Test("A mark of the book's own gives no note in any volume", arguments: [
+        // frus1865p4 d3, frus1948v02 d260 and frus1948v01p2 d34, each of which has no other note
+        ("frus1865p4", "[Translation.]"), ("frus1948v02", "Appendix “A”"), ("frus1948v01p2", "Enclosure"),
+    ])
+    func aMarkIsNoNote(_ volume: String, _ mark: String) {
+        #expect(DocumentNoteExtractor.extract(fromXML: Self.letter(mark), volumeId: volume).isEmpty)
+        #expect(DocumentNoteExtractor.extract(fromXML: Self.letter(mark), volumeId: "frus1948v02").isEmpty)
     }
 }

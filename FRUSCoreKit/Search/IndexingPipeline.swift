@@ -700,6 +700,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  4.99 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 1): a volume's list of sources is stored as the
 ///         page prints it, by the one rule its three readers share; and a collection's documents are found however their
 ///         notes space its name (`withStoredSpacing(_:)`), which the shared list now prints without a tag's spaces
+///  5.00 — 2026-12-22 (L171, index version 81, the owner's answer 795): a mark of the book's own is no source note in a volume
+///         after 1906 either (`SourceNoteParser.isPrintedMark(_:)`)
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2122,7 +2124,8 @@ public actor IndexingPipeline {
     ///   - **No source notes in a volume of 1906 or earlier** (the owner's answer 795,
     ///     `SourceNoteParser.volumeCanHaveSourceNotes(_:)`): 1,082 documents and 5 chapters in 24 volumes store no
     ///     `source_note` and no `document_sources` row. Theirs was the book's own mark, "[Translation.]" or "No. 23.",
-    ///     and the mark stays in `body_text`.
+    ///     and the mark stays in `body_text`. So do ten documents of seven later volumes, whose only note is such a mark
+    ///     ("Appendix “A”", `SourceNoteParser.isPrintedMark(_:)`).
     ///   - **Filed by where the source note begins** (the owner's answer 796, `SourceNoteParser.opening(of:)`). The rules
     ///     for the CIA, the Central Foreign Policy File and the National Archives searched the whole note, so a document
     ///     went under the archive of a copy that a remark names: `frus1964-68v19` d513 opens "Johnson Library,
@@ -7475,7 +7478,10 @@ public actor IndexingPipeline {
             let did = astDoc.documentId
             let header     = Self.extractHeader(from: astDoc.nodes)
             let dateline   = Self.extractDateline(from: astDoc.nodes)
-            let sourceNote = canHaveSourceNotes ? Self.extractSourceNote(from: astDoc.nodes) : nil
+            // A mark of the book's own, "[Translation.]" or "Appendix “A”", is a source note in no volume (the owner's answer
+            // 795). After 1906 it's the only note of ten documents, and in the others it follows their source note.
+            let sourceNote = (canHaveSourceNotes ? Self.extractSourceNote(from: astDoc.nodes) : nil)
+                .flatMap { SourceNoteParser.isPrintedMark($0) ? nil : $0 }
             if let marking = Self.extractOpenerClassification(from: astDoc.nodes) {
                 openerClassifications[did] = marking
             }
@@ -8523,7 +8529,8 @@ public actor IndexingPipeline {
     /// generators' mirror, `DocumentNoteExtractor`, reads such a document the same way.
     ///
     /// The nodes don't say which volume they are from, so the caller asks
-    /// `SourceNoteParser.volumeCanHaveSourceNotes(_:)` first (the owner's answer 795).
+    /// `SourceNoteParser.volumeCanHaveSourceNotes(_:)` first, and `SourceNoteParser.isPrintedMark(_:)` of the note it gets
+    /// (the owner's answer 795).
     public nonisolated static func extractSourceNote(from nodes: [FRUSASTNode]) -> String? {
         locateSourceNote(in: ownFieldNodes(of: nodes))
     }

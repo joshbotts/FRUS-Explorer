@@ -11785,12 +11785,13 @@ struct SourceNoteClassAsFootnoteTests {
 // MARK: - L171: a volume of 1906 or earlier has no source notes (index version 81)
 
 /// No document of a volume of 1906 or earlier stores a source note (plan of record row L171, the owner's answer 795, index
-/// version 81), and the words the volume printed stay in the text a search reads.
+/// version 81), and no document of any volume stores a mark of the book's own as one. The words the volume printed stay in
+/// the text a search reads.
 ///
 /// Two letters as their volumes print them, cut to a sentence. `frus1865p4` d3 opens *[Translation.]*, which the index
 /// stored as where the letter is kept. `frus1864p1` d201 opens with the British Treasury's own number, *57013/1.*, which it
 /// also filed under the State Department's Record Group 59. Each is indexed again as a letter of `frus1907p1`, the first
-/// volume that prints source notes, where a note of either shape is one: *File No. 3767/5.* is that volume's first.
+/// volume that prints source notes: *File No. 3767/5.* is its first. There the number is a source note, and the mark is none.
 ///
 /// Version history:
 ///   1.0 — 2026-12-22 (L171): initial implementation
@@ -11854,11 +11855,40 @@ struct EarlyVolumeSourceNoteTests {
                         "\(volume) \(id) stores a source note")
             }
             #expect(try Self.column("SELECT volume_id || '/' || document_id FROM document_sources ORDER BY 1", in: db)
-                    == ["frus1907p1/d201", "frus1907p1/d3"], "only the later volume's letters have a row")
-            // The same letters in the first volume that prints source notes: the rule goes by the volume, not the words.
+                    == ["frus1907p1/d201"], "only the later volume's number has a row")
+            // The same letters in the first volume that prints source notes. The number is one there, by the volume, and the
+            // mark isn't, by its words.
             #expect(try Self.column("""
                 SELECT source_note FROM document_cache WHERE volume_id = 'frus1907p1' ORDER BY document_id
-                """, in: db) == ["57013/1.", "[Translation.]"])
+                """, in: db) == ["57013/1.", ""])
+        }
+    }
+
+    /// `frus1948v02` d260, whose only source-tagged note is the book's own mark, and `frus1955-57v15` d105, whose mark stands
+    /// over its attachment, after its source note.
+    @Test("A mark in a later volume is no source note either, and a document's own note stays")
+    func aLaterMarkIsNoSourceNote() async throws {
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let volumes = dir.appendingPathComponent("volumes")
+            try writeTEIVolume(to: volumes.appendingPathComponent("frus1948v02.xml"), volumeId: "frus1948v02", documents: [("d260", """
+                <note rend="inline" type="source">Appendix “A”</note>
+                <head><hi rend="smallcaps">Comments of the Ministers-President Conference Regarding Document</hi> I</head>
+                <p rend="flushleft">Subject: Constituent Assembly</p>
+                """)])
+            try writeTEIVolume(to: volumes.appendingPathComponent("frus1955-57v15.xml"), volumeId: "frus1955-57v15", documents: [("d105", """
+                <head>105. Memorandum From the Secretary of State’s Special Assistant (<persName>Russell</persName>) to the \
+                <gloss type="to">Secretary of State</gloss><note n="1" type="source" xml:id="d105fn1">Source: Department of State, \
+                <gloss>NEA</gloss> Files: Lot 59 D 518, Cost of Arab-Israel Settlement. Top Secret; Alpha.</note></head>
+                <note rend="inline" type="source"><hi rend="strong">[Attachment]</hi><note n="3" xml:id="d105fn3">Top Secret; Alpha.</note></note>
+                """)])
+            for volume in ["frus1948v02", "frus1955-57v15"] { try await pipeline.indexVolume(volume) }
+            let db = dir.appendingPathComponent("test.sqlite")
+            #expect(try Self.column("SELECT source_note FROM document_cache WHERE volume_id = 'frus1948v02'", in: db) == [""])
+            #expect(try Self.column("SELECT body_text FROM document_cache WHERE volume_id = 'frus1948v02'", in: db)
+                .first?.contains("Appendix “A”") == true, "the mark stays in the text")
+            #expect(try Self.column("SELECT document_id || ' ' || lot_file_norm FROM document_sources", in: db) == ["d105 59D518"],
+                    "the only row is the memorandum's, filed by its own note")
         }
     }
 
@@ -11867,7 +11897,7 @@ struct EarlyVolumeSourceNoteTests {
         try await withTempDir { dir in
             let db = try await indexed(in: dir)
             for letter in [Self.translation, Self.treasury] {
-                // The same text as the later volume's copy, whose mark is stored as its source note too.
+                // The same text as the later volume's copy.
                 let texts = try Self.column("SELECT body_text FROM document_cache WHERE document_id = '\(letter.id)'", in: db)
                 #expect(texts.count == 2 && Set(texts).count == 1, "\(letter.id): \(texts)")
                 #expect(texts.first?.contains(letter.mark) == true, "\(letter.id) lost “\(letter.mark)”: \(texts)")

@@ -285,17 +285,37 @@ struct SourceNoteExtractorTests {
             """], "What is counted as a source note: \(notes)")
     }
 
-    /// `frus1865p4` d3's mark, as its volume tags it and as the same words would be read in `frus1907p1`.
-    @Test("A mark in a volume of 1906 or earlier isn't a source note (the owner's answer 795)")
+    /// The British Treasury's own number over `frus1864p1` d201, as its volume tags it and as the same number would be read in
+    /// `frus1907p1`.
+    @Test("A number in a volume of 1906 or earlier isn't a source note (the owner's answer 795)")
     func anEarlyVolumeHasNone() {
         let xml = Data("""
         <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body>
-          <div type="document" n="3" xml:id="d3"><head>Count Meysenbug to Baron Wydenbruck</head>
-          <note rend="inline" rendition="#center" type="source">[Translation.]</note></div>
+          <div type="document" n="201" xml:id="d201"><note rend="inline" type="source">57013/1.</note>
+          <head>Her Majesty’s Treasury to Laird Brothers.</head></div>
         </body></text></TEI>
         """.utf8)
-        #expect(SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1865p4") == [])
-        #expect(SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1907p1") == ["[Translation.]"])
+        #expect(SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1864p1") == [])
+        #expect(SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1907p1") == ["57013/1."])
+    }
+
+    /// `frus1955-57v15` d105 as it's tagged: its source note, then a mark over the attachment, which a footnote of its own
+    /// classifies.
+    @Test("A mark over an attachment isn't a source note, with a footnote inside it or not (the owner's answer 795)")
+    func aMarkIsNone() {
+        let xml = Data("""
+        <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body>
+          <div type="document" n="105" xml:id="d105"><head>105. Memorandum From the Secretary of State’s Special Assistant
+            (<persName>Russell</persName>)<note n="1" type="source" xml:id="d105fn1">Source: Department of State, <gloss>NEA</gloss>
+            Files: Lot 59 D 518, Cost of Arab-Israel Settlement: FHR’s memo to S, with Spec. Assistant’s reply (Feb 14 and
+            15). Top Secret; Alpha.</note></head>
+          <note rend="inline" type="source"><hi rend="strong">[Attachment]</hi><note n="3" xml:id="d105fn3">Top Secret;
+            Alpha.</note></note></div>
+        </body></text></TEI>
+        """.utf8)
+        #expect(SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1955-57v15")
+                == ["Source: Department of State, NEA Files: Lot 59 D 518, Cost of Arab-Israel Settlement: FHR’s memo to S, with Spec. "
+                    + "Assistant’s reply (Feb 14 and 15). Top Secret; Alpha."])
     }
 }
 

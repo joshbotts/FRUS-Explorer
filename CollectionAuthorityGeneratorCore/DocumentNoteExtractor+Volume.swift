@@ -12,8 +12,8 @@ import SourceNoteKit
 extension DocumentNoteExtractor {
 
     /// Extracts every document's source note from a volume's TEI XML, or nothing where the volume prints none: one of
-    /// 1906 or earlier (`SourceNoteParser.volumeCanHaveSourceNotes(_:)`, the owner's answer 795). The app's index asks
-    /// the same rule before it reads a note.
+    /// 1906 or earlier (`SourceNoteParser.volumeCanHaveSourceNotes(_:)`, the owner's answer 795). A note that is only a mark
+    /// of the book's own is none in any volume (`SourceNoteParser.isPrintedMark(_:)`). The app's index asks both.
     ///
     /// In a file of its own because `DocumentNoteExtractor.swift` imports nothing but Foundation: Xcode compiles that
     /// file into the unit target, which has no SourceNoteKit module.
@@ -24,6 +24,6 @@ extension DocumentNoteExtractor {
     /// - Returns: The notes, in document order.
     public static func extract(fromXML data: Data, volumeId: String) -> [DocumentNote] {
         guard SourceNoteParser.volumeCanHaveSourceNotes(volumeId) else { return [] }
-        return extract(fromXML: data)
+        return extract(fromXML: data).filter { !SourceNoteParser.isPrintedMark($0.note) }
     }
 }
