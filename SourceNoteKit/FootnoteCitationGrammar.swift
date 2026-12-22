@@ -159,6 +159,9 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///          version 80 left: hard against the class or what follows them, without their last stop, with a second set
 ///          after a dash, behind a letter in parentheses, and with a year run in; and the European War's and the
 ///          Pacific War's file in parentheses, or misprinted
+///   1.9 — 2026-12-22 (L171, index version 81, the owner's answer 814): a pair of parentheses inside a lot's name ends
+///          no clause (``FootnoteCitationScanner/endOfParentheses(inLotNameOf:openedAt:after:)``), and *No.* before a
+///          number is not the word "no" of an absence claim
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -435,7 +438,8 @@ public struct FootnoteCitationScanner: Sendable {
     ///
     /// Parentheses are boundaries — the parenthetical citation is the corpus's commonest form
     /// (`… approved the conclusions in this report (NSC Action 173, Executive Secretariat Files,
-    /// Lot 66–D95).`) — as are `;` and a **sentence-ending** period.
+    /// Lot 66–D95).`) — as are `;` and a **sentence-ending** period. A pair inside a lot's own name is none
+    /// (``endOfParentheses(inLotNameOf:openedAt:after:)``).
     ///
     /// "Sentence-ending" is doing real work. A naive split on `. ` cuts `Franklin D. Roosevelt
     /// Library` into `Franklin D` and `Roosevelt Library, Hyde Park, N` and `Y.`, destroying the
@@ -452,6 +456,11 @@ public struct FootnoteCitationScanner: Sendable {
         }
         while index < text.endIndex {
             let character = text[index]
+            if character == "(", let end = Self.endOfParentheses(inLotNameOf: text, openedAt: index, after: current) {
+                current.append(contentsOf: text[index...end])
+                index = text.index(after: end)
+                continue
+            }
             switch character {
             case "(", ")", ";":
                 flush()
@@ -472,6 +481,35 @@ public struct FootnoteCitationScanner: Sendable {
         }
         flush()
         return clauses
+    }
+
+    /// The closing parenthesis of a pair that belongs to a lot's name, or `nil` for any other opening one, which ends its
+    /// clause (the owner's answer 814, index version 81).
+    ///
+    /// `frus1950-55Intel` d38's footnote cites *(National Archives, RG 59, S/S–NSC (Miscellaneous) Files: Lot 66 D 95,
+    /// Records of Action by the National Security Council)*. Cut at the pair inside, the citation began at "Files", so an
+    /// Archives Visit gave the lot no name and quoted the citation without its start. The corpus prints 767 such pairs in
+    /// its body footnotes: *S/S–NSC (Miscellaneous) Files*, nearly all of them, *FE/SEA (Laos) Files*, *Special Group (CI)
+    /// Files*.
+    ///
+    /// The pair is the name's where "files", "file" or "records" follows it, then the lot, and where a word comes before
+    /// it. `frus1958-60v05mSupp` co_d37 prints *(ARA/WST) Files, Lot 64 D 1* after a quotation, and kept, the pair would
+    /// carry the quoted sentence into the citation.
+    ///
+    /// - Parameters:
+    ///   - text: The note's text.
+    ///   - open: The opening parenthesis.
+    ///   - clause: The clause so far, before it.
+    /// - Returns: The pair's closing parenthesis, or `nil`.
+    static func endOfParentheses(inLotNameOf text: String, openedAt open: String.Index,
+                                 after clause: String) -> String.Index? {
+        guard let before = clause.last(where: { !$0.isWhitespace }), before.isLetter || before.isNumber,
+              let close = text[open...].dropFirst().firstIndex(where: { $0 == "(" || $0 == ")" }), text[close] == ")"
+        else { return nil }
+        let rest = String(text[text.index(after: close)...].prefix(24))
+        let isTheName = rest.range(of: #"^\s*(?:files?|records?)[\s,:]+lots?\b"#,
+                                   options: [.regularExpression, .caseInsensitive]) != nil
+        return isTheName ? close : nil
     }
 
     /// Whether a period closing `text` is the Commission's designation before its file's number, which ends no
@@ -1024,9 +1062,11 @@ public struct FootnoteCitationScanner: Sendable {
         pattern: #"((?:[A-Z][\w.]*\s+){0,3}(?:Roosevelt|Truman|Eisenhower|Kennedy|Johnson|Nixon|Ford|Carter|Reagan|Bush|Clinton)\s+(?:Presidential\s+)?(?:Librar(?:y|ies)|Presidential\s+Materials))|(Hoover\s+Institution)"#,
         options: [])
 
-    /// The absence vocabulary, calibrated on the corpus's own phrasing.
+    /// The absence vocabulary, calibrated on the corpus's own phrasing. A "no" before a number is *No.*, a document's: "a
+    /// record copy of NSC Action No. 711 is located in S/S–NSC (Miscellaneous) files" (`frus1952-54v15p1` d391) says
+    /// where the copy is (the owner's answer 814).
     static let absenceRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"\b(?:not|no|never|nor)\b[^,;]{0,60}?\b(?:found|locate[d]?|identified|retained|present|extant)\b|\b(?:has|have|was|were|could)\s+not\s+been\s+(?:found|located|identified)\b|\bno\s+(?:record|copy|text|trace|indication)\b"#,
+        pattern: #"\b(?:not|no(?!\.?\s*\d)|never|nor)\b[^,;]{0,60}?\b(?:found|locate[d]?|identified|retained|present|extant)\b|\b(?:has|have|was|were|could)\s+not\s+been\s+(?:found|located|identified)\b|\bno\s+(?:record|copy|text|trace|indication)\b"#,
         options: .caseInsensitive)
 
     /// Publication-citation cues (refusal 3).

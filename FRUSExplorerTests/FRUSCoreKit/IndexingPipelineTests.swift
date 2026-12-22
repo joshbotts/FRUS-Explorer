@@ -1821,7 +1821,9 @@ struct PrintedBodyTextTests {
         var scanner = FootnoteCitationScanner()
         scanner.beginDocument()
         let clauses = scanner.scan(note: F.d46Footnote).map(\.citation)
-        #expect(clauses == ["files, lot 66 D 95, “NSC Record of Actions”"])
+        // Until index version 81 it began at "files", since a parenthesis ended the clause inside the name (the owner's
+        // answer 814).
+        #expect(clauses == ["S/S – NSC (Miscellaneous) files, lot 66 D 95, “NSC Record of Actions”"])
     }
 
     @Test("A cross-reference's context is its note's printed text (frus1952-54v02p1 d46)")
@@ -1979,7 +1981,7 @@ struct PrintedBodyTextTests {
             #expect(try Self.string(dbURL, "SELECT source_note FROM document_cache WHERE document_id = 'd3'")
                     == [F.d3SourceNote])
             #expect(try Self.string(dbURL, "SELECT raw_text FROM external_citations WHERE document_id = 'd46'")
-                    == ["files, lot 66 D 95, “NSC Record of Actions”"])
+                    == ["S/S – NSC (Miscellaneous) files, lot 66 D 95, “NSC Record of Actions”"])
             #expect(try Self.string(dbURL, "SELECT context FROM cross_references WHERE source_document_id = 'd46'")
                     == [F.d46Footnote])
         }

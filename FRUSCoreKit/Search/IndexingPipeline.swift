@@ -682,6 +682,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         begins, not by an archive that a later remark names (`SourceNoteParser.opening(of:)`)
 ///  4.91 — 2026-12-22 (L171, index version 81, the owner's answer 810): a lot stores no file where it would be the word
 ///         "File", "Files" or "Folder" alone. No code here changed
+///  4.92 — 2026-12-22 (L171, index version 81, the owner's answer 814): a footnote's citation keeps a lot's name whole
+///         where the name holds parentheses. No code here changed
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2115,6 +2117,10 @@ public actor IndexingPipeline {
     ///   - **A lot's file is never the word "File", "Files" or "Folder" alone** (the owner's answer 810): 564 `lot_file`
     ///     rows in 134 volumes stored one, from a series' own name or a remark ("ECA Cable File"). They store no
     ///     `series_name` now.
+    ///   - **A lot's name with parentheses in it, whole** (the owner's answer 814,
+    ///     `FootnoteCitationScanner.endOfParentheses(inLotNameOf:openedAt:after:)`): a footnote's citation of "S/S–NSC
+    ///     (Miscellaneous) Files: Lot 66 D 95" began at "Files". 769 `external_citations` rows in 74 volumes take the
+    ///     whole name in `raw_text`, 730 of them lot 66 D 95's. No other column changes, and no other kind of row.
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.
