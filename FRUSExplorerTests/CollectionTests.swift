@@ -8326,7 +8326,8 @@ struct CollectionEditorNamingTests {
     /// settings field), or if either follow saves (the marker project, or the editor's own description written back).
     @Test("An entry, a rename and a description from one outside change reach the real editor, which writes none back (#1416, #1413)")
     func anOutsideEntryRenameAndDescriptionReachTheRealEditor() async throws {
-        try await Self.withRealEditor(named: "Cuban Missile Crisis", note: "The editor's note", documents: ["d1"],
+        // Two documents from the start, since a second one brings a row of its own besides: *Sort by Date* (L173).
+        try await Self.withRealEditor(named: "Cuban Missile Crisis", note: "The editor's note", documents: ["d1", "d2"],
                                       pushed: true) { collection, editor, activeProject in
             let context = try #require(collection.modelContext, "The hosted collection is in no context")
             try #require(await Self.settle { editor.title == "Cuban Missile Crisis" },
@@ -8339,7 +8340,7 @@ struct CollectionEditorNamingTests {
 
             // One outside change: the Add to Collection picker's append, a rename and a new description, together.
             let added = CollectionDocumentDiscovery.appendToCollection(
-                documentId: "d2", volumeId: "frus1961-63v11", collection: collection, modelContext: context)
+                documentId: "d3", volumeId: "frus1961-63v11", collection: collection, modelContext: context)
             collection.name = "Berlin Crisis"
             collection.note = "Their note"
             try #require(await Self.settle { editor.title == "Berlin Crisis" },
@@ -8374,8 +8375,8 @@ struct CollectionEditorNamingTests {
             #expect(collection.note == "Their note",
                     "The editor's next edit wrote \"\(collection.note ?? "nil")\" over the description")
             let entryIds = Set((collection.documentEntries ?? []).map(\.id))
-            #expect(entryIds.contains(added.id) && entryIds.count == 2,
-                    "The collection holds \(entryIds.count) entries after the editor's edit, not the two it was given")
+            #expect(entryIds.contains(added.id) && entryIds.count == 3,
+                    "The collection holds \(entryIds.count) entries after the editor's edit, not the three it was given")
         }
     }
 
@@ -9453,12 +9454,13 @@ struct CollectionEntryOrderingTests {
     }
 
     /// The REAL iOS editor, hosted: a document added elsewhere becomes a row of its outline — the state its live
-    /// preview and export sheet read too. Counted from the form's own `UICollectionView`, on any iOS device.
+    /// preview and export sheet read too. Counted from the form's own `UICollectionView`, on any iOS device. It holds two
+    /// documents from the start, since a second one brings a row of its own besides: *Sort by Date* (L173).
     @Test("A document added elsewhere appears in the open editor")
     func aDocumentAddedElsewhereAppearsInTheOpenEditor() async throws {
         let container = try ModelContainer.makeTestContainer()
         let context = container.mainContext
-        let (collection, _) = try Self.openCollection(["d1"], in: context)
+        let (collection, _) = try Self.openCollection(["d1", "d2"], in: context)
         let editor = try RealEditorHost(collection: collection, container: container, appState: AppState())
 
         var failure: (any Error)?
@@ -9469,7 +9471,7 @@ struct CollectionEntryOrderingTests {
             try? await Task.sleep(for: .milliseconds(300))
             let before = editor.formRowCount
             CollectionDocumentDiscovery.appendToCollection(
-                documentId: "d2", volumeId: Self.volume, collection: collection, modelContext: context)
+                documentId: "d3", volumeId: Self.volume, collection: collection, modelContext: context)
             #expect(await Self.settle { editor.formRowCount == before + 1 },
                     "The open editor still lists \(editor.formRowCount) rows after a document was added elsewhere (\(before) before)")
         } catch { failure = error }
@@ -9484,14 +9486,15 @@ struct CollectionEntryOrderingTests {
     /// The follow never fires for the value it starts on, so the REAL iOS editor must open in the order it follows. It
     /// is opened over an entry deleted but not saved — which `documentEntries` still lists (#1359) — and then a document
     /// is added elsewhere. An editor that opened in step lists one row more; one that opened listing the deleted entry
-    /// lists the same number, because the follow drops that entry in the same update that brings the new one in.
+    /// lists the same number, because the follow drops that entry in the same update that brings the new one in. Two
+    /// documents are left either way, so that *Sort by Date* has its row throughout (L173).
     @Test("An editor opened over an entry deleted but not yet saved does not list it")
     func anEditorOpensInStepWithTheModel() async throws {
         let container = try ModelContainer.makeTestContainer()
         let context = container.mainContext
         // No autosave: a save would take the entry out of `documentEntries` and hide what the editor opened with.
         context.autosaveEnabled = false
-        let (collection, opened) = try Self.openCollection(["d1", "d2"], in: context)
+        let (collection, opened) = try Self.openCollection(["d1", "d2", "d3"], in: context)
         let deletedId = opened[1].id
         context.delete(opened[1])
         try #require(collection.documentEntries?.contains { $0.id == deletedId } == true,
@@ -9505,7 +9508,7 @@ struct CollectionEntryOrderingTests {
             try? await Task.sleep(for: .milliseconds(300))
             let before = editor.formRowCount
             CollectionDocumentDiscovery.appendToCollection(
-                documentId: "d3", volumeId: Self.volume, collection: collection, modelContext: context)
+                documentId: "d4", volumeId: Self.volume, collection: collection, modelContext: context)
             #expect(await Self.settle { editor.formRowCount == before + 1 },
                     "The editor lists \(editor.formRowCount) rows after a document was added (\(before) before): it opened listing the deleted entry")
         } catch { failure = error }
