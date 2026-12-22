@@ -6381,7 +6381,7 @@ Projects keep separate research threads — each with its own collections, notes
 <!-- END SOURCE: project.nudge.secondProject.message -->
 
 #### Empty state — Your research activity will appear here as you open…
-<!-- SOURCE: FRUSExplorer/ProjectContext/SessionLogView.swift | SessionLogView.body | lines: 77–78 | key: sessionLog.empty.detail.trail -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/SessionLogView.swift | SessionLogView.body | lines: 80–81 | key: sessionLog.empty.detail.trail -->
 
 Your research activity will appear here as you open documents, run searches, and export collections.
 
