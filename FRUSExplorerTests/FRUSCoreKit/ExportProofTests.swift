@@ -1521,17 +1521,19 @@ struct ExportProofTests {
     // MARK: The analytics
 
     /// Corpus Analytics' statement, as `AnalyticsView.exportProvenance` calls the kit's builder for a chart exported
-    /// from its chart, not its table, counting documents. `normalization` is the mode in force, the view's
-    /// `effectiveNormalizationMode`: a single term's, or a comparison's own, which opens on a share of documents.
+    /// from its chart, not its table, counting documents unless `unit` says otherwise. `normalization` is the mode in
+    /// force, the view's `effectiveNormalizationMode`: a single term's, or a comparison's own, which opens on a share of
+    /// documents.
     private static func corpusStatement(terms: [String], axis: AnalyticsChartAxis,
                                         normalization: AnalyticsNormalizationMode,
-                                        scopeLabel: String?) -> AnalyticsProvenance {
+                                        scopeLabel: String?,
+                                        unit: AnalyticsValueUnit = .documents) -> AnalyticsProvenance {
         CorpusAnalyticsExport.provenance(
             terms: terms, axis: axis, scopeLabel: scopeLabel, indexedVolumes: indexedVolumes,
             yearRange: analyticsYears,
-            isNormalized: CorpusAnalyticsExport.isNormalized(axis: axis, showsChart: true, unit: .documents,
+            isNormalized: CorpusAnalyticsExport.isNormalized(axis: axis, showsChart: true, unit: unit,
                                                              mode: normalization),
-            normalizationMode: normalization, unit: .documents, showsFitLine: true, locale: ExportProof.locale,
+            normalizationMode: normalization, unit: unit, showsFitLine: true, locale: ExportProof.locale,
             timeZone: ExportProof.timeZone)
     }
 
@@ -1560,6 +1562,13 @@ struct ExportProofTests {
             document.export("The figure and the CSV")
             let chartPlate = document.plate(chart.statement)
             document.csv(chart.statement, plate: chartPlate)
+            if chart.statement == charts[0].statement {
+                document.variant("Counting occurrences",
+                                 Self.corpusStatement(terms: ["Berlin"], axis: .byYear, normalization: .raw,
+                                                      scopeLabel: nil, unit: .occurrences),
+                                 of: chart.statement,
+                                 note: "The same chart with Measure set to Occurrences. Its table has no column for a share of documents, so its method doesn't say what one is.")
+            }
         }
         // The categorical axes draw no figure (`AnalyticsView.canExportFigure`), so their statement has no plate.
         let byVolume = Self.corpusStatement(terms: ["Berlin"], axis: .byVolume, normalization: .raw,

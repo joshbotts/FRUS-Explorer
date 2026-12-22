@@ -300,10 +300,11 @@ struct AnalyticsOccurrenceMeasureTests {
 /// What a Corpus Analytics file saved with Measure on Occurrences holds (row L172, the owner's answer 836).
 ///
 /// The figure drew documents there, under an axis, a gray curve and a sentence that counted occurrences: for *Berlin*
-/// in 1961 its bar stood at 599, where the word occurs 4,387 times.
+/// in 1961 its bar stood at 599, where the word occurs 4,387 times. The table divided those occurrences by the year's
+/// 3,705 documents and called the 118.4 a share of them, where 599 documents are 16.2%.
 ///
 /// Version history:
-///   1.0 — 2026-12-22: row L172 — the figure's bars
+///   1.0 — 2026-12-22: row L172 — the figure's bars, and the table's share
 @Suite("A Corpus Analytics file saved under Occurrences")
 struct AnalyticsSavedOccurrencesTests {
 
@@ -347,6 +348,65 @@ struct AnalyticsSavedOccurrencesTests {
         #expect(folded.series.map { "\($0.key) \($0.total)" }
                 == ["frus1961-63v14 20", "\(AnalyticsSourceColoring.otherSourceKey) 16"])
         #expect(folded.segments.reduce(0) { $0 + $1.count } == 36)
+    }
+
+    // MARK: The table
+
+    /// *Berlin* in 1961 and the year before, as a full index counts it.
+    private func berlin(_ unit: AnalyticsValueUnit, isNormalized: Bool = false) -> ChartInspectorData {
+        let counts = unit == .occurrences ? [1_502, 4_387] : [301, 599]
+        return AnalyticsChartTables.corpusSeriesTable(
+            id: "corpus.byYear", title: "“Berlin” — By Year", periodColumn: "Year",
+            seriesByTerm: [(term: "Berlin", points: [
+                CorpusSeriesPoint(periodLabel: "1960", denominatorKey: 1960, count: counts[0]),
+                CorpusSeriesPoint(periodLabel: "1961", denominatorKey: 1961, count: counts[1]),
+            ])],
+            totals: [1960: 3_284, 1961: 3_705], isNormalized: isNormalized, unit: unit,
+            locale: Locale(identifier: "en_US"))
+    }
+
+    @Test("A table of occurrences gives no share of documents, and keeps the documents the count is out of")
+    func occurrencesHaveNoShare() {
+        let table = berlin(.occurrences)
+        #expect(table.columns == ["Term", "Year", AnalyticsValueUnit.occurrences.exportColumnHeader,
+                                  "Indexed documents in period", "Plotted value"])
+        #expect(table.rows.map(\.cells) == [["Berlin", "1960", "1502", "3284", "1502"],
+                                            ["Berlin", "1961", "4387", "3705", "4387"]])
+        // A share asked for with occurrences is still none: the count is plotted, and no cell divides it.
+        #expect(berlin(.occurrences, isNormalized: true).rows.map(\.cells) == table.rows.map(\.cells))
+        // Documents keep their share, 599 of 3,705 being 16.2%.
+        #expect(berlin(.documents).columns.contains("Share of indexed documents (%)"))
+        #expect(berlin(.documents).rows.last?.cells == ["Berlin", "1961", "599", "3705", "16.2", "599"])
+    }
+
+    @Test("VoiceOver's audio graph plays the occurrences, as it did beside the share, and names the plotted column")
+    func theAudioGraphPlaysTheOccurrences() throws {
+        let graph = try #require(berlin(.occurrences).audioGraph)
+        #expect(graph.series.map { $0.points.map(\.y) } == [[1_502, 4_387]])
+        #expect(graph.series.map { $0.points.map(\.label) } == [["1960", "1961"]])
+        #expect(graph.xLabel == "Year" && graph.yLabel == "Plotted value")
+        let shares = try #require(berlin(.documents, isNormalized: true).audioGraph)
+        #expect(shares.series.map { $0.points.map(\.y) } == [[9.2, 16.2]])
+        #expect(shares.yLabel == "Plotted value")
+    }
+
+    @Test("The file's method explains a share only where the table has one, and gives the value mode either way")
+    func methodExplainsNoShareOfOccurrences() {
+        let device = AnalyticsProvenance.IndexedVolumes(
+            indexedVolumeIds: ["frus1961-63v14"],
+            catalog: AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: ["frus1961-63v14", "frus1961-63v15"], listing: nil))
+        func method(_ unit: AnalyticsValueUnit) -> String {
+            CorpusAnalyticsExport.provenance(
+                terms: ["Berlin"], axis: .byYear, scopeLabel: nil, indexedVolumes: device, yearRange: 1861...1992,
+                isNormalized: false, normalizationMode: .raw, unit: unit
+            ).methodText(for: AnalyticsProvenance.Host(appVersion: "1.1.1"))
+        }
+        #expect(method(.documents).contains("A share is that period’s matching documents"))
+        #expect(!method(.occurrences).contains("A share is"), "\(method(.occurrences))")
+        for unit in AnalyticsValueUnit.allCases {
+            #expect(method(unit).contains("Values: Raw count"), "\(unit)")
+            #expect(method(unit).contains("Counting: \(unit.axisLabel)"), "\(unit)")
+        }
     }
 
     #if !SWIFT_PACKAGE // it reads the app's view with a helper of the app's own suites
