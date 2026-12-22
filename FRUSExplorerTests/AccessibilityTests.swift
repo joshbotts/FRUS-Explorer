@@ -381,6 +381,347 @@ struct WarningColorContrastTests {
 }
 #endif
 
+// MARK: - CaptionStyleTests (#2317)
+
+#if canImport(UIKit)
+/// One view in a window of its own at the screen's size, told an appearance and a contrast through the window's traits, as a
+/// scene is told the reader's settings, so SwiftUI's `colorScheme` and `colorSchemeContrast` follow.
+///
+/// Version history:
+///   1.0 — L164 (#2317): initial implementation
+@MainActor
+struct HostedView {
+
+    /// The window, shown until ``close()``.
+    let window: UIWindow
+
+    /// Shows `view` in `setting`'s appearance and contrast.
+    init(_ view: some View, in setting: WarningColorContrastTests.Setting) throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "the test host has no window scene to draw in")
+        window = UIWindow(windowScene: scene)
+        window.traitOverrides.userInterfaceStyle = setting.style
+        window.traitOverrides.accessibilityContrast = setting.contrast
+        window.rootViewController = UIHostingController(rootView: view)
+        window.isHidden = false
+    }
+
+    /// Takes the window down.
+    func close() {
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+}
+
+/// A picture of one view, for a test that reads the colors a view draws.
+///
+/// It is taken once two in a row are the same and hold more than one color, and the initializer throws when the window
+/// never settles or never draws: a window that draws nothing gives identical blank pictures from the first.
+///
+/// Version history:
+///   1.0 — L164 (#2317): initial implementation
+@MainActor
+struct DrawnView {
+
+    /// The picture's pixels, four bytes each in sRGB.
+    private let bytes: [UInt8]
+    /// The picture's width in pixels.
+    private let width: Int
+    /// The picture's height in pixels.
+    private let height: Int
+    /// Pixels to a point.
+    private static let scale: CGFloat = 2
+
+    /// Draws `view` in `setting`'s appearance and contrast.
+    init(_ view: some View, in setting: WarningColorContrastTests.Setting) async throws {
+        let host = try HostedView(view, in: setting)
+        defer { host.close() }
+        var last: [UInt8] = []
+        for _ in 0..<60 {
+            try await Task.sleep(for: .milliseconds(50))
+            host.window.layoutIfNeeded()
+            let picture = try Self.picture(of: host.window)
+            if picture.bytes == last, Set(stride(from: 0, to: last.count, by: 4 * 97).map { last[$0] }).count > 1 {
+                (bytes, width, height) = picture
+                return
+            }
+            last = picture.bytes
+        }
+        throw NotDrawn()
+    }
+
+    /// The window drew nothing, or never settled, in three seconds.
+    struct NotDrawn: Error {}
+
+    /// One picture of `window`, as sRGB bytes.
+    private static func picture(of window: UIWindow) throws -> (bytes: [UInt8], width: Int, height: Int) {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.preferredRange = .standard
+        format.opaque = true
+        var complete = false
+        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            complete = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let drawn = try #require(complete ? image.cgImage : nil, "the window's picture is missing part of it")
+        let sRGB = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        var bytes = [UInt8](repeating: 0, count: drawn.width * drawn.height * 4)
+        let context = try #require(CGContext(
+            data: &bytes, width: drawn.width, height: drawn.height, bitsPerComponent: 8, bytesPerRow: drawn.width * 4,
+            space: sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(drawn, in: CGRect(x: 0, y: 0, width: drawn.width, height: drawn.height))
+        return (bytes, drawn.width, drawn.height)
+    }
+
+    /// Every color that covers at least `pixels` of the picture, the most common first, as 0xRRGGBB. The soft edges of
+    /// a glyph are many colors of a few pixels each, so what is left is grounds and solid blocks. A color within two levels
+    /// of a more common one is that one: the seams between blocks on a dark card are a level off the card.
+    func colors(coveringAtLeast pixels: Int) -> [UInt32] {
+        var counts: [UInt32: Int] = [:]
+        for index in stride(from: 0, to: bytes.count, by: 4) {
+            counts[UInt32(bytes[index]) << 16 | UInt32(bytes[index + 1]) << 8 | UInt32(bytes[index + 2]), default: 0] += 1
+        }
+        var found: [UInt32] = []
+        for (color, _) in counts.filter({ $0.value >= pixels }).sorted(by: { $0.value > $1.value })
+        where !found.contains(where: { Self.same($0, color) }) {
+            found.append(color)
+        }
+        return found
+    }
+
+    /// Whether two 0xRRGGBB colors are within two levels in each channel: the rounding of a translucent color laid on its
+    /// ground.
+    nonisolated static func same(_ one: UInt32, _ two: UInt32) -> Bool {
+        [16, 8, 0].allSatisfy { abs(Int((one >> $0) & 0xFF) - Int((two >> $0) & 0xFF)) <= 2 }
+    }
+
+    /// The color at `point`, in the window's points.
+    func color(at point: CGPoint) throws -> UInt32 {
+        let x = Int(point.x * Self.scale), y = Int(point.y * Self.scale)
+        try #require((0..<width).contains(x) && (0..<height).contains(y), "\(point) is outside the picture")
+        let index = (y * width + x) * 4
+        return UInt32(bytes[index]) << 16 | UInt32(bytes[index + 1]) << 8 | UInt32(bytes[index + 2])
+    }
+}
+
+/// Where a test's samples were laid out, by name, in the window's points.
+@MainActor
+final class SampleFrames {
+    /// Each sample's frame.
+    var frames: [String: CGRect] = [:]
+}
+
+/// A run of solid blocks standing for a line of text, which reports where it is. A block is the font's own full block,
+/// so it takes a text's color through the same path as a word does, and its middle is that color and no blend of it.
+struct SampleText<Styled: View>: View {
+    /// The sample's name.
+    let name: String
+    /// Where its frame is reported.
+    let frames: SampleFrames
+    /// The style under test, applied to the text.
+    @ViewBuilder let style: (Text) -> Styled
+
+    var body: some View {
+        style(Text(verbatim: "\u{2588}\u{2588}\u{2588}\u{2588}"))
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames[name] = $0 }
+    }
+}
+
+/// A caption answers Increase Contrast in a list's row on iPhone and iPad, and nothing changes with the switch off (#2317).
+///
+/// ## The defect it stops
+/// `.foregroundStyle(.secondary)` in a list's row is half of plain black or white, which takes no notice of Increase
+/// Contrast: 4.00:1 on white with the switch on or off, where the same caption outside a list goes to 5.97:1. A reader who
+/// turned the switch on saw every caption in the app darken but the ones in its lists, which is most of them.
+///
+/// ## What it measures
+/// It draws in a window whose traits say what the reader's settings would, and reads pixels:
+/// - an app's own row (``SettingsNavRow``, whose detail line is a caption) in a list, against the system's label gray;
+/// - with the switch off, the same row beside SwiftUI's own `.secondary` in one list, which must be one color;
+/// - each level on a text and on a stack, and a line that chooses between two levels, which holds that Swift sends all
+///   of them to ``CaptionStyle``;
+/// - a caption on a bar, which took no notice of the switch either;
+/// - a caption in each of two rows chosen in one list, against the words beside it.
+///
+/// ## Where it can fail
+/// The unit target runs on an iPhone, where a chosen row is gray under black words; on an iPad it is blue under white ones,
+/// and the test holds there too. That each list whose rows can be chosen says which are is `ChosenRowSourceTests`'. A view
+/// that types its style first (`AnyShapeStyle(.secondary)`) is not read.
+///
+/// Version history:
+///   1.0 — L164 (#2317): initial implementation
+@Suite("A caption answers Increase Contrast in a list as it does outside one (#2317)", .serialized)
+@MainActor
+struct CaptionStyleTests {
+
+    typealias Setting = WarningColorContrastTests.Setting
+
+    /// A line of text drawn as solid blocks.
+    private static let blocks = String(repeating: "\u{2588}", count: 12)
+
+    /// Whether two 0xRRGGBB colors are the same but for rounding.
+    private static func same(_ one: UInt32, _ two: UInt32) -> Bool { DrawnView.same(one, two) }
+
+    /// `hex` as the text of a failure.
+    private static func name(_ hex: UInt32) -> String { String(format: "#%06X", hex) }
+
+    /// WCAG's contrast between two 0xRRGGBB colors.
+    private static func ratio(_ one: UInt32, _ two: UInt32) -> Double {
+        WarningColorContrastTests.contrast(WarningColorContrastTests.color(one), WarningColorContrastTests.color(two))
+    }
+
+    /// The system's label gray `color` in `setting`, laid on `ground`.
+    private static func laid(_ color: UIColor, on ground: UInt32, in setting: Setting) -> UInt32 {
+        let gray = WarningColorContrastTests.components(
+            color.resolvedColor(with: WarningColorContrastTests.traits(setting, level: .base)))
+        let under = WarningColorContrastTests.color(ground)
+        func channel(_ over: Double, _ below: Double) -> UInt32 {
+            UInt32(((over * gray.alpha + below * (1 - gray.alpha)) * 255).rounded())
+        }
+        return channel(gray.red, under.red) << 16 | channel(gray.green, under.green) << 8 | channel(gray.blue, under.blue)
+    }
+
+    // MARK: The app's own row
+
+    /// With the switch on, the detail line of a Settings row is the system's label gray, as it would be outside a list.
+    @Test("With Increase Contrast on, a caption in a list's row is the system's label gray",
+          arguments: Setting.all.filter { $0.contrast == .high })
+    func aRowsCaptionAnswersTheSwitch(_ setting: Setting) async throws {
+        let picture = try await DrawnView(List { SettingsNavRow(label: "", detail: Self.blocks) }, in: setting)
+        // The page around the list, the row's card, and the caption's blocks.
+        let colors = picture.colors(coveringAtLeast: 1_000)
+        try #require(colors.count == 3, "expected a page, a card and one gray, and read \(colors.map(Self.name))")
+        let (card, gray) = (colors[1], colors[2]), expected = Self.laid(.secondaryLabel, on: card, in: setting)
+        #expect(Self.same(gray, expected), """
+            in \(setting.testDescription), a caption in a list's row is \(Self.name(gray)) on \(Self.name(card)), \
+            \(String(format: "%.2f", Self.ratio(gray, card))):1, where the system's label gray is \(Self.name(expected)), \
+            \(String(format: "%.2f", Self.ratio(expected, card))):1
+            """)
+    }
+
+    /// With the switch off, the same line and SwiftUI's own `.secondary` in the same list are one color.
+    @Test("With Increase Contrast off, a caption in a list's row is SwiftUI's own gray",
+          arguments: Setting.all.filter { $0.contrast == .normal })
+    func nothingChangesWithTheSwitchOff(_ setting: Setting) async throws {
+        let picture = try await DrawnView(List {
+            SettingsNavRow(label: "", detail: Self.blocks)
+            Text(verbatim: Self.blocks).font(.caption).foregroundStyle(HierarchicalShapeStyle.secondary)
+        }, in: setting)
+        let colors = picture.colors(coveringAtLeast: 1_000)
+        #expect(colors.count == 3, """
+            in \(setting.testDescription), the app's caption and SwiftUI's own should be one gray on one card, and the \
+            picture holds \(colors.map(Self.name))
+            """)
+    }
+
+    // MARK: Every way a view asks for it
+
+    /// One line of the samples: its name, and the gray it should be with the switch on.
+    private static let levels: [(name: String, gray: UIColor)] = [
+        ("a text", .secondaryLabel), ("a stack", .secondaryLabel), ("a choice of two", .secondaryLabel),
+        ("the palest, on a text", .tertiaryLabel), ("the palest, on a stack", .tertiaryLabel),
+    ]
+
+    /// A list of one sample for each way a view asks for a caption's gray, or, for `own`, for SwiftUI's own.
+    private static func samples(_ frames: SampleFrames, own: Bool, isEmpty: Bool = true) -> some View {
+        List {
+            SampleText(name: "a text", frames: frames) {
+                own ? $0.foregroundStyle(HierarchicalShapeStyle.secondary) : $0.foregroundStyle(.secondary)
+            }
+            SampleText(name: "a stack", frames: frames) { text in
+                if own { VStack { text }.foregroundStyle(HierarchicalShapeStyle.secondary) } else { VStack { text }.foregroundStyle(.secondary) }
+            }
+            SampleText(name: "a choice of two", frames: frames) {
+                own ? $0.foregroundStyle(HierarchicalShapeStyle.secondary) : $0.foregroundStyle(isEmpty ? .secondary : .primary)
+            }
+            SampleText(name: "the palest, on a text", frames: frames) {
+                own ? $0.foregroundStyle(HierarchicalShapeStyle.tertiary) : $0.foregroundStyle(.tertiary)
+            }
+            SampleText(name: "the palest, on a stack", frames: frames) { text in
+                if own { VStack { text }.foregroundStyle(HierarchicalShapeStyle.tertiary) } else { VStack { text }.foregroundStyle(.tertiary) }
+            }
+        }
+    }
+
+    /// The color of each sample in `view`, and of the ground beside it.
+    private static func read(_ view: some View, _ frames: SampleFrames, in setting: Setting) async throws
+        -> [String: (gray: UInt32, ground: UInt32)] {
+        let picture = try await DrawnView(view, in: setting)
+        return try frames.frames.mapValues { frame in
+            (try picture.color(at: CGPoint(x: frame.midX, y: frame.midY)),
+             try picture.color(at: CGPoint(x: frame.maxX + 6, y: frame.midY)))
+        }
+    }
+
+    @Test("Each level, on a text or a stack, or chosen between two, answers the switch and is SwiftUI's own without it",
+          arguments: Setting.all)
+    func everyWayAViewAsks(_ setting: Setting) async throws {
+        let frames = SampleFrames(), ownFrames = SampleFrames()
+        let drawn = try await Self.read(Self.samples(frames, own: false), frames, in: setting)
+        let own = try await Self.read(Self.samples(ownFrames, own: true), ownFrames, in: setting)
+        for (name, gray) in Self.levels {
+            let app = try #require(drawn[name], "\(name) was not drawn"), swiftUI = try #require(own[name])
+            try #require(app.gray != app.ground, "\(name) reads as its ground, \(Self.name(app.ground))")
+            let expected = setting.contrast == .high ? Self.laid(gray, on: app.ground, in: setting) : swiftUI.gray
+            #expect(Self.same(app.gray, expected), """
+                in \(setting.testDescription), a caption asked for on \(name) is \(Self.name(app.gray)) on \
+                \(Self.name(app.ground)), expected \(Self.name(expected))
+                """)
+        }
+    }
+
+    // MARK: Off a list
+
+    /// A bar's material blurs what is behind it, so its colors are read to a level or two and held to a contrast.
+    @Test("With Increase Contrast on, a caption on a bar reads at 4.5:1 or more",
+          arguments: Setting.all.filter { $0.contrast == .high })
+    func aCaptionOnABar(_ setting: Setting) async throws {
+        let frames = SampleFrames()
+        let view = VStack {
+            SampleText(name: "bar", frames: frames) { $0.foregroundStyle(.secondary) }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(.bar)
+            Spacer()
+        }.background(Color(uiColor: .systemBackground))
+        let sample = try #require(try await Self.read(view, frames, in: setting)["bar"])
+        #expect(Self.ratio(sample.gray, sample.ground) >= 4.5, """
+            in \(setting.testDescription), a caption on a bar is \(Self.name(sample.gray)) on \(Self.name(sample.ground)), \
+            \(String(format: "%.2f", Self.ratio(sample.gray, sample.ground))):1
+            """)
+    }
+
+    // MARK: In a chosen row
+
+    /// Two rows are chosen, because SwiftUI's own mark for a chosen row reached the first of two and not the second.
+    @Test("In a row chosen in a list, a caption takes the row's own text color once the switch is on", arguments: Setting.all)
+    func aCaptionInAChosenRow(_ setting: Setting) async throws {
+        let frames = SampleFrames()
+        let read = try await Self.read(List(selection: .constant(Set([1, 2]))) {
+            ForEach(1...3, id: \.self) { row in
+                HStack {
+                    SampleText(name: "words \(row)", frames: frames) { $0 }
+                    SampleText(name: "caption \(row)", frames: frames) { $0.foregroundStyle(.secondary) }
+                    SampleText(name: "own \(row)", frames: frames) { $0.foregroundStyle(HierarchicalShapeStyle.secondary) }
+                }
+                .chosenInList(row < 3)
+                .tag(row)
+            }
+        }.environment(\.editMode, .constant(.active)), frames, in: setting)
+        for row in 1...3 {
+            let words = try #require(read["words \(row)"]), own = try #require(read["own \(row)"])
+            let caption = try #require(read["caption \(row)"])
+            let expected = setting.contrast == .normal ? own.gray
+                : row < 3 ? words.gray : Self.laid(.secondaryLabel, on: caption.ground, in: setting)
+            #expect(Self.same(caption.gray, expected), """
+                in \(setting.testDescription), the caption of row \(row), \(row < 3 ? "chosen" : "not chosen"), is \
+                \(Self.name(caption.gray)) on \(Self.name(caption.ground)), expected \(Self.name(expected))
+                """)
+        }
+    }
+}
+#endif
+
 // MARK: ReduceMotionTest
 
 struct ReduceMotionTests {

@@ -3923,6 +3923,68 @@ extension MaskedSwift {
     }
 }
 
+// MARK: - ChosenRowSourceTests (L164)
+
+/// Source gate for #2317: **each list whose rows can be chosen on an iPhone or iPad says which rows are.**
+///
+/// ## The defect it stops
+/// With Increase Contrast on, a caption is the system's label gray, and a row chosen on an iPad is solid blue: dark gray on
+/// blue, 2.06:1. `CaptionStyle` gives a chosen row's captions the row's own text color instead, and knows a chosen row by
+/// `View.chosenInList(_:)`, since SwiftUI marks only one of several.
+///
+/// ## What it pins
+/// Every `List(selection:)` iOS compiles is in a file that applies `chosenInList` at least once for each such list, but the
+/// ones in ``neverChosen``. `CaptionStyleTests.aCaptionInAChosenRow` reads what the mark does.
+///
+/// ## Where it can fail
+/// A source scan: it counts the marks and doesn't follow them to their list, and can't see that a row is marked by the
+/// wrong choice.
+///
+/// Version history:
+///   1.0 — L164 (#2317): initial implementation
+struct ChosenRowSourceTests {
+
+    /// Files whose list takes a selection and whose rows iOS never chooses: the Research sidebar's are buttons with no tag.
+    static let neverChosen: Set<String> = ["Research/ResearchView.swift"]
+
+    /// How many lists let a reader choose rows on an iPhone or iPad: Collections, Settings' working corpora, and Browse's
+    /// working corpora and a corpus's documents. A floor, so a scan that found none cannot pass.
+    static let listFloor = 4
+
+    /// The app's source root.
+    private static let sourceRoot: URL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("FRUSExplorer")
+
+    /// How many lists in `source` take a selection as iOS compiles it, and how many times it marks a row.
+    static func read(_ source: String) -> (lists: Int, marks: Int) {
+        let code = MaskedSwift(source).compiled(for: .iOS).code
+        let lists = code.wordOffsets("List").filter { offset in
+            code.call(named: "List", at: offset)?.arguments.map { code.opensWithLabel("selection", $0) } == true
+        }
+        return (lists.count, code.wordOffsets("chosenInList").count)
+    }
+
+    @Test("#2317: each list whose rows can be chosen on an iPhone or iPad says which are")
+    func eachListSaysWhichRowsAreChosen() throws {
+        let paths = try FileManager.default.subpathsOfDirectory(atPath: Self.sourceRoot.path)
+            .filter { $0.hasSuffix(".swift") }
+            .sorted()
+        #expect(paths.count > 300, "scanned \(paths.count) Swift files under \(Self.sourceRoot.path)")
+        var lists = 0
+        for path in paths where !Self.neverChosen.contains(path) {
+            let found = Self.read(try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8))
+            lists += found.lists
+            #expect(found.lists == 0 || found.marks >= found.lists, """
+                \(path) has \(found.lists) list(s) whose rows can be chosen, and marks a row \(found.marks) time(s). Give each \
+                row .chosenInList(…), or its captions are dark gray on blue when it is chosen on an iPad with Increase Contrast on
+                """)
+        }
+        #expect(lists >= Self.listFloor, "the scan found \(lists) such lists, under the \(Self.listFloor) there are")
+    }
+}
+
 // MARK: - MacListLastRowsSourceTests
 
 /// Source gate for #2088: **every `List` the Mac compiles has its last rows measured before a scroll reaches them.**
