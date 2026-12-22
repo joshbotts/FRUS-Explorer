@@ -1130,6 +1130,30 @@ extension View {
 }
 #endif
 
+// MARK: - A destructive button's icon
+
+extension View {
+    /// Draws the icon of a destructive button in a list's or a form's row in the red its words are in, on iPhone and iPad.
+    ///
+    /// For a `Button(role: .destructive)` whose label is a `Label`, SwiftUI reddens the words alone there and leaves the icon
+    /// in the accent color: **Clear Log** was a blue trash can beside red words, and once it was dimmed, black words beside
+    /// the same bright blue. A tint on the button doesn't reach the icon. This colors both, and both fade when the button is
+    /// off, so apply it before `.disabled`. Measured on iOS 27.0 (L164).
+    ///
+    /// On the Mac such a button is a push button whose icon and words are one color already, so nothing is done there.
+    ///
+    /// Version history:
+    ///   1.0 — L164: initial implementation, for the five such buttons in the app (the owner's answer 828)
+    @ViewBuilder
+    func destructiveRowColor() -> some View {
+        #if os(iOS)
+        foregroundStyle(.red)
+        #else
+        self
+        #endif
+    }
+}
+
 // MARK: - EditorialNoteBadge
 
 /// Inline badge marking editorial notes in the document identity line.

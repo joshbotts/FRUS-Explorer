@@ -873,6 +873,84 @@ struct IndexingCloudStripTests {
             """)
     }
 }
+
+/// A destructive button in a list's row draws its icon in the red of its words on iPhone and iPad (L164; the owner's answer
+/// 828).
+///
+/// ## The defect it stops
+/// SwiftUI reddens the words of a `Button(role: .destructive)` alone and leaves a `Label`'s icon in the accent color, so
+/// Clear Log, Clear Filters, Clear working corpus, Delete Tag and Delete Project each had a blue icon beside red words.
+///
+/// ## What it measures
+/// Such a button in a form, on and off, in both appearances and at both contrasts: the icon and the words are one color,
+/// the system's red when the button is on, and something else when it is off. And that each of the five asks for it.
+///
+/// ## Where it can fail
+/// A sixth such button that doesn't ask is not found.
+///
+/// Version history:
+///   1.0 — L164: initial implementation
+@Suite("A destructive button's icon is as red as its words in a list's row", .serialized)
+@MainActor
+struct DestructiveRowColorTests {
+
+    typealias Setting = WarningColorContrastTests.Setting
+
+    /// A destructive button whose icon and words are both solid, named for the samples.
+    private static func button(_ name: String, _ frames: SampleFrames) -> some View {
+        Button(role: .destructive) {} label: {
+            Label {
+                SampleText(name: "\(name) words", frames: frames) { $0 }
+            } icon: {
+                Image(systemName: "square.fill")
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["\(name) icon"] = $0 }
+            }
+        }
+    }
+
+    @Test("The icon and the words are one red, and fade together when the button is off", arguments: Setting.all)
+    func theIconFollowsTheWords(_ setting: Setting) async throws {
+        let frames = SampleFrames()
+        let picture = try await DrawnView(Form {
+            Self.button("on", frames).destructiveRowColor()
+            Self.button("off", frames).destructiveRowColor().disabled(true)
+        }, in: setting)
+        func color(_ name: String) throws -> UInt32 {
+            let frame = try #require(frames.frames[name], "\(name) was not drawn")
+            return try picture.color(at: CGPoint(x: frame.midX, y: frame.midY))
+        }
+        let on = (icon: try color("on icon"), words: try color("on words"))
+        let off = (icon: try color("off icon"), words: try color("off words"))
+        let red = WarningColorContrastTests.components(
+            UIColor.systemRed.resolvedColor(with: WarningColorContrastTests.traits(setting, level: .base)))
+        let system = String(WarningColorContrastTests.hex((red.red, red.green, red.blue)).dropFirst())
+        #expect(on.icon == on.words && String(format: "%06X", on.words) == system,
+                "\(setting.testDescription), on: the icon is \(String(on.icon, radix: 16)), the words \(String(on.words, radix: 16)), the system's red \(system)")
+        #expect(off.icon == off.words && off.words != on.words,
+                "\(setting.testDescription), off: the icon is \(String(off.icon, radix: 16)), the words \(String(off.words, radix: 16))")
+    }
+
+    /// The five buttons, each a file under the app's source root and its label's key.
+    nonisolated static let buttons: [(path: String, key: String)] = [
+        ("Settings/SyncDiagnosticsView.swift", "settings.syncDiag.clear"),
+        ("Search/SearchFilterView.swift", "search.clearfilters"),
+        ("Search/SearchFilterView.swift", "search.corpus.clear"),
+        ("Settings/TagEditorView.swift", "tag.editor.delete"),
+        ("ProjectContext/ProjectEditorView.swift", "project.editor.delete"),
+    ]
+
+    @Test("Each of the five buttons asks for it", arguments: buttons.indices)
+    func eachButtonAsksForIt(_ index: Int) throws {
+        let (path, key) = Self.buttons[index]
+        let source = try ArchiveVisitMacToolbarFitTests.source(path)
+        let after = try #require(source.components(separatedBy: "\"\(key)\"").dropFirst().first, "\(path) has no \(key)")
+        // From the key to the button's own closing line: the rest of the label, and nothing that opens another view.
+        let asks = try #require(after.range(of: ".destructiveRowColor()"), "nothing colors \(key)'s icon in \(path)")
+        let between = after[..<asks.lowerBound]
+        #expect(!between.contains("Button") && !between.contains("Section") && !between.contains("Text("),
+                "the next .destructiveRowColor() after \(key) in \(path) is another button's")
+    }
+}
 #endif
 
 // MARK: ReduceMotionTest
