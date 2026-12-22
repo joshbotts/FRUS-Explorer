@@ -29,7 +29,8 @@ import SwiftUI
 /// **Picker mode** — When the window has no document, a two-stage picker is shown:
 ///
 ///   **Stage 1 — Volume**: List of all indexed volumes drawn from `ManifestStore` filtered
-///   by `IndexingPipeline.isVolumeIndexed`.
+///   by `AppState.isVolumeIndexed(_:)`, so a volume indexed or removed while the window is open
+///   joins or leaves the list (L162).
 ///
 ///   **Stage 2 — Mode choice**: Two options once a volume is selected:
 ///   - *Volume Connections* → opens `VolumeConnectionGraphView` pre-selected to that volume,
@@ -86,6 +87,9 @@ import SwiftUI
 ///   1.7 — L125: the window that belongs to no document keeps the document picked in it as its own
 ///          (`pickedDocument`). It followed an app-wide slot that every Graph button wrote, so a volume's graph
 ///          left open turned into the graph of whichever document's was opened next
+///   1.8 — L162: the list of volumes follows the index. It read the index once, as the window opened, so a volume
+///          removed in Settings stayed in it, and a window opened with nothing indexed went on asking for a volume
+///          after the reader had indexed one
 struct CrossReferenceGraphWindowView: View {
 
     /// Which window this is: a document's own, or the one that belongs to none (UI review M-2, #2211).
@@ -118,7 +122,6 @@ struct CrossReferenceGraphWindowView: View {
     }
 
     @State private var stage: PickerStage = .selectVolume
-    @State private var indexedVolumeIds: Set<String> = []
 
     /// The document the reader picked from this window's own list, whose graph it then shows.
     ///
@@ -143,8 +146,13 @@ struct CrossReferenceGraphWindowView: View {
         appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
     }
 
+    /// The volumes the picker lists: those the index holds, the newest subseries first.
+    ///
+    /// `AppState` answers, so the list follows a volume indexed or removed while the window is open (L162). While
+    /// Settings rebuilds the whole index the list is empty until the rebuild ends, as the Corpus Browser's marks are:
+    /// a graph drawn from half an index would leave connections out.
     private var indexedEntries: [VolumeManifestEntry] {
-        allEntries.filter { indexedVolumeIds.contains($0.volumeId) }.sorted {
+        allEntries.filter { appState.isVolumeIndexed($0.volumeId) }.sorted {
             let a = Int(String($0.subseries.prefix(4))) ?? 0
             let b = Int(String($1.subseries.prefix(4))) ?? 0
             return a > b  // newest subseries first
@@ -182,7 +190,6 @@ struct CrossReferenceGraphWindowView: View {
                 .id("\(entry.id)-\(appState.readOnlyStoresGeneration)")
             } else {
                 pickerContent
-                    .task { await loadIndexedVolumes() }
             }
         }
         // Consume a volume hand-off (Corpus Browser graph buttons, UI audit B6):
@@ -472,16 +479,7 @@ struct CrossReferenceGraphWindowView: View {
         )
     }
 
-    // MARK: - Async loaders
-
-    private func loadIndexedVolumes() async {
-        guard let pipeline = appState.indexingPipeline else { return }
-        let all = allEntries
-        let ids = all.compactMap { entry -> String? in
-            (try? pipeline.isVolumeIndexed(entry.volumeId)) == true ? entry.volumeId : nil
-        }
-        indexedVolumeIds = Set(ids)
-    }
+    // MARK: - Async loader
 
     private func loadDocuments(for volumeId: String) async {
         guard let pipeline = appState.indexingPipeline else { return }

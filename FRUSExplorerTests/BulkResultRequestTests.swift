@@ -337,10 +337,12 @@ struct CollectionPickerDocumentsModeTests {
                 "the announcement is not posted at high priority")
         #expect(picker.contains("CollectionPickerOutcomeMark(outcome: outcome)"), "the row does not draw the outcome's mark")
         // The reader's pickers pass no host: their mark and announcement are the whole of the feedback.
-        for path in ["FRUSExplorer/DocumentView/DocumentView.swift", "FRUSExplorer/DocumentView/ResearchRailView.swift",
-                     "FRUSExplorer/App/MacDocumentView.swift"] {
+        // The Mac's reader hands its picker the document as read, `shown` (L165).
+        for (path, entry) in [("FRUSExplorer/DocumentView/DocumentView.swift", "entry"),
+                              ("FRUSExplorer/DocumentView/ResearchRailView.swift", "entry"),
+                              ("FRUSExplorer/App/MacDocumentView.swift", "shown")] {
             let text = try Self.source(path)
-            #expect(text.contains("CollectionPickerSheet(entry: entry") && !text.contains("onAdded:"),
+            #expect(text.contains("CollectionPickerSheet(entry: \(entry)") && !text.contains("onAdded:"),
                     "\(path)'s picker has a host to say its outcome, so the picker would say nothing")
         }
     }

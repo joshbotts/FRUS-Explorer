@@ -663,7 +663,13 @@ is keyed by name (`130 Petrides, Basil`), so `decimal_class LIKE '123 %' OR deci
 **Every dotted class has one spelling**: a lone class letter in capitals (`760D.61`, never `760d.61`),
 a one-letter qualifier joined (`462.00R`, never `462.00-R`), two or more letters after a dash
 (`740.0011-EW`), no stray full stop (`740.00119`). At 76 one file could sit under two or three keys;
-group on the column as it stands. `external_citations.decimal_class` is spelled the same way. **Two
+group on the column as it stands. `external_citations.decimal_class` is spelled the same way. **From index
+version 80 a source note's qualifier is part of the class, in initials or in words**, as a footnote's has been
+from 79: `740.0011 P. W./79` is `740.0011-PW` (79 stored `740.0011P`), and the four files the corpus prints both
+ways, European War, Pacific War, Moral Embargo and European Advisory Commission, are keyed by their initials
+(`740.0011 European War 1939/10905` is `740.0011-EW`, where 79 stored `740.0011`). At 80, 7,093 documents in 85
+volumes have another key than at 79, 6,839 of them from the bare class: `740.0011` held 3,990 documents at 79 and
+holds 411. Check both indexes' versions before you compare a file's count across them. **Two
 readings are never stored**, since the column is the Department's decimal file and neither is: the
 Paris Peace Conference's own file (`record_group = '256'`, `Paris Peace Conf. 184.01102/146`, the
 American Commission's scheme, whose numbers are often the Department's) and the Numerical File's case
@@ -2400,7 +2406,7 @@ The stack, and the question each artifact answers:
 | `accession-series-index.json` | which NARA series a Federal Records Center accession became — the join a lot number cannot make, for front matter that says "now part of … Accession No. 71 A 6682". **Keys are `<record group>/<accession>` and the group is load-bearing**: an accession number is unique only within its group (`68A5612` = 1 series in RG 59, 18 in RG 84), so matching bare raises apparent coverage from 7% to 15% by answering State citations with Foreign Service Post records. **Know the ceiling before you lean on it**: counted anchor-first (the accession must directly follow *FRC* / *Federal Records Center* / *WNRC* / *Accession* — a proximity window sweeps in the lot numbers printed beside it and inflated this count from 995 mentions to 2,371), the corpus cites 116 accessions over 995 mentions, and **22 resolve — 150 mentions, 15%**; the most-cited of all, `53A278` at 115 mentions, is absent from the harvest entirely. Every claimant is stored, never chosen, because a key reaches **59**: state the division. One-letter row keys, `legend` in the file. NOTHING IN THE APP READS THIS — it is data for you, not a feature. | 4,750 keys, 7,346 stored claimants (7,349 occurrences before the dedupe by NAID), max 59 |
 | `digitized-ranges-index.json`, `roll-scans-index.json` | is it already digitised — do I need to travel | 624 ranges, 1,238 roll scans |
 | `provenance-flow-index.json` | where the editors sent the reader when they cross-referenced one document from another, as (unit → unit) pairs | 77,898 edges, 4,913 collection pairs; **95.3% are footnotes**, so it describes annotation practice |
-| `resolved-edge-index.json` | the inbound half of the citation graph for volumes you have not downloaded (§6.6) | 38,600 cross-volume edges into 20,273 documents from 513 volumes: 9,209 by a document's id (572 of them from a section's own text — an introduction, an errata list, a heading's footnote — whose id is the section's) and, since index version 71, 29,391 by a printed page of another volume under rule C (a single page, or a range within one document; "ff." and a range across documents are not here), resolved through `cited-page-map.json` exactly as a device's index resolves them. Its `volumes` array (537) is a shared vocabulary of target *and* citing volumes, not a target list, and 33 of its targets are sections printed on a cited page. 33,235 of its 35,901 citing pairs (92.6%) cite through a note |
+| `resolved-edge-index.json` | the inbound half of the citation graph for volumes you have not downloaded (§6.6) | 38,606 cross-volume edges into 20,276 documents from 513 volumes: 9,209 by a document's id (572 of them from a section's own text — an introduction, an errata list, a heading's footnote — whose id is the section's); since index version 71, 29,391 by a printed page of another volume under rule C (a single page, or a range within one document; "ff." and a range across documents are not here), resolved through `cited-page-map.json` exactly as a device's index resolves them; and, since index version 80, 6 by the id of a chapter or an appendix in another volume. Its `volumes` array (537) is a shared vocabulary of target *and* citing volumes, not a target list, and 36 of its targets are sections, 33 of them printed on a cited page. 33,241 of its 35,907 citing pairs (92.6%) cite through a note |
 | `cited-page-map.json` | what a printed page of another volume names, so a page reference resolves whether or not you hold the volume (§4.3) | 16,364 pages in 380 volumes naming 18,832 documents, 3,938 of the pages naming several (with each one's printed number and day for the tie-break); an entry for every page a single-page reference cites and for both ends of each range within one document, none for a page naming nothing; regenerated with each build's corpus from a full index the generator builds, and a device resolves from it alone, so two devices store the same row |
 | `volume-annotations-index.json` | what editorial annotation each volume carries, whether or not you hold it: people tagged, abbreviations, source notes and their form, classification markings, numbered documents, references, editorial notes and more, as counts of documents, and from which era the series made each practice standard. **The categories the app reads are counted by the index's own rules, at the index version the file records**, so a volume's people count is the People browser's and its classification count the chips' | 553 volumes, 314,510 documents (index version 76): people tagged in 288 volumes, abbreviations linked in 310, source notes in 478, classification markings in 310, documents numbered in print in 229 |
 | `source-provenance-index.json` | the provenance *mix* — how many documents came from a decimal file, the Subject-Numeric file, a lot file, a library — per decade and per volume | 269,288 notes, 523 volumes, 16 decades |
@@ -3511,6 +3517,14 @@ terms are here because they appear in the outputs.
 
 *Version history*
 
+- 1.62 — 2026-12-22: the artifacts made again at index version 80 (plan of record row L159). §14.11's row for
+  `resolved-edge-index.json` carries the regenerated figures: 38,606 edges into 20,276 documents from 513 volumes, 6
+  of them by the id of a chapter or an appendix in another volume, and 33,241 of 35,907 citing pairs through a note.
+  No change of version or floor.
+- 1.61 — 2026-12-21: index version 80 (plan of record row L159, the owner's answer 704). §4.4: a source note's
+  `decimal_class` keys a qualifier printed after the class, in initials or in words, as a footnote's has from 79, so
+  `740.0011` holds 411 documents where it held 3,990, and the European War's and the Pacific War's files are
+  `740.0011-EW` and `740.0011-PW`. No change of version or floor.
 - 1.60 — 2026-12-19: the later schedules' class 3 and subject headings name no country (plan of record row L158,
   the owner's answer 703). §4.4 and §14.11: in `decimal-class-labels.json` the 1950–59 and 1960–63 schedules list
   classes 4 to 9 as arranged by country, no longer class 3, and every schedule gains `subjectHeads`, the heads it

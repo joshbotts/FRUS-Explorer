@@ -1199,6 +1199,8 @@ enum DocumentExportSupport {
 ///         "Document no." row shows that number (`citedDocumentNumber`); the unused `docMeta`
 ///         property is gone. The identity line above them names the same number, or
 ///         "Unnumbered (d710a-1)" (`CitableDocumentNumber.captionLabel`, review round 1)
+///   1.5 — L165 (the owner's answer 732): the identity line of a section of the volume, which has no number, is the
+///         volume's id alone (`identityLine`), where it said "Doc persons" over the heading *List of Names*
 struct CitationPopoverView: View {
     let entry: DocumentBrowserEntry
 
@@ -1234,6 +1236,18 @@ struct CitationPopoverView: View {
         CitableDocumentNumber.resolve(printed: effectiveDocumentNumber, documentId: entry.documentId)
     }
 
+    /// The line over the heading: the number the citation below prints, or "Unnumbered (d710a-1)" for a document printed
+    /// without one, never its bracketed description (#1491), and the volume's id. For a section of the volume, which
+    /// has no number, the volume's id alone: its heading is the next line (L165).
+    private var identityLine: String {
+        guard let number = MacDocumentTitle.numberCaption(stored: effectiveDocumentNumber, documentId: entry.documentId) else {
+            return entry.volumeId
+        }
+        return String(format: String(localized: "citation.popover.identity %@ %@",
+                                     defaultValue: "%1$@ · %2$@"),
+                      number, entry.volumeId)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
 
@@ -1244,14 +1258,9 @@ struct CitationPopoverView: View {
                 Spacer()
             }
 
-            // Document identity — the number the citation below prints, or "Unnumbered (d710a-1)"
-            // for a document printed without one, never its bracketed description (#1491).
+            // Document identity: its number and its volume over its heading.
             VStack(alignment: .leading, spacing: 2) {
-                Text(String(format: String(localized: "citation.popover.identity %@ %@",
-                                           defaultValue: "%1$@ · %2$@"),
-                            CitableDocumentNumber.captionLabel(printed: effectiveDocumentNumber,
-                                                               documentId: entry.documentId),
-                            entry.volumeId))
+                Text(identityLine)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Text(entry.header)

@@ -31,6 +31,8 @@ import SwiftData
 //   1.0 — 2026-11-24 (FRUS Explorer Light, S30b): initial implementation, when the derivation and the plan's
 //          write rules moved into FRUSCoreKit; the plan-state extension is `ArchiveVisitDerivation.swift`'s as it
 //          was, each write through the kit's rule, with the editor's tier and target writes beside it
+//   1.1 — 2026-12-22 (row L162, the owner's answer 732): `InputSignature.indexPasses(in:)`, so that the editor and
+//          the list derive a plan again when a seed's volume is indexed again
 
 // MARK: - ArchiveVisitDerivation over the plan's rows
 
@@ -65,6 +67,20 @@ extension ArchiveVisitDerivation {
                                             createdAt: $0.createdAt, id: $0.id)
             },
             indexedVolumeIds: indexedVolumeIds)
+    }
+}
+
+extension ArchiveVisitDerivation.InputSignature {
+
+    /// How many index passes have finished over each of the seeds' indexed volumes (row L162, the owner's
+    /// answer 732), of `finishedPasses`, which is `AppState.finishedIndexingPasses`.
+    ///
+    /// The signature says which of the seeds' volumes are indexed, so a volume indexed again, as after an update,
+    /// leaves it as it was, and a screen keyed on it alone kept the old index's targets. A screen that shows a
+    /// plan's derivation keys on both. A volume no seed is in is left out, as the signature leaves it out, so
+    /// indexing the rest of a library derives nothing again.
+    func indexPasses(in finishedPasses: [String: Int]) -> [String: Int] {
+        finishedPasses.filter { indexedSeedVolumes.contains($0.key) }
     }
 }
 

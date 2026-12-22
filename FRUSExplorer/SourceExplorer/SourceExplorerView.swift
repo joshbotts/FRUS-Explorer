@@ -1197,8 +1197,8 @@ struct SourceExplorerView: View {
                         // with this confidence by us*, rather than around the app's own rationale below.
                         ProvenanceChip(source: .naraCatalog)
                         if resolution.chiefOfMission != nil {
-                            // D1: a row the addressee rule promoted to "Likely" rests on the Office of the
-                            // Historian's register as well — it named the chief of mission the letter went to.
+                            // D1: a row the register made "Likely" rests on the Office of the Historian's register as
+                            // well: it named the chief of mission the letter went to, or the one who wrote it (#2316).
                             ProvenanceChip(source: .ohPeopleRegister)
                         }
                     }

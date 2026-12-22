@@ -112,9 +112,9 @@ public enum ArchiveVisitDerivation {
     /// note and footnotes through its data source, and the caller's data source reads the manifest.
     /// The one index change the signature sees is a seed's volume joining or leaving the indexed set.
     /// A volume indexed AGAIN while it is already in the set — a volume update, say — leaves the set
-    /// as it was (`AppState` inserts an id already present), so the signature does not move, and a
-    /// screen open across that re-index keeps the derivation it had until it is reopened or the plan
-    /// changes.
+    /// as it was (`AppState` inserts an id already present), so the signature does not move. A screen
+    /// that can be open across that re-index keys on the passes finished over ``indexedSeedVolumes``
+    /// as well, as the app's editor and list do (row L162).
     public struct InputSignature: Hashable, Sendable {
 
         /// One seed as the derivation reads it: its key and its two contribution flags.
@@ -444,6 +444,17 @@ public enum ArchiveVisitDerivation {
 /// (``classFold(_:)``), which holds the one spelling and the spellings it leaves apart, and a class the
 /// packet's rows print two ways is one target (``sharedClassKeys(_:)``).
 ///
+/// **Index version 80 moves 7,093 keys, each from one class to another** (L159, the owner's answer 704; every source
+/// note read before the change and after it): a source note's class is read as a footnote's, so a qualifier printed
+/// after the class in initials or in words is part of it. *740.0011 European War 1939/10905* is `class|740.0011-EW`,
+/// where it was `class|740.0011`, and *740.0011 P. W./79* is `class|740.0011-PW`, where it was `class|740.0011P`. No
+/// rule here joins an old key to a new one, since the classes have other folds: `class|740.0011` held the European
+/// War's file, the Pacific War's and others. Of the 346 buckets that move (a volume's notes of one key), 262 move
+/// whole, and a row stored on their key is an orphan; in the other 84 some notes stay, and the row answers for them
+/// (1 of the 288 notes of `frus1941v01` under `740.0011`). A choice a plan stored on a key that moves stays on the
+/// file it was set on (the owner's answer 731): the new file starts with none, and the old choice answers for the
+/// notes left under the old key.
+///
 /// **Several rows can answer for one target** since decision 62: a target that had a row of its
 /// own and a note whose row now follows it there, two notes of one file that each had a row, or a
 /// re-spelled row beside one minted on the new spelling. The target shows one of them
@@ -464,6 +475,8 @@ public enum ArchiveVisitDerivation {
 ///   1.5 — 2026-12-05 (L105, #2073): a class is one target however its rows print it (``classFold(_:)``):
 ///          ``sharedClassKeys(_:)`` gives the packet one key for a class printed two ways, and a stored
 ///          `class|` key joins any spelling of its class
+///   1.6 — 2026-12-21 (L159, index version 80): the keys index version 80 moves, measured; no rule changes (the
+///          owner's answer 731)
 public enum ArchiveVisitTargetKeys {
 
     /// `key` with every space removed — the form the #1421 re-join cannot change, since it

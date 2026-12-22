@@ -657,6 +657,14 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         central file whose qualifier stands before its serial (`SourceNoteParser.printsClassBeforeSerial(_:key:)`),
 ///         and refuses a class read after the Commission's designation
 ///         (`FootnoteCitationScanner.namesTheCommissionsFile(_:key:)`). `currentDateIndexVersion` → 79
+///  4.83 — 2026-12-21 (plan of record row L159, index version 80, the owner's answer 704): a source note's class is
+///         read as a footnote's (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)`): its initials are
+///         joined, the four files printed in words are given as their initials, and spaced capitals before a year
+///         or after the class's dash are joined as before the slash. A footnote reads a qualifier the volume glosses
+///         after a class's dot, a class filed *in files*, and a class filed *in file* after one with no serial (the
+///         owner's answer 730), and a class after a full stop its clause keeps because it ends no sentence: an
+///         abbreviation's, an initial's, a one-digit date's, or the one at its head after a closing parenthesis (the
+///         owner's answer 737). `currentDateIndexVersion` → 80
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -1998,7 +2006,59 @@ public actor IndexingPipeline {
     ///   - **A class under any schedule** (the owner's answer 701): a footnote's class is stored when it composes under
     ///     any of the three schedules, not the 1910–1949 one alone (`DecimalClassLabelTable.composes(_:)`): 3,988 more
     ///     direct class rows, measured over the corpus, among them `501.BB` ×687 and `888.2553` ×415.
-    public static let currentDateIndexVersion: Int = 79
+    /// - v79→80 — the one index of version 1.1.1's row L159 (plan of record of 2026-12-12, the owner's answer 704).
+    ///   What a re-index stores differently:
+    ///   - **A source note's class keyed as a footnote's is** (the owner's answer 704): the class reader joins the
+    ///     initials printed after a class, and gives European War, Pacific War, Moral Embargo and European Advisory
+    ///     Commission, printed in words, as their initials, for a source note as version 79 did for a footnote
+    ///     (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)` reads its text through
+    ///     `FootnoteCitationScanner.joiningInitials(_:)` and `givingQualifiersAsInitials(_:)`). Measured over the
+    ///     corpus's 264,793 source notes, the `document_sources` row of 7,093 documents in 85 volumes changes class,
+    ///     from 87 classes to 81, and no other column moves. Of them, 5,602 print one of the four files in words
+    ///     (`740.0011 European War 1939/10905` is `740.0011-EW`, which version 79 stored as `740.0011`); 1,237 print
+    ///     initials that version 79 dropped (`740.0011 P.W./900` is `740.0011-PW`); 252 print initials that version
+    ///     79 read as a class letter (`740.0011 P. W./79` is `740.0011-PW`, not `740.0011P`); and 2 print spaced
+    ///     capitals before a year. `740.0011` held 3,990 documents at version 79 and holds 411 now.
+    ///   - **Spaced capitals before a year or after the class's dash** are joined as before the item's slash, in a
+    ///     source note and a footnote alike: `740.0011 E W 1939/7908½` (`frus1941v02` d86) is `740.0011-EW`, and the
+    ///     two footnotes that print `396.1–P A/` (`frus1951v03p1` d588, and its *Ibid.* in `frus1955-57v04` d78) store
+    ///     `396.1-PA`, the file 128 other footnotes and 152 source notes store, not `396.1P-A`. No other footnote row
+    ///     changes, measured over the 43,665 the index stores directly.
+    ///   - **A qualifier the volume glosses after a class's dot**, in a footnote (the owner's answer 730):
+    ///     `frus1948v05p1` d252 prints `501.<gloss>BC</gloss>/4–1248`, and the note's text is *file 501. BC /4–1248*.
+    ///     Version 79 cut the clause after the dot and stored no class. The full stop now ends no sentence there
+    ///     (`FootnoteCitationScanner.marksAGlossedQualifier(_:rest:)`), and the class is joined to the capitals as the
+    ///     class reader joins them (`joiningGlossedQualifier(_:)`), and so is the same shape printed with no gloss
+    ///     (*560. AL/12–545*, `frus1945v02` d674). Version 80 stores 112 rows in 23 volumes that version 79 did not,
+    ///     among them `501.BC` 66 times, `357.AC` 31 and `501.AA` 4. One of them is `frus1946v01` d230's
+    ///     *501. BC /8–1446*, where version 79 cut the clause after the dot and stored `501.AA`, the class printed
+    ///     next.
+    ///   - **A class filed *in files***, in a footnote, is read as one filed *in file* is (the owner's answer 730):
+    ///     *are in files 411.409/1–2050 and 1–2350* (`frus1950v03` d701). The body notes print a class with its item
+    ///     after *in files* 26 times, and version 79 stored 4 of them (`FootnoteCitationScanner.inFileAnchorRegex`).
+    ///     Version 80 stores 24 rows in 17 volumes that version 79 did not: 19 after *in files*, and 5 after *in
+    ///     Department of State files*.
+    ///   - **A class filed *in file* after a class with no serial**, in a footnote, is read (the owner's answer 730):
+    ///     `frus1950v04` d203's note opens its clause on a minutes' number, *ALCO /M (50) 131, are in file
+    ///     763.0221/11–750*, and version 79 read the number as a class with no serial, which it does not store, and
+    ///     read no further (`FootnoteCitationScanner.classCandidate(inClause:)`). Version 80 stores `763.0221` there,
+    ///     the one row this changes.
+    ///   - **A class after a full stop its clause keeps**, in a footnote (the owner's answer 737): a clause keeps a
+    ///     full stop that ends no sentence, an abbreviation's, an initial's, a one-digit date's, or the one at its head
+    ///     after a closing parenthesis, and the class reader ends a sentence at every full stop before a space and a
+    ///     capital and reads the first, so *Memorandum of conversation by Mr. Satterthwaite, 867N.01/5–3049*
+    ///     (`frus1949v06` d705) gave no class. Where a clause gives no class with its serial and no Subject-Numeric
+    ///     designation, which stands with none, it is read again with those full stops left out
+    ///     (`FootnoteCitationScanner.keepingStops(_:)`), and the class is taken only with its serial, so no class the
+    ///     clause gave before moves. Version 80 stores 107 rows in 35 volumes that version 79 did not, none of them
+    ///     inherited; 3 of them need the joining of a glossed qualifier above as well. The stop at a clause's head
+    ///     stores none: it reads `frus1918Russiav03` d116's *661.119/3420*, in the note on the document's heading,
+    ///     which the index does not store, and *PPS 27/1* (`frus1948v03` d66) and *JHK 6/18/1981* (`frus1981-88v41`
+    ///     d49), which the chain refuses.
+    ///   - **A row read ahead of others in its note gives them a higher `citation_index`**: 24 rows in 21 notes move
+    ///     so, among them `frus1955-57v21` d402's two *Ibid.* rows, which now follow the note's own citation. No row
+    ///     is lost but the three re-keyed above.
+    public static let currentDateIndexVersion: Int = 80
 
     /// UserDefaults key under which the installed date-index version is persisted.
     public static let dateIndexVersionKey = "frusExplorer.dateIndexVersion"

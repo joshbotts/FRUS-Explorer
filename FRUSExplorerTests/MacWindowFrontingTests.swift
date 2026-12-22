@@ -49,6 +49,7 @@ import Foundation
 ///   1.1 — L125: the volume graph, the NARA look-up and the Window menu's two commands open the window that
 ///          belongs to no document by its value (#2211), where the three tests below held them to the group's
 ///          id; `WindowSceneNameTests` (#2214) and `MacSharedWindowTests` (#2211, #2234, #2232) added
+///   1.2 — L162: a graph window may ask which volumes are indexed, as its list of volumes does now
 @Suite("macOS window fronting")
 struct MacWindowFrontingTests {
 
@@ -228,13 +229,14 @@ struct MacWindowFrontingTests {
         #expect(browser.contains("openWindow(value: GraphWindowRequest.noDocument)"),
                 "the VOLUME graph hand-off must open the window that belongs to no document, by its value")
 
-        // What a graph window reads from the app: its services, and the volume handed to it. One that
-        // showed whatever another window's button last wrote would need one more name here.
+        // What a graph window reads from the app: its services, which volumes are indexed (L162), and the
+        // volume handed to it. One that showed whatever another window's button last wrote would need one
+        // more name here.
         let window = try Self.source("CrossReference/CrossReferenceGraphWindowView.swift")
         let code = String(decoding: CodingStandardsAuditTests.LexedSource(window).masked, as: UTF8.self)
         let read = Set(code.matches(of: /\bappState\.(\w+)/).map { String($0.output.1) })
         #expect(read == ["manifestStore", "downloadManager", "crossReferenceStore", "indexingPipeline",
-                         "readOnlyStoresGeneration", "pendingVolumeGraph"],
+                         "readOnlyStoresGeneration", "isVolumeIndexed", "pendingVolumeGraph"],
                 "a graph window must draw its own request, or the document picked in it, and no shared slot")
     }
 

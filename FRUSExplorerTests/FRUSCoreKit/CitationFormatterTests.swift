@@ -2205,7 +2205,9 @@ struct InAppCitationNumberTests {
 
     #if !SWIFT_PACKAGE // reads the app's Mac views
     /// The Mac-only captions — the citation popover's identity line, the Mac reader's header and the
-    /// previous/next buttons and position beneath it, and the Mac Search row — call the rules above.
+    /// previous/next buttons and position beneath it, and the Mac Search row — call the rules above,
+    /// all but the header by way of `MacDocumentTitle` since L165, which has none for a section of a
+    /// volume (`MacChromeHonestyTests.aSectionIsNamedByItsHeading`).
     /// The iOS test host compiles none of their files, so their source is read, each scoped to its
     /// own view; a caption still printing the stored number, `"Doc \(…documentNumber…)"`, fails.
     @Test("The Mac captions call the caption rules rather than printing the stored number")
@@ -2220,32 +2222,33 @@ struct InAppCitationNumberTests {
 
         let popover = try source("FRUSExplorer/App/SupportingViews.swift")
         let popoverBody = try body("struct CitationPopoverView: View", "FRUSExplorer/App/SupportingViews.swift")
-        #expect(popoverBody.contains("CitableDocumentNumber.captionLabel(printed: effectiveDocumentNumber, documentId: entry.documentId)"),
+        #expect(popoverBody.contains("MacDocumentTitle.numberCaption(stored: effectiveDocumentNumber, documentId: entry.documentId)"),
                 "\(popoverBody)")
         #expect(!popover.contains("Text(\"Doc \\("), "SupportingViews still prints a stored number after \"Doc\"")
 
         let header = try body("private var documentIdentityView: some View", "FRUSExplorer/App/MacDocumentView.swift")
-        #expect(header.contains("Text(CitableDocumentNumber.headerLabel(printed: docNum, documentId: entry.documentId))"),
+        #expect(header.contains("Text(CitableDocumentNumber.headerLabel(printed: docNum, documentId: shown.documentId))"),
                 "\(header)")
         #expect(!header.contains("Document \\("), "\(header)")
         let navigation = try body("private var volumeNavigationView: some View", "FRUSExplorer/App/MacDocumentView.swift")
-        for (number, id) in [("prev.documentNumber", "prev.documentId"), ("$0", "entry.documentId"),
-                             ("next.documentNumber", "next.documentId")] {
-            #expect(navigation.contains("CitableDocumentNumber.captionLabel(printed: \(number), documentId: \(id))"),
-                    "\(number): \(navigation)")
+        for page in ["prev", "shown", "next"] {
+            #expect(navigation.contains("MacDocumentTitle.pageLabel(for: \(page))"), "\(page): \(navigation)")
         }
+        #expect(try source("FRUSExplorer/App/MacDocumentTitle.swift").contains(
+            "CitableDocumentNumber.captionLabel(printed: $0, documentId: documentId)"),
+                "the number on the buttons, in the popover and on the Search row no longer goes through captionLabel")
         #expect(!navigation.contains("Doc \\("), "\(navigation)")
         // Since L38 (F2) the place is the window's title and the centre the head, so the number
         // reaches the title through `MacDocumentTitle.windowTitle(for:volume:)`.
         #expect(try source("FRUSExplorer/App/MacDocumentView.swift").contains(
-            ".navigationTitle(MacDocumentTitle.windowTitle(for: currentEntry,"),
+            ".navigationTitle(MacDocumentTitle.windowTitle(for: shownEntry,"),
                 "the window's title goes through MacDocumentTitle, whose rule is tested above")
         #expect(try source("FRUSExplorer/App/MacDocumentTitle.swift").contains(
             "return principalLabel(volumeLabel: volumeTag, documentNumber: documentNumber, documentId: documentId)"),
                 "the title's number goes through principalLabel, whose rule is tested above")
 
         let row = try body("private struct SearchResultRow: View", "FRUSExplorer/App/SearchSheet.swift")
-        #expect(row.contains("CitableDocumentNumber.captionLabel(printed: result.documentNumber, documentId: result.documentId)"),
+        #expect(row.contains("MacDocumentTitle.numberCaption(stored: result.documentNumber, documentId: result.documentId)"),
                 "\(row)")
         #expect(!row.contains("Doc \\("), "\(row)")
     }

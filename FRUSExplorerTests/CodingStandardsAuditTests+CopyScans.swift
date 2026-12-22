@@ -3202,6 +3202,8 @@ extension CodingStandardsAuditTests {
 ///         `coverageBaseline` loses `cloudkit.account.couldNotDetermine`, and its ceiling goes 595 → 594
 ///   1.7 — 2026-12-18: row L139 (#2229) — 15 strings of prose that the count list held are re-keyed `.one` and
 ///         `.many`, each pair with a block, so `coverageBaseline` loses their old keys, and its ceiling goes 594 → 579
+///   1.8 — L162 (the owner's answer 790): an empty subseries's sentence is one of two, under new keys with blocks, so
+///         `coverageBaseline` loses `browser.subseries.emptyState`, and its ceiling goes 579 → 578
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3745,7 +3747,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 573
+    static let coverageBaselineCeiling = 572
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3864,7 +3866,6 @@ extension CodingStandardsAuditTests {
         #"browser.sources.crossVolume.row.hint"#,
         #"browser.sources.crossVolume.window.empty.detail"#,
         #"browser.sources.empty.detail"#,
-        #"browser.subseries.emptyState"#,
         #"browser.subseries.wordCloud.help"#,
         #"browser.volume.connectionGraph.notIndexed.a11y"#,
         #"browser.volume.downloadRequired.detail"#,

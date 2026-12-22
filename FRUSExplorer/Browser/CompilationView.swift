@@ -108,11 +108,19 @@ import SwiftUI
 ///          so a run of the iOS background task waits for it
 ///   2.9 — R6a (F9): the iPhone's hoisted Archival Neighbors sheet for a source row runs
 ///          `sourceNeighbors(for:pipeline:scopeVolumeIds:)`, which passes the row's CIA job number
+///   2.10 — L162 (#2315): a section whose volume is removed while the reader is on it offers the download, as the
+///          volume's own page does (`VolumeDownloadSection`), where it kept the documents of a volume that had gone.
+///          The owner's answer 732: the page shows its section as an update leaves it, where it kept the documents
+///          and the sections it had been opened with
 struct CompilationView: View {
 
     let vm: BrowserViewModel
     let volumeId: String
-    let section: VolumeSection
+    /// The section as it was when the reader opened it, which is what the path keeps.
+    let opened: VolumeSection
+
+    /// The section as its volume has it now, which is what the page shows (L162, the owner's answer 732).
+    private var section: VolumeSection { vm.section(openedAs: opened, in: volumeId) }
 
     @Environment(AppState.self) private var appState
     /// #338 step 4: this window's scene, so the Archival-Neighbors sheets' open-document actions
@@ -155,15 +163,19 @@ struct CompilationView: View {
     /// Hoisted Collection-detail target (Phase 4) — presented on this view's List.
     @State private var collectionDetailTarget: AuthorityCollectionRecord? = nil
     @State private var selectedPerson: PersonIndexEntry? = nil
+    /// Set as the reader asks for the download of a volume that has gone, until it leaves the queue, as on the
+    /// volume's own page (`VolumeDownloadSection`, L162, #2315).
+    @State private var downloadRequested = false
 
     private var cacheKey: String {
         vm.compilationKey(volumeId: volumeId, sectionId: section.sectionId)
     }
 
+    /// The section's volume, whatever Browse's lists leave out. `allSubseriesGroups`, which this read until L162,
+    /// drops a subseries once nothing of it is downloaded and the reader asks for downloaded volumes only, so a
+    /// volume just removed could not be named here (#2315).
     private var volume: VolumeManifestEntry? {
-        vm.allSubseriesGroups
-            .flatMap(\.volumes)
-            .first { $0.volumeId == volumeId }
+        vm.manifestStore.entry(forVolumeId: volumeId)
     }
 
     #if os(iOS)
@@ -203,19 +215,14 @@ struct CompilationView: View {
                     .accessibilityAddTraits(.isHeader)
             }
 
-            // The section's own text (#1536), when the index holds a row for it: first in the
-            // section, above the sections and documents it holds.
-            if let ownText = vm.compilationOwnText[cacheKey] {
-                ownTextSection(ownText)
+            // L162 (#2315): the volume can be removed, in Settings or from another window, while the reader is
+            // on one of its sections. Nothing of the section can be read then, and there is no file to index,
+            // so the page offers the download, or says that a volume from the reader's own file has been removed.
+            if vm.isAbsent(volumeId) {
+                VolumeDownloadSection(vm: vm, volumeId: volumeId, downloadRequested: $downloadRequested)
+            } else {
+                sectionContents
             }
-
-            // Subsection navigation if this section has subsections
-            if !section.subsections.isEmpty {
-                subsectionsList
-            }
-
-            // Document list
-            documentListSection
         }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
@@ -299,7 +306,7 @@ struct CompilationView: View {
         //    above to stop claiming "Search Index Unavailable", but the `.task` has already run
         //    and DECLINED — `isIndexed` cannot answer without a pipeline, so it returns `false`
         //    and the gate above refuses, leaving the state at `.notStarted`. The task will not
-        //    re-run on its own either: `cacheKey` has not changed. So this kick is the only thing
+        //    re-run on its own either: its key has not changed. So this kick is the only thing
         //    that asks for the rows, and it works because `.notStarted` — like `.failed` — does
         //    not short-circuit.
         //
@@ -310,6 +317,15 @@ struct CompilationView: View {
         .onChange(of: vm.indexingPipeline == nil) { _, isNil in
             guard !isNil, vm.isIndexed(volumeId) else { return }
             Task { await vm.loadDocuments(for: section, volumeId: volumeId) }
+        }
+        // L162 (#2315): the download of a volume that had gone, as its own page follows it. Once it has left the
+        // queue without landing, Download Volume is offered again, and a failure is said as its notice arrives.
+        .onChange(of: appState.downloadQueue.contains(volumeId)) { wasQueued, isQueued in
+            if wasQueued, !isQueued { downloadRequested = false }
+        }
+        .onChange(of: appState.downloadFailures[volumeId]) { previous, failure in
+            guard previous == nil, let failure, vm.isAbsent(volumeId) else { return }
+            AccessibilityNotification.Announcement(DownloadFailureNotice.announcement(for: failure)).post()
         }
         // The two Archival Neighbors presentations are iOS-only (S6): on macOS the
         // row actions open the value-based Archival Neighbors window instead, so
@@ -355,6 +371,24 @@ struct CompilationView: View {
             PersonIndexDetailSheet(indexEntry: entry)
                 .environment(\.sceneID, sceneID)
         }
+    }
+
+    /// What the section holds, under its title: its own text, its sections and its documents.
+    @ViewBuilder
+    private var sectionContents: some View {
+        // The section's own text (#1536), when the index holds a row for it: first in the
+        // section, above the sections and documents it holds.
+        if let ownText = vm.compilationOwnText[cacheKey] {
+            ownTextSection(ownText)
+        }
+
+        // Subsection navigation if this section has subsections
+        if !section.subsections.isEmpty {
+            subsectionsList
+        }
+
+        // Document list
+        documentListSection
     }
 
     // MARK: - Subsections

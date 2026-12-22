@@ -60,6 +60,9 @@ import Foundation
 ///          public with its decoder and `footnoteSourceCount`, and loaded from a URL the host gives
 ///          (`init(contentsOf:)`);
 ///          `ResolvedEdgeIndexStore`, which reads the app's bundle, stays in the app
+///   1.4 — Plan of record row L159: a cited row may be a section of another volume; `Coverage`
+///          reads `sectionTargetEdges`, optional so that a file made before it decodes, and
+///          `storedEdges` adds it
 ///          (`ResolvedEdgeIndexStore.swift`)
 public struct ResolvedEdgeIndex: Decodable, Sendable {
 
@@ -121,15 +124,19 @@ public struct ResolvedEdgeIndex: Decodable, Sendable {
         /// Of those, references rule C resolves to the document on the page, through the bundled
         /// page map — each stored as a citation of that document, as the index stores it.
         let pageEdges: Int
-        /// Distinct cited documents.
+        /// References to a section's row in another volume, from documents and sections (L159),
+        /// each stored as the index stores it. `nil` in a file made before L159, which holds none.
+        let sectionTargetEdges: Int?
+        /// Distinct cited rows: documents, and since L159 the sections cited.
         let targetCount: Int
         /// Volumes contributing a cross-volume citation.
         let citingVolumeCount: Int
 
         /// Cross-volume edges stored — what the artifact actually carries, from documents, from
-        /// sections and from references to a page.
+        /// sections and from references to a page, to a document or (L159) to a section.
         var storedEdges: Int {
             documentEdges - sameVolumeEdges + sectionEdges - sameVolumeSectionEdges + pageEdges
+                + (sectionTargetEdges ?? 0)
         }
     }
 
@@ -139,10 +146,10 @@ public struct ResolvedEdgeIndex: Decodable, Sendable {
     let generated: String
     /// Volume ids, sorted.
     let volumes: [String]
-    /// The xml:ids at an endpoint per volume, parallel to ``volumes``: a document's, or a citing
-    /// section's (#1693).
+    /// The xml:ids at an endpoint per volume, parallel to ``volumes``: a document's, a citing
+    /// section's (#1693), or a cited section's (L159).
     let documents: [[String]]
-    /// One row per cited document.
+    /// One row per cited document or section.
     let targets: [TargetEdges]
     /// The funnel.
     let coverage: Coverage

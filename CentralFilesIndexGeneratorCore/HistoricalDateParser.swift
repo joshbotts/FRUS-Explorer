@@ -21,11 +21,16 @@ public struct DateRangeISO: Sendable, Equatable {
     /// catalog typo (e.g. "1675" for "1875"). The value is still emitted; the flag is for
     /// the survey. A too-wide range never causes a missed lookup, only a looser match.
     public let plausible: Bool
+    /// The decade of a start whose year's last digit can't be read, `189` for `Apr. 2, 189&`, or `nil`. `startISO` is
+    /// then in the decade's first year, and the roll before says which year it was
+    /// (`CountrySeriesIndexBuilder.boundedByNeighbours`, L163).
+    public let startDecade: Int?
 
-    public init(startISO: String?, endISO: String?, plausible: Bool) {
+    public init(startISO: String?, endISO: String?, plausible: Bool, startDecade: Int? = nil) {
         self.startISO = startISO
         self.endISO = endISO
         self.plausible = plausible
+        self.startDecade = startDecade
     }
 }
 
@@ -48,6 +53,8 @@ public struct DateRangeISO: Sendable, Equatable {
 ///   `Novem ber`, `)une`, `Feburary`, `Jw1e`) or a day (`Sept. l, 1888`)
 /// - since L105 too, a title naming three full dates or more, a register's span with its volumes', which runs from the
 ///   earliest of them to the latest (`compoundRange(_:)`)
+/// - since L163, a start whose year has a mark for its last digit (`Apr. 2, 189&-Aug. 11, 1906`), which opens in its
+///   decade's first year and says so (`DateRangeISO.startDecade`)
 ///
 /// Separators include the dash family plus the Unicode replacement character and underscore (corrupted en-dashes
 /// seen in the Numerical File harvest) and U+0096 (a Windows-1252 en dash read as Latin-1).
@@ -62,6 +69,8 @@ public struct DateRangeISO: Sendable, Equatable {
 ///   1.1 — W-8: numeric `M/D/YYYY` form (the Notes to/from Foreign Consuls volume titles)
 ///   1.2 — 2026-12-05 (L105, #2070): the forms above, an end closed on the last day it names, a borrowed year
 ///         moved across the New Year, a title naming three dates or more, and `monthDayCount(in:)`
+///   1.3 — 2026-12-22 (L163, the owner's answer 732): a start whose year's last digit can't be read keeps its decade,
+///         where it had borrowed the end's year: Venezuela's last roll of notes, of 1896 to 1906, was one of 1906 alone
 public enum HistoricalDateParser {
 
     /// Plausible year band for pre-1910 Central Files titles. Years outside flag a typo.
@@ -87,6 +96,9 @@ public enum HistoricalDateParser {
         // A register's two-digit end year ("Register- 1814-70") is in its start's century. A start's is not read.
         if let short = end?.shortYear { end?.year = start?.year.map { $0 / 100 * 100 + short } }
 
+        // A start whose year's last digit can't be read ("Apr. 2, 189&") borrows no year: it opens its decade.
+        if let decade = start?.decade { start?.year = decade * 10 }
+
         // Year-sharing: a day-range roll like "Apr. 16-Aug. 23, 1881" gives the year only
         // on one side — borrow it for the other.
         var startBorrowed = false
@@ -98,7 +110,8 @@ public enum HistoricalDateParser {
 
         if rhs == nil {
             guard let startISO = start?.iso() else { return nil }
-            return DateRangeISO(startISO: startISO, endISO: nil, plausible: start?.plausible ?? true)
+            return DateRangeISO(startISO: startISO, endISO: nil, plausible: start?.plausible ?? true,
+                                startDecade: start?.decade)
         }
         var startISO = start?.iso()
         var endISO = end?.iso(closing: true)
@@ -115,7 +128,7 @@ public enum HistoricalDateParser {
         }
         guard startISO != nil || endISO != nil else { return nil }
         let plausible = (start?.plausible ?? true) && (end?.plausible ?? true)
-        return DateRangeISO(startISO: startISO, endISO: endISO, plausible: plausible)
+        return DateRangeISO(startISO: startISO, endISO: endISO, plausible: plausible, startDecade: start?.decade)
     }
 
     /// How many dates naming a month and a day `text` holds, numeric ones included, with the catalogue's OCR read as
@@ -314,6 +327,8 @@ public enum HistoricalDateParser {
         var dayOnly = false
         /// A two-digit year (`70` in `1814-70`), in its start's century.
         var shortYear: Int?
+        /// The decade of a year whose last digit can't be read (`189` in `189&`).
+        var decade: Int?
 
         /// Whether the (corrected) year sits in the plausible band.
         var plausible: Bool { year.map(plausibleYears.contains) ?? true }
@@ -342,6 +357,10 @@ public enum HistoricalDateParser {
     private static let monthDayYear =
         try? NSRegularExpression(pattern: #"([A-Za-z]+)(?:[.,]\s*|\s+)(\d{1,2})\s*[,.]?\s*(\d{4})"#)
     private static let monthYear    = try? NSRegularExpression(pattern: #"([A-Za-z]+)(?:[.,]\s*|\s+)(\d{4})"#)
+    /// A month, a day and a year with a mark where its last digit was (`Apr. 2, 189&`, `Dec. 2. 189Cl`). Three digits
+    /// with no mark aren't read so, since the lost one may be another: `February 28, 181` is 1881's.
+    private static let monthDayDecade =
+        try? NSRegularExpression(pattern: #"([A-Za-z]+)(?:[.,]\s*|\s+)(\d{1,2})\s*[,.]\s*(1[789]\d)[^\s\d.,;:/]"#)
     private static let monthDay     = try? NSRegularExpression(pattern: #"([A-Za-z]+)(?:[.,]\s*|\s+)(\d{1,2})\b"#)
     /// A day and a year with no month: the end of `Dec. 6-31, 1864`.
     private static let dayYear      = try? NSRegularExpression(pattern: #"^\s*(\d{1,2})(?:\s*[,.]\s*|\s+)(\d{4})\b"#)
@@ -374,6 +393,9 @@ public enum HistoricalDateParser {
         }
         if let hit = firstNamingAMonth(monthYear) {
             return DateComponents(month: hit.month, day: nil, year: correctYear(number(hit.match, 2)))
+        }
+        if let hit = firstNamingAMonth(monthDayDecade) {
+            return DateComponents(month: hit.month, day: number(hit.match, 2), year: nil, decade: number(hit.match, 3))
         }
         if let hit = firstNamingAMonth(monthDay) {
             return DateComponents(month: hit.month, day: number(hit.match, 2), year: nil)

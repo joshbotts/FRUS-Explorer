@@ -9791,3 +9791,99 @@ The web edition's phase 6 row S38g (Mac check 44 in its plan), a web-authored pu
 **Owed by the owner:** Mac check 44, then the merge, before `1.1.1-release` is tagged. The web edition's S38a moves its pin past the merge and passes `.server`.
 
 **Not done:** the UI suites, iOS 26.x, a device and a signed run.
+
+## Session 2026-12-22 — L159, a source note's central file is keyed as a footnote's is, and four prints that hid a footnote's file are read (index version 80)
+
+Row L159 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#2311, the web edition's) on `claude/l159-source-note-keys`, in L158's session and worktree: the owner's answer 704 (decision 1110), answer 730, "Add all three" (decision 1144), answer 731, "Leave them" (decision 1145), and answer 737, "Add it" (decision 1147), with A18b taken in the orchestrator's index answer. Index version 80.
+
+**Why.** A source note's central file was read by a reader of its own, which kept none of what L144 taught the footnotes' reader (decisions 1102 and 1103): `740.0011 European War 1939/…` was keyed `740.0011`, and `740.0011 P.W./…` `740.0011` or `740.0011P`. So the index keyed the European War file `740.0011-EW` in a document's footnotes and, mostly, `740.0011` in its source note, and a collection's sources, an Archives Visit and Source Explorer's lookup took the source note's key. In the footnotes, four prints hid a file from the class reader: a qualifier the volume glosses after a class's dot (*501. BC /4–1248*), a class filed *in files*, a class filed *in file* after a class with no serial, and a class after a full stop that ends no sentence (*by Mr. Satterthwaite, 867N.01/5–3049*). And the edge index left out the six cross-volume references whose target is a section's row (A18b).
+
+**What changed.** The source-note reader reads its text through the footnote scanner's two steps first, so every reader of the column reads it as a footnote's (decision 1122). The grammar joins spaced capitals before a year and after a class's dash (decisions 1123 and 1124), keeps a glossed qualifier with its class, reads *in files*, and reads the class filed *in file* after a class with no serial (answer 730, decision 1127); where a clause gives no class with its serial, it reads the clause again with the full stops that end no sentence kept, and takes the class only with its serial (answer 737, decisions 1128 to 1130). Index version 80, in the reader's commit. The edge index cites a section's row in another volume, counted apart as `sectionTargetEdges` (decision 1126). The three files read from the index were made again at 80.
+
+**Checks.** The defect, shown first: the source-note tests against the base's kit, 31 issues in 378 tests, each one expected; answer 730's tests against the kit before its fixes, 23 issues in 26 tests, and answer 737's, 18 in 46. A probe over every footnote (322,223) and source note at each step. Four full indexes of the 553 volumes, compared table by table with L144's at 79: only `document_sources`' class and `external_citations` move, 7,093 source notes re-keyed in 85 volumes, and 243 footnote rows added, 3 re-keyed and 24 renumbered in 21 notes (75,269 rows to 75,512). The orchestrator read all 107 of answer 737's rows. The generators: the controls at the base gave all three files byte for byte, and the row's runs changed `indexVersion` alone in two and added the six section targets to the edge index; the edge pairs 35,901 → 35,907 against the final index. The landing set, at `7fed9cb0` from 03:06 to 03:29 UTC on 2026-12-22, in one `Scripts/heavy.sh` call, on the tree that lands but for the records: the kit's build with no warning; `swift test`, 6,112 tests in 40 runs, all passed; build-for-testing and the Mac build with the two known warnings alone; the unit target on the row's simulator (iOS 27.0), 9,707 tests, 9,690 passed and 17 skipped; and hygiene's seven checks. `v2` stood at `bb54ab91` throughout, so no second run was needed.
+
+**Found.** Egypt's 74 and Syria's 83 are missing from the 1950–63 country tables, because the parser drops a starred code; Guinea's is dropped too, and the owner sent the three to L171, at index version 81 (answer 750, decision 1157). Eleven of answer 737's notes sit on a document's heading, which the index leaves out by design. 200 source notes in 38 volumes and 4 footnotes in 3 print initials their key does not hold, keyed as at 79: 195 by one stated rule, 95 of them hard against the class, and five by hand. They were seen here and left for L171, at index version 81 (answer 765, decision 1159), with two notes that begin with a file and have no key, and 41 the orchestrator found in forms the rule does not read: 243 source notes in all. `frus1948v03` d66's *840.20/4–648* stays unread, as at 79.
+
+**Records.** The plan: the row's record; decisions 1122 to 1130, the row's own, and 1131 to 1165, the owner's answers of 2026-12-19 to 22 that the orchestrator recorded through this row; rows L161 to L174 in the table, with their briefs and the files they share; the lines those answers overtook (In brief, Wave 6's headings, decisions 850, 859, 930, 931 and 987, R14, and §5, §6 and §8); the L159 entry's sentence on Browse; and the Merged lines for #2310 and #2311. The generators' runbook: both generators' entries. The analysis guide and both manuals: the edge index's figures.
+
+## Session 2026-12-22 — L165, a third line for a volume's title in a narrow iPad window, the "+" in four Mac windows' tab bars, and a document cited by its own heading whichever way it was opened
+
+Row L165 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#2311) on `claude/l165-bar-title-and-tabs`, in a session and worktree of its own: #2318 and #2319 (the owner's answers 711 and 725), on answers 733 and 734 (decisions 1166 and 1167), with the small faults the owner added on 2026-12-22 (answer 732, decision 1146) and the titles in exported citations (answer 742, decision 1168). No shared code (one suite in the kit's test folder changed, in its Xcode-only branch), no index version, no stored property and no new text in the app.
+
+**Why.**
+- **#2318.** In an iPad window narrow enough to put the tabs at the bottom, the bar cut the titles of 248 of the 553 volumes on its two lines.
+- **#2319.** On the Mac, the "+" in the tab bar of four windows (a document's own, Archival Neighbors, Related Documents and Cross-Volume Provenance) opened a tab with nothing in it.
+- **A document's name.** The reader took a document's title from whatever had opened it: its id from a cross-reference, *Exact match* from Citation Lookup, its volume's title from a link. The Mac drew it, and every export and a Chicago or Turabian note printed it, in 1.1 as released.
+- **Four things drawn badly:** *Doc persons* on the Mac, Browse's *Administrati…* on an iPad, Related Documents' chips on an iPhone, and *Collec-tion settings* at the largest text size.
+
+**What changed.**
+- **The title:** `VolumeBarTitle.titleLines(isPad:isRegularWidth:)` gives a volume's title three lines on an iPad at a compact width and two elsewhere.
+- **The windows:** three take no tabs (`windowTabbingDisallowed()`), and a document's window opened with no document draws the start page.
+- **The citations:** `DocumentViewModel.entryAsRead` is the document as its volume prints it: heading, number, dateline and kind. The Mac draws it, every citation cites it, and Handoff sends its heading. Citation Lookup passes no heading.
+- **The rest:** `MacDocumentTitle.pageLabel(for:)` names a volume's own pages by their headings, `WhyRelatedChips` wraps a related document's chips, `CollectionSettingsRowLabel` leaves its gear out at an accessibility text size, and Browse's tiles lose a spacer.
+
+**Checks.** The defect, shown first (decision 183): in the Mac's check copy at `bb54ab91`, the "+" of each of the four windows opened a second, empty tab; `AppSceneSourceTests` failed over that scene file (3 issues), and its two tests for the document window over the three windows' commit (3); on the iPad, `VolumeBarTitleTests` failed on two lines (2 of 4); `DocumentViewTests` over 1.1's rule, 83 issues in six tests; the chips and the Outline's row over 1.1's drawing, 21 in four; and Browse's tile over 1.1's, 2 in one. Each passed after its fix. In development, with Xcode 27.3 on macOS 27.3: 4,921 unit tests over two runs on the iPhone 17 under iOS 27.0, one failure, the tile's own test, mended since and passed, and 4 skipped, which need the query encoder's model file; `VolumeBarTitleTests`, 4 of 4 on the iPad Pro 13-inch (M5) under iOS 26.5, 27.0 and 27.2; and the Mac's check copy, walked before and after. The landing set ran at `6f6884cc`, the merge of `v2` at `2965fbad`, from 07:31 to 08:02 UTC on 2026-12-22, in one `Scripts/heavy.sh` call: `swift test`, 6,112 tests in 40 runs, all passed; the unit target, 9,728 tests in 1,232 suites, 9,711 passed and 17 skipped, none failed; `VolumeBarTitleTests`, 3 passed and 1 skipped on the iPhone 17 and 4 of 4 on the iPad; the kit's build with no warning, and build-for-testing and the Mac build with the two known ones alone; and hygiene's seven checks.
+
+**Found.** 30 chapters whose headings open with a number are cited as documents, on every platform and in 1.1 too. The index stores the number, so they go to L171, with index version 81 (answer 747, decision 1155). Three smaller things were seen and left: *Add Tag Filter* breaks inside a word at the largest text size in a narrow iPad window, the line under *Collection settings* is cut at two lines at an accessibility text size, and History keeps an *Exact match* that 1.1 stored for a document with no heading.
+
+**Not done.** A device, and VoiceOver on the Mac. The owner has 23 iPad captures to retake, each for the one word on Browse's tile.
+
+**Records.** The plan: the row's record, decisions 1166 to 1174, decision 997's amendment, *Found by L150*'s heading and its **Built** line, and the Merged line for #2322. The iOS manual's sentence on long volume titles, and the Mac manual's two on the bar at a document's foot. `VolumeBarTitleTests`' row in `.claude/rules/ui-tests.md` and its runbook entry. EditableContent: 53 ranges re-pointed and the Amendment-Log's bullet, with no text changed.
+
+## Session 2026-12-22 — L162, a volume's pages and lists follow its update, its cancelled download and its removal, and so does an open Archives Visit: AppState counts each volume's finished indexing passes and cancelled downloads, and the views that asked the disk or the index ask AppState (#2312, #2313, #2314 and #2315; the owner's answers 732, 738, 752 and 790)
+
+Row L162 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#2311) on `claude/l162-stale-volume-state`, in a session and worktree of its own: four issues that L132 found (the owner's answers 711 and 725), and what the owner added on 2026-12-22 (answers 732, 738, 752 and 790; decisions 1146, 1158, 1180 and 1185). Shared code: one doc comment. No index version and no stored property.
+
+**What was wrong.** A view redraws when something it reads can say that it has changed. The disk and the index can't, so a view that asks them itself keeps what it drew.
+- **#2312,** the Mac: a volume's page in the Corpus Browser kept its old contents after an update. The update writes over the file, and the pass adds the volume to a set that already holds it, so nothing the page watched changed.
+- **#2313,** the Mac: the page stayed on *Downloading…* after Cancel All. AppState heard of each cancel and did nothing with it.
+- **#2314,** all platforms: the volumes list behind a scope's **Add Volumes** asked the disk and the index.
+- **#2315,** iPhone and iPad: so did Browse's view model, for its lists, *Show downloaded volumes only* and a volume's page. The issue wasn't sure of it. It's so with Browse's list on screen while a removal runs, and with two windows on an iPad.
+- **Found on the way, and mended by the owner's answers 732, 738, 752 and 790:** Browse kept what it had read of a volume for the life of the app, so an update never showed there; the Mac's open chapter kept its list over an update and over a removal; an open Archives Visit kept its counts over an update; a volume from the reader's own file, once removed, offered a download that couldn't come; the Mac's graph window kept its first list of volumes; and an empty subseries on iPhone and iPad blamed tags that nobody had chosen.
+
+**The fix.**
+- **AppState** counts, by volume id, the passes that have finished over a volume and its downloads that were cancelled. The Mac's page reads both in `CorpusVolumePresence`, and `CorpusVolumePageFollow` says what each means in each phase.
+- **The scope editor** asks AppState's two reads.
+- **Browse's view model** is handed the same two, and the count of finished passes (`BrowserViewModel(appState:)`). The index itself still says whether a volume is indexed, since AppState's set lags it during a rebuild and a removal. What it has read of a volume is read again once the count has moved.
+- **A volume's page** on iPhone and iPad watches its own file (`VolumeFileWatch`). **A chapter's page** draws the volume page's *Download Required* block once its volume has gone (`VolumeDownloadSection`), and the Mac's its page's *Volume Not Downloaded*.
+- **An Archives Visit's** editor and list carry the passes over the plan's own volumes in their keys.
+- ***Volume Removed*,** on the page and a chapter of a volume from the reader's own file, on every platform.
+- **The Mac's graph window** asks AppState for its list of volumes.
+- **An empty subseries** says which filter emptied it, and where that's *Show downloaded volumes only*, offers **Show All Volumes** (`BrowserViewModel.emptyReason(for:within:)`).
+
+**The defect, shown first** (decision 183): the plan's record has the table.
+
+**Checks,** each heavy job through `Scripts/heavy.sh`: the unit suites that read or call what changed (2,447 tests, none failed, after one mended: a guard's list lacked one name); 76 mutation controls, each caught by a named test; the walks after, in the Mac's check copy and on three simulators; `VolumeRemovalTests`, 8 of 8 on an iPad mini under iOS 27.0 and 26.5, and 6 with 2 skipped on an iPhone 17; and the landing set at `ddda509e6`, `swift test`'s 6,112 tests and the unit target's 9,760 with 17 skipped, none failed.
+
+**Records.** The plan: the row's record, decisions 1175 to 1185, §3's four entries marked as filed and mended, and L165's Merged line. The manuals: §5.1 and §5.1a of both, and a sentence on an empty subseries in the iPhone and iPad's. `.claude/rules/ui-tests.md`'s row and the runbook's entry for `VolumeRemovalTests`, and `SeriesMapsViewsTests`' row cut from 2,173 characters to 857, since its entry had the rest. EditableContent: a new §22 and §23 in `07-Search-and-Browse.md`, 44 ranges re-pointed, two *ships at* lines, and the Amendment-Log's bullet.
+
+**Offered, not taken,** and **not done:** the plan's record.
+
+## Session 2026-12-22 — L163, Source Explorer places a letter from before 1906 by the legation its dateline names, and by its chapter only where the dateline names none; and one of Venezuela's rolls begins in 1896 (#2316; the owner's answers 732, 735 and 736)
+
+Row L163 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#2311) on `claude/l163-pre-1906-placement`, in a session and worktree of its own: an issue that L138 found (the owner's answer 725), and what the owner decided on 2026-12-22 (answers 732, 735 and 736; decisions 1146, 1186 and 1187). Shared code: the kit's pre-1906 rules and a generator's core. No index version, no stored property, and none of the National Archives' quota spent.
+
+**What was wrong.** Source Explorer predicted a letter's microfilm from the chapter it's printed in, and read the dateline for only a few names of our missions.
+- **A date alone, or a place in the United States,** was guessed to be a U.S. despatch. *Mr. Adee to Duke de Arcos*, "August 5, 1901.", was one from Argentina, since it's printed in Argentina's chapter.
+- **A U.S. mission named in a form the app didn't list** was guessed at, or had no answer: 141 letters in 47 volumes, most of the forms damaged by OCR.
+- **Every note in a foreign legation's chapter** was that legation's, whoever wrote it.
+- **A letter an envoy wrote away from Washington** had no answer in his legation's own chapter.
+- **Found by measuring the fix:** the same rule decides 2,109 letters that the issue doesn't name, 396 of them wrong and 1,713 with no answer. The owner took them all.
+- **Found on the way:** the National Archives' title for Venezuela's last roll of notes has lost a digit ("Apr. 2, 189&-Aug. 11, 1906"), and the index had it beginning in 1906.
+
+**The fix.**
+- **`CentralFilesDateline.swift`,** new in the kit, reads what a dateline names, from tables of what the volumes print, misprints included.
+- **`CentralFilesClassifier.documentHomes`** goes by the mission first, and by the chapter where there's none. It asks the register of chiefs of mission who wrote a letter that its dateline can't place.
+- **`classify`** guesses a despatch only for a place abroad, and goes by a foreign legation's name before that legation's own chapter, so 109 notes there are Likely where they were Possible.
+- **Three sentences** say why, in the owner's choice of words.
+- **`HistoricalDateParser`** reads "189&" as its decade, and `CountrySeriesIndexBuilder` lets the roll before it settle the year. `central-files-index.json` was made again offline: one roll of 6,654 moves.
+
+**The defect, shown first** (decision 183): the new suite's 15 tests over 68 real letters and 62 forms, on each stage of the rules. Ten fail on `v2`'s (126 issues), five with kinds 2 and 3 in (28), two with kind 1 (9), and none with kind 4; the other five hold what mustn't change. A test added at the end failed for all nine of its letters on the rules before its commit (18 issues). The generator's two failed on the old rule (3 issues).
+
+**Measured.** All 39,273 documents from before 1906, and the 9,176 with enclosures, through the kit's own code, before the change and after each kind: 3,294 change, each accounted for and each group read. No enclosure does. 34,729 have an answer, where 33,347 had.
+
+**Checks,** each heavy job through `Scripts/heavy.sh`: the kit's build; seven package suites, 4,744 tests; the 38 unit suites nearest the change on an iPhone 17 under iOS 27.0, 642 tests; the Mac build; and the landing set at `1b5e2b535`, from 09:02 to 09:25 UTC on 2026-12-22 (`swift test`, 6,131 tests; the unit target, 9,777 tests, 17 skipped). No test failed. Source Explorer was then drawn on that iPhone for 13 of the letters, and each shows the answer and the sentence it should.
+
+**Records.** The plan: the row's record, decisions 1186 to 1196, and L162's Merged line. Both manuals, the generators' runbook (`REPARSE_COUNTRY_ROLLS`) and the kit's. EditableContent: three blocks in `06-Archives.md`, 32 ranges re-pointed, and the Amendment-Log's bullet.
+
+**Found, and left for after 1.1.1,** and **not run:** the plan's record.

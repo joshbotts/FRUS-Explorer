@@ -180,7 +180,9 @@ import SwiftUI
 ///          whether the field holds words, so a search with no words is counted and its zero-result state shows (#2227);
 ///          the zero-result view's last line names what the search was narrowed to (`ZeroResultScope`, #2223)
 ///   1.39 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
-///   1.40 — 2026-12-21 (row L169, the owner's answer 728): the tooltip on a list cut short gives the results the app
+///   1.40 — L165 (the owner's answer 732): a row whose result is a section of a volume gives the volume's id alone over
+///          its heading (`SearchResultRow.location`), where it said "Doc preface" over *Preface*
+///   1.41 — 2026-12-21 (row L169, the owner's answer 728): the tooltip on a list cut short gives the results the app
 ///         loaded, whatever Checklist Mode hides, and Facets' tooltip no longer says the counts come before narrowing
 struct MacSearchWindowView: View {
 
@@ -2950,21 +2952,27 @@ private struct SearchResultRow: View {
         backgroundProminence == .increased ? .white.opacity(0.22) : color.opacity(opacity)
     }
 
+    /// Where the result is: its volume's id, and its number.
+    ///
+    /// "Doc N" is withheld when the header below already opens with N (X-2 / M-6), and for a section of the volume,
+    /// which has no number and is named by that header (L165: it read "Doc preface" over *Preface*). The volume id half
+    /// stays, since nothing else on the row carries it. A document the volume prints without a number reads
+    /// "Unnumbered (d710a-1)" (#1491).
+    private var location: String {
+        guard let number = MacDocumentTitle.numberCaption(stored: result.documentNumber, documentId: result.documentId),
+              !DocumentHeaderDisplay.headerRepeatsNumber(result.header, number: result.documentNumber) else {
+            return result.volumeId
+        }
+        return String(format: String(localized: "search.result.location %@ %@",
+                                     defaultValue: "%1$@ · %2$@"),
+                      result.volumeId, number)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                // "Doc N" is withheld when the header below already opens with N (X-2 / M-6);
-                // the volume id half stays, since nothing else on the row carries it. A document
-                // the volume prints without a number reads "Unnumbered (d710a-1)" (#1491).
-                Text(DocumentHeaderDisplay.headerRepeatsNumber(
-                        result.header, number: result.documentNumber)
-                     ? result.volumeId
-                     : String(format: String(localized: "search.result.location %@ %@",
-                                             defaultValue: "%1$@ · %2$@"),
-                              result.volumeId,
-                              CitableDocumentNumber.captionLabel(printed: result.documentNumber,
-                                                                 documentId: result.documentId)))
+                Text(location)
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(tint(Color.accentColor))
 

@@ -32845,6 +32845,18 @@
           "title" : "Volume 41 Jan. 8, 1896-Sept. 30, 1898"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188288899",
+          "endISO" : "1906-08-11",
+          "fileUnitNaId" : "183303942",
+          "fileUnitTitle" : "T93 - Notes from the Venezuelan Legation in the United States to the Department of State, 1835-1906",
+          "geoKeys" : [
+            "venezuela"
+          ],
+          "naId" : "188288899",
+          "startISO" : "1896-04-02",
+          "title" : "Apr. 2, 189&-Aug. 11, 1906"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188179328",
           "endISO" : "1906-08-11",
           "fileUnitNaId" : "183303926",
@@ -33886,18 +33898,6 @@
           "naId" : "188167042",
           "startISO" : "1906-03-01",
           "title" : "Volume 53 March 1-August 14, 1906"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188288899",
-          "endISO" : "1906-08-11",
-          "fileUnitNaId" : "183303942",
-          "fileUnitTitle" : "T93 - Notes from the Venezuelan Legation in the United States to the Department of State, 1835-1906",
-          "geoKeys" : [
-            "venezuela"
-          ],
-          "naId" : "188288899",
-          "startISO" : "1906-04-02",
-          "title" : "Apr. 2, 189&-Aug. 11, 1906"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188100956",
@@ -78764,7 +78764,7 @@
       "seriesNaId" : "871874"
     }
   ],
-  "generated" : "2026-12-17",
+  "generated" : "2026-12-22",
   "lotFiles" : [
     {
       "catalogURL" : "https:\/\/catalog.archives.gov\/id\/2124670",
