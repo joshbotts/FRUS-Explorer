@@ -606,13 +606,19 @@ struct CollectionDocumentsStep: View {
             .collectionSettingsStop("composition.bodyDepth.picker")
             ownCount(.bodyDepth)
 
-            if bodyDepth.wrappedValue == .summaryOnly {
+            // Shown too where a section or a document alone prints a summary, which follows this prompt unless it sets its
+            // own (L174, the owner's answer 813): the sentence about a prompt that's gone sends the reader here.
+            if CollectionOwnSettings.printsASummary(collection, outline: CollectionApparatusRows.liveOutline(of: collection)) {
                 Picker(CollectionSetting.summaryPrompt.displayName,
                        selection: Binding(get: { collection.summaryPromptId },
                                           set: { collection.summaryPromptId = $0 })) {
                     Text(String(localized: "composition.summaryPrompt.none", defaultValue: "Select…"))
                         .tag(UUID?.none)
                     ForEach(allPrompts) { Text($0.name).tag(UUID?.some($0.id)) }
+                    // The prompt chosen here is gone (L174). Without a row for it the menu's label was blank.
+                    if let chosen = collection.summaryPromptId, !allPrompts.contains(where: { $0.id == chosen }) {
+                        Text(CollectionOwnSettings.promptNotFound).tag(UUID?.some(chosen))
+                    }
                 }
                 .collectionSettingsStop("composition.summaryPrompt.picker")
                 Text(String(localized: "composition.summaryPrompt.hint",
@@ -1148,10 +1154,10 @@ struct CollectionOwnSettingsList: View {
         .buttonStyle(.borderless)
     }
 
-    /// A prompt's name, by its id.
+    /// A prompt's name by its id, or *Prompt not found* where no prompt has it (L174).
     private func promptName(_ id: UUID) -> String {
         allPrompts.first { $0.id == id }?.name
-            ?? String(localized: "collection.inspector.override.prompt.none", defaultValue: "None")
+            ?? CollectionOwnSettings.promptNotFound
     }
 }
 

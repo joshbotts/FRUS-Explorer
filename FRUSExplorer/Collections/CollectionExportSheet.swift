@@ -1365,11 +1365,14 @@ extension CollectionExportSentence {
 
     /// What this device lacks for the export, said before Export (J11, #2018): the summaries the export must write,
     /// where Apple Intelligence cannot write one here, in the words the export stops with
-    /// (`CollectionSummaryExportError`). `nil` when it lacks nothing: every summary the export prints is stored, or
-    /// Apple Intelligence can write the rest, or the format prints none.
+    /// (`CollectionSummaryExportError`); or, before that, a prompt it would write them under and can't find (L174). `nil`
+    /// when it lacks nothing: every summary the export prints is stored, or Apple Intelligence can write the rest, or the
+    /// format prints none.
     static func deviceLacks(_ tally: CollectionExportTally, format: ExportFormat,
                             availability: AppleIntelligenceAvailability) -> String? {
-        guard format.printsSummaries, tally.summariesToWrite > 0, !availability.isAvailable else { return nil }
+        guard format.printsSummaries else { return nil }
+        if let promptsNotFound = tally.missingPrompts.sentences { return promptsNotFound }
+        guard tally.summariesToWrite > 0, !availability.isAvailable else { return nil }
         return CollectionSummaryExportError.summariesNeedAppleIntelligence(
             missing: tally.summariesToWrite, availability: availability).errorDescription
     }

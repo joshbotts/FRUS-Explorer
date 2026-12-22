@@ -18,6 +18,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — L35 (#2018): initial implementation
+///   1.1 — L174: a summary to write needs its prompt's record, which the export looks for before Apple Intelligence
 @Suite("A Summaries export reads each stored summary before it asks Apple Intelligence (#2018)", .serialized)
 @MainActor
 struct CollectionSummaryExportTests {
@@ -25,11 +26,14 @@ struct CollectionSummaryExportTests {
     static let volume = "l35aivol"
 
     /// A saved collection whose documents print at *Summary only* under one prompt, with the summaries of `stored`
-    /// stored under it. No prompt record is saved: a summary is stored under the prompt's id, and printing it needs
-    /// nothing else.
-    static func summariesCollection(in context: ModelContext, documents: [String], stored: Set<String>)
+    /// stored under it. No prompt record is saved unless `savesPrompt` is `true`: a summary is stored under the prompt's
+    /// id, and printing it needs nothing else, while writing one needs the prompt.
+    static func summariesCollection(in context: ModelContext, documents: [String], stored: Set<String>,
+                                    savesPrompt: Bool = false)
         throws -> (collection: Collection, entries: [CollectionEntry]) {
-        let promptId = UUID()
+        let prompt = SummarizationPrompt(name: "L35 Prompt", promptText: "Summarize.")
+        if savesPrompt { context.insert(prompt) }
+        let promptId = prompt.id
         let collection = Collection(name: "L35 Summaries")
         collection.defaultBodyDepth = CollectionBodyDepth.summaryOnly.rawValue
         collection.summaryPromptId = promptId
@@ -75,7 +79,7 @@ struct CollectionSummaryExportTests {
         let container = try ModelContainer.makeTestContainer()
         let context = ModelContext(container)
         let (collection, entries) = try Self.summariesCollection(in: context, documents: ["d1", "d2"],
-                                                                 stored: ["d1"])
+                                                                 stored: ["d1"], savesPrompt: true)
         let resolver = CollectionContentResolver(appState: AppState(), modelContext: context)
         resolver.appleIntelligence = { .notEnabled }
 
@@ -87,6 +91,141 @@ struct CollectionSummaryExportTests {
             #expect(message.contains("1 document"), "The message does not say how many have no summary: \(message)")
             #expect(message.contains(AppleIntelligenceAvailability.notEnabledSentence),
                     "The message does not say Apple Intelligence is turned off, and where to turn it on: \(message)")
+        }
+    }
+}
+
+// MARK: - CollectionMissingPromptExportTests (L174)
+
+/// An export with a summary to write, under a prompt that has since been deleted, says which setting names the prompt, and
+/// the export sheet says the same before Export (the owner's answers 789 and 813). Until L174 it stopped with "The export
+/// could not be rendered.", or on a device without Apple Intelligence gave that as the reason. `CollectionMissingPromptsTests`
+/// has the sentences.
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+@Suite("A deleted summary prompt is said, before Export and when an export stops (L174)", .serialized)
+@MainActor
+struct CollectionMissingPromptExportTests {
+
+    private static let volume = "l174promptvol"
+
+    /// Which row's own settings name the prompt that's gone.
+    enum Chooser: CaseIterable, Sendable {
+        case collection, section, outerSection, document
+    }
+
+    /// A collection printed as summaries: an outer section, a section inside it, and one document under both, with
+    /// nothing stored. Every setting names a prompt that is here, but for `chooser`'s.
+    private func collection(goneFrom chooser: Chooser, in context: ModelContext) throws
+        -> (Collection, [CollectionEntry]) {
+        let kept = SummarizationPrompt(name: "Kept", promptText: "Summarize.")
+        context.insert(kept)
+        let gone = UUID()
+        let collection = Collection(name: "L174 Prompts")
+        collection.defaultBodyDepth = CollectionBodyDepth.summaryOnly.rawValue
+        collection.summaryPromptId = chooser == .collection ? gone : kept.id
+        context.insert(collection)
+        func add(_ kind: CollectionEntryKind, _ position: Int, _ text: String?, level: Int = 1, prompt: UUID?) -> CollectionEntry {
+            let entry = CollectionEntry(collectionId: collection.id, documentId: kind == .document ? "d1" : "",
+                                        volumeId: kind == .document ? Self.volume : "", sortOrder: position)
+            entry.entryKind = kind
+            entry.level = level
+            if kind == .document { entry.titleOverride = text } else { entry.text = text }
+            entry.summaryPromptIdOverride = prompt
+            entry.collection = collection
+            context.insert(entry)
+            return entry
+        }
+        let entries = [
+            add(.heading, 0, "Berlin, 1961", prompt: chooser == .outerSection ? gone : nil),
+            add(.heading, 1, "The wall", level: 2, prompt: chooser == .section ? gone : nil),
+            add(.document, 2, "Memorandum of Conversation", prompt: chooser == .document ? gone : nil),
+        ]
+        try context.save()
+        return (collection, entries)
+    }
+
+    /// The setting that names it is found through the cascade: a section's prompt reaches the documents of the sections
+    /// inside it, and it's the outer one the reader has to change.
+    @Test("The sentence names the setting that chose it, before Export and when the export stops", arguments: Chooser.allCases)
+    func namesTheSetting(chooser: Chooser) async throws {
+        let context = ModelContext(try ModelContainer.makeTestContainer())
+        let (collection, entries) = try collection(goneFrom: chooser, in: context)
+        let expected = switch chooser {
+        case .collection: "The app can’t find this collection’s summary prompt,"
+        case .section: "The app can’t find the summary prompt chosen for the section “The wall.”"
+        case .outerSection: "The app can’t find the summary prompt chosen for the section “Berlin, 1961.”"
+        case .document: "The app can’t find the summary prompt for “Memorandum of Conversation.”"
+        }
+        // The prompt comes first: a device without Apple Intelligence gave that as the reason.
+        for availability in [AppleIntelligenceAvailability.available, .notEnabled, .notEligible] {
+            let resolver = CollectionContentResolver(appState: AppState(), modelContext: context)
+            resolver.appleIntelligence = { availability }
+            let tally = try await resolver.exportTally(collection: collection, entries: entries, allNotes: [])
+            let before = CollectionExportSentence.deviceLacks(tally, format: .pdf, availability: availability)
+            #expect(before?.hasPrefix(expected) == true, "\(before ?? "nil")")
+            #expect(CollectionExportSentence.deviceLacks(tally, format: .bibtex, availability: availability) == nil,
+                    "a list of citations prints no summary")
+            do {
+                _ = try await resolver.resolve(collection: collection, entries: entries, allNotes: [], purpose: .export)
+                Issue.record("The export went ahead with no prompt to write a summary under")
+            } catch {
+                #expect(error.localizedDescription == before)
+            }
+        }
+    }
+
+    /// Only a summary still to write needs its prompt: with every one stored, the export works and nothing is said.
+    @Test("With every summary stored, the export works and nothing is said", arguments: Chooser.allCases)
+    func aStoredSummaryNeedsNoPrompt(chooser: Chooser) async throws {
+        let context = ModelContext(try ModelContainer.makeTestContainer())
+        let (collection, entries) = try collection(goneFrom: chooser, in: context)
+        let prompt = try #require(entries[2].summaryPromptIdOverride ?? entries[1].summaryPromptIdOverride
+                                  ?? entries[0].summaryPromptIdOverride ?? collection.summaryPromptId)
+        context.insert(GeneratedSummary(documentId: "d1", volumeId: Self.volume, promptId: prompt, responseText: "Stored."))
+        try context.save()
+        let resolver = CollectionContentResolver(appState: AppState(), modelContext: context)
+        resolver.appleIntelligence = { .notEnabled }
+        let tally = try await resolver.exportTally(collection: collection, entries: entries, allNotes: [])
+        #expect(tally.missingPrompts.isEmpty)
+        #expect(CollectionExportSentence.deviceLacks(tally, format: .pdf, availability: .notEnabled) == nil)
+        let items = try await resolver.resolve(collection: collection, entries: entries, allNotes: [], purpose: .export)
+        #expect(items.documents.map(\.summaryText) == ["Stored."])
+    }
+
+    /// Where the app names a prompt that's gone it reads *Prompt not found*, where it read *None*, as if none had been
+    /// chosen; *None* stays where none has.
+    @Test("A setting names a prompt that's gone as one not found")
+    func promptNotFound() throws {
+        let context = ModelContext(try ModelContainer.makeTestContainer())
+        let (collection, entries) = try collection(goneFrom: .collection, in: context)
+        func followed() -> String {
+            CollectionOwnSettings.followedWords(.summaryPrompt, by: entries[2]) { _ in CollectionOwnSettings.promptNotFound }
+        }
+        #expect(CollectionOwnSettings.promptNotFound == "Prompt not found")
+        #expect(followed().hasSuffix(": Prompt not found"), "\(followed())")
+        collection.summaryPromptId = nil
+        #expect(followed().hasSuffix(": None"), "\(followed())")
+        for path in ["CollectionCompositionRows", "CollectionEntryInspector", "CollectionSameSettingsSheet"] {
+            let source = try DebugStoreSeparationTests.appSource("FRUSExplorer/Collections/\(path).swift")
+            #expect(source.contains("?.name\n            ?? CollectionOwnSettings.promptNotFound"), "\(path)")
+            #expect(!source.contains("collection.inspector.override.prompt.none"), "\(path)")
+        }
+    }
+
+    /// The collection's Summary prompt shows where the sentence sends the reader: wherever anything prints a summary.
+    @Test("The collection's Summary prompt shows whenever anything prints a summary")
+    func theSettingShows() throws {
+        let context = ModelContext(try ModelContainer.makeTestContainer())
+        let (collection, entries) = try collection(goneFrom: .collection, in: context)
+        #expect(CollectionOwnSettings.printsASummary(collection, outline: entries))
+        collection.defaultBodyDepth = CollectionBodyDepth.full.rawValue
+        #expect(!CollectionOwnSettings.printsASummary(collection, outline: entries))
+        for row in entries {
+            row.bodyDepthOverride = CollectionBodyDepth.summaryOnly.rawValue
+            #expect(CollectionOwnSettings.printsASummary(collection, outline: entries))
+            row.bodyDepthOverride = nil
         }
     }
 }
@@ -158,7 +297,9 @@ struct CollectionExportSentenceTests {
     @Test("The tally reads each document as the export does")
     func tallyReadsEachDocumentAsTheExportDoes() async throws {
         let context = ModelContext(try ModelContainer.makeTestContainer())
-        let promptId = UUID()
+        let prompt = SummarizationPrompt(name: "L35 Prompt", promptText: "Summarize.")
+        context.insert(prompt)
+        let promptId = prompt.id
         let collection = Collection(name: "L35 Tally")
         collection.summaryPromptId = promptId
         collection.applyHighlights = true
@@ -221,7 +362,7 @@ struct CollectionExportSentenceTests {
     func summaryToWriteCountsOnce() async throws {
         let context = ModelContext(try ModelContainer.makeTestContainer())
         let (collection, entries) = try CollectionSummaryExportTests.summariesCollection(
-            in: context, documents: ["d1", "d1", "d2"], stored: ["d2"])
+            in: context, documents: ["d1", "d1", "d2"], stored: ["d2"], savesPrompt: true)
         let tally = try await CollectionContentResolver(appState: AppState(), modelContext: context)
             .exportTally(collection: collection, entries: entries, allNotes: [])
         #expect(tally.documents == 3)

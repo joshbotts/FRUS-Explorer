@@ -1465,6 +1465,7 @@ public struct CollectionWording: Sendable, Equatable {
 ///   1.15 — L68: `settledPages`, the document each printed page its references cite settled to, which a cross-reference
 ///          to the page leads to in the web page, Word and the PDF (`CollectionCrossReferences`)
 ///   1.16 — L75: `settledPages` holds too the document that holds each page break its references name by its id
+///   1.17 — L174: `summaryPromptOrigin`, which setting chose the prompt the document follows
 public struct CollectionExportDocument: Sendable {
     /// The FRUS document identifier (e.g. `"d1"`).
     public let documentId: String
@@ -1562,6 +1563,9 @@ public struct CollectionExportDocument: Sendable {
     /// summary attaches (preview) or generates (export) for a `.summaryOnly` body, and
     /// the headnote fallback pick.
     public let summaryPromptIdOverride: UUID?
+    /// Where the prompt the document follows was chosen (L174): the collection's settings, a section's, or its own. An
+    /// export that can't find the prompt says which (`CollectionMissingPrompts`).
+    public let summaryPromptOrigin: CollectionSummaryPromptOrigin
     /// The resolved "See also:" citations (decision A10, Authoring Phase 5): documents
     /// this one cross-references that are **also in the collection**, in collection
     /// order, deduplicated, self excluded. Empty (the default, and whenever the entry's
@@ -1655,7 +1659,8 @@ public struct CollectionExportDocument: Sendable {
         relatedDocumentCitations: [String] = [],
         zoteroItem: ZoteroJSONExporter.Item? = nil,
         passages: CollectionSelectedPassages.Resolution? = nil,
-        settledPages: [CollectionCrossReferences.Page: String] = [:]
+        settledPages: [CollectionCrossReferences.Page: String] = [:],
+        summaryPromptOrigin: CollectionSummaryPromptOrigin = .collection
     ) {
         self.documentId = documentId
         self.volumeId = volumeId
@@ -1693,6 +1698,7 @@ public struct CollectionExportDocument: Sendable {
         self.includeNotesOverride = includeNotesOverride
         self.includeFootnotesOverride = includeFootnotesOverride
         self.summaryPromptIdOverride = summaryPromptIdOverride
+        self.summaryPromptOrigin = summaryPromptOrigin
         self.relatedDocumentCitations = relatedDocumentCitations
         self.zoteroItem = zoteroItem
         self.passages = passages
@@ -1721,7 +1727,8 @@ public struct CollectionExportDocument: Sendable {
             relatedDocumentCitations: relatedDocumentCitations,
             zoteroItem: zoteroItem,
             passages: passages,
-            settledPages: settledPages)
+            settledPages: settledPages,
+            summaryPromptOrigin: summaryPromptOrigin)
     }
 }
 

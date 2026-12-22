@@ -196,6 +196,7 @@ public enum CollectionExportSentence {
 ///   1.2 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged, with the sentence written from it
 ///   1.3 — 2026-12-19 (#2273): `init(documents:options:)` public, for a host outside the app, the web edition, whose
 ///          export sheet says the sentence written from it
+///   1.4 — L174 (the owner's answer 789): `missingPrompts`, the prompts it can't find for the summaries to write
 public struct CollectionExportTally: Equatable, Sendable {
     /// The documents the export prints.
     public var documents = 0
@@ -215,6 +216,9 @@ public struct CollectionExportTally: Equatable, Sendable {
     /// The documents printed as a summary with none stored, which the export has Apple Intelligence write: each
     /// document once, however often the collection holds it, as the export writes and counts them (#2018).
     public var summariesToWrite = 0
+    /// The prompts the export would write those summaries under and can't find, by where each was chosen (L174). The host
+    /// fills it in, since only its store knows which prompts there are.
+    public var missingPrompts = CollectionMissingPrompts()
     /// Whether any document prints the researcher's notes.
     public var printsNotes = false
     /// Whether any document prints the researcher's highlights.
