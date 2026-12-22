@@ -48,6 +48,8 @@ import WordCloudKit
 ///   1.5 — 2026-12-19 (#2197): where the host's volumes are: the coverage caveat takes a place
 ///          (`coverageCaveat(_:place:)`), the statement reads its indexed volumes' and the caption its host's; on a
 ///          server, as the web edition's are, a working corpus's documents are indexed on this server
+///   1.6 — 2026-12-22 (row L172, the owner's answer 837): the reference's coverage says that a rarer word has an empty
+///          cell in the table, as it now has, where it said that the word was marked
 public enum WordCloudAnalyticsExport {
 
     // MARK: The statement
@@ -173,8 +175,8 @@ public enum WordCloudAnalyticsExport {
                     locale: locale))
             if ranking.referenceCutoffCount > 1 {
                 caveats.append(String(format: String(
-                    localized: "wordcloud.export.caveat.keyness.cutoff %@",
-                    defaultValue: "Reference coverage: the reference counts only words occurring at least %@ times across the series. A rarer word is marked unpriced rather than absent. It is scored as though the series never used it. Treat a high score on a rare word with care."),
+                    localized: "wordcloud.export.caveat.keyness.cutoff.v2 %@",
+                    defaultValue: "Reference coverage: the reference counts only words occurring at least %@ times across the series. A rarer word has an empty cell in the last column. It is scored as though the series never used it. Treat a high score on a rare word with care."),
                     ranking.referenceCutoffCount.formatted(.number.locale(locale))))
             }
         }

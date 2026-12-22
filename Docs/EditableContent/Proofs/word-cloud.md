@@ -183,10 +183,10 @@ Line 15 of its CSV · `wordcloud.export.caveat.keyness.documents`
 Line 16 of its CSV · `wordcloud.export.caveat.keyness.truncated %@`
 
 ```text
-# Reference coverage: the reference counts only words occurring at least 110 times across the series. A rarer word is marked unpriced rather than absent. It is scored as though the series never used it. Treat a high score on a rare word with care.
+# Reference coverage: the reference counts only words occurring at least 110 times across the series. A rarer word has an empty cell in the last column. It is scored as though the series never used it. Treat a high score on a rare word with care.
 ```
 
-Line 17 of its CSV · `wordcloud.export.caveat.keyness.cutoff %@`
+Line 17 of its CSV · `wordcloud.export.caveat.keyness.cutoff.v2 %@`
 
 Its CSV does not print: `# Grouped by: Ranked by frequency across the scope’s documents`
 

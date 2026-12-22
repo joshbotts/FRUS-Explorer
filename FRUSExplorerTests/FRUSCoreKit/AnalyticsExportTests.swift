@@ -15,10 +15,10 @@ import Testing
 #else
 @testable import FRUSExplorer
 #endif
-// The package builds WordCloudKit as a module of its own (the tuning line's `WordCloudTuning`); Xcode compiles it into
-// the app.
+// The package builds WordCloudKit as a module of its own (the tuning line's `WordCloudTuning`, and a ranking's scores,
+// whose initialiser it keeps to itself); Xcode compiles it into the app.
 #if canImport(WordCloudKit)
-import WordCloudKit
+@testable import WordCloudKit
 #endif
 #if !SWIFT_PACKAGE // what the app-only suites draw and read a figure with
 import PDFKit
@@ -646,10 +646,35 @@ struct ExportedCSVTests {
     /// The values are of the size the owner's file carried.
     @Test("Keyness is written as the counts beside it are, with no grouping")
     func keynessIsPlain() throws {
-        let table = AnalyticsChartTables.wordCloudKeynessTable(title: "Berlin", scores: [
-            (term: "berlin", logLikelihood: 17_564.073, logRatio: 6.4321, scopeCount: 1_893, referenceCount: 602_790),
-        ])
+        let table = AnalyticsChartTables.wordCloudKeynessTable(title: "Berlin", ranking: Self.distinctive([
+            KeynessScore(term: "berlin", scopeCount: 1_893, referenceCount: 602_790, logLikelihood: 17_564.073,
+                         logRatio: 6.4321),
+        ]))
         #expect(try StrictCSV.records(table.csv).last == ["1", "berlin", "17564.073", "6.432", "1893", "602790"])
+    }
+
+    /// A Distinctive ranking of `scores` against a reference that counts words used at least `cutoff` times.
+    private static func distinctive(_ scores: [KeynessScore], cutoff: Int = 110) -> KeynessCloud.Ranking {
+        KeynessCloud.Ranking(scores: scores, candidateCount: scores.count, rankedAmongTopFrequent: true,
+                             minimumScopeCount: 3, referenceRetained: 20_000, referenceDistinct: 254_027,
+                             referenceCutoffCount: cutoff, generated: "2026-10-12", wordForm: .dictionary)
+    }
+
+    /// Row L172 (the owner's answer 837): in `frus1961-63v14`, *Friedrichstrasse* occurs 64 times, and in the series 73,
+    /// fewer than the 110 the reference counts from, so the reference has no count to give. The table said 0.
+    @Test("A word the reference doesn't hold has an empty last cell, and one it holds has its count")
+    func aWordTheReferenceDoesNotHoldHasNoCount() throws {
+        let scores = [
+            KeynessScore(term: "berlin", scopeCount: 5_102, referenceCount: 28_411, logLikelihood: 21_004, logRatio: 5.1),
+            KeynessScore(term: "friedrichstrasse", scopeCount: 64, referenceCount: 0, logLikelihood: 742.5, logRatio: 9.2),
+        ]
+        let table = AnalyticsChartTables.wordCloudKeynessTable(title: "Berlin Crisis", ranking: Self.distinctive(scores))
+        let cells = try StrictCSV.records(table.csv).dropFirst().map { Array($0.suffix(2)) }
+        #expect(cells == [["5102", "28411"], ["64", ""]])
+        #expect(table.columns.last == "Occurrences in reference corpus", "the note says that the last column is empty")
+        // A reference that leaves no word out has counted a word it lacks: none.
+        let whole = AnalyticsChartTables.wordCloudKeynessTable(title: "T", ranking: Self.distinctive(scores, cutoff: 1))
+        #expect(try StrictCSV.records(whole.csv).last?.last == "0")
     }
 
     /// Every chart's table whose numbers the screen writes for the reader's region, over a region that groups with a
@@ -700,9 +725,10 @@ struct ExportedCSVTests {
                                                 locale: locale)
         }),
         ("the word cloud's Keyness", { locale in
-            AnalyticsChartTables.wordCloudKeynessTable(title: "T", scores: [
-                (term: "berlin", logLikelihood: 17_564.073, logRatio: -6.4321, scopeCount: 1_893, referenceCount: 602_790),
-            ], locale: locale)
+            AnalyticsChartTables.wordCloudKeynessTable(title: "T", ranking: distinctive([
+                KeynessScore(term: "berlin", scopeCount: 1_893, referenceCount: 602_790, logLikelihood: 17_564.073,
+                             logRatio: -6.4321),
+            ]), locale: locale)
         }),
         ("About the Series' regions", { locale in
             ChartInspectorAdapters.regionTrendTable(

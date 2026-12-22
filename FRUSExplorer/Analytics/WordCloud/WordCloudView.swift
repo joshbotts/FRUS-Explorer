@@ -1170,12 +1170,7 @@ struct WordCloudView: View {
     private func exportCSV() {
         let table: ChartInspectorData
         if let ranking {
-            table = AnalyticsChartTables.wordCloudKeynessTable(
-                title: title,
-                scores: ranking.scores.map {
-                    (term: $0.term, logLikelihood: $0.logLikelihood, logRatio: $0.logRatio,
-                     scopeCount: $0.scopeCount, referenceCount: $0.referenceCount)
-                })
+            table = AnalyticsChartTables.wordCloudKeynessTable(title: title, ranking: ranking)
         } else {
             table = AnalyticsChartTables.wordCloudTable(
                 title: title,
