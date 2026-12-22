@@ -4839,14 +4839,14 @@ Some archival identifiers in this material were matched by hand rather than foun
 
 <!-- END SOURCE: provenance.curated.disclosure -->
 
-#### provenance.parseResidual.disclosure
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 209–210 | key: provenance.parseResidual.disclosure | shared: iOS+macOS (single edit point) -->
+#### provenance.parseResidual.disclosure.v2
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 0–1 | key: provenance.parseResidual.disclosure.v2 | shared: iOS+macOS (single edit point) -->
 
-FRUS Explorer reads archival units from the volumes' own source notes. Across the series it cannot read 2.0% of those notes, but the share varies widely: about 7% for 1952–1954, and nearly every note before 1906. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
+FRUS Explorer reads archival units from the volumes’ own source notes. The volumes for 1906 and earlier print none, and neither do some later documents. On December 22, 2026, FRUS Explorer counted 263,696 notes in the series and could not read 1,064 of them, or 0.4%. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
 
-<!-- END SOURCE: provenance.parseResidual.disclosure -->
+<!-- END SOURCE: provenance.parseResidual.disclosure.v2 -->
 
-Printed only in an export that actually contains an archival-sources block, since that block is the parse. The figures come from `SourceNoteKit/eval-baseline.txt`, the maintained generator output (5,465 of 267,663 notes since #1514, 5,469 after #1489; 7.2% for 1952–1954, the worst post-1906 band; 2,033 of 2,034 before 1906) — not from the older `eval-report.txt` beside it.
+Printed only in an export that actually contains an archival-sources block, since that block is the parse. The figures are counted in a full index at version 81, one note a document, by the rule written beside the string (your answer 829). The app holds no count to read them from, so they are typed, with their day.
 
 #### provenance.block.heading
 <!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | lines: 44–44 | key: provenance.block.heading | shared: iOS+macOS (single edit point) -->
