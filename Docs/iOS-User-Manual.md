@@ -249,6 +249,8 @@ Three routes, all equivalent:
 
 Downloads queue; progress appears in the indexing banner (Section 4.8) and in Settings. **Options** in Volumes & Storage sets concurrent downloads and whether cellular downloads are allowed. A volume's figure images — maps, charts, facsimiles and other illustrations — are fetched with it from history.state.gov, under the same cellular setting, and kept beside it; they come to 141 MB across the whole series, and most volumes have none. A volume you downloaded before this version gets its images the next time you open the app while you are online, under that same setting; until then, a document or an export fetches the image it needs.
 
+Browse follows what you do in Settings and, on iPad, in another window. Download, update, index or remove a volume in **Settings → Library → Volumes & Storage**, and its row and its page in Browse change as you do. Once the app has indexed an update, the volume's page and any chapter of it you have open show the new file's contents. If you remove a volume while one of its chapters is open, the chapter offers **Download Volume**, as the volume's page does.
+
 ### 5.1a Side-Loaded Volumes
 
 **Sideload XML File…** exists for volumes you obtained somewhere other than the published
@@ -267,7 +269,8 @@ the catalog's:
   safer than one that claims wrongly.
 - **Check for Corrections** skips it — there is no published copy to compare against.
 - Removing it is final: **the app cannot download it again.** The remove dialog says so; if you
-  no longer have the file, keep the volume.
+  no longer have the file, keep the volume. If its page or one of its chapters is still open in
+  Browse, it reads **Volume Removed** and says where to add the file again.
 - Its figures read **[Figure]** in place of the image. The app fetches a volume's figure images
   from history.state.gov by the catalog volume's ID, and a file of your own has no such address.
   (A file whose name *is* a catalog volume's ID — a corrected copy, say — is the exception: its
