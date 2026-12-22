@@ -1085,7 +1085,7 @@ This document has no archival source note. Roll suggestions cover only documents
 
 #### Pre-1906 check — while it runs
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1308–1309 | key: source.explorer.countrySeries.state.loading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1369–1370 | key: source.explorer.countrySeries.state.loading | shared: iOS+macOS (single edit point) -->
 
 Checking the digitized pre-1906 records for this document…
 
@@ -1095,7 +1095,7 @@ Checking the digitized pre-1906 records for this document…
 
 #### Pre-1906 check — a document from 1906 on, where it does not apply
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1314–1315 | key: source.explorer.countrySeries.state.notApplicable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1375–1376 | key: source.explorer.countrySeries.state.notApplicable | shared: iOS+macOS (single edit point) -->
 
 This document carries no archival source note. Roll suggestions cover documents from before 1906, when the Department filed its correspondence by country, so none is offered for a later document.
 
@@ -1105,7 +1105,7 @@ This document carries no archival source note. Roll suggestions cover documents 
 
 #### Pre-1906 check not run — the search index is still starting
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1259–1260 | key: source.explorer.countrySeries.state.notChecked.indexStarting | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1320–1321 | key: source.explorer.countrySeries.state.notChecked.indexStarting | shared: iOS+macOS (single edit point) -->
 
 Not checked yet — the search index is still starting. This section fills in when it is ready.
 
@@ -1115,7 +1115,7 @@ Not checked yet — the search index is still starting. This section fills in wh
 
 #### Pre-1906 check not run — no document to look up
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1262–1263 | key: source.explorer.countrySeries.state.notChecked.noDocumentIdentity | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1323–1324 | key: source.explorer.countrySeries.state.notChecked.noDocumentIdentity | shared: iOS+macOS (single edit point) -->
 
 Not checked — Source Explorer was opened without a document to look up, so there is no dateline or FRUS chapter to read.
 
@@ -1125,7 +1125,7 @@ Not checked — Source Explorer was opened without a document to look up, so the
 
 #### Pre-1906 check not run — the search index could not be read
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1265–1266 | key: source.explorer.countrySeries.state.notChecked.indexReadFailed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1326–1327 | key: source.explorer.countrySeries.state.notChecked.indexReadFailed | shared: iOS+macOS (single edit point) -->
 
 Not checked — the search index could not be read. Close Source Explorer and open it again.
 
@@ -1135,7 +1135,7 @@ Not checked — the search index could not be read. Close Source Explorer and op
 
 #### Pre-1906 check not run — the document is not indexed
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1268–1269 | key: source.explorer.countrySeries.state.notChecked.documentNotIndexed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1329–1330 | key: source.explorer.countrySeries.state.notChecked.documentNotIndexed | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document is not in the search index on this device, so its dateline and FRUS chapter could not be read.
 
@@ -1145,7 +1145,7 @@ Not checked — this document is not in the search index on this device, so its 
 
 #### Pre-1906 check not run — no dateline
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1271–1272 | key: source.explorer.countrySeries.state.notChecked.noDateline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1332–1333 | key: source.explorer.countrySeries.state.notChecked.noDateline | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document prints no dateline, and the dateline is what places a pre-1906 document in a series.
 
@@ -1155,7 +1155,7 @@ Not checked — this document prints no dateline, and the dateline is what place
 
 #### Pre-1906 check not run — no year
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1274–1275 | key: source.explorer.countrySeries.state.notChecked.noYear | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1335–1336 | key: source.explorer.countrySeries.state.notChecked.noYear | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document’s dateline gives no year, so no roll’s dates can be compared.
 
@@ -1165,7 +1165,7 @@ Not checked — this document’s dateline gives no year, so no roll’s dates c
 
 #### Pre-1906 check not run — the roll list did not load
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1277–1278 | key: source.explorer.countrySeries.state.notChecked.centralFilesIndexMissing | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1338–1339 | key: source.explorer.countrySeries.state.notChecked.centralFilesIndexMissing | shared: iOS+macOS (single edit point) -->
 
 Not checked — the app’s list of digitized rolls could not be loaded.
 
@@ -1175,7 +1175,7 @@ Not checked — the app’s list of digitized rolls could not be loaded.
 
 #### Pre-1906 check not run — no chapter structure
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1280–1281 | key: source.explorer.countrySeries.state.notChecked.noVolumeStructure | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1341–1342 | key: source.explorer.countrySeries.state.notChecked.noVolumeStructure | shared: iOS+macOS (single edit point) -->
 
 Not checked — this volume’s chapters are not in the search index on this device, and the chapter is what names the country.
 
@@ -1185,7 +1185,7 @@ Not checked — this volume’s chapters are not in the search index on this dev
 
 #### Pre-1906 check not run — the document is not in its volume's chapters
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1283–1284 | key: source.explorer.countrySeries.state.notChecked.documentNotInStructure | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1344–1345 | key: source.explorer.countrySeries.state.notChecked.documentNotInStructure | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document was not found among its volume’s chapters, so no chapter names its country.
 
@@ -1630,7 +1630,7 @@ This document predates the 1906 Numerical File. Based on its dateline and FRUS c
 
 #### A country series — the serial, on a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1201–1202 | key: source.explorer.countrySeries.serial %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1262–1263 | key: source.explorer.countrySeries.serial %@ | shared: iOS+macOS (single edit point) -->
 
 Despatch No. %@
 
@@ -1642,7 +1642,7 @@ Despatch No. %@
 
 #### A country series — the serial's caption, on a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1216–1217 | key: source.explorer.countrySeries.serial.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1277–1278 | key: source.explorer.countrySeries.serial.caption | shared: iOS+macOS (single edit point) -->
 
 FRUS prints this number above the document — the post’s own serial for it. The rolls below are browsed by eye, so look for it on the images alongside the date. It is not a NARA identifier and does not resolve to a catalog record.
 
@@ -1652,7 +1652,7 @@ FRUS prints this number above the document — the post’s own serial for it. T
 
 #### A country series — the serial, on an instruction
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1198–1199 | key: source.explorer.countrySeries.serial.instruction %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1259–1260 | key: source.explorer.countrySeries.serial.instruction %@ | shared: iOS+macOS (single edit point) -->
 
 Instruction No. %@
 
@@ -1662,7 +1662,7 @@ Instruction No. %@
 
 #### A country series — the serial's caption, on an instruction
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1213–1214 | key: source.explorer.countrySeries.serial.instruction.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1274–1275 | key: source.explorer.countrySeries.serial.instruction.caption | shared: iOS+macOS (single edit point) -->
 
 FRUS prints this number above the document — the Department’s own number for its instruction to the post. The rolls below are browsed by eye, so look for it on the images alongside the date. It is not a NARA identifier and does not resolve to a catalog record.
 
@@ -1672,7 +1672,7 @@ FRUS prints this number above the document — the Department’s own number for
 
 #### A country series — the serial, on a note or letter
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1204–1205 | key: source.explorer.countrySeries.serial.neutral %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1265–1266 | key: source.explorer.countrySeries.serial.neutral %@ | shared: iOS+macOS (single edit point) -->
 
 No. %@
 
@@ -1682,7 +1682,7 @@ No. %@
 
 #### A country series — the serial's caption, on a note or letter
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1219–1220 | key: source.explorer.countrySeries.serial.neutral.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1280–1281 | key: source.explorer.countrySeries.serial.neutral.caption | shared: iOS+macOS (single edit point) -->
 
 FRUS prints this number above the document — its sender’s own serial for it. The rolls below are browsed by eye, so look for it on the images alongside the date. It is not a NARA identifier and does not resolve to a catalog record.
 
@@ -1692,13 +1692,35 @@ FRUS prints this number above the document — its sender’s own serial for it.
 
 #### A country series — why an instruction is Likely
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1596–1597 | key: centralFiles.rationale.instructionToChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1718–1719 | key: centralFiles.rationale.instructionToChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 From the Department of State to %1$@, U.S. %2$@ to %3$@ (%4$@): an instruction.
 
 *In order: the chief of mission's name as the Office of the Historian's register prints it, their role, the FRUS chapter's country, and the years of their tenure there.*
 
 <!-- END SOURCE: centralFiles.rationale.instructionToChiefOfMission %@ %@ %@ %@ -->
+
+---
+
+#### A country series — why a minister’s letter is a despatch
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1678–1679 | key: centralFiles.rationale.despatchFromChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+
+From %1$@, U.S. %2$@ to %3$@ (%4$@), to the Department of State: a despatch.
+
+*In order: the chief of mission's name as the Office of the Historian's register prints it, their role, the country, and the years of their tenure there. The country is the FRUS chapter's, as printed, or, in a foreign legation's chapter, the legation's.*
+
+<!-- END SOURCE: centralFiles.rationale.despatchFromChiefOfMission %@ %@ %@ %@ -->
+
+---
+
+#### A country series — the U.S. legation to Mexico, writing from the United States
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1685–1686 | key: centralFiles.rationale.legationToMexico | shared: iOS+macOS (single edit point) -->
+
+The U.S. legation to Mexico was in the United States when this was written, so this is likely its despatch.
+
+<!-- END SOURCE: centralFiles.rationale.legationToMexico -->
 
 ---
 
@@ -1955,21 +1977,21 @@ the feature but was rescoped by Phase 0 (#1088) and its empty states rewritten.*
 
 #### Empty state — title
 <!-- Shared: the same key is used by ArchiveVisitListView (iOS) and MacArchiveVisitManagerView. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 83–84 | key: archiveVisit.empty.title -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 95–96 | key: archiveVisit.empty.title -->
 
 No Archives Visits
 
 <!-- END SOURCE: archiveVisit.empty.title -->
 
 #### Empty state — detail
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 87–88 | key: archiveVisit.empty.detail -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 99–100 | key: archiveVisit.empty.detail -->
 
 An Archives Visit uses information drawn from documents’ source notes to generate a draft research-trip plan. Seed one from Source Explorer, Archival Neighbors, a collection, or a project — or start empty below.
 
 <!-- END SOURCE: archiveVisit.empty.detail -->
 
 #### List footer — what a plan is
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 94–95 | key: archiveVisit.list.footer -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 106–107 | key: archiveVisit.list.footer -->
 
 An Archives Visit is an initial draft of a plan for consulting the records behind these documents — what to see, in what order, at which repository. The whole plan syncs to your other devices.
 
@@ -1977,7 +1999,7 @@ An Archives Visit is an initial draft of a plan for consulting the records behin
 
 #### Per-plan coverage line
 <!-- Placeholder note: keep `\(indexed.formatted())` and `\(CountCopy.documents(seeds.count))` intact. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 181–182 | key: archiveVisit.coverage.v3 -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 193–194 | key: archiveVisit.coverage.v3 -->
 
 \(indexed.formatted()) of \(CountCopy.documents(seeds.count)) indexed on this device
 
@@ -2003,7 +2025,7 @@ Choose a plan from the picker in the toolbar, or create a new one. Plans can als
      sites, one string each — a change to the defaultValue must be made in all three). The message
      draws the sync boundary: the plan's own data goes, from every device; documents and volumes
      are untouched. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 345–346 | key: archiveVisit.delete.message -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 359–360 | key: archiveVisit.delete.message -->
 
 This deletes the plan, its priority tiers, and its per-target notes — from your other devices too, after sync. Documents and volumes are untouched.
 
@@ -2025,7 +2047,7 @@ This deletes the plan, its priority tiers, and its per-target notes — from you
 <!-- Phase 4's honesty line: targets derive from the search index, so unindexed seeding documents
      can silently contribute nothing. Placeholder note: keep `\(derived.indexedDocumentCount.formatted())`
      and `\(seeding)` intact. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 774–775 | key: archiveVisit.editor.coverage.v3 -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 788–789 | key: archiveVisit.editor.coverage.v3 -->
 
 \(derived.indexedDocumentCount.formatted()) of \(seeding) indexed on this device — targets from unindexed documents may be missing below.
 
@@ -2034,20 +2056,20 @@ This deletes the plan, its priority tiers, and its per-target notes — from you
 <!-- END SOURCE: archiveVisit.editor.coverage.v3 -->
 
 #### Deriving
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 402–403 | key: archiveVisit.editor.deriving -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 416–417 | key: archiveVisit.editor.deriving -->
 
 Deriving research targets from the plan’s documents…
 
 <!-- END SOURCE: archiveVisit.editor.deriving -->
 
 #### No documents seeded
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 736–737 | key: archiveVisit.editor.noSeeds.title -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 750–751 | key: archiveVisit.editor.noSeeds.title -->
 
 No documents seeded
 
 <!-- END SOURCE: archiveVisit.editor.noSeeds.title -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 740–741 | key: archiveVisit.editor.noSeeds.detail -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 754–755 | key: archiveVisit.editor.noSeeds.detail -->
 
 Seed this plan from Source Explorer, Archival Neighbors, a collection, or a project — each surface offers Add to Archives Visit.
 
@@ -2057,13 +2079,13 @@ Seed this plan from Source Explorer, Archival Neighbors, a collection, or a proj
 <!-- Two different empty states, and the difference is the diagnosis: `noTargets` means derivation
      ran and found nothing placeable; `allOff` means the reader switched every contribution off.
      Neither may be blurred into a generic "nothing here". -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1293–1294 | key: archiveVisit.editor.noTargets -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1307–1308 | key: archiveVisit.editor.noTargets -->
 
 No targets derive from these documents on this device — their volumes may not be indexed yet, or their source notes name nothing the app can place.
 
 <!-- END SOURCE: archiveVisit.editor.noTargets -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1290–1291 | key: archiveVisit.editor.allOff -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1304–1305 | key: archiveVisit.editor.allOff -->
 
 Every document’s contributions are switched off — turn a document’s archival source or unprinted references back on under Documents.
 
@@ -2074,7 +2096,7 @@ Every document’s contributions are switched off — turn a document’s archiv
      the ⋯ menu as icons alone, so each one's tooltip is where it says what it does (#1378 and its
      review). This one names what the Filter menu narrows; keep it in step with the menu's four
      controls (Repository, Tier, Claim, Included only). -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.filterToolbarMenu | lines: 651–652 | key: archiveVisit.filter.menu.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.filterToolbarMenu | lines: 665–666 | key: archiveVisit.filter.menu.help | shared: macOS only -->
 
 Narrow the Targets list by repository, tier or claim, or hide the targets excluded from the packet
 
@@ -2086,7 +2108,7 @@ Narrow the Targets list by repository, tier or claim, or hide the targets exclud
      is shared with the iPhone menu's item and the Mac ⋯ menu's, and the macOS manual names it —
      keep all three one wording. SwiftUI draws a tooltip on the Mac alone: where iOS shows this
      button, it is VoiceOver's hint and nothing a sighted reader sees. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.exportToolbarItem | lines: 476–477 | key: archiveVisit.editor.export.help | shared: iOS+macOS (single edit point — the Mac's tooltip; VoiceOver's hint alone at regular width, on iPad and on a large iPhone in landscape) -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.exportToolbarItem | lines: 490–491 | key: archiveVisit.editor.export.help | shared: iOS+macOS (single edit point — the Mac's tooltip; VoiceOver's hint alone at regular width, on iPad and on a large iPhone in landscape) -->
 
 Open this plan’s packet — its research targets, repository visit-planning links and inquiry email drafts — to share as plain text or as a PDF
 
@@ -2095,7 +2117,7 @@ Open this plan’s packet — its research targets, repository visit-planning li
 #### Toolbar tooltip — About research targets
 <!-- It names what the §15.3 popover explains; keep it in step with that popover. As with Export
      packet, iOS reads it as VoiceOver's hint and draws nothing. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.infoToolbarItem | lines: 507–508 | key: archiveVisit.editor.about.help | shared: iOS+macOS (single edit point — the Mac's tooltip; VoiceOver's hint alone at regular width, on iPad and on a large iPhone in landscape) -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.infoToolbarItem | lines: 521–522 | key: archiveVisit.editor.about.help | shared: iOS+macOS (single edit point — the Mac's tooltip; VoiceOver's hint alone at regular width, on iPad and on a large iPhone in landscape) -->
 
 What a research target is, what Drawn from and Pointed at mean, and why their counts are never added
 
@@ -2105,7 +2127,7 @@ What a research target is, what Drawn from and Pointed at mean, and why their co
 <!-- It lists the Mac ⋯ menu's items, Export packet first, because the menu is where the packet is
      when the window is too narrow to show its button. Mac only: iPad's ⋯ menu holds neither Export
      packet nor Rename. Re-seed from Project appears only for a plan that belongs to a project. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.moreToolbarItem | lines: 525–526 | key: archiveVisit.editor.more.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.moreToolbarItem | lines: 539–540 | key: archiveVisit.editor.more.help | shared: macOS only -->
 
 Export packet, Rename, Priority Tiers, Duplicate and Delete, and Re-seed from Project for a plan that belongs to a project
 
@@ -2114,7 +2136,7 @@ Export packet, Rename, Priority Tiers, Duplicate and Delete, and Re-seed from Pr
 ### 15.3 The info popover ("About research targets")
 
 #### Title
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 666–667 | key: archiveVisit.info.title -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 680–681 | key: archiveVisit.info.title -->
 
 About research targets
 
@@ -2125,7 +2147,7 @@ About research targets
      different questions" is owner decision 1b's rule stated to the reader; the last sentence
      explains why a plan stays correct as volumes index (stored rows are only the reader's own
      tiers/notes/exclusions — everything else re-derives). Both must survive editing. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 669–670 | key: archiveVisit.info.body -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 683–684 | key: archiveVisit.info.body -->
 
 A target is one archival unit under one claim. Drawn from: the document was published from this file — its own source note. Pointed at: the document’s footnotes cite this, unprinted. One document can seed several targets, each prioritized on its own; the two counts are never added because they answer different questions. A row is stored only once you give it a tier, a note, or an exclusion — the rest derives from the document seeds each time, so it always reflects the current app index.
 
@@ -2136,7 +2158,7 @@ A target is one archival unit under one claim. Drawn from: the document was publ
      index at version 76 for L63, which took a footnote's central-file class into the count; it read
      13,750 of 316,839 before) — if the index is ever rebuilt over a different corpus it must be
      re-measured, not assumed. "Sparse data, not a failed scan" is the sentence doing the work. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 672–673 | key: archiveVisit.info.sparsity -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 686–687 | key: archiveVisit.info.sparsity -->
 
 Footnote references to unprinted material exist on only about 11% of documents corpus-wide (measured over the full index: 35,749 of 321,749), so a thin pointed-at list is expected — sparse data, not a failed scan.
 
@@ -2146,7 +2168,7 @@ Footnote references to unprinted material exist on only about 11% of documents c
 <!-- Phase 4's device-local companion: beside the corpus claim, never replacing it — the two
      describe different populations. Placeholder note: keep both `\(sparsity.…formatted())`
      interpolations intact. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1338–1341 | keys: archiveVisit.info.sparsity.measured.v2.one, archiveVisit.info.sparsity.measured.v2.many -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1352–1355 | keys: archiveVisit.info.sparsity.measured.v2.one, archiveVisit.info.sparsity.measured.v2.many -->
 
 **One:** On this device: %1$@ of %2$@ carries such references.
 
@@ -2157,14 +2179,14 @@ Footnote references to unprinted material exist on only about 11% of documents c
 ### 15.4 Targets — tiers, orphans, substitution
 
 #### Tiers footer
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1728–1729 | key: archiveVisit.tiers.footer -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1747–1748 | key: archiveVisit.tiers.footer -->
 
 Targets without a tier stay in Unprioritized, always listed last. An unlabeled tier reads “Priority 1”.
 
 <!-- END SOURCE: archiveVisit.tiers.footer -->
 
 #### Delete Tier — the alert’s message
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitTierSheet.tierDeleteMessage(targets:) | lines: 1830–1837 | keys: archiveVisit.tiers.delete.message.none, archiveVisit.tiers.delete.message.one, archiveVisit.tiers.delete.message.many -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitTierSheet.tierDeleteMessage(targets:) | lines: 1849–1856 | keys: archiveVisit.tiers.delete.message.none, archiveVisit.tiers.delete.message.one, archiveVisit.tiers.delete.message.many -->
 
 **None:** It has no targets. Nothing is removed from the plan.
 
@@ -2177,7 +2199,7 @@ Targets without a tier stay in Unprioritized, always listed last. An unlabeled t
 #### An orphaned stored target
 <!-- A stored row whose target no longer derives from the current seeds. "It never deletes itself"
      is the promise: the reader's tier and note survive reseeding until they remove them. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1230–1231 | key: archiveVisit.orphan.caption -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1244–1245 | key: archiveVisit.orphan.caption -->
 
 Stored target — no longer derives from this plan’s current seeds. Kept with your tier and notes; it never deletes itself.
 
@@ -2188,7 +2210,7 @@ Stored target — no longer derives from this plan’s current seeds. Kept with 
      targets the reader had set became one, as when a Department of State note citing a file with no
      subject number joins its file's target. The target shows its own row's tier, note and exclusion,
      or else the first created; this one is listed under Stored targets. %@ is the target's title. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1237–1238 | key: archiveVisit.superseded.caption %@ -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1251–1252 | key: archiveVisit.superseded.caption %@ -->
 
 Stored target — now part of “%@”, which shows another stored row’s tier, note and exclusion. Kept with your tier and notes; it never deletes itself.
 
@@ -2197,14 +2219,14 @@ Stored target — now part of “%@”, which shows another stored row’s tier,
 #### …when it had excluded its own target
 <!-- Under the caption above, when the listed row had excluded the target it was. Its exclusion is
      kept with it and does not apply to the target it is now part of. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1242–1243 | key: archiveVisit.superseded.excluded -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1256–1257 | key: archiveVisit.superseded.excluded -->
 
 Excluded from the packet when it was a target of its own.
 
 <!-- END SOURCE: archiveVisit.superseded.excluded -->
 
 #### Removing an orphan
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 281–282 | key: archiveVisit.orphan.remove.message -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 295–296 | key: archiveVisit.orphan.remove.message -->
 
 Its tier and note are deleted — from your other devices too, after sync. Nothing else in the plan changes.
 
@@ -2213,7 +2235,7 @@ Its tier and note are deleted — from your other devices too, after sync. Nothi
 #### The digitized-substitute hint
 <!-- Shown when part of the target's record group is digitized or microfilmed: read it that way
      instead of pulling boxes. Keep the leading ⇄ glyph — it is the row's badge. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 983–984 | key: archiveVisit.target.substitute -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 997–998 | key: archiveVisit.target.substitute -->
 
 ⇄ Part of this record is digitized or filmed — read it that way instead of pulling.
 
@@ -2224,7 +2246,7 @@ Its tier and note are deleted — from your other devices too, after sync. Nothi
      not every document cites (#1692): each lot heads its own records line and access line in the
      target's row. %1$@ is the lot as the first document citing it prints it; %2$@ is the count,
      “1 document” or “3 documents”. The lines under it are the packet's English sentences, with no key. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1002–1003 | key: archiveVisit.target.lot %@ %@ -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1016–1017 | key: archiveVisit.target.lot %@ %@ -->
 
 Lot %1$@ — %2$@
 
@@ -2233,7 +2255,7 @@ Lot %1$@ — %2$@
 #### An inherited (Ibid.) seeding
 <!-- The W-1b rule surfacing in the seeding detail: the citation was inherited from the preceding
      footnote's citation, and the row says so rather than presenting the reading as a quotation. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1086–1087 | key: archiveVisit.seeding.inherited -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1100–1101 | key: archiveVisit.seeding.inherited -->
 
 Cited as “Ibid.” — inherited from the preceding footnote’s citation.
 
@@ -2242,7 +2264,7 @@ Cited as “Ibid.” — inherited from the preceding footnote’s citation.
 ### 15.5 The Documents tab
 
 #### Footer — the two switches
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1315–1316 | key: archiveVisit.documents.footer -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1329–1330 | key: archiveVisit.documents.footer -->
 
 Each document contributes through two kinds of annotation: its own source note (drawn from) and its footnotes’ citations to unprinted material (pointed at). References beyond FRUS exist on only about 11% of documents, and the control discloses when only one annotation type can provide Archives Visits research targets.
 
@@ -2310,7 +2332,7 @@ The inquiry drafts include what you write here.
      a research question ends in "?", and a sentence that went on after the quotation printed a
      full stop after it (#1366 review, round 2) — keep each closing ” at the end of its paragraph.
      Placeholder note: keep `\(pending.question)` and `\(pending.current)` intact. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 319–320 | key: archiveVisit.reseed.topic.message -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 333–334 | key: archiveVisit.reseed.topic.message -->
 
 The project’s research question now reads:
 
@@ -2326,13 +2348,13 @@ Replace the topic with the question?
 
 <!-- The question's cancel button. It read "Keep My Topic" until the #1366 review: the topic it
      keeps may be the project's old question, which the reader never wrote. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 312–313 | key: archiveVisit.reseed.topic.keep -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 326–327 | key: archiveVisit.reseed.topic.keep -->
 
 Keep Current Topic
 
 <!-- END SOURCE: archiveVisit.reseed.topic.keep -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1530–1531 | key: archiveVisit.reseed.topic.filled -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1544–1545 | key: archiveVisit.reseed.topic.filled -->
 
 The inquiry topic now reads the project’s research question.
 
@@ -2494,98 +2516,105 @@ An enclosure was often filmed in its own series rather than with the document th
 <!-- END SOURCE: centralFiles.part.enclosureNote.v2 -->
 
 #### This document’s dateline prints no date, so its rolls below…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.indexedNote | lines: 1405–1406 | key: centralFiles.rolls.indexedNote -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.indexedNote | lines: 1466–1467 | key: centralFiles.rolls.indexedNote -->
 
 This document’s dateline prints no date, so its rolls below are those that cover the date the Office of the Historian’s editors gave it.
 
 <!-- END SOURCE: centralFiles.rolls.indexedNote -->
 
 #### This document’s dateline misprints its date, so its rolls below…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.correctedNote | lines: 1412–1413 | key: centralFiles.rolls.correctedNote -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.correctedNote | lines: 1473–1474 | key: centralFiles.rolls.correctedNote -->
 
 This document’s dateline misprints its date, so its rolls below are those that cover the date the Office of the Historian’s editors gave it.
 
 <!-- END SOURCE: centralFiles.rolls.correctedNote -->
 
 #### Department of State outbound to a special agent — an…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 268–269 | key: centralFiles.rationale.specialAgentInstruction -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 282–283 | key: centralFiles.rationale.specialAgentInstruction -->
 
 Department of State outbound to a special agent — an instruction in the Special Missions volumes. Matched by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.specialAgentInstruction -->
 
 #### From a special agent of the Department — filed with the…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 273–274 | key: centralFiles.rationale.specialAgentDespatch -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 287–288 | key: centralFiles.rationale.specialAgentDespatch -->
 
 From a special agent of the Department — filed with the agent’s mission in Despatches from Special Agents. Matched by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.specialAgentDespatch -->
 
 #### Dateline is another executive department — a letter…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 286–287 | key: centralFiles.rationale.letterReceived -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 300–301 | key: centralFiles.rationale.letterReceived -->
 
 Dateline is another executive department — a letter received by the Department of State, filed chronologically. Matched by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.letterReceived -->
 
 #### Dateline is a foreign consulate in the United States — a…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 297–298 | key: centralFiles.rationale.noteFromConsul -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 311–312 | key: centralFiles.rationale.noteFromConsul -->
 
 Dateline is a foreign consulate in the United States — a note from the foreign consul to the Department. The series is a single chronological run, matched by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.noteFromConsul -->
 
 #### Department of State outbound, printed in FRUS’s…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 357–358 | key: centralFiles.rationale.legationNoteTo -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 369–370 | key: centralFiles.rationale.legationNoteTo -->
 
 Department of State outbound, printed in FRUS’s correspondence with the foreign legation in Washington — a note to the legation.
 
 <!-- END SOURCE: centralFiles.rationale.legationNoteTo -->
 
 #### Department of State outbound; if the addressee is the U.S.…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 362–363 | key: centralFiles.rationale.instruction -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 374–375 | key: centralFiles.rationale.instruction -->
 
 Department of State outbound; if the addressee is the U.S. minister abroad, it is an instruction.
 
 <!-- END SOURCE: centralFiles.rationale.instruction -->
 
 #### Department of State outbound; if the addressee is the…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 366–367 | key: centralFiles.rationale.noteTo -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 378–379 | key: centralFiles.rationale.noteTo -->
 
 Department of State outbound; if the addressee is the foreign minister in Washington, it is a note to the legation.
 
 <!-- END SOURCE: centralFiles.rationale.noteTo -->
 
 #### Department of State outbound to a consul; if the addressee…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 372–373 | key: centralFiles.rationale.consularInstruction -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 384–385 | key: centralFiles.rationale.consularInstruction -->
 
 Department of State outbound to a consul; if the addressee is a U.S. consul abroad, it is a consular instruction. Matched by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.consularInstruction -->
 
 #### Department of State outbound to a consul; if the addressee…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 376–377 | key: centralFiles.rationale.noteToConsul -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 388–389 | key: centralFiles.rationale.noteToConsul -->
 
 Department of State outbound to a consul; if the addressee is a foreign consul in the United States, it is a note to the consul. Matched by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.noteToConsul -->
 
 #### Department of State outbound to a domestic official — filed…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 386–387 | key: centralFiles.rationale.domesticLetter -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 398–399 | key: centralFiles.rationale.domesticLetter -->
 
 Department of State outbound to a domestic official — filed chronologically in Domestic Letters. Matched by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.domesticLetter -->
 
 #### Printed in FRUS’s correspondence with the foreign legation…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 413–414 | key: centralFiles.rationale.legationNoteFrom -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 438–439 | key: centralFiles.rationale.legationNoteFrom -->
 
 Printed in FRUS’s correspondence with the foreign legation in Washington, and not from the Department — a note from the legation.
 
 <!-- END SOURCE: centralFiles.rationale.legationNoteFrom -->
 
+#### The dateline names a foreign legation or embassy, so this…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 421–422 | key: centralFiles.rationale.noteFromNamedLegation -->
+
+The dateline names a foreign legation or embassy, so this is a note from that mission.
+
+<!-- END SOURCE: centralFiles.rationale.noteFromNamedLegation -->
+
 #### Datelined abroad — likely a despatch from the U.S. mission…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 426–427 | key: centralFiles.rationale.despatchAbroad -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 450–451 | key: centralFiles.rationale.despatchAbroad -->
 
 Datelined abroad — likely a despatch from the U.S. mission (or an enclosure filed with it).
 

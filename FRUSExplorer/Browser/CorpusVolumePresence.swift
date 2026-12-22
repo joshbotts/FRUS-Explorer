@@ -12,20 +12,26 @@ import Foundation
 
 /// Where a volume stands on this device, as the Mac Corpus Browser's volume page reads it: whether its
 /// download is queued, its file is here, the search index holds it, and an indexing pass over it was cut
-/// short (L132, #2230).
+/// short (L132, #2230); and how many passes over it have finished, and how many of its downloads have been
+/// cancelled, since launch (L162, #2312, #2313).
 ///
-/// The page reads the four from `AppState` (`downloadQueue`, `isVolumeDownloaded(_:)`,
-/// `isVolumeIndexed(_:)` and `interruptedVolumeIds`), each of which changes whichever window changes the
-/// library, and goes where ``CorpusVolumePageFollow/follow(from:to:in:)`` says when they change. Until
-/// L132 the page asked the disk and the index as it drew and heard only its own download and the end of
-/// an indexing pass, so a volume removed, downloaded or indexed from another window left it as it was.
+/// The page reads them from `AppState` (`downloadQueue`, `isVolumeDownloaded(_:)`, `isVolumeIndexed(_:)`,
+/// `interruptedVolumeIds`, `finishedIndexingPasses` and `cancelledDownloads`), each of which changes
+/// whichever window changes the library, and goes where ``CorpusVolumePageFollow/follow(from:to:in:)`` says
+/// when they change. Until L132 the page asked the disk and the index as it drew and heard only its own
+/// download and the end of an indexing pass, so a volume removed, downloaded or indexed from another window
+/// left it as it was. Until L162 it had the first four, which an update in place leaves as they were, and
+/// which a cancelled download leaves as a failed attempt waiting to retry does.
 ///
 /// Compiled on both platforms, though only the Mac's page reads it, so that the unit target, which runs
 /// on iOS, tests the rule.
 ///
 /// Version history:
 ///   1.0 — L132 (#2230): initial implementation
+///   1.1 — L162 (#2312, #2313): `finishedPasses` and `cancelledDownloads`, and the volume they are counted for
 struct CorpusVolumePresence: Equatable, Sendable {
+    /// The volume. The window can put another volume in the page's place, whose counts are its own.
+    var volumeId: String
     /// The volume's download is waiting or under way.
     var isQueued: Bool
     /// The volume's file is on this device.
@@ -34,6 +40,65 @@ struct CorpusVolumePresence: Equatable, Sendable {
     var isIndexed: Bool
     /// An indexing pass over the volume was cut short.
     var isInterrupted: Bool
+    /// How many indexing passes over the volume have finished since launch: all that moves here when an
+    /// update in place has been read.
+    var finishedPasses: Int
+    /// How many of the volume's downloads have been cancelled since launch. The queue lets a volume go for a
+    /// cancel, and for a failed attempt while it waits to retry; this moves for the first alone.
+    var cancelledDownloads: Int
+}
+
+extension CorpusVolumePresence {
+    /// Where `volumeId` stands now, as `appState` has it. A view that reads it is drawn again when any of its
+    /// facts changes, whichever window changed it.
+    @MainActor
+    init(of volumeId: String, in appState: AppState) {
+        self.init(volumeId: volumeId,
+                  isQueued: appState.downloadQueue.contains(volumeId),
+                  isDownloaded: appState.isVolumeDownloaded(volumeId),
+                  isIndexed: appState.isVolumeIndexed(volumeId),
+                  isInterrupted: appState.interruptedVolumeIds.contains(volumeId),
+                  finishedPasses: appState.finishedIndexingPasses[volumeId, default: 0],
+                  cancelledDownloads: appState.cancelledDownloads[volumeId, default: 0])
+    }
+}
+
+// MARK: - VolumeRemovedCopy
+
+/// What the page of a volume, and the page of one of its sections, say once the volume has been removed and the app
+/// can't download it: a volume the reader added from their own file (L162, the owner's answer 738). Browse on iPhone
+/// and iPad and the Mac's Corpus Browser draw the same words, with no button.
+///
+/// Until L162 Browse offered Download Volume for such a volume, which waited on "Downloading…" for good, and the
+/// Mac's page went blank.
+///
+/// Version history:
+///   1.0 — L162 (the owner's answer 738): initial implementation
+enum VolumeRemovedCopy {
+    /// The heading.
+    static let title = String(localized: "browser.volume.removed", defaultValue: "Volume Removed")
+    /// The sentence under it.
+    static let detail = String(localized: "browser.volume.removed.detail",
+                               defaultValue: "You added this volume from your own file, so the app can’t download it. To read it again, add that file in Settings → Volumes & Storage.")
+    /// The symbol both platforms draw beside the heading.
+    static let symbol = "book.closed"
+}
+
+extension ManifestStore {
+    /// The entry to download `volumeId` by, or `nil` when the app has no address for it, which is what
+    /// ``VolumeRemovedCopy`` is for: a volume the reader added from their own file.
+    ///
+    /// The catalogue's own entry is asked for after the entry the app lists. A volume the Office has taken out of its
+    /// repository is listed as one of the reader's own once its file is here, with no address, though the reader
+    /// downloaded it (``refreshLocalEntries(volumesDirectory:)``). Its page goes on offering the download, which then
+    /// says that it failed.
+    ///
+    /// - Parameter volumeId: The volume.
+    /// - Returns: An entry with an address, or `nil`.
+    func downloadableEntry(forVolumeId volumeId: String) -> VolumeManifestEntry? {
+        if let listed = entry(forVolumeId: volumeId), listed.downloadUrl != nil { return listed }
+        return bundledEntries.first { $0.volumeId == volumeId && $0.downloadUrl != nil }
+    }
 }
 
 // MARK: - CorpusVolumePagePhase
@@ -69,6 +134,8 @@ enum CorpusVolumePagePhase: Equatable, Sendable {
 ///
 /// Version history:
 ///   1.0 — L132 (#2230): initial implementation
+///   1.1 — L162: an update the index has taken in is read again (#2312), and a cancelled download takes the
+///          page off "Downloading…" (#2313)
 enum CorpusVolumePageFollow: Equatable, Sendable {
     /// Nothing changes on the page.
     case nothing
@@ -77,8 +144,8 @@ enum CorpusVolumePageFollow: Equatable, Sendable {
     case awaitIndexing
     /// The page opens the volume again, as it does when it appears.
     case reopen
-    /// The index has just taken in the volume whose contents show: the page reads them again, so that each
-    /// section lists its documents.
+    /// The index has just taken in the volume whose contents show, or an update to it: the page reads them
+    /// again, so that they are the file's and each section lists its documents.
     case reloadContents
 
     /// Where the page goes when its volume's presence changes from `old` to `new` while the page is in
@@ -92,22 +159,33 @@ enum CorpusVolumePageFollow: Equatable, Sendable {
     ///   "Downloading…" while the queue holds the volume, as iOS's page does. A failed download is for the
     ///   page's `downloadFailures` observer, since a failed attempt also leaves the queue while it waits
     ///   to retry.
+    /// - "Downloading…" opens the volume again when its download is cancelled (#2313): at the prompt, or,
+    ///   where the download was an update's, at the contents of the file already here. The queue may be heard
+    ///   to let the volume go before the cancel is, and alone it says nothing, since a retry may be coming.
     /// - The indexing phase is the page's own pass, or one it waits for, and follows
-    ///   `currentIndexingProgress` to the contents.
+    ///   `currentIndexingProgress` to the contents. A cancel opens the volume again there too, unless the
+    ///   index holds it: the page took an update's download for landed when the queue let the volume go,
+    ///   since the file was here all along, and no pass is coming.
     /// - The contents, the loading line and the error open the volume again when its file arrives or
-    ///   goes, and read the contents again when the index has just taken the volume in.
+    ///   goes, and read the contents again when a pass over the volume has finished, its first or one after
+    ///   an update (#2312).
+    /// - Another volume in the page's place is for the page's own task to open. Its presence differs from
+    ///   the last volume's, and says nothing of what has happened to either.
     static func follow(from old: CorpusVolumePresence, to new: CorpusVolumePresence,
                        in phase: CorpusVolumePagePhase) -> CorpusVolumePageFollow {
-        guard old != new else { return .nothing }
+        guard old.volumeId == new.volumeId, old != new else { return .nothing }
+        let wasCancelled = new.cancelledDownloads != old.cancelledDownloads
         switch phase {
         case .notDownloaded, .downloading:
+            if phase == .downloading, wasCancelled { return .reopen }
             guard new.isDownloaded, !new.isQueued else { return .nothing }
             return old.isQueued && !new.isIndexed ? .awaitIndexing : .reopen
         case .indexing:
-            return .nothing
+            return wasCancelled && !new.isIndexed ? .reopen : .nothing
         case .loadingStructure, .ready, .error:
             if old.isDownloaded != new.isDownloaded { return .reopen }
-            return new.isIndexed && !old.isIndexed ? .reloadContents : .nothing
+            let wasRead = new.finishedPasses != old.finishedPasses || !old.isIndexed
+            return new.isIndexed && wasRead ? .reloadContents : .nothing
         }
     }
 

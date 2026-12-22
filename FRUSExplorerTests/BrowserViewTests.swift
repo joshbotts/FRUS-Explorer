@@ -19,6 +19,7 @@ import SwiftUI
 ///   1.1 — Wave R / R-9: coverage for the `indexingPipeline` back-fill and for
 ///          `indexVolume`'s missing-pipeline guard, which used to return silently
 ///   1.2 — #1363: `BrowseLevelMemoryTests`, below, for the per-level memory
+///   1.3 — L162 (the owner's answer 790): which filter an empty subseries blames
 @MainActor
 struct BrowserViewTests {
 
@@ -325,6 +326,68 @@ struct BrowserViewTests {
         // downloadManager is nil → no volumes downloaded → all subseries filtered out
         #expect(vm.allSubseriesGroups.isEmpty,
                 "With no downloads, allSubseriesGroups must be empty when filterDownloadedOnly=true")
+    }
+
+    /// The page's own two calls, over each filter alone and with the others: the list is empty, and the reason is the
+    /// downloaded-only filter's exactly where turning it off would list a volume.
+    @Test("An empty subseries blames the downloaded-only filter only where turning it off lists a volume (answer 790)")
+    func emptySubseriesBlamesTheRightFilter() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("BrowserViewTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let manager = DownloadManager(
+            volumesDirectory: folder, downloadTask: { _ in throw URLError(.cancelled) }, onStateChanged: { _ in },
+            preferences: try #require(UserDefaults(suiteName: "frus.test.emptySubseries.\(UUID().uuidString)")))
+
+        // Of 1969-76's two volumes the second is downloaded, and 1977-80's one is not.
+        let away = "frus1969-76v01", here = "frus1969-76v02", other = "frus1977-80v01"
+        let entries = [makeEntry(volumeId: away, subseries: "1969-76", tags: ["iran"]),
+                       makeEntry(volumeId: here, subseries: "1969-76", tags: ["cuba"]),
+                       makeEntry(volumeId: other, subseries: "1977-80", tags: ["peru"])]
+        try Data("<TEI/>".utf8).write(to: manager.volumeURL(for: here))
+        func viewModel(booted: Bool = true) -> BrowserViewModel {
+            BrowserViewModel(manifestStore: ManifestStore(bundledEntries: entries),
+                             tagStore: VolumeLevelTagStore(taxonomyEntries: [], manifestEntries: entries),
+                             downloadManager: booted ? manager : nil, indexingPipeline: nil)
+        }
+        func scope(_ volumeId: String) -> BrowseScopeFilterState { .active(name: "Scope", allowed: [volumeId]) }
+
+        struct Case {
+            let name: String, reason: EmptySubseriesReason
+            var subseries = "1969-76", downloadedOnly = true, booted = true
+            var tags: Set<String> = [], scope = BrowseScopeFilterState.inactive
+        }
+        let cases = [
+            Case(name: "the filter alone", reason: .noneDownloaded, subseries: "1977-80"),
+            Case(name: "a tag on a volume that isn't downloaded", reason: .noneDownloaded, tags: ["iran"]),
+            Case(name: "a scope with a volume that isn't downloaded", reason: .noneDownloaded, scope: scope(away)),
+            Case(name: "a tag that no volume here carries", reason: .noMatch, tags: ["peru"]),
+            Case(name: "a scope with no volume here", reason: .noMatch, scope: scope(other)),
+            Case(name: "a tag and a scope that share no volume", reason: .noMatch, tags: ["iran"], scope: scope(here)),
+            Case(name: "a scope with no volume the catalogue lists", reason: .noMatch, scope: .empty(name: "Scope")),
+            Case(name: "a scope that was deleted", reason: .noMatch, scope: .unavailable),
+            Case(name: "a tag alone", reason: .noMatch, downloadedOnly: false, tags: ["peru"]),
+            Case(name: "a scope alone", reason: .noMatch, downloadedOnly: false, scope: scope(other)),
+            Case(name: "the filter before the download manager has booted", reason: .noMatch, subseries: "1977-80",
+                 booted: false),
+        ]
+        for each in cases {
+            let vm = viewModel(booted: each.booted)
+            vm.filterDownloadedOnly = each.downloadedOnly
+            vm.tagFilters[each.subseries] = each.tags
+            #expect(ScopeAxis.scopedVolumes(vm.filteredVolumes(for: each.subseries), state: each.scope).isEmpty,
+                    "precondition: with \(each.name), the page lists nothing")
+            #expect(vm.emptyReason(for: each.subseries, within: each.scope) == each.reason, "\(each.name)")
+        }
+
+        let vm = viewModel()
+        #expect(vm.emptyReason(for: "1969-76", within: .inactive) == .noMatch, "a filter that is off is blamed")
+        vm.filterDownloadedOnly = true
+        #expect(vm.filteredVolumes(for: "1969-76").map(\.volumeId) == [here], "the downloaded volume is listed")
+        #expect(EmptySubseriesReason.noneDownloaded.sentence
+                == "This list shows downloaded volumes only, and none of these is downloaded.")
+        #expect(EmptySubseriesReason.noMatch.sentence == "No volumes match the current filters.")
     }
 
     @Test("BrowserFilterTest: filterDownloadedOnly is persisted via AppState to UserDefaults")

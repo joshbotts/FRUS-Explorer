@@ -1877,6 +1877,129 @@ They are the planning session's, and the owner can change any of them.
 
 1174. **A Browse tile's title may shrink to 70% of its size,** from 85%. It's a floor: *Administrations* is drawn at about 78% in the narrowest tile, and at about 72% there with Bold Text. No other title shrinks.
 
+### L162's, 2026-12-21 and 22
+
+*1180 is the owner's answer 738, and 1185 answer 790. 1178, 1179 and 1184 say how the row built what decisions 1146 and 1158 record (answers 732 and 752). The rest are L162's own choices, where its brief left them to the row, 1181 on the orchestrator's word, and each stands until the owner keeps it or says otherwise.*
+
+1175. **AppState counts each volume's finished indexing passes and its cancelled downloads, and the Mac's page follows its volume's two counts** (#2312, #2313; the brief's design).
+    - **What a reader sees:** a volume's page open in the Corpus Browser shows an update's contents as the pass over it ends, where it kept the old file's until it was opened again. A page on *Downloading…* offers **Download Volume** again when the download is cancelled in Settings, or, when the download was an update, the contents of the file already there.
+    - **Why counts:** an update in place changes no other answer about its volume. The file was there before it and is there after it, and so were its rows in the index. A download that leaves the queue may have been cancelled, or may be waiting to try again. Only a count moves in each case.
+    - **How:** `AppState.finishedIndexingPasses` and `cancelledDownloads`, by volume id. `markVolumeIndexed(_:)` adds to the first, at the end of each pass over one volume, and `recordDownloadOutcome(_:outcome:)` to the second. A pass over the whole library ends with no volume named, so it adds nothing: it reads again the files already here. `CorpusVolumePresence` holds both counts, and `CorpusVolumePageFollow` has the rule.
+    - **It changes one answer of the page's rule** (`CorpusVolumePageFollow`, decision 946). An update in place kept the contents, as L132's test `anUpdateInPlaceKeepsTheContents` said. The test is now `anUpdateInPlaceIsReadAgain`.
+    - **Kept by a test:** `CorpusVolumePageFollowTests` (each step of the rule), `VolumeFilesSignalTests` (the counts, driven by a real download manager and pipeline) and `CorpusBrowserFollowsTheLibraryWiringTests`.
+
+1176. **Browse on iPhone and iPad asks AppState about a volume's file and hears its index change, and the index itself still says whether a volume is indexed** (#2315; the row's own choice, where its brief would have asked AppState for both).
+    - **What a reader sees:** a volume removed, downloaded or indexed in Settings or in another window changes Browse as soon as it's done: its row's marks and VoiceOver value, *Show downloaded volumes only*, and its page.
+    - **How:** Browse's view model is handed `AppState.isVolumeDownloaded(_:)` and `isVolumeIndexed(_:)` when it's made. It answers "downloaded" with the first. For "indexed" it reads the second, so that a list hears it change, and then asks the index.
+    - **Why not the set alone:** `AppState`'s set lags the index in two places. **Rebuild From Scratch** empties it, and its pass names no volume until it ends, so the volumes the pass had already reached would read as not indexed. A removal empties the index a moment before the set lets the volume go, so a chapter's list opened in that moment would be read as empty and kept.
+    - **What it leaves:** the two drills that ask the download manager themselves (`ClustersBrowseView.swift`, `CorpusBrowseView.swift`). Beside it they read `AppState`'s set, which a removal writes once more after the file has gone (`onVolumeDeleted`), so they follow a removal already. Walked in the corpus drill on the unfixed app: "3 of 4 documents indexed" became "0 of 4".
+    - **The scope editor** (#2314) asks both of `AppState`, as L132's lists do: it draws two marks and loads nothing by them.
+    - **Kept by a test:** `BrowseFollowsTheLibraryTests`, whose last test reads Browse's sources and names those two as its exceptions, and `VolumeRemovalTests.testBrowseFollowsARemoval` on an iPad and an iPhone.
+
+1177. **A chapter's page offers its volume's download once the volume has gone** (#2315; the row's own choice).
+    - **What a reader sees:** a volume removed while one of its chapters is open in Browse, on an iPhone or iPad. The chapter shows the volume page's own *Download Required* block, with **Download Volume**. Before L162 it went on listing the documents. Hearing the removal alone would have put *Index Required* there, for a file that isn't on the device.
+    - **How:** `VolumeDownloadSection`, the volume page's block made a view of its own, which both pages draw. A chapter names its volume from the manifest store, since Browse's own lists leave a volume with no file out under *Show downloaded volumes only*.
+    - **No new text.**
+
+1178. **What Browse has read of a volume is read again once an indexing pass over it has ended, and so is a chapter open in the Mac's Corpus Browser** (the first of L162's two in decision 1146; the shape is the row's).
+    - **What a reader sees:** after an update, a volume's page and its chapters in Browse show the new file's contents. On an iPhone or iPad they kept the old ones until the app was relaunched, and on the Mac an open chapter did until the volume's page was opened again.
+    - **How:** Browse's view model keeps, beside what it read, how many of the volume's passes had ended when it read it, and reads again when the count has moved. The count is in the load keys (`BrowseLoadKey`), so the page on screen asks as it moves. The rows stay on screen until the new ones are in, so the list keeps its place, and a read that a later one has overtaken keeps nothing. A chapter finds its section again by id in the volume's new contents (`VolumeStructure.section(withId:)`).
+    - **What it leaves:** the breadcrumb keeps the name a chapter had when it was opened.
+    - **Kept by a test:** `BrowseFollowsTheLibraryTests`, `BrowseLoadKeyTests` and `CorpusBrowserFollowsTheLibraryWiringTests`.
+
+1179. **An open Archives Visit, and the list of visits, count again when one of a plan's volumes is indexed again** (the second of L162's two in decision 1146; the list of visits is the row's own choice within it, on the orchestrator's word at 00:28 UTC on 2026-12-22).
+    - **What a reader sees:** the plan's targets and counts are the updated volume's. They were the old volume's until the plan was opened again.
+    - **How:** the key that starts the count carries the passes finished over the plan's own documents' volumes (`InputSignature.indexPasses(in:)`), so indexing the rest of a library counts nothing again. In the editor, a count that a newer one has replaced now writes nothing.
+    - **What it leaves:** an open packet sheet keeps the packet it built.
+    - **Kept by a test:** `ArchiveVisitInputSignatureTests`, `VolumeFilesSignalTests.anUpdateReachesAnOpenVisit()` and `TripPacketEntryPointParityTests`.
+
+1180. **A volume that came from the reader's own file says *Volume Removed* once it has gone** (the owner's answer 738, "Use it all", at 00:34:02 UTC on 2026-12-22, part 8 of `Last-wordings-2026-12-22.md`).
+    - **The words,** the same on the volume's page and a chapter's, with no button, on every platform: "You added this volume from your own file, so the app can’t download it. To read it again, add that file in Settings → Volumes & Storage."
+    - **What they replace:** on an iPhone or iPad, *Download Required* over a button that stayed on *Downloading…* for good. On the Mac, a blank page: the catalogue lets such a volume go as it's removed, so the page now keeps the entry it was opened with (`CorpusVolumePage`).
+    - **When they show** (the row's own choice): when neither the live catalogue nor the bundled one has an address for the volume (`ManifestStore.downloadableEntry(forVolumeId:)`). A volume that the Office has taken out of its repository has no address in the live catalogue, though the reader didn't add it, so its page keeps **Download Volume**, which then says that it failed. No volume has ever left the bundled catalogue (13 committed versions compared).
+    - **What it leaves:** a document of such a volume, opened again from History, a note or a collection, offers a download that can't work, on every platform. The words wouldn't be true there, and row L173 has its own (answer 747).
+    - **Kept by a test:** `VolumeRemovedTests`, `CorpusBrowserFollowsTheLibraryWiringTests.aRemovedOwnFileIsNamed()`, and `VolumeRemovalTests.testARemovedOwnFilesPageSaysSo` on an iPad and an iPhone.
+
+1181. **On the Mac, an open chapter whose volume is removed offers the volume's download, in the page's own words** (the row's own choice, on the orchestrator's word at 00:18 UTC on 2026-12-22; the owner was told then and hasn't objected).
+    - **What a reader sees:** *Volume Not Downloaded*, "Download this volume to browse its chapters, compilations, and documents." and **Download Volume**, as the volume's page has them one step up. The chapter went on listing the documents of a volume that had gone. Issue #2315 says "The Mac isn't affected", which was so of its lists and its volume page, since #2287.
+    - **How:** the page's two views moved out of it (`CorpusVolumeNotDownloadedView`, `CorpusVolumeDownloadingView`), and the chapter draws them. The download asked for there ends by the page's own tested rule.
+    - **When that download fails,** the chapter says why, with **Retry**, as the page does. The first form of this drew the chapter's title 38 points too high then, under the toolbar: the failure's line may not be compressed, so the window's least height became that line wrapped at no width, some 890 points. The volume's page has had a floor since L94. The view that draws the line now asks for no height itself.
+    - **It can be taken out:** it's `5ef89a1dc`, `5eb446b5e` (the failed download) and the manual's sentence, `83a14c03a`. Revert the three, newest first, and re-point EditableContent's ranges. The one conflict is a line of a test's version history.
+    - **Kept by a test:** `CorpusBrowserFollowsTheLibraryWiringTests.theChapterFollowsARemoval()` and `theOfferAsksForNoHeight()`.
+
+1182. **A volume opened in another's place, on an iPad with two columns, starts with no download asked for** (the row's own choice; three lines in code the row changed).
+    - **What a reader saw** on the unfixed app: **Download Volume** pressed on one volume, then another volume chosen. The second one's page said *Downloading…*, while the only download queued was the first one's.
+
+1183. **In the UI tests, `TabBarNavigator`'s way back to the tab bar's first page waits 1.5 s after each turn** (the row's own choice; test code only).
+    - **Why:** on an iPad mini (A17 Pro) the bar shows its tabs on two pages. The *Previous Page* button was still in the tree 0.1 s after a turn, and gone at the tap. The row's own test met it, and any suite on that iPad can.
+
+1184. **The Mac's Cross-Reference Graph window lists the volumes that are indexed now** (L162's part of decision 1158; the shape is the row's).
+    - **What a reader sees:** the list that Window ▸ Cross-Reference Graph opens on gains a volume as it's indexed and loses one as it's removed. It was read once, as the window opened. A window opened with nothing indexed went on saying "Download and index at least one volume in the Corpus Browser to use the graph picker" to a reader who just had.
+    - **How:** the list asks `AppState.isVolumeIndexed(_:)`, where the window filled a set of its own. A window that macOS brings back at launch was right already, since it waits for the app's start (L125, held by `WindowBootTests`).
+    - **While Settings rebuilds the whole index** (**Rebuild From Scratch**) the list is empty, and it fills when the rebuild ends, as the Corpus Browser's marks do and as the main window's "0 volumes indexed" says. A graph drawn from half an index would leave connections out. On the unfixed app a window opened in the middle of a rebuild listed the 12 volumes done by then, and still listed 12 of the 79 once it was over.
+    - **No new text,** and a commit of its own, `021fb60e0`, with one name added to a test's list in `34d0f6743`.
+    - **Kept by a test:** `CorpusBrowserFollowsTheLibraryWiringTests.theGraphWindowsListAsksAppState()`. L125's guard on what a graph window may read of `AppState` (`MacWindowFrontingTests`) names the new read, which is an answer about the index and not something another window's button writes.
+
+1185. **In Browse on iPhone and iPad, an empty subseries says which filter emptied it, and offers every volume where that helps** (the owner's answer 790, "Yes, say why", at 04:28:19 UTC on 2026-12-22, the recommended choice, over mending the sentence alone, and over hearing more).
+    - **What a reader saw:** "No volumes match the selected tags.", whichever of three filters had emptied the list, and with no tag chosen too. The three are *Show downloaded volumes only*, the tags chosen on the page, and a scope being browsed within. The sentence dates from when tags were the only one. L162 found it, and its own mend of #2315 made it easier to meet: a removed volume now leaves the list.
+    - **What it says:** where turning *Show downloaded volumes only* off would list a volume, "This list shows downloaded volumes only, and none of these is downloaded.", with **Show All Volumes** under it, which turns that filter off. Otherwise, "No volumes match the current filters." The heading, *No Matching Volumes*, stays.
+    - **How:** `BrowserViewModel.emptyReason(for:within:)`. The filter is blamed only where the tags and the scope let a volume through, and only once the download manager has booted, since nothing reads as downloaded before that. The button is a row of its own, so that VoiceOver stops at it.
+    - **Two new keys** take the place of `browser.subseries.emptyState`. A commit of its own, `5b0e44b23`.
+    - **Kept by a test:** `BrowserViewTests.emptySubseriesBlamesTheRightFilter()` (eleven cases, over the page's own two calls), `BrowseFollowsTheLibraryTests.anEmptySubseriesOffersEveryVolume()`, and `VolumeRemovalTests.testAnEmptiedSubseriesSaysWhy` on an iPad and an iPhone.
+
+### L163's, 2026-12-21 and 22
+
+*1186 and 1187 are the owner's: answers 735 and 736. 1188 says how the row built its part of decision 1146 (answer 732). 1189 to 1195 are L163's own choices, where its brief and those answers left them to the row, and 1196 is the orchestrator's change, from answer 735. Those eight stand until the owner keeps them or says otherwise.*
+
+1186. **A letter from before 1906 belongs to the mission its dateline names, and to its chapter's country only where the dateline names none** (#2316; the owner's answer 735, "All 2,109 letters", at 00:21:37 UTC on 2026-12-22, the recommended choice, over correcting only the 396 letters that were wrong, over neither, and over hearing more).
+    - **What a reader sees,** in Source Explorer's section on digitized pre-1906 records: *Mr. Choate to Mr. Hay*, "American Embassy, London", printed in a chapter on China (`frus1900` d427), lists the despatches from Great Britain, where it listed China's. A note from the "Legation of the United States of Venezuela, New York" (`frus1881` d749) lists Venezuela's notes, where it listed our despatches from there.
+    - **Why:** a volume prints a letter in the chapter it bears on, and the State Department filed it by the office that wrote it.
+    - **How:** where a dateline names a mission, `documentHomes` reads only the chapter titles that name one of its countries, and then those countries. A title can still say which of a minister's countries a letter was about.
+    - **What the 2,109 are,** past the four kinds of #2316: 396 had a wrong answer and 1,713 had none. The row's record counts them in five groups.
+    - **Kept by a test:** `CentralFilesDatelineTests`, in `everyMissionFormIsADespatch` (62 forms of a U.S. mission's name), `aLegationsNoteIsItsOwnCountrys` and `aMissionsLetterIsItsOwnPostsDespatch`.
+
+1187. **Three new sentences say why Source Explorer places such a letter where it does** (the owner's answer 736, "Use all three", at 00:27:34 UTC on 2026-12-22, the recommended choice, over taking them one at a time, and over hearing more). The words are fixed as the owner saw them.
+    - "The dateline names a foreign legation or embassy, so this is a note from that mission." On 422 letters: the 313 the owner was told of, and decision 1196's 109.
+    - "From %1$@, U.S. %2$@ to %3$@ (%4$@), to the Department of State: a despatch." On 48. It has the form of the sentence for an instruction to a chief of mission.
+    - "The U.S. legation to Mexico was in the United States when this was written, so this is likely its despatch." On 47.
+    - **Kept by a test:** `aLegationsSummerAddress`, `aMinisterAwayFromHisPost` and `theLegationToMexicoInNewOrleans` each read a sentence whole.
+
+1188. **A roll whose first year has lost its last digit begins in the first year of that decade that follows the roll before it** (the row's part of decision 1146, the owner's answer 732; how the year is chosen is the row's own).
+    - **What a reader sees:** Venezuela's notes of 1898 to 1905 find their roll, 188288899, which the National Archives titles "Apr. 2, 189&-Aug. 11, 1906". The index had it beginning in April 1906. Six letters find it now, and four of them had been given our despatches from Venezuela.
+    - **How:** `HistoricalDateParser` opens such a start in its decade's first year, and never takes the end's year for it. `CountrySeriesIndexBuilder` then moves it to the first of the decade's ten years that follows the roll before it in the file unit and doesn't pass the roll's own end. The roll before this one ends on March 28, 1896, so this one begins on April 2, 1896. With no roll before it, a start keeps its decade's first year.
+    - **A mark has to stand where the digit was.** Three digits and nothing else may have lost another one: "February 28, 181" is 1881's.
+    - **What it moves:** one roll of 6,654. Colombia's 189295035, "189Cl", is read the same way and keeps the dates it had.
+    - **Kept by a test:** `HistoricalDateParserTests.startWithAnUnreadableLastDigit`, `CountrySeriesIndexBuilderTests.unreadableLastDigitFollowsTheRollBefore`, `CentralFilesDatelineTests.venezuelasLastRollOfNotes`, and one of the generator's golden checks (`frus1898` d1144).
+
+1189. **A U.S. mission's country is the first country or legation city its dateline names, and a foreign legation's are all those it names.** "Legation of the United States to Bolivia, Lima, Peru" is the mission to Bolivia. A telegram from Guatemala forwarded by way of the City of Mexico is Guatemala's. A foreign legation often spoke for two or three of the Central American states.
+    - **Kept by a test:** `aMissionsFirstPlaceIsItsOwn`.
+
+1190. **A despatch from Rome before 1868 lists the Papal States' rolls alone, and one from Turin or Florence lists Italy's.** The National Archives files the U.S. missions to both together, under the Italian States, and their rolls overlap by date. Of the 303 letters placed there, 53 are from Rome before 1871 and 60 from Turin or Florence.
+    - **Kept by a test:** `romeAndFlorenceHaveRollsOfTheirOwn`.
+
+1191. **Another country's legation at a third capital isn't read as one that writes to Washington,** unless its letter goes to the Secretary of State. "British Legation, Lima", to Lord Stanley (`frus1868p1` d187), is in its volume as an enclosure is. Nine such letters keep the answer they had.
+    - **Kept by a test:** `aLegationsOwnChapterStillDecides`.
+
+1192. **A letter is guessed to be a U.S. despatch only where its dateline names a place abroad** (#2316's first kind). A date alone, "[undated.]", a telegram's receipt and any place in the United States are none. The places here are listed as the volumes print them. Newport is Rhode Island's in a letter to the Secretary, and Wales's otherwise.
+    - **What it costs:** 469 letters lose a guess. The issue asks for it, and 60 of them, drawn at random and read, were all right to lose it. Eleven that lose it were despatches, with nothing in them to say so: `frus1868p1` d276; `frus1894` d114, d117, d121 and d123; `frus1898` d549; `frus1867p2` d253; `frus1870` d43; `frus1878` d123 and d125; and `frus1886` d418.
+    - **Kept by a test:** `noPlaceAbroadIsNoDespatch` and `aPlaceAbroadIsStillAGuess`.
+
+1193. **The U.S. legation to Mexico of 1866 and 1867 keeps its despatches, at Possible, and says why** (decision 1187's third sentence). The register of chiefs of mission lists neither Lewis D. Campbell, the minister, nor Edward Lee Plumb, his secretary, so the rule names them: a letter by either to the Secretary, from a place in the United States, in a chapter on Mexico, from November 2, 1866, to July 3, 1867.
+    - **Kept by a test:** `theLegationToMexicoInNewOrleans`.
+
+1194. **A letter to the Secretary by the chief of mission the register names is his despatch, Likely.** The register is asked only where the dateline can't place the letter: in the United States, nowhere, or abroad in a foreign legation's chapter. It's asked within the title's own country, and never by the surname alone, since Henry White in London would read as Andrew White in Berlin. It goes by the dateline's date, or by the Office's where that is misprinted, and never by the index's (#1300's D7).
+    - **Kept by a test:** `aMinisterAwayFromHisPost` and `aUSMinistersLetterInALegationsChapter`.
+
+1195. **Any other letter to the Secretary in a foreign legation's chapter is the legation's note, at Possible,** if it names a place in the United States or none. Two were written on the road, at Montreal and Havana, and are listed. Eleven aren't the envoy's and get no answer: six from a U.S. attorney's office, and five known by their headers. A header that names "The United States Minister in Paris" (`frus1865p3` d586) is France's despatch.
+    - **Kept by a test:** `anEnvoyAwayFromWashington`, `aUSMinistersLetterInALegationsChapter` and `someoneElsesLetterIsNoNote`.
+
+1196. **In its own legation's chapter too, a letter whose dateline names the legation is its note, Likely** (the orchestrator's change, at 07:42 UTC on 2026-12-22, from the owner's answer 735). The owner is told and can still say no, and then `5d3c34b55` comes out alone.
+    - **What a reader sees:** *Sir Julian Pauncefote to Mr. Wharton*, "British Legation, Newport, R. I." (`frus1891` d512), is marked **Likely**, on the rolls it had at **Possible**, with decision 1187's first sentence.
+    - **Why:** the owner chose that the dateline decides whose letter it is. *Señor Navarro to Mr. Evarts*, "Legation of Mexico, New York" (`frus1881` d487), was Possible in the chapter on Mexico's own legation. *Señor Ubico to Mr. Blaine*, "Legation of Guatemala, Gramercy Park Hotel, New York" (`frus1881` d383), was Likely, since Guatemala's notes are on Central America's rolls and its own chapter had no say. The letter with more to go on had the weaker word.
+    - **What it moves:** 109 letters in 24 volumes, from Possible to Likely, and nothing else. Thirty are the British legation's, 25 of them from Newport, and 21 are Mexico's, 16 of them from New York. One is from Washington, but in Spanish ("Legacion de Chile", `frus1881` d120). Three are counted in other groups of the record's table: `frus1868p2` d602 and `frus1880` d213 with the first of the five, and `frus1866p3` d223 with the last.
+    - **What it leaves:** a paper whose header names no addressee rests on its chapter, at Possible. There are two: one the British legation passed on (`frus1865p2` d289) and the German embassy's memorandum (`frus1894app1` d737). In a chapter that isn't the legation's own, 22 such papers are Likely, 19 of them in `frus1900`, and most are memoranda that a minister left at the Department.
+    - **Kept by a test:** `aLegationsNoteInItsOwnChapter` and `aLegationsOwnChapterStillDecides`.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1930,7 +2053,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L160 | — | The days two presidents share: a study | Its rules, the disputed five, and what the app does with them (answers 714 to 723, and 729) | L159 |
 | **After the reset** | | **What 1.1.1 takes if the Office hasn't published by 2026-12-31 (decisions 1131, 1141, 1148 and 1155)** | | |
 | L161 | — | The November plan's unfiled findings, read against the code, with 23 earlier proposals | What to file, and each proposal | — |
-| L162 | #2312, #2313, #2314, #2315 | Views that keep a volume's old state | What a removed volume says, and a page more (answers 738 and 752) | — |
+| L162 | #2312, #2313, #2314, #2315 | Views that keep a volume's old state | What a removed volume says, a page more, and why a subseries is empty (answers 738, 752 and 790) | — |
 | L163 | #2316 | Source Explorer before 1906 | How far the dateline's rule goes, and three sentences (answers 735 and 736) | — |
 | L164 | #2317 | The captions' gray in an iPhone list | The gray, from pictures | L163 |
 | L165 | #2318, #2319 | A third title line in a narrow iPad window, four Mac windows' "+", and the titles in exported citations | The line, a document window's "+", and the citations (answers 733, 734 and 742) | — |
@@ -3314,12 +3437,135 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 **L162. Views that keep a volume's old state** (#2312, #2313, #2314, #2315; found by L132). Small; app code. Started 2026-12-21.
 - **What's wrong:** a volume's page on the Mac keeps its old contents after a correction, or stays on *Downloading…* after Cancel All. Edit Scope's volume list keeps a volume's old state, and Browse on the iPad may too. That last one, #2315, has not been seen in the app, so the row looks for it first.
 - **The fix** is L132's pattern (#2287): a view asks `AppState`, which it observes, and not the disk or the index. `AppState` counts each volume's finished passes and cancels, and the page follows them.
-- **Added by the owner on 2026-12-22:** Browse's contents and an open Archives Visit after an update (answer 732), *Volume Removed* (738), and the Mac's Cross-Reference Graph window (752).
+- **Added by the owner on 2026-12-22:** Browse's contents and an open Archives Visit after an update (answer 732), *Volume Removed* (738), the Mac's Cross-Reference Graph window (752), and why a subseries on iPhone and iPad is empty (790).
+
+**L162's record, 2026-12-21 and 22.** Built on `claude/l162-stale-volume-state` from `v2` at `bb54ab91` (#2311), in its own session and worktree, `l162-stale-volume-state-053efb`. Commits: `09a4292b3` (the four issues, and an update in Browse and in the Mac's open chapter), `82e92a1e4` (the Archives Visit), `9355f0d94` (*Volume Removed*), `5ef89a1dc` (the Mac's open chapter after a removal, alone), `9093cb834` (the UI tests' tab bar), `bcdbf3a91` and `3e620e207` (EditableContent), `021fb60e0` (the graph window's list, alone), `5eb446b5e` (a failed download asked for from the Mac's open chapter), `5b0e44b23` (the empty subseries, alone), `34d0f6743` (one name on the graph window's guard, which goes with `021fb60e0`), `0f619a7b8` (four comments), `76ab31732` (the manuals and the UI-test guides), `83a14c03a` (the Mac manual's sentence on an open chapter, which goes with `5ef89a1dc`), `fc2c541e6` (the UI-test index's longest row, cut to what a run needs), and `ddda509e6` (the merge of L165's head, #2323's `5788165c`, which the landing set ran on); then the records (`3e751194a`), `ec61f4abf` (the merge of `v2` once #2323 had landed, which changes no file) and L165's Merged line.
+- **What was wrong,** in one line: a view redraws when something it reads can say that it has changed. The disk and the index can't, so a view that asks them itself keeps what it drew.
+- **The defect, shown first** (decision 183), at `bb54ab91`, from 23:32 UTC on 2026-12-21 to 06:52 on 2026-12-22:
+
+| What | Where | What it showed |
+|---|---|---|
+| #2312 | The Mac's check copy, a stand-in update | "899 docs" with 946 in the index. "946 docs" once the page was opened again |
+| A chapter over the same update | The same | "Documents (519)" with 566 in the index |
+| A chapter over a removal | The same | Still "Documents (519)", with nothing of the volume in the index |
+| #2313 | The Mac's check copy, its download answered from this Mac | "Downloading… Indexing will begin automatically when the download completes." 23 seconds after **Cancel All Downloads**. Opened again, **Download Volume** |
+| #2314 | iPhone 17 simulator | The list still marked the volume Downloaded and Indexed six seconds after its file had gone |
+| #2315 | iPad mini and iPhone 17 simulators | `testBrowseFollowsARemoval` fails on both (207.7 s and 203.6 s) |
+| #2315 in two windows | iPad mini simulator | Seven seconds after the volume was removed in the second window its file had gone, and its row in the first still said "Downloaded, Indexed" (04:11 UTC) |
+| Browse after an update | iPhone 17 simulator | The index gained a document, and the section still said "Documents (3)", also when opened afresh |
+| The reader's own file, removed | All three | A download that never came (iPhone, iPad) and a blank page (Mac), with a chapter of it still listing its 120 documents. `testARemovedOwnFilesPageSaysSo` fails on the iPhone 17 (82.5 s) and the iPad mini (114.9 s) |
+| The iPad's two columns | iPad mini simulator | *Downloading…* on a volume nobody had asked for |
+| The graph window's list of volumes | The Mac's check copy | A removed volume still in the list 12 seconds later. Opened with nothing indexed, *No Indexed Volumes* with one indexed. Opened while Settings rebuilt the index, 12 volumes, and still 12 of 79 when the rebuild was over. Right again once the window was opened afresh |
+| An open Archives Visit after an update | The Mac's check copy | "4 targets" before and after, the pictures the same byte for byte. Opened again, "3 targets" |
+| An empty subseries (answer 790) | iPad mini simulator, two panes | With *Show downloaded volumes only* on, "No volumes match the selected tags.", with no tag chosen (04:10 UTC). `testAnEmptiedSubseriesSaysWhy` fails on the iPhone 17 (79.5 s) and the iPad mini (118.2 s), where the removed volume was still in the list |
+
+- **After, in the Mac's check copy,** built from `021fb60e0` and walked from 03:06 to 03:30 UTC on 2026-12-22, and again from `5b0e44b23` for a removal, a cancel and the chapter's download (05:01 to 05:09), with the settings found again as they were each time:
+
+| Walk | On the fixed app, with nothing opened again |
+|---|---|
+| A volume's page over an update (#2312) | "899 docs", then "946 docs" once the pass had ended. The picture then is the same as the page opened afresh |
+| A chapter over the same update | "Documents (519)", then "Documents (566)" |
+| A download cancelled (#2313) | 8 seconds after **Cancel All Downloads**, the page is as it was before the download was asked for, pixel for pixel |
+| A chapter over a removal | *Volume Not Downloaded*, with **Download Volume**, and so does the section above it and the volume's page |
+| That chapter's own **Download Volume** | *Downloading…*, then the button again once cancelled in Settings. Asked for again, the file came and was indexed, and the chapter listed its 120 documents, pixel for pixel as before the removal |
+| The same, with no file to be had | *Downloading…* through three attempts, then "The download failed: GitHub did not send the volume.", with **Retry**. On `021fb60e0` the title went 38 points up, under the toolbar. Walked again on `5b0e44b23` (05:03 UTC), it stays in its place, in a window 820 points tall and in one 560 points tall |
+| The reader's own file, removed | *Volume Removed* on its page and on a chapter, with no button, and also for a volume whose id is the reader's own. Its row has left the subseries' list |
+| An open Archives Visit | "4 targets", then "3 targets": the lot that the updated volume no longer cites has gone. Its picture then is byte for byte what the unfixed app draws once the plan is opened again (05:14 and 05:16 UTC) |
+| The graph window's list | The removed volume has gone from it, and a volume indexed while it was open is in it. Empty while Settings rebuilt 79 volumes, and all 79 in it once the rebuild was over |
+
+- **After, on the iPhone 17 simulator** (iOS 27.0, from 03:29 to 03:42 UTC on 2026-12-22, nine walks), with nothing opened again:
+
+| Walk | On the fixed app |
+|---|---|
+| A scope's list of volumes over a removal (#2314) | Both marks while the removal was held, neither six seconds after the file had gone |
+| A volume's page and an open section over a removal (#2315) | "Documents (3)", then *Download Required* with **Download Volume** on both. The subseries' list has the row without its marks, and with only downloaded volumes shown it doesn't have the row |
+| That button on the section | *Downloading… Contents will appear when the download completes.* With no connection, "The download failed: no connection.", with **Retry** |
+| The volume put back and indexed | Both marks again, with Browse on screen all through |
+| An update | The section went from "Documents (3)" to "Documents (4)", under its new title, and the volume's page has that title too. Opened afresh, both are the same but for the section's breadcrumb, which had kept the old title |
+| The reader's own file, removed | *Volume Removed* on its page and on its section, with no button |
+| A subseries whose one downloaded volume was removed, with downloaded volumes only shown (05:43 UTC) | *No Matching Volumes*, the reason, and **Show All Volumes**, which listed the subseries again with that volume in it |
+
+- **After, on the iPad mini** (A17 Pro): the reader's own file reads the same, and a second volume chosen in the first's place had its own **Download Volume**. In two panes, the switch in Browse's bar emptied an open subseries: its page gave the reason, and its **Show All Volumes** turned the switch off again and listed the volume (05:48 UTC). With a tag that none of a subseries's volumes has, the page said "No volumes match the current filters.", with no button, whether the switch was on or off (05:49 UTC, and on the iPhone 17 at 06:28). `VolumeRemovalTests` passes 8 of 8, with none skipped (572 s), and 8 of 8 under iOS 26.5 on a second iPad mini (551 s).
+- **Two iPad windows, the same walk over both apps** (04:43 to 04:48 UTC). Browse's list was open in the first window, and the volume was removed, put back, indexed and removed again in the second, which stood in front. The first window's row, read without touching it:
+
+| | Unfixed | Fixed |
+|---|---|---|
+| Before | Downloaded, Indexed | Downloaded, Indexed |
+| Two seconds after **Remove** was confirmed, the file gone, and still seven seconds after | Downloaded, Indexed | Neither |
+| Put back and indexed | Downloaded, Indexed | Downloaded, Indexed |
+| Removed again, at two seconds and at seven | Downloaded, Indexed | Neither |
+
+- **Checks,** each heavy job through `Scripts/heavy.sh`. The unit suites that read or call what changed: 1,348 tests in 156 suites at `5b0e44b23`, one failed, L125's guard on what a graph window may read, which lacked the new read's name and has it since `34d0f6743`. Then the same and every suite that reads a document the row edits, at `83a14c03a`: 2,447 tests in 287 suites, none failed and one skipped, for want of its corpus files. Mutation controls at `0f619a7b8`: 76 pieces taken out, 42 of them in code the tests run, one at a time, and 34 of them wiring that the source-reading tests hold. Each failed a named test, and each of the 34 broke an expectation of its own; with nothing taken out, the same 162 tests pass. `VolumeRemovalTests` at `0f619a7b8`: 8 of 8 on the iPad mini (A17 Pro) under iOS 27.0 and under 26.5, and on the iPhone 17 6 passed and 2 skipped, the two that need an iPad.
+- **The landing set** is the run at `ddda509e6`, from 08:09 to 08:34 UTC on 2026-12-22, in one `Scripts/heavy.sh` call: the kit's build, no warning; `swift test`, 6,112 tests in 40 runs, all passed; build-for-testing on the row's iPhone 17 (iOS 27.0) and the Mac build, the two known warnings alone; the unit target there, 9,760 tests in 1,234 suites, 9,743 passed and 17 skipped, none failed; and hygiene's seven checks. Only `Planning/` changes after it.
+- **Found in passing:** `backboardd` aborted five times on the iPad mini under iOS 27.0, with #1620's frames, each with two of the app's windows up. A walk dragged one by its bar (01:18:59 UTC on 2026-12-22) or by its corner (04:11:59 and 04:15:05), or closed the second by its close button (04:44:42 and 04:48:30). Narrowing the only window by its corner didn't do it. The rules file and the runbook now say so.
+- **Found here, and L173's to mend,** by the owner's word: a document opened before its volume is on the device doesn't appear once it is (answer 752), and Volumes & Storage doesn't count a volume that arrives while the page is open (answer 761, "Yes, in 1.1.1", at 02:03:57 UTC on 2026-12-22). Both were seen on the unfixed app, on the Mac and an iPhone, and the readings are in part 5 of `L162-findings.md`, in the orchestrator's notes.
+- **Offered, not taken:** an open List of Persons, List of Sources or packet sheet keeps what it read over an update, among the small improvements to file after 1.1.1 (the owner's answer 747); a document of a removed volume from the reader's own file offers a download that can't work, which row L173 mends (the same answer); and on the Mac, when the update of a volume that was never indexed fails, its open page stays on *Preparing…* until it's opened again (about five lines, and very rare).
+- **Not done:** a real download (the walks' driver answered the app's requests from this Mac) and a device.
+- **Captures:** none goes stale. Screens at rest are the unfixed app's, pixel for pixel, and the empty subseries is in none of the 75 iPhone and iPad captures.
+- **For the TestFlight notes,** if there's room. On iPhone and iPad: "Browse and Archives Visits now follow a volume as you update or remove it. They used to keep showing the old one." On the Mac: "The Corpus Browser and Archives Visits now follow a volume as you update or remove it, or cancel its download. They used to keep showing the old one."
+- **Owed:** after the merge, the web edition's note (one doc comment in the kit) and the memory hub's record.
+- **Merged** as #2324, `6dee55b1`, a squash onto `303db546` (#2323) at 09:12:48 UTC on 2026-12-22, by the orchestrator, from its head `fef09c50`, whose tree, `2b59b211a`, it keeps; auto-merge was off, and it closed #2312, #2313, #2314 and #2315. A passed, and GitHub gave B no runner, so it merged on the Mac's landing set (the owner's answer 648). Recorded by L163, at its head.
 
 **L163. Source Explorer before 1906** (#2316; found by L138). Medium; shared code. Started 2026-12-21.
 - **What's wrong:** four kinds of letter from before 1906 are misplaced: those whose dateline names no place, a U.S. mission in a form the app doesn't list, or another nation's legation, and those written away from the legation.
 - **The fix** is in `FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift`, one kind at a time, each compared with the answer `v2` gives for every pre-1906 document. No index change: the classifier runs when Source Explorer resolves a document.
 - **Widened by the owner on 2026-12-22:** the dateline decides for all 2,109 letters it can place, past the issue's four kinds (answer 735). Venezuela's roll goes with it (732).
+
+**L163's record, 2026-12-21 and 22.** Built on `claude/l163-pre-1906-placement` from `v2` at `bb54ab91` (#2311), in its own session and worktree, `l163-pre-1906-placement-e5de95`. It mends the four kinds of letter that #2316 names, the letters the same rule corrects beyond them (answer 735, decision 1186), and one roll of the bundled index (answer 732, decision 1188). Commits: `70a899915` (kinds 2 and 3, and the wider rule), `dbbe412b2` (kind 1), `a973c1258` (kind 4), `11b85f830` (Venezuela's roll), `352600c0d` (the manuals, EditableContent and the kit's runbook), `5d3c34b55` (a legation's note in its own chapter, alone), `1b5e2b535`, the merge of L162's head, `fef09c505`, which holds `v2` at `303db546` (#2323) and which the landing set ran on, and `163855495`, the merge of `v2` at `6dee55b1` (#2324), whose tree is the same; then the records.
+- **What was wrong,** in one line: Source Explorer predicted a letter's microfilm from the chapter it's printed in, and read the dateline for only a few names of our missions.
+- **What a reader sees:** Source Explorer's section on digitized pre-1906 records goes by the dateline first, and by the chapter where the dateline names no legation or embassy. Of the 39,273 documents from before 1906 that it checks, 3,294 change. It answers 34,729 of them, where it answered 33,347, and the 1,111 enclosures it places stay as they were.
+
+| Group | Letters | Volumes | Before | Now |
+|---|---|---|---|---|
+| Kind 2: a U.S. mission in one of 62 forms the app didn't list | 141 | 47 | 119 a despatch at Possible, 21 no answer, 1 a French note | Its post's despatch, Likely |
+| Kind 3: a legation's note in another legation's chapter | 12 | 2 | The chapter's nation, Possible | Its own nation's note, Likely |
+| Kind 1: a foreign legation writing from New York or a summer address | 244 | 24 | A U.S. despatch, Possible | Its note, Likely |
+| Kind 1: a U.S. minister at home, or in a telegram that names no place, whom the register names | 28 | 16 | A despatch, Possible | A despatch, Likely |
+| Kind 1: the U.S. legation to Mexico, 1866 to 1867 | 47 | 2 | A despatch, Possible | The same, with the reason |
+| Kind 1: a dateline that names no place abroad | 469 | 43 | A U.S. despatch, Possible | No answer |
+| Kind 4: an envoy's letter in his legation's chapter | 94 | 18 | No answer | The legation's note, Possible |
+| Kind 4: Dayton's 19 and Corwin's one, in the French legation's chapter | 20 | 1 | No answer | The minister's despatch, Likely |
+| Kind 4: "The United States Minister in Paris" (`frus1865p3` d586) | 1 | 1 | No answer | France's despatches, Possible |
+| Answer 735, first: a legation whose own name holds ours ("Legation of the United States of Colombia") | 46 | 15 | A U.S. despatch, Likely | Its note, Likely |
+| Second: a legation's note under another country | 93 | 8 | 87 that country's note, Likely; 6 a special agent of ours | Its own nation's note, Likely |
+| Third: a U.S. mission's letter in a chapter on another country | 278 | 12 | That country's despatches, Likely | Its own post's |
+| Fourth: a U.S. mission's letter under a title that names no country the rolls know | 1,483 | 58 | No answer | Its post's despatch, Likely |
+| Fifth: a legation's note under such a title | 230 | 34 | No answer | Its note, Likely |
+| Decision 1196: a legation's note in its own chapter | 106 | 23 | Its note, Possible | Its note, Likely |
+| Answer 732: two of Venezuela's notes, of 1898 and 1905 | 2 | 2 | No answer | Its note, Likely |
+
+- **What the owner was told:** the question behind answer 735 counted the five groups as 46, 72, 278, 1,483 and 230. The second is 93 here because it also holds 21 notes printed in the legation's own chapter, below a title that answered first, which the question left to the issue: 19 of the French legation's, under Mexico (`frus1865p3`), and two of El Salvador's (`frus1891` d80 and d82). Answer 736's question counted the three sentences as 313, 48 and 47 letters. They stand on 422, 48 and 47, for decision 1196's 109.
+- **Four of the first group's 46 waited on Venezuela's roll:** `frus1898` d1144 to d1146, and `frus1900` d1074. The rule alone took their wrong answer away and had no other to give. With the roll mended, all four are on it, Likely.
+- **What it changes:**
+    - **`FRUSCoreKit/SourceExplorer/CentralFilesDateline.swift`, new:** what a dateline names. `mission(inDateline:header:)` gives a U.S. mission's post or a foreign legation's nation. `place(inDateline:header:)` says whether a dateline that names no mission was written at the Department, elsewhere in the United States, abroad, or nowhere it says. Its tables list what the volumes print, misprints included, and none is a pattern: one loose enough to read "Legation op the United States" would take another nation's legation for ours.
+    - **`CentralFilesClassifier.documentHomes`** reads the mission once. Where there's none, `homeByAuthor` may ask the register of chiefs of mission who wrote the letter (decision 1194).
+    - **`classify`** guesses a despatch only for a place abroad (1192), gives a foreign legation's letter as its note before it asks the chapter (1196), and takes an envoy's letter to the Secretary in his legation's chapter as the legation's (1195).
+    - **Venezuela's roll:** `central-files-index.json` was made again offline from its own stored titles (`REPARSE_COUNTRY_ROLLS=1`), with no key. The unchanged generator wrote the shipped file byte for byte first. In the new one, one roll of 6,654 begins on April 2, 1896, and not in 1906, and takes its place by date in its series; the only other change is the file's stamp.
+    - **Text:** both manuals (§14.2 of the iPhone and iPad's, and the table's row on the Pre-1910 Central Files in the Mac's), EditableContent (three blocks added and 32 ranges re-pointed in `06-Archives.md`), and both runbooks.
+- **Shown first** (decision 183): `CentralFilesDatelineTests` held 15 tests, over 68 of the volumes' letters and the 62 forms, when it ran on each stage of the rules. On `v2`'s, ten failed (126 issues), all 62 forms among them; the other five hold what mustn't change, and passed throughout. With kinds 2 and 3 in, five failed (28); with kind 1, two (9); with kind 4, none. The generator's two new tests failed on the old rule (3 issues) and pass on the new one. A test of Venezuela's six letters was written with the roll already mended; the measured runs show what it holds, since over the shipped index the new rules gave none of the six an answer, and over the new one all six. The test of nine notes in their own legation's chapter failed for all nine on the rules before `5d3c34b55` (18 issues: each letter's answer and its sentence), and nothing else in the suite did. The suite has 17 tests now, over 83 letters and the 62 forms.
+- **Measured:** every one of the 39,273 documents and the 9,176 with enclosures, by the kit's own code over a clone of L144's final index (version 79, 553 volumes), before the change and after each kind. Each changed letter falls in a group of the table. Read, each beside its text: every letter of a group of up to 150, and 60 drawn at random from a larger one. All were right, after five that kind 4's first rule had wrong were refused by name. All 111 letters that decision 1196 is about were read twice, here and by the orchestrator. Two more letters, `frus1877` d314 and `frus1880` d595, now look up Sweden alone, where they looked up Sweden and Norway, and find the same two rolls.
+- **Index version 80 changes nothing here.** L159's (#2322) landed while the row's checks waited. Its index and L144's hold the same header, dateline, serial and misprint mark for all 321,749 documents, the same dates, and the same structure for each of the 553 volumes, and the rules read nothing else.
+- **The 469 with no answer now:** 300 name no place, and 169 a place in the United States. 142 are in `frus1865p4`, most of them addresses of condolence on Lincoln's death.
+- **Letters to someone outside the Department:** about two dozen of the fourth group, such as Adams's to Earl Russell, Schenck's to Earl Granville, and the St. Petersburg exhibits of `frus1902app1`. Their own mission's dateline places them, as it already did for 150 such letters in ordinary chapters.
+- **On a screen:** Source Explorer, drawn on the row's iPhone 17 (iOS 27.0) from 09:26 to 09:27 UTC on 2026-12-22, for 13 letters from 12 of the table's 16 groups, over the bundled index and a clone of the full one. Each shows the answer the table gives its group, with its sentence, and every roll listed is in its country's series in the index.
+    - **At a large text size** (accessibility3), Dayton's letter was drawn again, and the picture stops above the new sentence. That line has no limit on its length, and the row changed only comments in the two views.
+    - **`frus1880` d620** also lists a roll that had ended, by the parser's rule for a title with a misprint: see under what was found.
+- **Checks,** each heavy job through `Scripts/heavy.sh`, under Xcode 27.3 on macOS 27.3:
+    - **At `352600c0d`:** the kit's build, no warning; the seven package suites that read the index, its rules or its generator, 4,743 tests; a build for testing on the row's iPhone 17 (iOS 27.0) and the 38 unit suites nearest the change, 641 tests; and the Mac build. No test failed or was skipped, and the builds gave the two known warnings alone.
+    - **At `5d3c34b55`,** from 08:04 to 08:39 UTC on 2026-12-22: the same but for the Mac build, which the landing set makes: 4,744 tests in the package suites and 642 in the unit suites, none failed or skipped.
+- **The landing set** is the run at `1b5e2b535`, from 09:02 to 09:25 UTC on 2026-12-22, in one `Scripts/heavy.sh` call with the drawing after it: the kit's build, no warning; `swift test`, 6,131 tests in 40 runs, all passed; build-for-testing on the row's iPhone 17 (iOS 27.0) and the Mac build, the two known warnings alone; the unit target there, 9,777 tests in 1,235 suites, 9,760 passed and 17 skipped, none failed; and hygiene's seven checks. Only `Planning/` changes after it.
+- **Not run:** the UI suites, since none opens this section; a device; and the Mac's section on a screen, which draws the same names, chips and sentences from the same value as the iPhone's.
+- **Captures:** none goes stale. The committed Source Explorer frames show `frus1952-54v02p1` d41, and no committed frame shows this section.
+- **Found, and left for after 1.1.1.** The orchestrator keeps the first three for issues, whose texts the owner sees first.
+    - **The legation chapters of four Central American states:** 31 letters have no answer, 24 of them the Department's own notes. They're in the chapters of Guatemala (13), Costa Rica (8), Nicaragua (5) and El Salvador (5), and the Department's notes to those legations are on the rolls of the *Central American States*, which a chapter that names one state doesn't look up. No volume has a chapter on Honduras's legation.
+    - **79 letters by foreign envoys who name no legation,** outside their own chapter, by their surnames: 48 in 14 volumes, which lost a wrong guess here, and 31 in 8, which had no answer before either. Van Limburg's from Detroit and Sharon Springs (`frus1862`) are some. A rule would need more than the surname: two of the 79 are a Peruvian minister Garcia's, and the volume's other Garcia is Spain's.
+    - **Greece's despatch roll 189247067,** titled "Feb. 26-Aug. 19, 1878", stands between rolls that end on February 25, 1876, and begin on August 23, 1876, so its year is probably a misprint for 1876. It costs two letters, General Read's of August 3 and 12, 1876 (`frus1876` d174 and d175).
+    - **Twelve rolls whose titles misprint a month or a day** run to their year's first or last day, as `HistoricalDateParser` means them to: a span too wide never hides a roll, and only lists one too many. 33 letters list one of them outside the dates its title gives, each with the right roll beside it. 27 did before this row; seven are new and one is gone. The orchestrator puts these to the owner, for a later row. An example is Turkey's "Apr. 6---July 16a 1880" (188893604), which `frus1880` d620, of August 9, 1880, lists before the roll that holds it.
+        - **Letters list seven of them:** Turkey's (8 letters), Mexico's 189112633 (7), China's 189032714 (7), Persia's 188505632 (5) and Austria's 189228858 (2), and two rolls of notes, Great Britain's 188098631 (2) and the Netherlands' 188171793 (2).
+        - **No letter lists the other five:** Colombia's 189277584 and 189281778, Denmark's notes 188111002, and the consular rolls of Smyrna, 211926486, and Shanghai, 210971333.
+    - **Smaller:** a few city names the OCR garbled and U.S. offices that aren't listed, whose letters keep the answer they had; the Hanseatic legation in Washington, which has no entry among the countries; and the guess *Datelined abroad*, which could be checked against the register and would then be Likely for some.
+- **For the TestFlight notes:** "Source Explorer now goes by a letter's dateline to find the National Archives film that holds it, for letters from before 1906."
+- **Owed:** after the merge, the web edition's note and the memory hub's record.
 
 **L164. The captions' gray in an iPhone list** (#2317; found by L140). Size open; app code. After a code session frees a place.
 - **What's wrong:** the system's gray for captions measures 4.00:1 in a light list, under the 4.5:1 the app holds its own colors to.
@@ -3381,6 +3627,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - The Mac window's title names a section by its id, *1961-63 v6 · persons*, by decision 219's rule.
     - History still says *Exact match* for a visit 1.1 recorded to one of the seven documents that print no heading.
 - **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
+- **Merged** as #2323, `303db546`, a squash onto `2965fbad` (#2322) at 08:54:50 UTC on 2026-12-22, by the orchestrator on green, from its head `5788165c`, whose tree, `752ddf42d`, it keeps; auto-merge was off, and it closed #2318 and #2319. A and B passed. Recorded by L162, at its head.
 
 **L166. Three timing faults in the tests** (#2320; found by L147, L152 and L156). Small; test code, and two of `AppState`'s settings. After L162, which changes `AppState.swift` too.
 
@@ -3752,8 +3999,9 @@ The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the pl
 - **Before the app is updated,** nothing tells them, and that stays so (decision 849). Their exports already stop short of claiming the whole series, once the app has read the Office's list (decision 564).
 - **After it is updated,** they hold 553 volumes of 554. L133's notice names the new one, and offers it.
 
-### Found by L132, to be filed as an issue after 1.1.1's submission: (c)
+### Found by L132, filed as #2312 and mended by L162: (c)
 
+- **Mended** by row L162 (decision 1175).
 - **Title:** On the Mac, a volume's page keeps its old contents after Keeping Current updates the volume
 - **Found:** by L132, reading the code at `v2` `941e2062` on 2026-12-17. Not seen in the app. The Mac, under macOS 26.0 or later; L132's check copies ran under macOS 27.3.
 - **Steps:**
@@ -3775,8 +4023,9 @@ The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the pl
 - **Timing:** after 1.1.1's submission (answer 624).
 - **Records:** answer 624 ("File all four", 12:50:06 UTC on 2026-12-17); L132's #2287 (`941e2062`), which fixed #2230 in the Corpus Browser. No earlier issue among the 36 open on 2026-12-17 at 13:04 UTC. Related: #2243, the iPad's reader during an update in place from Keeping Current, a different point.
 
-### Found by L132, to be filed as an issue after 1.1.1's submission: (d)
+### Found by L132, filed as #2313 and mended by L162: (d)
 
+- **Mended** by row L162 (decision 1175).
 - **Title:** On the Mac, a volume's page stays on *Downloading…* after Cancel All stops its download
 - **Found:** by L132, reading the code at `v2` `941e2062` on 2026-12-17. Not seen in the app: seeing it needs a real download. The Mac, under macOS 26.0 or later. The iPhone's and iPad's page isn't affected: it leaves *Downloading…* when the volume leaves the queue (`FRUSExplorer/Browser/VolumeView.swift:218–222`).
 - **Steps:**
@@ -3795,8 +4044,9 @@ The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the pl
 - **Timing:** after 1.1.1's submission (answer 624).
 - **Records:** answer 624 ("File all four", 12:50:06 UTC on 2026-12-17); L132's #2287 (`941e2062`), which fixed #2230 in the Corpus Browser; L20's #1920, which added Cancel All. No earlier issue among the 36 open on 2026-12-17 at 13:04 UTC.
 
-### Found by L132, to be filed as an issue after 1.1.1's submission: (e)
+### Found by L132, filed as #2314 and mended by L162: (e)
 
+- **Mended** by row L162 (decision 1176).
 - **Title:** In Edit Scope, the Add Volumes… list keeps showing a volume's old download and index state
 - **Found:** by L132, reading the code at `v2` `941e2062` on 2026-12-17. Not seen in the app. The Mac, the iPhone and the iPad, under macOS or iOS 26.0 or later: the file is shared. The Mac opens Edit Scope in the Corpus Browser (`FRUSExplorer/App/MacCorpusBrowserWindow.swift:380`), and the iPhone and iPad from a scope in Browse (`FRUSExplorer/Browser/ScopeBrowseView.swift:696`).
 - **Steps:**
@@ -3813,8 +4063,9 @@ The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the pl
 - **Timing:** after 1.1.1's submission (answer 624).
 - **Records:** answer 624 ("File all four", 12:50:06 UTC on 2026-12-17); L132's #2287 (`941e2062`), which fixed #2230 in the Corpus Browser. No earlier issue among the 36 open on 2026-12-17 at 13:04 UTC.
 
-### Found by L132, to be filed as an issue after 1.1.1's submission: (f)
+### Found by L132, filed as #2315 and mended by L162: (f)
 
+- **Mended** by row L162 (decisions 1176 and 1177).
 - **Title:** On the iPad, Browse may keep showing a volume's old download and index state
 - **Found:** by L132, reading the code at `v2` `941e2062` on 2026-12-17. **Not checked on a device**, as #2230 says of its first two faults on an iPad with two windows. The iPad with two windows, under iPadOS 26.0 or later. The same reading says an iPhone moving between the Settings and Browse tabs may show it too, also not checked. The Mac has no Browse (`FRUSExplorer/Browser/BrowserView.swift` is iOS only), and its Corpus Browser is #2230's, which L132 fixed.
 - **Steps:**

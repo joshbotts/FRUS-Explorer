@@ -1772,8 +1772,8 @@ struct MacSourceExplorerView: View {
                             // us*, rather than around the app's own rationale below.
                             ProvenanceChip(source: .naraCatalog)
                             if resolution.chiefOfMission != nil {
-                                // D1: a row the addressee rule promoted to "Likely" rests on the Office of
-                                // the Historian's register as well — it named the chief of mission.
+                                // D1: a row the register made "Likely" rests on the Office of the Historian's
+                                // register as well: it named the chief of mission it went to, or its writer (#2316).
                                 ProvenanceChip(source: .ohPeopleRegister)
                             }
                         }

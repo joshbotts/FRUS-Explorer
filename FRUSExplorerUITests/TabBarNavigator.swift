@@ -133,6 +133,7 @@ enum TabDestination: String, CaseIterable {
 ///         opens the app on it, where a simulator had opened a main window in its place
 ///   1.5 — L142 (#2251): a mis-landed tap's popover is closed by the dismiss region whose frame is the
 ///         window's, where a subscript failed on two regions
+///   1.6 — L162: the rewind waits out each page turn, where it could tap a chevron as it went
 @MainActor
 final class TabBarNavigator {
 
@@ -191,6 +192,10 @@ final class TabBarNavigator {
     /// also terminates a bar that WRAPS rather than ending, since a wrapping bar never withdraws
     /// its forward chevron.
     private static let maxPagerSteps = TabDestination.allCases.count + 1
+
+    /// How long a page turn is given to finish, in seconds. On an iPad mini (A17 Pro) under iOS 27.0 the
+    /// spent chevron was still in the tree 0.1 s after a turn, and gone within 1.2 s (L162).
+    private static let pageTurnSettle: TimeInterval = 1.5
 
     // MARK: - Selection
 
@@ -466,6 +471,9 @@ final class TabBarNavigator {
             let before = pageSignature
             previousPageButton.tap()
             back += 1
+            // On the first page UIKit takes the chevron away a moment after the bar arrives. Read
+            // before that, it is still there, and gone at the tap.
+            Thread.sleep(forTimeInterval: Self.pageTurnSettle)
             if pageSignature == before { break }  // a control that does not move the bar
         }
 

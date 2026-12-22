@@ -84,6 +84,9 @@ import SwiftData
 ///         the packet does, and the corpus-wide sparsity caption is measured again (35,749 of 321,749).
 ///   1.14 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///         verb or pronoun a count governs agrees with it (the owner's answer 668)
+///   1.15 — 2026-12-22 (row L162, the owner's answer 732): the derivation runs again when a seed's volume is indexed
+///         again, as after an update, where an open editor kept the old index's targets and counts; and a derivation
+///         that a newer one has replaced writes nothing
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -142,14 +145,24 @@ struct ArchiveVisitEditorView: View {
     /// of the plan as it had been — "No targets derive from these documents" over a plan with six.
     /// The signature is everything the derivation reads from the plan, and which seed volumes are
     /// indexed, so either moves the key; an indexed volume no seed lives in does not. It does not
-    /// carry the index's content, so a seed's volume indexed again while already indexed does not
-    /// move it (``ArchiveVisitDerivation/InputSignature`` says why). State that arrives through iCloud
-    /// moves the key only if SwiftData reports the merged rows to this body, which is unchecked.
+    /// carry the index's content (``ArchiveVisitDerivation/InputSignature`` says why), so the passes
+    /// over the seeds' volumes stand beside it: until row L162 a seed's volume indexed again, as after
+    /// an update, left the old targets on screen. State that arrives through iCloud moves the key only
+    /// if SwiftData reports the merged rows to this body, which is unchecked.
     private struct DerivationKey: Equatable {
         /// The editor's own counter.
         let revision: Int
-        /// Everything the derivation reads.
+        /// Everything the derivation reads from the plan, and which of its seeds' volumes are indexed.
         let inputs: ArchiveVisitDerivation.InputSignature
+        /// How many index passes have finished over each of those volumes.
+        let indexPasses: [String: Int]
+
+        /// The key over `finishedPasses`, every volume's (`AppState.finishedIndexingPasses`).
+        init(revision: Int, inputs: ArchiveVisitDerivation.InputSignature, finishedPasses: [String: Int]) {
+            self.revision = revision
+            self.inputs = inputs
+            indexPasses = inputs.indexPasses(in: finishedPasses)
+        }
     }
 
     @State private var repositoryFilter: String?
@@ -224,14 +237,15 @@ struct ArchiveVisitEditorView: View {
         .transientToast($toast)
         // Keyed on what the derivation reads as well as on the editor's own counter (#1456), so a
         // write made anywhere else — another window, a seed's volume finishing indexing — re-derives
-        // too. Computed in the body so the body observes every seed, state row and the indexed set,
-        // which is what re-evaluates it when one of them changes (an iCloud merge only if SwiftData
-        // reports it to this body, which is unchecked). A re-index of a volume already indexed does not
-        // move it: the signature carries index membership, not index content.
+        // too. Computed in the body so the body observes every seed, state row, the indexed set and the
+        // finished passes, which is what re-evaluates it when one of them changes (an iCloud merge only
+        // if SwiftData reports it to this body, which is unchecked). The passes are for a volume indexed
+        // again: the signature carries index membership, not index content (row L162).
         .task(id: DerivationKey(
             revision: revision,
             inputs: ArchiveVisitDerivation.inputSignature(plan: plan,
-                                                          indexedVolumeIds: appState.indexedVolumeIds))) {
+                                                          indexedVolumeIds: appState.indexedVolumeIds),
+            finishedPasses: appState.finishedIndexingPasses)) {
             await derive()
         }
         // Recovery for an editor opened before the search index boots: the boot placeholder
@@ -1537,6 +1551,11 @@ struct ArchiveVisitEditorView: View {
 
     // MARK: - Derivation
 
+    /// Derives the plan, and reads what the Documents tab says of each seed.
+    ///
+    /// The task's key moving cancels the run before, and a cancelled run still ends its queries, so each write
+    /// asks first whether the run is still the one wanted: a plan's old targets could otherwise land over its new
+    /// ones (row L162).
     private func derive() async {
         guard let pipeline = appState.indexingPipeline else {
             // Keep the boot placeholder up (isDeriving stays true) — the body's onChange
@@ -1545,26 +1564,25 @@ struct ArchiveVisitEditorView: View {
             return
         }
         isDeriving = true
-        defer { isDeriving = false }
+        defer { if !Task.isCancelled { isDeriving = false } }
         let manifest = appState.manifestStore.diffResult?.known
             ?? appState.manifestStore.bundledEntries
         let dataSource = TripPacketDataSource(
             pipeline: pipeline,
             manifestMap: Dictionary(manifest.map { ($0.volumeId, $0) },
                                     uniquingKeysWith: { first, _ in first }))
-        derived = await ArchiveVisitDerivation.derive(
+        let latest = await ArchiveVisitDerivation.derive(
             plan: plan,
             indexedVolumeIds: appState.indexedVolumeIds,
             dataSource: dataSource)
+        guard !Task.isCancelled else { return }
+        derived = latest
 
         // Phase 4: the live sparsity measure — one query, refreshed with every derivation
         // so the caption tracks the index it describes.
-        if let measured = try? await pipeline.externalCitationSparsity() {
-            sparsity = (withReferences: measured.documentsWithReferences,
-                        indexed: measured.indexedDocuments)
-        } else {
-            sparsity = nil
-        }
+        let measured = try? await pipeline.externalCitationSparsity()
+        guard !Task.isCancelled else { return }
+        sparsity = measured.map { (withReferences: $0.documentsWithReferences, indexed: $0.indexedDocuments) }
 
         // The Documents tab's per-seed facts: which halves exist, through the same two
         // batched queries the builder runs — so the captions and the packet cannot disagree.
@@ -1585,6 +1603,7 @@ struct ArchiveVisitEditorView: View {
                 hasSourceNote: noteKeys.contains(key),
                 referenceCount: relevant.count)
         }
+        guard !Task.isCancelled else { return }
         seedFacts = facts
 
         // Filters can go stale between derivations — a deleted tier or a repository that

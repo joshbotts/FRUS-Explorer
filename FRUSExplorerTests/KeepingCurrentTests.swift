@@ -875,10 +875,12 @@ struct DownloadFailureMemoryTests {
         let boot = try String(contentsOf: app.appendingPathComponent("App/FRUSExplorerApp.swift"), encoding: .utf8)
         #expect(boot.contains("appState.recordDownloadOutcome(volumeId, outcome: outcome)"),
                 "the download manager's reports no longer reach AppState.downloadFailures")
-        for page in ["Browser/VolumeView.swift", "App/MacCorpusBrowserWindow.swift"] {
+        // iPhone and iPad's page draws its notice in a block that a section's page draws too, by the volume's id (L162).
+        for (page, shown) in [("Browser/VolumeView.swift", "if let failure = appState.downloadFailures[volumeId] {"),
+                              ("App/MacCorpusBrowserWindow.swift",
+                               "if let failure = appState.downloadFailures[volume.volumeId] {")] {
             let source = try String(contentsOf: app.appendingPathComponent(page), encoding: .utf8)
-            #expect(source.contains("if let failure = appState.downloadFailures[volume.volumeId] {"),
-                    "\(page) does not show a failed download")
+            #expect(source.contains(shown), "\(page) does not show a failed download")
             #expect(source.contains("DownloadFailureNotice(failure: failure) {"), "\(page) does not draw the notice")
             #expect(source.contains(".onChange(of: appState.downloadFailures[volume.volumeId]) { previous, failure in"),
                     "\(page) does not hear a failure arrive")
