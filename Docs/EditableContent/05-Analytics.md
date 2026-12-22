@@ -2791,14 +2791,14 @@ The rail's **On the Map** tile is a menu since L147 (the owner's answer 674). It
 for its maps: §13.9's blocks under *Choosing the view*.
 
 #### Research-rail tile
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1198–1198 | key: researchRail.tile.semanticMap | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1199–1199 | key: researchRail.tile.semanticMap | shared: iOS+macOS (single edit point) -->
 
 On the Map
 
 <!-- END SOURCE: researchRail.tile.semanticMap -->
 
 #### Research-rail tile help
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1199–1200 | key: researchRail.tile.semanticMap.help.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1200–1201 | key: researchRail.tile.semanticMap.help.v2 | shared: iOS+macOS (single edit point) -->
 
 Show this document on one of the series maps: Meaning, Timeline, or Cross-References
 
@@ -2893,7 +2893,7 @@ Matches share this document’s distinctive wording. Searches only the volumes i
 
 
 #### Section header
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 73–73 | key: settings.vectors.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 78–78 | key: settings.vectors.header | shared: iOS+macOS (single edit point) -->
 
 Semantic Vectors
 
@@ -2902,42 +2902,42 @@ Semantic Vectors
 #### Section footer
 <!-- Rewritten in build 42: the previous version opened 'Vectors let the app…', which asks the reader to know what a vector is before the sentence will parse. -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 89–90 | key: settings.vectors.footer.v4 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 94–95 | key: settings.vectors.footer.v4 | shared: iOS+macOS (single edit point) -->
 
 The app can find documents on the same subject even when they use none of the same words. Matches appear in the Related Documents panel, in a section of their own. Each volume needs a small extra file for this, which downloads with the volume and is removed with it (unless you disabled this). The feature is experimental, and how well it works on nineteenth-century material is not yet established.
 
 <!-- END SOURCE: settings.vectors.footer.v4 -->
 
 #### Download-with-volumes toggle
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 141–142 | key: settings.vectors.auto.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 151–152 | key: settings.vectors.auto.label | shared: iOS+macOS (single edit point) -->
 
 Download With Volumes
 
 <!-- END SOURCE: settings.vectors.auto.label -->
 
 #### …its detail
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 149–150 | key: settings.vectors.auto.detail.v3 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 159–160 | key: settings.vectors.auto.detail.v3 %@ | shared: iOS+macOS (single edit point) -->
 
 Helps Related Documents find documents on the same subject even when they use none of the same words. About %@ per volume.
 
 <!-- END SOURCE: settings.vectors.auto.detail.v3 %@ -->
 
 #### …its accessibility hint
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 164–165 | key: settings.vectors.auto.a11y.v3 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 174–175 | key: settings.vectors.auto.a11y.v3 | shared: iOS+macOS (single edit point) -->
 
 When this is off, the app downloads none of these files on its own — not with a volume, and not when you open Related Documents or search by meaning. You can still download them all with Download Vectors for Every Volume, above.
 
 <!-- END SOURCE: settings.vectors.auto.a11y.v3 -->
 
 #### Manual download button
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 177–178 | key: settings.vectors.download.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 187–188 | key: settings.vectors.download.label | shared: iOS+macOS (single edit point) -->
 
 Download Missing Vectors
 
 <!-- END SOURCE: settings.vectors.download.label -->
 
 #### …its detail
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 207–210 | keys: settings.vectors.download.detail.v3.one, settings.vectors.download.detail.v3.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 217–220 | keys: settings.vectors.download.detail.v3.one, settings.vectors.download.detail.v3.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %1$@ volume on this device is missing this file. About %2$@ to download, and Related Documents gets better for that volume.
 
@@ -2946,21 +2946,21 @@ Download Missing Vectors
 <!-- END SOURCE: settings.vectors.download.detail.v3.one/.many -->
 
 #### Remove downloaded vectors
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 344–345 | key: settings.vectors.remove.detail.v2 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 354–355 | key: settings.vectors.remove.detail.v2 %@ | shared: iOS+macOS (single edit point) -->
 
 Frees %@. Your volumes, notes and search stay exactly as they are. Related Documents keeps working, but semantic matches are unavailable until these files download again.
 
 <!-- END SOURCE: settings.vectors.remove.detail.v2 %@ -->
 
 #### Retry failed downloads
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 317–318 | key: settings.vectors.retry.detail.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 327–328 | key: settings.vectors.retry.detail.v2 | shared: iOS+macOS (single edit point) -->
 
 Lets the app try the downloads that failed earlier. Worth using if you were offline before.
 
 <!-- END SOURCE: settings.vectors.retry.detail.v2 -->
 
 #### When the build carries no vectors
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 364–365 | key: settings.vectors.unavailable.detail.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 374–375 | key: settings.vectors.unavailable.detail.v2 | shared: iOS+macOS (single edit point) -->
 
 This version of the app cannot match documents by subject, so that part of Related Documents is unavailable. Nothing is wrong with your library.
 
