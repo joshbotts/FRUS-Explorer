@@ -140,6 +140,18 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///          (``FootnoteCitationScanner/joiningInitials(_:)``, the owner's answer 698), and a qualifier the corpus
 ///          prints both in words and in initials as its initials
 ///          (``FootnoteCitationScanner/givingQualifiersAsInitials(_:)``, the same answer)
+///   1.4 — 2026-12-21 (L159, index version 80, the owner's answer 704): the class reader reads a source note with
+///          the same two steps (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)`), and spaced capitals
+///          before a year, or after the class's dash, are read as their capitals, as before the item's slash
+///   1.5 — 2026-12-21 (L159, index version 80, the owner's answer 730): a qualifier the volume glosses after a class's
+///          dot stays in the class's clause (``FootnoteCitationScanner/marksAGlossedQualifier(_:rest:)``) and is joined
+///          to the class as the class reader joins it (``FootnoteCitationScanner/joiningGlossedQualifier(_:)``); and
+///          a class filed *in files* is read as one filed *in file* is (``FootnoteCitationScanner/inFileAnchorRegex``),
+///          and a class filed *in file* where the class read first in its clause has no serial
+///   1.6 — 2026-12-22 (L159, index version 80, the owner's answer 737): a clause that gives no class with its serial
+///          is read again whole, without the full stops it keeps because they end no sentence: an abbreviation's, an
+///          initial's, a one-digit date's, and the one at its head after a closing parenthesis
+///          (``FootnoteCitationScanner/keepingStops(_:)``)
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -440,7 +452,8 @@ public struct FootnoteCitationScanner: Sendable {
                 let next = text.index(after: index)
                 let followedByBreak = next >= text.endIndex || text[next].isWhitespace
                 if followedByBreak, Self.endsSentence(current),
-                   !Self.marksTheCommissionsNumber(current, rest: text[next...]) {
+                   !Self.marksTheCommissionsNumber(current, rest: text[next...]),
+                   !Self.marksAGlossedQualifier(current, rest: text[next...]) {
                     flush()
                 } else {
                     current.append(character)
@@ -470,6 +483,27 @@ public struct FootnoteCitationScanner: Sendable {
         guard text.range(of: #"\bParis\s+Peace\s+Conf$"#, options: [.regularExpression, .caseInsensitive]) != nil
         else { return false }
         return rest.drop(while: { $0.isWhitespace }).first?.isNumber == true
+    }
+
+    /// Whether a period closing `text` is a class's dot before a qualifier the volume glosses, which ends no sentence
+    /// (plan of record row L159, the owner's answer 730, index version 80). `frus1948v05p1` d252 prints
+    /// `501.<gloss>BC</gloss>/4–1248`, and the note's text has a space each side of the gloss: *in Department of State
+    /// file 501. BC /4–1248*. Cut after the dot, the class ended its clause with no item, and the qualifier and the
+    /// item began the next, so no class was read with its serial: 109 such prints in 15 volumes, none stored as a class
+    /// row on a full index at version 79 (`501.BC` 70 of them, `357.AC` 32, `501.AA` 3). Kept whole, the clause is read
+    /// as a source note's citation of the same file is (``joiningGlossedQualifier(_:)``). Only a class's digits before
+    /// the period, and two to six capitals and the item's slash after it, are read so: a sentence that ends in a year,
+    /// or before capitals that no slash follows, still ends there.
+    ///
+    /// - Parameters:
+    ///   - text: The clause so far, without the period.
+    ///   - rest: The note's text after the period.
+    /// - Returns: Whether the period is the class's own.
+    static func marksAGlossedQualifier(_ text: String, rest: Substring) -> Bool {
+        guard text.range(of: #"(?<![\d.])\d{3}[A-Z]?(?:\.\d+)?$"#, options: .regularExpression) != nil else {
+            return false
+        }
+        return String(rest.prefix(24)).range(of: #"^\s+[A-Z]{2,6}\s*/"#, options: .regularExpression) != nil
     }
 
     /// Whether a period closing `text` ends a sentence rather than an abbreviation.
@@ -537,11 +571,14 @@ public struct FootnoteCitationScanner: Sendable {
     static let commissionFileRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"\bParis\s+Peace\s+Conf(?:erence|\.)?,?\s*(?=\d)"#, options: .caseInsensitive)
 
-    /// The class a clause files a paper under after *in file* or *in Department of State file*, where the class
-    /// reader reads none (plan of record row L144, found outside its row; the owner's answer 700, index version 79):
-    /// *A memorandum of this conversation is in file 740.00/6–2051.* (`frus1951v04p1` d283's note 3). The reader
-    /// takes a class that leads its segment or follows a file-number label, so a class at the end of a sentence of
-    /// prose was never read: 450 such citations in 415 documents, of which the index at version 78 stored 25.
+    /// The class a clause files a paper under after *in file* or *in Department of State file* (or *in files*, since
+    /// index version 80), where the class reader reads none (plan of record row L144, found outside its row; the
+    /// owner's answer 700, index version 79): *A memorandum of this conversation is in file 740.00/6–2051.*
+    /// (`frus1951v04p1` d283's note 3). The reader takes a class that leads its segment or follows a file-number label,
+    /// so a class at the end of a sentence of prose was never read: 450 such citations in 415 documents, of which the
+    /// index at version 78 stored 25. Since index version 80 the class filed so is read too where the class reader
+    /// reads a class with no serial before the phrase (plan of record row L159, the owner's answer 730): *ALCO /M
+    /// (50) 131, are in file 763.0221/11–750* (`frus1950v04` d203's note 1) opens its clause on a minutes' number.
     ///
     /// Anchored, as #784's design asks of footnote prose: the phrase is the anchor, and only the text from the class
     /// on reaches the class reader, which reads it as it reads a source note's citation, the class first and then
@@ -556,10 +593,10 @@ public struct FootnoteCitationScanner: Sendable {
         textAfterInFile(clause).flatMap { SourceNoteParser.decimalClassLocation(inCitation: $0) }
     }
 
-    /// The text from the class on, after *in file* or *in Department of State file*, or `nil` where the phrase does
-    /// not stand directly before a dotted class and its item. ``classCandidate(inClause:)`` tests the serial of a
-    /// class read here on this text, not on the clause: the test closes only a clause's first dash, so a hyphen in
-    /// the prose before the phrase would leave a glossed qualifier's dash open and its item unread (*The
+    /// The text from the class on, after *in file*, *in files* or *in Department of State file*, or `nil` where the
+    /// phrase does not stand directly before a dotted class and its item. ``classCandidate(inClause:)`` tests the
+    /// serial of a class read here on this text, not on the clause: the test closes only a clause's first dash, so a
+    /// hyphen in the prose before the phrase would leave a glossed qualifier's dash open and its item unread (*The
     /// aide-mémoire summarized here … is in file 768.5– MAP /1–2651*, `frus1951v04p2` d372's note 2).
     static func textAfterInFile(_ clause: String) -> String? {
         guard let regex = inFileAnchorRegex,
@@ -572,12 +609,73 @@ public struct FootnoteCitationScanner: Sendable {
     /// The qualifier stands after a dash, with a space allowed each side of the dash and the qualifier, as a glossed
     /// qualifier prints; or after a space, capitalised as the class reader reads the spaced spelling (*in file
     /// 740.00119 Council/9–2949*, `frus1949v03` d572's note 3; the owner's answer 698), its case kept where the
-    /// phrase's is not.
+    /// phrase's is not. Since index version 80 *in files* is read as *in file* is (plan of record row L159, the owner's
+    /// answer 730): *are in files 411.409/1–2050 and 1–2350* (`frus1950v03` d701's note 1). The body notes print a
+    /// class with its item after *in files* 26 times, and a full index at version 79 stored 4 of them. A clause that
+    /// names two files gives the first, as any clause does (``classCandidates(inNote:)``).
     static let inFileAnchorRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"\bin\s+(?:Department\s+of\s+State\s+)?file\s+(?=\d{3}[0-9A-Za-z]*\.[0-9A-Za-z]+"#
+        pattern: #"\bin\s+(?:Department\s+of\s+State\s+)?files?\s+(?=\d{3}[0-9A-Za-z]*\.[0-9A-Za-z]+"#
             + #"(?:\s*[–—-]\s*[0-9A-Za-z]+|(?-i:\s+[A-Z][A-Za-z.&'’]*(?:\s+(?:[A-Z][A-Za-z.&'’]*|of|and|the|for))*"#
             + #"(?:\s+\d{4})?))?\s*/)"#,
         options: .caseInsensitive)
+
+    /// The clause as the class reader is given it, with a class's dot joined to the capitals the volume glosses after
+    /// it: *file 501. BC /4–1248* is read as *file 501.BC /4–1248*, and *740.00119. FEAC /2–746* (`frus1946v08` d133's
+    /// note 66) as *740.00119-FEAC /2–746*, the file's key in 157 source notes (plan of record row L159, the owner's
+    /// answer 730, index version 80). The class reader joins them so in a citation it reads
+    /// (`SourceNoteParser.collapsingClassPunctuation(_:)`), but the phrase *in file* is read before that, and it found
+    /// no class after it (``textAfterInFile(_:)``). Joined as the class reader joins them, with a full stop where the
+    /// class has no extension and a dash where it has one, and only before the item's slash, as
+    /// ``marksAGlossedQualifier(_:rest:)`` keeps them in one clause. The class reader decides between the two by
+    /// looking for a full stop anywhere before the capitals, which in a footnote's prose may be a sentence's: joined
+    /// here first, the class is read by its own extension. Only the reading is joined: a candidate keeps its clause
+    /// as printed.
+    static func joiningGlossedQualifier(_ clause: String) -> String {
+        guard let regex = glossedQualifierRegex else { return clause }
+        let ns = clause as NSString
+        var out = ""
+        var cursor = 0
+        for match in regex.matches(in: clause, range: NSRange(location: 0, length: ns.length)) {
+            out += ns.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
+            out += ns.substring(with: match.range(at: 1))
+            out += match.range(at: 2).location == NSNotFound ? "." : "-"
+            out += ns.substring(with: match.range(at: 3))
+            cursor = match.range.location + match.range.length
+        }
+        return out + ns.substring(from: cursor)
+    }
+
+    /// A class, its extension or none, its dot, a space, and two to six capitals before the item's slash.
+    private static let glossedQualifierRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"(?<![\d.])(\d{3}[A-Z]?(\.\d+)?)\.\s+([A-Z]{2,6})(?=\s*/)"#, options: [])
+
+    /// The clause read whole: each full stop it keeps before a space and a capital is left out, so the class reader
+    /// reads the clause as one sentence (plan of record row L159, the owner's answer 737, index version 80). A clause
+    /// ends at a full stop that ends a sentence (``clauses(of:)``), so one it keeps ends none: an initial's (*Albert
+    /// M. Cornelius*), an abbreviation's (*Mr.*, *U.S.*), a one-digit date's (*on March 9.*), or the one at the head
+    /// of a clause after a closing parenthesis, as in *(for Heid, No. 44). File Nos. 661.119/3420*.
+    /// ``endsSentence(_:)`` reads a full stop after a word of at most one character, or after an abbreviation it
+    /// lists, as no sentence's end, and at a clause's head the word is empty. The class reader ends a sentence at
+    /// every full stop before a space and a capital, and reads the first: in *Memorandum of conversation by Mr.
+    /// Satterthwaite, 867N.01/5–3049* (`frus1949v06` d705's note 2) it read *Memorandum of conversation by Mr.*, and
+    /// no class. Read whole, the clauses of 107 citations in 35 volumes give a class that index version 80 stores,
+    /// counted on the corpus at `e971439bc`. The stop at a clause's head gives none of them: it reads
+    /// `frus1918Russiav03` d116's *661.119/3420*, in the note on the document's heading, which the index does not
+    /// store, and *PPS 27/1* (`frus1948v03` d66) and *JHK 6/18/1981* (`frus1981-88v41` d49), which the chain
+    /// refuses. A class's own initials are joined before this (``joiningInitials(_:)``), and only
+    /// ``classCandidate(inClause:)`` reads a clause so, where the clause as printed gives no class with its serial and
+    /// no Subject-Numeric designation, which stands with none. Only the reading is changed: a candidate keeps its
+    /// clause as printed.
+    static func keepingStops(_ clause: String) -> String {
+        guard let regex = keptStopRegex else { return clause }
+        return regex.stringByReplacingMatches(
+            in: clause, range: NSRange(clause.startIndex..., in: clause), withTemplate: "")
+    }
+
+    /// A full stop before a space and what the class reader takes for a sentence's start, as
+    /// `SourceNoteParser.citationSentence(of:)`'s boundary reads it.
+    private static let keptStopRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"\.(?=\s+[A-Z\[“"])"#, options: [])
 
     /// The clause as the class reader is given it, with initials printed after a class joined into the capitals they
     /// stand for: `740.0011 E. W. 1939/4356` is read as `740.0011 EW 1939/4356` is, and `832.00 T A/3–1054` as
@@ -588,7 +686,13 @@ public struct FootnoteCitationScanner: Sendable {
     /// (`740.00119 E.W./7–2744`, `800.51W89 U.S.S.R./20`), initials were read as words and left out of the key: 95
     /// rows more. Joined, initials are keyed as the reader keys their undotted print; a lone letter before the
     /// item's slash stays a subdivision (`891.51 A/531`). Only the reading is joined: a candidate keeps its clause as
-    /// printed, and source notes, which the same reader reads unjoined, keep the keys they had.
+    /// printed. Since index version 80 the class reader joins a source note's initials too
+    /// (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)`, plan of record row L159, the owner's answer
+    /// 704), and spaced capitals before a year are joined as before the slash: `740.0011 E W 1939/7908½` is read as
+    /// `740.0011 EW 1939/7908½` is. Two source notes print that, `frus1941v02` d86 and `frus1944v02` d110, and no
+    /// footnote the index stores a class for. Spaced capitals after the class's dash are joined too: *396.1–P A/3–451*
+    /// (`frus1951v03p1` d588) is the file `396.1-PA`, which the reader read as `396.1P-A`. The corpus prints that
+    /// three times, all in footnotes.
     static func joiningInitials(_ clause: String) -> String {
         var s = clause
         for regex in [dottedInitialsRegex, spacedInitialsRegex].compactMap({ $0 }) {
@@ -615,8 +719,10 @@ public struct FootnoteCitationScanner: Sendable {
     /// file were stored apart. Searching the footnotes for a class printed both ways found these four pairs, and only
     /// these. Given as initials, they move 381 class rows in 17 classes, measured against a full index at version 79
     /// built before this, to keys the channel already used at version 78 (`740.00119-EW`, `740.0011-EW`,
-    /// `740.00119-EAC`). European War and Pacific War stay apart. Source notes, which the same reader reads without
-    /// this, key the words form without its qualifier.
+    /// `740.00119-EAC`). European War and Pacific War stay apart. Since index version 80 the class reader gives a
+    /// source note's words as their initials too (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)`,
+    /// plan of record row L159, the owner's answer 704), so a source note and a footnote printing one of the four
+    /// files give it one key.
     static func givingQualifiersAsInitials(_ clause: String) -> String {
         guard let regex = qualifierInWordsRegex else { return clause }
         let ns = clause as NSString
@@ -649,10 +755,11 @@ public struct FootnoteCitationScanner: Sendable {
     private static let dottedInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12}\s)((?:[A-Z]\.\s*){2,})"#, options: [])
 
-    /// Two or more single capitals, each spaced from the next, directly after a dotted class and a space and before
-    /// the item's slash.
+    /// Two or more single capitals, each spaced from the next, directly after a dotted class and a space or a dash and
+    /// before the item's slash, or before a year and the slash (the dash and the year since index version 80).
     private static let spacedInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12}\s)([A-Z](?:\s[A-Z])+)(?=\s*/)"#, options: [])
+        pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12}(?:\s|\s?[–—-]\s?))([A-Z](?:\s[A-Z])+)(?=\s*(?:\d{4}\s*)?/)"#,
+        options: [])
 
     /// Whether the clause is an `Ibid.` reference carrying no anchor of its own.
     static func isIbidClause(_ clause: String) -> Bool {
@@ -881,13 +988,25 @@ extension FootnoteCitationScanner {
     static func classCandidate(inClause clause: String) -> FootnoteClassCandidate? {
         // The class is read with its initials joined (``joiningInitials(_:)``) and a qualifier printed both ways given
         // as its initials (``givingQualifiersAsInitials(_:)``), and a class filed *in file* is read, and its serial
-        // tested, on the text from the class on (L144). The candidate keeps the clause as printed.
-        let reading = givingQualifiersAsInitials(joiningInitials(clause))
-        let read = SourceNoteParser.decimalClassLocation(inCitation: reading)
-        let filed = read == nil ? textAfterInFile(reading) : nil
-        guard let key = read ?? filed.flatMap({ SourceNoteParser.decimalClassLocation(inCitation: $0) }) else {
-            return nil
+        // tested, on the text from the class on (L144). The candidate keeps the clause as printed. The class reader
+        // reads every text so since version 80 (L159), and the reading is kept here for the anchor and the serial.
+        // A class's dot is joined to the capitals the volume glosses after it first (``joiningGlossedQualifier(_:)``,
+        // L159, the owner's answer 730), so the anchor finds the class and the class is read by its own extension.
+        let reading = givingQualifiersAsInitials(joiningInitials(joiningGlossedQualifier(clause)))
+        // Where that reading gives no class with its serial, the clause is read again whole, its kept full stops ending
+        // no sentence (``keepingStops(_:)``, L159, the owner's answer 737), and that class is taken only with its
+        // serial: so a class the first reading gives with its serial is never moved, nor one the second gives without.
+        // A Subject-Numeric designation printed with no serial is admitted so (decision 191), and is kept as read.
+        var located = classLocation(inReading: reading)
+        if located.map({ !$0.carriesSerial && !CollectionKeying.isSubjectNumericClass($0.key) }) ?? true {
+            let whole = keepingStops(reading)
+            if whole != reading, let again = classLocation(inReading: whole), again.carriesSerial {
+                located = again
+            }
         }
+        guard let found = located else { return nil }
+        let key = found.key
+        let carriesSerial = found.carriesSerial
         let lowered = clause.lowercased()
         let evidence = FootnoteClassCandidate.Evidence(
             namesRepository: CollectionKeying.centralFilesAnchorSegment(in: clause) != nil,
@@ -896,14 +1015,8 @@ extension FootnoteCitationScanner {
             // prose the label sits mid-sentence ("…transmitted in despatch 44, file No.
             // 711.684/11, not printed").
             namesFileNumber: lowered.contains("file no") || lowered.contains("file number"),
-            // The class immediately followed by its serial. Matched on the punctuation-collapsed
-            // clause with the SAME helper `decimalClassLocation` applies before it reads a key,
-            // so `501. BC Indonesia/1-2045` is tested in the spelling the key was derived from
-            // rather than the printed one; and since index version 77 in any spelling the one
-            // spelling folds, since the key is that spelling (`860c.01/198` for `860C.01`). A class
-            // filed *in file* is tested on the text from the class on (``textAfterInFile(_:)``), and
-            // every class on the clause with its initials joined, as its key was read.
-            carriesSerial: SourceNoteParser.printsClassBeforeSerial(filed ?? reading, key: key))
+            // The class immediately followed by its serial, tested above.
+            carriesSerial: carriesSerial)
         let refusal: String?
         if isAbsenceClaim(clause) {
             refusal = "absenceClaim"
@@ -918,6 +1031,32 @@ extension FootnoteCitationScanner {
             classKey: key, clause: clause, evidence: evidence,
             isSubjectNumeric: CollectionKeying.isSubjectNumericClass(key),
             refusal: refusal)
+    }
+
+    /// The class one reading of a clause gives, and whether its serial follows it: the class reader's class, or the
+    /// class filed *in file* where the reader reads none or one with no serial. ``classCandidate(inClause:)``'s
+    /// reading, factored out so it reads the clause whole by the same rule (L159, the owner's answer 737).
+    ///
+    /// - Parameter reading: The clause as the class reader is given it.
+    /// - Returns: The class and whether it stands before its serial, or `nil` when the reading gives no class.
+    private static func classLocation(inReading reading: String) -> (key: String, carriesSerial: Bool)? {
+        let read = SourceNoteParser.decimalClassLocation(inCitation: reading)
+        // The class reader's class, and whether it stands before its serial: the class immediately followed by it,
+        // matched on the punctuation-collapsed clause with the SAME helper `decimalClassLocation` applies before it
+        // reads a key, so `501. BC Indonesia/1-2045` is tested in the spelling the key was derived from rather than the
+        // printed one; and since index version 77 in any spelling the one spelling folds, since the key is that
+        // spelling (`860c.01/198` for `860C.01`), and every class on the clause with its initials joined, as its key
+        // was read.
+        let readSerial = read.map { SourceNoteParser.printsClassBeforeSerial(reading, key: $0) }
+        // A class filed *in file* is read, and its serial tested, on the text from the class on
+        // (``textAfterInFile(_:)``), where the class reader reads none (L144) or, since version 80, where the class it
+        // reads has no serial (L159, the owner's answer 730): *ALCO /M (50) 131, are in file 763.0221/11–750* opens
+        // its clause on a minutes' number, which the class reader reads as a class with no item.
+        let filedText = readSerial == true ? nil : textAfterInFile(reading)
+        if let filedText, let filedKey = SourceNoteParser.decimalClassLocation(inCitation: filedText) {
+            return (filedKey, SourceNoteParser.printsClassBeforeSerial(filedText, key: filedKey))
+        }
+        return read.map { ($0, readSerial ?? false) }
     }
 }
 

@@ -33,6 +33,8 @@ import Testing
 ///          of the run's pairs with the rows a device's index stores from the same map
 ///   1.3 — 2026-11-10 (FRUS Explorer Light, S23b): the generator's `ResolvedEdgeIndex` is named by its
 ///          module, since FRUSCoreKit, which this target imports, now has a public reader of that name
+///   1.4 — Plan of record row L159: a section's row in another volume is cited, counted in
+///          `sectionTargetEdges`, and the pairs equal the cross-volume rows the run's index stores
 @Suite("Resolved edge index — generator")
 struct ResolvedEdgeIndexRunnerTests {
 
@@ -290,6 +292,104 @@ struct ResolvedEdgeIndexRunnerTests {
             #expect(sources(of: "volB", "cr_d6", in: index) == ["volA/d1"])
             #expect(sources(of: "volB", "d705", in: index) == ["volA/d1"])
             #expect(index.coverage.documentEdges == 2)
+        }
+    }
+
+    // MARK: - A section cited (L159)
+
+    @Test("A section's row in another volume is cited, counted apart from the document funnel (L159)")
+    func sectionsAreCited() async throws {
+        try await withCorpus { directory in
+            // Volume B has a chapter whose only text of its own is the footnote on its heading, a
+            // row since index version 70, as `frus1948v02` prints its first chapter. It also has a
+            // preface, a prose section's row. Neither is a document div.
+            let b = try write("volB", body: """
+                <div type="section" subtype="preface" xml:id="introduction">
+                <head>Introduction</head><p>Text.</p>
+                </div>
+                <div type="chapter" xml:id="ch1">
+                <head>Arrangements for the Conference<note n="1" xml:id="ch1fn1">For the year \
+                before, see the volume before.</note></head>
+                <div type="document" xml:id="d1"><p>Text.</p></div>
+                </div>
+                """, to: directory)
+            // Volume A has a document citing both sections, a document of B and an index entry of
+            // B. It also has a chapter whose heading's footnote cites B's chapter, as
+            // `frus1958-60v05mSupp`'s first chapter cites the third of `frus1955-57v06`.
+            let a = try write("volA", body: """
+                <div type="chapter" xml:id="ch1">
+                <head>Germany<note n="1" xml:id="ch1fn1">For previous documentation, see \
+                <ref target="volB#ch1">volume B, chapter I</ref>.</note></head>
+                <div type="document" xml:id="d1"><p>Printed in <ref target="volB#ch1">chapter \
+                I</ref>; see <ref target="volB#introduction">the introduction</ref>, \
+                <ref target="volB#d1">Document 1</ref> and <ref target="volB#in42">the index</ref>.</p></div>
+                </div>
+                """, to: directory)
+            let folder = directory.appendingPathComponent("index", isDirectory: true)
+            let index = try await ResolvedEdgeIndexRunner.build(
+                files: [a, b], generated: "2026-12-21", index: .build(in: folder)).edges
+
+            #expect(sources(of: "volB", "ch1", in: index) == ["volA/ch1", "volA/d1"], """
+                Volume B's first chapter is cited by \(sources(of: "volB", "ch1", in: index)). A \
+                document and a section of volume A cite it, and the index stores both references \
+                under the chapter's id, so a reader with volume A sees them. A reader without it \
+                must see the same.
+                """)
+            #expect(sources(of: "volB", "introduction", in: index) == ["volA/d1"])
+            #expect(sources(of: "volB", "d1", in: index) == ["volA/d1"])
+            #expect(!index.documents.joined().contains("in42"), """
+                An index entry is neither a document div nor a row the index holds, so it cites \
+                nothing.
+                """)
+            let chapterRow = try #require(index.targets.first {
+                index.volumes[$0.volume] == "volB" && index.documents[$0.volume][$0.document] == "ch1"
+            })
+            // Volume A's chapter cites it in a footnote, and the document in its text.
+            #expect(chapterRow.footnoteSources == 1)
+
+            // Counted apart. The document funnel, which the series maps check against their own,
+            // and the section funnel, a count of documents cited, stay what they were before L159.
+            #expect(index.coverage.sectionTargetEdges == 3)
+            #expect(index.coverage.documentEdges == 1)
+            #expect(index.coverage.sameVolumeEdges == 0)
+            #expect(index.coverage.referencesInSections == 1)
+            #expect(index.coverage.sectionEdges == 0)
+            #expect(index.coverage.storedEdges == 4)
+            #expect(index.coverage.targetCount == 3)
+
+            // The run's pairs are the cross-volume rows its own full index stores between two of
+            // its rows. That is how the A18b finding counted the six pairs missing at version 79.
+            var db: OpaquePointer?
+            #expect(sqlite3_open_v2(folder.appendingPathComponent("frus.db").path, &db,
+                                    SQLITE_OPEN_READONLY, nil) == SQLITE_OK)
+            defer { sqlite3_close_v2(db) }
+            var stmt: OpaquePointer?
+            #expect(sqlite3_prepare_v2(db, """
+                SELECT r.source_volume_id, r.source_document_id, r.target_volume_id, r.target_document_id
+                FROM cross_references r
+                JOIN document_cache s ON s.volume_id = r.source_volume_id AND s.document_id = r.source_document_id
+                JOIN document_cache t ON t.volume_id = r.target_volume_id AND t.document_id = r.target_document_id
+                WHERE r.is_broken = 0 AND r.target_volume_id <> r.source_volume_id
+                """, -1, &stmt, nil) == SQLITE_OK)
+            defer { sqlite3_finalize(stmt) }
+            var stored = Set<String>()
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                let column = { (i: Int32) in String(cString: sqlite3_column_text(stmt, i)) }
+                stored.insert("\(column(0))/\(column(1)) → \(column(2))/\(column(3))")
+            }
+            var pairs = Set<String>()
+            for row in index.targets {
+                let target = "\(index.volumes[row.volume])/\(index.documents[row.volume][row.document])"
+                for offset in stride(from: 0, to: row.sources.count, by: 2) {
+                    let sv = row.sources[offset]
+                    pairs.insert("\(index.volumes[sv])/\(index.documents[sv][row.sources[offset + 1]]) → \(target)")
+                }
+            }
+            #expect(pairs == stored, """
+                The run's pairs are \(pairs.sorted()); its index stores \(stored.sorted()) between \
+                two of its rows.
+                """)
+            #expect(pairs.count == 4)
         }
     }
 

@@ -636,6 +636,10 @@ public struct ArchiveCitation: Sendable {
 ///   1.29 — 2026-12-19 (L144, index version 79, a finding of L72's): `printsClassBeforeSerial(_:key:)` reads a
 ///          class whose qualifier stands between it and the item's slash, with a dash or a space (`396.1–GE/`,
 ///          `110.12–McG/`, `501.BB Palestine/`, `740.0011 European War 1939/`), as standing before its serial
+///   1.30 — 2026-12-21 (L159, index version 80, the owner's answer 704): `decimalClassLocation(inCitation:volumeYear:)`
+///          reads initials after a class as their capitals and the four files printed in words as their initials,
+///          as a footnote's clause is read, so a source note keys `740.0011 P. W./79` as `740.0011-PW` and
+///          `740.0011 European War 1939/10905` as `740.0011-EW`
 public struct SourceNoteParser {
 
     public init() {}
@@ -1356,6 +1360,16 @@ public struct SourceNoteParser {
     /// (`POL 27 ARAB-ISR. Secret; Immediate…` → `POL 27 ARAB-ISR`). The `". "` cut is
     /// tried second so dotted decimals (`788.5`) are never split on their own dot.
     ///
+    /// Before any of that, initials printed after a class are read as the capitals they stand for
+    /// (`FootnoteCitationScanner.joiningInitials(_:)`), and European War, Pacific War, Moral Embargo
+    /// and European Advisory Commission, printed in words after a class, as their initials
+    /// (`FootnoteCitationScanner.givingQualifiersAsInitials(_:)`), so a source note is keyed as a
+    /// footnote's clause has been since index version 79 (plan of record row L159, the owner's answer
+    /// 704, index version 80). `740.0011 P. W./79` is `740.0011-PW`, which the scan read as the class
+    /// letter `740.0011P`, and `740.0011 E.W./7–2444` and `740.0011 European War 1939/10905` are
+    /// `740.0011-EW`, where the scan left the initials and the words out of the key. A source note and
+    /// a footnote printing one file give it one key.
+    ///
     /// Callers gate by classification: only central-files-shaped notes
     /// (`.centralFiles`, `.cfpfFile`, and `.naraCollection` whose series names the
     /// central files) should be scanned, so box numbers or council-document ids in
@@ -1368,8 +1382,11 @@ public struct SourceNoteParser {
     ///     (index version 77), or `nil`, which reads no labelled three-digit class and makes every respelling.
     /// - Returns: The canonical class location, or `nil` when no segment is a class leaf.
     public static func decimalClassLocation(inCitation text: String, volumeYear: Int? = nil) -> String? {
+        // A footnote's reading of initials and of the four files in words (index version 80, the owner's answer 704).
+        // A footnote's clause reaches here read so already, and reading it again changes nothing.
+        let reading = FootnoteCitationScanner.givingQualifiersAsInitials(FootnoteCitationScanner.joiningInitials(text))
         // Every dotted class in its one spelling (index version 77, the owner's answer "As proposed").
-        readClassLocation(inCitation: text, volumeYear: volumeYear).map(canonicalDecimalSpelling)
+        return readClassLocation(inCitation: reading, volumeYear: volumeYear).map(canonicalDecimalSpelling)
     }
 
     /// `decimalClassLocation(inCitation:volumeYear:)`'s reading, before the class is given its one spelling.
@@ -1413,9 +1430,9 @@ public struct SourceNoteParser {
                                          readingNamedElements: true) {
                 return key
             }
-            // A class followed by prose inside one segment: "740.0011 European War 1939/12345"
-            // (2,837 documents). The `/` cut leaves "740.0011 European War 1939", which the
-            // whole-candidate gate rejects, and there is no ". " to cut at.
+            // A class followed by prose inside one segment: "740.0011 Four Power Pact/20"
+            // (2,837 documents when #353 added the rule). The `/` cut leaves "740.0011 Four Power
+            // Pact", which the whole-candidate gate rejects, and there is no ". " to cut at.
             if let key = leadingClassKey(candidate) { return key }
             if !wasLabelled || readsLabelledBareClass(candidate, volumeYear: volumeYear),
                let key = bareClassCandidate(candidate) { return key }

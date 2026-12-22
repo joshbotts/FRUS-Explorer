@@ -960,7 +960,10 @@ struct SearchView: View {
                     // cannot spring if this view is ever reused on macOS.
                     MacDocumentView(entry: entry,
                                     navigationPath: $vm.navigationPath,
-                                    highlightCoordinator: HighlightCoordinator())
+                                    highlightCoordinator: HighlightCoordinator(),
+                                    // Constant, since this stack draws no title from what its documents name
+                                    // themselves (L165). A window that does needs a binding of its own.
+                                    documentsRead: .constant([:]))
                     #endif
                 }
         }

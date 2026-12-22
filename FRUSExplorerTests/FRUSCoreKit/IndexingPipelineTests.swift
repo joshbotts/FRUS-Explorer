@@ -11607,3 +11607,67 @@ struct ContentsLineDivisionTests {
         }
     }
 }
+
+// MARK: - L159: a source note's class keyed as a footnote's (index version 80)
+
+/// A source note's class is keyed as a footnote's is (plan of record row L159, the owner's answer 704, index version
+/// 80): a qualifier printed in initials after the class is joined, and the four files the corpus prints both in words
+/// and in initials are keyed by their initials, so a source note and a footnote that print one file store one class.
+/// Each note is the corpus's own, printed in the document named, and version 79 stored it under the class in
+/// parentheses: `frus1931-41v02` d89 (`740.0011`), `frus1941v04` d20 (`740.0011P`), `frus1941-43` d5 (`740.0011`),
+/// `frus1944v01` d1 (`740.00119`), `frus1933-39` d620 (`700.00116M`) and `frus1941v02` d86 (`740.0011E`).
+/// `frus1925v01` d27 names another file in words and keeps its class. Read through the index, which stores the column
+/// the analytics, the Archives Visits and the archival files read.
+///
+/// Version history:
+///   1.0 — 2026-12-21 (L159): initial implementation
+@Suite("L159: a source note's class keyed as a footnote's (index version 80)")
+struct SourceNoteClassAsFootnoteTests {
+
+    /// `document_id → decimal_class` for every row of the index at `dbURL`.
+    private static func decimalClasses(_ dbURL: URL) throws -> [String: String?] {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let db else {
+            throw NSError(domain: "SourceNoteClassAsFootnoteTests", code: 1)
+        }
+        defer { sqlite3_close_v2(db) }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT document_id, decimal_class FROM document_sources", -1, &stmt, nil)
+                == SQLITE_OK else { throw NSError(domain: "SourceNoteClassAsFootnoteTests", code: 2) }
+        defer { sqlite3_finalize(stmt) }
+        var rows: [String: String?] = [:]
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            let id = sqlite3_column_text(stmt, 0).map { String(cString: $0) } ?? ""
+            rows.updateValue(sqlite3_column_text(stmt, 1).map { String(cString: $0) }, forKey: id)
+        }
+        return rows
+    }
+
+    @Test("A source note's file printed in words or in initials is stored as a footnote's is")
+    func sourceNotesKeyTheirFileAsFootnotesDo() async throws {
+        #expect(IndexingPipeline.currentDateIndexVersion >= 80, "an index stored before 80 keys these notes otherwise")
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let volumes = dir.appendingPathComponent("volumes")
+            let notes: [(volume: String, id: String, note: String, key: String)] = [
+                ("frus1931-41v02", "d89", "740.0011 European War 1939/10905: Telegram", "740.0011-EW"),
+                ("frus1941v04", "d20", "740.0011 P. W./79: Telegram", "740.0011-PW"),
+                ("frus1941-43", "d5", "740.0011 P.W./900: Telegram", "740.0011-PW"),
+                ("frus1944v01", "d1", "740.00119 European Advisory Commission/29: Telegram", "740.00119-EAC"),
+                ("frus1933-39", "d620", "700.00116 M. E./24: Telegram", "700.00116-ME"),
+                ("frus1941v02", "d86", "740.0011 E W 1939/7908½", "740.0011-EW"),
+                ("frus1925v01", "d27", "740.0011 Mutual Guarantee (Locarno)/25", "740.0011"),
+            ]
+            for (volume, id, note, _) in notes {
+                try writeTEIVolume(to: volumes.appendingPathComponent("\(volume).xml"), volumeId: volume, documents: [
+                    (id, "<head>1. Telegram</head><note type=\"source\">\(note)</note><p>Text.</p>"),
+                ])
+                try await pipeline.indexVolume(volume)
+            }
+            let classes = try Self.decimalClasses(dir.appendingPathComponent("test.sqlite"))
+            for (volume, id, note, key) in notes {
+                #expect(classes[id] == .some(key), "\(volume) \(id) prints “\(note)”: \(String(describing: classes[id]))")
+            }
+        }
+    }
+}

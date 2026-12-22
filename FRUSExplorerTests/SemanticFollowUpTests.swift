@@ -14,6 +14,7 @@
 
 import Testing
 import Foundation
+import SwiftUI
 @testable import FRUSExplorer
 
 // MARK: - The "why related" chip
@@ -149,6 +150,85 @@ struct SemanticChipWiringTests {
                 "the view no longer draws the chip's own words")
         #expect(source.contains("attachSemanticEvidence"))
         #expect(source.contains("SemanticSharedTerms.sharedTerms"))
+    }
+}
+
+// MARK: - The chips as drawn (L165)
+
+/// What ``WhyRelatedChips`` puts on the screen, read back from its picture (L165, the owner's answer 732).
+///
+/// Until L165 a row's chips shared one line whatever its width, and each was squeezed into its share of it. On an iPhone
+/// 17 the list for 1961–1963, Volume VI, Document 37 printed the archival chip as *Lot 66…*, without the count it's
+/// there to give. At the largest text size no chip kept a word, and their line was wider than the screen, so the row's
+/// heading was cut at both edges. No property of the view reports any of that, so these tests read the drawing.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (plan of record row L165): initial implementation
+@Suite("Related Documents' chips as drawn (L165)")
+@MainActor
+struct WhyRelatedChipsDrawnTests {
+
+    /// Document 39's chips in that list, as the iPhone's run read them on 2026-12-22.
+    private static let chips: [(axis: SimilarityAxis, chip: WhyRelatedChip)] = [
+        (.archivalProvenance, .cohort(container: "Lot 66 D 204", size: 61)),
+        (.crossReference, .citations(1)),
+        (.dateProximity, .percent(100)),
+        (.subseries, .percent(87)),
+        (.sharedSubjects, .sharedSubjects(["Espionage", "Warheads", "Nuclear weapons"])),
+        (.sharedPersons, .percent(67)),
+    ]
+
+    /// The chips as a row lays them out: from its leading edge, at text size `size`.
+    private static func view(_ chips: [(axis: SimilarityAxis, chip: WhyRelatedChip)], size: DynamicTypeSize) -> some View {
+        WhyRelatedChips(chips: chips)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .environment(\.dynamicTypeSize, size)
+    }
+
+    /// The words Vision reads in the chips drawn `width` points wide, its lines joined.
+    private static func words(_ chips: [(axis: SimilarityAxis, chip: WhyRelatedChip)], width: CGFloat,
+                              size: DynamicTypeSize = .large) throws -> String {
+        try RenderedText.recognizedLines(in: view(chips, size: size), width: width).joined(separator: " ")
+    }
+
+    /// The list gives a row's content 370 points on an iPhone 17 and 343 on an iPhone SE.
+    @Test("Every chip is printed whole at an iPhone's width, the archival one with its count (L165)",
+          arguments: [CGFloat(370), 343])
+    func everyChipIsWhole(width: CGFloat) throws {
+        let words = try Self.words(Self.chips, width: width)
+        for said in ["Lot 66 D 204", "1 of 61", "cited 1", "100%", "87%", "subjects: Espionage, Warheads, Nuclear weapons",
+                     "67%"] {
+            #expect(words.contains(said), "\"\(said)\" is cut at \(Int(width)) points: \(words)")
+        }
+    }
+
+    /// The longest container name the index holds for twenty documents or more is wider than the row. It gives up its
+    /// middle, which keeps the archive it's in and the count.
+    @Test("A container's name wider than the row is cut in its middle, so its count stays (L165)")
+    func aLongNameKeepsItsCount() throws {
+        let transcripts = WhyRelatedChip.cohort(
+            container: "Nixon Presidential Materials: Henry Kissinger Telephone Conversation Transcripts", size: 84)
+        let words = try Self.words([(.archivalProvenance, transcripts), (.dateProximity, .percent(91))], width: 370)
+        #expect(words.contains("Nixon Presidential") && words.contains("1 of 84"), "\(words)")
+        #expect(!words.contains("Telephone Conversation Transcripts"), "the name fits, so this test is vacuous: \(words)")
+        #expect(words.contains("91%"), "\(words)")
+        #expect(WhyRelatedChips.keepsItsEnd(transcripts))
+        // Every other chip opens on what matters most, so it's cut at its end.
+        for chip in Self.chips.map(\.chip).dropFirst() + [.presence, .sharedTerms(["Kearsarge", "raider"])] {
+            #expect(!WhyRelatedChips.keepsItsEnd(chip), "\(chip)")
+        }
+    }
+
+    @Test("At the largest text size every chip keeps its words, and the row its width (L165)")
+    func theLargestSizeKeepsEveryWord() throws {
+        let words = try Self.words(Self.chips, width: 370, size: .accessibility5)
+        for said in ["Lot 66 D 204", "1 of 61", "cited 1", "100%", "87%", "Espionage", "Warheads", "Nuclear", "weapons", "67%"] {
+            #expect(words.contains(said), "\"\(said)\" is cut: \(words)")
+        }
+        let laidOut = UIHostingController(rootView: WhyRelatedChips(chips: Self.chips)
+            .environment(\.dynamicTypeSize, .accessibility5))
+            .sizeThatFits(in: CGSize(width: 370, height: 10_000))
+        #expect(laidOut.width <= 370, "the chips are \(laidOut.width) points wide in a row of 370")
     }
 }
 
