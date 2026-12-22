@@ -44,6 +44,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — #900
+///   1.1 — L174 (the owner's answer 802): the lines about problems name what has one, a match file, and what the app looked
+///          at; `failedSoFar(_:)`
 struct SemanticStorageReport: Equatable, Sendable {
 
     /// Volumes with a shard file on disk. Authoritative.
@@ -116,12 +118,26 @@ struct SemanticStorageReport: Equatable, Sendable {
         if count == 0 {
             return String(
                 localized: "settings.vectors.problems.none.v2",
-                defaultValue: "Nothing has gone wrong since the app opened. The app only notices a problem when it downloads or searches a volume, so this does not mean every file is good.")
+                defaultValue: "The app has no problems on record. It finds one only when it downloads or uses a match file, so a file it hasn’t used yet may still have one.")
         }
-        return String(
-            format: String(localized: "settings.vectors.problems.some.v2 %lld",
-                           defaultValue: "%lld found since the app opened. There may be others in volumes nothing has searched yet."),
-            Int64(count))
+        return CountCopy.phrase(
+            count,
+            one: String(localized: "settings.vectors.problems.some.one",
+                        defaultValue: "The app has a problem on record for %@ match file. It finds one only when it downloads or uses a file, so others may have one too."),
+            many: String(localized: "settings.vectors.problems.some.many",
+                         defaultValue: "The app has problems on record for %@ match files. It finds one only when it downloads or uses a file, so others may have one too."))
+    }
+
+    /// The line under a download's count while files have failed in it.
+    ///
+    /// - Parameter count: How many have failed so far.
+    static func failedSoFar(_ count: Int) -> String {
+        CountCopy.phrase(
+            count,
+            one: String(localized: "settings.vectors.download.failed.one",
+                        defaultValue: "The app couldn’t download %@ match file. See Problems, below."),
+            many: String(localized: "settings.vectors.download.failed.many",
+                         defaultValue: "The app couldn’t download %@ match files. See Problems, below."))
     }
 }
 

@@ -2946,21 +2946,23 @@ Download Missing Vectors
 <!-- END SOURCE: settings.vectors.download.detail.v3.one/.many -->
 
 #### Remove downloaded vectors
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 344–345 | key: settings.vectors.remove.detail.v2 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 338–339 | key: settings.vectors.remove.detail.v2 %@ | shared: iOS+macOS (single edit point) -->
 
 Frees %@. Your volumes, notes and search stay exactly as they are. Related Documents keeps working, but semantic matches are unavailable until these files download again.
 
 <!-- END SOURCE: settings.vectors.remove.detail.v2 %@ -->
 
 #### Retry failed downloads
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 317–318 | key: settings.vectors.retry.detail.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 311–312 | key: settings.vectors.retry.detail.v2 | shared: iOS+macOS (single edit point) -->
 
-Lets the app try the downloads that failed earlier. Worth using if you were offline before.
+*Row L174 (your answer 802). The button downloads the files that failed, at once. Until then it only forgot the failures, and downloaded nothing.*
+
+Worth using if you were offline when they failed.
 
 <!-- END SOURCE: settings.vectors.retry.detail.v2 -->
 
 #### When the build carries no vectors
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 364–365 | key: settings.vectors.unavailable.detail.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 358–359 | key: settings.vectors.unavailable.detail.v2 | shared: iOS+macOS (single edit point) -->
 
 This version of the app cannot match documents by subject, so that part of Related Documents is unavailable. Nothing is wrong with your library.
 
@@ -2969,14 +2971,32 @@ This version of the app cannot match documents by subject, so that part of Relat
 #### Problems — nothing noticed
 <!-- This deliberately REFUSES to give a clean bill of health: the app only notices a problem when it downloads or searches a volume, so 'no problems' would claim more than it knows. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 118–119 | key: settings.vectors.problems.none.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 120–121 | key: settings.vectors.problems.none.v2 | shared: iOS+macOS (single edit point) -->
 
-Nothing has gone wrong since the app opened. The app only notices a problem when it downloads or searches a volume, so this does not mean every file is good.
+The app has no problems on record. It finds one only when it downloads or uses a match file, so a file it hasn’t used yet may still have one.
 
 <!-- END SOURCE: settings.vectors.problems.none.v2 -->
 
+#### Problems — with some on record
+
+*Row L174 (your answer 802). %@ is the count.*
+
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | SemanticStorageReport.problemsCaption | lines: 125–128 | keys: settings.vectors.problems.some.one, settings.vectors.problems.some.many | shared: iOS+macOS (single edit point) -->
+
+**One file / several:** The app has a problem on record for %@ match file. It finds one only when it downloads or uses a file, so others may have one too. / The app has problems on record for %@ match files. It finds one only when it downloads or uses a file, so others may have one too.
+
+<!-- END SOURCE: settings.vectors.problems.some.one/.many -->
+
+#### Match files that failed, while others download
+
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | SemanticStorageReport.failedSoFar(_:) | lines: 137–140 | keys: settings.vectors.download.failed.one, settings.vectors.download.failed.many | shared: iOS+macOS (single edit point) -->
+
+**One file / several:** The app couldn’t download %@ match file. See Problems, below. / The app couldn’t download %@ match files. See Problems, below.
+
+<!-- END SOURCE: settings.vectors.download.failed.one/.many -->
+
 #### A file that did not arrive intact
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 150–151 | key: settings.vectors.error.integrity.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 166–167 | key: settings.vectors.error.integrity.v2 | shared: iOS+macOS (single edit point) -->
 
 The file did not arrive intact, so the app discarded it. Downloading again usually fixes this.
 

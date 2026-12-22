@@ -64,7 +64,7 @@ struct SemanticStorageSection: View {
                 }
                 autoDownloadToggle
                 problemsRow
-                if !report.failures.isEmpty { retryButton }
+                if !report.failures.isEmpty, appState.semanticShardDownload == nil { retryButton }
                 if report.volumesOnDisk > 0 { removeButton }
             } else {
                 unavailableRow
@@ -268,10 +268,7 @@ struct SemanticStorageSection: View {
                     Int64(progress.completed), Int64(progress.total)))
             }
             if progress.failed > 0 {
-                Text(String(
-                    format: String(localized: "settings.vectors.download.failed.v2 %lld",
-                                   defaultValue: "%lld could not be downloaded — see Problems below."),
-                    Int64(progress.failed)))
+                Text(SemanticStorageReport.failedSoFar(progress.failed))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -296,11 +293,8 @@ struct SemanticStorageSection: View {
         )
     }
 
-    /// Clears the remembered failures so the next request can try again.
-    ///
-    /// The fetcher deliberately remembers a failure for the session so the lazy path does not retry
-    /// on every query — right for a query, wrong for someone who has just reconnected. This is the
-    /// half that was missing: `clearFailures()` existed and had no caller anywhere in the app.
+    /// Downloads again what failed this session, with the progress and the Stop of the two buttons above
+    /// (`AppState.retrySemanticShardFetches()`; L174, the owner's answer 802). Offline it can't, so it's dimmed.
     private var retryButton: some View {
         Button {
             Task {
@@ -315,11 +309,11 @@ struct SemanticStorageSection: View {
                               defaultValue: "Try Failed Downloads Again"),
                 systemImage: "arrow.clockwise",
                 detail: String(localized: "settings.vectors.retry.detail.v2",
-                               defaultValue: "Lets the app try the downloads that failed earlier. Worth using if you were offline before.")
+                               defaultValue: "Worth using if you were offline when they failed.")
             )
         }
         .buttonStyle(.plain)
-        .disabled(busy)
+        .disabled(busy || !appState.isOnline)
     }
 
     /// Removes every shard on disk.

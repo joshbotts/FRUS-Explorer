@@ -1207,19 +1207,28 @@ final class AppState {
     /// contend with the downloads this feature exists to accompany.
     ///
     /// Ignores ``automaticSemanticShardDownloads`` — see its note.
-    func downloadAllSemanticShards(scope: SemanticShardScope = .downloadedVolumesOnly) async {
+    ///
+    /// - Parameters:
+    ///   - scope: Which volumes to look at.
+    ///   - failed: The volumes to fetch in place of `scope`'s: the ones **Try Failed Downloads Again** names
+    ///     (``retrySemanticShardFetches()``).
+    func downloadAllSemanticShards(scope: SemanticShardScope = .downloadedVolumesOnly,
+                                   retrying failed: [String]? = nil) async {
         guard let store = semanticShardStore, let fetcher = semanticShardFetcher else { return }
         // A remembered failure blocks a re-request for the session, which is right for the lazy
-        // path and wrong for someone who just pressed a button.
-        await fetcher.clearFailures()
+        // path and wrong for someone who just pressed a button. A retry forgets each as its turn
+        // comes, so that one stopped early keeps the rest on record (L174).
+        if failed == nil { await fetcher.clearFailures() }
 
-        let awaiting = await semanticShardsAwaitingDownload(scope: scope)
+        let awaiting: [String]
+        if let failed { awaiting = failed } else { awaiting = await semanticShardsAwaitingDownload(scope: scope) }
         guard !awaiting.isEmpty else { return }
         semanticShardDownload = SemanticShardDownloadProgress(
             completed: 0, total: awaiting.count, failed: 0)
 
         for volumeID in awaiting {
             if semanticShardDownload?.isCancelled == true { break }
+            if failed != nil { await fetcher.clearFailure(for: volumeID) }
             do {
                 try await fetcher.fetchShard(for: volumeID, into: store)
             } catch {
@@ -1283,13 +1292,19 @@ final class AppState {
             refusals: refusals.compactMapValues { SemanticStorageReport.describe($0) })
     }
 
-    /// Clears remembered shard-fetch failures so the next attempt can retry.
+    /// Downloads again every match file whose download failed this session, whichever button, Meaning search or list of
+    /// Related Documents asked for it, and whether or not its volume is here (L174, the owner's answer 802).
     ///
     /// The fetcher deliberately remembers a failure for the session so the lazy path does not retry
     /// on every query; that is right for a query and wrong for a person who has just reconnected
-    /// and pressed the button. This is the button's half.
+    /// and pressed the button. Until L174 the button only forgot the failures: nothing was downloaded, and the line above
+    /// it then said that nothing had gone wrong.
+    ///
+    /// A file on this device that the store refused is not one of these. It is counted missing, so the two Download buttons
+    /// replace it (``semanticShardsAwaitingDownload(scope:)``).
     func retrySemanticShardFetches() async {
-        await semanticShardFetcher?.clearFailures()
+        guard let fetcher = semanticShardFetcher else { return }
+        await downloadAllSemanticShards(retrying: await fetcher.recordedFailures.keys.sorted())
     }
 
     /// Fetches a volume's semantic shard if it is missing, on a detached background task.

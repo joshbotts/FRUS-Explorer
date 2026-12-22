@@ -1823,35 +1823,35 @@ The app updates the index by itself when a new version improves how indexing wor
 ### Semantic vectors — fetch failures and refusals
 
 #### There is no file available for this volume.
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 143–144 | key: settings.vectors.error.notPublished.v2 -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 159–160 | key: settings.vectors.error.notPublished.v2 -->
 
 There is no file available for this volume.
 
 <!-- END SOURCE: settings.vectors.error.notPublished.v2 -->
 
 #### The file downloaded correctly, but it was made for a diff…
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 156–157 | key: settings.vectors.error.rejected.v2 -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 172–173 | key: settings.vectors.error.rejected.v2 -->
 
 The file downloaded correctly, but it was made for a different version of the app, so it was not kept. A future update will publish a matching one.
 
 <!-- END SOURCE: settings.vectors.error.rejected.v2 -->
 
 #### The download did not finish. The app tries again when you…
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 153–154 | key: settings.vectors.error.transport.v2 -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 169–170 | key: settings.vectors.error.transport.v2 -->
 
 The download did not finish. The app tries again when your connection changes.
 
 <!-- END SOURCE: settings.vectors.error.transport.v2 -->
 
 #### The file is no longer on this device.
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 179–180 | key: settings.vectors.refused.missing.v2 -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 195–196 | key: settings.vectors.refused.missing.v2 -->
 
 The file is no longer on this device.
 
 <!-- END SOURCE: settings.vectors.refused.missing.v2 -->
 
 #### This file was made for a different version of the app, so…
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 176–177 | key: settings.vectors.refused.provenance.v2 -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 192–193 | key: settings.vectors.refused.provenance.v2 -->
 
 This file was made for a different version of the app, so it cannot be used with this one. Remove it and download again.
 
@@ -2898,13 +2898,13 @@ Preparing to summarize…
 
 <!-- END SOURCE: liveactivity.summarizing.preparing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5405–5405 | key: liveactivity.optimizing -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5420–5420 | key: liveactivity.optimizing -->
 
 Finalizing index…
 
 <!-- END SOURCE: liveactivity.optimizing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5447–5448 | key: liveactivity.summarizing.title -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5462–5463 | key: liveactivity.summarizing.title -->
 
 Summarizing FRUS documents
 

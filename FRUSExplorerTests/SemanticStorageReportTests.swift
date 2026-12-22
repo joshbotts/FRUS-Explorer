@@ -6,6 +6,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import CryptoKit
 import Foundation
 import Testing
 @testable import FRUSExplorer
@@ -25,6 +26,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — #900
+///   1.1 — L174 (the owner's answer 802): the lines about problems, and the retry, which downloads
 @Suite("Semantic storage report")
 struct SemanticStorageReportTests {
 
@@ -65,6 +67,7 @@ struct SemanticStorageReportTests {
     private static let hedgeMarkers = [
         "does not mean", "only notices", "may be others",
         "not a clean bill of health", "only recorded", "may exist",
+        "may still have one", "others may have one too",   // L174, the owner's answer 802
     ]
 
     private func hedges(_ caption: String) -> Bool {
@@ -102,6 +105,124 @@ struct SemanticStorageReportTests {
             The hedge check accepts a caption that flatly claims there are no problems, so the two \
             tests above cannot fail and are guarding nothing.
             """)
+    }
+
+    /// The lines as the owner approved them (answer 802), with a count that agrees.
+    @Test("The lines about problems, at none, one and many")
+    func problemLines() {
+        #expect(report().problemsCaption
+                == "The app has no problems on record. It finds one only when it downloads or uses a match file, so a file it hasn’t used yet may still have one.")
+        #expect(report(failures: ["a": "x"]).problemsCaption
+                == "The app has a problem on record for 1 match file. It finds one only when it downloads or uses a file, so others may have one too.")
+        #expect(report(failures: ["a": "x", "b": "x"], refusals: ["c": "y"]).problemsCaption
+                == "The app has problems on record for 3 match files. It finds one only when it downloads or uses a file, so others may have one too.")
+        #expect(SemanticStorageReport.failedSoFar(1) == "The app couldn’t download 1 match file. See Problems, below.")
+        #expect(SemanticStorageReport.failedSoFar(1_200) == "The app couldn’t download 1,200 match files. See Problems, below.")
+    }
+
+    // MARK: - Try Failed Downloads Again (L174, the owner's answer 802)
+
+    /// Until L174 the button only forgot the failures. Now it asks for each file again: the one that arrives leaves
+    /// Problems and the one that fails again stays; and a volume that isn't on this device is asked for too.
+    @Test("Try Failed Downloads Again downloads what failed, and what fails again stays on record")
+    @MainActor
+    func retryDownloadsWhatFailed() async throws {
+        let harness = try await RetryHarness(volumes: ["frus1861", "frus1862", "frus1863"], publishing: [])
+        defer { harness.destroy() }
+        for volume in ["frus1861", "frus1862"] {
+            await #expect(throws: SemanticShardFetcher.FetchError.self) {
+                try await harness.fetcher.fetchShard(for: volume, into: harness.store)
+            }
+        }
+        // The bytes arrive now, and the store, which knows no such generation, won't keep them: the failure is another one,
+        // so the file was asked for again. `frus1862` is still nowhere to be had.
+        try harness.publish("frus1861")
+        await harness.appState.retrySemanticShardFetches()
+        #expect(harness.appState.semanticShardDownload == nil, "the progress ends with the run")
+        let after = await harness.fetcher.recordedFailures
+        guard case .rejectedByStore = after["frus1861"] else {
+            Issue.record("frus1861 was not asked for again: \(String(describing: after["frus1861"]))"); return
+        }
+        guard case .transport = after["frus1862"] else {
+            Issue.record("frus1862's failure is \(String(describing: after["frus1862"]))"); return
+        }
+        #expect(after["frus1863"] == nil, "a file that hadn't failed isn't this button's")
+    }
+
+    /// Stopped partway, the files it hadn't reached keep their failures, so the button and the count stay.
+    @Test("A retry stopped partway keeps the rest on record")
+    @MainActor
+    func aStoppedRetryKeepsTheRest() async throws {
+        let volumes = ["frus1861", "frus1862", "frus1863"]
+        let harness = try await RetryHarness(volumes: volumes, publishing: [])
+        defer { harness.destroy() }
+        for volume in volumes {
+            await #expect(throws: SemanticShardFetcher.FetchError.self) {
+                try await harness.fetcher.fetchShard(for: volume, into: harness.store)
+            }
+        }
+        let run = Task { await harness.appState.retrySemanticShardFetches() }
+        for _ in 0..<100_000 where harness.appState.semanticShardDownload == nil { await Task.yield() }
+        #expect(harness.appState.semanticShardDownload?.total == 3)
+        harness.appState.cancelSemanticShardDownload()
+        await run.value
+        #expect(Set(await harness.fetcher.recordedFailures.keys) == Set(volumes))
+        #expect(harness.appState.semanticShardDownload == nil)
+    }
+
+    /// With nothing failed there's nothing to do, and no progress to show.
+    @Test("With nothing failed, a retry does nothing")
+    @MainActor
+    func retryWithNothingFailed() async throws {
+        let harness = try await RetryHarness(volumes: ["frus1861"], publishing: ["frus1861"])
+        defer { harness.destroy() }
+        await harness.appState.retrySemanticShardFetches()
+        #expect(await harness.fetcher.recordedFailures.isEmpty)
+        #expect(await harness.store.volumeIDsOnDisk().isEmpty)
+    }
+
+    /// The section's half, read from source: the button goes while a download runs, and is dimmed offline.
+    @Test("The retry is hidden while a download runs, and dimmed offline")
+    func theRetryButtonFollowsTheOthers() throws {
+        let source = try Self.source("FRUSExplorer/Settings/SemanticStorageSection.swift")
+        #expect(source.contains("if !report.failures.isEmpty, appState.semanticShardDownload == nil { retryButton }"))
+        let button = try #require(source.components(separatedBy: "private var retryButton: some View {").last?
+            .components(separatedBy: "\n    }\n").first)
+        #expect(button.contains("await appState.retrySemanticShardFetches()"))
+        #expect(button.contains(".disabled(busy || !appState.isOnline)"))
+    }
+
+    /// An `AppState` over a fetcher whose published files are files in a folder, so nothing here reaches the network.
+    @MainActor
+    private struct RetryHarness {
+        let appState = AppState()
+        let store: SemanticShardStore
+        let fetcher: SemanticShardFetcher
+        private let directory: URL
+        private static let payload = Data("not a shard".utf8)
+
+        init(volumes: [String], publishing published: [String]) async throws {
+            await BundledSemanticVectors.prepare()
+            let index = try #require(BundledSemanticVectors.index)
+            directory = FileManager.default.temporaryDirectory
+                .appendingPathComponent("retry-\(UUID().uuidString)", isDirectory: true)
+            let remote = directory.appendingPathComponent("published", isDirectory: true)
+            try FileManager.default.createDirectory(at: remote, withIntermediateDirectories: true)
+            store = SemanticShardStore(directory: directory.appendingPathComponent("shards", isDirectory: true),
+                                       provenance: index.provenance, expectedCounts: [:])
+            let digest = Data(SHA256.hash(data: Self.payload)).map { String(format: "%02x", $0) }.joined()
+            fetcher = SemanticShardFetcher(baseURL: remote, expectations: Dictionary(
+                uniqueKeysWithValues: volumes.map { ($0, .init(bytes: Self.payload.count, sha256: digest)) }))
+            appState.semanticShardStore = store
+            appState.semanticShardFetcher = fetcher
+            for volume in published { try publish(volume) }
+        }
+
+        func publish(_ volume: String) throws {
+            try Self.payload.write(to: directory.appendingPathComponent("published/\(volume).vec"))
+        }
+
+        func destroy() { try? FileManager.default.removeItem(at: directory) }
     }
 
     // MARK: - Deduplication
