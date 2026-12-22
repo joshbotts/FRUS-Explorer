@@ -313,7 +313,7 @@ struct VolumeView: View {
         let isDownloaded = vm.isDownloaded(volume.volumeId)
 
         if !isDownloaded {
-            VolumeDownloadSection(vm: vm, volume: volume, downloadRequested: $downloadRequested)
+            VolumeDownloadSection(vm: vm, volumeId: volume.volumeId, downloadRequested: $downloadRequested)
         } else if let structure = vm.volumeStructures[volume.volumeId] {
             if structure.isEmpty {
                 Section {
@@ -675,11 +675,13 @@ struct SectionRowLabel: View {
 ///
 /// Version history:
 ///   1.0 — L162 (#2315): moved out of `VolumeView`, for `CompilationView` to draw too. A request that queues nothing
-///          gives the button back
+///          gives the button back. Says Volume Removed, with no button, for a volume added from the reader's own file
+///          (`VolumeRemovedCopy`, the owner's answer 738), which it had offered to download
 struct VolumeDownloadSection: View {
 
     let vm: BrowserViewModel
-    let volume: VolumeManifestEntry
+    /// The volume that isn't here.
+    let volumeId: String
     /// Set as the reader asks for the download, so that the button gives way at once, before the volume is in
     /// `AppState.downloadQueue`. The page keeps it, and clears it when the volume leaves the queue: a row of a `List`
     /// can be off screen, and unheard, when that happens.
@@ -689,60 +691,83 @@ struct VolumeDownloadSection: View {
 
     var body: some View {
         Section {
-            VStack(alignment: .leading, spacing: 10) {
-                Label(
-                    String(localized: "browser.volume.downloadRequired",
-                           defaultValue: "Download Required"),
-                    systemImage: "arrow.down.circle"
-                )
-                .font(.headline)
-                // #1766: a page link brought the reader here, since no document on that page
-                // could be named without the volume.
-                if let followed = appState.followedPageLink, followed.volumeId == volume.volumeId,
-                   !followed.opensNothingInTheVolume {
-                    Text(followed.notice)
-                        .font(.callout)
-                    // #2107 (L113): the page itself, on the site, without the download.
-                    FollowedPrintedPageButton(followed: followed)
-                }
-                Text(String(localized: "browser.volume.downloadRequired.detail",
-                            defaultValue: "Download this volume to browse its contents."))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-
-                if downloadRequested || appState.downloadQueue.contains(volume.volumeId) {
-                    HStack(spacing: 10) {
-                        ProgressView()
-                        Text(String(localized: "browser.volume.downloading",
-                                    defaultValue: "Downloading… Contents will appear when the download completes."))
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                } else if let failure = appState.downloadFailures[volume.volumeId] {
-                    // L20 (#1920, HCD-3): the last download failed with its retries spent.
-                    DownloadFailureNotice(failure: failure) { requestDownload() }
-                } else {
-                    Button {
-                        requestDownload()
-                    } label: {
-                        Label(
-                            String(localized: "browser.volume.downloadAction",
-                                   defaultValue: "Download Volume"),
-                            systemImage: "arrow.down.circle"
-                        )
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(vm.downloadManager == nil)
-                }
+            if vm.manifestStore.downloadableEntry(forVolumeId: volumeId) != nil {
+                downloadOffer
+            } else {
+                volumeRemoved
             }
-            .padding(.vertical, 6)
         }
     }
 
-    /// Asks for the download, and gives the button back when nothing is coming: a side-loaded volume has no address
-    /// to download from, and waited on "Downloading…" for good.
+    /// What the page says of a volume the app has no address for: that it was the reader's own file, and how to have
+    /// it back (`VolumeRemovedCopy`).
+    private var volumeRemoved: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(VolumeRemovedCopy.title, systemImage: VolumeRemovedCopy.symbol)
+                .font(.headline)
+            Text(VolumeRemovedCopy.detail)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 6)
+    }
+
+    /// The download, offered, under way or failed.
+    private var downloadOffer: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(
+                String(localized: "browser.volume.downloadRequired",
+                       defaultValue: "Download Required"),
+                systemImage: "arrow.down.circle"
+            )
+            .font(.headline)
+            // #1766: a page link brought the reader here, since no document on that page
+            // could be named without the volume.
+            if let followed = appState.followedPageLink, followed.volumeId == volumeId,
+               !followed.opensNothingInTheVolume {
+                Text(followed.notice)
+                    .font(.callout)
+                // #2107 (L113): the page itself, on the site, without the download.
+                FollowedPrintedPageButton(followed: followed)
+            }
+            Text(String(localized: "browser.volume.downloadRequired.detail",
+                        defaultValue: "Download this volume to browse its contents."))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+
+            if downloadRequested || appState.downloadQueue.contains(volumeId) {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text(String(localized: "browser.volume.downloading",
+                                defaultValue: "Downloading… Contents will appear when the download completes."))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            } else if let failure = appState.downloadFailures[volumeId] {
+                // L20 (#1920, HCD-3): the last download failed with its retries spent.
+                DownloadFailureNotice(failure: failure) { requestDownload() }
+            } else {
+                Button {
+                    requestDownload()
+                } label: {
+                    Label(
+                        String(localized: "browser.volume.downloadAction",
+                               defaultValue: "Download Volume"),
+                        systemImage: "arrow.down.circle"
+                    )
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(vm.downloadManager == nil)
+            }
+        }
+        .padding(.vertical, 6)
+    }
+
+    /// Asks for the download, and gives the button back when nothing is coming: the volume's file is already here, put
+    /// there by another window, or it has no address to download from.
     private func requestDownload() {
-        guard let dm = vm.downloadManager else { return }
+        guard let dm = vm.downloadManager,
+              let volume = vm.manifestStore.downloadableEntry(forVolumeId: volumeId) else { return }
         downloadRequested = true
         Task {
             let outcome = await dm.enqueueDownload(volume)

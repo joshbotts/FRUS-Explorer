@@ -63,6 +63,44 @@ extension CorpusVolumePresence {
     }
 }
 
+// MARK: - VolumeRemovedCopy
+
+/// What the page of a volume, and the page of one of its sections, say once the volume has been removed and the app
+/// can't download it: a volume the reader added from their own file (L162, the owner's answer 738). Browse on iPhone
+/// and iPad and the Mac's Corpus Browser draw the same words, with no button.
+///
+/// Until L162 Browse offered Download Volume for such a volume, which waited on "Downloading…" for good, and the
+/// Mac's page went blank.
+///
+/// Version history:
+///   1.0 — L162 (the owner's answer 738): initial implementation
+enum VolumeRemovedCopy {
+    /// The heading.
+    static let title = String(localized: "browser.volume.removed", defaultValue: "Volume Removed")
+    /// The sentence under it.
+    static let detail = String(localized: "browser.volume.removed.detail",
+                               defaultValue: "You added this volume from your own file, so the app can’t download it. To read it again, add that file in Settings → Volumes & Storage.")
+    /// The symbol both platforms draw beside the heading.
+    static let symbol = "book.closed"
+}
+
+extension ManifestStore {
+    /// The entry to download `volumeId` by, or `nil` when the app has no address for it, which is what
+    /// ``VolumeRemovedCopy`` is for: a volume the reader added from their own file.
+    ///
+    /// The catalogue's own entry is asked for after the entry the app lists. A volume the Office has taken out of its
+    /// repository is listed as one of the reader's own once its file is here, with no address, though the reader
+    /// downloaded it (``refreshLocalEntries(volumesDirectory:)``). Its page goes on offering the download, which then
+    /// says that it failed.
+    ///
+    /// - Parameter volumeId: The volume.
+    /// - Returns: An entry with an address, or `nil`.
+    func downloadableEntry(forVolumeId volumeId: String) -> VolumeManifestEntry? {
+        if let listed = entry(forVolumeId: volumeId), listed.downloadUrl != nil { return listed }
+        return bundledEntries.first { $0.volumeId == volumeId && $0.downloadUrl != nil }
+    }
+}
+
 // MARK: - CorpusVolumePagePhase
 
 /// The Mac volume page's phase as ``CorpusVolumePageFollow`` reads it: the page's own phase without the

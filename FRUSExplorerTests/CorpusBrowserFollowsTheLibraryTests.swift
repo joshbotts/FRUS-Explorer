@@ -727,11 +727,12 @@ struct BrowseFollowsTheLibraryTests {
             try FileManager.default.removeItem(at: file)
             #expect(vm.isAbsent(volumeId), "a section of a volume that has gone offers to index it")
             #expect(heard({ _ = vm.isAbsent(volumeId) }, during: { library.appState.volumeFilesDidChange() }))
-            // With Downloaded only on, Browse's groups leave the volume out from now on, and the store still names it,
+            // With Downloaded only on, Browse's groups leave the volume out from now on, and the store still has it,
             // so its section's page can offer its download.
             vm.filterDownloadedOnly = true
             #expect(!vm.allSubseriesGroups.contains { $0.volumes.contains { $0.volumeId == volumeId } })
-            #expect(vm.manifestStore.entry(forVolumeId: volumeId) != nil, "the section's page can't name its volume")
+            #expect(vm.manifestStore.downloadableEntry(forVolumeId: volumeId) != nil,
+                    "the section's page calls a volume the app can download the reader's own file")
             // The index alone: its documents still list, as they always have.
             try kept.write(to: file)
             try await library.pipeline.indexVolume(volumeId)
@@ -976,11 +977,25 @@ struct BrowseFollowsTheLibraryTests {
         #expect(block.matches(of: /enqueueDownload\(/).count == 1 && block.matches(of: /requestDownload\(\)/).count == 3,
                 "a control of the Download Required block asks for the download by itself")
         #expect(block.contains("if CorpusVolumePageFollow.reopensAfter(outcome) { downloadRequested = false }"),
-                "a side-loaded volume, which has no address to download from, stays on Downloading… for good")
+                "a volume whose file another window put here first stays on Downloading… for good")
+        #expect(block.contains("""
+                        if vm.manifestStore.downloadableEntry(forVolumeId: volumeId) != nil {
+                            downloadOffer
+                        } else {
+                            volumeRemoved
+                        }
+            """), "a volume from the reader's own file is offered as a download, which can't start (answer 738)")
+        let words = try #require(block.range(of: "private var volumeRemoved: some View {"))
+        let wordsEnd = try #require(block.range(of: "\n    }\n", range: words.upperBound..<block.endIndex))
+        let removed = block[words.lowerBound..<wordsEnd.upperBound]
+        #expect(removed.contains("VolumeRemovedCopy.title") && removed.contains("VolumeRemovedCopy.detail")
+                && !removed.contains("Button"), "Volume Removed is drawn in other words, or over a button (answer 738)")
         let section = try String(contentsOf: folder.appendingPathComponent("CompilationView.swift"), encoding: .utf8)
+        // By the volume's id: with Downloaded only on Browse's groups leave out a volume just removed, and the store
+        // lets go of one that was the reader's own file.
         #expect(section.contains("""
-                        if vm.isAbsent(volumeId), let volume {
-                            VolumeDownloadSection(vm: vm, volume: volume, downloadRequested: $downloadRequested)
+                        if vm.isAbsent(volumeId) {
+                            VolumeDownloadSection(vm: vm, volumeId: volumeId, downloadRequested: $downloadRequested)
                         } else {
                             sectionContents
                         }
@@ -989,7 +1004,7 @@ struct BrowseFollowsTheLibraryTests {
                 private var volume: VolumeManifestEntry? {
                     vm.manifestStore.entry(forVolumeId: volumeId)
                 }
-            """), "with Downloaded only on, the section page can't name a volume just removed, or offer its download")
+            """), "with Downloaded only on, the section page can't name a volume just removed")
         let left = try #require(section.range(of: ".onChange(of: appState.downloadQueue.contains(volumeId)) { wasQueued, isQueued in"),
                                 "the section page no longer hears its volume's download end")
         #expect(section[left.upperBound...].prefix(120).contains("if wasQueued, !isQueued { downloadRequested = false }"),
@@ -1000,6 +1015,90 @@ struct BrowseFollowsTheLibraryTests {
                     .contains("AccessibilityNotification.Announcement(DownloadFailureNotice.announcement(for: failure)).post()"),
                 "VoiceOver isn't told that the download failed")
     }
+}
+
+// MARK: - VolumeRemovedTests
+
+/// Which volumes the app has no way to download, so that their pages say Volume Removed, with no button, once they have
+/// gone (L162, the owner's answer 738).
+///
+/// Version history:
+///   1.0 — L162 (the owner's answer 738): initial implementation
+@Suite("A removed volume the app can't download is one the reader added from their own file (answer 738)")
+@MainActor
+struct VolumeRemovedTests {
+
+    /// A volumes folder that holds a small file for each of `volumeIds`.
+    private static func folder(_ volumeIds: [String]) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("l162-removed-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for volumeId in volumeIds {
+            try WiredLibrary.file(documents: 1).write(to: folder.appendingPathComponent("\(volumeId).xml"),
+                                                      atomically: true, encoding: .utf8)
+        }
+        return folder
+    }
+
+    @Test("A volume from the reader's own file has no download, while it is here and once it has gone")
+    func theReadersOwnFileHasNoDownload() throws {
+        let own = "frus1969-76v99"
+        let folder = try Self.folder([own, WiredLibrary.volumeId])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = ManifestStore()
+        #expect(store.downloadableEntry(forVolumeId: WiredLibrary.volumeId)?.downloadUrl != nil,
+                "a catalogue volume that isn't here is said to be the reader's own")
+        store.refreshLocalEntries(volumesDirectory: folder)
+        try #require(store.entry(forVolumeId: own) != nil, "precondition: the app lists the reader's own volume")
+        #expect(store.downloadableEntry(forVolumeId: own) == nil, "its page offers a download that can't start")
+        #expect(store.downloadableEntry(forVolumeId: WiredLibrary.volumeId)?.downloadUrl != nil,
+                "a file named after a catalogue volume is that volume, which can be downloaded")
+        // The removal, after which the app lists the volume no more, and a section's page has only its id to ask by.
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("\(own).xml"))
+        store.refreshLocalEntries(volumesDirectory: folder)
+        try #require(store.entry(forVolumeId: own) == nil, "precondition: the app has let the volume go")
+        #expect(store.downloadableEntry(forVolumeId: own) == nil)
+    }
+
+    @Test("A volume the Office has withdrawn is not said to be the reader's own file")
+    func aWithdrawnVolumeKeepsItsDownload() async throws {
+        let withdrawn = WiredLibrary.volumeId
+        let folder = try Self.folder([withdrawn])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = ManifestStore()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [ListingOfOneVolume.self]
+        await store.fetchLiveManifest(session: URLSession(configuration: configuration))
+        store.refreshLocalEntries(volumesDirectory: folder)
+        // The app lists it as it lists the reader's own: no address, though the reader downloaded it.
+        try #require(store.entry(forVolumeId: withdrawn)?.provenance == .sideloaded,
+                     "precondition: the live listing leaves the volume out")
+        #expect(store.downloadableEntry(forVolumeId: withdrawn)?.downloadUrl != nil,
+                "a reader who downloaded the volume is told that they added it from their own file")
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("\(withdrawn).xml"))
+        store.refreshLocalEntries(volumesDirectory: folder)
+        try #require(store.entry(forVolumeId: withdrawn) == nil)
+        #expect(store.downloadableEntry(forVolumeId: withdrawn)?.downloadUrl != nil)
+    }
+}
+
+/// Answers the Office's listing with one volume, whatever is asked, so that every other volume has been withdrawn. It
+/// holds nothing a test can change, so tests that run side by side can share it.
+private final class ListingOfOneVolume: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let listing: [[String: Any]] = [["name": "frus1900.xml", "size": 30_000, "sha": "abc",
+                                         "download_url": "https://example.test/frus1900.xml"]]
+        guard let url = request.url,
+              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil),
+              let body = try? JSONSerialization.data(withJSONObject: listing) else { return }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }
 
 /// How many of a volume's indexing passes have ended, as a test sets it.
@@ -1073,7 +1172,8 @@ private final class DrawnMarks {
 /// Version history:
 ///   1.0 — L132 (#2230, #2231): initial implementation
 ///   1.1 — L162: the page's presence is read in `CorpusVolumePresence(of:in:)`, which this target runs; and an open
-///          chapter reads itself again after an update (the owner's answer 732)
+///          chapter reads itself again after an update (the owner's answer 732); and the page and chapter of a removed
+///          volume from the reader's own file say so (the owner's answer 738)
 struct CorpusBrowserFollowsTheLibraryWiringTests {
 
     /// The app's source folder.
@@ -1110,9 +1210,9 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
             downloaded, indexed or removed in another window is drawn as it was (#2230). Ask \
             appState.isVolumeDownloaded(_:) and appState.isVolumeIndexed(_:)
             """)
-        // The sidebar's filter and count, the catalogue's two, a row's two and its VoiceOver value's two. The page's are
-        // read in `CorpusVolumePresence(of:in:)` (L162).
-        #expect(throughAppState >= 8, "the scan found \(throughAppState) asks through AppState: it reads nothing")
+        // The sidebar's filter and count, the catalogue's two, a row's two, its VoiceOver value's two and an open
+        // chapter's two. The page's are read in `CorpusVolumePresence(of:in:)` (L162).
+        #expect(throughAppState >= 10, "the scan found \(throughAppState) asks through AppState: it reads nothing")
         #expect(window.contains("CorpusVolumePresence(of: volume.volumeId, in: appState)"))
     }
 
@@ -1123,9 +1223,11 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
         #expect(window.contains("let step = CorpusVolumePageFollow.follow(from: old, to: new, in: pagePhase)"))
         #expect(!window.contains(".onChange(of: appState.downloadQueue)"),
                 "the queue observer that heard only the page's own download is back")
-        #expect(window.contains(
-            "if appState.downloadQueue.contains(volume.volumeId) { downloadingView } else { notDownloadedView }"),
-                "the prompt no longer draws a download another window started")
+        #expect(window.contains("""
+                        if appState.downloadQueue.contains(volume.volumeId) {
+                            downloadingView
+                        } else if appState.manifestStore.downloadableEntry(forVolumeId: volume.volumeId) == nil {
+            """), "the prompt no longer draws a download another window started")
         #expect(window.components(separatedBy: "dm.enqueueDownload(volume)").count == 2, """
             a download button asks for the download by itself again, and waits on Downloading… when none is coming
             """)
@@ -1151,7 +1253,8 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
         let window = try Self.source("App/MacCorpusBrowserWindow.swift")
         let start = try #require(window.range(of: "private struct CorpusSectionDocumentView: View {"))
         let chapter = window[start.upperBound...]
-        let load = try #require(chapter.range(of: ".task(id: appState.finishedIndexingPasses[volumeId, default: 0]) {"),
+        let key = ".task(id: LoadKey(finishedPasses: appState.finishedIndexingPasses[volumeId, default: 0], isGone: isGone)) {"
+        let load = try #require(chapter.range(of: key),
                                 "an open chapter lists the documents of the file before an update until it is opened again")
         #expect(chapter[load.upperBound...].prefix(60).contains("await findSection()"),
                 "an open chapter picks an update's documents by the section as it was before it")
@@ -1160,6 +1263,55 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
         // The section's read and its documents' read, each of which can end after the one that replaced it.
         #expect(chapter.matches(of: /!Task\.isCancelled else \{ return \}/).count == 2,
                 "a read that began before an update can put the old documents back over the new")
+    }
+
+    @Test("The page and the chapter of a removed volume from the reader's own file say so, with no button (answer 738)")
+    func aRemovedOwnFileIsNamed() throws {
+        let window = try Self.source("App/MacCorpusBrowserWindow.swift")
+        // The page, which the catalogue lets go of as the volume is removed.
+        #expect(window.contains("""
+                                    case .volume(let volumeId):
+                                        CorpusVolumePage(volumeId: volumeId,
+                                                         listed: allEntries.first(where: { $0.volumeId == volumeId }),
+                                                         path: $detailPath)
+            """), "the page of a volume the catalogue has let go is drawn from the catalogue, and goes blank")
+        #expect(window.contains("listed ?? last.flatMap { $0.volumeId == volumeId ? $0 : nil }"))
+        #expect(window.contains("""
+                    .onChange(of: listed, initial: true) { _, entry in
+                        if let entry { last = entry }
+                    }
+            """), "the page keeps no entry to draw once the catalogue has let its volume go")
+        #expect(window.contains("""
+                        } else if appState.manifestStore.downloadableEntry(forVolumeId: volume.volumeId) == nil {
+                            // L162 (the owner's answer 738): the reader's own file, which the app can't download.
+                            CorpusVolumeRemovedView()
+                        } else {
+                            notDownloadedView
+                        }
+            """), "the page offers a download that can't start")
+        // The chapter.
+        let start = try #require(window.range(of: "private struct CorpusSectionDocumentView: View {"))
+        let chapter = window[start.upperBound...]
+        #expect(chapter.contains("""
+                        if isGone {
+                            CorpusVolumeRemovedView()
+                        } else {
+                            sectionContent
+                        }
+            """), "an open chapter lists the documents of a volume that has gone")
+        #expect(chapter.contains("""
+                private var isGone: Bool {
+                    appState.downloadManager != nil
+                        && !appState.isVolumeDownloaded(volumeId) && !appState.isVolumeIndexed(volumeId)
+                        && appState.manifestStore.downloadableEntry(forVolumeId: volumeId) == nil
+                }
+            """))
+        // The words, and nothing to press.
+        let view = try #require(window.range(of: "private struct CorpusVolumeRemovedView: View {"))
+        let end = try #require(window.range(of: "\n}\n", range: view.upperBound..<window.endIndex))
+        let words = window[view.upperBound..<end.lowerBound]
+        #expect(words.contains("Text(VolumeRemovedCopy.title)") && words.contains("Text(VolumeRemovedCopy.detail)"))
+        #expect(!words.contains("Button"))
     }
 
     @Test("A removal and a reset say that a volume's file has gone")

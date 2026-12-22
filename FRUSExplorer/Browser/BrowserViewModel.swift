@@ -104,7 +104,7 @@ import Observation
 ///   1.17 — L109 (#2043): `pathWentBack`, which the two-pane layout hands its reader so that Back keeps the rail
 ///   1.18 — L162 (#2315): `isDownloaded(_:)` and `isIndexed(_:)` read `AppState`'s answers, which `init(appState:)`
 ///          hands over, so that Browse's lists and pages follow a volume downloaded, indexed or removed while they are
-///          on screen; and `isAbsent(_:)`, by which a section's page offers the download of a volume that has gone.
+///          on screen; and `isAbsent(_:)`, by which a section's page says of a volume that has gone what its own does.
 ///          The owner's answer 732: a volume's contents and its sections' documents are read again once an indexing
 ///          pass over it has ended, so that an update shows without a relaunch, and `section(openedAs:in:)` gives a
 ///          section's page the section as the update left it
@@ -985,8 +985,8 @@ public final class BrowserViewModel {
     }
 
     /// Whether nothing of the volume is on the device, neither its file nor its documents in the index, as after a
-    /// removal (L162, #2315): a section's page then offers the download, as the volume's own page does, and not an
-    /// index of a file that has gone.
+    /// removal (L162, #2315): a section's page then says what the volume's own page does (`VolumeDownloadSection`), and
+    /// offers no index of a file that has gone.
     ///
     /// `false` until there is a download manager to ask, so that no page says a volume is missing at launch, before
     /// anyone has looked.

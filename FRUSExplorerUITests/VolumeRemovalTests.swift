@@ -66,6 +66,11 @@ import UIKit
 ///   before the removal runs, and touches nothing more: the row must lose its Downloaded and Indexed
 ///   marks and stay listed. To that list it is a removal made in another window, which this suite
 ///   cannot drive. On the code before L162 the row kept both marks after the volume had gone.
+/// - ``testARemovedOwnFilesPageSaysSo()`` — **both idioms** (the owner's answer 738). It opens a seeded
+///   row's page in Browse, a volume the app has no address for, as one from the reader's own file has
+///   none, removes it in Settings and goes back: the page must say Volume Removed, with how to have the
+///   volume back and no Download Volume. On the code before L162 it said Download Required, over a
+///   button that led to "Downloading…" for good.
 ///
 /// Three checks ride along, each in a test that runs on both idioms:
 /// - ``testFreeUpSpaceKeepsItsVolumeWhileRemovingIt()`` taps the row being removed, mid-removal,
@@ -109,7 +114,8 @@ import UIKit
 ///   1.4 — R5 (1.0 (1823)): `removalHoldSeconds` 40 → 90 and `freeUpHoldSeconds` 20 → 45, the fix
 ///          each timing guard names, after L20 measured both walks past their holds under Xcode 27.2
 ///   1.5 — L142 (#2251): a popover is closed by the dismiss region whose frame is the window's
-///   1.6 — L162 (#2315): `testBrowseFollowsARemoval`
+///   1.6 — L162 (#2315): `testBrowseFollowsARemoval`; and `testARemovedOwnFilesPageSaysSo` (the owner's
+///          answer 738)
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -163,6 +169,15 @@ final class VolumeRemovalTests: XCTestCase {
     /// localization, so the default value is what renders.
     private static let removingLabel = "removing…"
 
+    /// What the page of a volume from the reader's own file says once the volume has gone, the start of
+    /// its sentence, and what it must not offer. The app ships no localization, so these are drawn.
+    private static let removedHeading = "Volume Removed"
+    private static let removedSentence = "You added this volume from your own file"
+    private static let downloadButton = "Download Volume"
+
+    /// What Browse says on the page of a volume that prints no chapters, as the seeded rows print none.
+    private static let noSections = "No structural sections found in this volume."
+
     /// A phrase only the side-loaded confirmation carries (#777).
     private static let sideLoadedWarning = "side-loaded"
 
@@ -177,6 +192,9 @@ final class VolumeRemovalTests: XCTestCase {
 
     /// The title the side-load catalogue reads from ``targetVolumeId``'s header.
     private static let targetTitle = "UI Test Storage Row 04"
+
+    /// The end of that title, which Browse's volume search finds it by.
+    private static let targetSearch = "Row 04"
 
     /// How far, in points, a popover's facing edge may sit from its source's facing edge. Covers
     /// the arrow, which XCUI may or may not count in the popover's frame (measured with the fix, it
@@ -497,7 +515,69 @@ final class VolumeRemovalTests: XCTestCase {
         navigator.select(.settings)
     }
 
+    /// The page of a volume from the reader's own file says that it was removed, and how to have it back,
+    /// where it offered a download that could not start.
+    func testARemovedOwnFilesPageSaysSo() throws {
+        launchApp()
+        openTheOwnFilesPageInBrowse()
+        let heading = app.staticTexts[Self.removedHeading].firstMatch
+        XCTAssertFalse(heading.exists, "\(Self.targetVolumeId) is said to be removed while it is here")
+
+        XCTAssertTrue(navigator.select(.settings, resolveTimeout: 20).tapped, "The Settings tab could not be selected")
+        try openVolumeList()
+        let row = try askToRemove(Self.targetVolumeId)
+        try requireConfirmButton().tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 30), "precondition: \(Self.targetVolumeId) was not removed")
+
+        // Browse kept the page the reader was on.
+        XCTAssertTrue(navigator.select(.browse).tapped, "The Browse tab could not be selected")
+        let said = heading.waitForExistence(timeout: 15)
+        keepScreenshot(named: "The page of a removed volume from the reader's own file")
+        XCTAssertTrue(said, """
+            The page of \(Self.targetVolumeId), added from the reader's own file and removed since, does not \
+            say "\(Self.removedHeading)". Tree:
+            \(app.debugDescription)
+            """)
+        XCTAssertTrue(app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", Self.removedSentence)).firstMatch.exists, """
+            "\(Self.removedHeading)" stands without the sentence that says how to have the volume back. Tree:
+            \(app.debugDescription)
+            """)
+        XCTAssertFalse(app.buttons[Self.downloadButton].firstMatch.exists, """
+            The page offers "\(Self.downloadButton)" for a volume the app has no address for.
+            """)
+
+        // A launch opens on the tab the last run left, and this suite's others begin in Settings.
+        navigator.select(.settings)
+    }
+
     // MARK: - Navigation
+
+    /// Browse's volume search ▸ the page of ``targetVolumeId``, whose title the search finds.
+    private func openTheOwnFilesPageInBrowse() {
+        XCTAssertTrue(navigator.select(.browse).tapped, "The Browse tab could not be selected")
+        let field = app.textFields["browse.root.searchField"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 20), "Browse's root shows no volume search")
+        let result = app.buttons["browse.root.searchResult.\(Self.targetVolumeId)"].firstMatch
+        // A loaded simulator's keyboard can drop a key or repeat one, so a search that reads anything else is typed
+        // again. Return puts the keyboard away, and with it any key still repeating.
+        for _ in 0..<5 where !(result.exists && field.value as? String == Self.targetSearch) {
+            let clear = app.buttons["Clear volume search"].firstMatch
+            if clear.exists { clear.tap() }
+            field.tap()
+            field.typeText(Self.targetSearch + "\n")
+            _ = result.waitForExistence(timeout: 8)
+        }
+        XCTAssertTrue(result.exists, """
+            Browse's volume search finds no "\(Self.targetTitle)". Tree:
+            \(app.debugDescription)
+            """)
+        result.tap()
+        XCTAssertTrue(app.staticTexts[Self.noSections].firstMatch.waitForExistence(timeout: 20), """
+            The page of \(Self.targetVolumeId) did not open on the volume's contents. Tree:
+            \(app.debugDescription)
+            """)
+    }
 
     /// Browse ▸ Subseries ▸ the catalogue volume's subseries, scrolled to the volume's row.
     private func openTheCatalogueRowInBrowse() -> XCUIElement {

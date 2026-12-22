@@ -148,6 +148,8 @@ enum CorpusSidebarItem: Hashable {
 ///   1.16 — L132 (#2230): the Subseries counts, Show downloaded only and the All Volumes catalogue's marks read
 ///          `AppState.isVolumeDownloaded(_:)` and `AppState.isVolumeIndexed(_:)`, so they follow a volume
 ///          downloaded, indexed or removed in another window
+///   1.17 — L162 (the owner's answer 738): a volume's page stays when the catalogue lets the volume go, as it does
+///          one added from the reader's own file and then removed, and says so (`CorpusVolumePage`); it went blank
 struct CorpusBrowserWindowView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
@@ -369,9 +371,9 @@ struct CorpusBrowserWindowView: View {
                     Group {
                         switch value {
                         case .volume(let volumeId):
-                            if let entry = allEntries.first(where: { $0.volumeId == volumeId }) {
-                                CorpusVolumeDetailView(volume: entry, path: $detailPath)
-                            }
+                            CorpusVolumePage(volumeId: volumeId,
+                                             listed: allEntries.first(where: { $0.volumeId == volumeId }),
+                                             path: $detailPath)
                         case .section(let volumeId, let section):
                             CorpusSectionDocumentView(volumeId: volumeId, opened: section, path: $detailPath)
                         case .axisList(let spec):
@@ -1242,6 +1244,70 @@ private struct BoundedSubjectsBlock: View {
     }
 }
 
+// MARK: - CorpusVolumePage
+
+/// A volume's page as the window's path holds it, by the volume's id (L162, the owner's answer 738).
+///
+/// The page draws the volume's catalogue entry, and the catalogue lets go of a volume added from the reader's own file
+/// as the volume is removed. The page keeps the entry it was opened with, so that it can say what has happened to the
+/// volume; until L162 there was then nothing to draw, and the column went blank.
+///
+/// Version history:
+///   1.0 — L162 (the owner's answer 738): initial implementation
+private struct CorpusVolumePage: View {
+    let volumeId: String
+    /// The volume's entry, while the catalogue lists it.
+    let listed: VolumeManifestEntry?
+    /// The window's detail-column path; opening a section pushes onto it.
+    @Binding var path: [CorpusNavValue]
+    /// The last entry the catalogue gave, for the volume it was given for: the window can put another volume in the
+    /// page's place.
+    @State private var last: VolumeManifestEntry? = nil
+
+    /// The entry the page draws.
+    private var volume: VolumeManifestEntry? {
+        listed ?? last.flatMap { $0.volumeId == volumeId ? $0 : nil }
+    }
+
+    var body: some View {
+        Group {
+            if let volume {
+                CorpusVolumeDetailView(volume: volume, path: $path)
+            }
+        }
+        .onChange(of: listed, initial: true) { _, entry in
+            if let entry { last = entry }
+        }
+    }
+}
+
+// MARK: - CorpusVolumeRemovedView
+
+/// ``VolumeRemovedCopy`` as the Mac's Corpus Browser draws it, on the page of a removed volume and on the page of one of
+/// its sections: in the form of the page's Volume Not Downloaded, with no button (L162, the owner's answer 738).
+///
+/// Version history:
+///   1.0 — L162 (the owner's answer 738): initial implementation
+private struct CorpusVolumeRemovedView: View {
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: VolumeRemovedCopy.symbol)
+                .font(.system(size: 48))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(VolumeRemovedCopy.title)
+                .font(.headline)
+            Text(VolumeRemovedCopy.detail)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 320)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
+    }
+}
+
 // MARK: - CorpusVolumeDetailView
 
 /// A volume's structural overview (chapters, compilations), pushed into the corpus browser
@@ -1305,7 +1371,8 @@ private struct BoundedSubjectsBlock: View {
 ///          window, whose counts and marks then agree
 ///   1.16 — L162: reads its contents again when the index has taken an update in (#2312), where it went on
 ///          listing the file's before the update; and leaves "Downloading…" when the download is cancelled
-///          (#2313), where it stayed until it was opened again
+///          (#2313), where it stayed until it was opened again. Says Volume Removed of a volume added from the
+///          reader's own file (the owner's answer 738)
 private struct CorpusVolumeDetailView: View {
     let volume: VolumeManifestEntry
     /// The window's detail-column path; opening a section pushes onto it.
@@ -1459,7 +1526,14 @@ private struct CorpusVolumeDetailView: View {
         case .notDownloaded:
             // L132 (#2230): a download another window started is drawn as the page's own is, as iOS's
             // page draws it, and the presence observer opens the volume when it lands.
-            if appState.downloadQueue.contains(volume.volumeId) { downloadingView } else { notDownloadedView }
+            if appState.downloadQueue.contains(volume.volumeId) {
+                downloadingView
+            } else if appState.manifestStore.downloadableEntry(forVolumeId: volume.volumeId) == nil {
+                // L162 (the owner's answer 738): the reader's own file, which the app can't download.
+                CorpusVolumeRemovedView()
+            } else {
+                notDownloadedView
+            }
         case .downloading:      downloadingView
         case .indexing:
             if showingSummaryCard, let meta = appState.completedIndexingMetadata {
@@ -2054,7 +2128,8 @@ private struct DiscoveredMetadataRow: View {
 ///          row by `VolumeSection.ownTextEntry(among:)`
 ///   1.8 — L162 (the owner's answer 732): the page is read again when an indexing pass over its volume ends, and
 ///          shows its section as the pass left it, so an open chapter shows an update; it kept its list until it was
-///          opened again
+///          opened again. Once its volume, added from the reader's own file, has been removed, it says so, as the
+///          volume's page does (the owner's answer 738)
 private struct CorpusSectionDocumentView: View {
     let volumeId: String
     /// The section as it was when the reader opened it, which is what the window's path keeps.
@@ -2105,6 +2180,26 @@ private struct CorpusSectionDocumentView: View {
     /// `true` when this section is the structured archival Sources list.
     private var isSourcesSection: Bool { section.isSourcesList }
 
+    // MARK: - The volume
+
+    /// Whether the volume has been removed, and is one the app can't download: one the reader added from their own
+    /// file (L162, the owner's answer 738). Nothing of the section can be read then. Before the app's services have
+    /// started nothing is known to have gone.
+    private var isGone: Bool {
+        appState.downloadManager != nil
+            && !appState.isVolumeDownloaded(volumeId) && !appState.isVolumeIndexed(volumeId)
+            && appState.manifestStore.downloadableEntry(forVolumeId: volumeId) == nil
+    }
+
+    /// What the page reads its section and documents again for (L162).
+    private struct LoadKey: Equatable {
+        /// How many indexing passes over the volume have finished since launch.
+        var finishedPasses: Int
+        /// The volume has gone. The rows read before it went are then dropped, so that they don't come back with a
+        /// file put back in its place, which has yet to be indexed.
+        var isGone: Bool
+    }
+
     // MARK: - Body
 
     var body: some View {
@@ -2118,12 +2213,17 @@ private struct CorpusSectionDocumentView: View {
         VStack(alignment: .leading, spacing: 0) {
             BoundedTitleHeader(title: section.title)
             Divider()
-            sectionContent
+            if isGone {
+                CorpusVolumeRemovedView()
+            } else {
+                sectionContent
+            }
         }
         .navigationTitle(section.title)
         // As the page opens, and again each time an indexing pass over its volume ends (L162, the owner's
-        // answer 732): an update replaces the volume's file, and the section with it.
-        .task(id: appState.finishedIndexingPasses[volumeId, default: 0]) {
+        // answer 732): an update replaces the volume's file, and the section with it. The volume going, and coming
+        // back, starts it too.
+        .task(id: LoadKey(finishedPasses: appState.finishedIndexingPasses[volumeId, default: 0], isGone: isGone)) {
             await findSection()
             // Skip the document-list fetch for sections handled by dedicated views.
             if canReadSectionDirectly || isPersonsSection || isSourcesSection {

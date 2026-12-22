@@ -173,7 +173,7 @@ struct CompilationView: View {
 
     /// The section's volume, whatever Browse's lists leave out. `allSubseriesGroups`, which this read until L162,
     /// drops a subseries once nothing of it is downloaded and the reader asks for downloaded volumes only, so a
-    /// volume just removed could not be named here, or its download offered (#2315).
+    /// volume just removed could not be named here (#2315).
     private var volume: VolumeManifestEntry? {
         vm.manifestStore.entry(forVolumeId: volumeId)
     }
@@ -217,9 +217,9 @@ struct CompilationView: View {
 
             // L162 (#2315): the volume can be removed, in Settings or from another window, while the reader is
             // on one of its sections. Nothing of the section can be read then, and there is no file to index,
-            // so the page offers the download.
-            if vm.isAbsent(volumeId), let volume {
-                VolumeDownloadSection(vm: vm, volume: volume, downloadRequested: $downloadRequested)
+            // so the page offers the download, or says that a volume from the reader's own file has been removed.
+            if vm.isAbsent(volumeId) {
+                VolumeDownloadSection(vm: vm, volumeId: volumeId, downloadRequested: $downloadRequested)
             } else {
                 sectionContents
             }
