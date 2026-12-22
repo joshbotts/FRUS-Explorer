@@ -6251,14 +6251,14 @@ All notes, collections, summaries, and reading history assigned to “\(sourcePr
 <!-- END SOURCE: project.merge.explanation -->
 
 #### Footer — Merging needs a second project to merge into. Deleting…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectEditorView.swift | ProjectEditorView.manageSection | lines: 271–272 | key: project.editor.manage.footer.only -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectEditorView.swift | ProjectEditorView.manageSection | lines: 263–264 | key: project.editor.manage.footer.only -->
 
 Merging needs a second project to merge into. Deleting keeps your notes, collections, and history — it only unlinks them from this project.
 
 <!-- END SOURCE: project.editor.manage.footer.only -->
 
 #### Footer — Merging moves everything filed here into the project you…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectEditorView.swift | ProjectEditorView.manageSection | lines: 273–274 | key: project.editor.manage.footer -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectEditorView.swift | ProjectEditorView.manageSection | lines: 265–266 | key: project.editor.manage.footer -->
 
 Merging moves everything filed here into the project you choose. Deleting keeps your notes, collections, and history — it only unlinks them from this project.
 

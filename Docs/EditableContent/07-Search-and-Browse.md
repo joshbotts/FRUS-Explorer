@@ -1121,43 +1121,43 @@ None of “%@” is indexed on this device yet — download and index its volume
 
 *In the bar *Select* pins over Settings ▸ Working Corpora, Browse ▸ Working Corpora and, on the Mac, the corpora list's context menu for the corpora selected. Each item's second line is drawn under its name, and a menu cuts it after three lines on an iPhone, so *Subtract…*'s leads with what it needs.*
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.combine | lines: 75–75 | key: corpora.action.combine | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.combine | lines: 77–77 | key: corpora.action.combine | shared: iOS+macOS (single edit point) -->
 
 Combine…
 
 <!-- END SOURCE: corpora.action.combine -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.combineHelp | lines: 95–96 | key: corpora.action.combine.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.combineHelp | lines: 97–98 | key: corpora.action.combine.help | shared: iOS+macOS (single edit point) -->
 
 A new corpus of every document the chosen corpora hold, each once
 
 <!-- END SOURCE: corpora.action.combine.help -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.inCommon | lines: 80–80 | key: corpora.action.inCommon | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.inCommon | lines: 82–82 | key: corpora.action.inCommon | shared: iOS+macOS (single edit point) -->
 
 Documents in Common…
 
 <!-- END SOURCE: corpora.action.inCommon -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.inCommonHelp | lines: 101–102 | key: corpora.action.inCommon.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.inCommonHelp | lines: 103–104 | key: corpora.action.inCommon.help | shared: iOS+macOS (single edit point) -->
 
 A new corpus of the documents every chosen corpus holds
 
 <!-- END SOURCE: corpora.action.inCommon.help -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtract | lines: 85–85 | key: corpora.action.subtract | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtract | lines: 87–87 | key: corpora.action.subtract | shared: iOS+macOS (single edit point) -->
 
 Subtract…
 
 <!-- END SOURCE: corpora.action.subtract -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractHelp | lines: 107–108 | key: corpora.action.subtract.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractHelp | lines: 109–110 | key: corpora.action.subtract.help | shared: iOS+macOS (single edit point) -->
 
 Choose two: a new corpus of one’s documents that the other does not hold.
 
 <!-- END SOURCE: corpora.action.subtract.help -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteChosen | lines: 90–90 | key: corpora.action.deleteChosen | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteChosen | lines: 92–92 | key: corpora.action.deleteChosen | shared: iOS+macOS (single edit point) -->
 
 Delete…
 
@@ -1165,43 +1165,43 @@ Delete…
 
 #### Deleting the corpora chosen
 
-*The selection's *Delete…* asks first, whatever the count; a row's own *Delete* deletes at once, as Settings' row always has. Interpolated with the count, grouped.*
+*Every way to delete a corpus asks first since row L174 (your answers 788 and 813): the selection's *Delete…*, a row's swipe and a row's menu. One corpus is named, “Delete “Berlin 1961”?” (*Asking before a delete*, in `09-Settings-and-App.md`), and several are counted, in the title below. The first message is for one corpus and the second for several.*
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteTitle(_:) | lines: 117–118 | key: corpora.delete.title.one %@ | shared: iOS+macOS (single edit point) -->
-
-Delete %@ Working Corpus?
-
-<!-- END SOURCE: corpora.delete.title.one %@ -->
-
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteTitle(_:) | lines: 119–120 | key: corpora.delete.title.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.corpora(named:) | lines: 125–126 | key: corpora.delete.title.many %@ | shared: iOS+macOS (single edit point) -->
 
 Delete %@ Working Corpora?
 
 <!-- END SOURCE: corpora.delete.title.many %@ -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteMessage | lines: 125–126 | key: corpora.delete.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.corpora(named:) | lines: 118–119 | key: corpora.delete.message.one | shared: iOS+macOS (single edit point) -->
 
-A delete syncs, and removes what it deletes from every device. If you used this corpus as a seed for other corpora, they will not be affected.
+The app deletes it on your other devices too, once they sync. Any corpora you made from it stay as they are.
 
-<!-- END SOURCE: corpora.delete.message -->
+<!-- END SOURCE: corpora.delete.message.one -->
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.corpora(named:) | lines: 127–128 | key: corpora.delete.message.many | shared: iOS+macOS (single edit point) -->
+
+The app deletes them on your other devices too, once they sync. Any corpora you made from them stay as they are.
+
+<!-- END SOURCE: corpora.delete.message.many -->
 
 #### Subtract… — which corpus keeps its documents
 
 *Asked when two corpora are chosen. Each answer is interpolated with the two corpora's names, the kept one first: “Berlin” without “Cuba”, then “Cuba” without “Berlin”.*
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractTitle | lines: 131–131 | key: corpora.subtract.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractTitle | lines: 115–115 | key: corpora.subtract.title | shared: iOS+macOS (single edit point) -->
 
 Subtract Which?
 
 <!-- END SOURCE: corpora.subtract.title -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractMessage | lines: 136–137 | key: corpora.subtract.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractMessage | lines: 120–121 | key: corpora.subtract.message | shared: iOS+macOS (single edit point) -->
 
 The new corpus holds the documents of the first that the second does not hold. Both seeds stay as they are.
 
 <!-- END SOURCE: corpora.subtract.message -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractChoice(keeping:removing:) | lines: 147–147 | key: corpora.subtract.choice %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractChoice(keeping:removing:) | lines: 131–131 | key: corpora.subtract.choice %@ %@ | shared: iOS+macOS (single edit point) -->
 
 “%1$@” without “%2$@”
 
@@ -1211,25 +1211,25 @@ The new corpus holds the documents of the first that the second does not hold. B
 
 *On a corpus's own screen *Select* pins the same bar; its Actions save the documents chosen, or the rest. While documents are chosen, each volume's header offers its whole run at once.*
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.saveChosen | lines: 153–153 | key: corpora.part.saveChosen | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.saveChosen | lines: 137–137 | key: corpora.part.saveChosen | shared: iOS+macOS (single edit point) -->
 
 Save the Chosen as a Corpus…
 
 <!-- END SOURCE: corpora.part.saveChosen -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.saveRest | lines: 158–158 | key: corpora.part.saveRest | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.saveRest | lines: 142–142 | key: corpora.part.saveRest | shared: iOS+macOS (single edit point) -->
 
 Save the Rest as a Corpus…
 
 <!-- END SOURCE: corpora.part.saveRest -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.chooseVolume | lines: 163–163 | key: corpora.part.chooseVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.chooseVolume | lines: 147–147 | key: corpora.part.chooseVolume | shared: iOS+macOS (single edit point) -->
 
 Choose All
 
 <!-- END SOURCE: corpora.part.chooseVolume -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.unchooseVolume | lines: 168–168 | key: corpora.part.unchooseVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.unchooseVolume | lines: 152–152 | key: corpora.part.unchooseVolume | shared: iOS+macOS (single edit point) -->
 
 Choose None
 
@@ -2675,14 +2675,14 @@ iPhone and iPad have the command in Search's More menu, which the iOS body names
 answer 738). It sent a reader to a bookmark button until then.*
 
 #### Empty state (iPhone and iPad)
-<!-- SOURCE: FRUSExplorer/Search/SavedSearchesView.swift | SavedSearchesView.iOSBody | lines: 171–172 | key: savedSearches.empty.detail | shared: iOS only (the macOS wording is the next block) -->
+<!-- SOURCE: FRUSExplorer/Search/SavedSearchesView.swift | SavedSearchesView.iOSBody | lines: 173–174 | key: savedSearches.empty.detail | shared: iOS only (the macOS wording is the next block) -->
 
 After you run a search, open the More menu (•••) and tap Save this search. You can then run it again from here.
 
 <!-- END SOURCE: savedSearches.empty.detail -->
 
 #### Empty state (macOS)
-<!-- SOURCE: FRUSExplorer/Search/SavedSearchesView.swift | SavedSearchesView.macBody | lines: 133–134 | key: savedSearches.empty.detail.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SavedSearchesView.swift | SavedSearchesView.macBody | lines: 135–136 | key: savedSearches.empty.detail.mac | shared: macOS only -->
 
 Click the bookmark button in Search to save a search for quick access later.
 

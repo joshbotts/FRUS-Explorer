@@ -31,6 +31,8 @@ import SwiftData
 /// Version history:
 ///   1.0 — S-3b: initial implementation, replacing macOS `TagRenameSheet` and the iOS
 ///          tap-to-rename / swipe-to-delete pair
+///   1.1 — L174 (the owner's answers 788, 794 and 813): Delete Tag's question names the tag, says which saved searches
+///          will find nothing without it, and hangs on the button, so its arrow points there
 struct TagEditorView: View {
 
     /// The tag being edited.
@@ -52,6 +54,8 @@ struct TagEditorView: View {
     @Environment(AppState.self) private var appState: AppState?
 
     @State private var name: String
+    /// The question Delete Tag asks (`DeleteQuestion`), written as it is asked.
+    @State private var deleteQuestion: DeleteQuestion?
     @State private var showDeleteConfirmation = false
 
     init(tag: UserTag,
@@ -177,10 +181,17 @@ struct TagEditorView: View {
                     }
                     if onDeleted != nil {
                         Button(role: .destructive) {
+                            deleteQuestion = .about(tag, tally: tally, in: modelContext)
                             showDeleteConfirmation = true
                         } label: {
                             Label(String(localized: "tag.editor.delete", defaultValue: "Delete Tag"),
                                   systemImage: "trash")
+                        }
+                        .asksToDelete(deleteQuestion, isPresented: $showDeleteConfirmation) {
+                            UserTagAdmin.deleteCascading(tag, context: modelContext,
+                                                         pipeline: appState?.indexingPipeline)
+                            onDeleted?()
+                            dismiss()
                         }
                     }
                 } header: {
@@ -194,33 +205,6 @@ struct TagEditorView: View {
                 }
             }
         }
-        .confirmationDialog(
-            String(localized: "tag.editor.delete.title", defaultValue: "Delete Tag?"),
-            isPresented: $showDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "tag.editor.delete.confirm", defaultValue: "Delete"),
-                   role: .destructive) {
-                UserTagAdmin.deleteCascading(tag, context: modelContext,
-                                             pipeline: appState?.indexingPipeline)
-                onDeleted?()
-                dismiss()
-            }
-            Button(String(localized: "tag.editor.delete.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(deleteMessage)
-        }
-    }
-
-    /// Names what the delete will actually touch, using the same tally the row showed.
-    private var deleteMessage: String {
-        guard tally.notes > 0 || tally.documents > 0 else {
-            return String(localized: "tag.editor.delete.message.unused",
-                          defaultValue: "This tag isn’t applied to anything.")
-        }
-        return String(localized: "tag.editor.delete.message",
-                      defaultValue: "This tag is removed from \(tally.summary). The notes and documents themselves are kept.")
     }
 
     // MARK: - Save

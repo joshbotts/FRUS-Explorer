@@ -19,21 +19,21 @@ Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md`
 #### Settings-sync toggle detail
 <!-- S-5b made the "single edit point" claim on the three keys below actually true: the macOS Sync pane used to hardcode its own near-identical copy (and had drifted — "shares those settings" vs "shares the settings above"). Both platforms now render `SyncSettingsSection`. -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.rows | lines: 1552–1553 | key: settings.sync.toggle.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.rows | lines: 1564–1565 | key: settings.sync.toggle.detail | shared: iOS+macOS (single edit point) -->
 
 Word-cloud filters & stop lists, citation style, default document mode, and research logging.
 
 <!-- END SOURCE: settings.sync.toggle.detail -->
 
 #### Settings-sync unavailable notice
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.rows | lines: 1564–1565 | key: settings.sync.unavailable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.rows | lines: 1576–1577 | key: settings.sync.unavailable | shared: iOS+macOS (single edit point) -->
 
 Settings sync needs iCloud. Sign in to iCloud and enable it for FRUS Explorer to turn this on.
 
 <!-- END SOURCE: settings.sync.unavailable -->
 
 #### iCloud Sync section footer
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.footerText | lines: 1574–1575 | key: settings.sync.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.footerText | lines: 1586–1587 | key: settings.sync.footer | shared: iOS+macOS (single edit point) -->
 
 When this is on, the device shares the settings above with your other devices that also have it on. Turning it on adopts the settings already in iCloud. Leave it off to keep this device’s settings separate.
 
@@ -1316,7 +1316,7 @@ This deletes every downloaded volume, the search index, and all of your research
 
 #### Erase Everything — first confirmation
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1436–1437 | key: settings.erase.confirm1.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1448–1449 | key: settings.erase.confirm1.message | shared: iOS+macOS (single edit point) -->
 
 Everything listed above will be deleted from this device and from iCloud.
 
@@ -1324,7 +1324,7 @@ Everything listed above will be deleted from this device and from iCloud.
 
 #### Erase Everything — final confirmation
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1452–1453 | key: settings.erase.confirm2.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1464–1465 | key: settings.erase.confirm2.message | shared: iOS+macOS (single edit point) -->
 
 Export your research data first if you might want it back.
 
@@ -1475,7 +1475,7 @@ When on, the app keeps summarizing a few documents at a time while you are not u
 
 *Settings ▸ Display's Reading Width, beside Document Text Size (#1665, the owner's decisions 20 and 50 of 2026-10-15 and 2026-10-16). Three steps on two ladders: on iPhone 60, 70 and 87ch, on iPad and the Mac 70, 87 and 120ch, so each footer below states its device's figures — the mean characters a line at Medium text, measured on the Long Telegram (`ReadingWidth`). A footer's figures change only with a rung, and `ReadingWidthTests` measures them again.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1691–1701 | keys: settings.display.readingWidth.label, settings.display.readingWidth.a11y | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1703–1713 | keys: settings.display.readingWidth.label, settings.display.readingWidth.a11y | shared: iOS+macOS (single edit point) -->
 
 **The control's name:** Reading Width
 
@@ -1483,7 +1483,7 @@ When on, the app keeps summarizing a few documents at a time while you are not u
 
 <!-- END SOURCE: settings.display.readingWidth.control -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1704–1705 | key: settings.display.readingWidth.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1716–1717 | key: settings.display.readingWidth.header | shared: iOS+macOS (single edit point) -->
 
 Reading Width
 
@@ -1495,13 +1495,13 @@ Reading Width
 
 <!-- END SOURCE: settings.display.readingWidth.steps -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1659–1660 | key: settings.display.readingWidth.footer.phone | shared: iPhone only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1671–1672 | key: settings.display.readingWidth.footer.phone | shared: iPhone only -->
 
 How long a document’s lines may grow: about 63 characters at Narrow, 77 at Standard and 100 at Wide, at Medium text. In portrait the screen is narrower than all three.
 
 <!-- END SOURCE: settings.display.readingWidth.footer.phone -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1662–1663 | key: settings.display.readingWidth.footer.wide | shared: iPad and macOS -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1674–1675 | key: settings.display.readingWidth.footer.wide | shared: iPad and macOS -->
 
 How long a document’s lines may grow: about 77 characters at Narrow, 100 at Standard and 145 at Wide, at Medium text. A narrower window, or the Research panel beside the document, makes them shorter.
 
@@ -1511,7 +1511,7 @@ How long a document’s lines may grow: about 77 characters at Narrow, 100 at St
 
 #### Reading mode — footer (iPad and Mac)
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1796–1797 | key: settings.display.reading.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1808–1809 | key: settings.display.reading.footer -->
 
 “Remember Last” reopens documents in the mode you used last, Read or Research. Research mode shows the Research rail in a side panel beside the document. Read mode hides the rail so you can just read. The rail toggle inside a document always wins for that document.
 
@@ -1521,7 +1521,7 @@ How long a document’s lines may grow: about 77 characters at Narrow, 100 at St
 
 #### Reading mode — footer (iPhone)
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1793–1794 | key: settings.display.reading.footer.iphone -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1805–1806 | key: settings.display.reading.footer.iphone -->
 
 The Research rail opens as a bottom sheet from the toolbar’s Research button. It never opens on its own, so it cannot cover a document you only meant to read. Edge-Tap Page Turn moves you between documents while the rail is closed.
 
@@ -2191,7 +2191,7 @@ This order is also the order of your tags in the note editor, the document tag p
 <!-- END SOURCE: settings.tags.list.footer.order.mac -->
 
 #### Not available on this device. Prompts still edit and sync…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 779–780 | key: settings.summarization.availability.unavailable | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 781–782 | key: settings.summarization.availability.unavailable | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 Not available on this device. Prompts still edit and sync to your other devices, where they are used for generation.
@@ -2201,7 +2201,7 @@ Not available on this device. Prompts still edit and sync to your other devices,
 *L20 (#1920, HCD-5): said only where the device cannot run Apple Intelligence. Turned off, or with its model not ready yet, the row says why (`ai.availability.*`, in 08), then the block below.*
 
 #### Prompts still edit and sync to your other devices…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 781–782 | key: settings.summarization.availability.unavailable.prompts | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 783–784 | key: settings.summarization.availability.unavailable.prompts | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 Prompts still edit and sync to your other devices, where they are used for generation.
@@ -2209,7 +2209,7 @@ Prompts still edit and sync to your other devices, where they are used for gener
 <!-- END SOURCE: settings.summarization.availability.unavailable.prompts -->
 
 #### Footer — The prompts the app ships with. They can’t be edited…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 809–810 | key: settings.summarization.standard.footer | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 811–812 | key: settings.summarization.standard.footer | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 The prompts the app ships with. They can’t be edited — start from one with Use as Template.
@@ -2217,7 +2217,7 @@ The prompts the app ships with. They can’t be edited — start from one with U
 <!-- END SOURCE: settings.summarization.standard.footer -->
 
 #### No prompts of your own yet. Prompts you create appear here…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 818–819 | key: settings.summarization.user.empty.where | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 820–821 | key: settings.summarization.user.empty.where | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 No prompts of your own yet. Prompts you create appear here and sync to your other devices via iCloud.
@@ -2327,59 +2327,149 @@ This order is also the order of your tags in the note editor, the document tag p
 <!-- END SOURCE: settings.tags.list.footer.order -->
 
 #### Footer — This order is also the order of the Active Project picker…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | ProjectsSettingsView.body | lines: 782–783 | key: settings.projects.list.footer.order -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | ProjectsSettingsView.body | lines: 784–785 | key: settings.projects.list.footer.order -->
 
 This order is also the order of the Active Project picker, the project switcher and the note editor's project list.
 
 <!-- END SOURCE: settings.projects.list.footer.order -->
 
 #### All notes tagged ‘\(…)’ will be re-tagged with the selected…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | MergeTagSheet.macBody | lines: 994–995 | key: settings.tags.merge.explanation -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | MergeTagSheet.macBody | lines: 997–998 | key: settings.tags.merge.explanation -->
 
 The app switches every note, document, and saved search that uses “\(sourceTag.name)” to the tag you choose. Then it deletes “\(sourceTag.name).”
 
 <!-- END SOURCE: settings.tags.merge.explanation -->
 
+#### Asking before a delete — the title
+
+*Added by row L174 (your answers 788 and 813). The app asks before it deletes a tag, a project, a summary prompt, a working corpus or a saved search, wherever the reader starts it: a swipe, a menu, or the thing’s own page. %@ is its name. The buttons are **Delete** and **Cancel**.*
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.title(naming:unnamed:) | lines: 167–167 | key: settings.delete.title.named %@ | shared: iOS+macOS (single edit point) -->
+
+Delete “%@”?
+
+<!-- END SOURCE: settings.delete.title.named %@ -->
+
+#### Asking before a delete — a tag on notes and documents
+
+*Interpolated with the counts: “12 notes” and “3 documents”.*
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.tagUse(_:) | lines: 71–72 | key: tag.delete.message.both %@ %@ | shared: iOS+macOS (single edit point) -->
+
+The app removes it from %1$@ and %2$@, on your other devices too once they sync. It deletes nothing else.
+
+<!-- END SOURCE: tag.delete.message.both %@ %@ -->
+
+#### Asking before a delete — a tag on notes or documents alone
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.tagUse(_:) | lines: 75–76 | key: tag.delete.message.one %@ | shared: iOS+macOS (single edit point) -->
+
+The app removes it from %@, on your other devices too once they sync. It deletes nothing else.
+
+<!-- END SOURCE: tag.delete.message.one %@ -->
+
+#### Asking before a delete — a tag that’s on nothing
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.tagUse(_:) | lines: 68–69 | key: tag.editor.delete.message.unused | shared: iOS+macOS (single edit point) -->
+
+This tag isn’t applied to anything.
+
+<!-- END SOURCE: tag.editor.delete.message.unused -->
+
+#### Asking before a delete — a tag that one saved search filters by
+
+*Follows the sentence above. The app sets the comma inside the name’s closing quotation mark: “Berlin, 1961,” which will…*
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.tag(named:tally:searches:) | lines: 47–48 | key: tag.delete.savedSearch %@ | shared: iOS+macOS (single edit point) -->
+
+This tag is a filter in the saved search “%@”, which will find nothing without it.
+
+<!-- END SOURCE: tag.delete.savedSearch %@ -->
+
+#### Asking before a delete — a tag that several saved searches filter by
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.tag(named:tally:searches:) | lines: 54–55 | key: tag.delete.savedSearches.many | shared: iOS+macOS (single edit point) -->
+
+This tag is a filter in %@ saved searches, which will find nothing without it.
+
+<!-- END SOURCE: tag.delete.savedSearches.many -->
+
+#### Asking before a delete — a project
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.project(named:) | lines: 88–89 | key: project.delete.message | shared: iOS+macOS (single edit point) -->
+
+Its research question and focus settings go with it, on your other devices too once they sync. Your notes, collections, Archives Visits, summaries, and history stay, but they no longer belong to this project.
+
+<!-- END SOURCE: project.delete.message -->
+
+#### Asking before a delete — a summary prompt or a saved search
+
+*A prompt that has written summaries adds “Its summary stays.” or “Its 14 summaries stay.”*
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.syncs | lines: 159–160 | key: settings.delete.message.syncs | shared: iOS+macOS (single edit point) -->
+
+The app deletes it on your other devices too, once they sync.
+
+<!-- END SOURCE: settings.delete.message.syncs -->
+
+#### Asking before a delete — a saved search that supplies one smart collection
+
+*Follows the sentence above. The comma goes inside the name’s closing quotation mark.*
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.savedSearch(named:smartCollections:) | lines: 140–141 | key: savedSearches.delete.smartCollection %@ | shared: iOS+macOS (single edit point) -->
+
+This search supplies the documents for the smart collection “%@”, which will have none without it.
+
+<!-- END SOURCE: savedSearches.delete.smartCollection %@ -->
+
+#### Asking before a delete — a saved search that supplies several
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.savedSearch(named:smartCollections:) | lines: 147–148 | key: savedSearches.delete.smartCollections.many | shared: iOS+macOS (single edit point) -->
+
+This search supplies the documents for %@ smart collections, which will have none without it.
+
+<!-- END SOURCE: savedSearches.delete.smartCollections.many -->
+
 #### Footer — How many colors the Chronology and Corpus Analytics charts…
 <!-- #1756: re-keyed from settings.display.chartColors.footer. The count is of colors, the gray
      "Other volumes" among them, so the default of 8 names seven volumes; the row above it reads
      "Colors per chart: %lld" (settings.display.chartColors.value.v2), where it said volumes. -->
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1723–1724 | key: settings.display.chartColors.footer.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1735–1736 | key: settings.display.chartColors.footer.v2 -->
 
 How many colors the Chronology and Corpus Analytics charts use for their volumes. When more volumes contribute than there are colors, the last color is a gray “Other volumes” holding the rest, so a chart names one volume fewer than its colors. Each chart can override this per view.
 
 <!-- END SOURCE: settings.display.chartColors.footer.v2 -->
 
 #### Footer — Used for Copy Citation, Share Citation, and the citation…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1749–1750 | key: settings.display.citationStyle.footer.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1761–1762 | key: settings.display.citationStyle.footer.mac | shared: macOS only -->
 
 Used for Copy Citation, Share Citation, and the citation popover’s default. The popover can still switch styles per-presentation for comparison.
 
 <!-- END SOURCE: settings.display.citationStyle.footer.mac -->
 
 #### VoiceOver hint — When on, tapping near the left or right edge of a document…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1784–1785 | key: settings.display.edgeTapNavigation.a11y | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1796–1797 | key: settings.display.edgeTapNavigation.a11y | shared: iOS only -->
 
 When on, tapping near the left or right edge of a document opens the previous or next one — available whenever the Research rail is closed
 
 <!-- END SOURCE: settings.display.edgeTapNavigation.a11y -->
 
 #### Footer — These defaults can be overridden per-session in the Search…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1879–1880 | key: settings.search.scope.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1891–1892 | key: settings.search.scope.footer -->
 
 These defaults can be overridden per-session in the Search filter panel. At least one scope stays on — searching nothing has no result to show.
 
 <!-- END SOURCE: settings.search.scope.footer -->
 
 #### Footer — Documents you have reclassified between “document” and…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1947–1948 | key: settings.search.classificationCorrections.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1959–1960 | key: settings.search.classificationCorrections.footer -->
 
 Documents you have reclassified between “document” and “editorial note.” This filter, badges, counts, and exports follow your corrections.
 
 <!-- END SOURCE: settings.search.classificationCorrections.footer -->
 
 #### Footer — How many lines of matched context each search result shows.…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1962–1963 | key: settings.search.snippet.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1974–1975 | key: settings.search.snippet.footer -->
 
 How many lines of matched context each search result shows. Individual search screens can override this default.
 
@@ -2393,14 +2483,14 @@ A local, on-device record of iCloud sync events. It contains no personal informa
 <!-- END SOURCE: settings.syncDiag.about -->
 
 #### Footer — Merging needs a second tag to merge into. Deleting removes…
-<!-- SOURCE: FRUSExplorer/Settings/TagEditorView.swift | TagEditorView.editorForm | lines: 190–191 | key: tag.editor.manage.footer.only -->
+<!-- SOURCE: FRUSExplorer/Settings/TagEditorView.swift | TagEditorView.editorForm | lines: 201–202 | key: tag.editor.manage.footer.only -->
 
 Merging needs a second tag to merge into. Deleting removes this tag from every note and document that carries it; nothing else is deleted.
 
 <!-- END SOURCE: tag.editor.manage.footer.only -->
 
 #### Footer — Merging re-tags everything here with the tag you choose…
-<!-- SOURCE: FRUSExplorer/Settings/TagEditorView.swift | TagEditorView.editorForm | lines: 192–193 | key: tag.editor.manage.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/TagEditorView.swift | TagEditorView.editorForm | lines: 203–204 | key: tag.editor.manage.footer -->
 
 Merging re-tags everything here with the tag you choose, then removes this one. Deleting removes this tag from every note and document that carries it; nothing else is deleted.
 

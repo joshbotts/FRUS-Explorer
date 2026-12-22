@@ -383,7 +383,7 @@ struct CorporaIndexView: View {
                 Label(String(localized: "common.rename", defaultValue: "Rename"), systemImage: "pencil")
             }
             Button(role: .destructive) {
-                request = WorkingCorpusListRequest(action: .delete([corpus], asks: false))
+                request = WorkingCorpusListRequest(action: .delete([corpus]))
             } label: {
                 Label(String(localized: "common.delete", defaultValue: "Delete"), systemImage: "trash")
             }

@@ -755,6 +755,8 @@ private struct SettingsSummarizationPane: View {
     @State private var showRunSheet = false
     /// Per-prompt summary counts, tallied once per appearance rather than per row.
     @State private var tally: PromptSummaryTally = .empty
+    /// The question a prompt's Delete asks, and of which prompt (L174, the owner's answer 788).
+    @State private var deleting = RowDeleteQuestion()
 
     private var standardPrompts: [SummarizationPrompt] { allPrompts.filter { $0.isStandard } }
     private var userPrompts: [SummarizationPrompt] { allPrompts.filter { !$0.isStandard } }
@@ -850,13 +852,18 @@ private struct SettingsSummarizationPane: View {
                                              defaultValue: "Duplicate"), systemImage: "doc.on.doc")
                             }
                             Divider()
+                            // Asks first (L174, answer 788): it deleted at once, and a delete syncs.
                             Button(role: .destructive) {
-                                modelContext.delete(prompt)
-                                refreshTally()
+                                deleting.ask(.prompt(named: prompt.name, summaries: tally.count(for: prompt.id)),
+                                             of: prompt.id)
                             } label: {
                                 Label(String(localized: "common.delete", defaultValue: "Delete"),
                                       systemImage: "trash")
                             }
+                        }
+                        .asksToDelete(row: prompt.id, $deleting) {
+                            modelContext.delete(prompt)
+                            refreshTally()
                         }
                     }
                 }

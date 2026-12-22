@@ -442,6 +442,7 @@ struct SideloadCatalogueNoticeRow: View {
 ///   1.2 — S-3b: row → editor; "New Tag…" ends the list; the empty state says where tags come from
 ///   1.3 — #1275: the reader's own order, set here by drag in Reorder mode or by Move to Top / Up /
 ///          Down, and read live so a reorder anywhere re-renders the list
+///   1.4 — L174 (the owner's answer 788): the swipe's Delete asks first, with the words of the tag's own page
 private struct UserTagsView: View {
 
     @Environment(\.modelContext) private var modelContext
@@ -472,6 +473,8 @@ private struct UserTagsView: View {
     @State private var pendingNewTag: UserTag? = nil
     /// How much is attached to each tag, fetched once per appearance rather than per row.
     @State private var counts: ResearchItemCounts = .empty
+    /// The question the swipe's Delete asks, and of which tag (L174).
+    @State private var deleting = RowDeleteQuestion()
 
     var body: some View {
         Form {
@@ -498,15 +501,13 @@ private struct UserTagsView: View {
                         }
                         .buttonStyle(.plain)
                         // Swipes stay as shortcuts — everything they do is also a row in the editor.
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
-                                UserTagAdmin.deleteCascading(tag, context: modelContext,
-                                                             pipeline: appState?.indexingPipeline)
-                                counts = ResearchItemCounts.fetch(from: modelContext)
-                            } label: {
-                                Label(String(localized: "settings.tags.delete.swipe",
-                                             defaultValue: "Delete"), systemImage: "trash")
-                            }
+                        .swipesToDelete {
+                            deleting.ask(.about(tag, tally: counts.tag(tag.id), in: modelContext), of: tag.id)
+                        }
+                        .asksToDelete(row: tag.id, $deleting) {
+                            UserTagAdmin.deleteCascading(tag, context: modelContext,
+                                                         pipeline: appState?.indexingPipeline)
+                            counts = ResearchItemCounts.fetch(from: modelContext)
                         }
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
                             Button {
@@ -546,6 +547,7 @@ private struct UserTagsView: View {
                 }
             }
         }
+        .drawnAnewForVoiceOver()
         #if os(iOS)
         // Edit mode is the LIST's, not a section's: set on the Section it flips the Reorder button
         // while UIKit never enters editing, so no drag handles appear (measured on iPad mini).
@@ -645,6 +647,7 @@ private struct ProjectHomeReadingHost: View {
 ///   1.3 — #1275: the reader's own order, set here by drag in Reorder mode or by Move to Top / Up /
 ///          Down, and shared by the Active Project picker
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.5 — L174 (the owner's answer 788): the swipe's Delete asks first, with the words of the project's own page
 private struct ProjectsSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -679,6 +682,8 @@ private struct ProjectsSettingsView: View {
     @State private var showEditor = false
     /// How much is filed under each project, fetched once per appearance rather than per row.
     @State private var counts: ResearchItemCounts = .empty
+    /// The question the swipe's Delete asks, and of which project (L174).
+    @State private var deleting = RowDeleteQuestion()
 
     var body: some View {
         Form {
@@ -742,15 +747,12 @@ private struct ProjectsSettingsView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
-                                ProjectAdminService.delete(project, context: modelContext,
-                                                           appState: appState)
-                                counts = ResearchItemCounts.fetch(from: modelContext)
-                            } label: {
-                                Label(String(localized: "settings.projects.delete.swipe",
-                                             defaultValue: "Delete"), systemImage: "trash")
-                            }
+                        .swipesToDelete {
+                            deleting.ask(.project(named: project.name), of: project.id)
+                        }
+                        .asksToDelete(row: project.id, $deleting) {
+                            ProjectAdminService.delete(project, context: modelContext, appState: appState)
+                            counts = ResearchItemCounts.fetch(from: modelContext)
                         }
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
                             Button {
@@ -815,6 +817,7 @@ private struct ProjectsSettingsView: View {
                             defaultValue: "Open Tags to rename, merge or delete a tag. Open Volume Scopes to edit or delete a scope — scopes cannot be merged."))
             }
         }
+        .drawnAnewForVoiceOver()
         #if os(iOS)
         // Edit mode is the LIST's, not a section's — see UserTagsView. Only the project rows carry
         // `onMove`, so they are the only rows that show a handle.
@@ -1094,6 +1097,8 @@ struct MergeTagSheet: View {
 ///   1.2 — 2026-10-09: #1590 — the New Prompt sheet is presented from an item
 ///          (`NewPromptRequest`) that carries the copy Use as Template or Duplicate made, where a
 ///          Bool beside a sibling `@State` opened the first one of a visit blank
+///   1.3 — L174 (the owner's answer 788): a prompt's swipe to Delete asks first. It was `.onDelete`, where one long
+///          swipe deleted a prompt with no question and no undo
 private struct SummarizationPromptsSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -1109,6 +1114,8 @@ private struct SummarizationPromptsSettingsView: View {
     @State private var showRunSheet = false
     /// Per-prompt summary counts, tallied once per appearance rather than per row.
     @State private var tally: PromptSummaryTally = .empty
+    /// The question the swipe's Delete asks, and of which prompt (L174).
+    @State private var deleting = RowDeleteQuestion()
 
     var body: some View {
         Form {
@@ -1116,6 +1123,7 @@ private struct SummarizationPromptsSettingsView: View {
             promptsSection
             generateSection
         }
+        .drawnAnewForVoiceOver()
         .navigationTitle(String(localized: "settings.pane.summarization",
                                 defaultValue: "Summarization"))
         #if os(iOS)
@@ -1237,10 +1245,14 @@ private struct SummarizationPromptsSettingsView: View {
                         }
                         .tint(.accentColor)
                     }
-                }
-                .onDelete { offsets in
-                    for i in offsets { modelContext.delete(user[i]) }
-                    refreshTally()
+                    .swipesToDelete {
+                        deleting.ask(.prompt(named: prompt.name, summaries: tally.count(for: prompt.id)),
+                                     of: prompt.id)
+                    }
+                    .asksToDelete(row: prompt.id, $deleting) {
+                        modelContext.delete(prompt)
+                        refreshTally()
+                    }
                 }
             }
 
