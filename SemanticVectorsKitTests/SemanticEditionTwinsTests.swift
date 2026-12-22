@@ -6,6 +6,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import Foundation
 import Testing
 @testable import SemanticVectorsKit
 
@@ -53,5 +54,44 @@ struct SemanticEditionTwinsTests {
             == SemanticEditionTwins.foldKey(volumeID: "frus1951-54Iran", documentID: "d166"))
         #expect(SemanticEditionTwins.foldKey(volumeID: "frus1951-54Iran", documentID: "d166")
             != SemanticEditionTwins.foldKey(volumeID: "frus1951-54Iran", documentID: "d167"))
+    }
+
+    // MARK: - The other edition's copies of what is held (row L172)
+
+    /// The shipped index, whose volumes are the series'.
+    private static func shippedIndex() throws -> SemanticVectorIndex {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Resources/semantic-vectors-index.json")
+        return SemanticVectorIndex(file: try JSONDecoder().decode(
+            SemanticVectorsArtifacts.Index.self, from: Data(contentsOf: url)))
+    }
+
+    @Test("Each document of an edition that isn't held is paired with the held edition's, by its id")
+    func theOtherEditionsCopies() throws {
+        let index = try Self.shippedIndex()
+        for (held, other) in [("frus1951-54Iran", "frus1951-54IranEd2"), ("frus1951-54IranEd2", "frus1951-54Iran"),
+                              ("frus1969-76ve15p2Ed2", "frus1969-76ve15p2")] {
+            let copies = index.editionCopies(ofHeld: [held, "frus1894Nicaragua"])
+            #expect(copies.map(\.documentID) == index.documentIDs(forVolume: other), "\(held)")
+            for copy in copies {
+                #expect(copy.heldVolumeID == held)
+                #expect(copy.row == index.row(documentID: copy.documentID, volumeID: other))
+                #expect(copy.heldRow == index.row(documentID: copy.documentID, volumeID: held))
+            }
+        }
+        // The second edition of the Western Europe volume prints documents the first doesn't have: no copies.
+        let first = try #require(index.documentIDs(forVolume: "frus1969-76ve15p2"))
+        let second = try #require(index.documentIDs(forVolume: "frus1969-76ve15p2Ed2"))
+        #expect(!first.contains("d344") && second.contains("d344"))
+        #expect(index.editionCopies(ofHeld: ["frus1969-76ve15p2"]).map(\.documentID) == second.filter(first.contains))
+    }
+
+    @Test("A library with both editions, or neither, has no copies past it")
+    func noCopiesWithoutAPair() throws {
+        let index = try Self.shippedIndex()
+        #expect(index.editionCopies(ofHeld: ["frus1951-54Iran", "frus1951-54IranEd2"]).isEmpty)
+        #expect(index.editionCopies(ofHeld: ["frus1894Nicaragua", "frus1961-63v06"]).isEmpty)
+        #expect(index.editionCopies(ofHeld: []).isEmpty)
+        #expect(index.editionCopies(ofHeld: Set(index.volumes.map(\.volumeID))).isEmpty)
     }
 }

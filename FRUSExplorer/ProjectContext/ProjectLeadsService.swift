@@ -289,10 +289,6 @@ enum ProjectLeadsService {
                 recordByKey[row.key.compositeString] = row.record
             }
         }
-        if Task.isCancelled {
-            signposter.endInterval("recompute", recomputeState, "cancelled")
-            return .none
-        }
         // The keys the researcher has dismissed from Suggested Next — so the aggregator can backfill
         // their display slots with the next-best leads while keeping the dismissed ones hidden. A
         // small scoped fetch on the main context (it sees the just-dismissed state, saved above).
@@ -301,8 +297,14 @@ enum ProjectLeadsService {
             ((try? context.fetch(FetchDescriptor<ProjectLeadEntry>(
                 predicate: #Predicate { $0.projectId == pid && $0.dismissed == true }))) ?? [])
                 .map(\.documentKey))
-        let candidates = ProjectLeadsAggregator.aggregate(
-            perSeedRelated: perSeed, seedKeys: seedSet, dismissedKeys: dismissedKeys, limit: leadLimit)
+        let candidates = await ProjectLeadsAggregator.leads(
+            perSeedRelated: perSeed, seedKeys: seedSet, dismissedKeys: dismissedKeys, limit: leadLimit,
+            in: appState.indexingPipeline)
+        // After the last wait before the upsert, so that a superseded pass writes nothing.
+        if Task.isCancelled {
+            signposter.endInterval("recompute", recomputeState, "cancelled")
+            return .none
+        }
         applyLeads(candidates, records: recordByKey, forProject: projectId, in: context)
 
         // S-2: what the project reaches BEYOND the reader's library — one multi-probe pass over
