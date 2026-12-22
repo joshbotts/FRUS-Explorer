@@ -952,6 +952,14 @@ struct MergeTagSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selectedTagId: UUID? = nil
 
+    /// What the merge does to the tag's uses and then to the tag, whose name the reader gave: the period after it goes
+    /// inside its quotation mark, and isn't doubled after a name that ends in one (L174).
+    nonisolated static func explanation(merging name: String) -> String {
+        SemanticMapPlateScope.insideQuotes(String(
+            localized: "settings.tags.merge.explanation",
+            defaultValue: "The app switches every note, document, and saved search that uses “\(name)” to the tag you choose. Then it deletes “\(name)”."))
+    }
+
     @ViewBuilder
     private func mergeTagRow(tag: UserTag) -> some View {
         let isSelected: Bool = selectedTagId == tag.id
@@ -1006,8 +1014,7 @@ struct MergeTagSheet: View {
 
                     Divider()
 
-                    Text(String(localized: "settings.tags.merge.explanation",
-                                defaultValue: "The app switches every note, document, and saved search that uses “\(sourceTag.name)” to the tag you choose. Then it deletes “\(sourceTag.name).”"))
+                    Text(Self.explanation(merging: sourceTag.name))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -1056,8 +1063,7 @@ struct MergeTagSheet: View {
                     }
                 }
 
-                Text(String(localized: "settings.tags.merge.explanation",
-                            defaultValue: "The app switches every note, document, and saved search that uses “\(sourceTag.name)” to the tag you choose. Then it deletes “\(sourceTag.name).”"))
+                Text(Self.explanation(merging: sourceTag.name))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

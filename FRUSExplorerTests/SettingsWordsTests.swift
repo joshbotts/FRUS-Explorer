@@ -29,6 +29,23 @@ struct ResearchSettingsWordsTests {
     }
 }
 
+// MARK: - MergeTagWordsTests (L174)
+
+/// What the Merge Tag sheet says a merge does, whose last word is a name the reader gave.
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+@Suite("What merging a tag does (L174)")
+struct MergeTagWordsTests {
+
+    @Test("The period after the tag's name is inside its quotation mark, and isn't doubled",
+          arguments: [("Berlin", "“Berlin.”"), ("U.S.S.R.", "“U.S.S.R.”"), ("Who lost China?", "“Who lost China?”")])
+    func thePeriodIsInside(_ name: String, _ end: String) {
+        #expect(MergeTagSheet.explanation(merging: name)
+                == "The app switches every note, document, and saved search that uses “\(name)” to the tag you choose. Then it deletes \(end)")
+    }
+}
+
 // MARK: - ClassificationQuestionTests (L174)
 
 /// The question the Research rail asks before a classification correction, and before FRUS's classification is restored

@@ -13,19 +13,19 @@ import SwiftUI
 /// Compact "Index Health" block for the Storage settings pane, shared by the
 /// iOS `VolumesStorageHubView` and the macOS `MacVolumesStorageHub`.
 ///
-/// Merges three previously disconnected facts about the search index into one
+/// Merges two previously disconnected facts about the search index into one
 /// display (Session 162, user request):
 ///
 /// 1. **Status** — whether the index is being updated right now
 ///    (`AppState.indexingBatch != nil`), has a version-triggered
 ///    update pending (`needsDateReindex` / `needsFTSRebuildReindex` — normally
 ///    started automatically at launch), or is current.
-/// 2. **Format version** — the installed date-index version vs.
-///    `IndexingPipeline.currentDateIndexVersion`, so the pane shows *which*
-///    generation of the extraction pipeline built the on-disk index.
-/// 3. **Integrity** — the manual "Check Integrity" button (SQLite
+/// 2. **Integrity** — the manual "Check Integrity" button (SQLite
 ///    `quick_check` + FTS5 `integrity-check`; the expensive on-demand
 ///    diagnostic) with its inline result list.
+///
+/// The index's format version stood under the status until L174 (the owner's answer 801). *Copy Research-State Record*,
+/// beside the integrity button, still gives it.
 ///
 /// The status row is passive observation; only the integrity check runs work,
 /// and it is disabled while any indexing is active (its own activity, the
@@ -35,6 +35,7 @@ import SwiftUI
 ///   1.0 — Session 162: initial implementation
 ///   1.1 — 2026-12-21 (row L169, the owner's answer 728): Check Integrity's hint says what it does, without the
 ///         database's own words, and that it can take a minute or more
+///   1.2 — L174 (the owner's answer 801): the status row no longer gives the index's format version
 struct IndexHealthView: View {
 
     @Environment(AppState.self) private var appState
@@ -64,16 +65,6 @@ struct IndexHealthView: View {
 
     /// Flips the copy button's label for two seconds, so the press is acknowledged.
     @State private var copiedRecord = false
-
-    /// Installed date-index version from UserDefaults (0 before the first index).
-    private var installedVersion: Int {
-        UserDefaults.standard.integer(forKey: IndexingPipeline.dateIndexVersionKey)
-    }
-
-    /// Latest version of the indexing process shipped in this build.
-    private var currentVersion: Int {
-        IndexingPipeline.currentDateIndexVersion
-    }
 
     private var status: HealthStatus {
         // Queue-grained: per volume this dropped back to `.upToDate` in every gap,

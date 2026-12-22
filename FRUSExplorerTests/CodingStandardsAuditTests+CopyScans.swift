@@ -3250,8 +3250,9 @@ extension CodingStandardsAuditTests {
                 flagged["\(path) | \(lexed.key(of: literal))", default: []].append("line \(literal.line)")
             }
         }
-        // 109 such literals at cd21091f, read by a script before this scan existed.
-        #expect(flagged.count >= 80, "Only \(flagged.count) entr(ies) flagged: the scan is broken, not the tree clean.")
+        // 109 such literals at cd21091f, read by a script before this scan existed, and 73 since L174. The floor stays well
+        // under what is left, since each copy row takes some out.
+        #expect(flagged.count >= 40, "Only \(flagged.count) entr(ies) flagged: the scan is broken, not the tree clean.")
         Self.dumpIfAsked(flagged.keys, as: "numberBaseline")
         let violations = Self.baselineViolations(
             flagged: Set(flagged.keys), baseline: Self.numberBaseline,
