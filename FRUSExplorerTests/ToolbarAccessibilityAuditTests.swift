@@ -3930,12 +3930,12 @@ extension MaskedSwift {
 /// ## The defect it stops
 /// iOS draws a section's heading, and a grouped list's footer, in a gray of its own, and `.foregroundStyle(.secondary)` on
 /// a text there is half of that gray: 1.71:1 on the gray around the list and 1.74:1 in a plain list, beside words at 3.29:1
-/// and 3.44:1. Seven lines read so (the owner's answer 828), the Archives Visits list's footer among them.
+/// and 3.44:1. Eight lines read so (the owner's answers 828 and 840), Chronology's under each day's heading among them.
 ///
 /// ## What it pins
 /// Every `Text` in the heading or footer of a `Section` or a `WrappingFooterSection`, as iOS compiles it, chains no
 /// `.secondary`, `.tertiary` or `.quaternary`: written there, passed to `header:` or `footer:`, or in a member of the same
-/// type that is named there. ``waiting`` lists the one line that has an answer of its own to wait for.
+/// type that is named there.
 ///
 /// A gray on the slot's OUTERMOST stack or label is not read, because iOS doesn't halve that one: New Batch Run's footer
 /// under **Start** has one, and reads 3.29:1. `CaptionStyleTests.aGrayOnAGray` draws both.
@@ -3959,10 +3959,6 @@ struct HeadingGraySourceTests {
         let text: String
         var description: String { "\(path):\(line) Text\(text)" }
     }
-
-    /// The lines that wait for the owner, each a file and its text's arguments. Chronology's line under each day's heading is
-    /// in three screenshots and three App Store pictures.
-    static let waiting: Set<String> = ["Chronology/ChronologyView.swift (aggregateLine(group))"]
 
     /// How many headings and footers iOS compiles: a floor, so a scan that found none cannot pass.
     static let slotFloor = 250
@@ -4017,7 +4013,7 @@ struct HeadingGraySourceTests {
         return (slots, grays)
     }
 
-    @Test("No text in a list's heading or footer has a gray of its own on iPhone and iPad, but the lines that wait for the owner")
+    @Test("No text in a list's heading or footer has a gray of its own on iPhone and iPad")
     func noTextHasAGrayOfItsOwn() throws {
         let paths = try FileManager.default.subpathsOfDirectory(atPath: Self.sourceRoot.path)
             .filter { $0.hasSuffix(".swift") }
@@ -4031,13 +4027,10 @@ struct HeadingGraySourceTests {
             grays.formUnion(found.grays)
         }
         #expect(slots >= Self.slotFloor, "the scan found \(slots) headings and footers, under \(Self.slotFloor): it is not finding them")
-        let unexpected = grays.filter { !Self.waiting.contains("\($0.path) \($0.text)") }
-        #expect(unexpected.isEmpty, """
-            \(unexpected.count) line(s) of a heading or footer are grayed twice on iPhone and iPad, once by the list and once \
-            by the app. Take the app's gray off: \(unexpected.map(\.description).sorted().joined(separator: ", "))
+        #expect(grays.isEmpty, """
+            \(grays.count) line(s) of a heading or footer are grayed twice on iPhone and iPad, once by the list and once by the \
+            app. Take the app's gray off: \(grays.map(\.description).sorted().joined(separator: ", "))
             """)
-        let mended = Self.waiting.subtracting(grays.map { "\($0.path) \($0.text)" })
-        #expect(mended.isEmpty, "no longer grayed twice, so take it off the waiting list: \(mended.sorted())")
     }
 
     /// One fixture: a file, and the texts in it that have a gray of their own in a heading or footer.
