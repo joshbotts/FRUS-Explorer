@@ -3628,11 +3628,13 @@ Coverage: only %1$lld of the %2$lld volumes in the series contribute any of thes
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 632–633 | key: archival.export.caveat.flows.coverage.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 0–3 | keys: archival.export.caveat.flows.coverage.v3.one, archival.export.caveat.flows.coverage.v3.many -->
 
-Coverage: only %1$@ of the %2$@ counted contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period. *(Interpolated with the volumes that contribute a reference, grouped — “255” — and the volumes the flow index counted, in the count's own noun — “553 volumes”. “No document dates”, where the retired block said “no dates”, since the corpus sentence above it now gives the day the data was counted.)*
+**One:** Coverage: of the %2$@ counted, %1$@ has a reference from one collection to another. Most volumes that cover the years before 1945 have none, because their source notes name no collection. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period.
 
-<!-- END SOURCE: archival.export.caveat.flows.coverage.v2 %@ %@ -->
+**More:** Coverage: of the %2$@ counted, %1$@ have a reference from one collection to another. Most volumes that cover the years before 1945 have none, because their source notes name no collection. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period. *(Interpolated with the volumes that lead from one collection to another, grouped — “317” — and the volumes the flow index counted, in the count's own noun — “553 volumes”.)*
+
+<!-- END SOURCE: archival.export.caveat.flows.coverage.v3 -->
 
 ---
 
@@ -3656,11 +3658,11 @@ Excluded: central-file classes. Between them the whole series carries %1$lld ref
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 637–638 | key: archival.export.caveat.flows.classes.v2 %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 0–1 | key: archival.export.caveat.flows.classes.v3 %@ %@ %@ -->
 
-Excluded: central-file classes. Across the %1$@ counted, references from one class to another number %2$@ over %3$@ pairs, under two per pair, which is too thin to rank, and there are no labels to rank them with. *(Interpolated with the volumes the flow index counted, in the count's own noun — “553 volumes” — then the references and the pairs, grouped — “5,392”, “3,256”, which the retired block printed as 5392 and 3256.)*
+Excluded: references from one central-file class to another. Across the %1$@ counted, they number %2$@ over %3$@ pairs, under two per pair. This table covers collections only. *(Interpolated with the volumes the flow index counted, in the count's own noun — “553 volumes” — then the references and the pairs, grouped — “28,092”, “15,079”.)*
 
-<!-- END SOURCE: archival.export.caveat.flows.classes.v2 %@ %@ %@ -->
+<!-- END SOURCE: archival.export.caveat.flows.classes.v3 %@ %@ %@ -->
 
 ---
 

@@ -264,7 +264,7 @@ public actor CrossReferenceStore {
     /// the bundled index does not store. The completion only adds pairs, never replaces one.
     ///
     /// The synthesised edges are typed `.footnote`, and that is a deliberate approximation rather
-    /// than a guess: 95.3% of document-to-document references in the corpus are an editor's
+    /// than a guess: 94.6% of document-to-document references in the corpus are an editor's
     /// annotation, and the index stores the footnote count per target instead of a flag per edge.
     /// Any surface that distinguishes the two must read `ResolvedEdgeIndex.footnoteSourceCount`
     /// rather than trusting an individual synthesised edge's type.

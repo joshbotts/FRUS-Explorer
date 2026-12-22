@@ -21,7 +21,7 @@ import Foundation
 /// the missing edge was never in the table to be flagged.
 ///
 /// ## Cross-volume only, and why that is the whole answer
-/// 69,261 of the corpus's 77,898 document-to-document citations are **same-volume**. If you can
+/// 69,261 of the corpus's 77,898 citations of a document by its number are **same-volume**. If you can
 /// see a document you have its volume, so the local table already holds every one of those. What
 /// is left — 8,700 edges into 5,803 documents from 185 volumes, 63 of them from sections — is
 /// exactly the set that is structurally unreachable without this file, and it fits in 285 KB.
@@ -204,7 +204,7 @@ public struct ResolvedEdgeIndex: Decodable, Sendable {
 
     /// Of those citing documents, how many cite from an editor's footnote rather than body text.
     ///
-    /// 95.3% of document-to-document references in the corpus are footnotes, so a surface that
+    /// 94.6% of document-to-document references in the corpus are footnotes, so a surface that
     /// presents these as the documents' own citations misdescribes almost all of them.
     public func footnoteSourceCount(volumeId: String, documentId: String) -> Int {
         guard let position = rowByKey["\(volumeId)/\(documentId)"] else { return 0 }

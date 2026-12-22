@@ -429,7 +429,7 @@ struct LibraryPlaceSentenceTests {
         var flows = ArchivalFlowsData(
             focus: nil, focusCategory: nil, endpoints: [], allEndpoints: [], totalReferences: 100,
             sameUnitReferences: 0, topPairs: [], footnoteShare: 0.953, volumesWithEdges: 254, volumesScanned: 553,
-            classBetweenReferences: 4_663, classBetweenPairs: 2_730)
+            classBetweenReferences: 4_663, classBetweenPairs: 2_730, volumesBetweenCollections: 240)
         flows.seriesCount = counted
         let builders: [(LibraryPlace) -> AnalyticsProvenance] = [
             { ArchivalAnalyticsExport.ranking(band: band, lens: .centralFileClasses, weight: .volumes,

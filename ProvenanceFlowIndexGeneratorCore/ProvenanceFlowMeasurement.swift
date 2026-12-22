@@ -30,7 +30,8 @@ import SourceNoteKit
 /// ## The bar, from #764
 /// The class→class axis shipped as a measurement rather than a feature because it scored
 /// 1.7 references per pair, a largest single cell of 31, and a top-100 concentration of 18.6%
-/// against the collection axis's 42.5%. Those are the comparanda printed below.
+/// against the collection axis's 42.5%. Those are the comparanda printed below. They were measured before references by
+/// page counted (index version 81); the axis has 1.9 per pair, 117 and 10.4% now, against 40.4%.
 public enum ProvenanceFlowMeasurement {
 
     /// The five era bands the archival surfaces use, as (firstYear, lastYear, title).

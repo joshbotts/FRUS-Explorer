@@ -124,10 +124,11 @@ struct ResolvedEdgeIndexTests {
         // through one function.
         #expect(coverage.crossVolumePageReferences == 48_604)
         #expect(coverage.pageEdges == 29_391)
-        // The same harvest #764 reports, so the two artifacts cannot disagree about the corpus.
+        // The same harvest #764 reports, so the two artifacts cannot disagree about the corpus. The flow index counts a
+        // reference by page as well since index version 81, and says how many of its references are.
         #expect(coverage.documentEdges == 77_898, """
-            \(coverage.documentEdges) document edges, not the 77,898 the provenance flow index \
-            reports from the same harvester. Two artifacts disagreeing about the corpus means one \
+            \(coverage.documentEdges) document edges, not the 77,898 that the provenance flow index \
+            has by number from the same harvester. Two artifacts disagreeing about the corpus means one \
             of them is reading it differently.
             """)
         #expect(coverage.sameVolumeEdges == 69_261)

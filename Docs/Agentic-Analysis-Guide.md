@@ -2213,7 +2213,7 @@ narrates (§4.3).
 
 Until you scope hits to their enclosing `<div type="document">`, *"this volume is about X"* and
 *"this volume indexes X"* are indistinguishable in every number you publish. This project has already
-measured the analogous ratio for cross-references at **95.3% editorial footnote** — see
+measured the analogous ratio for cross-references at **94.6% editorial footnote** — see
 [§7.3](#73-reference_type-defaults-body-references-to-footnote) — so the skew is the expectation, not
 the exception.
 

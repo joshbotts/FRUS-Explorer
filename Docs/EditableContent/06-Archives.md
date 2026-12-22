@@ -506,15 +506,39 @@ No Hand-Offs Recorded
 
 #### No hand-offs — detail
 
-*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers. One of the four is drawn, for the layer and the direction you chose; `%@` is the collection’s name.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 680–683 | keys: archival.flows.none.detail.one, archival.flows.none.detail.many -->
+**Between printed documents, going out**
 
-**One:** No cross-reference runs between %2$@ and another collection in this direction. The cross-reference style these come from postdates 1945. Only %1$@ of %3$@ in the series carries any of these references.
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 0–0 | key: archival.flows.none.printed.outgoing %@ -->
 
-**More:** No cross-reference runs between %2$@ and another collection in this direction. The cross-reference style these come from postdates 1945. Only %1$@ of %3$@ in the series carry any of these references.
+No reference runs from %@ to another collection.
 
-<!-- END SOURCE: archival.flows.none.detail.one/.many -->
+<!-- END SOURCE: archival.flows.none.printed.outgoing %@ -->
+
+**Between printed documents, coming in**
+
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 0–0 | key: archival.flows.none.printed.incoming %@ -->
+
+No reference runs from another collection to %@.
+
+<!-- END SOURCE: archival.flows.none.printed.incoming %@ -->
+
+**To unprinted material, going out**
+
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 0–0 | key: archival.flows.none.unprinted.outgoing %@ -->
+
+No footnote on a document from %@ names unprinted material in another collection.
+
+<!-- END SOURCE: archival.flows.none.unprinted.outgoing %@ -->
+
+**To unprinted material, coming in**
+
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 0–0 | key: archival.flows.none.unprinted.incoming %@ -->
+
+No footnote on a document from another collection names unprinted material in %@.
+
+<!-- END SOURCE: archival.flows.none.unprinted.incoming %@ -->
 
 ---
 
@@ -534,11 +558,11 @@ No Hand-Offs Recorded
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 772–786| keys: archival.flows.caveats.body.v3.one, archival.flows.caveats.body.v3.many, archival.flows.caveats.classes.one, archival.flows.caveats.classes.many, archival.flows.caveats.classes.pairs.one, archival.flows.caveats.classes.pairs.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 0–14 | keys: archival.flows.caveats.body.v4.one, archival.flows.caveats.body.v4.many, archival.flows.caveats.classes.one, archival.flows.caveats.classes.many, archival.flows.caveats.classes.pairs.one, archival.flows.caveats.classes.pairs.many -->
 
-**One:** Only %1$@ of %2$@ in the series contributes a single reference. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period.
+**One:** Across the series, %1$@ of %2$@ has a reference from one collection to another. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period.
 
-**More:** Only %1$@ of %2$@ in the series contribute a single reference. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period.
+**More:** Across the series, %1$@ of %2$@ have a reference from one collection to another. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period.
 
 **The classes left out (`%3$@`), one / more:** The central-file classes left out of the diagrams carry %1$@ reference over %2$@. / The central-file classes left out of the diagrams carry %1$@ references over %2$@.
 
@@ -1006,11 +1030,11 @@ A flow is an editor’s footnote, not an archive’s
 
 #### A flow is an editor's footnote — detail
 
-<!-- SOURCE: FRUSExplorer/Theme/FRUSTheme.swift | lines: 362–363 | key: archival.info.flows.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/Theme/FRUSTheme.swift | lines: 362–363 | key: archival.info.flows.detail.v3 -->
 
-About 95% of the references behind Flows are footnotes. A linking ribbon means the editors annotated material from one collection with a reference directed toward material from another. It does not mean the two archives cite each other. Coverage is uneven because the cross-reference style this data comes from postdates 1945. Most volumes carry none, and the chart states how many do.
+About 95% of the references behind Flows are footnotes. A linking ribbon means the editors annotated material from one collection with a reference directed toward material from another. It does not mean the two archives cite each other. Coverage is uneven: most volumes that cover the years before 1945 have no reference from one collection to another, because their source notes name no collection. The chart states how many volumes have one.
 
-<!-- END SOURCE: archival.info.flows.detail.v2 -->
+<!-- END SOURCE: archival.info.flows.detail.v3 -->
 
 ---
 
@@ -1961,14 +1985,13 @@ Citations that cross filing systems are counted in neither diagram
 
 <!-- END SOURCE: archival.info.flows.mixed.title -->
 
-<!-- Added by #831's measurement. The numbers are literal because the artifact does not carry this
-     axis: the measurement found it too concentrated to draw. If it is ever regenerated with a
-     mixed axis, these figures must be re-measured or removed — they are not read from data. -->
-<!-- SOURCE: FRUSExplorer/Theme/FRUSTheme.swift | key: archival.info.flows.mixed.detail -->
+<!-- Added by #831's measurement, and measured again for L171, when references by page came to count. The number is typed
+     because the artifact does not carry this axis: `ProvenanceFlowIndexGenerator` with MEASURE=1 counts it. -->
+<!-- SOURCE: FRUSExplorer/Theme/FRUSTheme.swift | key: archival.info.flows.mixed.detail.v2 -->
 
-Some footnotes cross between the two filing systems — a document filed in a lot file or a presidential library pointing to a central-file number, or the reverse. There are about 1,900 of these across the series, and they are not spread evenly: a third of them come from two situations, the 1945 Potsdam volumes moving between Truman’s presidential file and the wartime file, and one 1952–54 conference volume moving between its lot file and its conference file. They are counted in neither diagram.
+Some references cross between the two filing systems: from a document in a lot file or a presidential library to one with a central-file number, or the reverse. There are about 9,000 of these across the series. They are counted in neither diagram.
 
-<!-- END SOURCE: archival.info.flows.mixed.detail -->
+<!-- END SOURCE: archival.info.flows.mixed.detail.v2 -->
 
 #### Some citations are read through an “Ibid.”
 

@@ -34,8 +34,10 @@ struct ArchivalFlowsDataTests {
     // MARK: - Fixtures
 
     private func index(collectionIds: [String], flows: [(Int, Int, Int)],
-                       documentEdges: Int = 100, footnoteEdges: Int = 95) throws
+                       documentEdges: Int = 100, footnoteEdges: Int = 95, volumesBetweenUnits: Int? = nil) throws
         -> ProvenanceFlowIndex {
+        // A file made before index version 81 has no such count, and its key isn't there.
+        let volumesBetween: [String: Int] = volumesBetweenUnits.map { ["volumesBetweenUnits": $0] } ?? [:]
         let payload: [String: Any] = [
             "schemaVersion": 1, "generated": "2026-08-09",
             "collectionIds": collectionIds, "classKeys": [],
@@ -47,7 +49,8 @@ struct ArchivalFlowsDataTests {
                 "documentEdges": documentEdges, "sameVolumeEdges": 60,
                 "footnoteEdges": footnoteEdges,
                 "collections": ["joinedReferences": 100, "sameUnitReferences": 20,
-                                 "pairCount": flows.count, "unitCount": collectionIds.count],
+                                 "pairCount": flows.count, "unitCount": collectionIds.count]
+                    .merging(volumesBetween) { _, new in new },
                 "classes": ["joinedReferences": 0, "sameUnitReferences": 0,
                              "pairCount": 0, "unitCount": 0],
             ],
@@ -214,6 +217,18 @@ struct ArchivalFlowsDataTests {
             """)
         #expect(data.volumesWithEdges == 254)
         #expect(data.volumesScanned == 552)
+    }
+
+    @Test("The volumes that lead from one collection to another are read off the artifact, and an older file states none")
+    func volumesBetweenCollectionsComeFromCoverage() throws {
+        let records = try authority([(id: "a", name: "A", repository: nil), (id: "b", name: "B", repository: nil)])
+        let focus = try #require(records.record(id: "a"))
+        for stated in [240, nil] {
+            let flows = try index(collectionIds: ["a", "b"], flows: [(0, 1, 5)], volumesBetweenUnits: stated)
+            #expect(ArchivalFlowsData.corpusWide(index: flows, authority: records).volumesBetweenCollections == stated)
+            #expect(ArchivalFlowsData.focused(on: focus, direction: .outgoing, index: flows, authority: records)
+                .volumesBetweenCollections == stated)
+        }
     }
 
     @Test("An artifact reporting no edges yields a zero share rather than a division by zero")

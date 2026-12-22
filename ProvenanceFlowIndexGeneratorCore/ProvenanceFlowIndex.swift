@@ -14,31 +14,27 @@ import Foundation
 /// aggregated to the archival unit each document was drawn from (#764).
 ///
 /// ## What this measures, exactly
-/// **Editorial cross-referencing, not archival relationship.** Measured on the corpus (2026-08-08):
-/// **95.3% of document-to-document references are footnotes** — the editor's annotation on
-/// document A pointing at document B — and only 3,646 of 77,792 sit in document body text. So a
+/// **Editorial cross-referencing, not archival relationship.** Measured on the corpus at index version 81:
+/// **94.6% of document-to-document references are footnotes** — the editor's annotation on
+/// document A pointing at document B — and only 8,758 of 161,107 sit in document body text. So a
 /// cell does not say "these two archives reference each other"; it says *the editors, annotating
 /// material from this collection, sent the reader to material from that one*. That is a real and
 /// previously unmapped thing, and it is not the thing the phrase "reference flow" suggests. Every
 /// surface rendering this owes that sentence.
 ///
-/// ## Why the collection axis and the class axis are not equals
-/// Both are emitted, with their own coverage blocks, because the numbers differ by a factor of
-/// four and a consumer must be able to see that without re-measuring:
+/// ## The two axes, each with its own coverage block
+/// - **Collections**: 38.1% of edges have an authority id at both ends, and 24,970 references survive the same-unit
+///   exclusion. The top flows are legible (the Kennedy Library's National Security Files → Central Files, 447 references).
+/// - **Classes**: 42.2% of edges have a class key at both ends, and **58.6% of those are within one class**, which leaves
+///   28,092, with a largest single cell of 117.
 ///
-/// - **Collections**: 58.3% of edges have an authority id at both ends; ~19,800 references survive
-///   the same-unit exclusion. The top flows are legible (`Nixon NSC Files → Central Files
-///   1970-73`, 449 references).
-/// - **Classes**: 14.9% of edges have a class key at both ends, and **75.1% of those are
-///   within one class** — leaving ~2,900 references corpus-wide, with a largest single cell of 22.
-///   The reason is structural, not fixable by a better parser: the `dN` cross-reference idiom does
-///   not exist before 1945 (298 of 552 volumes contribute no edges at all, and pre-1940 coverage
-///   contributes 33 references in total), while the decades that *do* cross-reference heavily —
-///   the 1960s–80s — cite lot files and libraries rather than decimal classes.
+/// Until index version 81 this file read a reference to a document's number alone. That form isn't in the volumes that cover
+/// the years before 1945, which cite one another by page and are filed by central-file number, so the class axis was about a
+/// quarter of the collections'. A reference by page counts for the document the app places the page on now (the owner's
+/// answer 739), and the classes have as much between them as the collections.
 ///
-/// The class axis is therefore shipped as a **measurement, not a feature**: it is here so a
-/// consumer can confirm the thinness rather than discover it, and #765 should not build a
-/// class-flow surface on it.
+/// The class axis stays a **measurement, not a feature**: Flows draws collections alone, and its captions and its export state
+/// what the classes carry. Whether to draw them was left for after 1.1.1.
 ///
 /// ## Encoding
 /// Int-indexed vocabularies and one row per ordered (source, target) pair, including same-unit
