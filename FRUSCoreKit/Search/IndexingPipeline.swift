@@ -672,6 +672,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         of its own takes no document number from its heading
 ///  4.86 — 2026-12-22 (L171, index version 81, the owner's answer 750): footnotes store the files of Egypt, Syria and
 ///         Guinea from 1950 on, which the bundled schedules now name. No code here changed
+///  4.87 — 2026-12-22 (L171, index version 81, the owner's answer 766): a file's letter and number, printed apart from
+///         its class, are joined to it (`FootnoteCitationScanner.joiningFileMarks(_:)`)
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2083,6 +2085,10 @@ public actor IndexingPipeline {
     ///     1960 print with an asterisk, `74*`, `83*` and `70b*`. Version 81 stores 340 citations in 307 footnotes of
     ///     179 documents that version 80 did not, 55 of them by an *Ibid.*, and 313 are to `974.7301`, the Suez Canal's
     ///     file.
+    ///   - **A file's letter and number, printed apart from its class** (the owner's answer 766): `800.51 W 89
+    ///     France/507` is `800.51W89`, which version 80 stored as `800.51W`, and `352.1153 St 2/1` is `352.1153St2`,
+    ///     which it stored as `352.1153`. 2,671 source notes in 86 volumes change class so. Footnotes gain 75 rows,
+    ///     whose class now stands with its serial (`462.00 R 29/312`), and three change class.
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.

@@ -43,6 +43,9 @@ import Testing
 /// And, on the owner's answer 704 (plan of record row L159, index version 80), initials after a class and the four files
 /// the corpus prints both in words and in initials, read as a footnote's are.
 ///
+/// And, on the owner's answer 766 (plan of record row L171, index version 81), a file's mark, its letter and its number,
+/// joined to the class however FRUS spaces it.
+///
 /// Version history:
 ///   1.0 — 2026-11-29 (L72, #2079): initial implementation
 ///   1.1 — 2026-11-29 (L72): a named file's dotless class, a class spaced before a name, a class joined
@@ -56,6 +59,7 @@ import Testing
 ///          country's letter printed with no full stop after it left; the Commission's own file stores no class
 ///   1.6 — 2026-12-21 (L159, index version 80, the owner's answer 704): initials after a class, and the four files
 ///          printed in words, keyed as a footnote keys them
+///   1.7 — 2026-12-22 (L171, index version 81, the owner's answer 766): a file's mark, which amends 1.4's one spelling
 @Suite("Decimal class forms (#2079)")
 struct DecimalClassFormsTests {
 
@@ -350,8 +354,10 @@ struct DecimalClassFormsTests {
         #expect(scanned("867n.01/5–2147") == "867N.01")
         #expect(scanned("500.A15a3/139: Telegram") == "500.A15A3")
         #expect(scanned("710.Consultation (2)/204b: Telegram") == "710.Consultation")
-        // A one-letter qualifier joined with no dash; two or more letters with their dash.
-        #expect(scanned("462.00 R 29/254: Telegram") == "462.00R")
+        // A one-letter qualifier joined with no dash; two or more letters with their dash. Until index version 81 this
+        // line read `462.00 R 29/254` as `462.00R`, the example decision 340 gave the owner: that dropped the file's
+        // number, 29, and put four files under one key. The owner's answer 766 amends it.
+        #expect(scanned("462.00 R 29/254: Telegram") == "462.00R29")
         #expect(scanned("462.00R/12") == "462.00R")
         #expect(scanned("893.102-S/1234") == "893.102S")
         #expect(scanned("740.0011 EW /1–2745: Telegram") == "740.0011-EW")
@@ -393,6 +399,106 @@ struct DecimalClassFormsTests {
         // A country's class, its full stop, a space and a letter with no full stop after it, left as a misprint (the
         // owner's answer "Take L72's picks", F): frus1958-60v15 d273 prints Nepal's `790C.11` as `790. C11`.
         #expect(scanned("Source: Department of State, Central Files, 790. C11/6–558. Confidential.") == nil)
+    }
+
+    // MARK: - A file's mark (L171)
+
+    /// A file's mark, a letter or two and a number after the class, is part of the file's key however FRUS spaces it
+    /// (plan of record row L171, the owner's answer 766, index version 81, which amends decision 340). Until version 81 a
+    /// spaced mark lost its number (`800.51W`) or was dropped (`352.1153`), so one file sat under two keys, and the four
+    /// files of `462.00 R` (29, 294, 295 and 296) sat under one. Each pair is one file as two volumes print it, or a spaced print
+    /// alone; each is the corpus's own: `frus1922v01` d117, `frus1927v02` d684 and `frus1929v02` d130; `frus1925v01`
+    /// d100 and `frus1931v02` d291; `frus1922v02` d133 and `frus1929v02` d1037; `frus1914-20v01` d342 and `frus1915Supp`
+    /// d564; `frus1927v03` d680 and `frus1929v03` d869; `frus1942v05` d542; `frus1928v01` d53; `frus1928v02` d690;
+    /// `frus1921v02` d83; `frus1947v04` d541; `frus1910` d680; `frus1912` d1714; `frus1919Parisv01` d105.
+    @Test("A file's mark is part of its key however it is spaced (L171)", arguments: [
+        ("800.51 W 89/—", "800.51W89"),
+        ("800.51 W 89 France/507", "800.51W89"),
+        ("800.51W89 France/608: Telegram", "800.51W89"),
+        ("800.51 W 89Greece/10", "800.51W89"),
+        ("800.51W89France/816", "800.51W89"),
+        ("462.00 R 296/–: Telegram", "462.00R296"),
+        ("462.00R296/2613½", "462.00R296"),
+        ("841.857 L 97/87", "841.857L97"),
+        ("File No. 841.857L97/4a", "841.857L97"),
+        ("352.1153 St 2/–: Telegram", "352.1153St2"),
+        ("352.1153St2/111: Telegram", "352.1153St2"),
+        ("824.6363 St. 2/560a: Telegram", "824.6363St2"),
+        ("711.60 c 12Anti-War/1: Telegram", "711.60C12"),
+        ("711.60 f 12A/2: Telegram", "711.60F12A"),
+        ("890g.6363 T 84/18a", "890G.6363T84"),
+        ("840.51 FC 60H/3–2747", "840.51FC60H"),
+        ("File No. 211.65 C 38.", "211.65C38"),
+        ("File No. 834.001 Sch 1/1.", "834.001Sch1"),
+        ("763.72119 P 43/2", "763.72119P43"),
+    ] as [(String, String)])
+    func aFilesMarkIsPartOfItsKey(note: String, key: String) {
+        #expect(scanned(note) == key)
+        #expect(stored(note) == key)
+    }
+
+    /// A small letter alone, printed apart from its class, is the class's letter, as a lone capital is: `frus1932v02` d110
+    /// and `frus1934v02` d132 are one file, and so is `frus1932v02` d109, which prints it by its mark, F49, four years
+    /// before; `frus1914-20v01` d286 is the file of d275; `frus1924v02` d192.
+    @Test("A class's small letter printed apart is joined to it (L171)", arguments: [
+        ("411.60 d Finnish Vessels/103", "411.60D"),
+        ("411.60d Finnish Vessels/130", "411.60D"),
+        ("411.60 d F49/3", "411.60D"),
+        ("341.622 a/273½", "341.622A"),
+        ("341.622a/154½", "341.622A"),
+        ("811.5241 d/7", "811.5241D"),
+    ] as [(String, String)])
+    func aClassesSmallLetterIsJoined(note: String, key: String) {
+        #expect(scanned(note) == key)
+        #expect(stored(note) == key)
+        let once = FootnoteCitationScanner.classReading(of: note)
+        #expect(FootnoteCitationScanner.classReading(of: once) == once)
+    }
+
+    /// The class a note gave before its mark was joined, which a saved Archives Visit's rows hold: a mark cut after its
+    /// letter, one of two letters, one dropped whole, a class letter with it, and a name run into it. A note that prints no
+    /// mark apart from its class gives none, since its class has not moved.
+    @Test("The class a note gave without its mark (L171)")
+    func theClassWithoutItsMark() {
+        func before(_ note: String) -> String? { SourceNoteParser.decimalClassWithoutItsMark(inCitation: note) }
+        #expect(before("800.51 W 89/—") == "800.51W")
+        #expect(before("824.6363 ST 2/81") == "824.6363-ST")
+        #expect(before("352.1153 St 2/–: Telegram") == "352.1153")
+        #expect(before("411.60 d Finnish Vessels/103") == "411.60")
+        #expect(before("800.51W89France/816") == "800.51W89France")
+        #expect(before("800.51W89 France/608: Telegram") == nil)
+        #expect(before("462.00R/12–1245: Telegram") == nil)
+        #expect(before("740.0011 E. W. 1939/17668") == nil)
+    }
+
+    /// Four marks are printed both in capitals and with the second letter small, and have the second spelling, as FRUS
+    /// prints most marks of two letters. Each pair is one file: `frus1937v05` d293 and `frus1942v05` d542; `frus1938v04`
+    /// d345 and `frus1940v04` d1019; `frus1933v02` d71 and `frus1922v01` d416; `frus1935v04` d749 and `frus1927v02`
+    /// d606. Capitals before a number can be initials, which stay as printed (`840.51 FC 60H`, above), and so do these
+    /// letters where they are no mark of the four (`393.1163Am3`).
+    @Test("A mark printed in two letterings has one (L171)", arguments: [
+        ("824.6363 ST 2/81", "824.6363 St. 2/560a: Telegram", "824.6363St2"),
+        ("393.1163AM33/56: Telegram", "393.1163 Am 33/309: Telegram", "393.1163Am33"),
+        ("711.42157SA29/1040a", "711.42157 Sa 29/101a", "711.42157Sa29"),
+        ("811.0141SW2/140", "811.0141 Sw 2/92", "811.0141Sw2"),
+    ] as [(String, String, String)])
+    func aMarkInTwoLetteringsHasOne(capitals: String, small: String, key: String) {
+        #expect(stored(capitals) == key)
+        #expect(stored(small) == key)
+        #expect(SourceNoteParser.canonicalDecimalSpelling("393.1163AM3") == "393.1163AM3")
+    }
+
+    /// What is no mark keeps its key: a number that opens on 0 (`frus1955-57v11` d270), a letter and a number before a
+    /// second number and the slash, a misprint (`frus1924v01` d299), the war's initials and their year (`frus1941-43`
+    /// d38), the word *No.* (`frus1916` d1), and an officer's file, class 123, keyed as before.
+    @Test("A letter and a number that are no file's mark keep their key (L171)")
+    func whatIsNoMarkKeepsItsKey() {
+        #expect(stored("Source: Department of State, Central Files, 398.245 R0/2–855. Confidential.") == "398.245")
+        #expect(stored("825.001 A1 2/6: Telegram") == "825.001")
+        #expect(stored("740.0011 EW 1939/17717½: Telegram") == "740.0011-EW")
+        #expect(stored("File No. 704.1900 No. 442. General Instruction. Consular") == "704.1900")
+        #expect(stored("123 P 14/48a") == "123.P14")
+        #expect(FootnoteCitationScanner.joiningFileMarks("123 P 14/48a") == "123 P 14/48a")
     }
 
     // MARK: - Initials and the four files in words (L159)

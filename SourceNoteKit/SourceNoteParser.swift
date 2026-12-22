@@ -640,6 +640,10 @@ public struct ArchiveCitation: Sendable {
 ///          reads initials after a class as their capitals and the four files printed in words as their initials,
 ///          as a footnote's clause is read, so a source note keys `740.0011 P. W./79` as `740.0011-PW` and
 ///          `740.0011 European War 1939/10905` as `740.0011-EW`
+///   1.31 — 2026-12-22 (L171, index version 81, the owner's answer 766): `decimalClassLocation(inCitation:volumeYear:)`
+///          reads a file's mark, its letter and number, joined to its class however FRUS spaces it (`462.00 R 29/254`
+///          is `462.00R29`, where the scan stored `462.00R`), and `canonicalDecimalSpelling(_:)` gives four marks
+///          printed in two letterings one
 public struct SourceNoteParser {
 
     public init() {}
@@ -1368,7 +1372,10 @@ public struct SourceNoteParser {
     /// 704, index version 80). `740.0011 P. W./79` is `740.0011-PW`, which the scan read as the class
     /// letter `740.0011P`, and `740.0011 E.W./7–2444` and `740.0011 European War 1939/10905` are
     /// `740.0011-EW`, where the scan left the initials and the words out of the key. A source note and
-    /// a footnote printing one file give it one key.
+    /// a footnote printing one file give it one key. And first of all, a file's mark printed with spaces
+    /// is joined to its class (`FootnoteCitationScanner.joiningFileMarks(_:)`, plan of record row L171, the
+    /// owner's answer 766, index version 81): `462.00 R 29/254` is `462.00R29`, as `462.00R296/2613½` always was
+    /// `462.00R296`.
     ///
     /// Callers gate by classification: only central-files-shaped notes
     /// (`.centralFiles`, `.cfpfFile`, and `.naraCollection` whose series names the
@@ -1382,10 +1389,27 @@ public struct SourceNoteParser {
     ///     (index version 77), or `nil`, which reads no labelled three-digit class and makes every respelling.
     /// - Returns: The canonical class location, or `nil` when no segment is a class leaf.
     public static func decimalClassLocation(inCitation text: String, volumeYear: Int? = nil) -> String? {
-        // A footnote's reading of initials and of the four files in words (index version 80, the owner's answer 704).
-        // A footnote's clause reaches here read so already, and reading it again changes nothing.
-        let reading = FootnoteCitationScanner.givingQualifiersAsInitials(FootnoteCitationScanner.joiningInitials(text))
+        // A footnote's reading of initials and of the four files in words (index version 80, the owner's answer 704),
+        // and of a file's mark (index version 81, answer 766). A footnote's clause reaches here read so already, and
+        // reading it again changes nothing.
+        let reading = FootnoteCitationScanner.classReading(of: text)
         // Every dotted class in its one spelling (index version 77, the owner's answer "As proposed").
+        return readClassLocation(inCitation: reading, volumeYear: volumeYear).map(canonicalDecimalSpelling)
+    }
+
+    /// The class `text` gave until index version 81, where it prints a file's mark, or its class's letter, apart from the
+    /// class: `800.51W` for `800.51 W 89/—`, and `352.1153` for `352.1153 St 2/1` (plan of record row L171, the owner's
+    /// answer 766). A choice a reader stored under that class follows the note to the file it is keyed on now.
+    ///
+    /// - Parameters:
+    ///   - text: The raw citation text (wrapper already stripped).
+    ///   - volumeYear: The year of the volume the note is printed in, as `decimalClassLocation(inCitation:volumeYear:)`
+    ///     reads it.
+    /// - Returns: `decimalClassLocation(inCitation:volumeYear:)`'s class with the mark left as printed, or `nil` where
+    ///   `text` prints no mark apart, so its class is the one it always gave, or gives none.
+    public static func decimalClassWithoutItsMark(inCitation text: String, volumeYear: Int? = nil) -> String? {
+        guard FootnoteCitationScanner.joiningFileMarks(text) != text else { return nil }
+        let reading = FootnoteCitationScanner.givingQualifiersAsInitials(FootnoteCitationScanner.joiningInitials(text))
         return readClassLocation(inCitation: reading, volumeYear: volumeYear).map(canonicalDecimalSpelling)
     }
 
@@ -1493,12 +1517,16 @@ public struct SourceNoteParser {
     ///    `867N.01`, 54 of `867n.01`). A word keeps its letters (`710.Consultation`, `812.00Sonora`), and so do two
     ///    letters together (`123.Sm61`).
     /// 2. **A one-letter qualifier joins the class with no dash**, as the Department's notation writes it: `462.00-R` is
-    ///    `462.00R`, `893.102-S` is `893.102S`. The dash was the kit's own, joining a spaced letter (`462.00 R 29`). **Two
-    ///    or more letters keep their dash**, as most notes print them: `740.0011EW` is `740.0011-EW`.
+    ///    `462.00R`, `893.102-S` is `893.102S`. The dash was the kit's own, joining a spaced letter (`462.00 R/8–3145`).
+    ///    **Two or more letters keep their dash**, as most notes print them: `740.0011EW` is `740.0011-EW`. A letter
+    ///    with its number is a file's mark, joined before the class is read (`462.00 R 29` is `462.00R29`, index
+    ///    version 81, `FootnoteCitationScanner.joiningFileMarks(_:)`).
     /// 3. **A full stop inside a subdivision is dropped**: `740.00.119` is `740.00119`, `839.5.1` is `839.51`. A
     ///    country letter printed between the class's full stop and the subdivision's joins the class first, as its usual
     ///    spelling has it (`856.E.00` is `856E.00`, `756. D.00` is `756D.00`): five such classes, six notes, in a full
     ///    index at 77.
+    /// 4. **Four marks printed both ways have a small second letter** (``marksWithASmallLetter``, index version 81):
+    ///    `824.6363ST2` is `824.6363St2`.
     ///
     /// A key with a space (an officer's name, a Subject-Numeric file) or no dot is returned as it is, and so is a dash
     /// before a letter and a digit (`711.11-E1`), the four groups the rule leaves apart.
@@ -1513,10 +1541,25 @@ public struct SourceNoteParser {
             let after = index + 1 < characters.count ? characters[index + 1] : " "
             if !before.isLetter && !after.isLetter { characters[index] = Character(characters[index].uppercased()) }
         }
-        let s = String(characters)
+        let s = givingItsMarkASmallLetter(String(characters))
         guard let match = qualifierRegex?.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
               let body = Range(match.range(at: 1), in: s), let letters = Range(match.range(at: 2), in: s) else { return s }
         return s[letters].count == 1 ? String(s[body]) + s[letters] : String(s[body]) + "-" + s[letters]
+    }
+
+    /// The marks of two letters that FRUS prints both in capitals and with the second one small, in the second spelling,
+    /// as it prints most such marks: Standard Oil's `St 2` is `ST 2` in `frus1937v05` (`824.6363 ST 2/81`), and the Saint
+    /// Lawrence Waterway's `Sa 29`, the Swan Islands' `Sw 2` and `Am 33` are printed both ways too (plan of record row
+    /// L171, index version 81). A closed list, found by listing every mark a full index holds in two letterings:
+    /// capitals before a number can be initials, as in `840.51FC53`.
+    static let marksWithASmallLetter = ["Am33", "Sa29", "St2", "Sw2"]
+
+    /// `key`, its mark in ``marksWithASmallLetter``'s spelling where it is one of them and stands right after the
+    /// class's digits.
+    private static func givingItsMarkASmallLetter(_ key: String) -> String {
+        guard let mark = marksWithASmallLetter.first(where: { key.hasSuffix($0.uppercased()) }),
+              key.dropLast(mark.count).last?.isNumber == true else { return key }
+        return key.dropLast(mark.count) + mark
     }
 
     /// A class that ends on a digit and then capitals, with a dash between them or none.

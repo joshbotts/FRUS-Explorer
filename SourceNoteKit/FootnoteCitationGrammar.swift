@@ -152,6 +152,9 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///          is read again whole, without the full stops it keeps because they end no sentence: an abbreviation's, an
 ///          initial's, a one-digit date's, and the one at its head after a closing parenthesis
 ///          (``FootnoteCitationScanner/keepingStops(_:)``)
+///   1.7 — 2026-12-22 (L171, index version 81, the owner's answer 766): a file's mark, printed with spaces, is joined to
+///          its class before the class is read (``FootnoteCitationScanner/joiningFileMarks(_:)``), and both channels
+///          read a class by one chain of steps (``FootnoteCitationScanner/classReading(of:)``)
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -677,6 +680,111 @@ public struct FootnoteCitationScanner: Sendable {
     private static let keptStopRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"\.(?=\s+[A-Z\[“"])"#, options: [])
 
+    /// A citation's text as the class reader is given it, a source note's and a footnote's clause alike: a file's mark
+    /// is joined to its class (``joiningFileMarks(_:)``), then initials are read as the capitals they stand for
+    /// (``joiningInitials(_:)``), then a qualifier in words as its initials (``givingQualifiersAsInitials(_:)``). The
+    /// mark comes first, since the later steps read what follows a whole class: `800.51 W89 U.S.S.R./62` is the file
+    /// `800.51W89-USSR` (plan of record row L171, index version 81).
+    ///
+    /// - Parameter text: A source note's text, or a footnote's clause.
+    /// - Returns: The text to read the class from. Reading it a second time changes nothing, so a clause may reach the
+    ///   class reader already read so.
+    static func classReading(of text: String) -> String {
+        guard printsALetterAfterAClass(text) else { return text }
+        return givingQualifiersAsInitials(joiningInitials(joiningFileMarks(text)))
+    }
+
+    /// Whether `text` prints a letter or a parenthesis after a dotted class, or run into it, where every pass of
+    /// ``classReading(of:)`` begins. **A pass that reads from anywhere else must widen this test.**
+    ///
+    /// Four notes in five print none (`611.41/1–1552`, `Box 12. Secret`), and each pass looks behind every character of
+    /// its text for a class, so the test keeps the passes from the notes they can't change: 6 seconds of reading for
+    /// the corpus's 264,793 source notes in place of 73, with the same reading of each of them, of the 43,908 clauses
+    /// the index stores a class for and of the 322,223 footnotes that print a dotted number.
+    private static func printsALetterAfterAClass(_ text: String) -> Bool {
+        letterAfterAClassRegex?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+    }
+
+    /// A dotted class, with a space after its full stop allowed before a digit; a comma, a full stop, a dash or a space,
+    /// or nothing; and a letter or a parenthesis.
+    private static let letterAfterAClassRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"\d[0-9A-Za-z]{0,3}\.(?:\s?\d|[A-Za-z])[0-9A-Za-z]{0,12}?(?:[.,]?\s|\s?[–—-]\s?|\s?)[(A-Za-z]"#,
+        options: [])
+
+    /// The text with a file's mark joined to its class: `800.51 W 89 France/507` (`frus1927v02` d684) is read as
+    /// `800.51W89 France/608` (`frus1929v02` d130) is (plan of record row L171, the owner's answer 766, index version
+    /// 81, which amends decision 340).
+    ///
+    /// A mark divides a class by a letter or two and a number: the file of a company, a person or a subject (`W 89`, the
+    /// World War's debts; `St 2`, Standard Oil), or, with a small letter, the rest of a country's number and what follows
+    /// it (`711.60 c 12Anti-War/1`, Poland's, beside Germany's `711.6212Anti-War/18`). The volumes for 1921 to 1928
+    /// print nearly every mark with spaces, and those before and after print most of them together. The class reader
+    /// takes a class and one more word, so it kept the letter alone (`800.51W`) or dropped the mark (`352.1153` from
+    /// `352.1153 St 2/1`), and a file printed both ways sat under two keys or three.
+    ///
+    /// **A mark is keyed as it is where FRUS prints it with no space**, which is the whole of the rule. Only the spaces
+    /// go, and the full stop of `St. 2`; and a name or initials hard against the number are set off from it
+    /// (`800.51W89France/816`), so the class reader leaves them out or reads them as it does after a space.
+    ///
+    /// Not marks, and left as printed: a letter with no number (`462.00 R/8–3145`), a number that opens on 0 (`398.245
+    /// R0/2–855`), a file's initials and a year (`740.0011 EW 1939/17717½`, `EW 39`), a letter and a number that run on to
+    /// a dash and a digit or to a second number and the slash (`825.001 A1 2/6`, a misprint), and an officer's file,
+    /// class 123, which has its own rule. A mark stands before its item's slash, with a name allowed between, or ends
+    /// the text (`File No. 211.65 C 38.`).
+    ///
+    /// A small letter alone, printed apart from its class before a name or the slash, is the class's own letter, and is
+    /// joined in the capital its one spelling has, as a lone capital always was (`891.51 A/531`): `411.60 d Finnish
+    /// Vessels/103` (`frus1932v02` d110) is `411.60D`, as `411.60d Finnish Vessels/130` (`frus1934v02` d132) is. What
+    /// follows it is left out, a mark too: d109 of that volume prints the same file as `411.60 d F49/3` in 1928, and the
+    /// later notes, which print it in words, number on from there.
+    public static func joiningFileMarks(_ text: String) -> String {
+        let joined = rewriting(text, fileMarkRegex) { match, printed in
+            func part(_ group: Int) -> String { printed.substring(with: match.range(at: group)) }
+            let end = match.range.location + match.range.length
+            // A name hard against the number (`W 89France`): a capital and a small letter, or a capital and a stop.
+            let next = printed.substring(with: NSRange(location: end, length: min(2, printed.length - end)))
+            let isNameHardAfter = next.first?.isUppercase == true
+                && next.dropFirst().first.map { $0.isLowercase || $0 == "." } == true
+            let letters = part(3)
+            guard !part(2).isEmpty || !part(4).isEmpty || letters.hasSuffix(".") || isNameHardAfter else { return nil }
+            return part(1).filter { !$0.isWhitespace } + letters.filter(\.isLetter) + part(5)
+                + (isNameHardAfter ? " " : "")
+        }
+        return rewriting(joined, classLetterApartRegex) { match, printed in
+            printed.substring(with: match.range(at: 1)) + printed.substring(with: match.range(at: 2)).uppercased()
+        }
+    }
+
+    /// A dotted class other than 123, a mark's letters, and its number with the letter that can follow it (`711.60 f
+    /// 12A`, `840.51 FC 60H`), a space allowed after the class's full stop, after the class and after the letters. *No*
+    /// is a word (`704.1900 No. 442`), and a year is no mark's number. The initials of the war's files are none either,
+    /// whatever year follows them: FRUS prints `740.0011 European War 1039/1145` (`frus1939v01` d491).
+    private static let fileMarkRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"(?<![0-9A-Za-z.])(?!123\.|740\.\s?\d+\s?[EP]W)(\d{3}[A-Za-z]?\.\s?\d+[a-z]?)(\s?)"#
+            + #"(?!No\b)([A-Z][a-z]{1,2}(?:\.(?=\s?\d))?|[A-Z]{1,2}|[a-z])(\s?)"#
+            + #"((?!19\d\d)[1-9]\d{0,3}(?:[A-Za-z](?![A-Za-z]|\.[A-Z])\d{0,2})?)"#
+            + #"(?!\.?\d|\s?[–—-]\s?\d|\s\d+\s*/)(?=[^/;:\n]{0,60}/|(?:\s\d+)?\.?\]?\s*$)"#,
+        options: [])
+
+    /// A dotted class other than 123, a space and a small letter alone, before a name or the item's slash.
+    private static let classLetterApartRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"(?<![0-9A-Za-z.])(?!123\.)(\d{3}\.\d+)\s([a-z])(?=\s[A-Z]|\s?/)"#, options: [])
+
+    /// `text` with each match of `regex` written as `write` gives it, or left as printed where `write` gives `nil`.
+    private static func rewriting(_ text: String, _ regex: NSRegularExpression?,
+                                  _ write: (NSTextCheckingResult, NSString) -> String?) -> String {
+        guard let regex else { return text }
+        let printed = text as NSString
+        var out = ""
+        var cursor = 0
+        for match in regex.matches(in: text, range: NSRange(location: 0, length: printed.length)) {
+            guard let written = write(match, printed) else { continue }
+            out += printed.substring(with: NSRange(location: cursor, length: match.range.location - cursor)) + written
+            cursor = match.range.location + match.range.length
+        }
+        return cursor == 0 ? text : out + printed.substring(from: cursor)
+    }
+
     /// The clause as the class reader is given it, with initials printed after a class joined into the capitals they
     /// stand for: `740.0011 E. W. 1939/4356` is read as `740.0011 EW 1939/4356` is, and `832.00 T A/3–1054` as
     /// `832.00 TA/3–1054` (plan of record row L144; the owner's answer 698). The reader ends a sentence at a full
@@ -986,13 +1094,13 @@ extension FootnoteCitationScanner {
     /// ``classCandidates(inNote:)``, factored out so the #1014 gap walker reads clauses through
     /// the identical rule rather than through a second implementation that could drift.
     static func classCandidate(inClause clause: String) -> FootnoteClassCandidate? {
-        // The class is read with its initials joined (``joiningInitials(_:)``) and a qualifier printed both ways given
-        // as its initials (``givingQualifiersAsInitials(_:)``), and a class filed *in file* is read, and its serial
-        // tested, on the text from the class on (L144). The candidate keeps the clause as printed. The class reader
-        // reads every text so since version 80 (L159), and the reading is kept here for the anchor and the serial.
+        // The class is read with its mark and its initials joined and a qualifier printed both ways given as its
+        // initials (``classReading(of:)``), and a class filed *in file* is read, and its serial tested, on the text from
+        // the class on (L144). The candidate keeps the clause as printed. The class reader reads every text so since
+        // version 80 (L159), and the reading is kept here for the anchor and the serial.
         // A class's dot is joined to the capitals the volume glosses after it first (``joiningGlossedQualifier(_:)``,
         // L159, the owner's answer 730), so the anchor finds the class and the class is read by its own extension.
-        let reading = givingQualifiersAsInitials(joiningInitials(joiningGlossedQualifier(clause)))
+        let reading = classReading(of: joiningGlossedQualifier(clause))
         // Where that reading gives no class with its serial, the clause is read again whole, its kept full stops ending
         // no sentence (``keepingStops(_:)``, L159, the owner's answer 737), and that class is taken only with its
         // serial: so a class the first reading gives with its serial is never moved, nor one the second gives without.

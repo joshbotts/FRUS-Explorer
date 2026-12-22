@@ -662,14 +662,18 @@ is keyed by name (`130 Petrides, Basil`), so `decimal_class LIKE '123 %' OR deci
 '123.%'` is every officer's file.
 **Every dotted class has one spelling**: a lone class letter in capitals (`760D.61`, never `760d.61`),
 a one-letter qualifier joined (`462.00R`, never `462.00-R`), two or more letters after a dash
-(`740.0011-EW`), no stray full stop (`740.00119`). At 76 one file could sit under two or three keys;
+(`740.0011-EW`), no stray full stop (`740.00119`), and from 81 a file's letter and number joined (`800.51W89`). At 76 one file could sit under two or three keys;
 group on the column as it stands. `external_citations.decimal_class` is spelled the same way. **From index
 version 80 a source note's qualifier is part of the class, in initials or in words**, as a footnote's has been
 from 79: `740.0011 P. W./79` is `740.0011-PW` (79 stored `740.0011P`), and the four files the corpus prints both
 ways, European War, Pacific War, Moral Embargo and European Advisory Commission, are keyed by their initials
 (`740.0011 European War 1939/10905` is `740.0011-EW`, where 79 stored `740.0011`). At 80, 7,093 documents in 85
 volumes have another key than at 79, 6,839 of them from the bare class: `740.0011` held 3,990 documents at 79 and
-holds 411. Check both indexes' versions before you compare a file's count across them. **Two
+411 at 80. **From index version 81 a file's letter and number are part of the class, however FRUS spaces them**:
+`800.51 W 89 France/507` is `800.51W89` (80 stored `800.51W`), and `352.1153 St 2/1` is `352.1153St2` (80 stored
+`352.1153`). 2,671 documents in 86 volumes have another key so than at 80, most of them in the volumes for
+1921 to 1928, which print nearly every such number with spaces.
+Check both indexes' versions before you compare a file's count across them. **Two
 readings are never stored**, since the column is the Department's decimal file and neither is: the
 Paris Peace Conference's own file (`record_group = '256'`, `Paris Peace Conf. 184.01102/146`, the
 American Commission's scheme, whose numbers are often the Department's) and the Numerical File's case

@@ -33,6 +33,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-07: #663
+///   1.1 — 2026-12-22 (plan of record row L171, the owner's answer 766): a file's mark printed apart from its class
 @Suite("Digitised scan ranges")
 struct DigitizedRangeIndexTests {
 
@@ -49,6 +50,35 @@ struct DigitizedRangeIndexTests {
         let p = DigitizedRangeIndex.classAndSerial(fromFileIdentifier: "763.72/1476")
         #expect(p?.0 == "763.72")
         #expect(p?.1 == 1476)
+    }
+
+    /// The Paris Peace Conference's file is `763.72119P43` (`frus1919v01` d25), which `frus1919Parisv01` prints with
+    /// spaces (d140), and the Appam's is `763.72111Ap4` (`frus1914-20v01` d207). The National Archives titles both
+    /// scans with none.
+    @Test("A file's mark printed apart from its class finds the file's scan (L171)", arguments: [
+        ("763.72119 P 43/916", "763.72119P43", 916, "27482499"),
+        ("763.72119P43/804", "763.72119P43", 804, "27482499"),
+        ("763.72111 Ap 4/60", "763.72111Ap4", 60, "27187702"),
+    ] as [(String, String, Int, String)])
+    func aMarkApartFromItsClassFindsItsScan(identifier: String, printed: String, serial: Int, naId: String) throws {
+        let read = try #require(DigitizedRangeIndex.classAndSerial(fromFileIdentifier: identifier))
+        #expect(read.0 == printed)
+        #expect(read.1 == serial)
+        guard case .resolved(let range) = try index().match(decimalClass: read.0, serial: read.1) else {
+            Issue.record("expected one range: \(try index().match(decimalClass: read.0, serial: read.1))")
+            return
+        }
+        #expect(range.naId == naId)
+        #expect(range.contains(serial: serial))
+    }
+
+    /// Where none of a file's scans holds the number, the reader is told so with the class as FRUS prints it, and not in
+    /// the small letters the scans are matched by.
+    @Test("The class is given as it is printed")
+    func theClassIsGivenAsPrinted() {
+        #expect(DigitizedRangeIndex.classAndSerial(fromFileIdentifier: "763.72119 P 43/284b")?.0 == "763.72119P43")
+        #expect(DigitizedRangeIndex.classAndSerial(fromFileIdentifier: "763.72112A/13")?.0 == "763.72112A")
+        #expect(DigitizedRangeIndex.classAndSerial(fromFileIdentifier: "131./14")?.0 == "131")
     }
 
     /// A citation with no serial cannot be placed in a range. Matching it on the class alone
