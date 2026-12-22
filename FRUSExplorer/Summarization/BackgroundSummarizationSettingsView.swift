@@ -606,7 +606,7 @@ struct BackgroundSummarizationSettingsView: View {
                 tally.succeeded > 0
                     ? String(localized: "bg.summarizer.progress.cancelled.partial",
                              defaultValue: "Stopped — \(tally.succeeded) summarized before you stopped")
-                    : String(localized: "bg.summarizer.progress.cancelled", defaultValue: "Cancelled"),
+                    : String(localized: "bg.summarizer.progress.cancelled", defaultValue: "Canceled"),
                 systemImage: "xmark.circle"
             )
             .foregroundStyle(.secondary)

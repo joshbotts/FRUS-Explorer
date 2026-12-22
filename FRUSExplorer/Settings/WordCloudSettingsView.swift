@@ -34,6 +34,8 @@ import SwiftUI
 ///          active again (it is a sibling window, not a modal); and drops `maxHeight: .infinity`,
 ///          which Session 67 removed elsewhere because it stops the split-view detail column
 ///          bounding the Form.
+///   1.3 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
+///         quotation mark
 struct WordCloudSettingsView: View {
 
     @AppStorage(WordCloudSettings.Keys.excludeBoilerplate) private var excludeBoilerplate = true
@@ -161,7 +163,7 @@ struct WordCloudSettingsView: View {
             Text(String(localized: "settings.wordcloud.filtering.header", defaultValue: "Filtering"))
         } footer: {
             Text(String(localized: "settings.wordcloud.markings.footer",
-                        defaultValue: "Classification markings include terms like “Top Secret” and “Confidential”, precedence words like “Priority” and “Immediate”, and month names. These words describe the handling of a document, not its content. Left in, they crowd the cloud, especially the named-entity lenses."))
+                        defaultValue: "Classification markings include terms like “Top Secret” and “Confidential,” precedence words like “Priority” and “Immediate,” and month names. These words describe the handling of a document, not its content. Left in, they crowd the cloud, especially the named-entity lenses."))
         }
     }
 

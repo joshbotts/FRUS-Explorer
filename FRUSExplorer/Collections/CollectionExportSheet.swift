@@ -60,6 +60,8 @@ import UIKit
 ///   1.11 — 2026-12-16 (L134, #2241): a Zotero send clears the sheet's last error, and the file route's offer, as it
 ///          starts, as an export does (`clearLastError()`)
 ///   1.12 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.13 — 2026-12-22 (row L169): each paper's dimensions, and each format's line, are drawn under its name in the
+///          menus: the options were stacks of two texts, and a menu draws a stack's first alone (`formatMenu`)
 struct ExportSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -243,10 +245,16 @@ struct ExportSheetView: View {
 
     /// The format as a menu, for the accessibility text sizes (`usesFormatMenu`): the grid's formats, each with its
     /// line, the chosen one ticked.
+    ///
+    /// **Each option is a button**, the one view a menu takes a name and a line under it from; of a stack it draws the
+    /// first text alone, which is what this menu and the paper's drew until row L169 (iOS 26.5, 27.0 and 27.2, macOS
+    /// 27.3; `MenuSecondLineAuditTests`). The picker answers the tap, and the button sets the same value should a later
+    /// system ask it. The closed control says the name alone, given to it as `currentValueLabel`: the Mac's draws the
+    /// chosen option's own view, which put the paper's two lines, or a button, inside it.
     private var formatMenu: some View {
         Picker(selection: $selectedFormat) {
             ForEach(exportGridFormats) { fmt in
-                VStack(alignment: .leading) {
+                Button { selectedFormat = fmt } label: {
                     Text(fmt.gridLabel)
                     Text(fmt.gridCaption)
                 }
@@ -254,6 +262,8 @@ struct ExportSheetView: View {
             }
         } label: {
             Text(String(localized: "export.format.menu", defaultValue: "Format"))
+        } currentValueLabel: {
+            Text(selectedFormat.gridLabel)
         }
         .pickerStyle(.menu)
         .disabled(isExporting)
@@ -835,14 +845,15 @@ struct ExportSheetView: View {
     /// The paper the PDF and the Word file are laid out on, shown under their cards (L48): the device's choice, kept for
     /// every collection (`CollectionPaperSizeMemory`), since a paper size follows the person who prints (the owner's
     /// answer of 2026-11-27). Until a choice is made it reads *Not chosen*, and the line under it says what each format
-    /// prints then (J28): the PDF on Letter, the Word file with no size of its own.
+    /// prints then (J28): the PDF on Letter, the Word file with no size of its own. The menu says each size's dimensions
+    /// under its name, and the closed control the name alone (`formatMenu` says why it is written so).
     @ViewBuilder
     private var paperOptions: some View {
-        Picker(selection: Binding(get: { paperSize },
-                                  set: { paperSize = $0; CollectionPaperSizeMemory.remember($0) })) {
+        let choice = Binding(get: { paperSize }, set: { paperSize = $0; CollectionPaperSizeMemory.remember($0) })
+        Picker(selection: choice) {
             Text(CollectionPaperSizeMemory.notChosenName).tag(CollectionPaperSize?.none)
             ForEach(CollectionPaperSize.allCases) { size in
-                VStack(alignment: .leading) {
+                Button { choice.wrappedValue = size } label: {
                     Text(size.displayName)
                     Text(size.dimensions)
                 }
@@ -850,6 +861,8 @@ struct ExportSheetView: View {
             }
         } label: {
             Text(CollectionPaperSizeMemory.controlName)
+        } currentValueLabel: {
+            Text(paperSize?.displayName ?? CollectionPaperSizeMemory.notChosenName)
         }
         .pickerStyle(.menu)
         .disabled(isExporting)

@@ -135,7 +135,7 @@ struct ExamineResultsTip: Tip {
         // unconditionally, on both platforms — Subjects arrived with #308 and no string was
         // updated for it. The count is stated so the reader can tell a list from a sample.
         Text(String(localized: "tip.examine.message.v2",
-                    defaultValue: "Place them on a timeline, line every occurrence up on your search term, rank the words that keep company with it, or break the whole match down six ways — by year, volume, person, document type, archival provenance and subject."))
+                    defaultValue: "Place them on a timeline, line every occurrence up on your search term, rank the words that keep company with it, or break them down six ways: by year, volume, person, document type, archival provenance, and subject."))
     }
 
     /// Matches the menu's glyph.
@@ -170,10 +170,12 @@ struct FacetNarrowTip: Tip {
     /// says "select" because this tip's one anchor is shared, so the Mac shows it too (#1380).
     ///
     /// Years and Volumes stage what is selected, and Apply runs it (#775). Until the review's IPH-3
-    /// the tip said any year or volume narrowed the search when selected, which none does.
+    /// the tip said any year or volume narrowed the search when selected, which none does. Until row
+    /// L169 it said the counts always describe the match before any narrowing, but narrowing by a row
+    /// searches again, and they count what that finds (the owner's answer 728).
     var message: Text? {
         Text(String(localized: "tip.facetNarrow.message",
-                    defaultValue: "Select a person, a document type or a subject to narrow your search to it. In Years and Volumes, select rows and then Apply. Each narrowing becomes a chip you can clear; the counts always describe the whole match, before any narrowing."))
+                    defaultValue: "Select a person, a document type, or a subject to narrow your search to it. In Years and Volumes, select rows and then Apply. Each narrowing becomes a chip you can clear. The counts cover every result your search found, including any the list doesn’t show."))
     }
 
     /// Matches the facet panel's own glyph.

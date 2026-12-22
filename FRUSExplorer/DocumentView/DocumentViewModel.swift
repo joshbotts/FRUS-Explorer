@@ -299,7 +299,7 @@ public final class DocumentViewModel {
     public var citationProvenanceNote: String? {
         guard volumeEntry?.provenance == .sideloaded else { return nil }
         return String(localized: "citation.sideloaded.note",
-                      defaultValue: "This volume was side-loaded, not downloaded from the published catalogue. The app cannot confirm it is published, so no history.state.gov link is included — check the citation before using it.")
+                      defaultValue: "This volume was side-loaded, not downloaded from the published catalog. The app cannot confirm it is published, so no history.state.gov link is included — check the citation before using it.")
     }
 
     /// A formatted citation plus its canonical URL, suitable for sharing via

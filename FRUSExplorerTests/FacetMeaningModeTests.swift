@@ -39,6 +39,8 @@ import Foundation
 ///   1.2 — 2026-12-09 (row Copy-6m): the Mac's count line is FRUSCoreKit's `MacResultCountCopy`, so its two Meaning
 ///          branches are read by calling it, and the window is read for the call; the facets' preamble is
 ///          `FacetPanelCopy`'s, asked for in each mode
+///   1.3 — 2026-12-21 (row L169): the keyword preamble's second line is read word for word: it promises every result the
+///          search found, and no longer that narrowing leaves the counts alone (the owner's answer 728)
 @Suite("Meaning-mode result reporting")
 struct FacetMeaningModeTests {
 
@@ -152,9 +154,8 @@ struct FacetMeaningModeTests {
         let meaning = FacetPanelCopy.preambleDetail(isMeaningSearch: true, layerRoute: nil)
         let keywords = FacetPanelCopy.preambleDetail(isMeaningSearch: false, layerRoute: nil)
         #expect(meaning.contains("Counted over the results themselves"),
-                "the meaning preamble still claims to read the whole match")
-        #expect(!keywords.contains("Counted over the results themselves"),
-                "the keyword preamble says the counts stop at the results")
+                "the meaning preamble still claims to read past the list")
+        #expect(keywords == "These counts cover every result your search found, including any the list doesn’t show.")
         let locale = Locale(identifier: "en_US")
         let meaningHead = FacetPanelCopy.preambleHeadline(matchCount: 40, isMeaningSearch: true, layerRoute: nil,
                                                           locale: locale)

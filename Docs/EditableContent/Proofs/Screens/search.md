@@ -152,7 +152,7 @@ The Facets panel describes the 412 documents “Berlin” finds. Its section nam
 
 ¶1 · the panel's first line · `facets.preamble`
 
-> Facets read the whole match, before any narrowing you apply below.
+> These counts cover every result your search found, including any the list doesn’t show.
 
 ¶2 · the panel's second line · `facets.preamble.detail`
 
@@ -160,7 +160,7 @@ The Facets panel describes the 412 documents “Berlin” finds. Its section nam
 
 ¶3 · the first line, over one match · `facets.preamble.one`
 
-> Describing the results loaded. Their total couldn’t be counted.
+> Describing all the matches. Their total couldn’t be counted.
 
 ¶4 · the first line, when the whole match could not be counted · `facets.preamble.unknown`
 
@@ -244,7 +244,7 @@ The reader types `Berlin negotiations -Khrushchev "Checkpoint Charlie"` and open
 
 ¶2 · a term's counts · `search.inspector.scopedCount` · `search.inspector.corpusCount`
 
-> “negotiations” is searched as “negoti”, so other words with that root match too
+> “negotiations” is searched as “negoti” and finds other words with that root too
 
 ¶3 · under a term searched by its root · `search.inspector.stemWarning`
 
@@ -304,7 +304,7 @@ The reader types `Berlin negotiations -Khrushchev "Checkpoint Charlie"` and open
 
 ¶4 · the count line on the last page, on the Mac · `search.count.loaded %@` · `search.count.total %@`
 
-> Showing 7,500 of 195,519 matches. Narrow your search with a date range, volume filter, or more specific terms to see every result.
+> The app loaded 7,500 of 195,519 matches. Narrow your search with a date range, volume filter, or more specific terms to see every result.
 
 ¶5 · the tooltip of the mark beside it, on the Mac · `search.cap.tooltip.many`
 
@@ -312,43 +312,39 @@ The reader types `Berlin negotiations -Khrushchev "Checkpoint Charlie"` and open
 
 ¶6 · the count line when the whole match could not be counted, on the Mac · `search.count.loaded %@` · `search.count.total.unavailable`
 
-> Showing the first 7,500 matches. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
+> The app loaded the first 7,500 matches. It couldn’t count the total, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
 
 ¶7 · the tooltip of the mark beside it, on the Mac · `search.cap.tooltip.unknownTotal.many`
 
-> Showing the first 1 match. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
-
-¶8 · the same tooltip, when the checklist hides all but one of the rows, on the Mac · `search.cap.tooltip.unknownTotal.one`
-
 > 12 loaded · total unavailable
 
-¶9 · the count line of a short list whose count did not come back, on the Mac · `search.count.loaded %@` · `search.count.total.unavailable`
+¶8 · the count line of a short list whose count did not come back, on the Mac · `search.count.loaded %@` · `search.count.total.unavailable`
 
 The Mac also draws a banner under the count line of a search cut at its ceiling. Its sentences are still the window's own (`SearchSheet.overCapAdvisory`).
 
 > These are the highest-scoring matches, not a sample across time, so the whole match may fall differently over the years.
 
-¶10 · under the timeline · `search.timeline.bias`
+¶9 · under the timeline · `search.timeline.bias`
 
 > Measured over every result this search loaded, not the page on screen: 4,861 occurrences of your terms, in 1,000 documents that had indexed text. Those are the highest-scoring matches, not a sample of all of them.
 
-¶11 · the note under Collocates, its first sentences · `search.collocation.caveat.measured.capped %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@`
+¶10 · the note under Collocates, its first sentences · `search.collocation.caveat.measured.capped %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@`
 
 > These 1,000 documents are the highest-scoring of a larger match, not all of it. Counts you take inside this corpus cover only these documents.
 
-¶12 · the warning as it is saved as a working corpus, on iPhone and iPad · `corpus.save.truncated.unknown %@`
+¶11 · the warning as it is saved as a working corpus, on iPhone and iPad · `corpus.save.truncated.unknown %@`
 
 > Search results — the highest-scoring 1,000 of a larger match
 
-¶13 · the working corpus's record, on iPhone and iPad · `corpus.save.source.truncated.unknown %@`
+¶12 · the working corpus's record, on iPhone and iPad · `corpus.save.source.truncated.unknown %@`
 
 > These 7,500 documents are the highest-scoring of 195,519 matching documents. Counts you take inside this corpus cover only these documents.
 
-¶14 · the warning as it is saved as a working corpus, on the Mac · `corpus.save.truncated.total %@ %@`
+¶13 · the warning as it is saved as a working corpus, on the Mac · `corpus.save.truncated.total %@ %@`
 
 > Search results — the highest-scoring 7,500 of 195,519 matches
 
-¶15 · the working corpus's record, on the Mac · `corpus.save.source.truncated.total %@ %@`
+¶14 · the working corpus's record, on the Mac · `corpus.save.source.truncated.total %@ %@`
 
 ## 6. Checklist Mode
 
@@ -401,9 +397,9 @@ Checklist Mode is on, and the reader has marked 32 of the 412 results for “Ber
 
 ¶10 · what VoiceOver says when the mark is undone · `search.checklist.undone.one`
 
-> Checklist mode is hiding reviewed results. These facets still describe the whole match, not the 380 shown.
+> Checklist Mode hides the results you’ve reviewed. These facets still count them.
 
-¶11 · under Facets' first two lines · `facets.checklistNote`
+¶11 · under Facets' first two lines · `facets.checklistNote.v2`
 
 > Measured over every result this search loaded, which is every matching document: 1,268 occurrences of your terms, in 409 documents that had indexed text. 32 reviewed documents are excluded.
 
@@ -639,7 +635,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶29 · Facets' first line, when the list was not counted · `facets.preamble.rankedByMeaning.unknown`
 
-> Search results for “Berlin”, ranked by a question
+> Search results for “Berlin,” ranked by a question
 
 ¶30 · the working corpus's record · `corpus.save.source.rankedByMeaning %@`
 
@@ -657,7 +653,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶33 · the warning as it is saved as a working corpus · `corpus.save.rankedWholeMatch %@ %@`
 
-> Search results for “Soviet”, ranked by a question — the closest 1,000 of 195,519 matches
+> Search results for “Soviet,” ranked by a question — the closest 1,000 of 195,519 matches
 
 ¶34 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch %@ %@`
 
@@ -669,7 +665,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶36 · the warning as it is saved as a working corpus · `corpus.save.rankedWholeMatch.unranked %@ %@ %@ %@`
 
-> Search results for “Soviet”, ranked by a question — the closest 1,000 of 195,519 matches, and 30 not ranked
+> Search results for “Soviet,” ranked by a question — the closest 1,000 of 195,519 matches, and 30 not ranked
 
 ¶37 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch.unranked %@ %@ %@`
 
@@ -681,7 +677,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶39 · the warning as it is saved as a working corpus · `corpus.save.rankedWholeMatch %@ %@`
 
-> Search results for “Soviet”, ranked by a question — the closest 1,000 of 4,210 matches
+> Search results for “Soviet,” ranked by a question — the closest 1,000 of 4,210 matches
 
 ¶40 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch %@ %@`
 
@@ -693,7 +689,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶42 · the warning as it is saved as a working corpus · `corpus.save.truncated.total %@ %@`
 
-> Search results for “Soviet”, ranked by a question — the highest-scoring 1,000 of 195,519 matches
+> Search results for “Soviet,” ranked by a question — the highest-scoring 1,000 of 195,519 matches
 
 ¶43 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.truncated.total %@ %@`
 
@@ -705,7 +701,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶45 · the warning as it is saved as a working corpus · `corpus.save.truncated.total %@ %@`
 
-> Search results for “Soviet”, ranked by a question — the highest-scoring 1,000 of 4,210 matches
+> Search results for “Soviet,” ranked by a question — the highest-scoring 1,000 of 4,210 matches
 
 ¶46 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.truncated.total %@ %@`
 
@@ -717,7 +713,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶48 · the warning as it is saved as a working corpus · `corpus.save.rankedWholeMatch.one %@`
 
-> Search results for “Soviet”, ranked by a question — the closest 1 of 1,204 matches
+> Search results for “Soviet,” ranked by a question — the closest 1 of 1,204 matches
 
 ¶49 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch %@ %@`
 
@@ -764,11 +760,15 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 > Save Search is off while you search within results. Save as Working Corpus keeps these results.
 
-¶58 · Save Search's help while a list is held · `search.saveSearch.layered`
+¶58 · Save Search's help while a list is held, on the Mac · `search.saveSearch.layered`
+
+> This is off while you search within results.
+
+¶59 · the line under Save this search in the More menu, while a list is held, on iPhone and iPad · `search.saveSearch.layered.menu`
 
 > Stopped searching within these results
 
-¶59 · what VoiceOver says when the reader stops searching within results · `search.layer.announce.leave`
+¶60 · what VoiceOver says when the reader stops searching within results · `search.layer.announce.leave`
 
 ## 10. A search that finds nothing
 
@@ -912,11 +912,11 @@ The reader selects results to act on several at once. The menu's items and butto
 
 ¶15 · the outcome line, after tagging with two tags · `search.selection.outcome.alreadyTagged.tags %@` · `search.selection.outcome.tagged.tags %@ %@`
 
-> Nothing added: 12 documents already had “Berlin crisis”.
+> Nothing added: 12 documents already had “Berlin crisis.”
 
 ¶16 · the outcome line, after tagging · `search.selection.outcome.noneTagged.many %@ %@`
 
-> Nothing added: 1 document already had “Berlin crisis”.
+> Nothing added: 1 document already had “Berlin crisis.”
 
 ¶17 · the outcome line, after tagging · `search.selection.outcome.noneTagged.one %@ %@`
 
@@ -936,27 +936,27 @@ The reader selects results to act on several at once. The menu's items and butto
 
 ¶21 · the outcome line, after Undo, two tags · `search.selection.outcome.untagged.tags %@ %@`
 
-> Added 12 documents to “Reading list”.
+> Added 12 documents to “Reading list.”
 
 ¶22 · the outcome line, after adding to a collection · `search.selection.outcome.added %@ %@`
 
-> Added 9 documents to “Reading list”. 3 were already in it.
+> Added 9 documents to “Reading list.” 3 were already in it.
 
 ¶23 · the outcome line, after adding to a collection · `search.selection.outcome.already.many %@`
 
-> Added 11 documents to “Reading list”. 1 was already in it.
+> Added 11 documents to “Reading list.” 1 was already in it.
 
 ¶24 · the outcome line, after adding to a collection · `search.selection.outcome.already.one %@`
 
-> Nothing added: 12 were already in “Reading list”.
+> Nothing added: 12 were already in “Reading list.”
 
 ¶25 · the outcome line, after adding to a collection · `search.selection.outcome.noneAdded.many %@ %@`
 
-> Nothing added: 1 was already in “Reading list”.
+> Nothing added: 1 was already in “Reading list.”
 
 ¶26 · the outcome line, after adding to a collection · `search.selection.outcome.noneAdded.one %@ %@`
 
-> Removed 12 documents from “Reading list”.
+> Removed 12 documents from “Reading list.”
 
 ¶27 · the outcome line, after Undo · `search.selection.outcome.removed %@ %@`
 

@@ -61,6 +61,8 @@ import Foundation
 ///   1.5 — 2026-12-19 (#2197): each corpus line, and each builder, takes where the host's volumes are (`place:`): on a
 ///          server, as the web edition's are, the line says that the figures do not depend on which volumes this
 ///          server has indexed
+///   1.6 — 2026-12-21 (row L169, the owner's answer 738): a figure's scope line gives a name that ends in a period no
+///          second one
 public enum SeriesAnalyticsExport {
 
     // MARK: - The corpus line (row L118)
@@ -719,8 +721,10 @@ public enum SeriesAnalyticsExport {
             coloring = party
         }
         let scope = scopeLabel.map {
-            [String(format: String(localized: "series.plate.scope %@",
-                                   defaultValue: "This figure only counts the volumes in “%@.”"), $0)]
+            // A name that ends in a period takes no second one (the owner's answer 738).
+            [SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "series.plate.scope %@",
+                defaultValue: "This figure only counts the volumes in “%@”."), $0))]
         } ?? []
         return AnalyticsProvenance.Plate(paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")],
                                          scope: scope, coloring: coloring)

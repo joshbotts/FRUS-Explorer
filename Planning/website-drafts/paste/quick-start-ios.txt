@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/quick-start-ios · from Docs/Website/quick-start-ios.html · fingerprint 7ca66b40 -->
+<!-- frusexplorer.app/quick-start-ios · from Docs/Website/quick-start-ios.html · fingerprint 924327ff -->
 <style>
   .frus-quick-start a { text-decoration: underline; }
   .frus-quick-start img { max-width: 100%; height: auto; }
@@ -198,7 +198,7 @@
 
 <ul>
   <li><strong>Open a result</strong> by tapping it. <strong>Back</strong> returns you to the results, as you left them.</li>
-  <li><strong>The row of tools</strong> under the Keywords and Meaning control holds, from the left: <strong>Filters</strong> (volume, date range, document type, tags), the <strong>binoculars</strong> (the results as a timeline, a concordance or collocates, and facets that break the whole match down), <strong>Checklist</strong> mode, for working through results one by one, and <strong>Sort</strong> (relevance or date).</li>
+  <li><strong>The row of tools</strong> under the Keywords and Meaning control holds, from the left: <strong>Filters</strong> (volume, date range, document type, tags), the <strong>binoculars</strong> (the results as a timeline, a concordance or collocates, and facets that break them down), <strong>Checklist</strong> mode, for working through results one by one, and <strong>Sort</strong> (relevance or date).</li>
   <li><strong>Meaning</strong> ranks documents by what a question means rather than by the words in it. It is experimental, and needs a one-time 310 MB download of a search model that runs on the device.</li>
   <li><strong>Save a search</strong> with <strong>•••</strong> → <strong>Save this search</strong>. A saved search keeps its filters, syncs to your other devices, and appears in the iPad sidebar.</li>
 </ul>

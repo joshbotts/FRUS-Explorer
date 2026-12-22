@@ -111,6 +111,8 @@ struct CollectionSameSettingsRequest: Identifiable {
 ///
 /// Version history:
 ///   1.0 — L47: initial implementation
+///   1.1 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
+///         quotation mark
 struct CollectionSameSettingsSheet: View {
     /// The collection the documents are in.
     let collection: Collection
@@ -200,7 +202,7 @@ struct CollectionSameSettingsSheet: View {
                                            defaultValue: "The settings of %@"), name(of: source)))
             } footer: {
                 Text(String(localized: "collection.sameSettings.source.footer",
-                            defaultValue: "Gives the eight settings above, as they are here. A setting on “Follow” stays “Follow”, so a document elsewhere in the collection may get a different value. Titles, date lines, selected notes and highlights, and headnote text are never changed."))
+                            defaultValue: "Gives the eight settings above, as they are here. A setting on “Follow” stays “Follow,” so a document elsewhere in the collection may get a different value. Titles, date lines, selected notes and highlights, and headnote text are never changed."))
             }
 
             Section {

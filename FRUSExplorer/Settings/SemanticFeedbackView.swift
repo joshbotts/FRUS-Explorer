@@ -113,7 +113,7 @@ struct SemanticFeedbackView: View {
                     localized: "settings.semanticFeedback.privacy.v2",
                     defaultValue: """
                         Stored on-device and not synced to iCloud. Each verdict records the two documents, \
-                        your judgement, the match score, which release of the vectors it applies to, and \
+                        your judgment, the match score, which release of the vectors it applies to, and \
                         when you made it. The app shares none of this on its own: to contribute your \
                         verdicts, choose Prepare Feedback File, then send the file to \
                         \(SemanticFeedbackMail.address). Where this device can send mail, Email Feedback \

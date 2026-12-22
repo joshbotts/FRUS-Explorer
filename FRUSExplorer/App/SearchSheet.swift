@@ -182,6 +182,8 @@ import SwiftUI
 ///   1.39 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.40 — L165 (the owner's answer 732): a row whose result is a section of a volume gives the volume's id alone over
 ///          its heading (`SearchResultRow.location`), where it said "Doc preface" over *Preface*
+///   1.41 — 2026-12-21 (row L169, the owner's answer 728): the tooltip on a list cut short gives the results the app
+///         loaded, whatever Checklist Mode hides, and Facets' tooltip no longer says the counts come before narrowing
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -577,7 +579,6 @@ struct MacSearchWindowView: View {
                 // The count, the wording and the keys below are the view model's, which answers from the
                 // route recorded with the rows and not from the picker (#1577 lane 2).
                 matchCount: searchVM.facetMatchCount,
-                displayedCount: searchVM.displayedResults.count,
                 isPartialEvidence: resultSetScope.isPartialEvidence,
                 isChecklistHiding: searchVM.checklistMode
                     && searchVM.displayedResults.count < searchVM.results.count,
@@ -1265,7 +1266,7 @@ struct MacSearchWindowView: View {
                            defaultValue: "Hide the result-set facets")
                   // .v3: the enumeration read as complete and was missing Subjects (#308).
                   : String(localized: "search.facets.on.help.v3",
-                           defaultValue: "Break the whole match down by year, volume, person, document type, archival provenance and subject — before any narrowing you apply"))
+                           defaultValue: "Break your results down by year, volume, person, document type, archival provenance, and subject"))
             .accessibilityLabel(String(localized: "search.facets.a11y",
                                        defaultValue: "Result-set facets"))
         }
@@ -1865,12 +1866,12 @@ struct MacSearchWindowView: View {
         // `MacSearchViewModel.searchHardLimit`). The paging math below pages over the same
         // `displayedResults`, so the start–end range and page count stay in sync.
         // `total`  = the true uncapped match count returned by FTS5 COUNT(*) (unaffected by
-        // the client-side reviewed filter, so the over-cap advisory still reflects the raw fetch).
+        // the client-side reviewed filter, as the advisory's tooltip is, which gives what was fetched).
         let loaded   = searchVM.displayedResults.count
         // `nil` when the concurrent COUNT(*) did not come back. Previously this fell back
         // to the fetched count, which made a truncated set look complete — see
-        // `MacSearchViewModel.totalMatchCount`.
-        let total: Int? = searchVM.totalMatchCount.map { max($0, loaded) }
+        // `MacSearchViewModel.totalMatchCount`. Never below what was fetched, which the tooltip gives beside it.
+        let total: Int? = searchVM.totalMatchCount.map { max($0, searchVM.results.count) }
         let start    = searchVM.currentPage * searchVM.pageSize + 1
         let end      = min(start + searchVM.pageSize - 1, loaded)
         // Over a layer the held list's row says where the list was cut (#1577 lane 5).
@@ -1898,7 +1899,9 @@ struct MacSearchWindowView: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.caption2)
                     .foregroundStyle(FRUSTheme.warningText)
-                    .help(MacResultCountCopy.capTooltip(loaded: loaded, total: total))
+                    // What the app loaded, not `loaded`: Checklist Mode takes rows off the screen, and the search loaded
+                    // no fewer (row L169).
+                    .help(MacResultCountCopy.capTooltip(loaded: searchVM.results.count, total: total))
             }
 
             // Search → Analytics handoff (Direction B): available for any keyword
@@ -2249,9 +2252,9 @@ struct MacSearchWindowView: View {
     }
 
     /// Shown in place of the results when a search failed (#1299), with the failure's own message — for a query the
-    /// parser refuses, the message pointing at Search Tips that `SearchQueryRefusal` maps it to; for all three scopes
-    /// off, `MacSearchError.emptyScope`'s; for a meaning search, `SemanticModeError`'s. The same title iOS gives its
-    /// Search Error screen.
+    /// parser refuses, the sentence `SearchQueryRefusal` has for the reason; for all three scopes off,
+    /// `MacSearchError.emptyScope`'s; for a meaning search, `SemanticModeError`'s. The same title iOS gives its Search
+    /// Error screen.
     ///
     /// - Parameter searchError: What `searchVM.searchError` holds.
     /// - Returns: The empty-state view.

@@ -84,6 +84,8 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///   2.5 — 2026-12-19 (#2197): where the host's volumes are: the corpus line and each builder that prints it take a
 ///          `place:`, and `library` reads its indexed volumes' (`AnalyticsProvenance.IndexedVolumes.place`); on a
 ///          server, as the web edition's are, they say "this server" where they said "you have indexed on this device"
+///   2.6 — 2026-12-21 (row L169, the owner's answer 738): the ranking's scope line gives a name that ends in a period no
+///          second one
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
@@ -354,8 +356,10 @@ public enum ArchivalAnalyticsExport {
                          defaultValue: "FRUS Explorer counts a subject-numeric file under its category and number, so POL 27 VIET S counts as POL 27."),
         ]
         let scope = scopeLabel.map {
-            [String(format: String(localized: "archival.plate.ranking.scope %@",
-                                   defaultValue: "This figure only counts the volumes in “%@.”"), $0)]
+            // A name that ends in a period takes no second one (the owner's answer 738).
+            [SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "archival.plate.ranking.scope %@",
+                defaultValue: "This figure only counts the volumes in “%@”."), $0))]
         } ?? []
         return AnalyticsProvenance.Plate(
             paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")], scope: scope,

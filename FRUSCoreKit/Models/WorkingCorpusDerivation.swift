@@ -103,6 +103,8 @@ public struct WorkingCorpusSource: Equatable, Sendable, Identifiable {
 ///          made from them whole, a subtraction takes its truncation from the corpus it keeps, a corpus made from others
 ///          is told by its description (``isDerivation(_:)``), and a part chosen by hand names a volume as a reader
 ///          cites it, "FRUS, 1961–1963, vol. VI", where it named its id (``volumeName(_:)``)
+///   1.2 — 2026-12-21 (row L169, the owner's answer 738): the question's note and its refusals set a period or a comma
+///          inside the quotation marks of the name before it
 public enum WorkingCorpusDerivation {
 
     /// Which side of a choice a part keeps.
@@ -153,9 +155,11 @@ public enum WorkingCorpusDerivation {
                                              defaultValue: "%@ have no document in common. Nothing was saved."),
                               WorkingCorpusDerivation.quotedList(names, locale: locale))
             case .nothingLeft(let kept, let removed):
-                return String(format: String(localized: "workingCorpus.derive.refused.nothingLeft %@ %@",
-                                             defaultValue: "Every document of %1$@ is in %2$@, so nothing would be left. Nothing was saved."),
-                              WorkingCorpusDerivation.quoted(kept), WorkingCorpusDerivation.quoted(removed))
+                // The comma goes inside the second name's quotation marks (the owner's answer 738).
+                return SemanticMapPlateScope.insideQuotes(String(format: String(
+                    localized: "workingCorpus.derive.refused.nothingLeft %@ %@",
+                    defaultValue: "Every document of %1$@ is in %2$@, so nothing would be left. Nothing was saved."),
+                    WorkingCorpusDerivation.quoted(kept), WorkingCorpusDerivation.quoted(removed)))
             case .nothingChosen:
                 return String(localized: "workingCorpus.derive.refused.nothingChosen",
                               defaultValue: "No document is chosen. Nothing was saved.")
@@ -400,10 +404,11 @@ public enum WorkingCorpusDerivation {
     /// The note the question says when the new corpus holds just the documents of one of its sources.
     ///
     /// - Parameter name: That source's name.
-    /// - Returns: The sentence.
+    /// - Returns: The sentence, its period inside the name's quotation marks (the owner's answer 738).
     public static func sameDocumentsNote(as name: String) -> String {
-        String(format: String(localized: "workingCorpus.derive.note.same %@",
-                              defaultValue: "It holds the same documents as %@."), quoted(name))
+        SemanticMapPlateScope.insideQuotes(String(format: String(
+            localized: "workingCorpus.derive.note.same %@",
+            defaultValue: "It holds the same documents as %@."), quoted(name)))
     }
 
     /// Whether `description` is one this rule writes, so that its corpus was made from others (L94; D7 of the owner's
@@ -526,9 +531,9 @@ public enum WorkingCorpusDerivation {
         sources.map(\.name).formatted(.list(type: .and).locale(locale))
     }
 
-    /// The names in quotation marks, joined as a list.
+    /// The names in quotation marks, joined as a list, its commas inside the marks (the owner's answer 738).
     fileprivate static func quotedList(_ names: [String], locale: Locale) -> String {
-        names.map(quoted).formatted(.list(type: .and).locale(locale))
+        SemanticMapPlateScope.quotedList(names.map(quoted), locale: locale)
     }
 
     /// A name in quotation marks.

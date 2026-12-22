@@ -1944,6 +1944,8 @@ struct MacDataExportSavePanelTests {
 ///
 /// Version history:
 ///   1.0 — R6a (F3): initial implementation
+///   1.1 — 2026-12-21 (row L169): the comma after the new folder's name goes inside its closing quotation mark (the
+///         owner's answer 728), so the two lines' pins are re-taken
 @Suite("Saving an export where the reader chooses writes it whole and never over an earlier one (R6a, F3)")
 struct ExportDestinationWriterTests {
 
@@ -1999,8 +2001,8 @@ struct ExportDestinationWriterTests {
         }
         #expect(try String(contentsOf: first.appendingPathComponent("frus-query-log.md"), encoding: .utf8) == "| query |")
         #expect(ExportDestinationWriter.savedFolderLine(second, count: 2)
-                == "Saved 2 files in a new folder, “FRUS Query Log 2”, in Desktop.")
+                == "Saved 2 files in a new folder, “FRUS Query Log 2,” in Desktop.")
         #expect(ExportDestinationWriter.savedFolderLine(first, count: 1)
-                == "Saved 1 file in a new folder, “FRUS Query Log”, in Desktop.")
+                == "Saved 1 file in a new folder, “FRUS Query Log,” in Desktop.")
     }
 }

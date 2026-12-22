@@ -622,7 +622,9 @@ struct ResultSetScopeMeaningTests {
         let others = [scope(.keywords, totalMatchCount: 40), scope(.keywords),
                       scope(.wordsInMatches(base: 100)), scope(.rankedByMeaning(unranked: 3))]
             .map(\.captureProvenanceDescription)
-            + ["Semantic map selection", "Semantic map selection, scoped to Berlin", "Semantic cluster, browsed", ""]
+            // A corpus saved before row L169 keeps the line it was saved with, "scoped to Berlin".
+            + ["Semantic map selection", "Semantic map selection, scoped to Berlin",
+               "Semantic map selection from the documents tagged “Berlin”", "Semantic cluster, browsed", ""]
         for other in others {
             #expect(!ResultSetScope.isMeaningCaptureProvenance(other), "\(other)")
         }

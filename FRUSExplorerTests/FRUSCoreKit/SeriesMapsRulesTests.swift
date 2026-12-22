@@ -39,6 +39,8 @@ import SemanticVectorsKit
 ///   1.6 — 2026-12-08 (row Copy-4, the owner's answers 304, 306 and 307): the labels sentence under a scope, the era
 ///          and archival lenses' color sentences, and a scope's name that ends in punctuation
 ///   1.7 — 2026-12-17 (row L137, #2265): a graph's name kept off the marker drawn around a small scope's documents
+///   1.8 — 2026-12-21 (row L169, the owner's answer 728): under a scope, the plate of a graph that shows no label says
+///         that it only colors
 @Suite("Series maps — the chronology and the graph under a scope")
 struct SeriesMapsRulesTests {
 
@@ -542,11 +544,16 @@ struct SeriesMapsRulesTests {
         func scope(_ rows: Set<Int>, ranks: [Int] = []) -> [String]? {
             statement(halfExtent: 2_000, scope: (2, rows), ranks: ranks).plate?.scope
         }
-        #expect(scope([0, 1]) == ["This figure only colors and labels the 2 documents in the working corpus “Berlin.”"])
+        #expect(scope([0, 1], ranks: [2])?.first
+            == "This figure only colors and labels the 2 documents in the working corpus “Berlin.”")
         #expect(scope([0, 3], ranks: [2]) == [
             "This figure only colors and labels the 2 documents in the working corpus “Berlin,” and shows 1 of them.",
             "A text label identifies the most cited of these documents whose label fits: the one ranked 2. Its citations are counted from the whole series, not only from these documents.",
         ])
+        // A figure that names no label says that it colors and no more, as the semantic map's says it (row L169; the
+        // owner's answer 728): where nothing in it was cited, or no label fits.
+        #expect(scope([0, 1]) == ["This figure only colors the 2 documents in the working corpus “Berlin.”"])
+        #expect(scope([0, 3]) == ["This figure only colors the 2 documents in the working corpus “Berlin,” and shows 1 of them."])
         #expect(scope([3, 4])
             == ["This figure does not show the 2 documents in the working corpus “Berlin,” so it colors and labels none."])
 
