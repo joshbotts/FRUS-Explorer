@@ -766,8 +766,8 @@ enum UndownloadedVolumeWalk {
 ///   default size). Where one line of the title without the series' name, the shortest form the bar draws, is
 ///   wider than the element, it must be at least one and a half lines tall. Where one line holds it, as on a wide
 ///   iPad bar, the test is a control and says so in its log.
-/// - **The words drawn:** Vision reads the bar's picture where the element draws, 8 points above and below its frame,
-///   since the bar draws the title's two lines a little taller than the frame. It must hold none of the series' name
+/// - **The words drawn:** Vision reads the screen's picture where the element draws, 8 points above and below its frame,
+///   since the bar draws the title's lines a little taller than the frame. It must hold none of the series' name
 ///   and open with the volume's own words, *1961–1963, Volume VI, Kennedy*. On an iPhone, where two lines hold the
 ///   whole title, and on an iPad at its full width, where one does, it must hold all of *Kennedy-Khrushchev Exchanges*
 ///   too.
@@ -792,7 +792,8 @@ enum UndownloadedVolumeWalk {
 ///   1.0 — L136 (#2261): initial implementation
 ///   1.1 — L150 (answers 614, 634, 635 and 636): the words the bar draws, at full width and in a narrow iPad window
 ///   1.2 — L150 (answer 649): the volume's crumb
-///   1.3 — L165 (#2318, answer 733): the narrow window's title is read to its end, which a third line holds
+///   1.3 — L165 (#2318, answer 733): the narrow window's title is read to its end, which a third line holds, and in the
+///          screen's picture: three lines begin above the bar's own
 @MainActor
 final class VolumeBarTitleTests: XCTestCase {
 
@@ -1021,31 +1022,28 @@ final class VolumeBarTitleTests: XCTestCase {
     }
 
     /// The words Vision reads in the bar where `element` draws, its lines from the top down joined by spaces. The
-    /// picture is the bar's own, cut to the element's frame with 4 points either side and 8 above and below. The bar
-    /// draws the title's two lines a little taller than the frame XCUI gives the element: on the iPhone 17 the second
-    /// line's ink runs 3.3 points below a frame of 30.7, so a picture of the element alone cut its descenders, and
-    /// Vision read *Exchanges* as *Exchandes* (L150's run 2). The bar's whole height is too much: on an iPad at full
-    /// width the bar holds the floating tab bar above the title, whose words Vision read first (run 3). The picture is
-    /// attached as `name`.
+    /// picture is the screen's own, cut to the element's frame with 4 points either side and 8 above and below. The bar
+    /// draws the title's lines a little taller than the frame XCUI gives the element: on the iPhone 17 the second line's
+    /// ink runs 3.3 points below a frame of 30.7, so a picture of the element alone cut its descenders, and Vision read
+    /// *Exchanges* as *Exchandes* (L150's run 2). The bar's whole height is too much: on an iPad at full width the bar
+    /// holds the floating tab bar above the title, whose words Vision read first (run 3). And a picture of the bar, which
+    /// this was cut from until L165, is too little: in the narrow window the frame of a title of three lines begins 1.5
+    /// points above the bar's, so the cut took the top off the first line, and Vision read *1961–1963, Volume VI* as
+    /// *190-3, volme v*. The picture is attached as `name`.
     private func wordsDrawn(by element: XCUIElement, named name: String) throws -> String {
-        let bar = app.navigationBars.containing(NSPredicate(format: "label == %@", Self.volumeTitle)).firstMatch
-        let shot = bar.screenshot()
-        guard let barImage = shot.image.cgImage, bar.frame.width > 0 else {
-            XCTFail("The bar's screenshot has no bitmap.")
+        let shot = XCUIScreen.main.screenshot().image
+        guard let screen = shot.cgImage, shot.size.width > 0 else {
+            XCTFail("The screen's picture has no bitmap.")
             return ""
         }
-        // Pixels per point, from the bar's picture and its frame, which XCUI gives in the same space as the element's.
-        let scale = CGFloat(barImage.width) / bar.frame.width
-        let span = element.frame.insetBy(dx: -4, dy: -8).intersection(bar.frame)
-        guard !span.isNull, !span.isEmpty else {
-            XCTFail("The title view, \(element.frame), lies outside its bar, \(bar.frame).")
-            return ""
-        }
-        let cut = CGRect(x: (span.minX - bar.frame.minX) * scale, y: (span.minY - bar.frame.minY) * scale,
-                         width: span.width * scale, height: span.height * scale)
-            .integral.intersection(CGRect(x: 0, y: 0, width: barImage.width, height: barImage.height))
-        guard !cut.isEmpty, let image = barImage.cropping(to: cut) else {
-            XCTFail("The bar's picture, \(barImage.width) × \(barImage.height) pixels, holds no part of \(span).")
+        // Pixels per point. XCUI gives a frame in the screen's points wherever the app's window stands, and `setUp` holds
+        // the device upright, so the frame and the picture share an origin.
+        let scale = CGFloat(screen.width) / shot.size.width
+        let span = element.frame.insetBy(dx: -4, dy: -8)
+        let cut = CGRect(x: span.minX * scale, y: span.minY * scale, width: span.width * scale, height: span.height * scale)
+            .integral.intersection(CGRect(x: 0, y: 0, width: screen.width, height: screen.height))
+        guard !cut.isEmpty, let image = screen.cropping(to: cut) else {
+            XCTFail("The screen's picture, \(screen.width) × \(screen.height) pixels, holds no part of \(span).")
             return ""
         }
         return try wordsRead(in: image, named: name)

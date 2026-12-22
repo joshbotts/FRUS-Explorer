@@ -472,10 +472,10 @@ struct CorpusView: View {
                                  defaultValue: "Volumes filed by the editors named on their title pages"))
 
                     // "Annotations", not the axis's own "Editors’ Annotations": a grid tile holds one
-                    // line, and in the iPad's 340 pt list pane a title has 85 to 92 pt beside its icon
-                    // (iPad Pro 13-inch: 145 pt tiles beside the tab sidebar, 149 without it). The full
-                    // name needs 107 even at the tile's 80% minimum scale, and "Annotations" 80 at full
-                    // size (Core Text, 14 pt medium).
+                    // line, and in the iPad's 340 pt list pane a title has 85 to 94 pt beside its icon
+                    // (iPad Pro 13-inch: tiles of 145 to 151 pt, the narrowest with a pane open beside
+                    // the list). The full name needs 99 even at the tile's 70% minimum scale, and
+                    // "Annotations" 80 at full size (Core Text, 14 pt medium).
                     // VoiceOver hears the full name from the label; the level it opens is titled in full.
                     BrowseAxisGridTile(
                         title: String(localized: "browser.corpus.tile.annotations",
