@@ -982,7 +982,7 @@ struct MergeTagSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(String(localized: "settings.tags.merge.source.header",
-                                defaultValue: "Merge ‘\(sourceTag.name)’ into:"))
+                                defaultValue: "Merge “\(sourceTag.name)” into:"))
                         .font(.callout.weight(.medium))
 
                     ForEach(allTags) { tag in
@@ -992,7 +992,7 @@ struct MergeTagSheet: View {
                     Divider()
 
                     Text(String(localized: "settings.tags.merge.explanation",
-                                defaultValue: "All notes tagged ‘\(sourceTag.name)’ will be re-tagged with the selected tag. ‘\(sourceTag.name)’ will be deleted."))
+                                defaultValue: "The app switches every note, document, and saved search that uses “\(sourceTag.name)” to the tag you choose. Then it deletes “\(sourceTag.name).”"))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -1035,14 +1035,14 @@ struct MergeTagSheet: View {
         NavigationStack {
             Form {
                 Section(String(localized: "settings.tags.merge.source.header",
-                               defaultValue: "Merge ‘\(sourceTag.name)’ into:")) {
+                               defaultValue: "Merge “\(sourceTag.name)” into:")) {
                     ForEach(allTags) { tag in
                         mergeTagRow(tag: tag)
                     }
                 }
 
                 Text(String(localized: "settings.tags.merge.explanation",
-                            defaultValue: "All notes tagged ‘\(sourceTag.name)’ will be re-tagged with the selected tag. ‘\(sourceTag.name)’ will be deleted."))
+                            defaultValue: "The app switches every note, document, and saved search that uses “\(sourceTag.name)” to the tag you choose. Then it deletes “\(sourceTag.name).”"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

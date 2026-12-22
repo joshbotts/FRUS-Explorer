@@ -378,6 +378,48 @@ extension SavedSearch {
         }
         return filtered
     }
+
+    /// Makes every saved search that filters by the tag `source` filter by `target`, for a merge of the one into the other
+    /// (L174, the owner's answer 787). Every stored copy of each is written, as ``setPerson(_:of:in:)`` writes them.
+    /// The caller saves.
+    ///
+    /// A search holds its tags' ids, and the index filters by the id. So a merge that moved the notes, the documents and
+    /// the projects' focus, and left the searches, left each of these finding nothing. The ids are compared as `UUID`s,
+    /// since a search stores them as text. Tags combine with "and", so a search by both tags becomes a search by the one
+    /// that's left, once.
+    ///
+    /// The count its last run left goes as well, and every device's own (#2264). They are of the merged tag's documents,
+    /// so against them the surviving tag's would read as new ones.
+    ///
+    /// - Parameters:
+    ///   - source: The tag that is merged away.
+    ///   - target: The tag that survives.
+    ///   - context: The context to read and write.
+    /// - Returns: The records written, every copy counted.
+    @discardableResult
+    static func repointTag(from source: UUID, to target: UUID, in context: ModelContext) -> [SavedSearch] {
+        let searches = (try? context.fetch(FetchDescriptor<SavedSearch>())) ?? []
+        var written: [SavedSearch] = []
+        for search in searches {
+            var parameters = search.searchParameters
+            guard parameters.userTagIds.contains(where: { UUID(uuidString: $0) == source }) else { continue }
+            var seen: Set<UUID> = []
+            parameters.userTagIds = parameters.userTagIds.compactMap { stored in
+                guard let id = UUID(uuidString: stored) else { return stored }
+                let kept = id == source ? target : id
+                return seen.insert(kept).inserted ? (id == source ? target.uuidString : stored) : nil
+            }
+            search.storeParameters(parameters)
+            if var mark = search.freshness {
+                mark.matchCountAtLastRun = nil
+                mark.countedByPerson = nil
+                mark.deviceCounts = nil
+                search.freshnessData = mark.encoded
+            }
+            written.append(search)
+        }
+        return written
+    }
 }
 
 // MARK: - SavedSearchFreshness

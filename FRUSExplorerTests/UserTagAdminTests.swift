@@ -903,3 +903,284 @@ struct ResultTaggingWiringTests {
     }
 }
 
+// MARK: - SavedSearchTagTests (L174)
+
+/// A saved search holds its tags' ids, and the index filters by the id. Merging a tag moved the notes, the documents and
+/// the projects' focus to the surviving tag and left the searches, so each that filtered by the merged tag found nothing,
+/// and so did a smart collection linked to one. Deleting a tag did the same, and nothing said why. Since L174 a merge
+/// takes the searches with it, and a search by a deleted tag says so (the owner's answer 787). Idiom-agnostic.
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+@Suite("A saved search follows a merged tag, and says when its tag was deleted (L174)")
+@MainActor
+struct SavedSearchTagTests {
+
+    /// A store, an index of one volume whose documents d1 to d4 each hold the word "item", and the service over it.
+    @MainActor
+    private struct Fixture {
+        let dir: URL
+        let container: ModelContainer
+        let context: ModelContext
+        let pipeline: IndexingPipeline
+        let service: SearchService
+        let berlin = UserTag(name: "Berlin")
+        let crisis = UserTag(name: "Berlin Crisis")
+
+        init() async throws {
+            dir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("FRUSSavedSearchTag-\(UUID().uuidString)", isDirectory: true)
+            let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+            try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+            var xml = "<?xml version=\"1.0\"?>\n<TEI><text><body>\n"
+            for index in 1...4 {
+                xml += "<div type=\"document\" xml:id=\"d\(index)\"><head>\(index). Item</head><p>Item text.</p></div>\n"
+            }
+            xml += "</body></text></TEI>"
+            try Data(xml.utf8).write(to: volumes.appendingPathComponent("vol1.xml"))
+            let database = dir.appendingPathComponent("test.sqlite")
+            let store = try FTS5Store(databaseURL: database)
+            pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database, volumesDirectory: volumes,
+                                            concurrencyLimit: 1)
+            try await pipeline.indexVolume("vol1")
+            service = SearchService(fts5Store: store, pipeline: pipeline)
+            container = try ModelContainer.makeTestContainer()
+            context = ModelContext(container)
+            context.insert(berlin)
+            context.insert(crisis)
+            // d1 carries Berlin alone, d2 both, d3 Berlin Crisis alone.
+            for (document, tag) in [("d1", berlin), ("d2", berlin), ("d2", crisis), ("d3", crisis)] {
+                context.insert(DocumentTagAssignment(volumeId: "vol1", documentId: document, tagId: tag.id))
+            }
+            try context.save()
+            await DocumentTagAssignment.reconcileTagColumn(container: container, pipeline: pipeline,
+                                                           sweepingStaleRows: true)
+        }
+
+        func remove() { try? FileManager.default.removeItem(at: dir) }
+
+        /// A saved search for "item" that filters by `tags`, with a count from a run of it.
+        func save(_ name: String, by tags: [UserTag], id: UUID = UUID()) throws -> SavedSearch {
+            let search = SavedSearch(name: name, parameters: SearchParameters(keywords: "item",
+                                                                              userTagIds: tags.map(\.id.uuidString)))
+            search.id = id
+            search.recordRun(matchCount: 2, indexedVolumeCount: 1, device: "this device")
+            context.insert(search)
+            try context.save()
+            return search
+        }
+
+        /// The documents `search` finds, once the index's own copy of the tags has settled.
+        func documents(_ search: SavedSearch) async throws -> [String] {
+            try await service.search(parameters: search.searchParameters, limit: 50, offset: 0)
+                .map(\.documentId).sorted()
+        }
+
+        /// Merges Berlin into Berlin Crisis and waits for the index's copy to follow, which the merge writes in a task.
+        func merge() async throws {
+            UserTagAdmin.merge(berlin, into: crisis, context: context, pipeline: pipeline)
+            for _ in 0..<200 {
+                if try await pipeline.userTagIdsForTesting(volumeId: "vol1", documentId: "d1") == crisis.id.uuidString { return }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+        }
+
+        /// The app's state over this store and index, with iCloud off, so the store holds every tag it will.
+        func appState() -> AppState {
+            let state = AppState()
+            state.cloudKitSyncEnabled = false
+            state.searchService = service
+            return state
+        }
+
+        func smartCollection(for search: SavedSearch) throws -> FRUSExplorer.Collection {
+            let smart = Collection(name: "Berlin papers")
+            smart.savedSearchId = search.id
+            context.insert(smart)
+            try context.save()
+            return smart
+        }
+    }
+
+    @Test("A merge takes the saved searches with it: by the merged tag, by both, and in every stored copy")
+    func mergeTakesSearchesWithIt() async throws {
+        let fixture = try await Fixture()
+        defer { fixture.remove() }
+        let byMerged = try fixture.save("Merged", by: [fixture.berlin])
+        let byBoth = try fixture.save("Both", by: [fixture.berlin, fixture.crisis])
+        let copy = try fixture.save("Merged", by: [fixture.berlin], id: byMerged.id)
+        let byOther = try fixture.save("Other", by: [fixture.crisis])
+        let otherBefore = byOther.parametersData
+        #expect(try await fixture.documents(byMerged) == ["d1", "d2"], "precondition")
+        #expect(try await fixture.documents(byBoth) == ["d2"], "precondition")
+
+        try await fixture.merge()
+
+        let survivor = [fixture.crisis.id.uuidString]
+        #expect(byMerged.searchParameters.userTagIds == survivor)
+        #expect(copy.searchParameters.userTagIds == survivor, "a copy stored under the same id kept the merged tag")
+        #expect(byBoth.searchParameters.userTagIds == survivor, "both tags became one, twice over")
+        #expect(byMerged.searchParameters.keywords == "item", "something other than the tag changed")
+        #expect(byOther.parametersData == otherBefore, "a search that never used the merged tag was rewritten")
+        for search in [byMerged, copy, byBoth] {
+            #expect(try await fixture.documents(search) == ["d1", "d2", "d3"], "it finds nothing by the tag that's gone")
+            #expect(search.freshness?.matchCountAtLastRun == nil,
+                    "the surviving tag's documents would read as new since the last run")
+            #expect(search.freshness?.deviceCounts == nil)
+            #expect(search.freshness?.lastRunAt != nil, "when it was last run is still true")
+        }
+        #expect(byOther.freshness?.matchCountAtLastRun == 2)
+        #expect(DeletedSearchTags.ids(in: byMerged.searchParameters.userTagIds,
+                                      stored: fixture.appState().settledTagIds([fixture.crisis])).isEmpty)
+    }
+
+    /// Search and Settings write a tag's id as `UUID.uuidString`, in capitals. The ids are compared as `UUID`s all the
+    /// same, so a file or another host that wrote one in small letters is followed too.
+    @Test("An id is followed however it's written, and one that is no id at all is left")
+    func idsAreComparedAsIds() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = ModelContext(container)
+        let source = UUID(), target = UUID()
+        let search = SavedSearch(name: "x", parameters: SearchParameters(
+            keywords: "item", userTagIds: [source.uuidString.lowercased(), "not-an-id", target.uuidString]))
+        context.insert(search)
+        #expect(SavedSearch.repointTag(from: source, to: target, in: context).count == 1)
+        #expect(search.searchParameters.userTagIds == [target.uuidString, "not-an-id"])
+        #expect(SavedSearch.repointTag(from: source, to: target, in: context).isEmpty, "written again for nothing")
+        withExtendedLifetime(container) {}
+    }
+
+    @Test("A smart collection linked to the search follows the merge")
+    func smartCollectionFollowsTheMerge() async throws {
+        let fixture = try await Fixture()
+        defer { fixture.remove() }
+        let smart = try fixture.smartCollection(for: try fixture.save("Merged", by: [fixture.berlin]))
+        let resolver = CollectionContentResolver(appState: fixture.appState(), modelContext: fixture.context)
+        try await fixture.merge()
+        #expect(try await resolver.smartRefs(for: smart).map(\.documentId).sorted() == ["d1", "d2", "d3"])
+    }
+
+    @Test("A deleted tag leaves the search as it was saved, and a smart collection says why it has no documents")
+    func deletedTagIsSaid() async throws {
+        let fixture = try await Fixture()
+        defer { fixture.remove() }
+        let search = try fixture.save("Merged", by: [fixture.berlin])
+        let smart = try fixture.smartCollection(for: search)
+        let gone = fixture.berlin.id
+        UserTagAdmin.deleteCascading(fixture.berlin, context: fixture.context, pipeline: nil)
+        try await fixture.pipeline.updateUserTagIds(volumeId: "vol1", documentId: "d1", userTagIds: nil)
+        try await fixture.pipeline.updateUserTagIds(volumeId: "vol1", documentId: "d2",
+                                                    userTagIds: fixture.crisis.id.uuidString)
+
+        #expect(search.searchParameters.userTagIds == [gone.uuidString],
+                "the id is gone from the search, which now finds more than the reader asked for")
+        #expect(try await fixture.documents(search).isEmpty, "precondition")
+        let appState = fixture.appState()
+        #expect(appState.filtersByDeletedTag(search.searchParameters.userTagIds, in: fixture.context))
+        let resolver = CollectionContentResolver(appState: appState, modelContext: fixture.context)
+        await #expect(throws: CollectionResolveError.savedSearchTagDeleted) { try await resolver.smartRefs(for: smart) }
+        await #expect(throws: CollectionResolveError.savedSearchTagDeleted) {
+            _ = try await resolver.exportTally(collection: smart, entries: [], allNotes: [])
+        }
+        await #expect(throws: CollectionResolveError.savedSearchTagDeleted) {
+            _ = try await SmartCollectionSnapshot.createFromLinkedSearch(of: smart, appState: appState,
+                                                                         in: fixture.context)
+        }
+        #expect(CollectionResolveError.savedSearchTagDeleted.localizedDescription
+                == "The linked saved search filters by a tag that has been deleted, here or on another device, so this collection has no documents.")
+
+        // A search by a tag that is still there, and finds nothing for another reason, is not blamed on a tag.
+        let other = try fixture.save("Nothing", by: [fixture.crisis])
+        other.storeParameters(SearchParameters(keywords: "absent", userTagIds: [fixture.crisis.id.uuidString]))
+        smart.savedSearchId = other.id
+        #expect(try await resolver.smartRefs(for: smart).isEmpty)
+    }
+
+    /// `OrphanedTagRepair` brings back a tag that something still refers to. A tag deleted on purpose has only searches
+    /// left that name it, and it must stay deleted.
+    @Test("The launch's repair doesn't bring a deleted tag back for a saved search")
+    func repairLeavesItDeleted() async throws {
+        let fixture = try await Fixture()
+        defer { fixture.remove() }
+        _ = try fixture.save("Merged", by: [fixture.berlin])
+        UserTagAdmin.deleteCascading(fixture.berlin, context: fixture.context, pipeline: nil)
+        #expect(OrphanedTagRepair.run(context: fixture.context) == 0)
+        #expect(try fixture.context.fetch(FetchDescriptor<UserTag>()).map(\.name) == ["Berlin Crisis"])
+    }
+
+    /// A tag another device made and iCloud hasn't brought looks the same as one that was deleted.
+    @Test("Nothing is called deleted before the store has settled")
+    func nothingIsDeletedBeforeTheImport() {
+        let gone = UUID(), kept = UserTag(name: "Kept")
+        let ids = [gone.uuidString, kept.id.uuidString]
+        let appState = AppState()
+        appState.cloudKitSyncEnabled = true
+        #expect(appState.settledTagIds([kept]) == nil)
+        #expect(DeletedSearchTags.ids(in: ids, stored: appState.settledTagIds([kept])).isEmpty)
+
+        appState.hasInitialProjectSyncSettled = true
+        #expect(DeletedSearchTags.ids(in: ids, stored: appState.settledTagIds([kept])) == [gone])
+        appState.hasInitialProjectSyncSettled = false
+        // Nothing can arrive for a reader with no iCloud account, or with a store that has no iCloud.
+        appState.cloudKitAccountStatus = .noAccount
+        #expect(DeletedSearchTags.ids(in: ids, stored: appState.settledTagIds([kept])) == [gone])
+        appState.cloudKitAccountStatus = .temporarilyUnavailable
+        #expect(appState.settledTagIds([kept]) == nil)
+        appState.cloudKitSyncEnabled = false
+        #expect(DeletedSearchTags.ids(in: ids, stored: appState.settledTagIds([kept])) == [gone])
+    }
+
+    @Test("The iPhone's and iPad's filter says that its tag was deleted, and can be run without it")
+    func phoneFilterSaysSo() async throws {
+        let fixture = try await Fixture()
+        defer { fixture.remove() }
+        let gone = UUID()
+        let vm = SearchViewModel(searchService: fixture.service)
+        vm.availableUserTags = [fixture.crisis]
+        vm.selectedUserTagIds = [gone]
+        func label() -> String? { vm.activeNarrowings.first { $0.id == "tag" }?.label }
+        #expect(label() == "1 tag", "the store hasn't settled")
+        vm.settledTagIds = [fixture.crisis.id]
+        #expect(label() == "Deleted tag")
+        vm.selectedUserTagIds = [gone, fixture.crisis.id]
+        #expect(label() == "2 tags, 1 deleted")
+        vm.clearDeletedTagFilter()
+        #expect(vm.selectedUserTagIds == [fixture.crisis.id])
+        #expect(label() == "Berlin Crisis")
+    }
+
+    /// The Mac's Search view model isn't built for the simulator these run on, so its three lines are read: the filter's label
+    /// asks for a deleted tag first, and Search Without It takes the tag from the search and from the Filters popover, whose
+    /// selection would bring it back on the next edit there, and runs the search again.
+    @Test("The Mac's filter says so too, and Search Without It takes the tag from the search and from Filters")
+    func macFilterSaysSo() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appending(path: "FRUSExplorer/App/MacSearchViewModel.swift"), encoding: .utf8)
+        let label = try #require(DebugStoreSeparationTests.functionBody("var tagFilterLabel: String?", in: source))
+        let deleted = try #require(label.range(of: "DeletedTagCopy.filterLabel(chosen: parameters.userTagIds.count,"))
+        let counted = try #require(label.range(of: "CountCopy.phrase(parameters.userTagIds.count,"))
+        #expect(deleted.lowerBound < counted.lowerBound)
+        let clear = try #require(DebugStoreSeparationTests.functionBody("func clearDeletedTagFilter()", in: source))
+        #expect(clear.contains("parameters.userTagIds.removeAll { UUID(uuidString: $0).map(deleted.contains) ?? false }"))
+        #expect(clear.contains("filterVM?.selectedUserTagIds.subtract(deleted)"))
+        #expect(clear.contains("parametersVersion += 1"))
+    }
+
+    /// The two Search screens show the deleted tag's page before either page that blamed something else, and feed the view
+    /// model from a live list of the tags, once the store holds them all.
+    @Test("Both Search screens say it before the pages that blame the words, the filters or the series")
+    func bothScreensSayItFirst() throws {
+        for (path, meaning, tags) in [
+            ("FRUSExplorer/Search/SearchView.swift", "vm.searchMode == .meaning && vm.hasSearched", "liveUserTags"),
+            ("FRUSExplorer/App/SearchSheet.swift", "searchVM.searchMode == .meaning && hasZeroResults", "allUserTags"),
+        ] {
+            let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+                .deletingLastPathComponent().appending(path: path), encoding: .utf8)
+            let said = try #require(source.range(of: "DeletedTagZeroResultView(deleted:"), Comment(rawValue: path))
+            let blames = try #require(source.range(of: "} else if " + meaning), Comment(rawValue: path))
+            #expect(said.lowerBound < blames.lowerBound, Comment(rawValue: path))
+            #expect(source.contains(".onChange(of: appState.settledTagIds(\(tags)), initial: true)"),
+                    Comment(rawValue: "\(path) never tells its view model which tags there are"))
+        }
+    }
+}

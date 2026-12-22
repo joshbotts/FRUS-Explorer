@@ -441,6 +441,67 @@ public enum ZeroResultCopy {
     }
 }
 
+// MARK: - DeletedTagCopy
+
+/// What a search says when it filters by a tag that has been deleted (L174, the owner's answers 787 and 811).
+///
+/// Tags combine with "and", so such a search finds nothing, and until L174 the filter read "1 tag" while the sentences
+/// under *No Results* blamed the reader's words or their filters (``ZeroResultCopy``). A host decides which tags have been
+/// deleted, since only its store knows (the app's `DeletedSearchTags`).
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+public enum DeletedTagCopy {
+
+    /// The filter's label over the results, or `nil` where no tag it holds has been deleted.
+    ///
+    /// - Parameters:
+    ///   - chosen: How many tags the search filters by, the deleted ones among them.
+    ///   - deleted: How many of them have been deleted.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: "Deleted tag", "2 deleted tags", or "2 tags, 1 deleted".
+    public static func filterLabel(chosen: Int, deleted: Int, locale: Locale = .autoupdatingCurrent) -> String? {
+        guard deleted > 0 else { return nil }
+        guard deleted < chosen else {
+            return CountCopy.phrase(deleted,
+                                    one: String(localized: "search.deletedTag.filter.one", defaultValue: "Deleted tag"),
+                                    many: String(localized: "search.deletedTag.filter.many",
+                                                 defaultValue: "%@ deleted tags"),
+                                    locale: locale)
+        }
+        // At least one is left beside the deleted ones, so the tags are never one here.
+        return String(format: String(localized: "search.deletedTag.filter.some %@ %@",
+                                     defaultValue: "%1$@ tags, %2$@ deleted"),
+                      chosen.formatted(.number.locale(locale)), deleted.formatted(.number.locale(locale)))
+    }
+
+    /// The sentence under *No Results*, in place of both of ``ZeroResultCopy``'s, and of a Meaning search's own.
+    ///
+    /// - Parameters:
+    ///   - deleted: How many of the search's tags have been deleted; at least one.
+    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
+    /// - Returns: The sentence.
+    public static func emptyResult(deleted: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        CountCopy.phrase(deleted,
+                         one: String(localized: "search.deletedTag.empty.one",
+                                     defaultValue: "This search filters by a tag that has been deleted, here or on another device, so it finds nothing."),
+                         many: String(localized: "search.deletedTag.empty.many",
+                                      defaultValue: "This search filters by %@ tags that have been deleted, here or on another device, so it finds nothing."),
+                         locale: locale)
+    }
+
+    /// The button under it, which runs the search again without them and leaves the saved search as it was saved.
+    ///
+    /// - Parameter deleted: How many of the search's tags have been deleted; at least one.
+    /// - Returns: The button's title.
+    public static func searchWithout(deleted: Int) -> String {
+        CountCopy.phrase(deleted,
+                         one: String(localized: "search.deletedTag.searchWithout.one", defaultValue: "Search Without It"),
+                         many: String(localized: "search.deletedTag.searchWithout.many",
+                                      defaultValue: "Search Without Them"))
+    }
+}
+
 // MARK: - ZeroResultScope
 
 /// What a keyword search that found nothing ran over, which the last line under *No Results* names (L129, #2223).

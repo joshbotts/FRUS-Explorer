@@ -391,7 +391,8 @@ class CollectionContentResolver {
     /// - Parameter collection: The smart collection whose saved search to execute.
     /// - Returns: One reference per search result, `sortOrder` ascending.
     /// - Throws: `CollectionResolveError.searchServiceUnavailable` /
-    ///   `.savedSearchMissing`, or any search execution error.
+    ///   `.savedSearchMissing`, `.savedSearchTagDeleted` for a search that a deleted tag left with nothing (L174), or any
+    ///   search execution error.
     func smartRefs(for collection: Collection) async throws -> [SmartDocumentRef] {
         guard let searchId = collection.savedSearchId else { return [] }
         guard let searchService = appState.searchService else {
@@ -407,9 +408,13 @@ class CollectionContentResolver {
         // limit is `defaultPageSize` (20), which silently truncated smart-collection
         // exports. Mirror the live saved search's hard limit, through FRUSCoreKit's run (S18b).
         // Its person is found in the index as it stands, as Search finds them (#2210).
-        return try await SmartCollectionSnapshot.documentRefs(
+        let refs = try await SmartCollectionSnapshot.documentRefs(
             parameters: savedSearch.searchParameters.findingPerson(using: appState.personMentionStore),
             searchService: searchService, limit: SearchViewModel.searchHardLimit)
+        if refs.isEmpty, appState.filtersByDeletedTag(savedSearch.searchParameters.userTagIds, in: modelContext) {
+            throw CollectionResolveError.savedSearchTagDeleted
+        }
+        return refs
     }
 
     /// The figure images `items` print, each once, in reading order: FRUSCoreKit's

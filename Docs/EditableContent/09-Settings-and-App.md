@@ -2336,7 +2336,7 @@ This order is also the order of the Active Project picker, the project switcher 
 #### All notes tagged ‘\(…)’ will be re-tagged with the selected…
 <!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | MergeTagSheet.macBody | lines: 994–995 | key: settings.tags.merge.explanation -->
 
-All notes tagged ‘\(sourceTag.name)’ will be re-tagged with the selected tag. ‘\(sourceTag.name)’ will be deleted.
+The app switches every note, document, and saved search that uses “\(sourceTag.name)” to the tag you choose. Then it deletes “\(sourceTag.name).”
 
 <!-- END SOURCE: settings.tags.merge.explanation -->
 
