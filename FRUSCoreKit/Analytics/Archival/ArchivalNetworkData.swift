@@ -225,6 +225,8 @@ public struct ArchivalNetworkLayout: Sendable, Equatable {
 ///   1.4 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public; `layout(_:in:captionSize:)` takes the caption measure a
 ///          host supplies, and `measuredCaptionSize(_:)`, which measures with UIKit or AppKit, stays the
 ///          app's with `layout(_:in:)`, which passes it (`ArchivalNetworkBuilder+App.swift`)
+///   1.5 — 2026-12-21 (row L169, the owner's answer 732): `graph(…)` keeps the Central Files' circle where the reader
+///          asked for its classes and none of them passes the slider; it drew neither
 public enum ArchivalNetworkBuilder {
 
     /// Volumes a partner must share with the focus before it is a neighbour at all.
@@ -261,7 +263,8 @@ public enum ArchivalNetworkBuilder {
     ///   - usage: The bundled usage index, for the document measure and the class expansion.
     ///   - measure: Which strength to rank and place by.
     ///   - minimumRelativeStrength: The threshold slider, as a fraction of the strongest link.
-    ///   - expansion: Whether to replace the umbrella node with its co-cited classes.
+    ///   - expansion: Whether to replace the umbrella node with its co-cited classes. The node stays where none of them
+    ///     passes the threshold, and the graph is then the one ``ArchivalUmbrellaExpansion/collapsed`` gives.
     public static func graph(focus: AuthorityCollectionRecord,
                              in collections: [AuthorityCollectionRecord],
                              usage: CollectionUsageIndex?,
@@ -317,31 +320,39 @@ public enum ArchivalNetworkBuilder {
                       measure: measure)
             : []
 
+        // One threshold, one ranking, both kinds. The first draft filtered only collections, so
+        // the slider governed half the graph: measured, 23 of the 40 most-cited foci drew class
+        // squares below their own threshold at the default setting.
+        func ranking(of candidates: [Candidate]) -> (strongest: Double, passing: [Candidate])? {
+            guard let strongest = candidates.map(\.value).max(), strongest > 0 else { return nil }
+            return (strongest, candidates
+                .filter { $0.value / strongest >= minimumRelativeStrength }
+                .sorted { a, b in
+                    if a.value != b.value { return a.value > b.value }
+                    if a.shared != b.shared { return a.shared > b.shared }
+                    if a.breadth != b.breadth { return a.breadth < b.breadth }
+                    if a.name != b.name { return a.name < b.name }
+                    return a.id < b.id
+                })
+        }
+
         // The maximum spans BOTH kinds, so a square and a circle at the same radius mean the
         // same thing — which is the whole justification for putting them on one radial axis.
-        let visible = classCandidates.isEmpty
+        var chosen = ranking(of: classCandidates.isEmpty
             ? collectionCandidates
             : collectionCandidates.filter { $0.id != ArchivalCollectionsData.umbrellaCollectionId }
-                + classCandidates
-        guard let strongest = visible.map(\.value).max(), strongest > 0 else {
+                + classCandidates)
+        // A class takes the circle's place only where one passes the threshold (row L169). The circle used to go as soon
+        // as there was a class to try, so where every class was too weak the graph drew neither.
+        if !classCandidates.isEmpty, chosen?.passing.contains(where: { $0.kind == .centralFileClass }) != true {
+            chosen = ranking(of: collectionCandidates)
+        }
+        guard let (strongest, ranked) = chosen else {
             return ArchivalNetworkGraph(
                 focus: focus, focusCategory: ArchivalRepositoryCategory.from(focus), nodes: [],
                 nodesAboveThreshold: 0, partnersTotal: partnersTotal, strongestMeasureValue: 0,
                 expandedUmbrella: nil)
         }
-
-        // One threshold, one ranking, both kinds. The first draft filtered only collections, so
-        // the slider governed half the graph: measured, 23 of the 40 most-cited foci drew class
-        // squares below their own threshold at the default setting.
-        let ranked = visible
-            .filter { $0.value / strongest >= minimumRelativeStrength }
-            .sorted { a, b in
-                if a.value != b.value { return a.value > b.value }
-                if a.shared != b.shared { return a.shared > b.shared }
-                if a.breadth != b.breadth { return a.breadth < b.breadth }
-                if a.name != b.name { return a.name < b.name }
-                return a.id < b.id
-            }
 
         // Per-sector caps, applied after ranking so each wedge keeps its strongest.
         var perSector: [ArchivalRepositoryCategory: Int] = [:]

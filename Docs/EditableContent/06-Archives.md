@@ -298,25 +298,25 @@ The %@ squares are central-file classes drawn from inside the Central Files reco
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.* `%1$@` is the shared-volume count with its noun ("13 volumes"), `%2$@` the focus collection's name and, in the first sentence, `%3$@` the jointly supplied document count with its noun ("7 documents"). One of the four is shown (#1467): the first when both collections' documents are counted, the other three when the count is unknown — because the partner, or the focus, has no document source note resolving to it, or because the usage index is missing. An unknown count is never printed as 0.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 412–413 | key: archival.network.card.detail.counted %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 423–424 | key: archival.network.card.detail.counted %@ %@ %@ -->
 
 %1$@ cite both this and %2$@. In those volumes the two jointly supplied %3$@ — for each volume, the smaller of their two document counts, summed.
 
 <!-- END SOURCE: archival.network.card.detail.counted %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 429–430 | key: archival.network.card.detail.partnerUncounted %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 440–441 | key: archival.network.card.detail.partnerUncounted %@ %@ -->
 
 %1$@ cite both this and %2$@. No document source note resolves to this collection, so the documents it supplied are not counted.
 
 <!-- END SOURCE: archival.network.card.detail.partnerUncounted %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 424–425 | key: archival.network.card.detail.focusUncounted %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 435–436 | key: archival.network.card.detail.focusUncounted %@ %@ -->
 
 %1$@ cite both this and %2$@. No document source note resolves to %2$@, so the documents the two supplied are not counted.
 
 <!-- END SOURCE: archival.network.card.detail.focusUncounted %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 418–419 | key: archival.network.card.detail.noIndex %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 429–430 | key: archival.network.card.detail.noIndex %@ %@ -->
 
 %1$@ cite both this and %2$@. The documents they supplied are not counted, because the document-usage index could not be loaded.
 
