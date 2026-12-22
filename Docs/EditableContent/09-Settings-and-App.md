@@ -476,7 +476,7 @@ Volumes added from your own files cannot be used with some features that rely on
 
 #### Connections footer
 
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ConnectionsView services section footer | lines: 51–52 | key: settings.connections.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ConnectionsView services section footer | lines: 71–72 | key: settings.connections.footer | shared: iOS+macOS (single edit point) -->
 
 Both keys are held in your keychain and travel with iCloud Keychain to your other devices. Neither service is required — the app works without them.
 
@@ -484,7 +484,7 @@ Both keys are held in your keychain and travel with iCloud Keychain to your othe
 
 #### NARA Catalog — about
 
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView About section | lines: 252–253 | key: settings.connections.nara.about | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView About section | lines: 272–273 | key: settings.connections.nara.about | shared: iOS+macOS (single edit point) -->
 
 A free key from the National Archives Catalog. Source Explorer needs it to search lot files and Presidential Library records; everything else in the app works without it.
 
@@ -492,7 +492,7 @@ A free key from the National Archives Catalog. Source Explorer needs it to searc
 
 #### Zotero — about
 
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView About section | lines: 490–491 | key: settings.zotero.about.body | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView About section | lines: 512–513 | key: settings.zotero.about.body | shared: iOS+macOS (single edit point) -->
 
 Send FRUS documents to your Zotero library with your tags and research notes attached. Zotero syncs them to all your devices, including the Zotero iOS app. This is the only way to get FRUS annotations into Zotero on iPhone and iPad.
 
@@ -2088,39 +2088,59 @@ The included copy of the terms could not be loaded. The authoritative text is at
 <!-- END SOURCE: about.gemmaTerms.missing -->
 
 #### No key yet. Source Explorer needs one to search lot files…
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ConnectionsView.statusDetail | lines: 137–138 | key: settings.connections.nara.off -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ConnectionsView.statusDetail | lines: 157–158 | key: settings.connections.nara.off -->
 
 No key yet. Source Explorer needs one to search lot files and Presidential Library records.
 
 <!-- END SOURCE: settings.connections.nara.off -->
 
 #### Alert message — Source Explorer’s archival search stops working on this…
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView.body | lines: 366–367 | key: settings.connections.nara.remove.message -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView.body | lines: 386–387 | key: settings.connections.nara.remove.message -->
 
 Source Explorer’s archival search stops working on this device and every device sharing your iCloud Keychain. Nothing you’ve already saved is affected.
 
 <!-- END SOURCE: settings.connections.nara.remove.message -->
 
 #### Requests this app has made with your key in the last 30…
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView.usageFooter | lines: 380–381 | key: settings.connections.nara.usage.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView.usageFooter | lines: 400–401 | key: settings.connections.nara.usage.footer -->
 
 Requests this app has made with your key in the last 30 days. NARA sets the actual rate limit and this app can’t see it, so treat this as your own record rather than a quota.
 
 <!-- END SOURCE: settings.connections.nara.usage.footer -->
 
 #### Alert message — “Send to Zotero Library…” disappears from collections and…
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.body | lines: 554–555 | key: settings.connections.zotero.disconnect.message -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.body | lines: 575–576 | key: settings.connections.zotero.disconnect.message -->
 
 “Send to Zotero Library…” disappears from collections and documents. Anything already sent stays in your Zotero library.
 
 <!-- END SOURCE: settings.connections.zotero.disconnect.message -->
 
 #### Footer — The key is checked with Zotero before it’s stored, so a bad…
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.accountSection | lines: 590–591 | key: settings.connections.zotero.account.footer.off -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.accountSection | lines: 610–611 | key: settings.connections.zotero.account.footer.off -->
 
 The key is checked with Zotero before it’s stored, so a bad paste is caught here rather than the first time you try to send something.
 
 <!-- END SOURCE: settings.connections.zotero.account.footer.off -->
+
+#### Connections — the keychain refuses a key
+
+*Added by row L174 (your answers 815 and 823). In red beside **Save** for the NARA key and beside **Connect** for Zotero’s, and the key stays in its field. The NARA screen used to print the error’s own words, “The operation couldn’t be completed. (FRUSExplorer.KeychainError error 0.)”, and Zotero’s said nothing.*
+
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ConnectionKeychainCopy.notSaved | lines: 20–21 | key: settings.connections.keychain.notSaved | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t save the key in your keychain. Try again.
+
+<!-- END SOURCE: settings.connections.keychain.notSaved -->
+
+#### Connections — the keychain won’t give a key up
+
+*After **Remove Key** for NARA, and after **Disconnect** for Zotero, whose connection stays as it was.*
+
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ConnectionKeychainCopy.notRemoved | lines: 26–27 | key: settings.connections.keychain.notRemoved | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t remove the key from your keychain. Try again.
+
+<!-- END SOURCE: settings.connections.keychain.notRemoved -->
 
 #### Create a named set of volumes to use as a search scope…
 <!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopesView.body | lines: 91–92 | key: settings.scopes.empty.detail | same text also in: FRUSExplorer/Settings/FRUSSettingsView.swift -->

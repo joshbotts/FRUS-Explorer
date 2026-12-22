@@ -8,6 +8,26 @@
 
 import SwiftUI
 
+// MARK: - ConnectionKeychainCopy
+
+/// What a connection's screen says when the keychain won't do as it's asked, for NARA's key and Zotero's alike (L174, the
+/// owner's answers 815 and 823). Until then NARA's screen printed the error, "The operation couldn’t be completed.
+/// (FRUSExplorer.KeychainError error 0.)", and Zotero's said nothing.
+enum ConnectionKeychainCopy {
+
+    /// The key is not in the keychain; the field still holds it.
+    static var notSaved: String {
+        String(localized: "settings.connections.keychain.notSaved",
+               defaultValue: "The app couldn’t save the key in your keychain. Try again.")
+    }
+
+    /// The key is still in the keychain, so the connection stands.
+    static var notRemoved: String {
+        String(localized: "settings.connections.keychain.notRemoved",
+               defaultValue: "The app couldn’t remove the key from your keychain. Try again.")
+    }
+}
+
 // MARK: - ConnectionsView
 
 /// Settings → System → **Connections** — the two outside services in one place (S-4a).
@@ -422,7 +442,7 @@ struct NARACatalogConnectionView: View {
                 hasExistingKey = true
                 feedback = .saved
             } catch {
-                feedback = .failed(error.localizedDescription)
+                feedback = .failed(ConnectionKeychainCopy.notSaved)
             }
             isSaving = false
         }
@@ -436,7 +456,7 @@ struct NARACatalogConnectionView: View {
                 hasExistingKey = false
                 feedback = .removed
             } catch {
-                feedback = .failed(error.localizedDescription)
+                feedback = .failed(ConnectionKeychainCopy.notRemoved)
             }
         }
     }
@@ -453,6 +473,8 @@ struct NARACatalogConnectionView: View {
 /// Version history:
 ///   1.0 — Zotero Web API integration (Phase 2), as `ZoteroIntegrationView`
 ///   1.1 — S-4a: adopts the shared connection anatomy; renamed
+///   1.2 — L174 (the owner's answer 823): a key that the keychain refuses stays in the field and connects nothing, and a
+///          disconnect that the keychain refuses says so
 struct ZoteroConnectionView: View {
 
     @State private var keyText = ""
@@ -545,8 +567,7 @@ struct ZoteroConnectionView: View {
                 ) {
                     Button(String(localized: "settings.zotero.disconnect", defaultValue: "Disconnect"),
                            role: .destructive) {
-                        store.disconnect()
-                        refresh()
+                        disconnect()
                     }
                     Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
                            role: .cancel) {}
@@ -554,6 +575,7 @@ struct ZoteroConnectionView: View {
                     Text(String(localized: "settings.connections.zotero.disconnect.message",
                                 defaultValue: "“Send to Zotero Library…” disappears from collections and documents. Anything already sent stays in your Zotero library."))
                 }
+                if let errorMessage { failure(errorMessage) }
             } else {
                 SecureField(
                     String(localized: "settings.zotero.field.placeholder",
@@ -575,9 +597,7 @@ struct ZoteroConnectionView: View {
                         ProgressView().controlSize(.small)
                     } else if let errorMessage {
                         // Beside the action, not in a footer that shifts the layout under it.
-                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.red)
+                        failure(errorMessage)
                     }
                 }
             }
@@ -592,9 +612,27 @@ struct ZoteroConnectionView: View {
         }
     }
 
+    /// What went wrong with the last action, in red beside or under its button.
+    private func failure(_ message: String) -> some View {
+        Label(message, systemImage: "exclamationmark.triangle.fill")
+            .font(.caption)
+            .foregroundStyle(.red)
+    }
+
     private func refresh() {
         isConnected = store.isConnected
         connectedUsername = store.username
+    }
+
+    /// Forgets the account, unless the keychain keeps its key: the connection stands then, and the screen says so.
+    private func disconnect() {
+        errorMessage = nil
+        do {
+            try store.disconnect()
+        } catch {
+            errorMessage = ConnectionKeychainCopy.notRemoved
+        }
+        refresh()
     }
 
     private func connect() {
@@ -605,10 +643,11 @@ struct ZoteroConnectionView: View {
         Task {
             do {
                 let info = try await client.resolveAccount(key: key)
-                store.storeKey(key)
-                store.setAccount(userID: info.userID, username: info.username)
+                try store.connect(key: key, userID: info.userID, username: info.username)
                 keyText = ""
                 refresh()
+            } catch is KeychainError {
+                errorMessage = ConnectionKeychainCopy.notSaved
             } catch {
                 errorMessage = (error as? ZoteroAPIError)?.errorDescription ?? error.localizedDescription
             }
