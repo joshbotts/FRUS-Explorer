@@ -119,7 +119,7 @@ public enum SourceProvenanceIndexRunner {
                 continue
             }
             guard let data = try? Data(contentsOf: url) else { continue }
-            let noteTexts = SourceNoteExtractor.extract(fromXML: data)
+            let noteTexts = SourceNoteExtractor.extract(fromXML: data, volumeId: volumeId)
             guard !noteTexts.isEmpty else {
                 skippedNoNotes += 1
                 continue

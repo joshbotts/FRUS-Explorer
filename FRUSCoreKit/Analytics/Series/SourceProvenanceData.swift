@@ -286,12 +286,11 @@ public enum SourceProvenanceCategory: String, CaseIterable, Sendable, Hashable {
 ///
 /// ## The pre-1900 floor
 ///
-/// The pre-1900 decades in the artifact are tiny retrospective-compilation buckets
-/// — a handful of volumes, almost entirely `unrecognized` because those early
-/// published-correspondence volumes carry no archival source notes. Including them
-/// in an over-time trend would be misleading noise, so every derived collection
-/// here is floored to decades `>= 1900`. The floored-out note count is surfaced as
-/// `prewarExcludedNoteCount` for honest disclosure.
+/// The volumes for 1906 and earlier print no source notes. Until index version 81 the artifact counted the marks they
+/// print in their place ("[Translation.]", "No. 23.") as notes it could not classify, in seven tiny decades before 1900,
+/// which would have been misleading noise in a trend. So every derived collection here is floored to decades `>= 1900`.
+/// The artifact has no such decade since then (the owner's answer 795), and `prewarExcludedNoteCount` is 0 over it; the
+/// floor stays for a host with an older one.
 ///
 /// Version history:
 ///   1.0 — Analytics SA-3b: initial implementation

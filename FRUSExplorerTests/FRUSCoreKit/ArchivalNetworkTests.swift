@@ -922,8 +922,8 @@ struct ArchivalNetworkBuilderTests {
         }
         #expect(lost.isEmpty, "\(lost.count) graphs draw neither: \(lost.joined(separator: "; "))")
         for (name, expansion) in [("Conference Files: Lot 66 D 110", ArchivalUmbrellaExpansion.decimalClasses),
-                                  ("S/S - NSC Files: Lot 70 D 265", .decimalClasses),
-                                  ("S/P – NSC Files: Lot 62 D 1", .subjectNumeric),
+                                  ("S/S-NSC Files: Lot 70 D 265", .decimalClasses),
+                                  ("S/P–NSC Files: Lot 62 D 1", .subjectNumeric),
                                   ("Presidential Correspondence: Lot 66 D 204", .subjectNumeric)] {
             #expect(keptItsCircle.contains("\(name) | sharedVolumes | \(expansion.rawValue)"),
                     "\(name) no longer keeps its circle: the bundled files moved, or the rule did")
@@ -1276,7 +1276,10 @@ struct ArchivalNetworkLabelTests {
             if Set(nodeLabels).count < nodeLabels.count { likeEachOther.append(g.focus.name) }
         }
         #expect(likeFocus.isEmpty, "\(likeFocus.count) graph(s): \(likeFocus.prefix(5))")
-        #expect(likeEachOther.isEmpty, "\(likeEachOther.count) graph(s): \(likeEachOther.prefix(5))")
+        // One graph does since index version 81 (row L171), and over every collection two of 2,558. The two nodes are one file
+        // under two records: "Current Economic Developments" stands before FRC 72 A 6248 with a comma in some volumes'
+        // lists and a colon in others', and a stray space had kept the names apart.
+        #expect(likeEachOther == ["P/PG Files: Lot 60 D 661"], "\(likeEachOther.count) graph(s): \(likeEachOther.prefix(5))")
     }
 
     /// Graphs with a node among the 400 `sweptGraphs()` builds, on the authority this build bundles.
@@ -1354,11 +1357,12 @@ struct ArchivalNetworkLabelTests {
           // too: 6 and 6 after #1514's, 7 and 5 after #1466/#1469's, 8 and 4 before. #1438 adds the
           // place above and the obstacles; #1468's regenerated authority renames Indexed Central Files.
           // #1470's review round 1 bounds a class square's corner, moving every caption 4 pt farther
-          // out: at 390 × 300 that frees a third label (2 before).
+          // out: at 390 × 300 that frees a third label (2 before). L171's authority, at index version 81, moves partners
+          // again: 8 and 4 at 700 × 420 (7 and 1 before), and 2 above beside the class box (1 before).
           arguments: [LayoutCase(canvas: CGSize(width: 1000, height: 640), placed: 8, above: 2, nodeUnderFocus: false),
-                      LayoutCase(canvas: CGSize(width: 700, height: 420), placed: 7, above: 1, nodeUnderFocus: false),
+                      LayoutCase(canvas: CGSize(width: 700, height: 420), placed: 8, above: 4, nodeUnderFocus: false),
                       LayoutCase(canvas: CGSize(width: 390, height: 300), placed: 3, above: 1, nodeUnderFocus: true),
-                      LayoutCase(canvas: CGSize(width: 1000, height: 640), placed: 6, above: 1, nodeUnderFocus: false,
+                      LayoutCase(canvas: CGSize(width: 1000, height: 640), placed: 6, above: 2, nodeUnderFocus: false,
                                  expansion: .decimalClasses)])
     func aLaidOutNeighbourhoodPlacesClearLabels(_ layoutCase: LayoutCase) throws {
         let records = CollectionAuthorityStore.shared?.collections ?? []
@@ -1774,19 +1778,22 @@ struct ArchivalNetworkGroupSentenceTests {
 
 /// The two cards' sentences around a name that ends in a mark (row L169).
 ///
-/// The authority takes a collection's name from a volume's list of sources, and 260 of the 3,977 bundled ones keep the mark
-/// the list printed after it: *Rusk Files:*, *ODDI Registry of NIE and SNIE Files.* Inside a sentence the mark goes, unless
-/// it's the period of an abbreviation; at the sentence's end the abbreviation's goes too, since the sentence has its own.
+/// The authority takes a collection's name from a volume's list of sources, and 260 of the 3,977 bundled ones kept the mark
+/// the list printed after it: *Rusk Files:*, *ODDI Registry of NIE and SNIE Files.* The bundled list has had none since row
+/// L171, but for the period of an abbreviation. A card's sentence still drops a mark, for an older list, unless it's an
+/// abbreviation's period; at the sentence's end that goes too, since the sentence has its own.
 ///
 /// Version history:
 ///   1.0 — 2026-12-22: row L169
+///   1.1 — 2026-12-22: row L171: the bundled names have lost their marks, so these are names as the list had them
 @Suite("Archival network — a card's sentence around a name that ends in a mark (row L169)")
 struct ArchivalNetworkCardNameTests {
 
-    /// Bundled names, one of each kind: as they're filed, before another word or a comma, and before the sentence's period.
+    /// Names as the bundled list had them until row L171, one of each kind: as they were filed, before another word or a
+    /// comma, and before the sentence's period.
     ///
-    /// Two bundled names have a space before their period, and a card cuts both long before it. One is here as the card
-    /// shows it, beside a made-up name short enough to reach the mark.
+    /// Two had a space before their period, and a card cuts both long before it. One is here as the card
+    /// showed it, beside a made-up name short enough to reach the mark.
     private static let names: [(filed: String, inside: String, atTheEnd: String)] = [
         ("ODDI Registry of NIE and SNIE Files.", "ODDI Registry of NIE and SNIE Files", "ODDI Registry of NIE and SNIE Files"),
         ("Rusk Files:", "Rusk Files", "Rusk Files"),
@@ -1884,14 +1891,15 @@ struct ArchivalNetworkCardNameTests {
 @Suite("Archival network — the selected node's card (#1468)")
 struct ArchivalNetworkNodeCardTests {
 
-    /// The 2,150-character front-matter paragraph Indexed Central Files was named by before #1468,
-    /// which the bundled authority keeps as that record's longest alias.
+    /// The front-matter paragraph Indexed Central Files was named by before #1468, which the bundled
+    /// authority keeps as that record's longest alias: 2,149 characters, and 2,150 until index version 81 took
+    /// the space before a comma that the page doesn't print (row L171, the owner's answer 797).
     static func longName() throws -> String {
         let record = try #require(CollectionAuthorityStore.shared?.collections.first {
             $0.id == "txt:department of state|indexed central file"
         })
         let paragraph = try #require(record.aliases.max { $0.count < $1.count })
-        #expect(paragraph.count == 2_150, "\(paragraph.count) characters")
+        #expect(paragraph.count == 2_149, "\(paragraph.count) characters")
         return paragraph
     }
 
@@ -1978,7 +1986,7 @@ struct ArchivalNetworkNodeCardTests {
     /// iPhone SE turned sideways for the compact-height dock.
     nonisolated static let docks: [(CGFloat, Bool)] = [(402, false), (375, false), (440, false), (667, true)]
 
-    @Test("Every action lies inside the dock under a 2,150-character name, at each width", arguments: docks)
+    @Test("Every action lies inside the dock under a 2,149-character name, at each width", arguments: docks)
     func theActionsStayInTheDock(width: CGFloat, isCompact: Bool) async throws {
         let hosted = try await hostedFrames(name: try Self.longName(), width: width, isCompact: isCompact)
         #expect(abs(hosted.dock.width - width) < 0.5, "the dock is \(hosted.dock.width) pt wide")

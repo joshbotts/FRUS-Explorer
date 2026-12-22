@@ -1133,7 +1133,7 @@ struct ChronologyView: View {
             }
             Text(aggregateLine(group))
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                // No gray of its own: the list grays a heading, and iOS would halve it (`HeadingGraySourceTests`).
         }
         .padding(.vertical, 2)
         .textCase(nil)

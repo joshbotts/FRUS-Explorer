@@ -77,12 +77,15 @@ public enum SemanticMapVolumes {
     /// (1,194 documents, one note) took the "Other / Unclassified" colour while `frus1899` (810
     /// documents, no notes) took the absence colour, two adjacent volumes of identical editorial
     /// character separated by whether one note happened to parse.
+    ///
+    /// Since index version 81 no volume the aggregate covers has so few: what `frus1898` had was a mark of the book's own, and a
+    /// volume of 1906 or earlier has no source notes (the owner's answer 795). The floor stays for the volumes to come.
     public static let minimumProvenanceNotes = 10
 
     /// The category a volume's source notes name most often, when there are enough of them.
     ///
-    /// **A plurality, not a majority** — it holds under half the notes for 86 of the 499 volumes
-    /// this returns (523 are covered; 24 fall under the floor) — and the caption under the map
+    /// **A plurality, not a majority** — it holds under half the notes for 76 of the 478 volumes
+    /// this returns, every one that is covered — and the caption under the map
     /// says so. Ties break on the category order in
     /// `SourceProvenanceCategory.allCases` rather than arbitrarily, because a Swift dictionary has no
     /// stable iteration order and a tie broken by iteration would recolour the map between launches.

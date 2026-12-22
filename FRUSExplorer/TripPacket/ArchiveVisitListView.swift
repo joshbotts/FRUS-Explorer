@@ -106,7 +106,7 @@ struct ArchiveVisitListView: View {
                     Text(String(localized: "archiveVisit.list.footer",
                                 defaultValue: "An Archives Visit is an initial draft of a plan for consulting the records behind these documents — what to see, in what order, at which repository. The whole plan syncs to your other devices."))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        // No gray of its own: the list grays a footer, and iOS would halve it (`HeadingGraySourceTests`).
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }

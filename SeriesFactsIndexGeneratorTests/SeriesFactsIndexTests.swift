@@ -120,6 +120,25 @@ struct NAIDHarvestTests {
         #expect(found == ["12345", "6789", "388"], "got \(found.sorted())")
     }
 
+    /// A lot that NARA divides has one series in `central-files-index.json`, and all of them in `lot-claimants-index.json`
+    /// (the owner's answer 817). `Lot 54 D 423` is as both files have it, with two of its four series.
+    @Test("Every series of a divided lot is read, and so are the series that the app names in its own code")
+    func readsTheDividedLots() throws {
+        let central = try writeJSON(#"{"lotFiles":[{"lotNumber":"54D423","naId":"2127213","title":"Subject Files"}]}"#)
+        let claimants = try writeJSON(#"{"lots":[{"lotNumber":"54D423","claimants":[{"naId":"2127213"},{"naId":"2127215"}]}]}"#)
+        defer { [central, claimants].forEach { try? FileManager.default.removeItem(at: $0) } }
+        let named = SeriesFactsIndexRunner.seriesNamedInCode
+        #expect(named.count == 5)
+        #expect(try SeriesFactsIndexRunner.heldNaIds(inIndexesAt: [central.path, claimants.path])
+                == named.union(["2127213", "2127215"]))
+        // An index that isn't there is passed over, and nothing at all to read is an error, whatever the code names.
+        #expect(try SeriesFactsIndexRunner.heldNaIds(inIndexesAt: [central.path, "/nowhere/lot-claimants-index.json"])
+                == named.union(["2127213"]))
+        #expect(throws: SeriesFactsIndexRunner.RunError.self) {
+            _ = try SeriesFactsIndexRunner.heldNaIds(inIndexesAt: ["/nowhere/lot-claimants-index.json"])
+        }
+    }
+
     @Test("An empty or naId-free document yields nothing rather than throwing")
     func emptyDocument() throws {
         let url = try writeJSON(#"{"lots": [], "note": "no ids here"}"#)
@@ -156,6 +175,32 @@ struct ShippedArtifactTests {
         // creator. A floor, not equality — a re-harvest may add series — but a collapse is caught.
         #expect(index.byNaId.count >= 600, "series with a creator: \(index.byNaId.count)")
         #expect(index.headings.count >= 340, "distinct headings: \(index.headings.count)")
+    }
+
+    /// The file had no facts for 180 of the 291 series that divided lots have, so a divided lot's card and its row in an
+    /// Archives Visit left out how their access is restricted (the owner's answer 817).
+    @Test("Every series that claims a divided lot has its access status, and so has each series the app names in its code")
+    func dividedLotsHaveTheirAccess() throws {
+        struct Lots: Decodable {
+            struct Lot: Decodable { let lotNumber: String; let claimants: [Claimant] }
+            struct Claimant: Decodable { let naId: String }
+            let lots: [Lot]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let lots = try JSONDecoder().decode(
+            Lots.self, from: Data(contentsOf: root.appending(path: "FRUSExplorer/Resources/lot-claimants-index.json"))).lots
+        let index = try loadShipped()
+        /// The status NARA gives a series, or `nil`.
+        func access(_ naId: String) -> String? { index.byNaId[naId]?.accessStatus.map { index.statuses[$0] } }
+
+        let series = Set(lots.flatMap(\.claimants).map(\.naId))
+        #expect(series.count > 250, "guard is vacuous — only \(series.count) series")
+        #expect(series.filter { access($0) == nil }.isEmpty)
+        #expect(SeriesFactsIndexRunner.seriesNamedInCode.filter { access($0) == nil }.isEmpty)
+        // Lot 54 D 423 is four series, and two of them are partly closed.
+        let lot = try #require(lots.first { $0.lotNumber == "54D423" })
+        #expect(lot.claimants.count == 4)
+        #expect(Set(lot.claimants.map(\.naId).filter { access($0) == "Restricted - Partly" }) == ["2127213", "2127215"])
     }
 
     @Test("Every entry indexes a real heading")

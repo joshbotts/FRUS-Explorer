@@ -15,7 +15,7 @@ import SwiftUI
 /// direction 2b), over the bundled `provenance-flow-index.json` (#764).
 ///
 /// ## The sentence this surface owes
-/// 95.3% of these references are footnotes. A ribbon says *the editors, annotating material from
+/// 94.6% of these references are footnotes. A ribbon says *the editors, annotating material from
 /// this collection, pointed the reader at material from that one* — it does **not** say the two
 /// archives cite each other. The share is recomputed from the artifact so it cannot go stale.
 ///
@@ -30,7 +30,7 @@ import SwiftUI
 /// between **printed** documents (the original, `provenance-flow-index.json`) and footnote
 /// citations of material FRUS **did not print** (`external-citation-index.json`). Same claim
 /// shape, different evidence, different disclosures — `caveats(_:)` branches, and so does the
-/// export's methods statement, because the printed layer's "95.3% are footnotes" and
+/// export's methods statement, because the printed layer's "94.6% are footnotes" and
 /// class-exclusion sentences describe a measurement the unprinted table is not.
 ///
 /// Version history:
@@ -40,6 +40,8 @@ import SwiftUI
 ///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668); the diagram's caption is built by
 ///      count
+///   1.4 — 2026-12-22 (row L171, the owner's answer 798): the coverage caption counts the volumes the diagrams draw from,
+///      and a collection with nothing to draw has a sentence for each layer and direction (`noFlowsSentence`)
 struct ArchivalFlowsView: View {
 
     /// The bundled flow index.
@@ -676,13 +678,29 @@ struct ArchivalFlowsView: View {
         ContentUnavailableView(
             String(localized: "archival.flows.none.title", defaultValue: "No Hand-Offs Recorded"),
             systemImage: "arrow.triangle.branch",
-            description: Text(CountCopy.phrase(data.volumesWithEdges,
-                                               one: String(localized: "archival.flows.none.detail.one",
-                                                           defaultValue: "No cross-reference runs between %2$@ and another collection in this direction. The cross-reference style these come from postdates 1945. Only %1$@ of %3$@ in the series carries any of these references."),
-                                               many: String(localized: "archival.flows.none.detail.many",
-                                                            defaultValue: "No cross-reference runs between %2$@ and another collection in this direction. The cross-reference style these come from postdates 1945. Only %1$@ of %3$@ in the series carry any of these references."),
-                                               then: [data.focus?.name ?? "", Self.seriesVolumes(data.volumesScanned)]))
+            description: Text(Self.noFlowsSentence(layer: data.layer, direction: direction, focus: data.focus?.name ?? ""))
         )
+    }
+
+    /// Which way nothing runs from or to `focus`, in the words of the layer it was looked for in (the owner's answer 798).
+    /// The caption below the diagram's place says how many volumes have such references, so this doesn't.
+    nonisolated static func noFlowsSentence(layer: ArchivalFlowLayer, direction: ArchivalFlowDirection, focus: String) -> String {
+        // A name in the middle of the sentence, and one that ends it, whose own last period would meet the sentence's.
+        let name = CollectionNameMarks.inSentence(focus), last = CollectionNameMarks.inSentence(focus, endsSentence: true)
+        switch (layer, direction) {
+        case (.betweenPrinted, .outgoing):
+            return String(format: String(localized: "archival.flows.none.printed.outgoing %@",
+                                         defaultValue: "No reference runs from %@ to another collection."), name)
+        case (.betweenPrinted, .incoming):
+            return String(format: String(localized: "archival.flows.none.printed.incoming %@",
+                                         defaultValue: "No reference runs from another collection to %@."), last)
+        case (.toUnprinted, .outgoing):
+            return String(format: String(localized: "archival.flows.none.unprinted.outgoing %@",
+                                         defaultValue: "No footnote on a document from %@ names unprinted material in another collection."), name)
+        case (.toUnprinted, .incoming):
+            return String(format: String(localized: "archival.flows.none.unprinted.incoming %@",
+                                         defaultValue: "No footnote on a document from another collection names unprinted material in %@."), last)
+        }
     }
 
     // MARK: - Caveats
@@ -768,38 +786,30 @@ struct ArchivalFlowsView: View {
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(CountCopy.phrase(data.volumesWithEdges,
-                                  one: String(localized: "archival.flows.caveats.body.v3.one",
-                                              defaultValue: "Only %1$@ of %2$@ in the series contributes a single reference. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period."),
-                                  many: String(localized: "archival.flows.caveats.body.v3.many",
-                                               defaultValue: "Only %1$@ of %2$@ in the series contribute a single reference. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period."),
-                                  then: [Self.seriesVolumes(data.volumesScanned),
-                                         CountCopy.phrase(data.classBetweenReferences,
-                                                          one: String(localized: "archival.flows.caveats.classes.one",
-                                                                      defaultValue: "The central-file classes left out of the diagrams carry %1$@ reference over %2$@."),
-                                                          many: String(localized: "archival.flows.caveats.classes.many",
-                                                                       defaultValue: "The central-file classes left out of the diagrams carry %1$@ references over %2$@."),
-                                                          then: [CountCopy.phrase(data.classBetweenPairs,
-                                                                                  one: String(localized: "archival.flows.caveats.classes.pairs.one",
-                                                                                              defaultValue: "%@ pair"),
-                                                                                  many: String(localized: "archival.flows.caveats.classes.pairs.many",
-                                                                                               defaultValue: "%@ pairs"))])]))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            // #831: the measured answer to "what about citations that cross the two filing
-            // systems?" — the question the two parallel axes make natural to ask. They exist
-            // (1,886 references), and they are concentrated rather than distributed: the five
-            // largest pairs are 30% of them and reduce to two editorial situations, so a
-            // diagram would draw two moments and call them a pattern. Stated as a sentence
-            // instead, which is what the measurement supports. Numbers are literal because the
-            // artifact does not carry this axis — deliberately; see the issue.
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            // Of the volumes the diagrams draw from, and not of all that have a cross-reference (the owner's answer 798).
+            if let volumes = data.volumesBetweenCollections {
+                Text(CountCopy.phrase(volumes,
+                                      one: String(localized: "archival.flows.caveats.body.v4.one",
+                                                  defaultValue: "Across the series, %1$@ of %2$@ has a reference from one collection to another. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period."),
+                                      many: String(localized: "archival.flows.caveats.body.v4.many",
+                                                   defaultValue: "Across the series, %1$@ of %2$@ have a reference from one collection to another. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period."),
+                                      then: [Self.seriesVolumes(data.volumesScanned),
+                                             CountCopy.phrase(data.classBetweenReferences,
+                                                              one: String(localized: "archival.flows.caveats.classes.one",
+                                                                          defaultValue: "The central-file classes left out of the diagrams carry %1$@ reference over %2$@."),
+                                                              many: String(localized: "archival.flows.caveats.classes.many",
+                                                                           defaultValue: "The central-file classes left out of the diagrams carry %1$@ references over %2$@."),
+                                                              then: [CountCopy.phrase(data.classBetweenPairs,
+                                                                                      one: String(localized: "archival.flows.caveats.classes.pairs.one",
+                                                                                                  defaultValue: "%@ pair"),
+                                                                                      many: String(localized: "archival.flows.caveats.classes.pairs.many",
+                                                                                                   defaultValue: "%@ pairs"))])]))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // #831: citations that cross the two filing systems are in neither diagram, and the ⓘ says so with their number
+            // (`archival.info.flows.mixed`), which is typed there because the artifact doesn't carry this axis.
         }
         .padding(.top, 4)
     }

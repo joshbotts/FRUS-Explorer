@@ -63,6 +63,8 @@ public enum ProvenanceTier: Int, Comparable, CaseIterable, Sendable {
 ///   1.3 — Session 2026-10-25 (FRUS Explorer Light, S17b and S18a): moved into FRUSCoreKit, public, unchanged, for the
 ///          sources blocks of the web edition's method appendix and collection colophon
 ///   1.4 — 2026-11-03: the people source's words no longer claim an OH "people register", which the Office has not published
+///   1.5 — 2026-12-22 (row L171, the owner's answer 829): `parseResidualDisclosure` counts the notes the index keeps, one a
+///          document, with the day; it quoted a count of every tagged note, the marks before 1907 among them
 public enum ProvenanceSource: String, CaseIterable, Sendable {
 
     /// The volumes themselves: their text, their apparatus, and anything read from them alone.
@@ -194,18 +196,24 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
     /// not contain. The residual is a property of one block type, so it is stated only when that
     /// block is present.
     ///
-    /// The figures come from **`eval-baseline.txt`**, the maintained `SourceNoteEvalGenerator`
-    /// output (Package.swift names it as the generator's own), **not** from the older
-    /// `eval-report.txt` sitting beside it — that one is from 4 July and says 2.8%, and a first
-    /// draft of this sentence shipped its number. Two stale figures in one repository is the
-    /// defect this whole change exists to fix.
+    /// **How its figures are counted** (the owner's answer 829, 2026-12-22): in a full index of the series, since the block is
+    /// made from the index's rows. The notes are the rows of `document_sources` whose document stores a source note, in the
+    /// volumes for 1907 and later, one row a document. A note that could not be read is one whose row gives nothing:
     ///
-    /// `=== OVERALL`: **5,465 of 267,663 notes unrecognized since #1514, 2.0%**. The era spread is the part
-    /// worth printing, and the bands to quote are the two ENDS rather than the flattering one:
-    /// **100.0% before 1906** (the parser recognises 1 note in 2,034) and **7.2% for 1952–1954**,
-    /// the worst post-1906 band. Quoting 1906–1939's 0.3% as "the post-1906 rate" would understate
-    /// 1952–1954 by twenty-four times, which is the opposite of what a caveat is for.
+    /// ```sql
+    /// SELECT COUNT(*), SUM(ds.citation_era = 'unrecognized' AND ds.repository IS NULL AND ds.lot_file IS NULL
+    ///                      AND ds.record_group IS NULL AND ds.series_name IS NULL)
+    /// FROM document_sources ds JOIN document_cache dc USING (volume_id, document_id)
+    /// WHERE dc.source_note IS NOT NULL AND CAST(SUBSTR(volume_id, 5, 4) AS INTEGER) >= 1907
+    /// ```
+    ///
+    /// These are index version 81's, over the 553 volumes. Count them again, with their day, when a later index version reads
+    /// source notes another way. `eval-baseline.txt` is no source for them: it counts every note a volume tags as a source, the
+    /// second and third of a document's among them, and the marks before 1907, which the index stores for no document.
+    ///
+    /// Two sentences of the text are facts of the same index: no volume for 1906 or earlier stores a source note
+    /// (`SourceNoteParser.volumeCanHaveSourceNotes(_:)`), and 1,709 later documents store none.
     public static let parseResidualDisclosure = String(
-        localized: "provenance.parseResidual.disclosure",
-        defaultValue: "FRUS Explorer reads archival units from the volumes' own source notes. Across the series it cannot read 2.0% of those notes, but the share varies widely: about 7% for 1952–1954, and nearly every note before 1906. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.")
+        localized: "provenance.parseResidual.disclosure.v2",
+        defaultValue: "FRUS Explorer reads archival units from the volumes’ own source notes. The volumes for 1906 and earlier print none, and neither do some later documents. On December 22, 2026, FRUS Explorer counted 263,696 notes in the series and could not read 1,064 of them, or 0.4%. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.")
 }

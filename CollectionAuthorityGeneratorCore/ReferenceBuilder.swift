@@ -368,36 +368,37 @@ public enum ReferenceBuilder {
                 default: return ("", nil)
                 }
             }()
-            return lotReference(volumeId: volumeId, note: note, rawLot: rawLot,
+            return lotReference(volumeId: volumeId, note: note, rawLot: SourceNoteParser.lotNumberAlone(rawLot),
                                 lotNorm: lotNorm, recordGroup: rg)
         }
 
         guard let segment = identity.leadingSegment else { return nil }
+        // The list prints these names, so a space that a tag left in the note's text goes (the owner's answer 797). The
+        // record's key folds it, so it's the same record.
+        let name = CollectionKeying.withoutTagSpaces(segment)
         switch parsed {
         case .naraCollection(let rg, _, _, _):
-            let segs = segments(ofCitation: note)
             let sub = identity.decimalClass == nil
-                ? followingSegment(after: segment, in: segs) : nil
+                ? followingSegment(after: segment, inCitationOf: note) : nil
             return CollectionReference(volumeId: volumeId, origin: .documentNote,
                                        repository: identity.repository,
                                        recordGroup: CollectionKeying.bareRG(rg),
-                                       leadingSegment: segment, subSegment: sub,
+                                       leadingSegment: name, subSegment: sub,
                                        subDecimalClass: identity.decimalClass)
         case .presidentialLibrary:
-            let segs = segments(ofCitation: note)
-            let sub = followingSegment(after: segment, in: segs)
+            let sub = followingSegment(after: segment, inCitationOf: note)
             return CollectionReference(volumeId: volumeId, origin: .documentNote,
                                        repository: identity.repository, recordGroup: nil,
-                                       leadingSegment: segment, subSegment: sub)
+                                       leadingSegment: name, subSegment: sub)
         case .centralFiles, .cfpfFile:
             return CollectionReference(volumeId: volumeId, origin: .documentNote,
                                        repository: identity.repository, recordGroup: "59",
-                                       leadingSegment: segment,
+                                       leadingSegment: name,
                                        subDecimalClass: identity.decimalClass)
         case .namedFileSeries, .ciaCollection:
             return CollectionReference(volumeId: volumeId, origin: .documentNote,
                                        repository: identity.repository, recordGroup: nil,
-                                       leadingSegment: segment)
+                                       leadingSegment: name)
         default:
             return nil
         }
@@ -419,7 +420,7 @@ public enum ReferenceBuilder {
             // The segment before the lot, minus a leading "Source:" wrapper.
             let cleaned = candidate.replacingOccurrences(
                 of: #"^Source:\s*"#, with: "", options: .regularExpression)
-            if isSeriesSegment(cleaned) { alias = cleaned }
+            if isSeriesSegment(cleaned) { alias = CollectionKeying.withoutTagSpaces(cleaned) }
         }
         return CollectionReference(volumeId: volumeId, origin: .documentNote,
                                    repository: "Department of State",
@@ -429,13 +430,51 @@ public enum ReferenceBuilder {
     }
 
     /// The gated segment immediately following `segment` in the tokenized citation
-    /// sentence — the level-2 sub-series candidate.
-    static func followingSegment(after segment: String, in segs: [String]) -> String? {
+    /// sentence — the level-2 sub-series candidate. Where it is the sentence's last segment and ends on
+    /// an initial, the name goes on past it (``goingOnPastAnInitial(_:inCitationOf:)``).
+    static func followingSegment(after segment: String, inCitationOf note: String) -> String? {
+        let segs = segments(ofCitation: note)
         let key = normalized(segment)
         guard let idx = segs.firstIndex(where: {
             normalized($0) == key || normalized($0).hasSuffix(key)
-        }) else { return nil }
-        guard let next = segs.dropFirst(idx + 1).first else { return nil }
-        return isSeriesSegment(next) ? next : nil
+        }), idx + 1 < segs.count else { return nil }
+        let next = idx + 2 == segs.count
+            ? goingOnPastAnInitial(segs[idx + 1], inCitationOf: note) : segs[idx + 1]
+        return isSeriesSegment(next) ? CollectionKeying.withoutTagSpaces(next) : nil
+    }
+
+    /// `name`, the last segment of `note`'s citation sentence, with the rest of a name that the
+    /// sentence's end cuts at an initial (the owner's answer 797, 2026-12-22).
+    ///
+    /// A sentence ends at a stop with a capital after it, and an initial has both. So "National
+    /// Security File, Files of Walt W. Rostow, Box 3" (`frus1964-68v13` d231) gave a sub-series named
+    /// "Files of Walt W.", and 12 such names of 200 documents were in the shipped list. The name goes on
+    /// to the next comma or stop, past a second initial too ("Diaries of H. R. Haldeman",
+    /// `frus1969-76v13` d45). It ends where it is when the note's classification marking follows:
+    /// "Ball Papers, Vietnam I. No classification marking." (`frus1964-68v02` d137).
+    ///
+    /// Only a sub-series' name is mended here. The sentence split stays as it is for everything else,
+    /// because the key of every collection in the list is read through it.
+    static func goingOnPastAnInitial(_ name: String, inCitationOf note: String) -> String {
+        guard endsOnAnInitial(name),
+              let start = note.range(of: SourceNoteParser.citationSentence(of: note))?.lowerBound
+        else { return name }
+        var whole = name
+        var rest = String(note[start...])
+        while endsOnAnInitial(whole),
+              SourceNoteParser.secondSentenceClassificationMarking(fromSourceNote: rest) == nil {
+            rest = String(rest.dropFirst(SourceNoteParser.firstSentence(of: rest).count))
+            guard !rest.isEmpty else { break }
+            let parts = SourceNoteParser.firstSentence(of: rest).components(separatedBy: ", ")
+            whole += " " + parts[0].trimmingCharacters(in: .whitespaces)
+            if parts.count > 1 { break }
+        }
+        return endsOnAnInitial(whole) ? whole : whole.replacingOccurrences(
+            of: #"[.,:;\s]+$"#, with: "", options: .regularExpression)
+    }
+
+    /// Whether `text` ends on a capital and a stop: an initial, or the last letter of "U.S.".
+    private static func endsOnAnInitial(_ text: String) -> Bool {
+        text.range(of: #"\b[A-Z]\.$"#, options: .regularExpression) != nil
     }
 }

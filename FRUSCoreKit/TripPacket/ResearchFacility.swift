@@ -27,7 +27,7 @@ import SourceNoteKit
 /// answer, and a packet that flattened them would print each in the same voice:
 ///
 /// - ``derived`` is NARA's own reference unit for a series, read out of `series-facts-index.json`.
-///   It is data. Measured across that index, **697 of 698 series** name "National Archives at
+///   It is data. Measured across that index, **881 of 883 series** name "National Archives at
 ///   College Park — Textual Reference", which is what let D2 scope hand-curation down to the tail.
 /// - ``servedAt`` is a citation naming a **creating agency**, not a place. *Department of State*
 ///   and *Central Intelligence Agency* are agencies; the records are consulted at College Park.
@@ -125,7 +125,7 @@ public enum ResearchFacilityResolver {
 
     /// The one place a researcher is served for records whose citation names an agency rather than
     /// a place (D3). Not a curated institutional fact: it is the reference unit NARA itself states
-    /// for 697 of the 698 series in `series-facts-index.json`, and the string is the same one.
+    /// for 881 of the 883 series in `series-facts-index.json`, and the string is the same one.
     public static let collegePark = "National Archives at College Park"
 
     /// Repository strings that name a creating agency, not a visitable place (D3).
@@ -206,14 +206,18 @@ public enum ResearchFacilityResolver {
 
         // 5. A named series whose stored name opens with the agency holding it (#1514, review
         //    round 1): the Department of State's own series (`Department of State, INR/IL Historical
-        //    Files`), which #1514 routed out of the central files, and the other agencies' since
-        //    #353 (`National Security Council, Carter Intelligence Files`) — 1,171 notes in 144
-        //    volumes, 567 of them the Department's. The citation places the series with the agency,
+        //    Files`), which #1514 routed out of the central files, the other agencies' since #353
+        //    (`National Security Council, Carter Intelligence Files`), and since index version 81 the
+        //    National Archives' own, where a note prints no record group (`National Archives, PROFS
+        //    system`, the owner's answer 796) — 1,323 notes in 154 volumes, 659 of them the
+        //    Department's and 38 the National Archives'. The citation places the series with the agency,
         //    and the volumes say some are still there: frus1964-68v07's Sources describes the
         //    INR/IL Historical Files as "still under Department of State custody". Whether any was
         //    accessioned since is not something the citation states (#353's own reason for parsing
         //    them as named series), so no building is named: College Park would be a guess the
-        //    packet then printed as a destination, under step 6's "Department of State" provenance.
+        //    packet then printed as a destination, under step 6's "Department of State" provenance. The
+        //    National Archives' own series name none either: it has more than one building, and with no
+        //    record group nothing says which.
         //    A named series that names no holder (`IO Files`, `Roosevelt Papers`) is untouched.
         if category == .namedFileSeries, let seriesName,
            SourceNoteParser.namedSeriesHolder(ofSeriesName: seriesName) != nil {

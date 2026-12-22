@@ -375,15 +375,12 @@ import Testing
 
 // MARK: - Child-join boundary (#832a)
 
-/// The front-matter extractor must contribute an element-boundary space, like its sibling did.
+/// A source entry whose text is interrupted by a child element must not run its two halves together.
 ///
-/// A source entry whose text is interrupted by a child element ran the two halves together,
-/// because `FrontMatterSourcesExtractor` accumulated `foundCharacters` into the open item and
-/// nothing marked the seam. When this was written, `DocumentNoteExtractor` — over the same corpus,
-/// for the document-side notes — put a space at every element start *and* end; since #1421 it
-/// joins as the page prints (`PrintedTextMirror`), while the front-matter extractor keeps the
-/// boundary space this suite pins, because it mirrors the app's `SourcesParserDelegate`, not
-/// `plainText` (`FrontMatterSourcesExtractor.appendBoundarySpace()`).
+/// It did, because `FrontMatterSourcesExtractor` accumulated `foundCharacters` into the open item and
+/// nothing marked the seam. The mend put a space at every element's start and end, which index version 81
+/// narrowed to the places where the page has one (`CollectionKeying.printedRow`, the owner's answer 797;
+/// `RowsAsPrintedTests` below). The three cases here hold under both.
 ///
 /// Measured over the shipped `collection-authority.json` before the fix: **35 concatenated names
 /// and 38 aliases across 37 records**, detected as a digit immediately followed by an uppercase
@@ -417,8 +414,7 @@ struct FrontMatterSourcesBoundaryTests {
     }
 
     /// The closing edge matters on its own: text that RESUMES after a child must not fuse either.
-    /// A start-only hook would leave `</p>Text` run together, which is why the sibling extractor
-    /// calls the helper twice.
+    /// A start-only hook would leave `</p>Text` run together.
     @Test("Text resuming after a child element is separated too")
     func closingEdgeSeparates() {
         let xml = """
@@ -440,9 +436,8 @@ struct FrontMatterSourcesBoundaryTests {
         #expect(!text.contains("PakistanPolitical"), "the closing edge fused two phrases: \(text)")
     }
 
-    /// The separator must not break the parses that already work — a lot number split across the
-    /// element boundary by nothing but whitespace still normalises to one key.
-    @Test("Adding the boundary space does not disturb lot normalisation")
+    /// The separator must not break the parses that already work.
+    @Test("A lot number printed with a space or a dash still gives its one key")
     func lotNormalisationUnchanged() {
         let xml = """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -462,6 +457,88 @@ struct FrontMatterSourcesBoundaryTests {
         let rows = FrontMatterSourcesExtractor.extract(fromXML: Data(xml.utf8))
         #expect(rows.contains { $0.lotFileNorm == "64D199" })
         #expect(rows.contains { $0.lotFileNorm == "71D440" })
+    }
+}
+
+// MARK: - Rows as printed (the owner's answer 797)
+
+/// A row of a volume's list of sources is joined as its page prints it, by the one rule of the three readers,
+/// `CollectionKeying.printedRow`, whose own suite is `PrintedRowTests`. The same rows are pinned for the app's reader
+/// (`SourcesRowsAsPrintedTests`) and for `VolumeSourcesExtractor`: change one suite, change the other two.
+///
+/// Version history:
+///   1.0 — 2026-12-22: L171 (index version 81, the owner's answer 797)
+@Suite("A volume's list of sources is read as printed, for the shared list")
+struct RowsAsPrintedTests {
+
+    /// Rows of `frus1955-57v12`, `frus1964-68v31`, `frus1961-63v01`, `frus1969-76ve13`, and, the last two, `frus1969-76ve01`.
+    static let front = """
+        <list>
+          <item><gloss target="#t_INR1">INR</gloss>–<gloss target="#t_NIE1">NIE</gloss>Files</item>
+          <item>
+            <gloss target="#t_AID1">AID</gloss>(US) ARG: U.S.
+              economic assistance to Argentina</item>
+          <item>OASD/<gloss target="#t_ISA1">ISA</gloss> Files:<gloss target="#t_FRC1">FRC</gloss> 64 A 2382</item>
+          <item>National Security Decision Memoranda (<gloss target="#t_NSDM1">NSDM</gloss>s), 1969–1977</item>
+          <item>L/<gloss target="#t_OES1">OES</gloss> Files: Lot 75 D
+              88<lb/>L/<gloss target="#t_OES1">OES</gloss> Subject, Country, and Chronological files</item>
+          <item><gloss target="#t_INCO1">INCO</gloss>–DRUGS TUR: general policy, drugs in Turkey</item>
+        </list>
+        """
+
+    /// The same rows as the volumes' pages print them.
+    static let printed = [
+        "INR–NIE Files", "AID (US) ARG: U.S. economic assistance to Argentina", "OASD/ISA Files: FRC 64 A 2382",
+        "National Security Decision Memoranda (NSDMs), 1969–1977",
+        "L/OES Files: Lot 75 D 88 L/OES Subject, Country, and Chronological files",
+        "INCO–DRUGS TUR: general policy, drugs in Turkey",
+    ]
+
+    /// The rows of a Sources division.
+    private func rows(_ front: String) -> [FrontSourceRow] {
+        FrontMatterSourcesExtractor.extract(fromXML: Data("""
+        <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><front>
+        <div type="section" subtype="sources" xml:id="sources"><head>Sources</head>
+        \(front)
+        </div></front></text></TEI>
+        """.utf8))
+    }
+
+    @Test("Each row's text is as printed")
+    func textAsPrinted() {
+        #expect(rows(Self.front).map(\.text) == Self.printed)
+    }
+
+    @Test("A file class is read as the documents' notes give it, with a space at the tag")
+    func classAsInTheNotes() {
+        // Fourteen documents of frus1969-76ve01 are filed under `INCO DRUGS TUR`, from "INCO –DRUGS TUR", and none under
+        // `INCO-DRUGS TUR`, which the printed text would give.
+        #expect(rows(Self.front).map(\.decimalClass) == [nil, "AID (US) ARG", nil, nil, nil, "INCO DRUGS TUR"])
+    }
+
+    @Test("A bare file class is no collection, once its space is gone")
+    func bareClassIsNoCollection() {
+        // frus1969-76ve01. With a space at the tag, "INCO –DRUGS 17 US" didn't read as a class alone, and the list had it as
+        // a collection of the Department's.
+        let front = """
+        <list><item><hi rend="strong">Department of State</hi> <list>
+          <item><gloss target="#t_INCO1">INCO</gloss>–DRUGS 17 <gloss target="#t_US1">US</gloss>: United States drug laws and
+              regulations</item>
+        </list></item></list>
+        """
+        #expect(ReferenceBuilder.references(volumeId: "frus1969-76ve01", frontRows: rows(front)).isEmpty)
+    }
+
+    @Test("The heading a row opens with is joined as the row is, so it can still name a long row")
+    func headingAsTheRow() throws {
+        // frus1955-57v21. The heading was read with no space at its tag and the row with one, so the row didn't seem to open
+        // with it (`ReferenceBuilder.printedTitle(of:)`).
+        let row = try #require(rows("""
+        <list><item><hi rend="italic">Agency for International Development (<gloss target="#t_RG1">RG</gloss> 286)</hi> (includes files of
+            predecessor agencies, the Foreign Operations Administration and the International Cooperation Administration): </item></list>
+        """).first)
+        #expect(row.styledLead == "Agency for International Development (RG 286)")
+        #expect(ReferenceBuilder.printedTitle(of: row) == "Agency for International Development (RG 286)")
     }
 }
 
@@ -829,5 +906,249 @@ struct SiblingHeadingExtractorTests {
         #expect(try #require(row("Princeton University Library, Princeton, New Jersey", in: xml))
                 .repository == nil)
         #expect(try #require(row("Dulles Papers", in: xml)).repository == "Princeton University")
+    }
+}
+
+// MARK: - Published works are not collections (decision 1154)
+
+/// A volume's published works, which its Sources page prints under a heading of their own. Fourteen volumes filed theirs
+/// as archival collections, and three more as narrative, because of how the heading is encoded or worded, or because the
+/// part was taken to end at its first long paragraph.
+///
+/// `SourcesParserDelegate` (the app), `FrontMatterSourcesExtractor` (`collection-authority.json`) and
+/// `VolumeSourcesExtractor` (`volume-sources-index.json`) follow one rule, `CollectionKeying.PublishedSourcesPart`, and the
+/// same fixtures are pinned on all three sides: change one suite, change the other two.
+///
+/// Version history:
+///   1.0 — 2026-12-22: L171 (index version 81, decision 1154)
+@Suite("Published works leave the archival collections (decision 1154)")
+struct PublishedSourcesPartTests {
+
+    /// One volume's way of printing its published part, cut to a few rows, and the rows it should give.
+    struct Shape: Sendable, CustomTestStringConvertible {
+        /// The volume the encoding is copied from.
+        let volume: String
+        /// The Sources division's content after its `<head>`.
+        let front: String
+        /// Every row in order, as `kind: text`.
+        let rows: [String]
+        /// The volume, so a failure names it.
+        var testDescription: String { volume }
+    }
+
+    /// The encodings and the wordings a published part opens with that index version 80 did not read.
+    static let shapes: [Shape] = [
+        // The heading is an item, bold.
+        Shape(volume: "frus1969-76v18", front: """
+        <list>
+          <item><hi rend="strong">Library of Congress, Washington, DC</hi>
+            <list><item>Manuscript Division Kissinger Papers</item></list></item>
+          <item><hi rend="strong">Published Sources</hi>
+            <list><item>Burr, Bill, ed., <hi rend="italic">The Kissinger Transcripts</hi> (New York: The New Press, 1999)</item></list></item>
+        </list>
+        """, rows: ["item: Library of Congress, Washington, DC", "item: Manuscript Division Kissinger Papers",
+                    "prose: Published Sources",
+                    "bibliography: Burr, Bill, ed., The Kissinger Transcripts (New York: The New Press, 1999)"]),
+        // The heading is an item, plain.
+        Shape(volume: "frus1969-76ve05p1", front: """
+        <list>
+          <item>Published Sources <list>
+            <item>Richard M. Nixon, <hi rend="italic">U.S. Foreign Policy for the 1970ʼs: Building for Peace</hi></item>
+          </list></item>
+        </list>
+        """, rows: ["prose: Published Sources",
+                    "bibliography: Richard M. Nixon, U.S. Foreign Policy for the 1970ʼs: Building for Peace"]),
+        // The heading is a paragraph that opens an item, as the volume's Unpublished Sources is.
+        Shape(volume: "frus1977-80v04", front: """
+        <list>
+          <item><p rend="center"><hi rend="strong">Unpublished Sources</hi></p>
+            <list><item>Department of State</item></list></item>
+          <item><p rend="center"><hi rend="strong">Published Sources</hi></p>
+            <list><item>Keefer, Edward. <hi rend="italic">Harold Brown</hi>, Washington: Government Printing Office, 2017.</item></list></item>
+        </list>
+        """, rows: ["item: Unpublished Sources", "item: Department of State", "prose: Published Sources",
+                    "bibliography: Keefer, Edward. Harold Brown, Washington: Government Printing Office, 2017."]),
+        // The heading is a paragraph after the collections, inside the item that holds them all.
+        Shape(volume: "frus1977-80v22", front: """
+        <list>
+          <item><hi rend="strong">National Archives and Records Administration, College Park, Maryland</hi>
+            <list><item>East Asia and Pacific Affairs, 1972–1980</item></list>
+            <p rend="center"><hi rend="strong">Published Sources</hi></p>
+            <list><item>Carter, Jimmy. <hi rend="italic">Keeping Faith.</hi> New York: Bantam Books, 1982.</item></list>
+          </item>
+        </list>
+        """, rows: ["item: National Archives and Records Administration, College Park, Maryland",
+                    "item: East Asia and Pacific Affairs, 1972–1980", "prose: Published Sources",
+                    "bibliography: Carter, Jimmy. Keeping Faith. New York: Bantam Books, 1982."]),
+        // The list of books sits inside the heading's own paragraph.
+        Shape(volume: "frus1969-76v07", front: """
+        <list><item>Melvin Laird Papers</item></list>
+        <p rend="center"><hi rend="strong">Published Sources</hi>
+          <list><item>Kissinger, Henry A. <hi rend="italic">White House Years</hi>. Boston: Little, Brown, 1979.</item></list></p>
+        """, rows: ["item: Melvin Laird Papers", "prose: Published Sources",
+                    "bibliography: Kissinger, Henry A. White House Years. Boston: Little, Brown, 1979."]),
+        // Other words.
+        Shape(volume: "frus1969-76v40", front: """
+        <list><item>Appointment Books</item></list>
+        <p rend="center"><hi rend="strong">Documentary Collections and Memoirs</hi></p>
+        <list type="sources"><item>Bahr, Egon. <hi rend="italic">Zu meiner Zeit</hi>. Munich: Karl Blessing, 1996.</item></list>
+        """, rows: ["item: Appointment Books", "prose: Documentary Collections and Memoirs",
+                    "bibliography: Bahr, Egon. Zu meiner Zeit. Munich: Karl Blessing, 1996."]),
+        Shape(volume: "frus1964-68v27", front: """
+        <list><item>Rusk Files: Lot 72 D 192</item></list>
+        <p rend="center"><hi rend="strong">Published Documentary Collections</hi></p>
+        <list><item>U.S. Department of State. <hi rend="italic">American Foreign Policy: Current Documents, 1964</hi>.</item></list>
+        """, rows: ["item: Rusk Files: Lot 72 D 192", "prose: Published Documentary Collections",
+                    "bibliography: U.S. Department of State. American Foreign Policy: Current Documents, 1964."]),
+        Shape(volume: "frus1961-63v01", front: """
+        <p rend="center">A. Unpublished Sources</p>
+        <list><item>Staley Papers</item></list>
+        <p rend="center">B. Published Sources (with short titles in parentheses)</p>
+        <list><item><hi rend="strong">Memoirs, Diaries, and Reminiscences</hi>
+          <list><item>Taylor, Maxwell D., <hi rend="italic">Swords and Plowshares</hi>. New York: W. W. Norton, 1972.</item></list></item></list>
+        """, rows: ["prose: A. Unpublished Sources", "item: Staley Papers",
+                    "prose: B. Published Sources (with short titles in parentheses)",
+                    "bibliography: Memoirs, Diaries, and Reminiscences",
+                    "bibliography: Taylor, Maxwell D., Swords and Plowshares. New York: W. W. Norton, 1972."]),
+        // Books printed as flush-left paragraphs, in a division with no item of its own.
+        Shape(volume: "frus1952-54v04", front: """
+        <p rend="center"><hi rend="smallcaps">Part B. Published Works</hi></p>
+        <p>The following publications, including secondary accounts, were consulted in the preparation of this volume.</p>
+        <p rend="flushleft">Sherman Adams, <hi rend="italic">First-Hand Report</hi> (New York, Harper &amp; Row, 1951).</p>
+        """, rows: ["prose: Part B. Published Works",
+                    "bibliography: The following publications, including secondary accounts, were consulted in the preparation of this volume.",
+                    "bibliography: Sherman Adams, First-Hand Report (New York, Harper & Row, 1951)."]),
+        // A long introduction to the second half of the part, which used to end it.
+        Shape(volume: "frus1951v03p1", front: """
+        <p rend="center"><hi rend="smallcaps">Published Sources</hi></p>
+        <p rend="center"><hi rend="smallcaps">a. official</hi></p>
+        <p rend="flushleft">United States, Department of State, <hi rend="italic">Germany 1947–1949: The Story in Documents</hi>, Washington, 1950.</p>
+        <p rend="center"><hi rend="smallcaps">b. unofficial</hi></p>
+        <p>\(unofficialIntroduction)</p>
+        <p rend="flushleft">Konrad Adenauer, <hi rend="italic">Memoirs 1945–1953</hi> (Chicago: Henry Regnery Company, 1966).</p>
+        """, rows: ["prose: Published Sources", "bibliography: a. official",
+                    "bibliography: United States, Department of State, Germany 1947–1949: The Story in Documents, Washington, 1950.",
+                    "bibliography: b. unofficial", "bibliography: \(unofficialIntroduction)",
+                    "bibliography: Konrad Adenauer, Memoirs 1945–1953 (Chicago: Henry Regnery Company, 1966)."]),
+        // A long citation in an ordinary paragraph, which used to end it.
+        Shape(volume: "frus1969-76v08", front: """
+        <list><item>Creighton W. Abrams Papers</item></list>
+        <p rend="center"><hi rend="strong">Published Sources</hi></p>
+        <p>Bui Diem, and David Chanoff. <hi rend="italic">In the Jaws of History</hi>. Boston: Houghton Mifflin, 1987.</p>
+        <p>\(longCitation)</p>
+        <p>Kimball, Jeffrey. <hi rend="italic">Nixon’s Vietnam War</hi>. Lawrence: University Press of Kansas, 1998.</p>
+        """, rows: ["item: Creighton W. Abrams Papers", "prose: Published Sources",
+                    "bibliography: Bui Diem, and David Chanoff. In the Jaws of History. Boston: Houghton Mifflin, 1987.",
+                    "bibliography: \(longCitation)",
+                    "bibliography: Kimball, Jeffrey. Nixon’s Vietnam War. Lawrence: University Press of Kansas, 1998."]),
+    ]
+
+    /// The first half of frus1951v03p1's introduction to its unofficial publications, over 200 characters.
+    static let unofficialIntroduction = "Much authoritative information is to be found in unofficial publications "
+        + "written by those who participated in the events documented in this volume or by authors who compiled "
+        + "documentary histories based on already published official and unofficial materials."
+
+    /// The citation in frus1969-76v08 that ended its list of books, over 200 characters.
+    static let longCitation = "Doan Huyen. “Defeating the Americans: Fighting and Talking.” In The Diplomatic Front "
+        + "during the Paris Peace Talks on Vietnam. Edited by Vu Son Thuy. Translated by Merle Pribbenow. "
+        + "Hanoi: National Political Publishing House, 2004."
+
+    /// A part opened inside an item ends with it, and *Unpublished Sources* ends any part, printed as a
+    /// paragraph or as an item.
+    static let endings: [Shape] = [
+        Shape(volume: "the item that holds the part closes", front: """
+        <list>
+          <item>Published Sources <list><item>Acheson, Dean. <hi rend="italic">Present at the Creation</hi>.</item></list></item>
+          <item>Conference Files: Lot 59 D 95</item>
+        </list>
+        """, rows: ["prose: Published Sources", "bibliography: Acheson, Dean. Present at the Creation.",
+                    "item: Conference Files: Lot 59 D 95"]),
+        Shape(volume: "an unpublished heading, as a paragraph", front: """
+        <p>Part A. Published Works</p>
+        <list><item>Acheson, Dean. <hi rend="italic">Present at the Creation</hi>.</item></list>
+        <p>Part B. Unpublished Sources</p>
+        <list><item>Conference Files: Lot 59 D 95</item></list>
+        """, rows: ["prose: Part A. Published Works", "bibliography: Acheson, Dean. Present at the Creation.",
+                    "prose: Part B. Unpublished Sources", "item: Conference Files: Lot 59 D 95"]),
+        Shape(volume: "an unpublished heading, as an item", front: """
+        <p>Documentary Collections and Memoirs</p>
+        <list>
+          <item>Acheson, Dean. <hi rend="italic">Present at the Creation</hi>.</item>
+          <item>Unpublished Sources <list><item>Conference Files: Lot 59 D 95</item></list></item>
+        </list>
+        """, rows: ["prose: Documentary Collections and Memoirs", "bibliography: Acheson, Dean. Present at the Creation.",
+                    "item: Unpublished Sources", "item: Conference Files: Lot 59 D 95"]),
+        // frus1964-68v06, whose note on covert actions is a division of its own inside the Sources division.
+        Shape(volume: "a division of its own (frus1964-68v06)", front: """
+        <p rend="center"><hi rend="strong">Published Sources</hi></p>
+        <list><item>Johnson, Lyndon B. <hi rend="italic">The Vantage Point</hi>. New York: Holt, Rinehart and Winston, 1971.</item></list>
+        <div type="section" subtype="note-on-covert-actions" xml:id="actionsstatement">
+          <head>Note on U.S. Covert Actions</head>
+          <p>Management of Covert Actions in the Truman Presidency</p>
+        </div>
+        """, rows: ["prose: Published Sources",
+                    "bibliography: Johnson, Lyndon B. The Vantage Point. New York: Holt, Rinehart and Winston, 1971.",
+                    "prose: Management of Covert Actions in the Truman Presidency"]),
+    ]
+
+    /// The rows the extractor reads from a Sources division, as `kind: text`.
+    private func rows(_ front: String) -> [String] {
+        FrontMatterSourcesExtractor.extract(fromXML: Data("""
+        <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><front>
+        <div type="section" subtype="sources" xml:id="sources"><head>Sources</head>
+        \(front)
+        </div></front></text></TEI>
+        """.utf8)).map { "\($0.kind): \($0.text)" }
+    }
+
+    @Test("Each way a volume prints its published part gives books, not collections", arguments: shapes)
+    func publishedPartIsRead(_ shape: Shape) {
+        #expect(rows(shape.front) == shape.rows)
+    }
+
+    @Test("The published part ends where the volume ends it", arguments: endings)
+    func publishedPartEnds(_ shape: Shape) {
+        #expect(rows(shape.front) == shape.rows)
+    }
+}
+
+// MARK: - The volume decides (the owner's answer 795)
+
+/// What a generator reads of a volume of 1906 or earlier: no source notes (plan of record row L171, the owner's answer
+/// 795), as the app's index stores none. The letter is `frus1865p4` d3's, whose mark is *[Translation.]*.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L171): initial implementation
+@Suite("A volume of 1906 or earlier has no source notes (the owner's answer 795)")
+struct EarlyVolumeNoteTests {
+
+    /// A letter with `note` as its one source-tagged note.
+    private static func letter(_ note: String) -> Data {
+        Data("""
+        <TEI><text><body><div type="chapter">
+          <div type="document" n="201" subtype="historical-document" xml:id="d201">
+            <note rend="inline" type="source">\(note)</note>
+            <head><persName type="from">Her Majesty’s Treasury</persName> to <persName type="to">Laird Brothers</persName>.</head>
+            <p><hi rend="smallcaps">Gentlemen:</hi> In reply to your letter of the 12th instant, I am commanded by the lords.</p>
+          </div>
+        </div></body></text></TEI>
+        """.utf8)
+    }
+
+    @Test("The Treasury's number gives no note in frus1864p1, whose letter it is, and one in frus1907p1")
+    func theVolumeDecides() {
+        #expect(DocumentNoteExtractor.extract(fromXML: Self.letter("57013/1."), volumeId: "frus1864p1").map(\.note) == [])
+        let later = DocumentNoteExtractor.extract(fromXML: Self.letter("57013/1."), volumeId: "frus1907p1")
+        #expect(later.map(\.note) == ["57013/1."])
+        #expect(later.map(\.documentId) == ["d201"])
+    }
+
+    @Test("A mark of the book's own gives no note in any volume", arguments: [
+        // frus1865p4 d3, frus1948v02 d260 and frus1948v01p2 d34, each of which has no other note
+        ("frus1865p4", "[Translation.]"), ("frus1948v02", "Appendix “A”"), ("frus1948v01p2", "Enclosure"),
+    ])
+    func aMarkIsNoNote(_ volume: String, _ mark: String) {
+        #expect(DocumentNoteExtractor.extract(fromXML: Self.letter(mark), volumeId: volume).isEmpty)
+        #expect(DocumentNoteExtractor.extract(fromXML: Self.letter(mark), volumeId: "frus1948v02").isEmpty)
     }
 }

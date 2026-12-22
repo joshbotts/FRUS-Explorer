@@ -186,7 +186,7 @@ struct TagEditorView: View {
                         } label: {
                             Label(String(localized: "tag.editor.delete", defaultValue: "Delete Tag"),
                                   systemImage: "trash")
-                        }
+                        }.destructiveRowColor()
                         .asksToDelete(deleteQuestion, isPresented: $showDeleteConfirmation) {
                             UserTagAdmin.deleteCascading(tag, context: modelContext,
                                                          pipeline: appState?.indexingPipeline)

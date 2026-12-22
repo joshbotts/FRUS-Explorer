@@ -107,6 +107,26 @@ struct CountryTableGeometryTests {
             """)
     }
 
+    /// The table prints an asterisk on three codes, each pointing at the row's note: Egypt's `74*` and Syria's `83*`
+    /// from 1950 on ("*See 86b.", the United Arab Republic's), and `70b*`, the Republic of Guinea's. Until decision
+    /// 1157 the reader took none of the three for a code, so Egypt's and Syria's files after 1950 had no name. And
+    /// Guinea's row, which has no other code, was read as the end of the row above it: 53i and 53h listed a "Guinea
+    /// Coast (Portuguese) Guinea, Republic of" among their other names.
+    @Test("A code printed with an asterisk is read as its code (decision 1157)")
+    func aStarredCodeIsItsCode() throws {
+        let path = try makePDF([
+            [(0, "Egypt"), (1, "83"), (2, "74*"), (3, "74*"), (4, "*See 86b. Use after October 1961.")],
+            [(0, "Guinea Coast"), (1, "53i"), (2, "53h"), (3, "53h"), (4, "(Portuguese)")],
+            [(0, "Guinea"), (2, "70b*"), (3, "70b*"), (4, "Established October 1958. *See 79.")],
+            [(0, "Syria"), (1, "90d"), (2, "83*"), (3, "83*"), (4, "*See 86b.")],
+        ])
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let parsed = try rows(path)
+        #expect(parsed.map(\.name) == ["Egypt", "Guinea Coast", "Guinea", "Syria"])
+        #expect(parsed.map(\.codes) == [["83", "74", "74"], ["53i", "53h", "53h"], [nil, "70b", "70b"],
+                                        ["90d", "83", "83"]])
+    }
+
     @Test("A code-less group continues the name above it")
     func wrappedNamesRejoin() throws {
         // `Trust Territory of` / `Somaliland` is one entry printed on two lines. Treated as a new

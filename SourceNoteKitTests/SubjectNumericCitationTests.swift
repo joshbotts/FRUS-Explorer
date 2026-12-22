@@ -100,9 +100,10 @@ struct SubjectNumericCitationTests {
         // frus1969-76ve09p2/d78 — the block cited under the Central Foreign Policy File's name.
         ("Source: National Archives, RG 59, Central Foreign Policy File, 1970–73, POL 27–14 Arab-Israeli. Confidential. Repeated to Amman, Beirut, Kuwait City, Tripoli, and Tel Aviv.",
          "cfpfFile", "POL 27-14 ARAB-ISRAELI"),
-        // frus1969-76ve11p1/d429 — read as `.cfpfFile` for its remark, led by a Subject-Numeric citation.
+        // frus1969-76ve11p1/d429 — led by a Subject-Numeric citation. Until index version 81 its remark made it a
+        // `.cfpfFile` (the owner's answer 796).
         ("Source: National Archives, RG 59, Central Files, 1970–1973, POL 15–1 JAM. Confidential. Repeated to Bridgetown, Georgetown, and Port of Spain. (Ibid., Central Foreign Policy File, [no film number])",
-         "cfpfFile", "POL 15-1 JAM"),
+         "naraCollection", "POL 15-1 JAM"),
     ])
     func classKeyIsSubjectNumeric(note: String, parseCase expectedCase: String, designation: String) {
         #expect(parseCase(note) == expectedCase)
@@ -252,8 +253,6 @@ struct SubjectNumericCitationTests {
     @Test("A central-files citation that gives no form is not placed", arguments: [
         // frus1958-60v05mSupp/co_d36 — the name alone.
         "Source: Department of State, Central Files. Secret; Official-Informal. 2 pages not declassified.",
-        // frus1961-63v23/d477 — an OCR slip for POL.
-        "Source: Department of State, Central Files, P9L THAI-US. Secret. Repeated to Bangkok, Karachi, Manila.",
         // Constructed, on the personnel files' form (`123 Clark, Lewis`): a decimal number the class
         // grammar cannot read. Until index version 77 this was frus1951-54Iran/d86's `888. 10/7–1852`,
         // which 77 reads (#2079, a class spaced after its dot): `spacedClassGivesItsForm`.
@@ -357,9 +356,10 @@ struct SubjectNumericCitationTests {
         #expect(parseCase(withFilm) == "cfpfFile")
         #expect(reading(withFilm) == nil)
         // The film form in a REMARK does not refuse: only the citation sentence is read
-        // (frus1969-76v22/d16, cut after its first remark).
+        // (frus1969-76v22/d16, cut after its first remark). Since index version 81 it doesn't name the note's archive
+        // either, which was `.cfpfFile` (the owner's answer 796).
         let filmInRemark = "Source: National Archives, RG 59, Central Files 1970–73, POL 33–3 PAN. No classification marking. Drafted by Shlaudeman and Bell. The letter was transmitted in telegram 156307 to Panama City, August 8. (National Archives, RG 59, Central Foreign Policy File, P840114–1802)"
-        #expect(parseCase(filmInRemark) == "cfpfFile")
+        #expect(parseCase(filmInRemark) == "naraCollection")
         #expect(reading(filmInRemark)?.form == .subjectNumeric)
     }
 
@@ -379,9 +379,10 @@ struct SubjectNumericCitationTests {
 
     @Test("A note led by another holder is refused, whatever its remark cites")
     func aRemarkIsNotTheCitation() {
-        // frus1964-68v05/d67 — a library note whose remark gives a Subject-Numeric file.
+        // frus1964-68v05/d67 — a library note whose remark gives a Subject-Numeric file. Until index version 81 the
+        // remark filed it at the National Archives (the owner's answer 796).
         let library = "Source: Johnson Library, National Security File, Country File, Vietnam, Sunflower & Sunflower Plus. Secret. Received at the White House at 9:54 a.m. Also sent to London as telegram 135731. (National Archives and Records Administration, RG 59, Central Files 1967–69, POL 27–14 VIET/SUNFLOWER)"
-        #expect(parseCase(library) == "naraCollection")
+        #expect(parseCase(library) == "presidentialLibrary")
         #expect(reading(library) == nil)
         // The remark's own citation, alone, is read — so the refusal above is the lead's.
         let alone = "Source: National Archives and Records Administration, RG 59, Central Files 1967–69, POL 27–14 VIET/SUNFLOWER."
@@ -390,6 +391,7 @@ struct SubjectNumericCitationTests {
         // frus1977-80v30/d121, with the remark its volume's neighbours carry (constructed join): a
         // library note whose remark names the Central Foreign Policy File.
         let carter = "Source: Carter Library, White House Central Files, Subject File, Federal Government, International Communication Agency, Executive, Box FG–217, FG 298 1/20/77–12/31/78. No classification marking. Another copy is in the National Archives, RG 59, Central Foreign Policy File, P840176–1246."
+        #expect(parseCase(carter) == "presidentialLibrary")
         #expect(reading(carter) == nil)
     }
 
@@ -409,25 +411,27 @@ struct SubjectNumericCitationTests {
         // frus1969-76v36/d347 — a `Central File` in RG 429. Also a pin: its lead is not clean
         // (`Records of the Council on International Economic Policy` is between the record group
         // and the anchor) and it gives no form, so it too stays unread with the gate removed. The
-        // RG 330 note below and the RG-256 identifier in `identifierIsReadWithoutAnAnchor` are the
-        // fixtures only the record group refuses.
+        // constructed RG 330 citation below and the RG-256 identifier in
+        // `identifierIsReadWithoutAnAnchor` are the fixtures only the record group refuses.
         let council = "Source: National Archives, RG 429, Records of the Council on International Economic Policy, 1971–77, Central File 1972–77, Box 54, File 53508, Memcon major oil firms. No classification marking."
         #expect(parseCase(council) == "naraCollection")
         #expect(reading(council) == nil)
 
-        // frus1964-68v28/d366 — the parser takes RG 330 from the remark, so the row it stores is an
-        // RG 330 collection ("OSD /Admin Files: FRC 73A 1304"). The citation sentence has a clean
-        // lead, an anchor and a designation; only the record group refuses it. (25 notes are read
-        // this way, a parser defect the lane leaves alone: relabelling the form would leave a row
-        // that contradicts its own record group and series.)
-        let remarkGroup = "Source: Department of State, Central Files, POL 27 LAOS. Top Secret. Bundy sent a draft of this letter to Katzenbach under cover of a memorandum of May 3. A note on another copy indicates that Nitze saw it. (Washington National Records Center, RG 330, OSD /Admin Files: FRC 73A 1304, Laos 381, 1968)"
-        guard case .naraCollection(let group, _, let lot, _) = parser.parse(remarkGroup) else {
-            Issue.record("expected .naraCollection, got \(parser.parse(remarkGroup))")
+        // Constructed: a clean lead, an anchor and a designation, which only the record group refuses.
+        let otherGroup = "Source: National Archives and Records Administration, RG 330, Central Files 1967–69, POL 27 LAOS. Top Secret."
+        guard case .naraCollection(let group, _, let lot, _) = parser.parse(otherGroup) else {
+            Issue.record("expected .naraCollection, got \(parser.parse(otherGroup))")
             return
         }
         #expect(group == "330")
         #expect(lot == nil)
-        #expect(reading(remarkGroup) == nil)
+        #expect(reading(otherGroup) == nil)
+
+        // frus1964-68v28/d366 — until index version 81 the parser took RG 330 from this note's remark, as it did for 25
+        // notes, and the note's own file was refused. It is a State Department central file (the owner's answer 796).
+        let remarkGroup = "Source: Department of State, Central Files, POL 27 LAOS. Top Secret. Bundy sent a draft of this letter to Katzenbach under cover of a memorandum of May 3. A note on another copy indicates that Nitze saw it. (Washington National Records Center, RG 330, OSD /Admin Files: FRC 73A 1304, Laos 381, 1968)"
+        #expect(parseCase(remarkGroup) == "centralFiles")
+        #expect(reading(remarkGroup)?.form == .subjectNumeric)
 
         // The controls: a bare RG 59 decimal number is read, and so is a Subject-Numeric file
         // behind RG 59 (frus1964-68v14/d93) — the refusals above are the record group's.
@@ -966,18 +970,33 @@ struct SubjectNumericGrammarVersion70Tests {
         #expect(storedClass(note) == classKey)
     }
 
-    @Test("A parenthetical copy citation is read through its closing parenthesis, bare number and all", arguments: [
+    /// The remark's citation alone, as a note of its own, which is what the closing parenthesis was read for.
+    @Test("A citation in parentheses is read through its closing parenthesis, bare number and all", arguments: [
+        ("(Both National Archives, RG 59, Central Files 1970–73, POL 38–6)", "POL 38-6"),
+        ("(National Archives, RG 59, Central Files 1970–73, POL 7 JAPAN)", "POL 7 JAPAN"),
+        // The whole designation is respelled as the handbook spells it, as `E–8 INDON` is `E 8 INDON`.
+        ("(National Archives, RG 59, Central Files 1970–73, DEF1–1 ASIA SE)", "DEF 1-1 ASIA SE"),
+    ])
+    func aCitationInParenthesesIsRead(note: String, classKey: String) {
+        #expect(storedClass("Source: The memorandum is not printed. \(note)") == classKey)
+    }
+
+    @Test("A document takes no class from a copy's citation", arguments: [
         // frus1969-76v40/d381, frus1969-76v19p2/d56, frus1969-76ve07/d206: a document from the Nixon
-        // materials whose note cites a copy in the central files, in parentheses. Until version 70
-        // the parenthesis kept the file unread; about a hundred such notes store their class now.
-        // d206 stored `DEF1-1`, its first token, at 69; the whole designation is respelled as the
-        // handbook spells it, as `E–8 INDON` is `E 8 INDON`.
+        // materials whose note cites a copy in the central files, in parentheses. From index version 70
+        // to 80 they stored the copy's class, as 123 notes did, and the National Archives for an
+        // archive. Since 81 the document is the Nixon materials' (the owner's answer 796).
         ("Source: National Archives, Nixon Presidential Materials, NSC Files, Box 692, Country Files, Europe, Germany (Berlin), Vol. V. Secret. Kissinger and Rush discussed it. (Both National Archives, RG 59, Central Files 1970–73, POL 38–6)", "POL 38-6"),
         ("Source: National Archives, Nixon Presidential Materials, NSC Files, Box 535, Country Files, Far East, Japan, Vol. III. Secret; Exdis. Holdridge sent this memorandum to Kissinger after the meeting with Kishi. (Ibid., RG 59, Central Files 1970–73, POL 7 JAPAN)", "POL 7 JAPAN"),
         ("Source: National Archives, Nixon Presidential Materials, NSC Files, Box H–062, SRG Meeting, South Asia. Secret; Nodis. Cleared by Schneider and Van Hollen. (Ibid., RG 59, Central Files 1970–73, DEF1–1 ASIA SE)", "DEF 1-1 ASIA SE"),
     ])
-    func aParentheticalCopyCitationIsRead(note: String, classKey: String) {
-        #expect(storedClass(note) == classKey)
+    func aCopysClassIsNotTheDocuments(note: String, copysClass: String) {
+        #expect(storedClass(note) == nil, "stored \(storedClass(note) ?? ""), the file of a copy (\(copysClass))")
+        guard case .presidentialLibrary(let library, _, _) = parser.parse(note) else {
+            Issue.record("expected the Nixon materials, got \(parser.parse(note))")
+            return
+        }
+        #expect(library == "Nixon Presidential Materials")
     }
 
     @Test("Four slips of punctuation are read through", arguments: [

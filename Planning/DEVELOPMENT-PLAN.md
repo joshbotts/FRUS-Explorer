@@ -9925,3 +9925,70 @@ Row L167 of the plan of record from 2026-12-12, built from `v2` at `6dee55b1` (#
 **Records.** The plan: the row's record and decisions 1220 to 1230. Both manuals' §14.8, one sentence pair. EditableContent: a block for *Job %@*, 109 ranges re-pointed, and the Amendment-Log's bullet. `Docs/screenshots/README.md` marks the three captures that go stale.
 
 **Seen and left,** and **not run:** the plan's record.
+
+## Session 2026-12-22 — L177, one note to the Office of the Historian on errors in its files: wrong dates, wrong page links, and papers filed inside others (the owner's answer 827)
+
+Row L177 of the plan of record from 2026-12-12, built from `v2` at `73aec70f` (#2325) on `claude/l177-office-note`, in a session of its own. It changes files under `Planning/` alone: no app code, no test and no bundled file. Nothing was posted to the Office.
+
+**Why.** The owner said "Yes, draft it" to one note that joins November's finished draft, which was never filed, and the errors found since. The brief's first look had 272 wrong dates, 95 wrong time zones and 16 wrong page links in one volume.
+
+**What it made.** `Planning/OH-Note-2026-12-22.md`: Part A is the text for the Office, and Part B is the owner's alone. Beside it, `office_errors.py`, its printout and ten lists. November's note is marked as replaced, where it stands.
+
+**What it found,** at the Office's `e971439bc`, each count "at least": 383 documents' own dates, 2,115 page links, 196 papers filed inside others, 237 old-style dates, 96 times in the wrong zone, 214 clock times, 194 dates inside documents, 331 dates the editors corrected and the file didn't, and the smaller items. All of November's still stand.
+
+**How it was read.**
+- **Rules pick out the candidates, and reading each one decides.** The session did the reading. The script holds each verdict and its reason, and stops when a rule finds a date or a link that has none. That stopped it on about 80 that had been read as right and never written down.
+- **Something in the files has to settle a row:** a file number, a List of Papers, a reply, a receipt, a heading, or the same meeting in another volume. Otherwise it's a question. For a link, it's what the sentence says it cites.
+- **Rows are found again by their words.** At a later commit the script looks for each by the text around it, so it gives the new line after lines and document numbers have moved.
+
+**What went wrong on the way,** and what caught it.
+- **A letter called right that wasn't:** `frus1881`'s `d636` prints the old style alone, and says so in a note. Checking the note's claims against the files found it, and a search for others like it found eight.
+- **Quotations mended without meaning to:** two of the note's and the lists' had a misread word silently put right ("feeing" for "being," "Former" for "Forster"). A script that looks up every quotation in the files found the first. The second was in the note itself, and was found by reading its source again.
+- **A sentence copied from November's summary:** "after 1945, every volume but four" has no List of Papers. The orchestrator asked for the four by name, and they are of 1945. No volume from 1946 on has one. The note now gives a count of all 553 volumes, made twice: 161 have one.
+
+**Checks.** Forty confirmed rows drawn at random and read again: none changed its mark. Forty links more: none wrong, and a missed neighbor added. All 348 quotations looked up. The script run twice, its eleven files the same byte for byte; then at a made-up later commit in a clone of the row's own, where it told corrected from standing and named the one new error; then at the Office's files of 2025-09-29. November's two scripts run again, both lists byte for byte. Then the orchestrator's own check: all 4,159 rows looked up at their lines, and 62 at random read with their reasons and agreed with. `Scripts/check_repo_hygiene.py`: all 7 passed.
+
+**Records.** The plan: the row, its brief and record, decisions 1231 to 1243 (1232 is the owner's answer 841, on L169's and L167's choices, and 1243 is answer 843, which lets the note into the repository), L167's Merged line, and the owner's step in §8.
+
+**Not done.** No page image was downloaded, so 191 rows wait on the page. The Office's own date rule was copied and not run. The note's five choices, and sending it, are the owner's.
+
+## Session 2026-12-22 — L164, the captions' gray: Increase Contrast darkens a caption in an iPhone or iPad list as it does one outside, a link's caption stays blue, five red buttons get red icons, and eight headings and footers are no longer grayed twice
+
+Row L164 of the plan of record from 2026-12-12, built from `v2` at `b47112aa` (#2326) on `claude/l164-caption-gray`, in its own session and worktree. The owner chose the gray from pictures (answer 835), and approved the small faults found on the way (828 and 840). No index version, no stored property and no setting.
+
+**Why.** L140 found that a caption in an iPhone list reads 4.00:1 on white, and that Increase Contrast, which darkens every caption outside a list, did nothing to it. SwiftUI's `.secondary` is half of the style around it, and in a list's row that is plain black.
+
+**What changed.** One style and two overloads reach every caption on iPhone and iPad, and return SwiftUI's own gray while the switch is off. Lists whose rows can be chosen say which are, so a caption on an iPad's blue row is white. Five captions that are links keep the link's blue. The indexing banners draw no word cloud under Increase Contrast or Reduce Transparency. Five red buttons have red icons. Eight headings and footers are grayed once where they had been grayed twice. On the Mac, one explanatory line left the palest gray.
+
+**Checks.** With the old behavior put back by a throwaway switch, 8 of the 12 drawing tests failed, with 37 issues; as committed, none. Over `v2`, one source gate fails on exactly the eight headings and footers, and the other on the three files that hold the four lists. Of 184 pictures of the real screens, the 32 pairs taken with the switch off that hold nothing mended match pixel for pixel. In development: 3,012 unit tests in 343 suites, the interface tests that choose rows on an iPhone and an iPad, and the Mac build. The landing set, at `8cd72d975`: the unit target, 9,845 tests in 1,247 suites with 17 skipped, as before; the Mac build; and the hygiene checks. Nothing failed.
+
+**Found.** A small test app has to copy where a view sits in the tree, and not only what it is: the first one put every stack a level down, and counted five lines as doubled that aren't. And two chosen rows showed what one had hidden: SwiftUI marks a chosen row on an iPad only once.
+
+**Records.** The plan: the row's record and decisions 1244 to 1252. EditableContent: three blocks, two ranges and the Amendment-Log's bullet. No manual describes any of this.
+
+## Session 2026-12-22 — L171, the archival data: index version 81, by which a document is filed by where its source note begins, page references in Flows, and the archival files made again (the owner's answers 739, 746, 747, 750, 765, 766, 795 to 798, 810, 814, 817, 822 and 829)
+
+Row L171 of the plan of record from 2026-12-12, built from `v2` at `73aec70f` (#2325), begun on `2965fbad` (#2322), on `claude/l171-archival-data`, in a session and worktree of its own. It held answer 739's points 1 and 5 and five answers beside it, with decisions 906 and 1105, which had waited for a run of the archival files. Nine more answers of 2026-12-22 joined it, four of them faults that this row or L167 found while the index was still open. Shared code. Index version 81. No stored property on a model, no new file in the app or the kit.
+
+**Why.** The bundled archival files dated from October, and three rows had changed what they count since. Before they were made again, once, the owner wanted the faults that change them mended.
+
+**What was wrong, and is mended in the index:**
+- **A document was filed by any archive its source note named** (796). A note opens with where the printed text is and goes on to where copies are, and the rules for the CIA, the Central Foreign Policy File and the National Archives searched all of it. 1,487 documents in 198 volumes were under the wrong archive, 1,038 of them a presidential library's.
+- **Marks of the book's own were kept as source notes** (795): "[Translation.]" and "No. 23." in the volumes for 1906 and earlier, and ten later ones.
+- **Names, lots, boxes and film numbers** (797, 810, 814): stray and missing spaces, lots whose number ran on into other words, boxes of one digit never read, another telegram's film number, a File Identifier that said only "Files", and a lot's name cut at a parenthesis.
+- **A volume's published books were listed as archival collections** (746), **30 chapters were cited by a number that is another document's** (747), **Egypt, Syria and Guinea had no name after 1950** (750), and **a file's letter and number were split from its class** (766), as were some initials (765).
+- **Front matter had one mark for two kinds of page** (822). A historical text is 2 now, for row L170.
+
+**And outside it:** *Flows* left out every reference that gives a page and not a document's number (739); a collection printed under two or three spacings had as many records (739); a page of a collection missed its documents whose notes type the name another way; and 106 of the 123 lots that NARA divides had a part with no access status (817).
+
+**How it was checked before it was built.** For each of 795, 796, 797, 810 and 814 the rows that should move, and where each should go, were listed first, from the volumes and the version 80 index, by a reading made apart from the parser. `check_lists.py` held each step to them, and a listed row that stayed or an unlisted one that moved stopped the work. Twenty-nine faults planted in a mock index were all caught. The full index matched every list the first time.
+
+**The files,** in one run at `065ee71c2` (16:52 to 17:39 UTC): the shared list 3,977 → 3,874 records; usage 264,598 notes in 502 volumes → 263,644 in 478; flows 77,898 references → 161,107, 83,209 of them by page; outside citations 37,602 class references → 47,986; provenance 269,288 notes, 523 volumes and 16 decades → 264,628, 478 and nine; the volumes' sources 2,470 rows → 2,400; the annotations and the page map at 81; the handbook's label table, whose counts come from the usage file; and the series facts, 698 → 883. The resolved edges came out byte for byte the same.
+
+**The words.** Flows' seven texts (798) and the exports' sentence on the notes the app could not read (829), as the owner approved them, each figure counted from the final files. The two manuals, the analysis guide (history 1.63) and the launch kit follow.
+
+**Checks,** each heavy job through `Scripts/heavy.sh`. Every new rule's tests failed first on the code before it, and each guard was shown to fail with its rule taken out. Old and new code over all 264,793 source notes and 471,131 footnotes at each step. Version 81 against 80, table by table: 1,252 rows of `document_cache`, 6,997 of `document_sources`, 438 of `volume_sources` and the footnotes' citations move, each put to an answer, and 18 other tables are the same; no document's text hash moves, so no correction is announced. The parser's evaluation: 5,465 unrecognized notes of 267,663 → 5,367. In development, at the tree of `aba3bb50f`: the kit's build; `swift test`, 6,326 tests in 752 suites; and `build-for-testing`, with no warning but the two known ones. Sixteen tests failed: eleven held a figure or a name that the new files move, three were export proofs, one was a new pin with the wrong dash, and one found a fault of the row's own, in the rule that joins a parted plural (a key of the shared list, read again, lost the space after an initial). At `1566b0e10`, with those mended: five package suites, 4,677 tests, all passing; and 2,782 tests in 328 suites on an iPhone 17 under iOS 27.0, every type in the files this row touches and the app's own suites that read them. Eight failed, in parts that Xcode alone compiles, and are mended at `ba7634fba`, one with a new fixture: it had put source notes in a volume of 1865. The landing set, at `ba7634fba` (tree `937d236c8`), over `v2` at `462e9eba`, from 18:58 to 19:18 UTC on 2026-12-22: the kit's build; `swift test`, 6,327 tests in 752 suites, with no proof rewritten; build-for-testing on an iPhone 17 under iOS 27.0; the whole unit target there, 9,883 tests in 1,252 suites, 9,866 passed and 17 skipped, as before; the Mac build; and the hygiene checks, 7 of 7. No warning but the two known ones. The row's own 171 tests, added or renamed, each ran and passed.
+
+**Found.** Four documents lose their classification chip with their mark, since the index keeps a marking on its source note's row (33 in all have none for that reason). The label table names only the countries that source notes' files cite. Nineteen files stand under two records at one archive, since volumes print their names with a comma, a colon, a hyphen or none, and one of them is drawn twice under one label in two collection networks. A version of `DocumentNoteExtractor` that takes no volume had to become internal, or a caller could have missed answer 795. And one for the next index row: comparing a collection's name with what the notes store, letter for letter, broke when the names were cleaned, and only a count of what each page finds showed it.
+
+**Records.** The plan: the row's record, decisions 1253 to 1280, and L164's Merged line. The generators' runbook: ten entries. The kit's runbook. EditableContent: 8 texts re-keyed, 3 blocks added, 70 ranges and the Amendment-Log's bullet. Three proofs. The web edition's note, on the pull request.

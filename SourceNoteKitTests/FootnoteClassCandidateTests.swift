@@ -636,6 +636,55 @@ struct FootnoteClassCandidateTests {
         #expect(w.clause == words)
     }
 
+    /// The four footnotes whose class rows version 80 stored on the class alone for a print of initials it does not read
+    /// (plan of record row L171, the owner's answer 765, index version 81), each keyed with its serial and its clause
+    /// kept: `frus1939v05` d63's note 26, `frus1943v05` d46's note 24, `frus1944v03` d505's note 23 and d541's note 37.
+    @Test("Initials version 80 left are read in a footnote too (L171)", arguments: [
+        ("740.00111 A.R/645", "740.00111-AR"),
+        ("740.0011EW1939/3070b", "740.0011-EW"),
+        ("740.00119EW39/2104, 2106", "740.00119-EW"),
+        ("740.00119EW1939/2695", "740.00119-EW"),
+    ] as [(String, String)])
+    func initialsVersion80LeftAreReadInAFootnote(clause: String, key: String) throws {
+        let c = try #require(FootnoteCitationScanner.classCandidate(inClause: clause))
+        #expect(c.classKey == key)
+        #expect(c.evidence.carriesSerial, "\(clause) is keyed \(c.classKey) with no serial")
+        #expect(c.clause == clause)
+    }
+
+    /// A file's mark in a footnote is joined to its class as a source note's is (plan of record row L171, the owner's
+    /// answer 766, index version 81), and the candidate keeps its clause as printed and its serial: `frus1927v03` d234's
+    /// note 1, `frus1947v03` d523's note 1 and `frus1947v04` d541's note 3, beside `frus1948v03` d635's note 3, which
+    /// prints a mark of the same class with no space. A letter with no number is no mark: `frus1945v03` d969's note 4.
+    @Test("A file's mark is joined in a footnote too (L171)", arguments: [
+        ("412.11 C 8315/", "412.11C8315"),
+        ("840.51 FC 51/11–1747", "840.51FC51"),
+        ("840.51 FC 60H/8–2246", "840.51FC60H"),
+        ("840.51FC53/8–3148", "840.51FC53"),
+        ("462.00 R/8–3145", "462.00R"),
+    ] as [(String, String)])
+    func aFilesMarkIsJoinedInAFootnote(clause: String, key: String) throws {
+        let c = try #require(FootnoteCitationScanner.classCandidate(inClause: clause))
+        #expect(c.classKey == key)
+        #expect(c.evidence.carriesSerial, "\(clause) is keyed \(c.classKey) with no serial")
+        #expect(c.clause == clause)
+    }
+
+    /// The marks are joined first, so what follows a mark is read as what follows any class: initials stay in the key
+    /// (`frus1933-39` d104, whose *W89* stands apart from its class, beside d100, whose does not), and a name is left out.
+    /// And a clause reaches the class reader already read, so a second reading must change nothing.
+    @Test("Initials after a mark are read, and a second reading changes nothing (L171)")
+    func initialsAfterAMarkAreRead() throws {
+        for printed in ["800.51 W89 U.S.S.R./62: Telegram", "800.51W89 U.S.S.R./57: Telegram"] {
+            #expect(try #require(FootnoteCitationScanner.classCandidate(inClause: printed)).classKey == "800.51W89-USSR")
+        }
+        for printed in ["800.51 W 89 France/507", "800.51W89France/816", "824.6363 St. 2/560a", "711.60 c 12Anti-War/1",
+                        "800.51 W89 U.S.S.R./62", "840.51 FC 60H/8–2246", "740.0011 European War 1039/1145"] {
+            let once = FootnoteCitationScanner.classReading(of: printed)
+            #expect(FootnoteCitationScanner.classReading(of: once) == once, "\(printed) → \(once)")
+        }
+    }
+
     /// A lone letter before the item's slash is not an initial: it stays the class's lettered subdivision
     /// (`891.51 A/531`, as the corpus prints it six times).
     @Test("A lone letter before the slash stays a subdivision (L144)")

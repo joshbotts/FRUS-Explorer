@@ -248,7 +248,7 @@ struct ProjectEditorView: View {
                         Label(String(localized: "project.editor.delete",
                                      defaultValue: "Delete Project"),
                               systemImage: "trash")
-                    }
+                    }.destructiveRowColor()
                     // On the button, so that an iPhone's and an iPad's question points at it (L174, answers 788 and 794).
                     .asksToDelete(deleteQuestion, isPresented: $showDeleteConfirmation) {
                         ProjectAdminService.delete(project, context: modelContext, appState: appState)

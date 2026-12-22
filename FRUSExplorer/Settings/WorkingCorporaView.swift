@@ -137,7 +137,7 @@ struct WorkingCorporaView: View {
         } else {
             Section {
                 ForEach(corpora) { corpus in
-                    row(corpus).tag(corpus.id)
+                    row(corpus).chosenInList(selection.contains(corpus.id)).tag(corpus.id)
                         // It was `.onDelete`, where one long swipe deleted a corpus with no question and no undo (L174).
                         .swipesToDelete { request = WorkingCorpusListRequest(action: .delete([corpus])) }
                 }

@@ -134,7 +134,7 @@ public enum CollectionAuthorityRunner {
         guard let data = try? Data(contentsOf: url) else { return nil }
         let volumeId = url.deletingPathExtension().lastPathComponent
         let frontRows = FrontMatterSourcesExtractor.extract(fromXML: data)
-        let notes = DocumentNoteExtractor.extract(fromXML: data)
+        let notes = DocumentNoteExtractor.extract(fromXML: data, volumeId: volumeId)
         guard !frontRows.isEmpty || !notes.isEmpty else { return nil }
         return VolumeExtraction(volumeId: volumeId, frontRows: frontRows, notes: notes)
     }
@@ -243,7 +243,7 @@ public enum CollectionAuthorityRunner {
                 bucket.notes += extraction.notes.count
                 for key in docNoteKeysByVolume[extraction.volumeId] ?? [] {
                     bucket.clusterable += 1
-                    if ids.contains(key) { bucket.landed += 1 }
+                    if ids.contains(result.joinedNames[key] ?? key) { bucket.landed += 1 }
                 }
                 eras[era] = bucket
             }
@@ -253,6 +253,14 @@ public enum CollectionAuthorityRunner {
             }
             lines.append("")
         }
+        lines.append("Names joined to their lot (printed alone and with its number by the same volumes): \(result.joinedNames.count)")
+        for (name, lot) in result.joinedNames.sorted(by: { $0.key < $1.key }) { lines.append("  \(name)  →  \(lot)") }
+        lines.append("")
+        let shortEndings = AuthorityBuilder.shortEndings(result.markedNames)
+        lines.append("Names without the mark their volume's list prints after them: \(result.markedNames.count)")
+        lines.append("  a period dropped after a short word (is it an abbreviation?): \(shortEndings.count)")
+        for name in shortEndings { lines.append("    \(name)") }
+        lines.append("")
         lines.append("Ambiguous clusters left unmerged (same leading segment, different repositories): \(result.ambiguous.count)")
         lines.append(contentsOf: ambiguousClusterLines(result.ambiguous))
         return lines.joined(separator: "\n") + "\n"

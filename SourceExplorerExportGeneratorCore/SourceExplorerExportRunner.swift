@@ -124,7 +124,7 @@ public enum SourceExplorerExportRunner {
             // An unreadable volume must fail the run, never silently reshape the export.
             let data = try Data(contentsOf: file)
             let volumeId = VolumeCorpusEnumerator.volumeId(for: file)
-            let notes = DocumentNoteExtractor.extract(fromXML: data)
+            let notes = DocumentNoteExtractor.extract(fromXML: data, volumeId: volumeId)
             let years = try await DocumentYearExtractor.extract(fromXML: data, named: file.lastPathComponent,
                                                                  volumeId: volumeId)
 

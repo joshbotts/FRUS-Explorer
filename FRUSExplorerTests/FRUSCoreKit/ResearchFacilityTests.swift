@@ -253,7 +253,7 @@ struct ResearchFacilityTests {
 
     /// A heading is matched exactly, never folded: the fold reads any "National Archives at …"
     /// as College Park, so a regional facility's chapter and draft would print College Park's
-    /// pages, address and email. No shipped data reaches that case (both reference units in
+    /// pages, address and email. No shipped data reaches that case (all three reference units in
     /// `series-facts-index.json` are College Park's); `TripPacketExporterTests
     /// .facilityWithoutARowSaysSo` pins the packet's two call sites.
     @Test("A chapter heading finds its row by exact name, not by the fold")

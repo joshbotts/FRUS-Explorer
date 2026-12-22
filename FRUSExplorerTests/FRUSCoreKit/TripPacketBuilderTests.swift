@@ -323,7 +323,7 @@ struct TripPacketBuilderTests {
     /// (`ArchiveVisitTargetKeys` has the count, and what a stored row on the old key does). d4
     /// is what still keys on its text: a designation the grammar does not read.
     @MainActor
-    @Test("Department-led and CFPF-origin Subject-Numeric rows key on the class they give, and on their text when they give none")
+    @Test("Department-led and CFPF-origin Subject-Numeric rows key on the class they give, and on their text when they give none; the National Archives' on its collection")
     func otherSubjectNumericOriginsKeyOnTheirClass() async throws {
         let cfpfRaw = "Source: National Archives, RG 59, Central Foreign Policy File, 1970–73, POL 27–14 Arab-Israeli. Confidential."
         let unreadRaw = "Source: Department of State, Central Files, UN 6 ChiCom. Secret; Priority; Exdis."
@@ -332,8 +332,9 @@ struct TripPacketBuilderTests {
             record("v1", "d1", era: "subject_numeric", repository: "Department of State",
                    series: "POL 27 VIET S", rg: "RG-59",
                    rawText: "Source: Department of State, Central Files, POL 27 VIET S. Secret."),
-            // frus1969-76ve11p1/d429 — `.cfpfFile` for its remark, with a class key.
-            record("v1", "d2", era: "subject_numeric", repository: "Department of State", series: "CFPF",
+            // frus1969-76ve11p1/d429 — led by the National Archives, so its key is its collection's (#1543, owner decision
+            // 8). Index version 80 stored it as the CFPF's, for its remark, and its key was its class.
+            record("v1", "d2", era: "subject_numeric", repository: "National Archives", series: "Central Files", rg: "59",
                    rawText: "Source: National Archives, RG 59, Central Files, 1970–1973, POL 15–1 JAM. Confidential. (Ibid., Central Foreign Policy File, [no film number])"),
             // frus1969-76ve09p2/d78 — `.cfpfFile`, a designation in title case.
             record("v1", "d3", era: "subject_numeric", repository: "Department of State", series: "CFPF",
@@ -346,19 +347,20 @@ struct TripPacketBuilderTests {
             documents: [("v1", "d1"), ("v1", "d2"), ("v1", "d3"), ("v1", "d4")], researchQuestion: nil,
             dataSource: stub)
         let byKey = Dictionary(uniqueKeysWithValues: model.targets.map { ($0.key, $0) })
-        #expect(Set(byKey.keys) == ["class|POL 27 VIET S", "class|POL 15-1 JAM",
+        #expect(Set(byKey.keys) == ["class|POL 27 VIET S", "coll|National Archives|Central Files",
                                     "class|POL 27-14 ARAB-ISRAELI", "r|\(unreadRaw)"],
                 "got \(byKey.keys.sorted())")
         #expect(byKey["class|POL 27 VIET S"]?.form == .decimalClass)
         #expect(byKey["class|POL 27 VIET S"]?.label == "Subject-Numeric File POL 27 VIET S")
-        #expect(byKey["class|POL 15-1 JAM"]?.form == .decimalClass)
+        #expect(byKey["coll|National Archives|Central Files"]?.form == .collection)
         #expect(byKey["class|POL 27-14 ARAB-ISRAELI"]?.form == .decimalClass)
         #expect(byKey["class|POL 27-14 ARAB-ISRAELI"]?.label == "Subject-Numeric File POL 27-14 ARAB-ISRAELI")
         #expect(byKey["r|\(unreadRaw)"]?.form == .raw)
         #expect(model.targets.allSatisfy { $0.category == .subjectNumericFile })
         // Each row names its file: the stored identifier, the class key, the read designation.
         #expect(byKey["class|POL 27 VIET S"]?.drawnFrom.first?.fileDesignation == "POL 27 VIET S")
-        #expect(byKey["class|POL 15-1 JAM"]?.drawnFrom.first?.fileDesignation == "POL 15-1 JAM")
+        #expect(byKey["coll|National Archives|Central Files"]?.drawnFrom.first?.fileDesignation == "POL 15-1 JAM",
+                "its parse carries no designation, so the central-files rule reads one from the note, and writes a hyphen")
         #expect(byKey["class|POL 27-14 ARAB-ISRAELI"]?.drawnFrom.first?.fileDesignation == "POL 27-14 ARAB-ISRAELI",
                 "a row keyed on its class prints the class key; through version 68 this one printed “POL 27–14 Arab-Israeli”")
         #expect(byKey["r|\(unreadRaw)"]?.drawnFrom.first?.fileDesignation == "UN 6 ChiCom")
@@ -743,9 +745,10 @@ struct TripPacketBuilderTests {
 
     // MARK: - A drawn-from line names a file only when the note names one (build 48)
 
-    /// frus1961-63v06 d3's source note, verbatim. The parser reads Lot 66 D 204 and hands over,
+    /// frus1961-63v06 d3's source note, verbatim. The parser read Lot 66 D 204 and handed over,
     /// as the lot's folder, the word "Files" — found in "National Security Files", a sentence
-    /// about ANOTHER copy.
+    /// about ANOTHER copy. Since index version 81 it hands over none, for two reasons: the lot is read
+    /// from the note's opening (the owner's answer 796), and the word alone is no file (answer 810).
     private static let v06d3Note = "Source: Department of State, Presidential Correspondence: "
         + "Lot 66 D 204. No classification marking. The source text is a Department of State "
         + "translation of a commercial telegram from Moscow. Another copy of this message is in "
@@ -764,8 +767,9 @@ struct TripPacketBuilderTests {
         + "Also printed in Public Papers of the Presidents of the United States:John F. Kennedy, "
         + "1961, p. 3, and American Foreign Policy: Current Documents, 1961, p. 560."
 
-    /// frus1961-63v06 d15's source note, verbatim; d22's opens the same way. The parser hands
-    /// over the "Files" of the collection's own name, "National Security Files".
+    /// frus1961-63v06 d15's source note, verbatim; d22's opens the same way. The parser handed
+    /// over the "Files" of the collection's own name, "National Security Files", until index version 81
+    /// (the owner's answer 810).
     private static let v06d15Note = "Source: Kennedy Library, National Security Files, Countries "
         + "Series, USSR, Khrushchev Correspondence. Secret; Niact; Verbatim Text. Repeated to "
         + "Moscow. Another copy is in Department of State, Central Files, 761.13/5-1661. A copy of "
@@ -796,11 +800,7 @@ struct TripPacketBuilderTests {
             return
         }
         #expect(lot == "66 D 204", "fixture drift: d3's lot is \(lot)")
-        #expect(identifier == "Files", """
-            fixture drift: the parser no longer hands over the word "Files" as d3's folder \
-            (\(identifier ?? "nil")), so this test no longer holds the builder to anything — \
-            re-derive it
-            """)
+        #expect(identifier == nil, "the parser hands over \(identifier ?? "") as d3's folder again")
         #expect(TripPacketBuilder.fileDesignation(from: parsed) == nil)
         #expect(Self.drawnFromLine(for: Self.v06d3Note) == "FRUS 1961–1963 VI, Document 1.")
     }
@@ -825,10 +825,7 @@ struct TripPacketBuilderTests {
             }
             #expect(library == "Kennedy Library" && collection == "National Security Files",
                     "fixture drift: \(library), \(collection)")
-            #expect(identifier == "Files", """
-                fixture drift: the parser no longer hands over the word "Files" \
-                (\(identifier ?? "nil")) — re-derive this test
-                """)
+            #expect(identifier == nil, "the parser hands over \(identifier ?? "") as the file again")
             #expect(TripPacketBuilder.fileDesignation(from: parsed) == nil, "\(note)")
             #expect(Self.drawnFromLine(for: note) == "FRUS 1961–1963 VI, Document 1.")
         }
@@ -925,7 +922,9 @@ struct TripPacketBuilderTests {
             // Refused: a keyword followed by prose, from a collection's own name.
             ("Source: Johnson Library, Office Files of Harry McPherson, Memoranda for the "
                 + "President, 1967. No classification marking.", nil),           // frus1964-68v05
-            // Refused: the number is in a LATER sentence, so the first sentence is "File." alone.
+            // None from the parser: the note's opening ends on "Whitman File", and the word alone is no file (the
+            // owner's answers 796 and 810). Until index version 81 it was "File. Secret. Drafted on July 13 …", which
+            // this rule refused by its first sentence.
             ("Source: Eisenhower Library, Whitman File. Secret. Drafted on July 13 by "
                 + "Goodpaster.", nil),                                           // frus1955-57v05
         ]

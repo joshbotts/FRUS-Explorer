@@ -75,7 +75,7 @@ struct SyncDiagnosticsView: View {
                 } label: {
                     Label(String(localized: "settings.syncDiag.clear", defaultValue: "Clear Log"),
                           systemImage: "trash")
-                }
+                }.destructiveRowColor()
                 .disabled(!hasEntries)
             }
         }

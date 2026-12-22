@@ -591,7 +591,7 @@ struct FullNoticesView: View {
                         Text(String(localized: "about.openSource.teiPublisher.body",
                                     defaultValue: "TEI rendering approaches informed by the TEI Publisher project (teipublisher.com). Licensed under the Apache License, Version 2.0."))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.linkCaption)
                             .multilineTextAlignment(.leading)
                     }
                     .accessibilityLabel(
@@ -612,7 +612,7 @@ struct FullNoticesView: View {
                         Text(String(localized: "about.openSource.llamaCpp.body",
                                     defaultValue: "Meaning searches run their model on this device through llama.cpp (github.com/ggml-org/llama.cpp), © 2023–2026 The ggml authors, licensed under the MIT License."))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.linkCaption)
                             .multilineTextAlignment(.leading)
                     }
                     .accessibilityLabel(
@@ -637,7 +637,7 @@ struct FullNoticesView: View {
                         Text(String(localized: "about.openSource.embeddingGemma.body",
                                     defaultValue: "Meaning searches use Google’s EmbeddingGemma 2 model on this device, an optional download used unmodified. Licensed under the Apache License, Version 2.0."))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.linkCaption)
                             .multilineTextAlignment(.leading)
                     }
                     .accessibilityLabel(

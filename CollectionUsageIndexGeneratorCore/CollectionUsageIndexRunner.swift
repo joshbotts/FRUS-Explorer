@@ -122,7 +122,7 @@ public enum CollectionUsageIndexRunner {
             volumeIds.append(volumeId)
             let volumeYear = SourceNoteParser.volumeYear(ofVolumeId: volumeId)
 
-            let notes = DocumentNoteExtractor.extract(fromXML: data)
+            let notes = DocumentNoteExtractor.extract(fromXML: data, volumeId: volumeId)
             notesPerVolume[volumeId] = notes.count
             noteCount += notes.count
 

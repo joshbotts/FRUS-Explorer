@@ -273,8 +273,8 @@ struct FlushLeftSourcesFollowUpTests {
     @Test("A long book citation does not close the published list")
     func longCitationDoesNotEndTheBookList() async throws {
         let all = try await rows(longBookShape)
-        // Fixture guard: the citation really is over the narrative-exit threshold, or this
-        // test passes for the wrong reason.
+        // Fixture guard: the citation really is over the 200 characters that ended the list until
+        // index version 81, or this test passes for the wrong reason.
         let marshall = try #require(all.first { $0.rawText.hasPrefix("S. L. A. Marshall") })
         #expect(marshall.rawText.count > 200,
                 Comment(rawValue: "fixture no longer trips the threshold: \(marshall.rawText.count)"))
@@ -285,26 +285,32 @@ struct FlushLeftSourcesFollowUpTests {
                 Comment(rawValue: "kinds: \(all.map { "\($0.kind)" })"))
     }
 
-    /// The exit rule still has to work — a volume that genuinely resumes narrative after its
-    /// book list must still leave the list. The discriminator is `rend`, not length.
-    @Test("A long narrative paragraph still ends the published list")
-    func longNarrativeStillEndsTheList() async throws {
-        let all = try await rows("""
-        <div type="section" subtype="sources" xml:id="sources">
-          <head>Sources</head>
-          <p>Published Sources</p>
-          <p rend="flushleft">David Rees, Korea: The Limited War (New York, St. Martin's Press, 1964).</p>
-          <p>The Department of State also drew on a substantial body of covert-action \
-        documentation for this volume, which is described at length in the paragraphs that \
-        follow and which does not form part of the published bibliography above; the editors \
-        have noted its provenance wherever it bears on the record printed here.</p>
-          <p rend="flushleft">Conference Files, Lot 59 D 95</p>
-        </div>
-        """)
-        #expect(all.contains { $0.kind == .bibliography && $0.rawText.hasPrefix("David Rees") })
-        // The narrative paragraph closed the run, so the collection after it is promoted.
-        #expect(all.contains { $0.kind == .item && $0.rawText == "Conference Files, Lot 59 D 95" },
-                Comment(rawValue: "kinds: \(all.map { "\($0.kind): \($0.rawText.prefix(28))" })"))
+    /// A volume that goes on to something else after its book list gives it a division of its own, as
+    /// frus1964-68v06 gives its note on covert actions, and that ends the list. Until index version 81 a
+    /// paragraph over 200 characters ended it, whatever it was (decision 1154).
+    @Test("A division of its own ends the published list, and a long paragraph doesn't")
+    func aDivisionOfItsOwnEndsTheList() async throws {
+        let narrative = "The Department of State also drew on a substantial body of covert-action documentation for "
+            + "this volume, which is described at length in the paragraphs that follow and which does not form part of "
+            + "the published bibliography above; the editors have noted its provenance wherever it bears on the record."
+        #expect(narrative.count > 200)
+        func kinds(_ body: String) async throws -> [String] {
+            try await rows("""
+            <div type="section" subtype="sources" xml:id="sources">
+              <head>Sources</head>
+              <p>Published Sources</p>
+              <p rend="flushleft">David Rees, Korea: The Limited War (New York, St. Martin's Press, 1964).</p>
+              \(body)
+            </div>
+            """).map { "\($0.kind): \($0.rawText.prefix(17))" }
+        }
+        let after = "<p>\(narrative)</p><p rend=\"flushleft\">Conference Files, Lot 59 D 95</p>"
+        #expect(try await kinds(after)
+                == ["prose: Published Sources", "bibliography: David Rees, Korea", "bibliography: The Department of",
+                    "bibliography: Conference Files,"])
+        #expect(try await kinds("<div type=\"section\" subtype=\"note-on-covert-actions\">\(after)</div>")
+                == ["prose: Published Sources", "bibliography: David Rees, Korea", "prose: The Department of",
+                    "item: Conference Files,"])
     }
 
     // MARK: - The description belongs to its collection
@@ -824,5 +830,289 @@ struct SiblingHeadingAndApparatusParseTests {
         """).map(\.rawText)
         #expect(texts == ["Lot 61 D 233, Records of the Office of the Secretary"],
                 Comment(rawValue: "got \(texts)"))
+    }
+}
+
+// MARK: - Published works are not collections (decision 1154)
+
+/// A volume's published works, which its Sources page prints under a heading of their own. Fourteen volumes filed theirs
+/// as archival collections, and three more as narrative, because of how the heading is encoded or worded, or because the
+/// part was taken to end at its first long paragraph.
+///
+/// `SourcesParserDelegate` (the app), `FrontMatterSourcesExtractor` (`collection-authority.json`) and
+/// `VolumeSourcesExtractor` (`volume-sources-index.json`) follow one rule, `CollectionKeying.PublishedSourcesPart`, and the
+/// same fixtures are pinned on all three sides: change one suite, change the other two.
+///
+/// Version history:
+///   1.0 — 2026-12-22: L171 (index version 81, decision 1154)
+@Suite("Published works leave the archival collections (decision 1154)")
+struct PublishedSourcesPartTests {
+
+    /// One volume's way of printing its published part, cut to a few rows, and the rows it should give.
+    struct Shape: Sendable, CustomTestStringConvertible {
+        /// The volume the encoding is copied from.
+        let volume: String
+        /// The Sources division's content after its `<head>`.
+        let front: String
+        /// Every row in order, as `kind: text`.
+        let rows: [String]
+        /// The volume, so a failure names it.
+        var testDescription: String { volume }
+    }
+
+    /// The encodings and the wordings a published part opens with that index version 80 did not read.
+    static let shapes: [Shape] = [
+        // The heading is an item, bold.
+        Shape(volume: "frus1969-76v18", front: """
+        <list>
+          <item><hi rend="strong">Library of Congress, Washington, DC</hi>
+            <list><item>Manuscript Division Kissinger Papers</item></list></item>
+          <item><hi rend="strong">Published Sources</hi>
+            <list><item>Burr, Bill, ed., <hi rend="italic">The Kissinger Transcripts</hi> (New York: The New Press, 1999)</item></list></item>
+        </list>
+        """, rows: ["item: Library of Congress, Washington, DC", "item: Manuscript Division Kissinger Papers",
+                    "prose: Published Sources",
+                    "bibliography: Burr, Bill, ed., The Kissinger Transcripts (New York: The New Press, 1999)"]),
+        // The heading is an item, plain.
+        Shape(volume: "frus1969-76ve05p1", front: """
+        <list>
+          <item>Published Sources <list>
+            <item>Richard M. Nixon, <hi rend="italic">U.S. Foreign Policy for the 1970ʼs: Building for Peace</hi></item>
+          </list></item>
+        </list>
+        """, rows: ["prose: Published Sources",
+                    "bibliography: Richard M. Nixon, U.S. Foreign Policy for the 1970ʼs: Building for Peace"]),
+        // The heading is a paragraph that opens an item, as the volume's Unpublished Sources is.
+        Shape(volume: "frus1977-80v04", front: """
+        <list>
+          <item><p rend="center"><hi rend="strong">Unpublished Sources</hi></p>
+            <list><item>Department of State</item></list></item>
+          <item><p rend="center"><hi rend="strong">Published Sources</hi></p>
+            <list><item>Keefer, Edward. <hi rend="italic">Harold Brown</hi>, Washington: Government Printing Office, 2017.</item></list></item>
+        </list>
+        """, rows: ["item: Unpublished Sources", "item: Department of State", "prose: Published Sources",
+                    "bibliography: Keefer, Edward. Harold Brown, Washington: Government Printing Office, 2017."]),
+        // The heading is a paragraph after the collections, inside the item that holds them all.
+        Shape(volume: "frus1977-80v22", front: """
+        <list>
+          <item><hi rend="strong">National Archives and Records Administration, College Park, Maryland</hi>
+            <list><item>East Asia and Pacific Affairs, 1972–1980</item></list>
+            <p rend="center"><hi rend="strong">Published Sources</hi></p>
+            <list><item>Carter, Jimmy. <hi rend="italic">Keeping Faith.</hi> New York: Bantam Books, 1982.</item></list>
+          </item>
+        </list>
+        """, rows: ["item: National Archives and Records Administration, College Park, Maryland",
+                    "item: East Asia and Pacific Affairs, 1972–1980", "prose: Published Sources",
+                    "bibliography: Carter, Jimmy. Keeping Faith. New York: Bantam Books, 1982."]),
+        // The list of books sits inside the heading's own paragraph.
+        Shape(volume: "frus1969-76v07", front: """
+        <list><item>Melvin Laird Papers</item></list>
+        <p rend="center"><hi rend="strong">Published Sources</hi>
+          <list><item>Kissinger, Henry A. <hi rend="italic">White House Years</hi>. Boston: Little, Brown, 1979.</item></list></p>
+        """, rows: ["item: Melvin Laird Papers", "prose: Published Sources",
+                    "bibliography: Kissinger, Henry A. White House Years. Boston: Little, Brown, 1979."]),
+        // Other words.
+        Shape(volume: "frus1969-76v40", front: """
+        <list><item>Appointment Books</item></list>
+        <p rend="center"><hi rend="strong">Documentary Collections and Memoirs</hi></p>
+        <list type="sources"><item>Bahr, Egon. <hi rend="italic">Zu meiner Zeit</hi>. Munich: Karl Blessing, 1996.</item></list>
+        """, rows: ["item: Appointment Books", "prose: Documentary Collections and Memoirs",
+                    "bibliography: Bahr, Egon. Zu meiner Zeit. Munich: Karl Blessing, 1996."]),
+        Shape(volume: "frus1964-68v27", front: """
+        <list><item>Rusk Files: Lot 72 D 192</item></list>
+        <p rend="center"><hi rend="strong">Published Documentary Collections</hi></p>
+        <list><item>U.S. Department of State. <hi rend="italic">American Foreign Policy: Current Documents, 1964</hi>.</item></list>
+        """, rows: ["item: Rusk Files: Lot 72 D 192", "prose: Published Documentary Collections",
+                    "bibliography: U.S. Department of State. American Foreign Policy: Current Documents, 1964."]),
+        Shape(volume: "frus1961-63v01", front: """
+        <p rend="center">A. Unpublished Sources</p>
+        <list><item>Staley Papers</item></list>
+        <p rend="center">B. Published Sources (with short titles in parentheses)</p>
+        <list><item><hi rend="strong">Memoirs, Diaries, and Reminiscences</hi>
+          <list><item>Taylor, Maxwell D., <hi rend="italic">Swords and Plowshares</hi>. New York: W. W. Norton, 1972.</item></list></item></list>
+        """, rows: ["prose: A. Unpublished Sources", "item: Staley Papers",
+                    "prose: B. Published Sources (with short titles in parentheses)",
+                    "bibliography: Memoirs, Diaries, and Reminiscences",
+                    "bibliography: Taylor, Maxwell D., Swords and Plowshares. New York: W. W. Norton, 1972."]),
+        // Books printed as flush-left paragraphs, in a division with no item of its own.
+        Shape(volume: "frus1952-54v04", front: """
+        <p rend="center"><hi rend="smallcaps">Part B. Published Works</hi></p>
+        <p>The following publications, including secondary accounts, were consulted in the preparation of this volume.</p>
+        <p rend="flushleft">Sherman Adams, <hi rend="italic">First-Hand Report</hi> (New York, Harper &amp; Row, 1951).</p>
+        """, rows: ["prose: Part B. Published Works",
+                    "bibliography: The following publications, including secondary accounts, were consulted in the preparation of this volume.",
+                    "bibliography: Sherman Adams, First-Hand Report (New York, Harper & Row, 1951)."]),
+        // A long introduction to the second half of the part, which used to end it.
+        Shape(volume: "frus1951v03p1", front: """
+        <p rend="center"><hi rend="smallcaps">Published Sources</hi></p>
+        <p rend="center"><hi rend="smallcaps">a. official</hi></p>
+        <p rend="flushleft">United States, Department of State, <hi rend="italic">Germany 1947–1949: The Story in Documents</hi>, Washington, 1950.</p>
+        <p rend="center"><hi rend="smallcaps">b. unofficial</hi></p>
+        <p>\(unofficialIntroduction)</p>
+        <p rend="flushleft">Konrad Adenauer, <hi rend="italic">Memoirs 1945–1953</hi> (Chicago: Henry Regnery Company, 1966).</p>
+        """, rows: ["prose: Published Sources", "bibliography: a. official",
+                    "bibliography: United States, Department of State, Germany 1947–1949: The Story in Documents, Washington, 1950.",
+                    "bibliography: b. unofficial", "bibliography: \(unofficialIntroduction)",
+                    "bibliography: Konrad Adenauer, Memoirs 1945–1953 (Chicago: Henry Regnery Company, 1966)."]),
+        // A long citation in an ordinary paragraph, which used to end it.
+        Shape(volume: "frus1969-76v08", front: """
+        <list><item>Creighton W. Abrams Papers</item></list>
+        <p rend="center"><hi rend="strong">Published Sources</hi></p>
+        <p>Bui Diem, and David Chanoff. <hi rend="italic">In the Jaws of History</hi>. Boston: Houghton Mifflin, 1987.</p>
+        <p>\(longCitation)</p>
+        <p>Kimball, Jeffrey. <hi rend="italic">Nixon’s Vietnam War</hi>. Lawrence: University Press of Kansas, 1998.</p>
+        """, rows: ["item: Creighton W. Abrams Papers", "prose: Published Sources",
+                    "bibliography: Bui Diem, and David Chanoff. In the Jaws of History. Boston: Houghton Mifflin, 1987.",
+                    "bibliography: \(longCitation)",
+                    "bibliography: Kimball, Jeffrey. Nixon’s Vietnam War. Lawrence: University Press of Kansas, 1998."]),
+    ]
+
+    /// The first half of frus1951v03p1's introduction to its unofficial publications, over 200 characters.
+    static let unofficialIntroduction = "Much authoritative information is to be found in unofficial publications "
+        + "written by those who participated in the events documented in this volume or by authors who compiled "
+        + "documentary histories based on already published official and unofficial materials."
+
+    /// The citation in frus1969-76v08 that ended its list of books, over 200 characters.
+    static let longCitation = "Doan Huyen. “Defeating the Americans: Fighting and Talking.” In The Diplomatic Front "
+        + "during the Paris Peace Talks on Vietnam. Edited by Vu Son Thuy. Translated by Merle Pribbenow. "
+        + "Hanoi: National Political Publishing House, 2004."
+
+    /// A part opened inside an item ends with it, and *Unpublished Sources* ends any part, printed as a
+    /// paragraph or as an item.
+    static let endings: [Shape] = [
+        Shape(volume: "the item that holds the part closes", front: """
+        <list>
+          <item>Published Sources <list><item>Acheson, Dean. <hi rend="italic">Present at the Creation</hi>.</item></list></item>
+          <item>Conference Files: Lot 59 D 95</item>
+        </list>
+        """, rows: ["prose: Published Sources", "bibliography: Acheson, Dean. Present at the Creation.",
+                    "item: Conference Files: Lot 59 D 95"]),
+        Shape(volume: "an unpublished heading, as a paragraph", front: """
+        <p>Part A. Published Works</p>
+        <list><item>Acheson, Dean. <hi rend="italic">Present at the Creation</hi>.</item></list>
+        <p>Part B. Unpublished Sources</p>
+        <list><item>Conference Files: Lot 59 D 95</item></list>
+        """, rows: ["prose: Part A. Published Works", "bibliography: Acheson, Dean. Present at the Creation.",
+                    "prose: Part B. Unpublished Sources", "item: Conference Files: Lot 59 D 95"]),
+        Shape(volume: "an unpublished heading, as an item", front: """
+        <p>Documentary Collections and Memoirs</p>
+        <list>
+          <item>Acheson, Dean. <hi rend="italic">Present at the Creation</hi>.</item>
+          <item>Unpublished Sources <list><item>Conference Files: Lot 59 D 95</item></list></item>
+        </list>
+        """, rows: ["prose: Documentary Collections and Memoirs", "bibliography: Acheson, Dean. Present at the Creation.",
+                    "item: Unpublished Sources", "item: Conference Files: Lot 59 D 95"]),
+        // frus1964-68v06, whose note on covert actions is a division of its own inside the Sources division.
+        Shape(volume: "a division of its own (frus1964-68v06)", front: """
+        <p rend="center"><hi rend="strong">Published Sources</hi></p>
+        <list><item>Johnson, Lyndon B. <hi rend="italic">The Vantage Point</hi>. New York: Holt, Rinehart and Winston, 1971.</item></list>
+        <div type="section" subtype="note-on-covert-actions" xml:id="actionsstatement">
+          <head>Note on U.S. Covert Actions</head>
+          <p>Management of Covert Actions in the Truman Presidency</p>
+        </div>
+        """, rows: ["prose: Published Sources",
+                    "bibliography: Johnson, Lyndon B. The Vantage Point. New York: Holt, Rinehart and Winston, 1971.",
+                    "prose: Management of Covert Actions in the Truman Presidency"]),
+    ]
+
+    /// The rows a Sources division gives through `parseVolumeFull`, as `kind: text`.
+    private func rows(_ front: String) async throws -> [String] {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("frus1154-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("frus1969-76v18.xml")
+        try """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI xmlns="http://www.tei-c.org/ns/1.0">
+          <teiHeader><fileDesc><titleStmt><title>fixture</title></titleStmt>
+          <publicationStmt><date when="2007">2007</date></publicationStmt>
+          <sourceDesc><p>fixture</p></sourceDesc></fileDesc></teiHeader>
+          <text><front><div type="section" subtype="sources" xml:id="sources"><head>Sources</head>
+        \(front)
+          </div></front><body></body></text>
+        </TEI>
+        """.write(to: url, atomically: true, encoding: .utf8)
+        return try await FRUSDocumentParser().parseVolumeFull(volumeURL: url).volumeSources
+            .map { "\($0.kind): \($0.rawText)" }
+    }
+
+    @Test("Each way a volume prints its published part gives books, not collections", arguments: shapes)
+    func publishedPartIsRead(_ shape: Shape) async throws {
+        #expect(try await rows(shape.front) == shape.rows)
+    }
+
+    @Test("The published part ends where the volume ends it", arguments: endings)
+    func publishedPartEnds(_ shape: Shape) async throws {
+        #expect(try await rows(shape.front) == shape.rows)
+    }
+
+    /// The two paragraphs that used to end the part are over the 200 characters the old rule counted, or the two
+    /// fixtures that carry them would pass without the mend.
+    @Test("The two long paragraphs are longer than the length that ended a part")
+    func theLongParagraphsAreLong() {
+        #expect(Self.unofficialIntroduction.count > 200)
+        #expect(Self.longCitation.count > 200)
+    }
+}
+
+// MARK: - Rows as printed (the owner's answer 797)
+
+/// A row of a volume's list of sources is joined as its page prints it, by the one rule of the three readers,
+/// `CollectionKeying.printedRow`, whose own suite is `PrintedRowTests`. The same rows are pinned for the two generators'
+/// readers, `FrontMatterSourcesExtractor` and `VolumeSourcesExtractor` (`RowsAsPrintedTests` in each one's suite): change
+/// one, change the other two.
+///
+/// Version history:
+///   1.0 — 2026-12-22: L171 (index version 81, the owner's answer 797)
+@Suite("A volume's list of sources is stored as printed")
+struct SourcesRowsAsPrintedTests {
+
+    /// Rows of `frus1955-57v12`, `frus1964-68v31`, `frus1961-63v01`, `frus1969-76ve13`, and, the last two, `frus1969-76ve01`.
+    static let front = """
+        <list>
+          <item><gloss target="#t_INR1">INR</gloss>–<gloss target="#t_NIE1">NIE</gloss>Files</item>
+          <item>
+            <gloss target="#t_AID1">AID</gloss>(US) ARG: U.S.
+              economic assistance to Argentina</item>
+          <item>OASD/<gloss target="#t_ISA1">ISA</gloss> Files:<gloss target="#t_FRC1">FRC</gloss> 64 A 2382</item>
+          <item>National Security Decision Memoranda (<gloss target="#t_NSDM1">NSDM</gloss>s), 1969–1977</item>
+          <item>L/<gloss target="#t_OES1">OES</gloss> Files: Lot 75 D
+              88<lb/>L/<gloss target="#t_OES1">OES</gloss> Subject, Country, and Chronological files</item>
+          <item><gloss target="#t_INCO1">INCO</gloss>–DRUGS TUR: general policy, drugs in Turkey</item>
+        </list>
+        """
+
+    /// The same rows as the volumes' pages print them.
+    static let printed = [
+        "INR–NIE Files", "AID (US) ARG: U.S. economic assistance to Argentina", "OASD/ISA Files: FRC 64 A 2382",
+        "National Security Decision Memoranda (NSDMs), 1969–1977",
+        "L/OES Files: Lot 75 D 88 L/OES Subject, Country, and Chronological files",
+        "INCO–DRUGS TUR: general policy, drugs in Turkey",
+    ]
+
+    @Test("Each row's text, series and class are read from the text as printed")
+    func rowsAsPrinted() async throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("frus797-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("frus1969-76ve01.xml")
+        try """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI xmlns="http://www.tei-c.org/ns/1.0">
+          <teiHeader><fileDesc><titleStmt><title>fixture</title></titleStmt>
+          <publicationStmt><date when="2005">2005</date></publicationStmt>
+          <sourceDesc><p>fixture</p></sourceDesc></fileDesc></teiHeader>
+          <text><front><div type="section" subtype="sources" xml:id="sources"><head>Sources</head>
+        \(Self.front)
+          </div></front><body></body></text>
+        </TEI>
+        """.write(to: url, atomically: true, encoding: .utf8)
+        let rows = try await FRUSDocumentParser().parseVolumeFull(volumeURL: url).volumeSources
+        #expect(rows.map(\.rawText) == Self.printed)
+        // The class of Argentina's file, which read `AID(US) ARG`, and the two that no space touches.
+        #expect(rows.map(\.decimalClass) == [nil, "AID (US) ARG", nil, nil, nil, "INCO-DRUGS TUR"])
+        #expect(rows.map(\.lotFileNorm) == [nil, nil, nil, nil, "75D88", nil])
     }
 }

@@ -9,114 +9,108 @@ TOTAL NOTES: 267663
   unrecognized                   2033  (100.0%)
 
 === era 1906-1939  (volumes: 118, notes: 92013)
-  centralFiles                  89895  ( 97.7%)
-  presidentialLibrary             172  (  0.2%)
-  naraCollection                  373  (  0.4%)
-  ciaCollection                     1  (  0.0%)
+  centralFiles                  89933  ( 97.7%)
+  presidentialLibrary             187  (  0.2%)
+  naraCollection                  357  (  0.4%)
   namedFileSeries                 655  (  0.7%)
   previouslyPublished             607  (  0.7%)
-  unrecognized                    310  (  0.3%)
+  unrecognized                    274  (  0.3%)
 
 === era 1940-1951  (volumes: 111, notes: 86149)
-  centralFiles                  74948  ( 87.0%)
-  lotFile                        4172  (  4.8%)
-  presidentialLibrary             518  (  0.6%)
-  naraCollection                  483  (  0.6%)
-  ciaCollection                   678  (  0.8%)
+  centralFiles                  74996  ( 87.1%)
+  lotFile                        4173  (  4.8%)
+  presidentialLibrary             526  (  0.6%)
+  naraCollection                  516  (  0.6%)
+  ciaCollection                   640  (  0.7%)
   namedFileSeries                4521  (  5.2%)
   foreignGovernmentArchive          6  (  0.0%)
   previouslyPublished              99  (  0.1%)
-  unrecognized                    724  (  0.8%)
+  unrecognized                    672  (  0.8%)
 
 === era 1952-1954  (volumes: 28, notes: 15038)
   centralFiles                  10471  ( 69.6%)
-  lotFile                        2370  ( 15.8%)
+  lotFile                        2369  ( 15.8%)
   presidentialLibrary             629  (  4.2%)
   ciaCollection                   270  (  1.8%)
-  namedFileSeries                 192  (  1.3%)
+  namedFileSeries                 193  (  1.3%)
   previouslyPublished              28  (  0.2%)
   unrecognized                   1078  (  7.2%)
 
 === era 1955-1957  (volumes: 29, notes: 10749)
   centralFiles                   7056  ( 65.6%)
-  lotFile                        1808  ( 16.8%)
-  presidentialLibrary            1219  ( 11.3%)
-  naraCollection                    6  (  0.1%)
-  ciaCollection                    52  (  0.5%)
-  namedFileSeries                 176  (  1.6%)
-  foreignGovernmentArchive          9  (  0.1%)
+  lotFile                        1802  ( 16.8%)
+  presidentialLibrary            1220  ( 11.3%)
+  naraCollection                    5  (  0.0%)
+  ciaCollection                     9  (  0.1%)
+  namedFileSeries                 233  (  2.2%)
   previouslyPublished               7  (  0.1%)
-  unrecognized                    416  (  3.9%)
+  unrecognized                    417  (  3.9%)
 
 === era 1958-1960  (volumes: 23, notes: 8547)
-  centralFiles                   5018  ( 58.7%)
-  lotFile                        1556  ( 18.2%)
-  presidentialLibrary            1508  ( 17.6%)
-  naraCollection                  147  (  1.7%)
-  ciaCollection                    42  (  0.5%)
-  namedFileSeries                  98  (  1.1%)
-  foreignGovernmentArchive          6  (  0.1%)
+  centralFiles                   5029  ( 58.8%)
+  lotFile                        1560  ( 18.3%)
+  presidentialLibrary            1511  ( 17.7%)
+  naraCollection                  140  (  1.6%)
+  ciaCollection                     3  (  0.0%)
+  namedFileSeries                 132  (  1.5%)
   previouslyPublished               1  (  0.0%)
   unrecognized                    171  (  2.0%)
 
 === era 1961-1963  (volumes: 27, notes: 9941)
-  centralFiles                   4273  ( 43.0%)
-  lotFile                        1286  ( 12.9%)
-  presidentialLibrary            2864  ( 28.8%)
-  naraCollection                  668  (  6.7%)
-  ciaCollection                   447  (  4.5%)
-  namedFileSeries                 108  (  1.1%)
-  foreignGovernmentArchive          2  (  0.0%)
+  centralFiles                   4291  ( 43.2%)
+  lotFile                        1284  ( 12.9%)
+  presidentialLibrary            2923  ( 29.4%)
+  naraCollection                  643  (  6.5%)
+  ciaCollection                   389  (  3.9%)
+  namedFileSeries                 114  (  1.1%)
+  foreignGovernmentArchive          3  (  0.0%)
   previouslyPublished               6  (  0.1%)
-  unrecognized                    287  (  2.9%)
+  unrecognized                    288  (  2.9%)
 
 === era 1964-1976  (volumes: 100, notes: 30790)
-  centralFiles                   2691  (  8.7%)
-  cfpfFile                       1605  (  5.2%)
-  lotFile                        1312  (  4.3%)
-  presidentialLibrary           15352  ( 49.9%)
-  naraCollection                 7762  ( 25.2%)
-  ciaCollection                   990  (  3.2%)
-  namedFileSeries                 668  (  2.2%)
-  foreignGovernmentArchive         29  (  0.1%)
+  centralFiles                   2694  (  8.7%)
+  cfpfFile                       1361  (  4.4%)
+  lotFile                        1304  (  4.2%)
+  presidentialLibrary           16089  ( 52.3%)
+  naraCollection                 7429  ( 24.1%)
+  ciaCollection                   832  (  2.7%)
+  namedFileSeries                 712  (  2.3%)
   previouslyPublished             118  (  0.4%)
-  unrecognized                    263  (  0.9%)
+  unrecognized                    251  (  0.8%)
 
 === era 1977+  (volumes: 39, notes: 12402)
-  centralFiles                      5  (  0.0%)
-  cfpfFile                       2421  ( 19.5%)
-  lotFile                        1466  ( 11.8%)
-  presidentialLibrary            6504  ( 52.4%)
-  naraCollection                  894  (  7.2%)
-  ciaCollection                   423  (  3.4%)
-  namedFileSeries                 367  (  3.0%)
-  foreignGovernmentArchive         20  (  0.2%)
-  previouslyPublished             119  (  1.0%)
+  cfpfFile                       2243  ( 18.1%)
+  lotFile                        1479  ( 11.9%)
+  presidentialLibrary            6718  ( 54.2%)
+  naraCollection                  883  (  7.1%)
+  ciaCollection                   385  (  3.1%)
+  namedFileSeries                 390  (  3.1%)
+  previouslyPublished             121  (  1.0%)
   unrecognized                    183  (  1.5%)
 
 === OVERALL
-  centralFiles                 194358  ( 72.6%)
-  cfpfFile                       4026  (  1.5%)
-  lotFile                       13970  (  5.2%)
-  presidentialLibrary           28766  ( 10.7%)
-  naraCollection                10333  (  3.9%)
-  ciaCollection                  2903  (  1.1%)
-  namedFileSeries                6785  (  2.5%)
-  foreignGovernmentArchive         72  (  0.0%)
-  previouslyPublished             985  (  0.4%)
-  unrecognized                   5465  (  2.0%)
+  centralFiles                 194471  ( 72.7%)
+  cfpfFile                       3604  (  1.3%)
+  lotFile                       13971  (  5.2%)
+  presidentialLibrary           29803  ( 11.1%)
+  naraCollection                 9973  (  3.7%)
+  ciaCollection                  2528  (  0.9%)
+  namedFileSeries                6950  (  2.6%)
+  foreignGovernmentArchive          9  (  0.0%)
+  previouslyPublished             987  (  0.4%)
+  unrecognized                   5367  (  2.0%)
 
 === UNRECOGNIZED RATE BY ERA (Phase 2 targets: <10% 1906-1963, <15% overall)
   pre-1906                       2033  (100.0%)
-  1906-1939                       310  (  0.3%)
-  1940-1951                       724  (  0.8%)
+  1906-1939                       274  (  0.3%)
+  1940-1951                       672  (  0.8%)
   1952-1954                      1078  (  7.2%)
-  1955-1957                       416  (  3.9%)
+  1955-1957                       417  (  3.9%)
   1958-1960                       171  (  2.0%)
-  1961-1963                       287  (  2.9%)
-  1964-1976                       263  (  0.9%)
+  1961-1963                       288  (  2.9%)
+  1964-1976                       251  (  0.8%)
   1977+                           183  (  1.5%)
-  overall                        5465  (  2.0%)
+  overall                        5367  (  2.0%)
 
 === CENTRAL-FILES IDENTIFIERS THAT ARE A DATE (narrative rule; must be 0): 0
 
@@ -239,6 +233,7 @@ TOTAL NOTES: 267663
   | [Attachment 1]
   | [Attachment 2]
   | Source: Merchant, Recollections, pp. 26–29.
+  | Source: Merchant, Recollections, pp. 29–32. The U.S. Delegation verbatim minutes, USDEL/Verb/2, and the records of decision, CF/DOC/RD/2, for the second plenary are in Department of State, Conference 
   | [Tab C]
   | Secret.
   | No classification marking.
@@ -250,7 +245,6 @@ TOTAL NOTES: 267663
   | Appendix A
   | Appendix B
   | Appendix C
-  | Appendix D
 --- 1958-1960
   | [Enclosure]
   | [Postscript]
@@ -294,6 +288,7 @@ TOTAL NOTES: 267663
   | Attachment
   | Source:American Foreign Policy: Current Documents, 1960, p. 476. No classification marking.
   | Source:Problems of Communism, Special Edition—Spring 1992, pp. 60-62. The Russian-language text is ibid. This letter was forwarded by Ambassador Dobrynin to Robert Kennedy on October 29. The Attorney 
+  | Source: William Manchester, The Death of a President, November 20-November 25, 1963 (New York, 1963), pp. 653-654. No classification marking. The original letter has not been located. The authenticity
   | Source: Central Intellience Agency: Job 79-S01060A. Confidential. Prepared by CIAʼs Office of Current Intelligence. The source text comprises pp. 6-7 of the issue.
   | Seaborg’s opposition to reinstitution of an uncontrolled moratorium. No classification marking. 2 pp. Seaborg, Journal, Vol. 2, pp. 225–226.
   | Presidential statement on nuclear testing. Attached is a proposed Presidential statement. No classification marking. 3 pp. Seaborg, Journal, Vol. 2, pp. 350–352.
@@ -302,33 +297,32 @@ TOTAL NOTES: 267663
   | Appendix
   | Annex D
   | A summary of Soviet and Satellite forces in Europe facing NATO is at Annex. For a full discussion and detailed tables of Soviet and Satellite military strengths, see NIE 11–4–61, “Main Trends in Sovie
-  | “Go ahead” guidance on coordinated approach to rural development. No classification marking. 7 pp. Two attachments provide background material. Yale University Library, Bowles Papers, Box 300, Folder 
 --- 1964-1976
-  | Source: U.S. Army Center for Military History, DepCORDS/MACV Papers, Pacification Program (Planning): 1968. Confidential. Copies were sent to Bunker, Abrams, and Colby.
-  | Source: U.S. Army Center for Military History, Dep CORDS/MACV Files, Pacification File, GVN Liaison File: 1968. Confidential. Prepared on December 10. The meeting was held at Independence Palace. Copi
-  | Source: Center for Military History, Dep CORDS/MACV Files, Pacification Concepts: 1967–68. Secret; Eyes Only. This memorandum was sent first to Katzenbach, and then to McNamara and Vance. In a transmi
-  | Source: Center for Military History, Dep CORDS/MACV Files, GVN Elections (General): 1967. Secret. Copies were sent to Locke and Komer.
-  | Source: Center for Military History, DepCORDS/MACV Files, Westmoreland Memos—RWK 1967–68. Secret; Eyes Only.
-  | Source: Center for Military History, Dep CORDS/MACV Files, Lansdale (1967–1968). Secret; Sensitive. Copies were sent to Locke, Westmoreland, Komer, Calhoun, Hart, and Jacobson.
-  | Source: Center for Military History, Dep CORDS/MACV Files, GVN Corruption 1967. Secret; Noforn.
-  | Source: Center for Military History, Dep CORDS/MACV Files, Bunker Memos to RWK, 1967–68. Confidential. Copies were sent to Locke, Calhoun, and Zorthian.
-  | Source: Center for Military History, Dep CORDS/MACV Files, Lansdale (1967–1968). Secret. Copies were sent to Locke, Westmoreland, Komer, Calhoun, Hart, and Jacobson.
   | Source: Washington, National Records Center, RG 286, AID Administrator Files: FRC 69 G 1866, DEF 19 Military Assistance, FY 1966. Confidential. A copy was sent to Schultze.
   | Attachment 1
   | Attachment 2
   | Attachment
-  | Source: U.S. Army Center of Military History, William C. Westmoreland Papers, Eyes Only Message File, 1 Mar-31 Mar 1968. Secret; Eyes Only; Immediate. Repeated to Sharp.
-  | Source: U.S. Army Center of Military History, William C. Westmoreland Papers, Eyes Only Message Files, 1 Mar-31 Mar 1968. Secret. Repeated to Admiral Sharp and General Johnson. In JCSM–159–68 to Cliff
   | Enclosure A
   | Appendix
   | Tab A
-  | Source: U.S. Army Center of Military History, Dep CORDS/MACV Papers, 84c-Pacification Concepts: 1967–1968. Secret. Prepared by Komer on June 2.
+  | Source: Glenn T. Seaborg, Journal of Glenn T. Seaborg, Chairman, U.S. Atomic Energy Commission, 1961-1971, Vol. 7, pp. 187-188. No classification marking. Seaborg kept a handwritten journal that he ed
   | Source: Seaborg, Journal, Vol. 7, pp. 251-252. No classification marking.
   | Source: Seaborg, Journal, Vol. 7, pp. 424, 429-430. No classification marking. Here and elsewhere, Seaborg has inserted reproduced documents in the Journal, which account for the interrupted paginatio
   | Source: Seaborg, Journal, Vol. 8, pp. 8 and 30. No classification marking.
   | Source: Seaborg, Journal, Vol. 8, pp. 171-173. The source text, originally classified, has been sanitized. All deletions are in the source text. Though the source text is undated, Seaborg’s Journal co
   | Source: Seaborg, Journal, Vol. 8, pp. 565-566. No classification marking.
   | Source: Seaborg, Journal, Vol. 10, pp. 73 and 75. No classification marking.
+  | Source: Seaborg, Journal, Vol. 10, pp. 437-438. No classification marking. A cover memorandum of conversation by Thompson (S/AL), April 29, reads as follows: “Dobrynin handed me the attached aide-mémo
+  | Source: Seaborg, Journal, Appendix, Vol. 26, pp. 299-303. No classification marking. The source text is undated, but Seaborg indicates elsewhere in his Journal that the meeting occurred on July 22; ib
+  | Source: Seaborg, Journal, Vol. 14, pp. 304-306. No classification marking.
+  | Source: Seaborg, Journal, Vol. 17, pp. 128, and 132-133. No classification marking.
+  | Source: Johnson, Library, National Security File, Country File, Vietnam, SEA Development Program, Vol. I, 1965. Confidential.
+  | Source: Johnsonn Library, National Security File, Memos to the President, Walt W. Rostow, Vol. VIII. Secret. Rostow transmitted this memorandum to the President under cover of a note of July 5, noting
+  | Source: Washington Nationals Records Center, OSD/OASD/ISA Files, FRC 330 70 A 1266, 092 Ryukyus. Secret.
+  | Source: Foreign Affairs, Vol. 46, No. 1, October 1967, pp. 113-125. Reprinted by permission of Foreign Affairs, 2002. Copyright 1967 by the Council on Foreign Relations, Inc.
+  | Source: From American Foreign Policy: Three Essays by Henry Kissinger. (New York: W. W. Norton, 1969), pp. 51-97. © Copyright 1977, 1974, 1969 by Henry Kissinger. Used by permission of W.W. Norton &Co
+  | Source: Trade Act of 1970: Amendments 925 and 1009 to H.R. 17550, Social Security Amendments of 1970: Hearings and Informal Proceedings Before the Committee on Finance, United States Senate, Ninety-Fi
+  | Source: Strategic Arms Limitations Agreements: Hearings Before the Committee on Foreign Relations, United States Senate, Ninety-second Congress, Second Session (Washington, 1972), pp. 393-398, 400-402
 --- 1977+
   | [Top Secret. 13 pages not declassified]
   | [Top Secret. 2 pages not declassified]

@@ -775,6 +775,9 @@ public enum DecimalClassLabelRunner {
     /// The NAME guards below are kept verbatim from the text parse, because they are about OCR
     /// damage rather than about layout and geometry does not make them unnecessary.
     ///
+    /// `CountryTableGeometry` takes the asterisk off a code that has one (L171, decision 1157), so a code is digits and at
+    /// most one letter here.
+    ///
     /// - Parameter path: The country-number PDF.
     /// - Returns: One row per printed entry, its codes placed by column.
     /// - Throws: ``GenerationError`` when the table cannot be opened or parses short.

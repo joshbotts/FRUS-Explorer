@@ -3315,7 +3315,7 @@ private struct SearchTipNoteRow: View {
     var body: some View {
         Text(note.text)
             .font(.callout)
-            .foregroundStyle(note == .meaningMode ? HierarchicalShapeStyle.primary : .secondary)
+            .foregroundStyle(note == .meaningMode ? .primary : .secondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("search.tips.note.\(note.rawValue)")
     }

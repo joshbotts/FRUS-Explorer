@@ -34,8 +34,10 @@ struct ArchivalFlowsDataTests {
     // MARK: - Fixtures
 
     private func index(collectionIds: [String], flows: [(Int, Int, Int)],
-                       documentEdges: Int = 100, footnoteEdges: Int = 95) throws
+                       documentEdges: Int = 100, footnoteEdges: Int = 95, volumesBetweenUnits: Int? = nil) throws
         -> ProvenanceFlowIndex {
+        // A file made before index version 81 has no such count, and its key isn't there.
+        let volumesBetween: [String: Int] = volumesBetweenUnits.map { ["volumesBetweenUnits": $0] } ?? [:]
         let payload: [String: Any] = [
             "schemaVersion": 1, "generated": "2026-08-09",
             "collectionIds": collectionIds, "classKeys": [],
@@ -47,7 +49,8 @@ struct ArchivalFlowsDataTests {
                 "documentEdges": documentEdges, "sameVolumeEdges": 60,
                 "footnoteEdges": footnoteEdges,
                 "collections": ["joinedReferences": 100, "sameUnitReferences": 20,
-                                 "pairCount": flows.count, "unitCount": collectionIds.count],
+                                 "pairCount": flows.count, "unitCount": collectionIds.count]
+                    .merging(volumesBetween) { _, new in new },
                 "classes": ["joinedReferences": 0, "sameUnitReferences": 0,
                              "pairCount": 0, "unitCount": 0],
             ],
@@ -216,6 +219,18 @@ struct ArchivalFlowsDataTests {
         #expect(data.volumesScanned == 552)
     }
 
+    @Test("The volumes that lead from one collection to another are read off the artifact, and an older file states none")
+    func volumesBetweenCollectionsComeFromCoverage() throws {
+        let records = try authority([(id: "a", name: "A", repository: nil), (id: "b", name: "B", repository: nil)])
+        let focus = try #require(records.record(id: "a"))
+        for stated in [240, nil] {
+            let flows = try index(collectionIds: ["a", "b"], flows: [(0, 1, 5)], volumesBetweenUnits: stated)
+            #expect(ArchivalFlowsData.corpusWide(index: flows, authority: records).volumesBetweenCollections == stated)
+            #expect(ArchivalFlowsData.focused(on: focus, direction: .outgoing, index: flows, authority: records)
+                .volumesBetweenCollections == stated)
+        }
+    }
+
     @Test("An artifact reporting no edges yields a zero share rather than a division by zero")
     func zeroEdgesIsSafe() throws {
         let flows = try index(collectionIds: ["a", "b"], flows: [], documentEdges: 0,
@@ -269,10 +284,13 @@ struct ArchivalFlowsDataTests {
 
         #expect(data.topPairs.count == ArchivalFlowsData.topPairCap)
         let heaviest = try #require(data.topPairs.first)
-        #expect(heaviest.source.label == "NSC Files")
-        #expect(heaviest.target.label.contains("Central Files 1970"), """
+        // Nixon's NSC Files → Central Files 1970–73 led until index version 81, with 461 references. It has 402 now that a
+        // document is filed by where its source note begins (row L171, the owner's answer 796): some of those documents
+        // are the NSC Files' own, and a remark had put them in the Central Files. The Kennedy Library's file leads with 447.
+        #expect(heaviest.source.label == "National Security Files")
+        #expect(heaviest.target.label == "Central Files", """
             The heaviest hand-off in the series is \(heaviest.source.label) → \
-            \(heaviest.target.label). It should be Nixon's NSC Files → Central Files 1970–73.
+            \(heaviest.target.label). It should be Kennedy's National Security Files → Central Files.
             """)
         #expect(data.footnoteShare > 0.9, """
             Footnotes are \(data.footnoteShare) of these references, not the >90% every \

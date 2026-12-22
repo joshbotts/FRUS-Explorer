@@ -90,8 +90,7 @@ public enum WordCloudCount {
     /// The list can't say which of a volume's pages are documents where it doesn't name the volume, such as one the
     /// Office publishes after this build. There the pages the index numbers and doesn't mark as front matter are
     /// counted as its documents (`IndexingPipeline.numberedPageKeys(among:)`, the owner's answer 655). Over the 553
-    /// volumes the list names, that rule picks every document it names, and 30 chapters besides that the index
-    /// numbers by their chapter.
+    /// volumes the list names, that rule picks every document it names and no other page.
     ///
     /// - Parameters:
     ///   - keys: The documents whose text feeds the cloud.
