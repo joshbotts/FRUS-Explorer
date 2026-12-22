@@ -555,6 +555,33 @@ struct VolumeFilesSignalTests {
         }
     }
 
+    @Test("An update in place moves what an open Archives Visit derives under, where the plan's signature stays")
+    func anUpdateReachesAnOpenVisit() async throws {
+        let update = WiredLibrary.delivering(WiredLibrary.file(documents: 5))
+        try await WiredLibrary.with(documents: 3, transfer: update) { library in
+            let container = try ModelContainer.makeTestContainer()
+            let context = container.mainContext
+            let plan = ArchiveVisitPlan(name: "Visit")
+            context.insert(plan)
+            plan.addSeeds([(WiredLibrary.volumeId, "d1")], includeSource: true, includeExternalRefs: true, in: context)
+            @MainActor func signature() -> ArchiveVisitDerivation.InputSignature {
+                ArchiveVisitDerivation.inputSignature(plan: plan, indexedVolumeIds: library.appState.indexedVolumeIds)
+            }
+            @MainActor func passes() -> [String: Int] {
+                signature().indexPasses(in: library.appState.finishedIndexingPasses)
+            }
+            let before = signature()
+            #expect(passes() == [WiredLibrary.volumeId: 1])
+            #expect(await library.download(force: true) == .queued)
+            #expect(await eventually { passes() != [WiredLibrary.volumeId: 1] },
+                    "the update was indexed, and an open visit went on showing the targets of the file before it")
+            #expect(passes() == [WiredLibrary.volumeId: 2])
+            #expect(signature() == before, "precondition: the signature alone does not see the update")
+            let listed = try await library.documentsListed()
+            #expect(listed == 5, "the visit derives again before the index has the new file")
+        }
+    }
+
     @Test("A whole-library pass, which reads again the files already here, has an open page read nothing again")
     func aWholePassLeavesThePage() async throws {
         try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
