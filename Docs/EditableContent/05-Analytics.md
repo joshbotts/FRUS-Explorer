@@ -4168,11 +4168,11 @@ Too few source notes
 <!-- END SOURCE: semanticMap.legend.noProvenance.v2 -->
 
 #### Each volume takes the category its source notes name most…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | lines: 119–120 | key: semanticMap.lens.provenance.caption.v3 -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | lines: 119–120 | key: semanticMap.lens.provenance.caption.v4 -->
 
-Each volume takes the category its source notes name most often — a plurality, not a majority, for 86 of the 499 volumes it colors. Volumes with fewer than ten notes are left uncolored.
+Each volume takes the category its source notes name most often — a plurality, not a majority, for 76 of the 478 volumes it colors. Volumes with fewer than ten notes are left uncolored.
 
-<!-- END SOURCE: semanticMap.lens.provenance.caption.v3 -->
+<!-- END SOURCE: semanticMap.lens.provenance.caption.v4 -->
 
 #### On This Server (#2197)
 <!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.displayName(for:) | lines: 212–213 | key: semanticMap.lens.availability.server -->

@@ -1774,19 +1774,22 @@ struct ArchivalNetworkGroupSentenceTests {
 
 /// The two cards' sentences around a name that ends in a mark (row L169).
 ///
-/// The authority takes a collection's name from a volume's list of sources, and 260 of the 3,977 bundled ones keep the mark
-/// the list printed after it: *Rusk Files:*, *ODDI Registry of NIE and SNIE Files.* Inside a sentence the mark goes, unless
-/// it's the period of an abbreviation; at the sentence's end the abbreviation's goes too, since the sentence has its own.
+/// The authority takes a collection's name from a volume's list of sources, and 260 of the 3,977 bundled ones kept the mark
+/// the list printed after it: *Rusk Files:*, *ODDI Registry of NIE and SNIE Files.* The bundled list has had none since row
+/// L171, but for the period of an abbreviation. A card's sentence still drops a mark, for an older list, unless it's an
+/// abbreviation's period; at the sentence's end that goes too, since the sentence has its own.
 ///
 /// Version history:
 ///   1.0 — 2026-12-22: row L169
+///   1.1 — 2026-12-22: row L171: the bundled names have lost their marks, so these are names as the list had them
 @Suite("Archival network — a card's sentence around a name that ends in a mark (row L169)")
 struct ArchivalNetworkCardNameTests {
 
-    /// Bundled names, one of each kind: as they're filed, before another word or a comma, and before the sentence's period.
+    /// Names as the bundled list had them until row L171, one of each kind: as they were filed, before another word or a
+    /// comma, and before the sentence's period.
     ///
-    /// Two bundled names have a space before their period, and a card cuts both long before it. One is here as the card
-    /// shows it, beside a made-up name short enough to reach the mark.
+    /// Two had a space before their period, and a card cuts both long before it. One is here as the card
+    /// showed it, beside a made-up name short enough to reach the mark.
     private static let names: [(filed: String, inside: String, atTheEnd: String)] = [
         ("ODDI Registry of NIE and SNIE Files.", "ODDI Registry of NIE and SNIE Files", "ODDI Registry of NIE and SNIE Files"),
         ("Rusk Files:", "Rusk Files", "Rusk Files"),

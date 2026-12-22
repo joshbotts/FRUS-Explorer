@@ -16,7 +16,7 @@ import Foundation
 /// `collection-authority.json` says *which volumes* cite a collection; this says *how many
 /// documents* each of those volumes draws from it. The two answer different questions and the
 /// difference is large: `lot:54D270` supplies 1,063 documents from 5 volumes, while
-/// `lot:63D351` supplies 625 from 81. Ranking by volumes and ranking by documents produce
+/// `lot:63D351` supplies 636 from 82. Ranking by volumes and ranking by documents produce
 /// different lists, and both are correct.
 ///
 /// ## What it does not carry
@@ -26,7 +26,7 @@ import Foundation
 ///
 /// ## Reading a count honestly
 /// A collection absent from ``collectionIds`` has **no documents attributed to it**, which is not
-/// the same as being unused: 2,599 of the authority's 4,432 records are named in a volume's front
+/// the same as being unused: 2,077 of the authority's 3,874 records are named in a volume's front
 /// matter and never resolved from a document source note. ``documentCount(forCollectionId:)``
 /// returns zero for those, and a surface that shows the number should say which question it
 /// answered.

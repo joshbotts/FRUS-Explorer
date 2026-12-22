@@ -268,11 +268,16 @@ struct SourceProvenanceDataTests {
         // attachment classification lines in that volume as `type="source"` (491 → 485 notes).
         // Then 269,242 → 269,288 at corpus `99d851c79` (2026-10-10): upstream restored Documents
         // 900–946 to `frus1952-54v09p1`, which carry 46 `type="source"` notes (909 → 955 there).
-        #expect(index.totalSourceNotes == 269288)
-        #expect(index.volumesCovered == 523)
-        #expect(index.byVolume?.count == 523,
+        // Then 269,288 → 264,628 at index version 81 (decision 906): the Office's 696 notices for documents
+        // not yet released aren't source notes (`frus1981-88v16` 397, `frus1977-80v27` 299), and nor are 3,964 marks of the books'
+        // own, such as [Translation.] and [Attachment]: 2,034 in volumes of 1906 and earlier, and 1,930 after (answer 795).
+        #expect(index.totalSourceNotes == 264628)
+        // 523 → 478 volumes and 16 → 9 decades with it: 45 volumes of 1906 and earlier had nothing but such marks, and every
+        // decade before the 1900s was theirs.
+        #expect(index.volumesCovered == 478)
+        #expect(index.byVolume?.count == 478,
                 "schema 2 must carry one row per covered volume; got \(index.byVolume?.count ?? -1)")
-        #expect(index.byDecade.count == 16, "SA-3a ships 16 coverage decades; got \(index.byDecade.count)")
+        #expect(index.byDecade.count == 9, "the 1900s to the 1980s; got \(index.byDecade.count)")
         #expect(index.categories.count == 11)
         #expect(index.categories == SourceProvenanceCategory.ordered.map(\.rawValue),
                 "the artifact's category order is the enum's; got \(index.categories)")
@@ -634,7 +639,7 @@ struct SourceProvenanceDataTests {
     /// category now has a row in every decade, zero where it has no notes.
     ///
     /// The second half is that nothing else moved. The rows with notes are the rows as they were
-    /// (65 of them, 267,255 notes), each with the share its count gives, and `listed(_:)` returns
+    /// (61 of them, 264,628 notes), each with the share its count gives, and `listed(_:)` returns
     /// exactly those.
     @Test("Over the bundled index every category has a share row in every decade, zero where it has no notes")
     func bundledSharesAreDense() throws {
@@ -665,17 +670,20 @@ struct SourceProvenanceDataTests {
         #expect(share(1980, .subjectNumericFile) == 0)
         #expect(share(1960, .centralForeignPolicyFile) == 0)
         #expect((share(1960, .subjectNumericFile) ?? 0) > 0.27)
-        #expect(rows.filter { $0.share == 0 }.count == 34)
+        // 34 → 38 at index version 81: a foreign archive holds 9 notes now, in two decades. The others were filed there by a word in a
+        // later remark (the owner's answer 796).
+        #expect(rows.filter { $0.share == 0 }.count == 38)
 
         // The rows with notes are the rows as they were, share for share.
         let before = rowsWithNotes(in: index)
-        #expect(before.count == 65)
+        #expect(before.count == 61)
         let withNotes = rows.filter { $0.share > 0 }
         #expect(withNotes.map(\.id) == before.map(\.id))
         #expect(withNotes.map(\.share) == before.map(\.share))
         // 267,209 → 267,255 at corpus `99d851c79` (2026-10-10): the 46 source notes of
         // `frus1952-54v09p1`'s restored Documents 900–946, all in the 1950s.
-        #expect(data.shownNoteCount == 267_255)
+        // 267,255 → 264,628 at index version 81, for the same two reasons.
+        #expect(data.shownNoteCount == 264_628)
         // And they are what a table lists.
         #expect(SourceProvenanceData.listed(rows) == withNotes)
         #expect(SourceProvenanceData.listed(data.shareByDecade(in: 1861...1993, excluding: [])) == withNotes)

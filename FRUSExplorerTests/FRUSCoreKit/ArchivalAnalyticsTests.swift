@@ -1159,9 +1159,12 @@ struct ArchivalCollectionsDataTests {
         // another document.
         // 59,974 → 60,019 at corpus `99d851c79` (2026-10-10): the 45 source notes paired with a
         // document among `frus1952-54v09p1`'s restored Documents 900–946 (857 → 902 there).
-        #expect(data.noteCount(band: band) == 60_019, """
+        // 60,019 → 60,124 at index version 81: the editorial notes that print a source note of their own, which version 76
+        // began to read (109 of the series' 138 fall in this band), less four documents of 1948 whose only note is a
+        // mark of the book's own (the owner's answer 795).
+        #expect(data.noteCount(band: band) == 60_124, """
             The 1948–1960 band's source-note total is \(data.noteCount(band: band) ?? -1), not \
-            60,019. That sum comes straight from volumeNoteCounts and the band attribution.
+            60,124. That sum comes straight from volumeNoteCounts and the band attribution.
             """)
         let ranking = data.ranking(band: band, lens: .namedCollections, weight: .documents,
                                    hidingUmbrella: true)
