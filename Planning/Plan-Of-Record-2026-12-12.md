@@ -2103,6 +2103,28 @@ They are the planning session's, and the owner can change any of them.
 1243. **The note goes into the public repository as it stands** (the owner's answer 843, "Yes, as it stands", at 16:44:23 UTC on 2026-12-22, the recommended choice, over changing it first, and over hearing more first), so that its links to the lists work. The two sentences on October's report, the one that says an AI model did the reading, and the questions all stay in. The owner was told that anyone can read it there before it's sent, Part B included, and that it can still be changed. **This isn't a yes to sending it:** nothing goes to the Office but by the owner's own hand, and the advice is after 1.1.1.
     - **Changed since the owner read it,** at the orchestrator's request: item 4 says why two of the dates change year, and Part B says what the orchestrator checked and names the four volumes of 1945 that have a List of Papers. Naming them showed that one sentence of Part A's limits was wrong, and it now gives the count, 161 of 553.
 
+### L164's, 2026-12-22
+
+*1244 to 1246 are the owner's: answers 835, 828 and 840. 1247 is the orchestrator's, told to the owner, who can still say no. The rest are L164's own, and stand until the owner keeps them or says otherwise; the orchestrator agreed to 1251 first.*
+
+1244. **Captions in lists keep today's gray, and darken when Increase Contrast is on** (the owner's answer 835, "A, as recommended", at 15:04:40 UTC on 2026-12-22). Over 4.5:1 or more for everyone, which would have put 112 of 114 screenshots out of date, and over iOS's own caption gray, which is paler than today's in a light list. The Mac keeps its own captions.
+
+1245. **Three small faults are mended** (the owner's answer 828, "Yes, all three", at 13:27:55 UTC on 2026-12-22): no word cloud behind the indexing banners under Increase Contrast or Reduce Transparency; a red icon on **Clear Log**, **Clear Filters**, **Clear working corpus**, **Delete Tag** and **Delete Project**; and headings and footers grayed once. The answer was given on eleven lines. Six of them are doubled, and those are mended, with History's "Showing N of M", which the orchestrator added at 15:46 UTC as the same fault.
+
+1246. **Chronology's line under each day's heading is grayed once, in 1.1.1** (the owner's answer 840, "Yes, in 1.1.1", at 15:55:50 UTC on 2026-12-22). The pictures that show it stay until they're next retaken.
+
+1247. **With Increase Contrast on, a caption that is itself a link takes the link's own color whole,** so it still looks like one. A caption under a link's title, an arrow beside one and the subject beside **Filter by subject…** turn gray with the rest.
+
+1248. **The gray is given once, by an overload, and only the two calls that named their type are edited.** A new `.foregroundStyle(.secondary)` anywhere in the app has it from the start.
+
+1249. **In a row chosen in a list, a caption takes the row's own text color once the switch is on,** and the list says which rows are chosen, since SwiftUI's own mark reaches one of several.
+
+1250. **Without its cloud, the indexing banner is as short as its lines,** as it already was whenever the cloud was elsewhere. The picture the owner saw kept the taller band.
+
+1251. **The red icons are mended on iPhone and iPad alone.** The Mac's buttons have black words.
+
+1252. **A gray on a heading's or footer's outermost stack or label stays,** since iOS doesn't halve it, and `HeadingGraySourceTests` reads texts alone. `CaptionStyleTests.aGrayOnAGray` fails if iOS changes either.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2204,7 +2226,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - Source Explorer's two views, `SourceExplorerView.swift` and `MacSourceExplorerView.swift`: L163, L164 for one line, L173, L175.
 - `CentralFilesClassifier.swift`: L163, L175.
 - `CompilationView.swift` and `MacCorpusBrowserWindow.swift`: L162, L175, and L164 for one line of the first.
-- `AnalyticsView.swift`: L164 for one line, L169, L173, L174, L176.
+- `AnalyticsView.swift`: L169, L173, L174, L176.
 - `ArchivalAnalyticsExport.swift`: L169, L171, L176.
 
 ### Wave 1
@@ -3685,6 +3707,46 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **What's wrong:** the system's gray for captions measures 4.00:1 in a light list, under the 4.5:1 the app holds its own colors to.
 - **First:** whether one shared setting can reach every list, since the app asks for that gray in about 1,250 places. Then the owner chooses from pictures.
 
+**L164's record, 2026-12-22.** Built on `claude/l164-caption-gray` from `v2` at `b47112aa` (#2326), in its own session and worktree, `l164-caption-gray-013908`. It takes issue #2317, on the owner's answers 835, 828 and 840. No index version, no stored property, no setting, no shared code. Commits, each able to come out alone: `ab6ee5ce2`, the captions; `691420dc8`, the lines that are links; `6e12c7b7c`, the banner; `6334f734d`, the red icons; `272b9aa7a`, seven headings and footers; `4a101851a`, the Mac's line; `b6a807bcd`, Chronology's line; the merge of `v2` at `97611d5c`, `8cd72d975`; and the plan's records.
+
+- **What a reader meets, with Increase Contrast on, on iPhone and iPad:**
+
+| Where | Before | Now |
+|---|---|---|
+| A caption in a list: on white; in dark, on a card | 4.00:1; 4.98:1 | 5.97:1; 7.11:1 |
+| The palest gray in a list, such as a volume's id: on white; in dark, on a card | 1.84:1; 2.28:1 | 4.45:1; 4.95:1 |
+| A caption on a bar or a see-through card, in light appearance | 2.8:1 to 3.4:1 | 5.6:1 or more |
+| A caption in a row chosen in a list: on an iPad, blue; on an iPhone, gray | 2.25:1; 3.42:1 | the row's own text color, 4.57:1; 11.09:1 |
+| A caption that is itself a link: three credits in Full Notices, and the filing manuals | half the link's blue, 2.06:1 | the link's own blue, 4.57:1 |
+| A caption or a small arrow under or beside a blue title | half the title's blue, 2.06:1 | gray, 5.97:1 |
+| The line and the icon beside **Rebuild From Scratch** | pale red, 2.35:1 | gray, 5.97:1 |
+| The indexing banner, its blue line | about 3.1:1 over the word cloud | 4.2:1; no cloud, under Reduce Transparency too |
+
+- **With the switch off,** five red buttons have a red icon where it was blue; seven headings and footers read 3.29:1 where they read 1.71:1; and Chronology's line under each day reads 3.44:1 where it read 1.74:1. No caption changes.
+- **On the Mac,** the line under *Downloading…* takes the captions' gray in place of the palest. It, *Downloading…* and *Loading contents…* are localized.
+- **Why lists were left out:** SwiftUI's `.secondary` is half of whatever style is around it. In a list's row that is plain black or white, and half of it takes no notice of the switch.
+- **The captions' style,** `CaptionStyle` in `Theme/FRUSTheme.swift`, and two `foregroundStyle` overloads on iPhone and iPad that take it alone. Swift prefers them to SwiftUI's generic one wherever the argument can be `.primary`, `.secondary` or `.tertiary`, a line that chooses between two included. The app asks for `.secondary` 1,259 times and for `.tertiary` 180, and every one that iOS compiles takes it with no edit. Two lines that named their type were changed by hand (the paper said sixteen: six of those are colors, which answer the switch by themselves, two are the Mac's, and six are caught). With the switch off it returns SwiftUI's own level.
+- **Chosen rows.** On an iPad a chosen row is solid blue, where the system's gray reads 2.06:1, under today's 2.25:1. SwiftUI's `backgroundProminence` should mark such a row and marked the first of two under iPadOS 27.0, and none in a Catalyst list, so each of the four lists whose rows can be chosen says which are (`chosenInList(_:)`).
+- **Which headings and footers were doubled.** iOS halves a gray the app puts on a text in a heading or a grouped list's footer, and doesn't halve one on the slot's outermost stack or label. A first scan counted eleven lines, and five of them are of the second kind and always read 3.29:1: the headings of Corpus Analytics' table, the Session Log's footer, both footers under **Start** in New Batch Run, and the footer of an Archives Visit's documents. They're left alone. A better scan, which follows helpers, found History's and Chronology's.
+- **The red icons:** a tint on the button doesn't reach a label's icon. A foreground style does, and fades with the words when the button is off. On the Mac these are push buttons with a black icon and black words, so nothing is done there.
+- **Shown first** (decision 183):
+    - **The captions, the links, the banner and the red icons:** from one build, with the old behavior put back by a throwaway switch, 8 of the 12 drawing tests failed, with 37 issues. As committed, none.
+    - **The headings and footers:** `HeadingGraySourceTests` reads 296, and over `v2` it fails on exactly the eight. The shipping app shows one of them: in `ios/chronology`, "3 volumes · 1 subseries" is #C4C4C6 on white, 1.74:1.
+    - **The chosen rows:** `ChosenRowSourceTests` fails over `v2` on all three files that hold the four lists. The row's own first build drew the second of two chosen rows dark gray on blue, which its pictures caught and its tests had not.
+- **Checks:**
+    - **Small test apps** on iOS 27.0 and iPadOS 27.0, with macOS 27.3 for the Mac: each way of putting a gray on, on every ground the app uses. With the switch off, the style and SwiftUI's own read the same in 1,192 of 1,196 samples; the other four are on an iPad's see-through bars, whose texture moves a color by up to five levels. The captions' grays were read under iOS 26.5 and 27.2 too, and match 27.0.
+    - **The real screens,** 184 pictures from two builds, before and after, light and dark, switch off and on: a volume's page, Search, its Filters, Volumes & Storage, Full Notices, the catalog lookup's filing manuals, Sync Diagnostics with and without a log, Archives Visits, Chronology, both banners and a list with chosen rows, on an iPhone 17; chosen rows, banners, Full Notices, storage and the manuals on an iPad Air 11-inch (M4). With the switch off, the 32 pairs that hold nothing mended are the same picture, pixel for pixel.
+    - **In development,** at the tree of `b6a807bcd`: 12 drawing tests; 3,012 tests in 343 suites that read what the row changed, 3,007 passed and 5 skipped, four of which need the volumes' folder; the interface tests that choose rows, 3 of 3 on the iPhone and on the iPad (`WorkingCorpusCombineUITests`, and `CollectionListManagementTests`' Edit); and the Mac build. No warning but the two known ones.
+    - **The landing set,** at `8cd72d975` (tree `246adbaac`), over `v2` at `97611d5c`, from 17:43 to 18:03 UTC on 2026-12-22: build-for-testing on an iPhone 17 under iOS 27.0; the whole unit target, 9,845 tests in 1,247 suites, 9,828 passed and 17 skipped, as before; the Mac build; and the hygiene checks, 7 of 7. No warning but the two known ones. The diff names no package input, so `swift test` wasn't owed.
+- **Not run:** a device; VoiceOver, which none of this touches; and the Mac's one line on its own screen, which was only built.
+- **For the TestFlight notes:** "On iPhone and iPad, Increase Contrast now darkens the captions in lists too."
+- **Captures this makes stale:** none. Chronology's line is in `ios/chronology`, `ipad/chronology`, `ipad/chronology-save-corpus`, three App Store pictures and the tour's step 11, and the owner keeps those until they're next retaken (840).
+- **Seen and left alone:**
+    - **Two lines in a chosen row on an iPad** are dark gray on blue, with the switch on or off, and by the code in 1.1 too: a working corpus's coverage line in Settings, and the line in Browse that says a corpus was cut short. They ask for `Color.secondary`, which no style reaches.
+    - With the switch off, a caption in a light list stays at 4.00:1, and iOS's own headings and footers at 3.29:1. That's choice A.
+    - A dimmed button in a list keeps a bright blue icon beside black words, such as *Copy to Clipboard* with no log. SwiftUI draws it so.
+    - The Corpus Browser's *Error* title is still a plain literal.
+
 **L165. A third title line in a narrow iPad window, four Mac windows' "+", and the titles in exported citations** (#2318 and #2319; found by L150 and L149). Medium; app code. Started 2026-12-21.
 - **#2318:** in an iPad window 375 points wide, two lines cut 248 of the 553 volume titles, and three would cut 115. The owner took the third line there, and two everywhere else (answer 733).
 - **#2319:** in four of the Mac's windows, the tab bar's "+" opens an empty tab. Three stop taking tabs, as Project Home and the note window did in #2289. A document's window keeps its tabs, and its "+" opens the start page (answer 734).
@@ -4133,6 +4195,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **For the TestFlight notes:** none.
 - **The owner let it into the repository** as it stands (decision 1243). **What still waits on the owner:** B.1's five choices, and sending it. The links in Part A work once this is on `v2`.
 - **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
+- **Merged** as #2328, `97611d5c`, a squash onto `4c8efe9c` (#2327, L167's) at 17:40:19 UTC on 2026-12-22, by the orchestrator, from its head `3789dfd8`, whose tree, `0d0e587f8`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L164, at its head.
 
 ---
 
