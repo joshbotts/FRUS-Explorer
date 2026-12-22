@@ -521,9 +521,9 @@ struct MainWindowView: View {
             }
             .disabled(currentEntry == nil)
             .help(String(localized: "researchRail.toggle.help",
-                         defaultValue: "Research panel (⌘⇧R)"))
+                         defaultValue: "Research rail (⌘⇧R)"))
             .accessibilityLabel(String(localized: "researchRail.toggle.a11y",
-                                       defaultValue: "Research panel"))
+                                       defaultValue: "Research rail"))
             .accessibilityIdentifier("researchRailToggle")
         }
         // Measure the trailing tools' natural width so the centred pill can size itself to never

@@ -4623,7 +4623,7 @@ struct DocumentMenuContent: View {
             set: { _ in commands?.toggleResearchPanel() }
         )) {
             Text(String(localized: "menu.document.researchPanel",
-                        defaultValue: "Show Research Panel"))
+                        defaultValue: "Show Research Rail"))
         }
         .keyboardShortcut("r", modifiers: [.command, .shift])
         .disabled(commands == nil)

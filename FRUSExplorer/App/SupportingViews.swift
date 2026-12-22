@@ -561,7 +561,9 @@ struct StatusBarView: View {
                     return String(localized: "activetask.summarizing.preparing",
                                   defaultValue: "Preparing to summarize…")
                 }
-                let base = "Summarizing \(tally.finished)/\(tally.attemptable)"
+                let base = String(format: String(localized: "activetask.summarizing %@ %@",
+                                                 defaultValue: "Summarizing %1$@/%2$@"),
+                                  tally.finished.formatted(), tally.attemptable.formatted())
                 guard let id = docId else { return base }
                 if let detail = SummarizationStepLabel.detail(for: step) {
                     return "\(base) — \(id), \(detail)"

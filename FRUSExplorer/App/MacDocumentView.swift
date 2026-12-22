@@ -487,9 +487,9 @@ struct MacDocumentView: View {
                                 }
                                 .buttonStyle(.borderless)
                                 .help(String(localized: "researchRail.overlay.close.help",
-                                             defaultValue: "Close research panel"))
+                                             defaultValue: "Close Research rail"))
                                 .accessibilityLabel(String(localized: "researchRail.overlay.close.a11y",
-                                                           defaultValue: "Close research panel"))
+                                                           defaultValue: "Close Research rail"))
                                 .padding(8)
                             }
                             researchRail(width: 300)
@@ -1555,9 +1555,9 @@ struct MacDocumentWindowView: View {
                                     in: RoundedRectangle(cornerRadius: 6))
                 }
                 .help(String(localized: "researchRail.toggle.help",
-                             defaultValue: "Research panel (⌘⇧R)"))
+                             defaultValue: "Research rail (⌘⇧R)"))
                 .accessibilityLabel(String(localized: "researchRail.toggle.a11y",
-                                           defaultValue: "Research panel"))
+                                           defaultValue: "Research rail"))
                 .accessibilityIdentifier("researchRailToggle")
             }
         }

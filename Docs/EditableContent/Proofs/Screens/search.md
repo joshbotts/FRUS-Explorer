@@ -405,7 +405,7 @@ Checklist Mode is on, and the reader has marked 32 of the 412 results for “Ber
 
 ¶12 · the note under Collocates, its first sentences · `search.collocation.caveat.measured.complete %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@` · `search.collocation.caveat.scope.checklist %@`
 
-> Checklist mode is hiding 32 reviewed documents. They won’t be in this corpus.
+> Checklist Mode is hiding 32 reviewed documents. They won’t be in this corpus.
 
 ¶13 · the warning as it is saved as a working corpus · `corpus.save.checklistHiding %@`
 
@@ -417,7 +417,7 @@ Checklist Mode is on, and the reader has marked 32 of the 412 results for “Ber
 
 ¶15 · the note under Collocates, its first sentences · `search.collocation.caveat.measured.complete %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@` · `search.collocation.caveat.scope.checklist.one`
 
-> Checklist mode is hiding 1 reviewed document. It won’t be in this corpus.
+> Checklist Mode is hiding 1 reviewed document. It won’t be in this corpus.
 
 ¶16 · the warning as it is saved as a working corpus · `corpus.save.checklistHiding.one`
 

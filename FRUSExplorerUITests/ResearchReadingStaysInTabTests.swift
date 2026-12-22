@@ -2489,8 +2489,8 @@ final class RailAtCompactWidthTests: XCTestCase {
         let more = app.navigationBars.buttons["More"].firstMatch
         XCTAssertTrue(more.waitForExistence(timeout: Self.patience), "The reader's toolbar has no rail toggle or overflow")
         more.tap()
-        let item = app.buttons["Research panel"].firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: Self.patience), "The toolbar's overflow has no Research panel")
+        let item = app.buttons["Research rail"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: Self.patience), "The toolbar's overflow has no Research rail")
         item.tap()
     }
 
