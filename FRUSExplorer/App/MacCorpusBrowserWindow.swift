@@ -1314,7 +1314,8 @@ private struct CorpusVolumeRemovedView: View {
 /// with Retry. The volume's page draws it, and so does the page of one of its sections once the volume has gone (L162).
 ///
 /// Version history:
-///   1.0 — L162: moved out of `CorpusVolumeDetailView`, for `CorpusSectionDocumentView` to draw too
+///   1.0 — L162: moved out of `CorpusVolumeDetailView`, for `CorpusSectionDocumentView` to draw too, with a least height of
+///         its own
 private struct CorpusVolumeNotDownloadedView: View {
     let volume: VolumeManifestEntry
     /// Asks for the volume's download, for the page that draws this.
@@ -1361,7 +1362,10 @@ private struct CorpusVolumeNotDownloadedView: View {
                 .disabled(appState.downloadManager == nil)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // `minHeight`, because the failed download's line may not compress: without it the window's least height is that
+        // line wrapped at no width, some 890 points, and a shorter window drew an open chapter's title up under its
+        // toolbar (the check copy, 2026-12-22). The volume's page has a floor of its own (`structureFloor`).
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         .padding()
     }
 

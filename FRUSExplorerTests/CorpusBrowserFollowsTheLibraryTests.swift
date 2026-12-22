@@ -1333,6 +1333,22 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
                 "VoiceOver isn't told that the download failed")
     }
 
+    @Test("A failed download's line asks the window for no height, so it can't push an open chapter up under the toolbar")
+    func theOfferAsksForNoHeight() throws {
+        let window = try Self.source("App/MacCorpusBrowserWindow.swift")
+        let view = try #require(window.range(of: "private struct CorpusVolumeNotDownloadedView: View {"))
+        let end = try #require(window.range(of: "\n}\n", range: view.upperBound..<window.endIndex))
+        let offer = window[view.upperBound..<end.lowerBound]
+        let notice = try #require(offer.range(of: "DownloadFailureNotice(failure: failure)"))
+        // The last frame of the view, around all it draws.
+        let frame = try #require(offer.range(of: ".frame(", options: .backwards))
+        #expect(notice.upperBound <= frame.lowerBound)
+        #expect(offer[frame.lowerBound...].hasPrefix(".frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)"), """
+            the window's least height is the failed download's line wrapped at no width, taller than most windows, and \
+            the title of an open chapter is drawn up under the toolbar
+            """)
+    }
+
     @Test("The page and the chapter of a removed volume from the reader's own file say so, with no button (answer 738)")
     func aRemovedOwnFileIsNamed() throws {
         let window = try Self.source("App/MacCorpusBrowserWindow.swift")
