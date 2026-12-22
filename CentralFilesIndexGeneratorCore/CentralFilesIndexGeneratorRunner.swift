@@ -92,6 +92,8 @@ public struct GoldenCheck: Sendable, Equatable {
 ///   1.6 — 2026-12-05 (L105, #2070): REPARSE_COUNTRY_ROLLS offline mode
 ///   1.7 — 2026-12-17 (L138, #2258): REPARSE_COUNTRY_ROLLS reads the rolls' places too, and a
 ///         golden check holds Argentina's despatches to the roll of Kirk's of 24 February 1866
+///   1.8 — 2026-12-22 (L163, the owner's answer 732): a golden check holds Venezuela's notes of 1896
+///         to 1906 to their roll, whose title has lost the last digit of its first year
 public struct CentralFilesIndexGeneratorRunner {
 
     /// NARA series NAID for the 1906–1910 Numerical File.
@@ -129,6 +131,10 @@ public struct CentralFilesIndexGeneratorRunner {
         // Ministers to Argentina, whose file unit's spelled-out lead once keyed its rolls by the title.
         CountryGoldenCheck(category: .despatches, geoKey: "argentina", dateISO: "1866-02-24",
                            expectedNaId: "188924704", source: "frus1866p2/d250"),
+        // Andrade's note, on Venezuela's last roll, titled `Apr. 2, 189&-Aug. 11, 1906`: read with the
+        // end's year, it held no letter from before April 1906 (L163, the owner's answer 732).
+        CountryGoldenCheck(category: .notesFrom, geoKey: "venezuela", dateISO: "1898-04-23",
+                           expectedNaId: "188288899", source: "frus1898/d1144"),
     ]
 
     private init() {}

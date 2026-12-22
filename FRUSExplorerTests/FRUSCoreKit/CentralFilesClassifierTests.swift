@@ -365,10 +365,11 @@ struct CentralFilesClassifierTests {
     @Test("Where no legation's chapter lies below, a letter datelined abroad is still guessed to be a despatch")
     func theGuessStandsWithoutALegationChapter() throws {
         let index = try #require(CentralFilesIndexStore.shared)
-        // frus1866p2 d256, whose dateline the OCR damaged.
+        // frus1865p4 d17: a letter to the U.S. minister, from a citizen of Buenos Ayres. (This was frus1866p2 d256,
+        // whose damaged dateline has been read as our legation's since #2316.)
         let homes = CentralFilesClassifier.documentHomes(
-            header: "Mr. Kirk to Mr. Seward.", dateline: "Legation of the Untted States, Buenos Ayrcs, May 12, 1866.",
-            sectionPath: ["Correspondence.", "Argentine Republic."], index: index, roster: .empty)
+            header: "Mr. Tomas Guido to Mr. Kirk.", dateline: "Buenos Ayres, May 30, 1865.",
+            sectionPath: ["Argentine Republic"], index: index, roster: .empty)
         #expect(homes.map(\.classification.category) == [.despatches], "\(homes)")
         #expect(homes.first?.classification.confidence == .medium)
     }

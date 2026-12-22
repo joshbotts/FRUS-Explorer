@@ -36,6 +36,9 @@ struct CountrySeriesIndexBuilderTests {
                           title: "Despatches from U.S. Ministers to the German States and Germany, 1799-1801, 1835-1906, 1799-1906")
     static let china = (naId: "177380739", title: "Despatches from U.S. Ministers to China, 1843-1906")
     static let switzerland = (naId: "177380756", title: "Despatches from U.S. Ministers to Switzerland, 1853-1906")
+    static let colombia = (naId: "177380752", title: "Despatches from U.S. Ministers to Colombia, 1820-1906")
+    static let venezuela = (naId: "183303942",
+                            title: "T93 - Notes from the Venezuelan Legation in the United States to the Department of State, 1835-1906")
 
     @Test("Of two inverted dates, the one in order with the neighbours stays and the other is theirs")
     func invertedRollBetweenGoodNeighbours() throws {
@@ -80,6 +83,26 @@ struct CountrySeriesIndexBuilderTests {
             Self.item("189383038", "Apr. 6, 1885-June 30, 1886", fileUnit: swiss.naId, fileUnitTitle: swiss.title),
         ]
         #expect(try Self.dates("189382532", among: unsplit) == ["1884-02-20", "1885-04-06"])
+    }
+
+    @Test("A start whose year has lost its last digit is in the first year of its decade that follows the roll before")
+    func unreadableLastDigitFollowsTheRollBefore() throws {
+        let unit = Self.venezuela
+        let notes = [
+            Self.item("188287901", "Apr. 19, 1893-Mar. 28, 1896", fileUnit: unit.naId, fileUnitTitle: unit.title),
+            Self.item("188288899", "Apr. 2, 189&-Aug. 11, 1906", fileUnit: unit.naId, fileUnitTitle: unit.title),
+        ]
+        // It had borrowed the end's year, so a lookup of 1896 to March 1906 found no roll of Venezuela's notes.
+        #expect(try Self.dates("188288899", among: notes, category: .notesFrom) == ["1896-04-02", "1906-08-11"])
+        #expect(try Self.dates("188288899", among: [notes[1]], category: .notesFrom) == ["1890-04-02", "1906-08-11"],
+                "with no roll before, the decade's first year")
+        let bogota = Self.colombia
+        let despatches = [
+            Self.item("189294570", "Aug. 1-Nov. 26, 1890", fileUnit: bogota.naId, fileUnitTitle: bogota.title),
+            Self.item("189295035", "Dec. 2. 189Cl-June 30, 1891", fileUnit: bogota.naId, fileUnitTitle: bogota.title),
+            Self.item("189295550", "July 3, 1891-Jan. 31, 1892", fileUnit: bogota.naId, fileUnitTitle: bogota.title),
+        ]
+        #expect(try Self.dates("189295035", among: despatches) == ["1890-12-02", "1891-06-30"])
     }
 
     @Test("A roll without a good neighbour on each side keeps the dates its title gives")

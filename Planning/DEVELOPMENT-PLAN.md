@@ -9858,3 +9858,32 @@ Row L162 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#
 **Records.** The plan: the row's record, decisions 1175 to 1185, §3's four entries marked as filed and mended, and L165's Merged line. The manuals: §5.1 and §5.1a of both, and a sentence on an empty subseries in the iPhone and iPad's. `.claude/rules/ui-tests.md`'s row and the runbook's entry for `VolumeRemovalTests`, and `SeriesMapsViewsTests`' row cut from 2,173 characters to 857, since its entry had the rest. EditableContent: a new §22 and §23 in `07-Search-and-Browse.md`, 44 ranges re-pointed, two *ships at* lines, and the Amendment-Log's bullet.
 
 **Offered, not taken,** and **not done:** the plan's record.
+
+## Session 2026-12-22 — L163, Source Explorer places a letter from before 1906 by the legation its dateline names, and by its chapter only where the dateline names none; and one of Venezuela's rolls begins in 1896 (#2316; the owner's answers 732, 735 and 736)
+
+Row L163 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#2311) on `claude/l163-pre-1906-placement`, in a session and worktree of its own: an issue that L138 found (the owner's answer 725), and what the owner decided on 2026-12-22 (answers 732, 735 and 736; decisions 1146, 1186 and 1187). Shared code: the kit's pre-1906 rules and a generator's core. No index version, no stored property, and none of the National Archives' quota spent.
+
+**What was wrong.** Source Explorer predicted a letter's microfilm from the chapter it's printed in, and read the dateline for only a few names of our missions.
+- **A date alone, or a place in the United States,** was guessed to be a U.S. despatch. *Mr. Adee to Duke de Arcos*, "August 5, 1901.", was one from Argentina, since it's printed in Argentina's chapter.
+- **A U.S. mission named in a form the app didn't list** was guessed at, or had no answer: 141 letters in 47 volumes, most of the forms damaged by OCR.
+- **Every note in a foreign legation's chapter** was that legation's, whoever wrote it.
+- **A letter an envoy wrote away from Washington** had no answer in his legation's own chapter.
+- **Found by measuring the fix:** the same rule decides 2,109 letters that the issue doesn't name, 396 of them wrong and 1,713 with no answer. The owner took them all.
+- **Found on the way:** the National Archives' title for Venezuela's last roll of notes has lost a digit ("Apr. 2, 189&-Aug. 11, 1906"), and the index had it beginning in 1906.
+
+**The fix.**
+- **`CentralFilesDateline.swift`,** new in the kit, reads what a dateline names, from tables of what the volumes print, misprints included.
+- **`CentralFilesClassifier.documentHomes`** goes by the mission first, and by the chapter where there's none. It asks the register of chiefs of mission who wrote a letter that its dateline can't place.
+- **`classify`** guesses a despatch only for a place abroad, and goes by a foreign legation's name before that legation's own chapter, so 109 notes there are Likely where they were Possible.
+- **Three sentences** say why, in the owner's choice of words.
+- **`HistoricalDateParser`** reads "189&" as its decade, and `CountrySeriesIndexBuilder` lets the roll before it settle the year. `central-files-index.json` was made again offline: one roll of 6,654 moves.
+
+**The defect, shown first** (decision 183): the new suite's 15 tests over 68 real letters and 62 forms, on each stage of the rules. Ten fail on `v2`'s (126 issues), five with kinds 2 and 3 in (28), two with kind 1 (9), and none with kind 4; the other five hold what mustn't change. A test added at the end failed for all nine of its letters on the rules before its commit (18 issues). The generator's two failed on the old rule (3 issues).
+
+**Measured.** All 39,273 documents from before 1906, and the 9,176 with enclosures, through the kit's own code, before the change and after each kind: 3,294 change, each accounted for and each group read. No enclosure does. 34,729 have an answer, where 33,347 had.
+
+**Checks,** each heavy job through `Scripts/heavy.sh`: the kit's build; seven package suites, 4,744 tests; the 38 unit suites nearest the change on an iPhone 17 under iOS 27.0, 642 tests; the Mac build; and the landing set at `1b5e2b535`, from 09:02 to 09:25 UTC on 2026-12-22 (`swift test`, 6,131 tests; the unit target, 9,777 tests, 17 skipped). No test failed. Source Explorer was then drawn on that iPhone for 13 of the letters, and each shows the answer and the sentence it should.
+
+**Records.** The plan: the row's record, decisions 1186 to 1196, and L162's Merged line. Both manuals, the generators' runbook (`REPARSE_COUNTRY_ROLLS`) and the kit's. EditableContent: three blocks in `06-Archives.md`, 32 ranges re-pointed, and the Amendment-Log's bullet.
+
+**Found, and left for after 1.1.1,** and **not run:** the plan's record.
