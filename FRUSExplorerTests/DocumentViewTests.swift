@@ -194,6 +194,32 @@ struct DocumentViewTests {
         #expect(printed.parse == 1949 && printed.route == 1949, "\(printed)")
     }
 
+    // MARK: - Source Explorer's note (L173)
+
+    /// A letter of 1861 prints "[Extract.]" under its heading, which its file tags as a source note. The page draws the
+    /// words and has no note to hand on, so Source Explorer says there's none (the owner's answer 795). A despatch of 1909
+    /// prints its file's number there, which is its source.
+    @Test("The page hands Source Explorer no note for words of the book's own, and a later despatch's own (L173)")
+    func sourceNoteHandedOn() async throws {
+        for (document, note) in [(PrintedMarkFixtures.letter, nil), (PrintedMarkFixtures.despatch, "File No. 14867/7.")] {
+            let xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>Test Volume</title></titleStmt></fileDesc></teiHeader>
+              <text><body>\(document.xml)</body></text>
+            </TEI>
+            """
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("frus-docview-\(UUID().uuidString).xml")
+            try xml.write(to: url, atomically: true, encoding: .utf8)
+            defer { try? FileManager.default.removeItem(at: url) }
+            let vm = DocumentViewModel(entry: makeEntry(documentId: document.id, volumeId: document.volume), volumeEntry: nil,
+                                       parser: FRUSDocumentParser())
+            await vm.load(volumeURL: url)
+            #expect(vm.renderModel != nil && vm.loadError == nil)
+            #expect(vm.sourceNote == note, "\(document.volume): \(vm.sourceNote ?? "none")")
+        }
+    }
+
     // MARK: - Reading History
 
     @Test("recordReadingHistory inserts a ReadingHistoryEntry with the correct projectId")

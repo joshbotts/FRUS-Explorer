@@ -37,6 +37,8 @@ import Foundation
 //          document's text as a drawn part, so an endpoint on one maps where the mark stands
 //          instead of to -1, and a selection that starts or ends on a mark keeps Highlight and
 //          Excerpt. The flat text, and so every stored highlight's offsets, are unchanged
+//   1.4 — L173: `drawnPartHolding` takes a mark of the book's own ("[Translation.]") as a drawn part
+//          too, now that the page draws its words. The flat text is unchanged
 
 /// Flat-text offset engine, embedded as a Swift string constant so the script
 /// is available in both the app bundle and the unit-test host without any
@@ -224,13 +226,15 @@ function rangeEndpointToOffset(node, localOffset) {
 // note in a list's head or label, or loose between a label and its item — moves to where that part
 // does, since all of the part after the mark is skipped. Its popover and the Footnotes list still
 // map to -1.
+// L173: words of the book's own that a volume's file tags as a note ("[Translation.]") are data-skip
+// too, and move the same way: a drag that starts on them starts at the text after them.
 function drawnPartHolding(node) {
   const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-  const part = el && el.closest('.list-heading, .list-label, .list-aside, .list-trailing, .table-caption, .frus-figure, .element-space, .fn-marker');
+  const part = el && el.closest('.list-heading, .list-label, .list-aside, .list-trailing, .table-caption, .frus-figure, .element-space, .fn-marker, .printed-mark');
   if (!part || !part.closest('.frus-document')) return null;
   // Inside a skipped element that is not itself one of these parts — a footnote popover — it stays -1.
   const outer = part.parentElement && part.parentElement.closest(
-    '[data-skip="1"]:not(.list-heading):not(.list-label):not(.list-aside):not(.list-trailing):not(.table-caption):not(.frus-figure):not(.element-space):not(.fn-marker)');
+    '[data-skip="1"]:not(.list-heading):not(.list-label):not(.list-aside):not(.list-trailing):not(.table-caption):not(.frus-figure):not(.element-space):not(.fn-marker):not(.printed-mark)');
   return outer ? null : part;
 }
 // The first mapped character after `el` in document order, or the end of the flat text when

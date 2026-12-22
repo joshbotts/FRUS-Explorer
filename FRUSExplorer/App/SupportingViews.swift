@@ -2047,6 +2047,8 @@ struct GlossDetailSheet: View {
 ///          look-up (#2211); each window is titled, and a document's own names the document (#2234); a
 ///          document's own window brought back by macOS shows its note again, where it showed the
 ///          collections (#2214)
+///   1.5 — L173: a document's note is asked for by `SourceNoteParser.sourceNote(_:inVolume:)`, whichever
+///          way the window was opened, one that macOS brings back included
 struct SourceExplorerWindowView: View {
     /// Which window this is: a document's own, or the one that belongs to none (M-2 / W-2b, #2211).
     ///
@@ -2253,7 +2255,7 @@ struct SourceExplorerWindowView: View {
     private var noteContent: some View {
         if let snap = noteSnapshot {
             MacSourceExplorerView(
-                rawSourceNote: snap.note,
+                rawSourceNote: SourceNoteParser.sourceNote(snap.note, inVolume: snap.volumeId) ?? "",
                 documentYear: snap.year,
                 indexingPipeline: appState.indexingPipeline,
                 onRelatedDocumentTapped: { vid, did in

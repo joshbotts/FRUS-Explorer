@@ -379,12 +379,12 @@ struct FRUSOffsetEngineTests {
         let skippedTexts: [String]
     }
 
-    /// Loads `fixture` through the reader's real pipeline and returns the Swift flat text, the
-    /// offset engine's flat text, and what the DOM draws.
+    /// Loads `fixture`, a document of `volumeId` where the test names one, through the reader's real
+    /// pipeline and returns the Swift flat text, the offset engine's flat text, and what the DOM draws.
     private func listParity(
-        _ fixture: String
+        _ fixture: String, volumeId: String? = nil
     ) async throws -> (swift: String, js: String, dom: ListDOMReport) {
-        let m = try await ListShapeFixtures.renderModel(fixture)
+        let m = try await ListShapeFixtures.renderModel(fixture, converter: ASTToRenderNodeConverter(volumeId: volumeId))
         let html = HTMLTemplate.build(model: m, colorScheme: .light)
         let harness = OffsetEngineTestHarness()
         try await harness.load(html)
@@ -455,6 +455,23 @@ struct FRUSOffsetEngineTests {
             #expect(swift.contains(cell), "the cells must still be flat text")
             #expect(swift == js, "Swift/JS flat text diverged on the table captioned \(caption)")
         }
+    }
+
+    // MARK: Words of the book's own (L173)
+
+    /// `renderingVersion` can't see words that reach the DOM outside their `data-skip` element: the offset engine would
+    /// count "[Extract.]", and every highlight after it would be drawn ten characters early. Only this parity sees that.
+    @Test("Words of the book's own are drawn, offset-invisible, and Swift and JS still agree on the flat text (L173)",
+          arguments: PrintedMarkFixtures.marked)
+    func printedMarkParity(_ document: PrintedMarkFixtures.Document) async throws {
+        let (swift, js, dom) = try await listParity(document.xml, volumeId: document.volume)
+        let compact = PrintedMarkFixtures.compact
+        for mark in document.marks {
+            #expect(compact(dom.documentText).contains(compact(mark.drawn + mark.next)),
+                    "“\(mark.drawn)” isn't drawn above “\(mark.next)”: \(dom.documentText)")
+            #expect(dom.skippedTexts.contains(mark.drawn), "“\(mark.drawn)” is drawn outside data-skip: \(dom.skippedTexts)")
+        }
+        #expect(!swift.isEmpty && swift == js, "Swift/JS flat text diverged on \(document)")
     }
 }
 
@@ -680,6 +697,34 @@ struct ListLabelSelectionTests {
         #expect(selection.text.contains("In discussing agricultural problems"))
         #expect(selection.text.contains("(2)") && selection.text.contains("(3)"),
                 "the selection's own text lost a label it crosses: \(selection.text.debugDescription)")
+    }
+
+    /// The words under a letter's heading are where a drag over the whole letter starts, as a table's caption is.
+    @Test("A drag that starts or ends on words of the book's own keeps its offsets (L173)")
+    func dragOverAPrintedMark() async throws {
+        let model = try await PrintedMarkFixtures.model(PrintedMarkFixtures.letter)
+        let harness = OffsetEngineTestHarness()
+        try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
+        let flat = buildFlatText(from: model)
+        let mark = "document.querySelector('.printed-mark')"
+        let number = try offset(of: "No. 1.]", in: flat)
+
+        let (from, starting) = try await drag(harness, dragScript(
+            scrollTo: mark, from: "inText(\(mark), null, 2)",
+            to: "inText(document.querySelector('p.body:not(.printed-mark)'), null, 12)"))
+        #expect(from.error == nil, "\(from.error ?? "")")
+        let start = try #require(starting, "the selection bridge posted nothing")
+        #expect(start.hasOffsets, "carets \(from.startCaret ?? "") and \(from.endCaret ?? ""): \(start.start)–\(start.end)")
+        #expect(start.start == number, "the selection should begin at the text after the words")
+        #expect(start.end == (try offset(of: ": Contrary to what", in: flat)) + 12)
+
+        let (to, ending) = try await drag(harness, dragScript(
+            scrollTo: mark, from: "inText(document.querySelector('.frus-document h2'), null, 1)",
+            to: "inText(\(mark), null, 4)"))
+        #expect(to.error == nil, "\(to.error ?? "")")
+        let end = try #require(ending, "the selection bridge posted nothing")
+        #expect(end.hasOffsets && end.start == 1 && end.end == number,
+                "carets \(to.startCaret ?? "") and \(to.endCaret ?? ""): \(end.start)–\(end.end)")
     }
 
     @Test("A drag that starts on a list heading selects from the list's first item, highlightably")

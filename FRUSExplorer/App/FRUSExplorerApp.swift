@@ -5383,6 +5383,8 @@ private struct ContinuationHost: ViewModifier {
 ///   1.0 — Session 2026-08-10: #752 (audit L-40)
 ///   1.1 — Session 2026-09-24: #1368 — the related-document hand-off goes to the window the close
 ///          brings forward
+///   1.2 — L173: the note is asked for by `SourceNoteParser.sourceNote(_:inVolume:)`, in a window iPadOS brings
+///          back too
 private struct SourceExplorerWindowContent: View {
 
     /// The restorable request describing this window's content.
@@ -5402,7 +5404,8 @@ private struct SourceExplorerWindowContent: View {
     var body: some View {
         NavigationStack {
             SourceExplorerView(
-                rawSourceNote: request.rawSourceNote,
+                rawSourceNote: SourceNoteParser.sourceNote(request.rawSourceNote,
+                                                           inVolume: request.documentVolumeId) ?? "",
                 documentYear: request.documentYear,
                 indexingPipeline: appState.indexingPipeline,
                 onRelatedDocumentTapped: { vid, did in

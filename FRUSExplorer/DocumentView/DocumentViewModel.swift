@@ -82,6 +82,8 @@ import SwiftData
 ///          document was opened; `printedDateline`
 ///   1.17 — L173: `redrawAsClassified()`, which both pages call once the reader has corrected the document's type or
 ///          taken the correction back; `load`, which they called, does nothing for a document already drawn
+///   1.18 — L173: `sourceNote` is asked for by `SourceNoteParser.sourceNote(_:inVolume:)`, so words of the book's own,
+///          such as "[Translation.]", are no document's source
 @Observable
 @MainActor
 public final class DocumentViewModel {
@@ -622,8 +624,8 @@ public final class DocumentViewModel {
         // Store plain text for summarization before converting to render model
         documentPlainText = SummarizationService.documentText(from: ast.nodes)
 
-        // Extract source note for Source Explorer
-        sourceNote = extractSourceNote(from: ast.nodes)
+        // The note Source Explorer reads, where the volume has source notes at all (the owner's answer 795).
+        sourceNote = SourceNoteParser.sourceNote(extractSourceNote(from: ast.nodes), inVolume: entry.volumeId)
 
         // Convert AST → render model with the reader's lookups (FRUSCoreKit's
         // `ASTToRenderNodeConverter.init(readerOf:lookups:brokenRefs:)`): persons and terms by

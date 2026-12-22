@@ -7,6 +7,9 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+#if canImport(SourceNoteKit)
+import SourceNoteKit
+#endif
 
 // MARK: - CollectionResolveError
 
@@ -331,6 +334,8 @@ extension CollectionEntryExport {
 ///   1.12 — L75: a page break a document's references name by its id settles to the document that holds it
 ///          (`IndexingPipeline.holder(ofPageBreak:inVolume:)`, through the host's pipeline), in the document's
 ///          `settledPages`; a host with no pipeline settles none, and the references lead to the break's page
+///   1.13 — L173: a document's *Source:* line is asked for by `SourceNoteParser.sourceNote(_:inVolume:)`, so words of
+///          the book's own such as "[Translation.]" are never printed as one
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -1515,9 +1520,11 @@ public struct CollectionContentAssembly {
         // tri-state's `.sourceNoteOnly`, which the nil-pair derivation reproduces).
         let resolvedSourceNote: String?
         if sourceNoteOverride ?? batch.options.includeSourceNote {
-            resolvedSourceNote = try? await source.indexingPipeline?
+            let stored = try? await source.indexingPipeline?
                 .fetchDocumentSourceNote(volumeId: ref.volumeId,
                                          documentId: ref.documentId)
+            // An index made before the rule still holds the marks a volume of 1906 or earlier prints (L173).
+            resolvedSourceNote = SourceNoteParser.sourceNote(stored, inVolume: ref.volumeId)
         } else {
             resolvedSourceNote = nil
         }
@@ -2187,7 +2194,7 @@ public struct CollectionContentAssembly {
              .suppliedText(let c), .sicText(let c):
             return renderNodePlainText(c)
         case .heading(let c), .dateline(let c), .salutation(let c),
-             .paragraph(let c), .attachmentHeading(let c):
+             .paragraph(let c), .attachmentHeading(let c), .printedMark(let c):
             return renderNodePlainText(c)
         case .letterOpener(let c), .letterCloser(let c),
              .editorialNoteBlock(let c), .titlePageBlock(let c):

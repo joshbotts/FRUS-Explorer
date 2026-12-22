@@ -17,6 +17,14 @@ import Testing
 @Suite("Which notes are only a mark of the book's own")
 struct PrintedMarkTests {
 
+    @Test("A note is handed on where its volume has source notes, or isn't known")
+    func theNoteHandedOn() {
+        #expect(SourceNoteParser.sourceNote("[Translation.]", inVolume: "frus1865p4") == nil)
+        #expect(SourceNoteParser.sourceNote("File No. 14867/7.", inVolume: "frus1909") == "File No. 14867/7.")
+        #expect(SourceNoteParser.sourceNote("File No. 14867/7.", inVolume: nil) == "File No. 14867/7.")
+        #expect(SourceNoteParser.sourceNote(nil, inVolume: "frus1909") == nil)
+    }
+
     /// The marks at the head of an enclosure, an attachment or an extract: 1,923 notes, 172 wordings.
     static let marks = [
         "Annex", "[Annex]", "(Annex 1)", "Annex 1", "[Annex 1]", "[Annex 1—Tab A]", "Annex 2", "[Annex 2]",

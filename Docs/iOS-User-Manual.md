@@ -830,7 +830,7 @@ Footnote markers and cross-reference links are tappable: a footnote marker scrol
 
 **Footnote numbers are the volume's own.** A marker shows the number as printed — including the symbols some nineteenth-century volumes use (`*`, `†`, `‡`) and the numbers that run continuously across a printed page rather than restarting at 1 in each document, which is the norm before roughly 1930. The list at the foot of the document repeats those same numbers. This matters when you are checking a citation: a note cited as *FRUS 1915, p. 442 n. 47* is the note the app labels 47.
 
-A document's **source note** — the archival provenance statement the volume prints unnumbered above the text — carries an archive-box mark (▤) instead of a number, because it has none in the original. Tap it to read the note, or open **Sources** (Section 14) to resolve it against the National Archives catalog.
+A document's **source note** — the archival provenance statement the volume prints unnumbered above the text — carries an archive-box mark (▤) instead of a number, because it has none in the original. Tap it to read the note, or open **Sources** (Section 14) to resolve it against the National Archives catalog. The volumes through 1906 print no source notes. Words above a letter there, such as *[Translation.]*, *[Extract.]* or *No. 263.*, are the book's own, and the page prints them where the book does.
 
 **A cross-reference to a footnote lands on that footnote.** FRUS editors often point not at a document but at a particular note inside one — most often a note in a *different* document. Following one opens that document and scrolls to the note itself, briefly tinting it so you can see which of the entries was meant, rather than dropping you at the top of the document to hunt for it.
 
@@ -1287,7 +1287,7 @@ Every FRUS document was selected from original archival material, and each carri
 
 If your research will ever take you to College Park or a presidential library, this is the part of the app to learn well — it does much of an archive trip's paperwork before you travel (a worked plan is in Section 18.3).
 
-**Coverage.** Source notes are extracted for **every era of the series**, including the modern volumes (roughly 1955 onward) that encode the note inside the document heading rather than as a standalone note. If a document has a source note in the published volume, FRUS Explorer has it.
+**Coverage.** Source notes are extracted for **every era of the series**, including the modern volumes (roughly 1955 onward) that encode the note inside the document heading rather than as a standalone note. If a document has a source note in the published volume, FRUS Explorer has it. The volumes through 1906 print none. For a letter from those years, Source Explorer names the series of diplomatic records it belongs to, where it can.
 
 ### 14.1 Opening It
 

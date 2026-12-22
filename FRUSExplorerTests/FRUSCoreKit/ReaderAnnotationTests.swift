@@ -42,6 +42,8 @@ import Crypto
 ///          from a negative start and `render` to skip a highlight whose range throws
 ///   1.3 — L85 (#2132): `kSelectionJS`'s pin re-taken, when `drawnPartHolding` came to take a
 ///          footnote mark in the document's text as a drawn part
+///   1.4 — L173: `kSelectionJS`'s pin re-taken, when `drawnPartHolding` came to take words of the
+///          book's own (`.printed-mark`) as a drawn part
 @Suite("The reader's annotation scripts, as both hosts load them")
 struct ReaderAnnotationScriptTests {
 
@@ -64,13 +66,18 @@ struct ReaderAnnotationScriptTests {
     /// Highlight and Excerpt, and it now maps where the mark stands (`FootnoteMarkSelectionTests`, in
     /// WebKit, in Xcode). The engine's and the renderer's pins did not move, so the flat text and
     /// every stored highlight's place in it are as they were.
+    ///
+    /// It was re-taken again on 2026-12-22 (L173), to 9,218 bytes, when the page came to draw words of
+    /// the book's own ("[Extract.]") that a volume's file tags as a source note. They're `data-skip`,
+    /// so without the script's change a drag that starts on them would map to -1 and lose Highlight and
+    /// Excerpt (`ListLabelSelectionTests.dragOverAPrintedMark`). The other two pins did not move.
     static let pins: [(name: String, script: String, sha256: String, bytes: Int)] = [
         ("kOffsetEngineJS", kOffsetEngineJS,
          "a5899b4968614a86cc50b8faf3e5d1ddcf7a9f93f1c21f6b87a861fc23f0ef3b", 805),
         ("kHighlightsJS", kHighlightsJS,
          "21c2f36e9b9652904cee90177897387e0cd6c7e4dc5ad35bb429dc7915e083de", 3_557),
         ("kSelectionJS", kSelectionJS,
-         "a91e45273e5d3c29ffffd41fc981233d9b052d4e03393939fc2f3bd9cdd29c6c", 8_993),
+         "63cbe80fafd9fed9c88afc6988a286f4856a29420c83728e562863df38e241c4", 9_218),
     ]
 
     private static func sha256(_ text: String) -> String {

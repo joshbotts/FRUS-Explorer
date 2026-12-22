@@ -12709,7 +12709,8 @@ enum NestedFootnoteFixtures {
     """
 
     /// `frus1863p2/d293`: an unnumbered source note, `[Circular.]`, carrying the starred note "Same to other legations
-    /// in Europe."
+    /// in Europe." Since L173 a converter that knows the volume makes text of those words (`PrintedMarkFixtures.circular`);
+    /// the one here isn't told it, so they keep the shape of a note.
     static let starredInSourceNote = """
     <div type="document" subtype="historical-document" n="293" xml:id="d293">
       <note rend="inline" type="source">[Circular.]<note n="*" xml:id="d293fn1"
