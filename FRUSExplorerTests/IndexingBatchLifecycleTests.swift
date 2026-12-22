@@ -36,6 +36,8 @@ import Foundation
 /// Version history:
 ///   1.0 — queue-grained indexing banner
 ///   1.1 — 2026-12-18 (L156): the wait for the queue's end waits first for AppState to read both volumes' ends
+///   1.2 — 2026-12-22 (L166, #2320): the watchdog's test shortens the timeout on its own `AppState`, where it shortened
+///         it for every queue in the process
 @Suite("Indexing — queue lifecycle across volumes")
 struct IndexingBatchLifecycleTests {
 
@@ -189,19 +191,15 @@ struct IndexingBatchLifecycleTests {
 
     @Test("A queue whose backlog never empties still ends — the banner cannot get stuck")
     func wedgedQueueEndsOnTheWatchdog() async throws {
-        let restore = await MainActor.run { AppState.indexingBatchStallTimeout }
-        await MainActor.run { AppState.indexingBatchStallTimeout = 0.4 }
-        defer { Task { @MainActor in AppState.indexingBatchStallTimeout = restore } }
-
         try await withTwoVolumePipeline { pipeline, appState in
+            await MainActor.run { appState.indexingBatchStallTimeout = 0.4 }
             // Index one of two. The backlog keeps the other volume in it forever, which
             // is exactly the shape of a corrupt download the pipeline can never finish —
             // and the shape of a manual one-volume reindex while others sit unindexed.
             try await pipeline.indexVolume("frus1969-76v01")
             let stillQueued = try await waitUntil(in: appState) { ($0.indexingBatch?.completed ?? 0) >= 1 }
-            #expect(stillQueued)
-            #expect(await MainActor.run { appState.indexingBatch } != nil,
-                    "precondition: the non-empty backlog is holding the queue open")
+            // One reading finds the queue standing and its volume counted: a second could come after the 0.4 s (#2320).
+            #expect(stillQueued, "precondition: the non-empty backlog is holding the queue open")
 
             let ended = try await waitUntil(in: appState, timeout: .seconds(5)) { $0.indexingBatch == nil }
             #expect(ended, "the watchdog must tear a stalled queue down; a permanent banner is worse than an early one")
