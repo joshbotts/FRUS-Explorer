@@ -2556,12 +2556,15 @@ public struct SourceNoteParser {
     ///   the class side gained them first and the item side turned out to use them too),
     ///   `orig`/`Orig.` (`663.119/orig: Telegram`), a short lowercase token (`…/la`), and a
     ///   trailing item letter (`…/544a`).
+    ///   The body was capped at 50 characters, and a subdivision at 40, until index version 81: at 60, three notes of
+    ///   the file `462.11 EW International Telephone and Telegraph Corporation` (`frus1945v04`) and one that names a trust
+    ///   company (`frus1935v03` d1059) are read, which the parser took for no central file (plan of record row L171).
     /// * The infix may itself be **slash-subdivided** — `711.00111 Armament Control/Military
     ///   Secrets /418` (93 notes), `811.612 Oranges/Spain/—` — with an optional space either
     ///   side of the final slash, and the infix separator is optional because OCR sometimes
     ///   joins it (`811.612Oranges/Spain/—`).
     private static let decimalFileRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"^[A-Z0-9¼½¾⅓⅔⅛⅜⅝⅞]+\.[A-Z0-9.¼½¾⅓⅔⅛⅜⅝⅞]*[A-Z0-9¼½¾⅓⅔⅛⅜⅝⅞](?:[ –—-]?[A-Z0-9 ().,;'’&.–—-]{0,50}?(?:/[A-Z0-9 ().,;'’&.–—-]{1,40}?)*)?\s?/\s?(?:[Oo]rig\.?|[\d–—\-¼½¾⅓⅔⅛⅜⅝⅞]+[a-z]?|[a-z]{1,4}(?![A-Za-z]))"#,
+        pattern: #"^[A-Z0-9¼½¾⅓⅔⅛⅜⅝⅞]+\.[A-Z0-9.¼½¾⅓⅔⅛⅜⅝⅞]*[A-Z0-9¼½¾⅓⅔⅛⅜⅝⅞](?:[ –—-]?[A-Z0-9 ().,;'’&.–—-]{0,60}?(?:/[A-Z0-9 ().,;'’&.–—-]{1,60}?)*)?\s?/\s?(?:[Oo]rig\.?|[\d–—\-¼½¾⅓⅔⅛⅜⅝⅞]+[a-z]?|[a-z]{1,4}(?![A-Za-z]))"#,
         options: .caseInsensitive
     )
 

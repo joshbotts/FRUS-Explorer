@@ -673,6 +673,8 @@ volumes have another key than at 79, 6,839 of them from the bare class: `740.001
 `800.51 W 89 France/507` is `800.51W89` (80 stored `800.51W`), and `352.1153 St 2/1` is `352.1153St2` (80 stored
 `352.1153`). 2,671 documents in 86 volumes have another key so than at 80, most of them in the volumes for
 1921 to 1928, which print nearly every such number with spaces.
+81 also reads the initials 80 left in 246 documents of 46 volumes: `740.0011 E.W/2–745` is `740.0011-EW`, and
+`811.20 (D) E.D.B./854` is `811.20-EDB`.
 Check both indexes' versions before you compare a file's count across them. **Two
 readings are never stored**, since the column is the Department's decimal file and neither is: the
 Paris Peace Conference's own file (`record_group = '256'`, `Paris Peace Conf. 184.01102/146`, the

@@ -60,6 +60,7 @@ import Testing
 ///   1.6 — 2026-12-21 (L159, index version 80, the owner's answer 704): initials after a class, and the four files
 ///          printed in words, keyed as a footnote keys them
 ///   1.7 — 2026-12-22 (L171, index version 81, the owner's answer 766): a file's mark, which amends 1.4's one spelling
+///   1.8 — 2026-12-22 (L171, index version 81, the owner's answer 765): the prints of initials version 80 left
 @Suite("Decimal class forms (#2079)")
 struct DecimalClassFormsTests {
 
@@ -283,9 +284,10 @@ struct DecimalClassFormsTests {
         #expect(scanned("501.BC–Indonesia/10–2547: Telegram") == "501.BC")
         #expect(scanned("501 BB Palestine/9–2247") == "501.BB")
         #expect(scanned("501BB. Palestine/2–1148") == "501.BB")
-        // Capitals after a dash, kept as the spaced `740.00119 PW` is; the full stop inside the subdivision dropped, the
-        // one spelling of the owner's answer "As proposed".
-        #expect(scanned("740.00111A.R.–N.C./5") == "740.00111AR-NC")
+        // A file's initials printed in two sets, read together since index version 81 as `740.00111 A.R.N.C.` is (the
+        // owner's answer 765); until then the first set stood as the class's subdivision, `740.00111AR-NC`.
+        #expect(scanned("740.00111A.R.–N.C./5") == "740.00111-ARNC")
+        // Capitals after a dash, kept as the spaced `740.00119 PW` is.
         #expect(scanned("740.00119–P.W./1–847") == "740.00119-PW")
         // An agency after a dotless class, as the dotted `103. XMB` is read.
         #expect(scanned("Source: Department of State, Central Files, 103– XMB /3–1355. Confidential.") == "103.XMB")
@@ -531,6 +533,113 @@ struct DecimalClassFormsTests {
         #expect(stored(note) == key)
         // The key a footnote printing the same file gives it, which the two now share.
         #expect(FootnoteCitationScanner.classCandidates(inNote: note).first?.classKey == key)
+    }
+
+    /// The prints of a file's initials that version 80 left on the class alone, or on a key of their own (plan of record
+    /// row L171, the owner's answer 765, index version 81): 243 source notes in 46 volumes. Each is keyed as the file's
+    /// other notes are. One of each print, the corpus's own; the note's volume and number stand beside it.
+    @Test("Initials version 80 left are keyed as their file is (L171)", arguments: [
+        // A parenthesis hard against them: frus1946v03 d25, frus1947v06 d366, d169 and d389.
+        ("740.0011 EW(Peace)/8–146", "740.0011-EW"),
+        ("740.0011 PW(Peace)/1–2847", "740.0011-PW"),
+        ("740.00119 FEAC(Info)/1–1347: Telegram", "740.00119-FEAC"),
+        ("740.0011 P.W.(Peace)/7–2847: Telegram", "740.0011-PW"),
+        // After a dash, a note that had no key: frus1947v06 d391.
+        ("740.0011–P.W. (Peace)/8–647", "740.0011-PW"),
+        // The file in parentheses: frus1942v02 d392 and d420, frus1941-43 d28.
+        ("740.0011 (E. W.)/11–742: Telegram", "740.0011-EW"),
+        ("740.0011 (E.W.)/11–742: Telegram", "740.0011-EW"),
+        ("740.0011 (European War 1939)/12–1941", "740.0011-EW"),
+        // The last stop missing: frus1945v03 d187, frus1928v02 d798, frus1941v05 d592, frus1945v05 d217, frus1939v05
+        // d30, frus1946v05 d139.
+        ("740.00119 E.W/4–2345", "740.00119-EW"),
+        ("711.5112 U.S/16", "711.5112-US"),
+        ("740.0011 P. W/974: Telegram", "740.0011-PW"),
+        ("740.00119 E W./5–1445: Telegram", "740.00119-EW"),
+        ("740.00111–A. R/A: Telegram", "740.00111-AR"),
+        ("800.4016 D.P /12–2546", "800.4016-DP"),
+        // The year run in: frus1943v03 d351, frus1944v05 d881, frus1943v01 d414, frus1944v02 d162.
+        ("740.0011 EW39/31460½", "740.0011-EW"),
+        ("740.0011EW1939/32765: Telegram", "740.0011-EW"),
+        ("740.00116 E.W.1939/921", "740.00116-EW"),
+        ("740.00112A E.W.1939/36597a: Airgram", "740.00112A-EW"),
+        // The class's own letter run in, or spaced: frus1946v11 d249 and d58.
+        ("740.00112AEW/8–1646: Airgram", "740.00112A-EW"),
+        ("740.00112 A EW/6–546: Circular telegram", "740.00112A-EW"),
+        // A dash after them, and hard against the class: frus1940v01 d852, frus1940v05 d332, d327 and d393,
+        // frus1929v02 d80.
+        ("740.00111 A.R.–Subs/la: Telegram", "740.00111-AR"),
+        ("740.00111 A.R.–N.C./7: Telegram", "740.00111-ARNC"),
+        ("740.00111A.R.–N.C./5", "740.00111-ARNC"),
+        ("740.00111A.R.–N.C/101: Telegram", "740.00111-ARNC"),
+        ("893.00P.R.Harbin/15", "893.00-PR"),
+        // Behind a letter in parentheses: frus1942v06 d60 and d64, frus1941v03 d230, frus1932v03 d727, frus1941v01 d759.
+        ("811.20 (D) E.D.B./854", "811.20-EDB"),
+        ("811.20(D)E.D.B./1173", "811.20-EDB"),
+        ("811.20 (D) E. M. D. E./103: Telegram", "811.20-EMDE"),
+        ("811.7493 (M) R.C.A./6", "811.7493-RCA"),
+        ("811.20 Defense (M) U.S.S.R./5", "811.20-USSR"),
+        // The words after a comma, a stop or nothing: frus1942v01 d22, frus1942v02 d50, frus1939v05 d140, frus1939v02
+        // d649, frus1940v01 d646, frus1931-41v02 d231.
+        ("740.0011, European War 1939/195321/6", "740.0011-EW"),
+        ("740.0011. European War 1939/19999: Telegram", "740.0011-EW"),
+        ("740.0011European War 1939/1227: Telegram", "740.0011-EW"),
+        ("740.0011European War, 1939/636a: Telegram", "740.0011-EW"),
+        ("740. 0011 European War 1939/3643: Telegram", "740.0011-EW"),
+        ("740.0011Pacific War/545", "740.0011-PW"),
+        // Misprints: frus1940v01 d82, frus1941v01 d129, frus1940v02 d666, frus1942v03 d464, frus1948v06 d536,
+        // frus1947v02 d193, frus1943v04 d689 and d690, frus1961-63v02 d29, frus1950v05 d964.
+        ("740.0011 Eurapean War 1939/2391", "740.0011-EW"),
+        ("740.0011 Eupropean War 1939/8959: Telegram", "740.0011-EW"),
+        ("740.0011 European. War 1939/5999: Telegram", "740.0011-EW"),
+        ("740.0011 Pacific war/2485: Telegram", "740.0011-PW"),
+        ("740.0011 pw (Peace)/5–1048", "740.0011-PW"),
+        ("740.0011 Peace EW/3–1747: Telegram", "740.0011-EW"),
+        ("740.0011 BW1939/26512: Telegram", "740.0011-EW"),
+        ("740.0011 BW 1939/26911", "740.0011-EW"),
+        ("Source: Department of State, Central Files, 751K.5-M SP/1-1962. Top Secret.", "751K.5-MSP"),
+        ("110.15 MC G /10–350", "110.15-MCG"),
+    ] as [(String, String)])
+    func initialsVersion80LeftAreKeyedAsTheirFileIs(note: String, key: String) {
+        #expect(scanned(note) == key)
+        #expect(stored(note) == key)
+    }
+
+    /// A central file whose name runs past fifty characters is a central file (plan of record row L171, index version
+    /// 81): the parser took `frus1945v04` d523, d524 and d526 and `frus1935v03` d1059 for none, so they stored no class.
+    @Test("A company's name in full does not hide its file (L171)")
+    func aCompanysNameInFullDoesNotHideItsFile() {
+        #expect(stored("462.11 EW/International Telephone and Telegraph Corp./8–1345: Telegram") == "462.11-EW")
+        #expect(stored("462.11 E.W. International Telephone and Telegraph Corporation/8–2245: Telegram") == "462.11-EW")
+        #expect(stored("462.11 E.W., International Telephone and Telegraph Corporation/9–1345: Telegram") == "462.11-EW")
+        #expect(stored("811.5034 (China) Thrift and Investment, Finance and Trust Corp./32: Telegram") == "811.5034")
+    }
+
+    /// What answer 765 leaves as it was: a group or a word in parentheses that is no file's initials (`frus1945v01` d352,
+    /// `frus1947v06` d338, `frus1945Berlinv01` d339), a letter in parentheses before a word or a name (`frus1940v03`
+    /// d257, `frus1941v06` d192, `frus1931v03` d328), initials with an ampersand (`frus1923v02` d751), a sovereign's
+    /// numeral (`frus1936v03` d211, `frus1938v02` d328), a mission's name (`frus1940v04` d937), a Coast Guard boat's
+    /// number (`frus1926v02` d175), and capitals that are words (`frus1961-63v22` d246). And three initials or more
+    /// whose last has no stop, which version 80 read: `frus1933-39` d62, and `frus1944v01` d61's note 98, whose clause
+    /// the footnote scanner ends there.
+    @Test("What is no file's initials keeps its key (L171)", arguments: [
+        ("500.CC (PC)/12–1745: Telegram", "500.CC"),
+        ("800.51W89 U.S.S.R/22: Telegram", "800.51W89-USSR"),
+        ("740.00119 E.A.C", "740.00119-EAC"),
+        ("740.00119 (Control Japan)/5–1247", "740.00119"),
+        ("740.00119 (Control) Germany/6–2845: Airgram", "740.00119"),
+        ("811.20 (D) Regulations/5745", "811.20"),
+        ("811.20 Defense (M) Chile/38b", "811.20"),
+        ("393.1154 (M) Andersen, Meyer & Company/1: Telegram", "393.1154"),
+        ("767.68119T&M/7: Telegram", "767.68119-TM"),
+        ("884.001 Selassie I/335: Telegram", "884.001"),
+        ("841.001 George VI/284½", "841.001"),
+        ("393.1163 C and M Alliance/79", "393.1163C"),
+        ("811.114C.G.44/29½", "811.114CG44"),
+        ("Source: Department of State, Central Files, 895B.00-FIVE YEAR/11-1461. Confidential.", "895B.00-FIVE"),
+    ] as [(String, String)])
+    func whatIsNoFilesInitialsKeepsItsKey(note: String, key: String) {
+        #expect(stored(note) == key)
     }
 
     /// What the reading of initials and words leaves as it was: a lone letter before the item's slash is the class's

@@ -302,6 +302,32 @@ struct ArchiveVisitRecordDerivationTests {
         #expect(visit.overlay.notes == [stored: "Ask first"])
     }
 
+    // MARK: A file's initials (L171, the owner's answer 765)
+
+    /// 1.1 kept `740.0011 EW39/31460½` under the class alone, with the war's other notes. The note is now of the European
+    /// War's own file, a target beside the one the reader set the row on, and starts with no choice (the owner's answer 731).
+    @Test("A note that gains its file's initials is a target of its own, and the row stays where it was set (L171)")
+    func aNoteThatGainsItsInitialsLeavesTheRowWhereItWas() async {
+        let (visit, tier) = await visit([("frus1943v03", "d354", "740.0011 Moscow/91: Telegram"),
+                                         ("frus1943v03", "d351", "740.0011 EW39/31460½")], storing: "class|740.0011")
+        #expect(Set(visit.model.targets.map(\.key)) == ["class|740.0011", "class|740.0011-EW"])
+        #expect(visit.overlay.tierAssignments == ["class|740.0011": tier.id])
+        #expect(visit.overlay.notes == ["class|740.0011": "Ask first"])
+        #expect(visit.overlay.excludedKeys == ["class|740.0011"])
+        #expect(visit.overlay.orphanKeys.isEmpty)
+    }
+
+    /// The dash that 1.1 left inside these initials, and the one that now stands before them, are not read: the row is the
+    /// same file's under either key, with nothing stored again.
+    @Test("A row on initials that 1.1 kept in two parts answers for the file (L171)")
+    func aRowOnInitialsInTwoPartsAnswersForTheirFile() async {
+        let (visit, tier) = await visit([("frus1940v05", "d327", "740.00111A.R.–N.C./5")],
+                                        storing: "class|740.00111AR-NC")
+        #expect(visit.model.targets.map(\.key) == ["class|740.00111-ARNC"])
+        #expect(visit.overlay.tierAssignments == ["class|740.00111-ARNC": tier.id])
+        #expect(visit.overlay.orphanKeys.isEmpty)
+    }
+
     @Test("A target several rows answer for shows its own key's row, else the first created, and lists the rest")
     func severalRowsShowOne() async {
         let note = "No. 1259.]"

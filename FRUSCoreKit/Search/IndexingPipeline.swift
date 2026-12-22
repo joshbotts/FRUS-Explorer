@@ -674,6 +674,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         Guinea from 1950 on, which the bundled schedules now name. No code here changed
 ///  4.87 — 2026-12-22 (L171, index version 81, the owner's answer 766): a file's letter and number, printed apart from
 ///         its class, are joined to it (`FootnoteCitationScanner.joiningFileMarks(_:)`)
+///  4.88 — 2026-12-22 (L171, index version 81, the owner's answer 765): a file's initials are read in the prints
+///         version 80 left (`FootnoteCitationScanner.joiningInitials(_:)`, `givingQualifiersAsInitials(_:)`)
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2089,6 +2091,10 @@ public actor IndexingPipeline {
     ///     France/507` is `800.51W89`, which version 80 stored as `800.51W`, and `352.1153 St 2/1` is `352.1153St2`,
     ///     which it stored as `352.1153`. 2,671 source notes in 86 volumes change class so. Footnotes gain 75 rows,
     ///     whose class now stands with its serial (`462.00 R 29/312`), and three change class.
+    ///   - **Initials that version 80 left** (the owner's answer 765): `740.0011 E.W/`, `740.00111A.R.–N.C./5`, `811.20
+    ///     (D) E.D.B./854` and the war files' misprints are read as the prints beside them are
+    ///     (`FootnoteCitationScanner.joiningInitials(_:)`). 246 source notes in 46 volumes change class. Footnotes gain
+    ///     10 rows, and six change class.
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.

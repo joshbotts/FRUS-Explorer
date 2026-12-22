@@ -636,6 +636,22 @@ struct FootnoteClassCandidateTests {
         #expect(w.clause == words)
     }
 
+    /// The four footnotes whose class rows version 80 stored on the class alone for a print of initials it does not read
+    /// (plan of record row L171, the owner's answer 765, index version 81), each keyed with its serial and its clause
+    /// kept: `frus1939v05` d63's note 26, `frus1943v05` d46's note 24, `frus1944v03` d505's note 23 and d541's note 37.
+    @Test("Initials version 80 left are read in a footnote too (L171)", arguments: [
+        ("740.00111 A.R/645", "740.00111-AR"),
+        ("740.0011EW1939/3070b", "740.0011-EW"),
+        ("740.00119EW39/2104, 2106", "740.00119-EW"),
+        ("740.00119EW1939/2695", "740.00119-EW"),
+    ] as [(String, String)])
+    func initialsVersion80LeftAreReadInAFootnote(clause: String, key: String) throws {
+        let c = try #require(FootnoteCitationScanner.classCandidate(inClause: clause))
+        #expect(c.classKey == key)
+        #expect(c.evidence.carriesSerial, "\(clause) is keyed \(c.classKey) with no serial")
+        #expect(c.clause == clause)
+    }
+
     /// A file's mark in a footnote is joined to its class as a source note's is (plan of record row L171, the owner's
     /// answer 766, index version 81), and the candidate keeps its clause as printed and its serial: `frus1927v03` d234's
     /// note 1, `frus1947v03` d523's note 1 and `frus1947v04` d541's note 3, beside `frus1948v03` d635's note 3, which

@@ -155,6 +155,10 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///   1.7 — 2026-12-22 (L171, index version 81, the owner's answer 766): a file's mark, printed with spaces, is joined to
 ///          its class before the class is read (``FootnoteCitationScanner/joiningFileMarks(_:)``), and both channels
 ///          read a class by one chain of steps (``FootnoteCitationScanner/classReading(of:)``)
+///   1.8 — 2026-12-22 (L171, index version 81, the owner's answer 765): initials after a class are read in the prints
+///          version 80 left: hard against the class or what follows them, without their last stop, with a second set
+///          after a dash, behind a letter in parentheses, and with a year run in; and the European War's and the
+///          Pacific War's file in parentheses, or misprinted
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -801,23 +805,43 @@ public struct FootnoteCitationScanner: Sendable {
     /// footnote the index stores a class for. Spaced capitals after the class's dash are joined too: *396.1–P A/3–451*
     /// (`frus1951v03p1` d588) is the file `396.1-PA`, which the reader read as `396.1P-A`. The corpus prints that
     /// three times, all in footnotes.
+    ///
+    /// Since index version 81 the prints that version 80 left are read too, each as the file's own print beside it
+    /// (plan of record row L171, the owner's answer 765):
+    /// - **hard against the class**, where the class ends on a digit and the initials have their stops:
+    ///   `740.00111A.R.–N.C./5` (`frus1940v05` d327), which was keyed `740.00111AR-NC`, and `893.00P.R.Harbin/15`. A
+    ///   letter with no stop there is the class's own (`740.00112A`, `751K`), and initials before a number that is no
+    ///   year are a mark (`811.114C.G.44/29½`);
+    /// - **behind a letter in parentheses**, which is passed over with *Defense* before it: `811.20 (D) E.D.B./854`
+    ///   is `811.20-EDB`, a file with serials of its own;
+    /// - **a second set after a dash** joins the first (`A.R.–N.C.` is `ARNC`, as `frus1941v06` prints it), and a word
+    ///   after a dash is set off and left out, as *(Peace)* is (`A.R.–Subs`);
+    /// - **without the last stop** before the item's slash (`E.W/`, `P. W/`, `E W./`);
+    /// - **with what follows run in**: a word or a parenthesis (`EW(Peace)/`), or the war's year (`EW1939/`, `EW39/`,
+    ///   `740.0011EW1939/`), which is written in full, as the serial's test reads a year;
+    /// - and three capitals that a space breaks before the slash (`751K.5-M SP/`, `110.15 MC G /`), two misprints.
     static func joiningInitials(_ clause: String) -> String {
-        var s = clause
-        for regex in [dottedInitialsRegex, spacedInitialsRegex].compactMap({ $0 }) {
-            let ns = s as NSString
-            var out = ""
-            var cursor = 0
-            for match in regex.matches(in: s, range: NSRange(location: 0, length: ns.length)) {
-                let initials = match.range(at: 1)
-                let printed = ns.substring(with: initials)
-                out += ns.substring(with: NSRange(location: cursor, length: initials.location - cursor))
-                out += printed.filter(\.isLetter) + (printed.last?.isWhitespace == true ? " " : "")
-                cursor = initials.location + initials.length
-            }
-            out += ns.substring(from: cursor)
-            s = out
+        var s = replacing(clause, beforeInitialsRegex, with: " ")
+        s = rewriting(s, dottedInitialsRegex) { match, text in
+            let printed = text.substring(with: match.range(at: 1))
+            let end = match.range.location + match.range.length
+            // A dash before a word is left out with it, and what is hard against the initials is set off from them.
+            let isSetOff = printed.last?.isWhitespace == true || match.range(at: 2).location != NSNotFound
+                || text.substring(with: NSRange(location: end, length: min(1, text.length - end))).first
+                    .map { $0.isLetter || $0.isNumber || $0 == "(" } == true
+            return printed.filter(\.isLetter) + (isSetOff ? " " : "")
         }
-        return s
+        s = rewriting(s, spacedInitialsRegex) { match, text in text.substring(with: match.range).filter(\.isLetter) }
+        s = replacing(s, classLetterBeforeInitialsRegex, with: "$1 $2")
+        s = replacing(s, brokenInitialsRegex, with: "$1$2$3$4")
+        s = replacing(s, warYearRegex, with: " $1 1939")
+        return replacing(s, initialsBeforeParenthesisRegex, with: "$1 ")
+    }
+
+    /// `text` with each match of `regex` replaced by `template`.
+    private static func replacing(_ text: String, _ regex: NSRegularExpression?, with template: String) -> String {
+        regex?.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: template)
+            ?? text
     }
 
     /// The clause as the class reader is given it, with a qualifier the corpus prints after a class both in words and
@@ -830,21 +854,22 @@ public struct FootnoteCitationScanner: Sendable {
     /// `740.00119-EAC`). European War and Pacific War stay apart. Since index version 80 the class reader gives a
     /// source note's words as their initials too (`SourceNoteParser.decimalClassLocation(inCitation:volumeYear:)`,
     /// plan of record row L159, the owner's answer 704), so a source note and a footnote printing one of the four
-    /// files give it one key.
+    /// files give it one key. Since index version 81 the words are read too after a comma or a full stop, and hard
+    /// against the class (`740.0011, European War 1939/`, `740.0011European War 1939/`); and in the war's own classes
+    /// the file is read in parentheses (`740.0011 (E. W.)/11–742`, `740.0011 (European War 1939)/`), and in the seven
+    /// misprints the source notes hold (``misprintedWarFiles``; plan of record row L171, the owner's answer 765).
     static func givingQualifiersAsInitials(_ clause: String) -> String {
-        guard let regex = qualifierInWordsRegex else { return clause }
-        let ns = clause as NSString
-        var out = ""
-        var cursor = 0
-        for match in regex.matches(in: clause, range: NSRange(location: 0, length: ns.length)) {
-            // The separator and the words, given as a space and the initials, so a dash before the words reads as
-            // the spaced spelling does.
-            let printed = match.range
-            guard let initials = qualifierInitials[ns.substring(with: match.range(at: 1))] else { continue }
-            out += ns.substring(with: NSRange(location: cursor, length: printed.location - cursor)) + " " + initials
-            cursor = printed.location + printed.length
+        // The separator and the words, given as a space and the initials, so a dash before the words reads as the
+        // spaced spelling does.
+        var s = rewriting(clause, warFileInParenthesesRegex) { match, text in
+            text.substring(with: match.range(at: 1)).hasPrefix("E") ? " EW" : " PW"
         }
-        return out + ns.substring(from: cursor)
+        s = rewriting(s, misprintedWarFileRegex) { match, text in
+            misprintedWarFiles[text.substring(with: match.range(at: 1))].map { " " + $0 }
+        }
+        return rewriting(s, qualifierInWordsRegex) { match, text in
+            qualifierInitials[text.substring(with: match.range(at: 1))].map { " " + $0 }
+        }
     }
 
     /// The qualifiers the corpus prints after a class both in words and in initials, by their words.
@@ -852,22 +877,81 @@ public struct FootnoteCitationScanner: Sendable {
         "European War": "EW", "Pacific War": "PW", "Moral Embargo": "ME", "European Advisory Commission": "EAC",
     ]
 
-    /// One of ``qualifierInitials``' words, directly after a dotted class and a space or a dash, as a whole word
-    /// (`740.0011–European War 1939/13538`, `frus1941v01` d751's note 54).
+    /// The European War's file and the Pacific War's as the source notes misprint them after a class of theirs, to
+    /// their initials: *Eurapean War* (`frus1940v01` d82), *Eupropean War* (`frus1941v01` d129), *European. War*
+    /// (`frus1940v02` d666), *Pacific war* (`frus1942v03` d464), *Peace EW* (`frus1947v02` d193), *pw* (`frus1948v06`),
+    /// and *BW* for *EW*, in six notes of four volumes whose serials stand in the European War's file by number and by
+    /// date (`740.0011 BW 1939/26911`, 2 January 1943, `frus1943v04` d690).
+    static let misprintedWarFiles: [String: String] = [
+        "Eurapean War": "EW", "Eupropean War": "EW", "European. War": "EW", "Peace EW": "EW", "BW": "EW",
+        "Pacific war": "PW", "pw": "PW",
+    ]
+
+    /// A dotted class, as a look-behind can hold it.
+    private static let dottedClass = #"\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12}"#
+
+    /// A class of the war's own files, `740.0011` to `740.00119`, its full stop spaced or not.
+    private static let warClass = #"740\.\s?\d{1,9}[A-Z]?"#
+
+    /// One of ``qualifierInitials``' words after a dotted class, as a whole word: after a space or a dash
+    /// (`740.0011–European War 1939/13538`, `frus1941v01` d751's note 54), and since index version 81 after a comma or a
+    /// full stop and a space, or hard against a class that ends on a digit, and where the war's class has its full stop
+    /// spaced (`740. 0011 European War 1939/3643`, `frus1940v01` d646).
     private static let qualifierInWordsRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12})[\s–—-]"#
+        pattern: "(?:(?<=\(dottedClass))|(?<=\(warClass)))" + #"(?:[.,]?\s|\s?[–—-]\s?|(?<=\d))"#
             + #"(European War|Pacific War|Moral Embargo|European Advisory Commission)\b"#,
         options: [])
 
-    /// Two or more initials, each a capital and a full stop, directly after a dotted class and a space.
-    private static let dottedInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12}\s)((?:[A-Z]\.\s*){2,})"#, options: [])
-
-    /// Two or more single capitals, each spaced from the next, directly after a dotted class and a space or a dash and
-    /// before the item's slash, or before a year and the slash (the dash and the year since index version 80).
-    private static let spacedInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{1,12}(?:\s|\s?[–—-]\s?))([A-Z](?:\s[A-Z])+)(?=\s*(?:\d{4}\s*)?/)"#,
+    /// One of ``misprintedWarFiles`` after a class of the war's.
+    private static let misprintedWarFileRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?<=\(warClass))" + #"\s(Eurapean War|Eupropean War|European\. War|Peace EW|BW|Pacific war|pw)\b"#,
         options: [])
+
+    /// The European War's file or the Pacific War's in parentheses, in initials or in words and with its year or none,
+    /// after a class of the war's.
+    private static let warFileInParenthesesRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?<=\(warClass))" + #"\s?\(([EP]\.?\s?W\.?|European War|Pacific War)(?:\s19\d{2})?\)"#, options: [])
+
+    /// What stands between a class and its initials: a letter in parentheses, with *Defense* before it or none; or
+    /// nothing, after a class that ends on a digit, where the initials do not run on to a number that is no year.
+    private static let beforeInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?:(?<=\(dottedClass))" + #"\s?(?:Defense\s)?\([A-Z]\)\s?(?=(?:[A-Z]\.\s?){2,})"#
+            + #"|(?<=\d[0-9A-Za-z]{0,3}\.[0-9A-Za-z]{0,11}\d)(?=(?:[A-Z]\.\s?){2,}+(?!\d{1,3}\b)))"#,
+        options: [])
+
+    /// Two or more initials, each a capital and a full stop, after a dotted class and a space or a dash; a second set
+    /// after a dash; the last stop of either missing or not, as before a slash (`800.51W89 U.S.S.R/22`) or where the
+    /// scanner ends a clause (`740.00119 E.A.C. 9–1944`, `frus1944v01` d61's note 98); and a dash left before a word.
+    private static let dottedInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?<=\(dottedClass)" + #"(?:\s|\s?[–—-]\s?))"#
+            + #"((?:[A-Z]\.\s*){2,}(?:(?<=\.)[A-Z](?![A-Za-z0-9.]))?(?:[–—-]\s?(?:[A-Z]\.\s?)+(?:[A-Z](?=\s*/))?)?)"#
+            + #"([–—-]\s?(?=[A-Z][a-z]))?"#,
+        options: [])
+
+    /// Two or more single capitals, each spaced from the next or, since index version 81, with its full stop, the last
+    /// one's missing or not; after a dotted class and a space or a dash, and before the item's slash, or before a year
+    /// and the slash (the dash and the year since index version 80).
+    private static let spacedInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?<=\(dottedClass)" + #"(?:\s|\s?[–—-]\s?))[A-Z](?:(?:\.\s*|\s)[A-Z])+\.?(?=\s*(?:\d{4}\s*)?/)"#,
+        options: [])
+
+    /// A class letter of the war's files with a file's initials run into it or spaced from both: `740.00112AEW/` and
+    /// `740.00112 A EW/` are the file `740.00112A EW/`.
+    private static let classLetterBeforeInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"(?<=740\.\d{1,9})\s?([A-Z])\s?([EP]W)(?=\s*(?:19\d{2}\s*)?/)"#, options: [])
+
+    /// Three capitals after a dotted class that a space breaks, before the item's slash.
+    private static let brokenInitialsRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?<=\(dottedClass)[\\s–—-])" + #"(?:([A-Z])\s([A-Z]{2})|([A-Z]{2})\s([A-Z]))(?=\s*/)"#, options: [])
+
+    /// The war's initials with its year run in, or cut to two figures, after its class: `EW1939/`, `EW39/`, `EW 39/`
+    /// (*BW* is a misprint of *EW*, ``misprintedWarFiles``).
+    private static let warYearRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?<=\(warClass))" + #"\s?[–—-]?\s?([BEP]W)\s?(?:19)?39(?=\s*/)"#, options: [])
+
+    /// Capitals after a dotted class, hard against a parenthesis: `EW(Peace)/`, `FEAC(Info)/`.
+    private static let initialsBeforeParenthesisRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?<=\(dottedClass)" + #"(?:\s|\s?[–—-]\s?))([A-Z]{2,6})(?=\()"#, options: [])
 
     /// Whether the clause is an `Ibid.` reference carrying no anchor of its own.
     static func isIbidClause(_ clause: String) -> Bool {
