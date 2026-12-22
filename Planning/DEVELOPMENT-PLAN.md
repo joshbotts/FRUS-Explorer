@@ -9951,3 +9951,17 @@ Row L177 of the plan of record from 2026-12-12, built from `v2` at `73aec70f` (#
 **Records.** The plan: the row, its brief and record, decisions 1231 to 1243 (1232 is the owner's answer 841, on L169's and L167's choices, and 1243 is answer 843, which lets the note into the repository), L167's Merged line, and the owner's step in §8.
 
 **Not done.** No page image was downloaded, so 191 rows wait on the page. The Office's own date rule was copied and not run. The note's five choices, and sending it, are the owner's.
+
+## Session 2026-12-22 — L164, the captions' gray: Increase Contrast darkens a caption in an iPhone or iPad list as it does one outside, a link's caption stays blue, five red buttons get red icons, and eight headings and footers are no longer grayed twice
+
+Row L164 of the plan of record from 2026-12-12, built from `v2` at `b47112aa` (#2326) on `claude/l164-caption-gray`, in its own session and worktree. The owner chose the gray from pictures (answer 835), and approved the small faults found on the way (828 and 840). No index version, no stored property and no setting.
+
+**Why.** L140 found that a caption in an iPhone list reads 4.00:1 on white, and that Increase Contrast, which darkens every caption outside a list, did nothing to it. SwiftUI's `.secondary` is half of the style around it, and in a list's row that is plain black.
+
+**What changed.** One style and two overloads reach every caption on iPhone and iPad, and return SwiftUI's own gray while the switch is off. Lists whose rows can be chosen say which are, so a caption on an iPad's blue row is white. Five captions that are links keep the link's blue. The indexing banners draw no word cloud under Increase Contrast or Reduce Transparency. Five red buttons have red icons. Eight headings and footers are grayed once where they had been grayed twice. On the Mac, one explanatory line left the palest gray.
+
+**Checks.** With the old behavior put back by a throwaway switch, 8 of the 12 drawing tests failed, with 37 issues; as committed, none. Over `v2`, one source gate fails on exactly the eight headings and footers, and the other on the three files that hold the four lists. Of 184 pictures of the real screens, the 32 pairs taken with the switch off that hold nothing mended match pixel for pixel. In development: 3,012 unit tests in 343 suites, the interface tests that choose rows on an iPhone and an iPad, and the Mac build. The landing set, at `8cd72d975`: the unit target, 9,845 tests in 1,247 suites with 17 skipped, as before; the Mac build; and the hygiene checks. Nothing failed.
+
+**Found.** A small test app has to copy where a view sits in the tree, and not only what it is: the first one put every stack a level down, and counted five lines as doubled that aren't. And two chosen rows showed what one had hidden: SwiftUI marks a chosen row on an iPad only once.
+
+**Records.** The plan: the row's record and decisions 1244 to 1252. EditableContent: three blocks, two ranges and the Amendment-Log's bullet. No manual describes any of this.
