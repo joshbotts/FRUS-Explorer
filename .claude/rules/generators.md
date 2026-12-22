@@ -47,7 +47,7 @@ measured failure).
 | `SourceExplorerExportGenerator` | `Planning/source-explorer-export/` | the bundled indexes |
 | `LotClaimantsIndexGenerator` | `lot-claimants-index.json` | the record-group harvest |
 | `AccessionSeriesIndexGenerator` | `accession-series-index.json` | the record-group harvest |
-| `SeriesFactsIndexGenerator` | `series-facts-index.json` | the record-group harvest |
+| `SeriesFactsIndexGenerator` | `series-facts-index.json` | the record-group harvest; `central-files-index.json`, `volume-sources-index.json` and `lot-claimants-index.json`, whose series it looks up |
 | `DigitizedRangeIndexGenerator` | `digitized-ranges-index.json`, `roll-scans-index.json` | the record-group harvest only |
 | `PresidentialLibraryCatalogGenerator` | `presidential-library-catalog.json` | NARA Catalog (`CATALOG_API_KEY`), or its cache with `PROJECT_ONLY=1` |
 | `RecordGroupCatalogGenerator` | `Planning/nara-record-group-catalog/` | NARA's public S3 export; start with `PROBE=1` |
