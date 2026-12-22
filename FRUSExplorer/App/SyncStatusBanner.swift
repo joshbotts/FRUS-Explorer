@@ -31,11 +31,13 @@ import SwiftUI
 ///   with the account's own explanation. This used to arrive titled **iCloud Sync Failed**, because
 ///   the health check wrote the account's description into the sync-event state and the banner read
 ///   that state raw: a researcher who had simply never signed in was told a sync had failed.
-/// - **iCloud Sync Zone Missing** — the private zone is gone, so nothing uploads or downloads.
+/// - **iCloud Copy Missing** — the private zone is gone, so nothing uploads or downloads, and this
+///   device may hold the only copy of the research.
 ///   Added with the summary: it is the silent failure the zone check exists for, and it lived only
 ///   in Settings, three taps away — the problem #665 solved for failures. It is safe to announce
-///   only because a FAILED zone listing now records "unknown" rather than "missing", and a
-///   successful setup re-checks, so neither a network blip nor a first launch reads as a deletion.
+///   only because a FAILED zone listing records "unknown" rather than "missing", and so does one
+///   taken before the launch's setup has ended (L174), so neither a network blip nor a first launch
+///   reads as a deletion. It says nothing of Fix iCloud Sync, which would clear this device's copy.
 /// - **iCloud Sync Stopped** — an upload failed in an earlier launch and none has succeeded since
 ///   (#1531, lane SYNC). The reader has relaunched already, so it promises no retry: sync has
 ///   stopped on this device and the changes are kept here. It does not go quiet for an import that
@@ -84,6 +86,8 @@ import SwiftUI
 ///          `SyncStatusBannerLineFitTests` lifts to see whether a line wants a third on the narrowest iPhone
 ///   1.7 — L152 (the owner's answer 671): the text stops growing at the first accessibility size, on iPhone
 ///          and iPad, which `SyncStatusBannerTextSizeTests` holds
+///   1.8 — L174 (the owner's answer 791): a missing zone is titled *iCloud Copy Missing*, and its line sends the reader
+///          to Details, where it sent them to Fix iCloud Sync
 struct SyncStatusBanner: View {
 
     /// The one iCloud status to show — `AppState.iCloudStatusSummary`.
@@ -133,9 +137,9 @@ struct SyncStatusBanner: View {
         case .zoneMissing:
             return Content(
                 title: String(localized: "sync.banner.zoneMissing.title",
-                              defaultValue: "iCloud Sync Zone Missing"),
+                              defaultValue: "iCloud Copy Missing"),
                 detail: String(localized: "sync.banner.zoneMissing.detail",
-                               defaultValue: "Nothing syncs until it’s recreated. Relaunch, or use Fix iCloud Sync."),
+                               defaultValue: "Nothing syncs, and this device may hold the only copy. See Details."),
                 systemImage: "exclamationmark.icloud.fill",
                 tint: .red)
         case .stopped:

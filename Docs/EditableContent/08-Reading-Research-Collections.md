@@ -71,10 +71,10 @@ iCloud sync is unavailable. Notes, tags, and collections won’t sync across dev
 
 <!-- END SOURCE: settings.icloud.localOnly.detail -->
 
-#### iCloud zone-missing detail
+#### iCloud copy missing — detail
 <!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SettingsView.iCloudSyncStatusRow | lines: 278–279 | key: settings.icloud.zoneMissing.detail | shared: iOS only (the macOS status lives in the main window's status bar) -->
 
-The iCloud sync zone is missing. Data cannot upload or download until it is recreated. Force-quit and relaunch the app, or use Settings → Data & Recovery → Fix iCloud Sync.
+The app can’t find your research in iCloud, so nothing syncs. This device may hold the only copy, so first save it with Export as JSON, in Data & Recovery. Then quit the app and open it again. Don’t use Fix iCloud Sync, which would clear this device’s copy.
 
 <!-- END SOURCE: settings.icloud.zoneMissing.detail -->
 

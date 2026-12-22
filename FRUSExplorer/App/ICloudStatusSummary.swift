@@ -50,6 +50,7 @@ import CloudKit
 ///   1.1 — `SyncStatusBanner` reads it too, so all three surfaces show the same one status
 ///   1.2 — #1531: `.stopped`, from an upload failure remembered across launches
 ///          (``SyncExportFailureMemory``); an unrecovered upload keeps a failure on screen
+///   1.3 — L174 (the owner's answer 791): ``FixICloudSync``, which says from this status whether Fix iCloud Sync can help
 enum ICloudStatusSummary: Equatable, Sendable {
     /// The container fell back to a local store; `diagnostic` is `AppState.cloudKitInitError`.
     case localOnly(diagnostic: String?)
@@ -128,10 +129,12 @@ extension AppState {
     /// iOS Settings root came to show three contradictory status rows for a signed-out device.
     ///
     /// In a DEBUG build a UI test can launch the app as a reader with iCloud off sees it
-    /// (``ICloudStatusSummary/isUITestICloudOff``, L152), and this reports no account.
+    /// (``ICloudStatusSummary/isUITestICloudOff``, L152), and this reports no account; or as one whose copy in iCloud is
+    /// missing (``ICloudStatusSummary/isUITestICloudCopyMissing``, L174).
     var iCloudStatusSummary: ICloudStatusSummary {
         #if DEBUG
         if ICloudStatusSummary.isUITestICloudOff { return .accountUnavailable(.noAccount) }
+        if ICloudStatusSummary.isUITestICloudCopyMissing { return .zoneMissing }
         #endif
         return ICloudStatusSummary.resolve(
             cloudKitEnabled: cloudKitSyncEnabled,
@@ -141,6 +144,42 @@ extension AppState {
             zoneVerified: cloudKitZoneVerified,
             unrecoveredExport: unrecoveredExport
         )
+    }
+}
+
+// MARK: - FixICloudSync
+
+/// Whether Settings → Data & Recovery → **Fix iCloud Sync** can help now (L174, the owner's answer 791).
+///
+/// The action clears this device's copy of the reader's research the next time the app starts, and downloads iCloud's.
+/// Where iCloud has nothing to download, all it can do is clear what may be the only copy. Until L174 the row was offered
+/// in every state, and the words for a missing copy told the reader to use it.
+///
+/// ## The two states it's off in
+/// Each is what `AppState.checkCloudKitHealth()` last found: iCloud holds no copy of the research, or the app can't use the
+/// account. The check runs at launch and each time the app comes back to the front, so the row turns off and on again with
+/// no relaunch.
+///
+/// It's on in every other state. Before the first check answers, nothing is known against it. In **Local Only** the app
+/// never looks in iCloud, and the action may be the repair, for a store that this build can't open.
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+enum FixICloudSync: Equatable, Sendable {
+    /// The reader can ask for it.
+    case offered
+    /// Off: the app looked in iCloud, and found no copy of the reader's research.
+    case offCopyMissing
+    /// Off: the app can't use the iCloud account, so nothing can be downloaded.
+    case offAccountUnavailable
+
+    /// What the action can do under `status`, the one iCloud status every surface shows.
+    init(status: ICloudStatusSummary) {
+        switch status {
+        case .zoneMissing: self = .offCopyMissing
+        case .accountUnavailable: self = .offAccountUnavailable
+        case .localOnly, .stopped, .failed, .syncing, .succeeded, .idle: self = .offered
+        }
     }
 }
 
@@ -376,5 +415,12 @@ extension ICloudStatusSummary {
     /// Version history:
     ///   1.0 — L152: initial implementation
     static let isUITestICloudOff = ProcessInfo.processInfo.environment["FRUS_UI_TEST_ICLOUD_OFF"] == "1"
+
+    /// Whether a UI test launched the app as a reader whose copy in iCloud is missing sees it:
+    /// `FRUS_UI_TEST_ICLOUD_COPY_MISSING=1`, in a DEBUG build (L174). `AppState.iCloudStatusSummary` then reports the
+    /// missing copy, so the banner, the Settings root's iCloud row and Data & Recovery's **Fix iCloud Sync** read as they
+    /// do there. As with ``isUITestICloudOff``, nothing else changes, and it is read once.
+    static let isUITestICloudCopyMissing =
+        ProcessInfo.processInfo.environment["FRUS_UI_TEST_ICLOUD_COPY_MISSING"] == "1"
 }
 #endif

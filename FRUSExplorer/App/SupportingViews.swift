@@ -598,7 +598,7 @@ struct StatusBarView: View {
     /// Renders ONE compact sync-state label for the right side of the status bar.
     ///
     /// Shows "Local Only" when CloudKit init failed, "iCloud Account Issue" for an unavailable account,
-    /// "Zone Missing" when the private zone is gone, "Sync Stopped" (a button opening its detail)
+    /// "iCloud Copy Missing" when the private zone is gone, "Sync Stopped" (a button opening its detail)
     /// when an upload failed in an earlier launch and none has succeeded since (#1531), the
     /// failure (also a button) when the most recent event failed or an upload has not recovered
     /// since one failed earlier in this launch, a spinning indicator while a sync event is in flight,
@@ -656,15 +656,15 @@ struct StatusBarView: View {
             // Zone deletion is a silent failure the event system never reports, which is why it
             // outranks the event state rather than sitting beside it.
             Label(
-                String(localized: "statusBar.sync.zoneMissing", defaultValue: "Zone Missing"),
+                String(localized: "statusBar.sync.zoneMissing", defaultValue: "iCloud Copy Missing"),
                 systemImage: "exclamationmark.icloud.fill"
             )
             .font(.subheadline)
             .foregroundStyle(.red)
-            // "Settings → Danger Zone" has never existed on this platform; the recovery
-            // ladder lives in Data & Recovery since S-4b. Same destination as the iOS cell.
+            // The words of the iPhone's and iPad's Settings row (`settings.icloud.zoneMissing.detail`), which
+            // say to save the copy here first and not to use Fix iCloud Sync (L174, answer 791).
             .help(String(localized: "statusBar.sync.zoneMissing.help",
-                         defaultValue: "The iCloud sync zone is missing — data cannot upload or download. Force-quit the app and relaunch to trigger zone recreation, or use Settings → Data & Recovery → Fix iCloud Sync."))
+                         defaultValue: "The app can’t find your research in iCloud, so nothing syncs. This device may hold the only copy, so first save it with Export as JSON, in Data & Recovery. Then quit the app and open it again. Don’t use Fix iCloud Sync, which would clear this device’s copy."))
 
         case .idle:
             // Waiting for the first event; assume OK until proven otherwise.
@@ -699,7 +699,7 @@ struct StatusBarView: View {
 
         case .stopped(let run):
             // #1531: an upload failed in an earlier launch and none has succeeded since. A button
-            // for the same reason Sync Error is one (M-11), red like Zone Missing: nothing this Mac
+            // for the same reason Sync Error is one (M-11), red like a missing copy: nothing this Mac
             // writes is reaching iCloud. The popover says since when and why, in selectable text.
             let detail = SyncStoppedCopy.fullDetail(run)
             Button {

@@ -269,14 +269,14 @@ struct SettingsView: View {
         case .zoneMissing:
             // A silent failure — never reported by sync events, which is why it outranks them.
             iCloudStatusCell(
-                label: String(localized: "settings.icloud.zoneMissing", defaultValue: "Private Zone Missing"),
+                label: String(localized: "settings.icloud.zoneMissing", defaultValue: "iCloud Copy Missing"),
                 systemImage: "exclamationmark.icloud.fill",
                 color: .red,
-                // "Reset iCloud Sync below" named a control that no longer exists — the
-                // recovery ladder moved into Data & Recovery in S-4b and the rung is called
-                // "Fix iCloud Sync". Both platforms now name the one true path.
+                // It sent the reader to Fix iCloud Sync, which clears this device's copy and downloads
+                // iCloud's: with none there, what may be the only copy (L174, answer 791). The Mac's
+                // chip says the same in its help (`statusBar.sync.zoneMissing.help`).
                 detail: String(localized: "settings.icloud.zoneMissing.detail",
-                               defaultValue: "The iCloud sync zone is missing. Data cannot upload or download until it is recreated. Force-quit and relaunch the app, or use Settings → Data & Recovery → Fix iCloud Sync.")
+                               defaultValue: "The app can’t find your research in iCloud, so nothing syncs. This device may hold the only copy, so first save it with Export as JSON, in Data & Recovery. Then quit the app and open it again. Don’t use Fix iCloud Sync, which would clear this device’s copy.")
             )
 
         case .stopped(let run):

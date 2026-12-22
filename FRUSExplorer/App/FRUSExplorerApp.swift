@@ -3550,13 +3550,6 @@ struct FRUSExplorerApp: App {
                         appState.cloudKitSyncState = .syncing
                     } else if succeeded {
                         appState.cloudKitSyncState = .succeeded(endDate)
-                        // A completed SETUP has just created or confirmed the private sync zone.
-                        // The launch health check (end of `bootApp()`) races it: on an iCloud
-                        // account that has never held this app's zone, a listing taken before
-                        // setup finishes finds no zone and records it MISSING — which the iOS
-                        // workspace banner announces in red. Re-checking here takes that verdict
-                        // against the zone setup made, once per launch (and per account change).
-                        if phase == "setup" { appState.checkCloudKitHealth() }
                         // A completed import may have brought down updated settings; pull them
                         // into UserDefaults if this device syncs settings — **debounced**
                         // (#665).
@@ -3659,6 +3652,13 @@ struct FRUSExplorerApp: App {
                                                           defaultValue: "Unknown sync error")
                         appState.cloudKitSyncState = .failed(msg)
                     }
+                    // A completed SETUP has just created or confirmed the private sync zone, and the launch
+                    // health check (end of `bootApp()`) races it: on an iCloud account that has never held
+                    // this app's zone, a listing taken before setup finishes finds none. The app reported
+                    // that as a missing copy, in red, until this check ran again. Since L174 it says nothing
+                    // of a missing zone before setup has ended, in success or failure, and looks again here:
+                    // once per launch, and per account change.
+                    if hasEnded && phase == "setup" { appState.noteCloudKitSetupEnded() }
                     // #377 Phase 5: once the first IMPORT ends (success or failure), the local Project
                     // store reflects whatever CloudKit brought, so the Switch Project menu can reveal
                     // its list instead of the "Syncing…" placeholder. Gated to `import` so an earlier
@@ -3674,7 +3674,7 @@ struct FRUSExplorerApp: App {
         // The eventChanged notification only fires when NSPersistentCloudKitContainer
         // actually attempts an operation — silent failures (not signed in, zone deleted,
         // change token expired) never trigger it and are invisible without this check.
-        appState.checkCloudKitHealth()
+        appState.beginCloudKitHealthChecks()
 
         // Re-check whenever the app returns to the foreground so the status bar
         // reflects sign-in/sign-out changes made in Settings while the app was suspended.

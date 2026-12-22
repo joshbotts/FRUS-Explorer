@@ -46,6 +46,8 @@ import UniformTypeIdentifiers
 ///          language check logged (``LanguageAnalysisRecordReport``).
 ///   1.7 — #1915 (L24): Import from JSON's file picker and its report (``ResearchImportSheet``),
 ///          opened by the row `DataExportSections` draws beside Export as JSON.
+///   1.8 — L174 (the owner's answer 791): Fix iCloud Sync is off, and says why, where iCloud has nothing to download
+///          (``FixICloudSync``), and the ladder's footer no longer calls it the rung that deletes nothing.
 struct DataRecoveryView: View {
 
     @Environment(AppState.self) private var appState
@@ -123,6 +125,11 @@ struct DataRecoveryView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .task { await loadSyncSummary() }
+        // L174: the question may be open when the app learns that there is nothing to download. It closes, and the row
+        // under it says why it's off.
+        .onChange(of: fixSync) { _, now in
+            if now != .offered { showSyncResetConfirmation = false }
+        }
         // Import from JSON (#1915): the picker and the report hang here, on the one `Form`, never on
         // `DataExportSections`, whose sections would each repeat a presenter.
         .fileImporter(isPresented: $isPickingImportFile, allowedContentTypes: [.json]) { result in
@@ -258,12 +265,12 @@ struct DataRecoveryView: View {
                     // Was "nothing is deleted", which was true only by accident: the action deleted
                     // nothing at all. It clears this device's copy at the next launch, and the row
                     // now says which of those two facts it means.
-                    detail: Self.fixSyncRowDetail(unrecovered: appState.unrecoveredExport)
+                    detail: Self.fixSyncRowDetail(fixSync, unrecovered: appState.unrecoveredExport)
                 )
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(isResetting)
+            .disabled(isResetting || fixSync != .offered)
 
             Button {
                 showLocalResetConfirmation = true
@@ -291,9 +298,13 @@ struct DataRecoveryView: View {
             Text(String(localized: "settings.dataRecovery.recovery.header",
                         defaultValue: "Recovery"))
         } footer: {
-            Text(Self.recoveryFooter(unrecovered: appState.unrecoveredExport))
+            Text(Self.recoveryFooter(fixSync, unrecovered: appState.unrecoveredExport))
         }
     }
+
+    /// What Fix iCloud Sync can do now, from the one iCloud status (L174, answer 791). Read from `AppState` on each
+    /// pass, so the row turns off and on again as the app's own checks answer.
+    private var fixSync: FixICloudSync { FixICloudSync(status: appState.iCloudStatusSummary) }
 
     // MARK: - Fix iCloud Sync while an upload is unrecovered (#1531)
     //
@@ -304,6 +315,8 @@ struct DataRecoveryView: View {
     // `AppState.unrecoveredExport` directly rather than the status summary, because a failure
     // begun in THIS launch puts the same changes at risk. Warn, not disable: the plan of record's
     // choice, since a reader may have a reason to discard (and the store may be what is broken).
+    // Where iCloud has nothing to download the row is off instead, by answer 791 (L174): nobody has a
+    // reason to clear what may be the only copy, and the row says which of the two it is.
 
     /// The Fix iCloud Sync confirmation: the standing message, after a warning when this device
     /// holds an upload that has not succeeded.
@@ -318,9 +331,19 @@ struct DataRecoveryView: View {
         return "\(warning)\n\n\(message)"
     }
 
-    /// The Fix iCloud Sync row's line: where the data comes from, or — while an upload is
-    /// unrecovered — what the action would cost.
-    static func fixSyncRowDetail(unrecovered: UnrecoveredExport?) -> String {
+    /// The Fix iCloud Sync row's line: why it's off, where it is (L174); otherwise where the data comes
+    /// from, or — while an upload is unrecovered — what the action would cost.
+    static func fixSyncRowDetail(_ action: FixICloudSync, unrecovered: UnrecoveredExport?) -> String {
+        switch action {
+        case .offCopyMissing:
+            return String(localized: "settings.dataRecovery.fixSync.detail.copyMissing",
+                          defaultValue: "Off while the app can’t find your research in iCloud")
+        case .offAccountUnavailable:
+            return String(localized: "settings.dataRecovery.fixSync.detail.accountUnavailable",
+                          defaultValue: "Off while the app can’t use your iCloud account")
+        case .offered:
+            break
+        }
         guard unrecovered != nil else {
             return String(localized: "settings.dataRecovery.fixSync.detail",
                           defaultValue: "Re-download from iCloud at next launch")
@@ -329,15 +352,22 @@ struct DataRecoveryView: View {
                       defaultValue: "Would discard changes not yet in iCloud")
     }
 
-    /// The recovery ladder's footer. Its "the one that deletes nothing" is false of Fix iCloud Sync
-    /// while an upload is unrecovered, so that state has a footer of its own.
-    static func recoveryFooter(unrecovered: UnrecoveredExport?) -> String {
+    /// The recovery ladder's footer: which of the three to try, and what each would take.
+    ///
+    /// It leaves Fix iCloud Sync out while that row is off, since the row says why (L174). While an upload is
+    /// unrecovered it opens with the changes the action would discard. It used to call Fix iCloud Sync "the one that
+    /// deletes nothing", which the question behind that row contradicts.
+    static func recoveryFooter(_ action: FixICloudSync, unrecovered: UnrecoveredExport?) -> String {
+        guard action == .offered else {
+            return String(localized: "settings.dataRecovery.recovery.footer.nothingToDownload",
+                          defaultValue: "Reset This Device keeps your research. Erase Everything deletes it.")
+        }
         guard unrecovered != nil else {
             return String(localized: "settings.dataRecovery.recovery.footer",
-                          defaultValue: "In order of how much they take away. Try the first one first — it is the one that deletes nothing.")
+                          defaultValue: "If sync is the problem, try Fix iCloud Sync first. It deletes nothing from iCloud, but changes this device hasn’t uploaded are lost. Reset This Device keeps your research. Erase Everything deletes it.")
         }
         return String(localized: "settings.dataRecovery.recovery.footer.unrecovered",
-                      defaultValue: "In order of how much they take away. While this device holds changes that have not reached iCloud, Fix iCloud Sync would discard them too.")
+                      defaultValue: "This device has changes that haven’t reached iCloud, and Fix iCloud Sync would discard them. Reset This Device keeps your research. Erase Everything deletes it.")
     }
 
     // MARK: - Navigation
@@ -421,7 +451,11 @@ struct DataRecoveryView: View {
     /// ``ModelContainer/makeFRUSContainer()`` performs it at the next launch, before any store is
     /// opened — with an explicit file list, never a pattern, because `frus.db` (the multi-gigabyte
     /// FTS5 index) and `volumes/` live in the same directory.
+    ///
+    /// It looks again at what iCloud has (L174, answer 791): the app's check may have answered while the question was
+    /// open, and with nothing to download there is nothing to ask for.
     private func performSyncReset() {
+        guard fixSync == .offered else { return }
         isResetting = true
         PendingStoreReset.request()
         // Onboarding is where the restore-in-progress state is explained, and the stores really are

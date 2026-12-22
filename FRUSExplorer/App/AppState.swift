@@ -820,8 +820,9 @@ final class AppState {
     /// Whether the iCloud private zone required for CloudKit sync exists on the server.
     ///
     /// `nil` = not yet verified, or unknowable — the account is not `.available` (a private
-    /// database cannot be listed without one) or the listing itself failed; `true` = zone found
-    /// and sync should work;
+    /// database cannot be listed without one), the listing itself failed, or it found no zone while
+    /// the launch's iCloud setup, which makes one, had not ended (L174); `true` = zone found and
+    /// sync should work;
     /// `false` = zone missing — records cannot be uploaded or downloaded until
     /// NSPersistentCloudKitContainer recreates it (typically on next cold launch).
     ///
@@ -852,11 +853,12 @@ final class AppState {
     /// signed in" to a signed-in user. Every surface now reads the account through
     /// `iCloudStatusSummary`, so the write carried nothing the surfaces lacked. The zone is checked
     /// only when `zoneCheckApplies(afterAccountStatus:)` says the account can answer, and its result
-    /// is read through `zoneVerification(listedZoneNames:)`.
+    /// is read through `zoneVerification(listedZoneNames:setupHasEnded:)`.
     ///
-    /// Safe to call repeatedly — idempotent apart from logging. Call at launch
-    /// (from `FRUSExplorerApp.bootApp()`) and on every foreground transition so
-    /// the status bar/settings reflect fresh state after the user signs in or out.
+    /// Safe to call repeatedly — idempotent apart from logging. Called at launch
+    /// (``beginCloudKitHealthChecks()``), when the launch's iCloud setup has ended, and on
+    /// every foreground transition so the status bar/settings reflect fresh state after the user signs
+    /// in or out.
     ///
     /// - Note: No-op when `cloudKitSyncEnabled == false` (container fell back to local).
     @MainActor
@@ -904,24 +906,28 @@ final class AppState {
                 cloudKitZoneVerified = nil
                 return
             }
+            // L174: read before the listing, so that one taken before setup ended says nothing of a missing zone even
+            // when its answer comes after.
+            let setupHadEnded = hasCloudKitSetupEnded
             do {
                 let zones = try await container.privateCloudDatabase.allRecordZones()
-                cloudKitZoneVerified = Self.zoneVerification(
-                    listedZoneNames: zones.map { $0.zoneID.zoneName })
-                if cloudKitZoneVerified == false {
-                    cloudKitLog.notice("private zone not found — records will not sync until recreated")
-                    Task { await SyncDiagnosticsLog.shared.record(
-                        phase: "zone", startDate: nil, endDate: Date.now, succeeded: false) }
-                } else {
-                    Task { await SyncDiagnosticsLog.shared.record(
-                        phase: "zone", startDate: nil, endDate: Date.now, succeeded: true) }
+                guard let verified = Self.zoneVerification(
+                    listedZoneNames: zones.map { $0.zoneID.zoneName }, setupHasEnded: setupHadEnded) else {
+                    cloudKitLog.notice("no private zone yet, and iCloud setup has not ended; checking again when it has")
+                    return
                 }
+                cloudKitZoneVerified = verified
+                if !verified {
+                    cloudKitLog.notice("private zone not found — records will not sync until recreated")
+                }
+                Task { await SyncDiagnosticsLog.shared.record(
+                    phase: "zone", startDate: nil, endDate: Date.now, succeeded: verified) }
             } catch {
                 // A listing that FAILED says nothing about the zone. This used to record `false`,
                 // so a transient network error at launch read as a deleted zone — a red status row
                 // on both platforms, and, now that the workspace banner announces a missing zone,
                 // a red banner too. The failure still reaches Sync Diagnostics just below.
-                cloudKitZoneVerified = Self.zoneVerification(listedZoneNames: nil)
+                cloudKitZoneVerified = Self.zoneVerification(listedZoneNames: nil, setupHasEnded: setupHadEnded)
                 let ns = error as NSError
                 cloudKitLog.error("zone verification failed: \(ns.domain, privacy: .public) code=\(ns.code, privacy: .public)")
                 let inspection = CloudKitErrorInspector.inspect(ns)   // Wave R-6; see above.
@@ -936,6 +942,39 @@ final class AppState {
                     chainTruncated: inspection.chainTruncated) }
             }
         }
+    }
+
+    /// Whether this launch's iCloud setup has ended, in success or failure, or has had its time to (L174).
+    ///
+    /// Setup makes the sync zone on an account that has never held one. A listing taken before it ends finds no zone,
+    /// which says nothing about the reader's research, and a new reader would be told that this device may hold the only
+    /// copy of it. So ``zoneVerification(listedZoneNames:setupHasEnded:)`` reports no missing zone until this is set.
+    @ObservationIgnored
+    private(set) var hasCloudKitSetupEnded = false
+
+    /// Takes in that iCloud setup has ended, in success or failure, and looks for the sync zone again.
+    func noteCloudKitSetupEnded() {
+        hasCloudKitSetupEnded = true
+        checkCloudKitHealth()
+    }
+
+    /// The launch's first look at iCloud, and another once setup has had a minute to end (L174).
+    ///
+    /// The event that ends setup brings the second look, and it comes within seconds. Where none comes at all, a copy
+    /// that really is missing would never be reported: the silent failure the zone check exists for.
+    func beginCloudKitHealthChecks() {
+        checkCloudKitHealth()
+        guard cloudKitSyncEnabled else { return }
+        Task { @MainActor [weak self] in await self?.endCloudKitSetupWait(after: .seconds(60)) }
+    }
+
+    /// Takes setup to have ended once it has had `limit`, unless its own event has said so by then (L174).
+    ///
+    /// - Parameter limit: How long to wait for the event.
+    func endCloudKitSetupWait(after limit: Duration) async {
+        try? await Task.sleep(for: limit)
+        guard !hasCloudKitSetupEnded else { return }
+        noteCloudKitSetupEnded()
     }
 
     /// Whether the private-zone check can say anything, given the account status just read.
@@ -953,12 +992,14 @@ final class AppState {
     /// What a private-zone listing establishes about the sync zone.
     ///
     /// `nil` when the listing failed (`listedZoneNames == nil`): a failed listing is not evidence
-    /// of absence, and a missing zone is only ever a listing that SUCCEEDED without it. Otherwise
-    /// whether the listing names `com.apple.coredata.cloudkit.zone`. Internal so
+    /// of absence, and a missing zone is only ever a listing that SUCCEEDED without it. `nil` too when
+    /// it succeeded without it before the launch's setup had ended, since setup is what makes the zone
+    /// (L174). Otherwise whether the listing names `com.apple.coredata.cloudkit.zone`. Internal so
     /// `ICloudStatusSummaryTests` can pin it; `checkCloudKitHealth()` calls it on both paths.
-    static func zoneVerification(listedZoneNames: [String]?) -> Bool? {
+    static func zoneVerification(listedZoneNames: [String]?, setupHasEnded: Bool) -> Bool? {
         guard let listedZoneNames else { return nil }
-        return listedZoneNames.contains(ckZoneName)
+        if listedZoneNames.contains(ckZoneName) { return true }
+        return setupHasEnded ? false : nil
     }
 
     /// Human-readable description of a `CKAccountStatus` value for display and logging.
