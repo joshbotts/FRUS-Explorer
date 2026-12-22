@@ -18,7 +18,8 @@ import Foundation
 /// nested past `FTS5InlineQueryParser.maximumGroupDepth` — and until #1299 neither host mapped it. `FTS5Error` has no
 /// `LocalizedError` conformance, so iOS's Search Error screen read "The operation couldn’t be completed.
 /// (FRUSExplorer.FTS5Error error 5.)", and the macOS view model stored the raw error. Since L129 a query of exclusions
-/// alone reads as the owner's sentence for it (#2226, decision 753), and every other refusal as 1.0's.
+/// alone reads as the owner's sentence for it (#2226, decision 753), and since row L169 parentheses nested too deep and
+/// text with nothing to find in it each read as one of their own (the owner's answer 728).
 ///
 /// The iOS half is driven at runtime, through a real `SearchViewModel` over a real (empty) index, because the whole
 /// path — the view model's guard, the service's throw, the catch — is what decides the string. The macOS view model
@@ -38,6 +39,8 @@ import Foundation
 ///         points at Search Tips (#2226), so the runtime test of every refusal checks that it is readable and the two
 ///         tests after it which sentence it is; and the Mac's Search window counts and shows the zero-result state for any
 ///         search that ran, whether or not it had words (#2227)
+///   1.5 — 2026-12-21 (row L169): the one sentence the other refusals shared is two, read word for word: parentheses
+///         nested past the parser's limit, and text with nothing to find in it (the owner's answer 728)
 @Suite("A refused keyword query reads as a message, not an error code")
 @MainActor
 struct SearchRefusalMessageTests {
@@ -70,8 +73,8 @@ struct SearchRefusalMessageTests {
 
     // MARK: - iOS, at runtime
 
-    /// Which sentence each refusal shows is the two #2226 tests' below: since L129 a query of exclusions alone shows the
-    /// owner's sentence for it, which doesn't point at Search Tips, and the other refusals keep the one that does.
+    /// Which sentence each refusal shows is the two tests' below: since L129 a query of exclusions alone shows the
+    /// owner's sentence for it (#2226), and since row L169 each of the others shows one of its own.
     @Test("iOS: a refused query shows a readable message, not an error code")
     func iOSRefusedQueryShowsTheMessage() async throws {
         let (dir, vm) = try makeViewModel()
@@ -220,16 +223,20 @@ struct SearchRefusalMessageTests {
             """)
     }
 
-    /// L129 (#2226): `-korea` was this test's general refusal until a query of exclusions alone was given its own.
-    @Test("A query with no NEAR gets a general refusal: exclusions alone their own, any other 1.0's")
-    func aRefusalWithNoNEARIsAGeneralOne() {
+    /// L129 (#2226): `-korea` was this test's general refusal until a query of exclusions alone was given its own, and
+    /// parentheses nested too deep were until row L169 gave them theirs.
+    @Test("A query with no NEAR gets a refusal of its own: exclusions alone, parentheses nested too deep, or nothing to find")
+    func aRefusalWithNoNEARIsNotTheNEARs() {
         var parameters = SearchParameters()
         parameters.keywords = "-korea"
         let error = SearchQueryRefusal.readable(FTS5Error.emptyQuery, for: parameters)
         #expect(error as? SearchQueryRefusal == .exclusionsOnly, "got \(error)")
         parameters.keywords = String(repeating: "(", count: 33) + "korea" + String(repeating: ")", count: 33)
         let nested = SearchQueryRefusal.readable(FTS5Error.emptyQuery, for: parameters)
-        #expect(nested as? SearchQueryRefusal == .nothingToSearch, "got \(nested)")
+        #expect(nested.localizedDescription == Self.nestedTooDeepSentence, "got \(nested)")
+        parameters.keywords = "\""
+        let nothing = SearchQueryRefusal.readable(FTS5Error.emptyQuery, for: parameters)
+        #expect(nothing as? SearchQueryRefusal == .nothingToSearch, "got \(nothing)")
     }
 
     @Test("A well-formed NEAR is not refused")
@@ -244,6 +251,11 @@ struct SearchRefusalMessageTests {
     /// The sentence the owner gave a search of exclusions alone (decision 753, answer 406), written out so that this
     /// test reads the words a reader reads.
     private static let exclusionsAloneSentence = "A search can’t run on exclusions alone. Add a term to search for."
+
+    /// The sentences the owner chose for the two other refusals (answer 728), written out for the same reason.
+    private static let nestedTooDeepSentence =
+        "A search can’t run with parentheses nested more than 32 deep. Take some out, and search again."
+    private static let nothingToFindSentence = "A search needs a word to find. Add a term to search for."
 
     /// Queries made of exclusions alone, each spelled differently: one word, a phrase, several words, `NOT`, a group.
     private static let exclusionsAlone: [String] = [
@@ -271,21 +283,23 @@ struct SearchRefusalMessageTests {
         #expect(shown == Self.exclusionsAlone.count)
     }
 
-    @Test("iOS: a refusal that isn't exclusions alone keeps the sentence that points at Search Tips (#2226)")
-    func iOSOtherRefusalsKeepTheirSentence() async throws {
+    @Test("iOS: parentheses nested too deep, and text with nothing to find in it, each show a sentence of their own")
+    func iOSOtherRefusalsShowTheirOwnSentences() async throws {
         let (dir, vm) = try makeViewModel()
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        // Groups nested past the parser's limit, and text with nothing searchable in it.
-        let others = [String(repeating: "(", count: 33) + "cold" + String(repeating: ")", count: 33), "\"", "("]
+        let others: KeyValuePairs = [
+            String(repeating: "(", count: 33) + "cold" + String(repeating: ")", count: 33): Self.nestedTooDeepSentence,
+            "\"": Self.nothingToFindSentence,
+            "(": Self.nothingToFindSentence,
+        ]
         var shown = 0
-        for query in others {
+        for (query, sentence) in others {
             vm.keywords = query
             await vm.search()
             let message = try #require(vm.searchError, "\(query.prefix(40)) should not run")
             shown += 1
-            #expect(message != Self.exclusionsAloneSentence, "\(query.prefix(40)) is not exclusions alone")
-            #expect(message.contains("Search Tips"), "\(query.prefix(40)) shows: \(message)")
+            #expect(message == sentence, "\(query.prefix(40)) shows: \(message)")
         }
         #expect(shown == others.count)
     }

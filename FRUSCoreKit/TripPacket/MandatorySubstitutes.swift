@@ -31,7 +31,7 @@ public enum SubstituteRoute: String, Sendable, Equatable, CaseIterable {
     /// How the packet names this route in prose.
     public var label: String {
         switch self {
-        case .digitizedRange: return "Digitised file range"
+        case .digitizedRange: return "Digitized file range"
         case .microfilmRoll:  return "Microfilm Publication M862"
         }
     }

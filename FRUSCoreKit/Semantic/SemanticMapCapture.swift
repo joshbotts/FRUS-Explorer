@@ -33,6 +33,8 @@ import SemanticVectorsKit
 /// Version history:
 ///   1.0 — 2026-11-24: FRUS Explorer Light's S28a — out of `SemanticMapModel` and `SemanticMapSpikeView`,
 ///          which call it, and of Browse's clusters, whose save names its corpus by the same rule
+///   1.1 — 2026-12-21: row L169 (the owner's answer 738) — a capture's source description names what the map was showing
+///          by its kind, in the words of a figure's plate, and so takes the plate's scope where it took its label
 public enum SemanticMapCapture {
 
     /// A region, captured, ready to become a working corpus.
@@ -149,18 +151,23 @@ public enum SemanticMapCapture {
 
     /// The source description a map's capture is saved with.
     ///
-    /// Names the scope, when there was one. A corpus captured from a scoped map holds only that
-    /// scope's documents, and its provenance is the one place that fact survives after the map is
-    /// closed — without it, two lassos over the same region under two different scopes are
-    /// indistinguishable in the corpora list.
+    /// Names the scope, when there was one, in the words the map's exported figures use
+    /// (``SemanticMapPlateScope``; row L169, the owner's answer 738): "from the documents tagged “Berlin crisis”". A corpus
+    /// captured from a scoped map holds only that scope's documents, and its provenance is the one place that fact survives
+    /// after the map is closed — without it, two lassos over the same region under two different scopes are
+    /// indistinguishable in the corpora list. The words before answer 738, "scoped to Berlin crisis", read alike for a tag,
+    /// a collection, a saved search and a working corpus of one name; a corpus saved with them keeps them.
     ///
-    /// - Parameter scopeLabel: The scope's name, or `nil` when unscoped.
+    /// - Parameters:
+    ///   - scope: The scope as a figure's plate names it, or `nil` when unscoped.
+    ///   - locale: The locale that writes a term's days and groups a count of volumes.
     /// - Returns: The description.
-    public static func sourceDescription(scopeLabel: String?) -> String {
-        scopeLabel.map { label in
-            String(format: String(localized: "semanticMap.lasso.source.scoped %@",
-                                  defaultValue: "Semantic map selection, scoped to %@"), label)
-        } ?? String(localized: "semanticMap.lasso.source",
-                    defaultValue: "Semantic map selection")
+    public static func sourceDescription(scope: SemanticMapPlateScope?, locale: Locale = .autoupdatingCurrent) -> String {
+        guard let scope else {
+            return String(localized: "semanticMap.lasso.source", defaultValue: "Semantic map selection")
+        }
+        return String(format: String(localized: "semanticMap.lasso.source.documents %@",
+                                     defaultValue: "Semantic map selection from the documents %@"),
+                      scope.phrase(locale: locale))
     }
 }

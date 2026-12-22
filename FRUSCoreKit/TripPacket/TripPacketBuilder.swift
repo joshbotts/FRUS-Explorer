@@ -27,7 +27,7 @@ import SourceNoteKit
 /// for the Sources block. Two things are shared rather than re-derived:
 ///
 /// - **the display label** (`tripPacketLabel`) — so a packet group reads like a Sources-block
-///   group;
+///   group, but for a lot's name, which the packet reads from the notes that cite it (L167);
 /// - **the query** — both reach `IndexingPipeline.documentSourcesByKey`, so neither can see a
 ///   different set of source notes.
 ///
@@ -111,7 +111,10 @@ import SourceNoteKit
 ///   1.19 — 2026-12-05 (L105, #2073): a class the packet's rows print two ways is one target, keyed by the spelling
 ///          more of them print over both channels (`ArchiveVisitTargetKeys.sharedClassKeys(_:)`) and labelled by it;
 ///          the drawn-from rows are grouped once both channels' keys are read
-///   1.20 — 2026-12-22 (L171, the owner's answer 810): documentation only — the parser no longer hands over the word
+///   1.20 — L167 (the owner's answer 741, decision 1150): a lot is labelled by the name FRUS prints just before its
+///          number (``PrintedLotName``), and by the number alone where its notes print none or don't agree. It was
+///          labelled by what the index stores as its first document's series, most often nothing or a box. No key moves
+///   1.21 — 2026-12-22 (L171, the owner's answer 810): documentation only — the parser no longer hands over the word
 ///          "File" or "Files" alone, so `folderDesignation(_:)`'s doc says what it still leaves out, measured again
 @MainActor
 public enum TripPacketBuilder {
@@ -253,6 +256,10 @@ public enum TripPacketBuilder {
         }
         let sharedClassKeys = ArchiveVisitTargetKeys.sharedClassKeys(
             placedRows.map(\.keyed.key) + referenceRows.flatMap { $0.citations.map { Self.referenceKey(for: $0).key } })
+        // Each lot's footnotes, for the name they print before its number (L167).
+        let lotFootnotes = Dictionary(grouping: referenceRows.flatMap(\.citations), by: { Self.referenceKey(for: $0).key })
+            .filter { $0.key.hasPrefix("lot|") }
+            .mapValues { notes in notes.map { (lot: $0.lotFile, text: $0.rawText) } }
         for row in placedRows {
             let key = sharedClassKeys[row.keyed.key] ?? row.keyed.key
             if grouped[key] == nil {
@@ -305,6 +312,15 @@ public enum TripPacketBuilder {
                         if !lots.isEmpty { citedLots[key] = .init(parts: lots) }
                     }
                 }
+            }
+            // L167 (the owner's answer 741): a lot is called by the name FRUS prints just before its number. Its source
+            // notes decide first, and its footnotes only where they print none or don't agree: counted together, the
+            // footnotes would take away names the source notes agree on.
+            if key.hasPrefix("lot|") {
+                label = CollectionGeneratedBlocks.tripPacketLabel(
+                    for: record,
+                    lotName: PrintedLotName.agreed(in: entry.records.map { ($0.lotFile, $0.rawText) })
+                        ?? PrintedLotName.agreed(in: lotFootnotes[key] ?? []))
             }
             return (key: key,
                     label: label,
@@ -366,7 +382,9 @@ public enum TripPacketBuilder {
                                                        lotAsPrinted: String?,
                                                        seedings: [TripPacketModel.RefSeeding])? in
             guard let entry = refGrouped[key] else { return nil }
-            return (key: key, form: entry.form, label: entry.label,
+            // A lot only footnotes cite takes the name they print (L167).
+            let lotName = PrintedLotName.agreed(in: lotFootnotes[key] ?? [])
+            return (key: key, form: entry.form, label: [lotName, entry.label].compactMap { $0 }.joined(separator: ", "),
                     repository: entry.repository, lotAsPrinted: entry.lotAsPrinted,
                     seedings: entry.seedings)
         }
@@ -502,6 +520,9 @@ public enum TripPacketBuilder {
     /// such a note's old key answers for its class target (`ArchiveVisitTargetKeys`), and so will the
     /// notes a later index version stores a class for.
     ///
+    /// A lot's label here is its number alone. `build` puts its name before it, which all the notes that
+    /// cite the lot decide (L167).
+    ///
     /// - Parameters:
     ///   - record: the stored source note.
     ///   - category: its provenance category.
@@ -556,7 +577,7 @@ public enum TripPacketBuilder {
         case .lotFile:
             if let lot = record.lotFile, !lot.isEmpty {
                 return ("lot|\(SourceNoteParser.lotFileNorm(lot))",
-                        CollectionGeneratedBlocks.tripPacketLabel(for: record), lot)
+                        CollectionGeneratedBlocks.tripPacketLabel(for: record, lotName: nil), lot)
             }
             return ("r|\(record.rawText)",
                     CollectionGeneratedBlocks.tripPacketLabel(for: record), nil)

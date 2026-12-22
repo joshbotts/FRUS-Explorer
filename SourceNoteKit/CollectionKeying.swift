@@ -1814,3 +1814,59 @@ public enum DecimalScheduleComposition {
         return false
     }
 }
+
+// MARK: - CollectionNameMarks
+
+/// A collection's name in a sentence, without the mark its volume printed after it.
+///
+/// The authority takes a name from a volume's list of sources as the list prints it, and 260 of the 3,977 bundled names end
+/// in the list's own mark: 245 in a period, 12 in a colon and 3 in a comma (measured 2026-12-22). In a sentence that mark
+/// meets the sentence's: "Rusk Files:, with 3 shared volumes", "ODDI Registry. shares the most volumes: 3". A period that
+/// closes an abbreviation, as "Washington, D.C." does, is part of the name.
+///
+/// It sits beside the identity rules so that whatever reads or writes the authority can use one rule. No identity reads it.
+///
+/// Version history:
+///   1.0 — 2026-12-22: row L169
+public enum CollectionNameMarks {
+
+    /// The words that end in a period of their own, lower-cased, beside the initials ``closesAbbreviation(_:)`` reads.
+    ///
+    /// They're the ones the bundled names end in. `CollectionAuthorityStoreTests` fails when a name ends in another short
+    /// word and a period, so that a new abbreviation is read and added here.
+    static let abbreviations: Set<String> = ["dept", "ff", "jr"]
+
+    /// The name without its last period, comma or colon, and with no space at its end.
+    ///
+    /// - Parameters:
+    ///   - name: A collection's name, as the authority holds it.
+    ///   - endsSentence: Whether the sentence's own period comes next. An abbreviation's period goes too then, since one
+    ///     period does for both: "…cite both this and … Washington, D.C. In those volumes…".
+    /// - Returns: The name as the sentence prints it.
+    public static func inSentence(_ name: String, endsSentence: Bool = false) -> String {
+        var text = Substring(name)
+        while text.last?.isWhitespace == true { text.removeLast() }
+        guard let mark = text.last, ".,:".contains(mark),
+              mark != "." || endsSentence || !closesAbbreviation(text) else { return String(text) }
+        text.removeLast()
+        // Two names print a space before their period.
+        while text.last?.isWhitespace == true { text.removeLast() }
+        return String(text)
+    }
+
+    /// Whether the period that ends `text` closes an abbreviation: initials ("U.S.", "D. C."), or one of
+    /// ``abbreviations``, which can follow a number ("1975ff.").
+    ///
+    /// An initial alone counts only after another, so "Box A." ends in the list's period.
+    static func closesAbbreviation(_ text: Substring) -> Bool {
+        let words = text.split(whereSeparator: \.isWhitespace)
+        guard let last = words.last?.dropLast() else { return false }
+        let parts = last.split(separator: ".", omittingEmptySubsequences: false)
+        if parts.allSatisfy({ $0.count == 1 && $0.allSatisfy(\.isLetter) }) {
+            guard parts.count == 1 else { return true }
+            guard let before = words.dropLast().last else { return false }
+            return before.count == 2 && before.last == "." && before.first?.isLetter == true
+        }
+        return abbreviations.contains(last.drop(while: \.isNumber).lowercased())
+    }
+}

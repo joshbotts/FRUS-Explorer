@@ -170,7 +170,7 @@ enum ScopeAxis {
                           defaultValue: "Browsing within: \(name) · \(CountCopy.volumes(scoped.count)) by era")
         case .empty(let name):
             return String(localized: "browser.corpus.tile.subseries.caption.scopedEmpty",
-                          defaultValue: "Browsing within: \(name) · no volumes this device’s catalogue can show")
+                          defaultValue: "Browsing within: \(name) · no volumes this device’s catalog can show")
         case .unavailable:
             return String(localized: "browser.corpus.tile.subseries.caption.scopeUnavailable",
                           defaultValue: "Browsing within a scope that is no longer available")
@@ -252,7 +252,7 @@ enum ScopeAxis {
                                                     defaultValue: "%@ volumes in this scope, by volume number."))
         if missing > 0 {
             caption += " " + String(localized: "browser.scopes.drill.missing",
-                                    defaultValue: "Entries referencing volumes outside this device’s catalogue: \(missing).")
+                                    defaultValue: "Entries referencing volumes outside this device’s catalog: \(missing).")
         }
         return VolumeListSpec(
             axisKey: "scope:\(scope.id.uuidString)",
@@ -623,7 +623,7 @@ struct BrowseScopeFilterSection: View {
                           defaultValue: "Browsing within: \(name)")
         case .empty(let name):
             return String(localized: "browser.scopes.banner.empty",
-                          defaultValue: "Browsing within: \(name) — this scope has no volumes this device’s catalogue can show.")
+                          defaultValue: "Browsing within: \(name) — this scope has no volumes this device’s catalog can show.")
         case .unavailable:
             return String(localized: "browser.scopes.banner.unavailable",
                           defaultValue: "The scope this browse was narrowed to is no longer available.")

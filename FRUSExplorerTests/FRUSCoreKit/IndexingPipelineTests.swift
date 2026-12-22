@@ -3709,7 +3709,9 @@ struct VolumeSourceMatcherTests {
     /// d11 is constructed on a real key. Since index version 70 (decision 77, settled in A18) d8's
     /// `Connally`, a name written with a space after the country, is dropped and the note stores
     /// `POL 7 US`, and d9's `POL 2 DOM`, a note cut short, completes to `POL 2 DOM REP`: the two
-    /// keys of their own that version 69 stored are gone.
+    /// keys of their own that version 69 stored are gone. The list and the badge each complete the
+    /// key they are given, so both are asked for the short form as well: a change to one of them
+    /// alone would part the two for that file (L167).
     @Test("A numbered file with a country reaches no other country's file, and the same file at a post is one list (A16)")
     func aNumberedFileWithACountryIsOneFile() async throws {
         try await withTempDir { dir in
@@ -3748,6 +3750,7 @@ struct VolumeSourceMatcherTests {
                 ("NATO 3 LUX (LU)", ["d5", "d6"]),              // one list from the post's side too
                 ("POL 7 US", ["d7", "d8"]),                     // the slash folder and the name after the country are stored as the file (v70)
                 ("POL 2 DOM REP", ["d9", "d10"]),               // the short form completes (v70)
+                ("POL 2 DOM", ["d9", "d10"]),                   // and does when a reader is asked for it as d9 prints it
             ]
             var keys: [IndexingPipeline.ArchivalNeighborCountKey] = []
             for family in families {
@@ -9222,11 +9225,40 @@ struct RecordGroupSpellingTests {
 ///   1.0 — #1566: initial implementation
 ///   1.1 — Session 2026-11-08 (FRUS Explorer Light, S21a): a cancelled pass, with the stop a host
 ///          asks for and without it
+///   1.2 — L167: which volumes `volumesCutShort()` names, and a removal and a wipe that take a volume
+///          out of the sentinel
 @Suite("IndexingPipeline — a store pass cut short (#1566)")
 struct UnfinishedStoreTests {
 
     /// What the hook throws to end a pass.
     private struct CutShort: Error {}
+
+    /// What `volumesCutShort()` answered from inside a pass, in order.
+    private actor Answers {
+        private(set) var given: [Set<String>] = []
+        func keep(_ answer: Set<String>) { given.append(answer) }
+    }
+
+    /// Runs `body` over a pipeline with a sentinel of its own, storing two documents at a time.
+    private func withTrackedPipeline(
+        _ body: (_ pipeline: IndexingPipeline, _ store: FTS5Store, _ tracker: IndexingStateTracker,
+                 _ volumes: URL) async throws -> Void
+    ) async throws {
+        try await withTempDir { dir in
+            let suiteName = "frus.test.cutShort.\(UUID().uuidString)"
+            defer { removeIsolatedStamps(suiteName) }
+            let database = dir.appendingPathComponent("test.sqlite")
+            let volumes = dir.appendingPathComponent("volumes")
+            try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+            let store = try FTS5Store(databaseURL: database)
+            let tracker = IndexingStateTracker(store: makeIsolatedStamps(suiteName))
+            let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database, volumesDirectory: volumes,
+                                                stateTracker: tracker, concurrencyLimit: 2)
+            await pipeline.setTestBatchSize(2)
+            try await body(pipeline, store, tracker, volumes)
+            await pipeline.setDocumentBatchStoredTestHook(nil)   // a hook may hold the pipeline
+        }
+    }
 
     /// Writes `volumeId` with `count` documents, each holding a word no other document holds
     /// (`<volumeId>word<n>`).
@@ -9467,6 +9499,86 @@ struct UnfinishedStoreTests {
             #expect(try cachedIds("frusgood", in: dir).count == 5)
             #expect(try pipeline.volumesWithUnfinishedStore() == ["frusbad"])
             #expect(try pipeline.volumesAwaitingIndex(excluding: []) == ["frusbad"])
+        }
+    }
+
+    // MARK: - Which volumes were cut short (L167)
+
+    @Test("A volume whose pass failed is cut short, and one that finished, one being indexed and one whose file has gone are not (L167)")
+    func onlyFailedPassesAreCutShort() async throws {
+        try await withTrackedPipeline { pipeline, _, tracker, volumes in
+            for volumeId in ["fruswhole", "frusstored", "frusrunning"] {
+                try writeVolume(volumeId, documents: 5, to: volumes)
+            }
+            try Data("This is not a volume.".utf8).write(to: volumes.appendingPathComponent("frusread.xml"))
+            let answers = Answers()
+            await pipeline.setDocumentBatchStoredTestHook { volumeId, batch in
+                if volumeId == "frusstored", batch == 1 { throw CutShort() }
+                if volumeId == "frusrunning", batch == 1 { await answers.keep(await pipeline.volumesCutShort()) }
+            }
+            try await pipeline.indexVolume("fruswhole")
+            await #expect(throws: CutShort.self) { try await pipeline.indexVolume("frusstored") }
+            await #expect(throws: (any Error).self) { try await pipeline.indexVolume("frusread") }
+            await tracker.markStarted(volumeId: "frusgone")   // and its file deleted since
+
+            // Asked from inside a pass: the sentinel names that pass's own volume too.
+            try await pipeline.indexVolume("frusrunning")
+            #expect(await answers.given == [["frusstored", "frusread"]])
+            #expect(await pipeline.volumesCutShort() == ["frusstored", "frusread"])
+            #expect(Set(await tracker.interruptedVolumeIds()) == ["frusstored", "frusread"],
+                    "the sentinel must let go of the volume with no file")
+
+            // The sentinel keeps the last 50 started. The index still knows a store that did not finish.
+            await tracker.forgetAll()
+            #expect(await pipeline.volumesCutShort() == ["frusstored"])
+        }
+    }
+
+    @Test("A whole-library pass calls no volume cut short while it indexes it, and names the one that failed once it returns (L167)")
+    func aWholeLibraryPassNamesWhatFailed() async throws {
+        try await withTrackedPipeline { pipeline, _, _, volumes in
+            for volumeId in ["frusa", "frusb", "frusc", "frusd"] {
+                try writeVolume(volumeId, documents: 5, to: volumes)
+            }
+            let answers = Answers()
+            await pipeline.setDocumentBatchStoredTestHook { volumeId, batch in
+                guard batch == 1 else { return }
+                await answers.keep(await pipeline.volumesCutShort())
+                if volumeId == "frusb" { throw CutShort() }
+            }
+            try await pipeline.indexAllVolumes()
+            let given = await answers.given
+            #expect(given.count == 4, "each volume was to be asked about once: \(given)")
+            // `frusb` from the moment its own store has failed, and never another.
+            #expect(given.allSatisfy { $0.isSubset(of: ["frusb"]) }, "\(given)")
+            #expect(await pipeline.volumesCutShort() == ["frusb"])
+        }
+    }
+
+    @Test("Removing a volume takes it out of the sentinel, a wipe empties the sentinel, and a volume indexed after the wipe is searched (L167)")
+    func removalAndWipeClearTheSentinel() async throws {
+        try await withTrackedPipeline { pipeline, store, tracker, volumes in
+            try writeVolume("frusone", documents: 5, to: volumes)
+            try writeVolume("frustwo", documents: 5, to: volumes)
+            await pipeline.setDocumentBatchStoredTestHook { _, batch in
+                if batch == 1 { throw CutShort() }
+            }
+            for volumeId in ["frusone", "frustwo"] {
+                await #expect(throws: CutShort.self) { try await pipeline.indexVolume(volumeId) }
+            }
+            try #require(Set(await tracker.interruptedVolumeIds()) == ["frusone", "frustwo"])
+
+            try await pipeline.removeVolume("frusone")
+            #expect(await tracker.interruptedVolumeIds() == ["frustwo"])
+            try await pipeline.removeAllVolumesFromIndex()
+            #expect(await tracker.interruptedVolumeIds().isEmpty)
+            #expect(await pipeline.volumesCutShort().isEmpty)
+
+            // The wipe drops the search index's sync triggers and puts them back.
+            await pipeline.setDocumentBatchStoredTestHook(nil)
+            try await pipeline.indexVolume("frusone")
+            let found = try await store.search(query: FTS5Query(keywords: ["frusoneword5"]), limit: 5, offset: 0)
+            #expect(found.map(\.documentId) == ["d5"], "a document indexed after a wipe must be searchable")
         }
     }
 }

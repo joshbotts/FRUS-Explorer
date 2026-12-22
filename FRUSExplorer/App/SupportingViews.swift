@@ -862,6 +862,8 @@ struct StatusBarView: View {
 /// Version history:
 ///   1.0 — initial implementation
 ///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.2 — 2026-12-21 (row L169, the owner's answer 728): the last step says what it is for, without the database's own
+///         words, and takes no count
 private struct MacIndexingQueuePanel: View {
 
     /// Current volume's indexing progress.
@@ -913,7 +915,7 @@ private struct MacIndexingQueuePanel: View {
                     Label {
                         Text(String(
                             localized: "indexing.queue.mac.finalizing",
-                            defaultValue: "Finalizing index — applying optimisations…"
+                            defaultValue: "Finalizing index…"
                         ))
                         .font(.subheadline.weight(.medium))
                     } icon: {
@@ -921,11 +923,11 @@ private struct MacIndexingQueuePanel: View {
                             .progressViewStyle(.circular)
                             .controlSize(.mini)
                     }
-                    Text(CountCopy.phrase(update.totalDocuments,
-                                          one: String(localized: "indexing.queue.mac.finalizing.detail.one",
-                                                      defaultValue: "Merging FTS5 segments for %@ indexed document. This may take 30–60 seconds."),
-                                          many: String(localized: "indexing.queue.mac.finalizing.detail.many",
-                                                       defaultValue: "Merging FTS5 segments for %@ indexed documents. This may take 30–60 seconds.")))
+                    // No count: the step merges the whole index, whatever this run indexed.
+                    Text(String(
+                        localized: "indexing.queue.mac.finalizing.detail",
+                        defaultValue: "This last step makes searches faster. With a large library, it can take a minute."
+                    ))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)

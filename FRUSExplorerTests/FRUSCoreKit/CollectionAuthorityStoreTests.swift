@@ -39,6 +39,7 @@ import SourceNoteKit
 ///   1.4 — index version 69: the record floors follow the regenerated authority (3,985 records)
 ///   1.5 — index version 70 (A18): 3,985 → 3,977 records; the floor stays, and the comment says
 ///          what went
+///   1.6 — 2026-12-22 (row L169): the short words the bundled names end in, each read as an abbreviation or not
 @Suite("CollectionAuthorityStore — bundled artifact lookups")
 struct CollectionAuthorityStoreTests {
 
@@ -46,6 +47,31 @@ struct CollectionAuthorityStoreTests {
     private func index() throws -> CollectionAuthorityIndex {
         try #require(CollectionAuthorityStore.shared,
                      "collection-authority.json must decode from the app bundle")
+    }
+
+    /// A card's sentence drops the period a volume's list printed after a name, unless it closes an abbreviation
+    /// (`CollectionNameMarks`, row L169). The rule knows the abbreviations the bundled names end in, so a new one would lose
+    /// its period with nothing to show for it.
+    @Test("Every short word that ends a bundled name was read as an abbreviation, or as a word (row L169)")
+    func namesEndInWordsAlreadyRead() throws {
+        // The first set keeps its period, and the second is words of up to four letters whose period is the list's.
+        let abbreviations: Set<String> = ["d.c", "c", "u.s", "jr", "dept", "ff", "1975ff"]
+        let words: Set<String> = ["aviv", "cuba", "east", "file"]
+        var kept: Set<String> = [], dropped: Set<String> = []
+        for record in try index().collections where record.name.hasSuffix(".") {
+            guard let last = record.name.split(separator: " ").last?.dropLast().lowercased() else { continue }
+            if CollectionNameMarks.inSentence(record.name).hasSuffix(".") {
+                kept.insert(last)
+            } else if last.count <= 4, !last.isEmpty, last.allSatisfy(\.isLetter) {
+                dropped.insert(last)
+            }
+        }
+        #expect(!kept.isEmpty)
+        #expect(kept.isSubset(of: abbreviations), "Kept as abbreviations, and not read: \(kept.subtracting(abbreviations).sorted())")
+        #expect(dropped.isSubset(of: words), """
+            Read \(dropped.subtracting(words).sorted()): add an abbreviation to CollectionNameMarks.abbreviations and to the \
+            first set above, and any other word to the second.
+            """)
     }
 
     @Test("The bundled artifact decodes with the expected shape")

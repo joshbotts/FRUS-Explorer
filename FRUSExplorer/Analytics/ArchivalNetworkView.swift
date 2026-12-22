@@ -57,6 +57,7 @@ import SwiftUI
 ///          counted (`CollectionAuthorityStore.seriesCount`)
 ///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668)
+///   1.11 — 2026-12-21 (row L169, the owner's answer 738): the group card's sentence is `ArchivalCounts.networkGroup`
 struct ArchivalNetworkView: View {
 
     /// Every authority record, for the neighbourhood scan and the focus search.
@@ -665,6 +666,9 @@ struct ArchivalNetworkView: View {
         showsOnlySelectedSector = false
     }
 
+    /// Whether the slider "Show links above" can go lower than it is.
+    private var canLowerThreshold: Bool { minimumStrength > 0.05 }
+
     /// The partners in the inspected sector, drawn or not.
     private func sectorPartners(_ graph: ArchivalNetworkGraph) -> [ArchivalNetworkNode] {
         guard let selectedSector else { return [] }
@@ -773,50 +777,26 @@ struct ArchivalNetworkView: View {
     /// What one custodian's partners amount to, for a reader who tapped the wedge rather than a
     /// node (#825f).
     ///
-    /// The strongest partner is named because "four of twelve" is a shape without a subject; the
+    /// The sentence is the kit's (`ArchivalCounts.networkGroup`), one for each state a wedge can hold. It names the partner
+    /// that shares the most volumes, because "four of twelve" is a shape without a subject; the
     /// reader's next question is always which one. `Show Only This Group` **re-scales the
     /// radius**, since the rings are fractions of the strongest link *drawn*, and dropping the
     /// other sectors can change which link that is — so the card says so rather than letting the
-    /// same collection appear to move.
+    /// same collection appear to move. A group with no partner offers no button, which would blank the canvas.
     @ViewBuilder
     private func groupCard(_ category: ArchivalRepositoryCategory,
                            in graph: ArchivalNetworkGraph) -> some View {
         let partners = sectorPartners(graph)
-        let strongest = partners.max { $0.sharedVolumeCount < $1.sharedVolumeCount }
         Text(category.displayName).font(.headline)
         Text(String(localized: "archival.network.group.caption",
                     defaultValue: "Group — select any wedge to inspect it on its own, or a node for one collection."))
             .font(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
-        if partners.isEmpty {
-            Text(String(format: String(
-                localized: "archival.network.group.none %@",
-                defaultValue: "None of this focus’s partners above the link threshold are held by %@. Lowering the threshold may bring some in."),
-                category.displayName.lowercased()))
-                .font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        } else {
-            // Row L139 (the owner's answer 668): one partner "is held", and each count's noun agrees with it.
-            Text(CountCopy.phrase(partners.count,
-                                  one: String(localized: "archival.network.group.detail.one",
-                                              defaultValue: "%1$@ of %2$@ is held by %3$@. Strongest: %4$@, %5$@."),
-                                  many: String(localized: "archival.network.group.detail.many",
-                                               defaultValue: "%1$@ of %2$@ are held by %3$@. Strongest: %4$@, %5$@."),
-                                  then: [CountCopy.phrase(graph.nodes.count,
-                                                          one: String(localized: "archival.network.group.partners.one",
-                                                                      defaultValue: "this focus’s %@ partner"),
-                                                          many: String(localized: "archival.network.group.partners.many",
-                                                                       defaultValue: "this focus’s %@ partners")),
-                                         category.displayName.lowercased(),
-                                         // Cut like every name inside a panel sentence (#1468).
-                                         ArchivalNetworkBuilder.sentenceName(strongest?.label ?? ""),
-                                         CountCopy.phrase(strongest?.sharedVolumeCount ?? 0,
-                                                          one: String(localized: "archival.network.group.sharedVolumes.one",
-                                                                      defaultValue: "%@ shared volume"),
-                                                          many: String(localized: "archival.network.group.sharedVolumes.many",
-                                                                       defaultValue: "%@ shared volumes"))]))
-                .font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        // The whole graph's count, whatever the filter draws: `infoDock(_:)` is given the whole graph.
+        Text(ArchivalCounts.networkGroup(category, in: graph, canLowerThreshold: canLowerThreshold))
+            .font(.caption).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        if !partners.isEmpty {
             if showsOnlySelectedSector {
                 Text(String(localized: "archival.network.group.rescaled",
                             defaultValue: "Only this group is drawn, and the rings have re-scaled to its strongest link — distances are not comparable with the full graph."))
@@ -959,7 +939,7 @@ struct ArchivalNetworkView: View {
                         localized: "archival.network.none.detail.v2 %@ %@",
                         defaultValue: "No other collection shares two or more volumes with %1$@ above the current threshold. %2$@"),
                         focus?.name ?? "",
-                        minimumStrength > 0.05
+                        canLowerThreshold
                             ? String(localized: "archival.network.none.lower",
                                      defaultValue: "Lower the threshold, or choose a more widely cited collection.")
                             : String(localized: "archival.network.none.floor",

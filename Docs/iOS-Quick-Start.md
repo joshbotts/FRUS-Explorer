@@ -153,7 +153,7 @@ Open the **Search** tab, type a query, and tap **Search** on the keyboard (or pr
 *A keyword search. The **MATCH** strip shows how the app read your query.*
 
 - **Open a result** by tapping it. **Back** returns you to the results, as you left them.
-- **The row of tools** under the Keywords and Meaning control holds, from the left: **Filters** (volume, date range, document type, tags), the **binoculars** (the results as a timeline, a concordance or collocates, and facets that break the whole match down), **Checklist** mode, for working through results one by one, and **Sort** (relevance or date).
+- **The row of tools** under the Keywords and Meaning control holds, from the left: **Filters** (volume, date range, document type, tags), the **binoculars** (the results as a timeline, a concordance or collocates, and facets that break them down), **Checklist** mode, for working through results one by one, and **Sort** (relevance or date).
 - **Meaning** ranks documents by what a question means rather than by the words in it. It is experimental, and needs a one-time 310 MB download of a search model that runs on the device.
 - **Save a search** with **•••** → **Save this search**. A saved search keeps its filters, syncs to your other devices, and appears in the iPad sidebar.
 

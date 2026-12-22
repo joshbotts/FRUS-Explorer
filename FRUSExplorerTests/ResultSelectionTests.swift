@@ -128,6 +128,8 @@ struct ResultSelectionTests {
 /// Version history:
 ///   1.0 — #1576 lane 3: initial implementation
 ///   1.1 — #1683: the limit's reason says what to do, beside the commands it dims
+///   1.2 — 2026-12-21 (row L169): the period goes inside the closing quotation mark (decision 622 on screen too, the
+///         owner's answer 728), so the outcomes' pins are re-taken, and a name that ends in a mark of its own has a test
 @Suite("Result selection, the words")
 struct ResultSelectionCopyTests {
 
@@ -145,21 +147,43 @@ struct ResultSelectionCopyTests {
     @Test("An add says how many went in and how many were there already")
     func addOutcome() {
         #expect(ResultSelectionCopy.added(31, alreadyPresent: 6, to: "Chile", locale: Self.enUS)
-                == "Added 31 documents to “Chile”. 6 were already in it.")
+                == "Added 31 documents to “Chile.” 6 were already in it.")
         #expect(ResultSelectionCopy.added(1, alreadyPresent: 1, to: "Chile", locale: Self.enUS)
-                == "Added 1 document to “Chile”. 1 was already in it.")
+                == "Added 1 document to “Chile.” 1 was already in it.")
         #expect(ResultSelectionCopy.added(1_200, alreadyPresent: 0, to: "Chile", locale: Self.enUS)
-                == "Added 1,200 documents to “Chile”.")
+                == "Added 1,200 documents to “Chile.”")
         #expect(ResultSelectionCopy.added(0, alreadyPresent: 6, to: "Chile", locale: Self.enUS)
-                == "Nothing added: 6 were already in “Chile”.")
+                == "Nothing added: 6 were already in “Chile.”")
         #expect(ResultSelectionCopy.added(0, alreadyPresent: 1, to: "Chile", locale: Self.enUS)
-                == "Nothing added: 1 was already in “Chile”.")
+                == "Nothing added: 1 was already in “Chile.”")
+    }
+
+    /// A name that ends in a question mark, an exclamation point or a period keeps its own mark and gains no period, and
+    /// the sentence after it still starts after a space (row L169).
+    @Test("A collection's name that ends in a mark of its own gains no period", arguments: [
+        "Who Lost China?", "Now!", "Relations with the U.S.S.R.",
+    ])
+    func aNameThatEndsInItsOwnMark(_ name: String) {
+        #expect(ResultSelectionCopy.added(31, alreadyPresent: 6, to: name, locale: Self.enUS)
+                == "Added 31 documents to “\(name)” 6 were already in it.")
+        #expect(ResultSelectionCopy.added(1, alreadyPresent: 0, to: name, locale: Self.enUS)
+                == "Added 1 document to “\(name)”")
+        #expect(ResultSelectionCopy.added(0, alreadyPresent: 6, to: name, locale: Self.enUS)
+                == "Nothing added: 6 were already in “\(name)”")
+        #expect(ResultSelectionCopy.removed(31, from: name, locale: Self.enUS)
+                == "Removed 31 documents from “\(name)”")
+        #expect(CollectionScreenCopy.filterBannerShowingAll(projectName: name)
+                == "Showing collections from every project, including ones outside “\(name)”")
+        #expect(CollectionScreenCopy.filterBannerFiltered(projectName: name, hidden: 0, locale: Self.enUS)
+                == "Showing collections for “\(name)”")
+        #expect(CollectionScreenCopy.filterBannerFiltered(projectName: name, hidden: 3, locale: Self.enUS)
+                == "Showing collections for “\(name)” 3 other collections are hidden.")
     }
 
     @Test("An undone add, a dropped pick and the limit")
     func otherLines() {
-        #expect(ResultSelectionCopy.removed(31, from: "Chile", locale: Self.enUS) == "Removed 31 documents from “Chile”.")
-        #expect(ResultSelectionCopy.removed(1, from: "Chile", locale: Self.enUS) == "Removed 1 document from “Chile”.")
+        #expect(ResultSelectionCopy.removed(31, from: "Chile", locale: Self.enUS) == "Removed 31 documents from “Chile.”")
+        #expect(ResultSelectionCopy.removed(1, from: "Chile", locale: Self.enUS) == "Removed 1 document from “Chile.”")
         #expect(ResultSelectionCopy.dropped(1, locale: Self.enUS) == "1 selected result is not in this list now.")
         #expect(ResultSelectionCopy.dropped(12, locale: Self.enUS) == "12 selected results are not in this list now.")
         // Said under each command it dims, which names what it is for (#1683).

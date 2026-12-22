@@ -70,9 +70,10 @@ enum ResultReading: String, CaseIterable, Identifiable {
     /// The set this reading runs over, stated only where it DIFFERS from its neighbours'.
     ///
     /// The five surfaces behind this control span three denominators: the concordance covers one
-    /// page, the list/timeline/collocates the whole retained set, and the facets the whole match
-    /// before any narrowing. A reader has no way to know that, and the numbers each produces are
-    /// quotable — "214 occurrences" reads as a fact about the search, not about twenty-five rows.
+    /// page, the list/timeline/collocates the whole retained set, and the facets every result the
+    /// search found, the ones past the list's ceiling included. A reader has no way to know that, and
+    /// the numbers each produces are quotable — "214 occurrences" reads as a fact about the search,
+    /// not about twenty-five rows.
     ///
     /// Only the two OUTLIERS are labelled. Annotating all five would put a line under every row
     /// and the distinction — which is the whole point — would disappear into it. `nil` here means
@@ -94,7 +95,7 @@ enum ResultReading: String, CaseIterable, Identifiable {
     /// answer 644).
     static let facetsDenominatorDescription = String(
         localized: "search.mode.denominator.facets",
-        defaultValue: "The whole match, before any narrowing")
+        defaultValue: "Every result your search found")
 
     /// Whether this reading is a view of ONE PAGE, and so pages with the pagination controls.
     ///
@@ -297,6 +298,12 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///   1.48 — 2026-12-17: L151 (the owner's answers 616 and 643) — the binoculars menu is offered over any rows, so Facets
 ///          opens over a Meaning list and a ranking, as on the Mac; *Read as* keeps its own door (`offersReadings`); and
 ///          (answer 644) Facets' subtitle, *The whole match*, is left out over a list, which Facets describes itself
+///   1.49 — 2026-12-21 (row L169, the owner's answer 728): the binoculars menu's line under Facets, over a keyword
+///         match, and what VoiceOver says for the menu speak of the reader's results, not of "the whole match, before
+///         any narrowing"; and the facet panel's note on Checklist Mode takes no count
+///   1.50 — 2026-12-22 (row L169): Concordance's, Facets' and a dimmed Save this search's second lines stand beside their
+///         labels, where a menu draws them; each was inside its label's title, and no reader saw one. Save this
+///         search's is a sentence of its own, which fits there (the owner's answer 800)
 
 
 
@@ -443,7 +450,6 @@ struct SearchView: View {
             // The count, the wording and the keys below are the view model's, which answers from the
             // route recorded with the rows and not from the picker (#1577 lane 2).
             matchCount: vm.facetMatchCount,
-            displayedCount: vm.displayedResults.count,
             isPartialEvidence: resultSetScope.isPartialEvidence,
             isChecklistHiding: vm.checklistMode
                 && vm.displayedResults.count < vm.results.count,
@@ -1433,19 +1439,23 @@ struct SearchView: View {
     }
 
     /// The Examine menu's items, drawn by the menu and by its hit twin (`menuHitTwin`, IPH-5).
+    ///
+    /// An item's second line is a `Text` beside its `Label`. Until row L169 the lines here and in More were a second
+    /// `Text` inside the label's title, and iOS 26 and 27 drew none of them (`MenuSecondLineAuditTests`).
     @ViewBuilder
     private var examineMenuItems: some View {
         Picker(String(localized: "search.mode.picker", defaultValue: "Read as"),
                selection: readingSelection) {
             ForEach(ResultReading.allCases) { reading in
-                // Two `Text`s in a `Label`'s title slot render as title + subtitle in a menu.
-                Label {
-                    Text(reading.title)
+                // An option is one view, and a `Button` is the one that keeps a second line beside its label. The picker
+                // answers the tap (iOS 26.5, 27.0 and 27.2); the button sets the same reading, should a later one ask it.
+                Button {
+                    readingSelection.wrappedValue = reading
+                } label: {
+                    Label(reading.title, systemImage: reading.systemImage)
                     if let denominator = reading.denominatorDescription {
                         Text(denominator)
                     }
-                } icon: {
-                    Image(systemName: reading.systemImage)
                 }
                 .tag(reading)
             }
@@ -1460,16 +1470,13 @@ struct SearchView: View {
                              set: { isOn in
                                  if isOn { showFacetSheet = true } else { closeFacetPanelByHand() }
                              })) {
-            Label {
-                Text(String(localized: "search.mode.facets", defaultValue: "Facets"))
-                // Only a keyword match has a whole match to read. Over a list, a Meaning list's, a ranking's or the
-                // words found inside a Meaning list, Facets describes the list itself, as the panel's heading says, so
-                // the line is left out there (L151, the owner's answer 644).
-                if !vm.executedRoute.facetsDescribeTheList {
-                    Text(ResultReading.facetsDenominatorDescription)
-                }
-            } icon: {
-                Image(systemName: "chart.bar.doc.horizontal")
+            Label(String(localized: "search.mode.facets", defaultValue: "Facets"),
+                  systemImage: "chart.bar.doc.horizontal")
+            // Only a keyword match has a whole match to read. Over a list, a Meaning list's, a ranking's or the
+            // words found inside a Meaning list, Facets describes the list itself, as the panel's heading says, so
+            // the line is left out there (L151, the owner's answer 644).
+            if !vm.executedRoute.facetsDescribeTheList {
+                Text(ResultReading.facetsDenominatorDescription)
             }
         }
         // Opened over any rows (L151); closed whatever the rows.
@@ -1518,7 +1525,7 @@ struct SearchView: View {
             String(localized: "search.mode.a11y", defaultValue: "Examine these results"),
             // .v2: the enumeration read as complete and was missing Subjects (#308).
             detail: String(localized: "search.mode.help.v2",
-                           defaultValue: "Read the results you have as a timeline, as your search term in context, or as the words that occur near it — or break the whole match down by year, volume, person, document type, archival provenance and subject."),
+                           defaultValue: "Read your results as a timeline, as your search term in context, or as the words that occur near it, or break them down by year, volume, person, document type, archival provenance, and subject."),
             // The Large Content Viewer HUD is driven by this SEPARATE literal. Left behind, a
             // low-vision user would keep seeing chart.bar after the visible glyph had moved.
             systemImage: "binoculars"
@@ -1583,16 +1590,14 @@ struct SearchView: View {
         Button {
             saveSearchRequest = SaveSearchRequest(words: vm.keywords, parameters: vm.searchParameters)
         } label: {
-            Label {
-                Text(String(localized: "search.saveSearch.a11y", defaultValue: "Save this search"))
-                // #1577 lane 4: a layered search is not saved (the owner's decision 4). Its gate would be
-                // stored and dropped on recall, and a smart collection honours it, so one saved layered
-                // search would give two result sets. The second line says where the durable form is.
-                if vm.pinnedBase != nil {
-                    Text(SearchLayerCopy.saveSearchUnavailable)
-                }
-            } icon: {
-                Image(systemName: "bookmark")
+            Label(String(localized: "search.saveSearch.a11y", defaultValue: "Save this search"),
+                  systemImage: "bookmark")
+            // #1577 lane 4: a layered search is not saved (the owner's decision 4). Its gate would be
+            // stored and dropped on recall, and a smart collection honours it, so one saved layered
+            // search would give two result sets. What stands under the name says so in one sentence, since a
+            // menu cuts more than three lines of type there; the durable form is the next item.
+            if vm.pinnedBase != nil {
+                Text(SearchLayerCopy.saveSearchUnavailableInMenu)
             }
         }
         .disabled(!vm.hasSearched || vm.pinnedBase != nil)
