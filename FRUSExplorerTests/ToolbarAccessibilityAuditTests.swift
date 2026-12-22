@@ -3459,8 +3459,8 @@ struct AppSceneSourceTests {
         }
     }
 
-    /// L165 (#2319): documents' windows keep their tabs, so where the group has no value it draws the page a new main
-    /// window opens on, `ContentView`, and no hint.
+    /// L165 (#2319, the owner's answer 734): documents' windows keep their tabs, so where the group has no value it draws
+    /// the page a new main window opens on, `ContentView`, and no hint.
     @Test("#2319: in a document window's tab bar, + opens the start page")
     func theDocumentWindowsPlusOpensTheStartPage() throws {
         let code = try Self.macScenes()

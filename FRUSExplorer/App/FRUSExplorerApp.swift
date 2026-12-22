@@ -359,7 +359,7 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          (`AppState.runLaunchReindex(with:then:)`), so on the Mac App Nap no longer slows the person roll-up
 ///   4.52 — L165 (#2319): Archival Neighbors, Related Documents and Cross-Volume Provenance windows take no tabs, since a
 ///          tab bar's "+" opened each on its hint (`.windowTabbingDisallowed()`); and in a document window's tab bar the "+"
-///          opens the start page, where it said *No Document*
+///          opens the start page (the owner's answer 734), where it said *No Document*
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -1258,10 +1258,10 @@ struct FRUSExplorerApp: App {
         // menu's "Open Document in New Window", C2.2). Value identity is (volumeId,
         // documentId), so reopening the same document focuses its existing window.
         //
-        // The tab bar's "+" opens the group with no value, on the page a new main window opens on (`ContentView`).
-        // That tab is a main window in every respect but its group: a document opened from its Browse opens in it,
-        // and at the next launch it comes back on the start page, as a main window does. Until L165 (#2319) it said
-        // *No Document*, with nothing to choose one by.
+        // The tab bar's "+" opens the group with no value, on the page a new main window opens on (`ContentView`), as
+        // the owner chose (answer 734). That tab is a main window in every respect but its group: a document opened
+        // from its Browse opens in it, and at the next launch it comes back on the start page, as a main window does.
+        // Until L165 (#2319) it said *No Document*, with nothing to choose one by.
         WindowGroup(id: "frus.document", for: DocumentWindowID.self) { $windowID in
             Group {
                 if let id = windowID {
