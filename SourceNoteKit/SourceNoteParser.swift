@@ -666,6 +666,7 @@ public struct ArchiveCitation: Sendable {
 ///          notes and the CIA's, and a box's letter with its number (`extractBoxNumber(from:)`)
 ///   1.39 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot is filed under the record group its own citation
 ///          prints (`lotFileRecordGroup(_:citedIn:)`), and by its letter where the citation prints none
+///   1.40 — 2026-12-22 (L171, the owner's answer 797): `lotNumberAlone(_:)`, by which the shared list names a lot
 public struct SourceNoteParser {
 
     public init() {}
@@ -829,6 +830,15 @@ public struct SourceNoteParser {
         return (lotNumberForm(atStartOf: head) ?? head).uppercased().filter {
             !$0.isWhitespace && $0 != "-" && $0 != "–" && $0 != "—"
         }
+    }
+
+    /// A lot's number as its note prints it, without words that the note runs on with: "66 A 3542" of "66 A 3542 Vietnam 1962"
+    /// (`frus1961-63v02` d237). The shared list names a lot by it where no volume's list of sources names it (the owner's
+    /// answer 797).
+    /// - Parameter raw: A lot number in any observed formatting.
+    /// - Returns: The number, or `raw` where it has a form that ``lotFileNorm(_:)`` takes whole.
+    public static func lotNumberAlone(_ raw: String) -> String {
+        lotNumberForm(atStartOf: raw) ?? raw
     }
 
     /// The lot number `text` begins with, without the words after it, or `nil` where it has another form.

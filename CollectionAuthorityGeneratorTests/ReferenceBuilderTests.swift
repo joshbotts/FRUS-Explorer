@@ -213,6 +213,20 @@ import SourceNoteKit
         #expect(AuthorityBuilder.level1Key(for: reference) == key)
     }
 
+    @Test("A lot is named by its number alone, whatever words the note runs on with", arguments: [
+        ("frus1961-63v02", "d237", "Source: Washington National Records Center, RG 330, OSD Files: Lot 66 A 3542 Vietnam 1962, 000.1-091.",
+         "66 A 3542", "66A3542"),
+        ("frus1969-76v04", "d212", "Source: National Archives, RG 364, Office of the Special Representative for Trade Negotiations: "
+            + "Lot 78 B 1, Nonrubber Footwear—Options Papers by Agencies Other Than STR. No classification marking.", "78 B 1", "78B1"),
+        // A form of its own keeps its text.
+        ("frus1946v02", "d79", "CFM Files: Lot M–88: Box 2063", "M–88", "M88"),
+    ])
+    func lotNumberAlone(volume: String, document: String, note: String, number: String, key: String) throws {
+        let reference = try #require(ReferenceBuilder.reference(volumeId: volume, note: note, parsed: SourceNoteParser().parse(note)))
+        #expect(reference.rawLot == number, "\(volume) \(document)")
+        #expect(reference.lotFileNorm == key)
+    }
+
     @Test("The name before a lot's number loses that space too")
     func lotAliasWithoutATagsSpace() throws {
         // frus1951v05 d28

@@ -368,7 +368,7 @@ public enum ReferenceBuilder {
                 default: return ("", nil)
                 }
             }()
-            return lotReference(volumeId: volumeId, note: note, rawLot: rawLot,
+            return lotReference(volumeId: volumeId, note: note, rawLot: SourceNoteParser.lotNumberAlone(rawLot),
                                 lotNorm: lotNorm, recordGroup: rg)
         }
 
