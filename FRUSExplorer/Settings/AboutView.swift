@@ -294,8 +294,8 @@ volumes document U.S. bilateral and regional relations around the world, and how
 policymakers responded to unfolding crises. They cover global issues such as human rights, \
 terrorism, narcotics, health, and the environment. They also follow thematic topics such as \
 national security policy, foreign economic policy, and foreign affairs organization and \
-management. Scholars, policymakers, and citizens use FRUS to trace the origins of today's \
-challenges and the United States's role in the world.
+management. Scholars, policymakers, and citizens use FRUS to trace the origins of today’s \
+challenges and the United States’s role in the world.
 """)
     }
 
@@ -610,7 +610,7 @@ struct FullNoticesView: View {
                 if let url = URL(string: AboutLinks.llamaCpp) {
                     Link(destination: url) {
                         Text(String(localized: "about.openSource.llamaCpp.body",
-                                    defaultValue: "The natural-language search feature runs its on-device model through llama.cpp (github.com/ggml-org/llama.cpp), © 2023–2026 The ggml authors, licensed under the MIT License."))
+                                    defaultValue: "Meaning searches run their model on this device through llama.cpp (github.com/ggml-org/llama.cpp), © 2023–2026 The ggml authors, licensed under the MIT License."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.leading)
@@ -635,7 +635,7 @@ struct FullNoticesView: View {
                 if let url = URL(string: AboutLinks.embeddingGemma2) {
                     Link(destination: url) {
                         Text(String(localized: "about.openSource.embeddingGemma.body",
-                                    defaultValue: "Natural-language search runs Google’s EmbeddingGemma 2 model on this device, an optional download used unmodified. Licensed under the Apache License, Version 2.0."))
+                                    defaultValue: "Meaning searches use Google’s EmbeddingGemma 2 model on this device, an optional download used unmodified. Licensed under the Apache License, Version 2.0."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.leading)

@@ -29,7 +29,7 @@ struct SyncDiagnosticsView: View {
         Form {
             Section {
                 Text(String(localized: "settings.syncDiag.about",
-                            defaultValue: "A local, on-device record of iCloud sync events. It contains no personal information and nothing about your documents — only event types, timing, and error codes. Export it to help diagnose sync problems."))
+                            defaultValue: "This is a record of the app’s syncs with iCloud, kept on this device. It lists each one’s type, time, and any error, with the kinds of record the error named. It also says which app version, system, and device made it. It holds no personal information and nothing from your research. Export it to help diagnose a sync problem."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -79,7 +79,7 @@ struct SyncDiagnosticsView: View {
                 .disabled(!hasEntries)
             }
         }
-        .navigationTitle(String(localized: "settings.syncDiag.title", defaultValue: "Sync Diagnostics"))
+        .navigationTitle(String(localized: "settings.syncDiag.title", defaultValue: "Sync Log"))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

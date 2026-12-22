@@ -55,3 +55,50 @@ struct ClassificationQuestionTests {
         #expect(!ClassificationQuestion.message(restores: restores, hasOtherWindows: false).contains("window"))
     }
 }
+
+// MARK: - SystemSettingsWordsTests (L174)
+
+/// Texts of Settings → System that depend on what the app knows (the owner's answer 815).
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+@Suite("System's texts hold what they say (L174)")
+struct SystemSettingsWordsTests {
+
+    /// It read "Connected as your library" where Zotero gave no name with the key.
+    @Test("Zotero's row names the account, and only where Zotero gave a name")
+    func zotero() {
+        let sends = "The app can send documents, tags, and notes to your Zotero library."
+        #expect(ConnectionsView.zoteroDetail(isConnected: true, username: "jsmith") == "Connected as jsmith. " + sends)
+        #expect(ConnectionsView.zoteroDetail(isConnected: true, username: nil) == "Connected. " + sends)
+        #expect(ConnectionsView.zoteroDetail(isConnected: true, username: "") == "Connected. " + sends)
+        #expect(ConnectionsView.zoteroDetail(isConnected: false, username: nil).hasPrefix("Not connected."))
+    }
+
+    /// The Settings row and the Mac's popover showed the code alone, "CKErrorDomain networkFailure".
+    @Test("A failed sync says what happened and what to try, with the code under it")
+    func syncFailed() {
+        let text = SyncFailedCopy.fullDetail("CKErrorDomain networkFailure")
+        #expect(text == SyncFailedCopy.detail + "\n\nDiagnostic: CKErrorDomain networkFailure")
+        #expect(SyncFailedCopy.detail.contains("Your changes are kept on this device."))
+        #expect(SyncFailedCopy.fullDetail("") == SyncFailedCopy.detail, "a line that ends in a colon says nothing")
+    }
+
+    /// It said that the copy "did not verify", and nothing about what to do.
+    @Test("A copy of the index that fails its check says it was saved, what to do, and what was found")
+    func integrity() {
+        #expect(DataExportSections.integrityProblem(size: "2.96 GB", problems: ["frus_documents: malformed", "documents: missing"])
+                == "The app saved the copy (2.96 GB), but something is wrong with it. Export it again. If the same thing happens, "
+                + "choose Rebuild From Scratch, in Volumes & Storage, then export once more.\n\n"
+                + "Diagnostic: frus_documents: malformed; documents: missing")
+    }
+
+    /// The marker is written "2026-11-29". Its day must not move with the reader's time zone, and the row and its screen print it.
+    @Test("The iCloud schema's date reads as a date, and is the marker's own day")
+    func schemaDate() throws {
+        let parts = CloudKitSchemaInventory.deployedOn.split(separator: "-").compactMap { Int($0) }
+        try #require(parts.count == 3, "the marker is written yyyy-MM-dd")
+        let day = CloudKitSchemaInventory.deployedDay(locale: Locale(identifier: "en_US"))
+        #expect(day == "\(Calendar(identifier: .gregorian).standaloneMonthSymbols[parts[1] - 1]) \(parts[2]), \(parts[0])")
+    }
+}

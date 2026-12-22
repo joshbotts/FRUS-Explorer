@@ -141,34 +141,34 @@ struct DataExportSections: View {
     var body: some View {
         Group {
             Section(String(localized: "settings.export.section.contents", defaultValue: "Contents")) {
-                LabeledContent(String(localized: "settings.export.notes", defaultValue: "Research Notes"), value: "\(DuplicateCopies.count(notes, id: \.id))")
-                LabeledContent(String(localized: "settings.export.tags", defaultValue: "Tags & Assignments"), value: "\(DuplicateCopies.count(tags, id: \.id) + DuplicateCopies.count(tagAssignments, id: \.id))")
-                LabeledContent(String(localized: "settings.export.highlights", defaultValue: "Highlights"), value: "\(DuplicateCopies.count(highlights, id: \.id))")
-                LabeledContent(String(localized: "settings.export.collections", defaultValue: "Collections"), value: "\(DuplicateCopies.count(collections, id: \.id))")
-                LabeledContent(String(localized: "settings.export.prompts", defaultValue: "Custom Prompts"), value: "\(userPromptCount)")
-                LabeledContent(String(localized: "settings.export.projects", defaultValue: "Projects"), value: "\(DuplicateCopies.count(projects, id: \.id))")
-                LabeledContent(String(localized: "settings.export.archiveVisits", defaultValue: "Archives Visits"), value: "\(DuplicateCopies.count(archiveVisits, id: \.id))")
+                LabeledContent(String(localized: "settings.export.notes", defaultValue: "Research Notes"), value: DuplicateCopies.count(notes, id: \.id).formatted())
+                LabeledContent(String(localized: "settings.export.tags", defaultValue: "Tags & Assignments"), value: (DuplicateCopies.count(tags, id: \.id) + DuplicateCopies.count(tagAssignments, id: \.id)).formatted())
+                LabeledContent(String(localized: "settings.export.highlights", defaultValue: "Highlights"), value: DuplicateCopies.count(highlights, id: \.id).formatted())
+                LabeledContent(String(localized: "settings.export.collections", defaultValue: "Collections"), value: DuplicateCopies.count(collections, id: \.id).formatted())
+                LabeledContent(String(localized: "settings.export.prompts", defaultValue: "Custom Prompts"), value: userPromptCount.formatted())
+                LabeledContent(String(localized: "settings.export.projects", defaultValue: "Projects"), value: DuplicateCopies.count(projects, id: \.id).formatted())
+                LabeledContent(String(localized: "settings.export.archiveVisits", defaultValue: "Archives Visits"), value: DuplicateCopies.count(archiveVisits, id: \.id).formatted())
                 // Format version 7. Each row takes its words from the screen or setting that keeps
                 // those records, and is counted like the trail rows below, from the read that
                 // writes the file.
-                LabeledContent(String(localized: "settings.export.savedSearches", defaultValue: "Saved Searches"), value: "\(inventoryCounts.savedSearches)")
-                LabeledContent(String(localized: "settings.export.workingCorpora", defaultValue: "Working Corpora"), value: "\(inventoryCounts.workingCorpora)")
-                LabeledContent(String(localized: "settings.export.volumeScopes", defaultValue: "Volume Scopes"), value: "\(inventoryCounts.volumeScopes)")
-                LabeledContent(String(localized: "settings.export.classificationCorrections", defaultValue: "Classification Corrections"), value: "\(inventoryCounts.classificationCorrections)")
-                LabeledContent(String(localized: "settings.export.personCorrections", defaultValue: "Person Corrections"), value: "\(inventoryCounts.personCorrections)")
-                LabeledContent(String(localized: "settings.export.reviewedChanges", defaultValue: "Reviewed Changes"), value: "\(inventoryCounts.reviewedChanges)")
-                LabeledContent(String(localized: "settings.export.suggestedNext", defaultValue: "Suggested Next Leads"), value: "\(inventoryCounts.suggestedLeads)")
-                LabeledContent(String(localized: "settings.export.syncedSettings", defaultValue: "Synced Settings"), value: "\(inventoryCounts.syncedSettings)")
+                LabeledContent(String(localized: "settings.export.savedSearches", defaultValue: "Saved Searches"), value: inventoryCounts.savedSearches.formatted())
+                LabeledContent(String(localized: "settings.export.workingCorpora", defaultValue: "Working Corpora"), value: inventoryCounts.workingCorpora.formatted())
+                LabeledContent(String(localized: "settings.export.volumeScopes", defaultValue: "Volume Scopes"), value: inventoryCounts.volumeScopes.formatted())
+                LabeledContent(String(localized: "settings.export.classificationCorrections", defaultValue: "Classification Corrections"), value: inventoryCounts.classificationCorrections.formatted())
+                LabeledContent(String(localized: "settings.export.personCorrections", defaultValue: "Person Corrections"), value: inventoryCounts.personCorrections.formatted())
+                LabeledContent(String(localized: "settings.export.reviewedChanges", defaultValue: "Reviewed Changes"), value: inventoryCounts.reviewedChanges.formatted())
+                LabeledContent(String(localized: "settings.export.suggestedNext", defaultValue: "Suggested Next Leads"), value: inventoryCounts.suggestedLeads.formatted())
+                LabeledContent(String(localized: "settings.export.syncedSettings", defaultValue: "Synced Settings"), value: inventoryCounts.syncedSettings.formatted())
                 // Format version 8 (L47): the templates saved with Save as Template…, counted as the rows above.
-                LabeledContent(String(localized: "settings.export.collectionTemplates", defaultValue: "Collection Templates"), value: "\(inventoryCounts.collectionTemplates)")
+                LabeledContent(String(localized: "settings.export.collectionTemplates", defaultValue: "Collection Templates"), value: inventoryCounts.collectionTemplates.formatted())
                 // Wave R-5. The three trail rows are worded exactly as the History screen's
                 // section headers, so the same recorded thing is not called two different names
                 // in two places. New keys rather than reuse of the `history.section.*` ones: no
                 // String Catalog ships, so sharing a key across features is a collision waiting
                 // for the first translator who needs them to differ.
-                LabeledContent(String(localized: "settings.export.readingHistory", defaultValue: "Documents Visited"), value: "\(trailCounts.visits)")
-                LabeledContent(String(localized: "settings.export.searchHistory", defaultValue: "Searches Executed"), value: "\(trailCounts.searches)")
-                LabeledContent(String(localized: "settings.export.exportHistory", defaultValue: "Collections Exported"), value: "\(trailCounts.exports)")
+                LabeledContent(String(localized: "settings.export.readingHistory", defaultValue: "Documents Visited"), value: trailCounts.visits.formatted())
+                LabeledContent(String(localized: "settings.export.searchHistory", defaultValue: "Searches Executed"), value: trailCounts.searches.formatted())
+                LabeledContent(String(localized: "settings.export.exportHistory", defaultValue: "Collections Exported"), value: trailCounts.exports.formatted())
             }
 
             Section {
@@ -197,7 +197,7 @@ struct DataExportSections: View {
                 // (`…json.footer.templates`, L47), for the templates the reader saved.
                 Text(String(
                     localized: "settings.export.json.footer.templates",
-                    defaultValue: "One JSON file with your notes, tags, highlights, collections, collection templates, custom prompts, projects, archive visit plans, saved searches, working corpora, volume scopes, corrections, reviewed changes, Suggested Next leads, and synced settings. It also holds your research trail: every document you opened, every search you ran and how many results it returned, and every collection you exported."
+                    defaultValue: "One JSON file with your notes, tags, highlights, collections, collection templates, custom prompts, projects, Archives Visits, saved searches, working corpora, volume scopes, corrections, reviewed changes, Suggested Next leads, and synced settings. It also holds the research trail the app recorded: the documents you opened, the searches you ran and how many documents each one found, and the collections you exported."
                 ))
             }
 
@@ -232,7 +232,7 @@ struct DataExportSections: View {
             } footer: {
                 Text(String(
                     localized: "settings.export.appendix.footer",
-                    defaultValue: "Every search you ran, in a Markdown table and a CSV. Each row gives the scope the search ran under and how many volumes were indexed at the time. Counts that hit the app’s row ceiling appear as “at least N,” so a partial result is never printed as a total."
+                    defaultValue: "Every search the app recorded, in a Markdown table and a CSV. Each row lists the scope the search ran under and how many volumes were indexed at the time. If the app couldn’t count every document a search found, the table says “at least 7,500,” for example, so a partial count is never printed as a total."
                 ))
             }
 
@@ -307,7 +307,7 @@ struct DataExportSections: View {
         } footer: {
             Text(String(
                 localized: "settings.export.database.footer",
-                defaultValue: "A complete copy of the search index, for analysis with your own tools. With the switch off, your notes, summaries and tag names are removed from the copy and the freed space reclaimed, so the words are gone rather than merely unlinked. The copy is verified before it is handed over. It is roughly the size of the index on disk."
+                defaultValue: "A complete copy of the search index, for analysis with your own tools. With the switch off, your notes, summaries, and tags are erased from the copy for good. The app checks the copy, and tells you if anything is wrong with it. The file can be as large as the index itself."
             ))
         }
     }
@@ -345,9 +345,7 @@ struct DataExportSections: View {
                     } else {
                         // A file that looks fine and is not is the one outcome worth shouting
                         // about, so the problems are surfaced rather than folded into success.
-                        databaseExportProblem = String(
-                            localized: "settings.export.database.integrity",
-                            defaultValue: "Exported \(size), but the copy did not verify: \(report.integrityProblems.joined(separator: "; "))")
+                        databaseExportProblem = Self.integrityProblem(size: size, problems: report.integrityProblems)
                     }
                 }
             } catch {
@@ -692,6 +690,20 @@ enum DatabaseExportIndexVersion {
         }
         return String(localized: "settings.export.database.done.withVersion",
                       defaultValue: "Exported \(size), index version \(version).")
+    }
+}
+
+// MARK: - What the copy of the index says
+
+/// Outside the Mac's own section, so that a test reads it on every device.
+extension DataExportSections {
+
+    /// What a copy of the index that failed its check says, and what to do about it (L174, the owner's answer 815). The copy is
+    /// saved all the same.
+    nonisolated static func integrityProblem(size: String, problems: [String]) -> String {
+        String(format: String(localized: "settings.export.database.integrity.v2 %@ %@",
+                              defaultValue: "The app saved the copy (%1$@), but something is wrong with it. Export it again. If the same thing happens, choose Rebuild From Scratch, in Volumes & Storage, then export once more.\n\nDiagnostic: %2$@"),
+               size, problems.joined(separator: "; "))
     }
 }
 

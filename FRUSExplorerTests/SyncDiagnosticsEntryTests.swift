@@ -64,7 +64,7 @@ struct SyncDiagnosticsEntryTests {
     // MARK: Decoding
 
     /// A file written by a build that predates the R-6 fields. If this ever throws, the whole log
-    /// disappears the next time anyone opens Sync Diagnostics.
+    /// disappears the next time anyone opens the Sync Log.
     @Test("A row written before the R-6 fields existed still decodes")
     func legacyRowDecodes() throws {
         let legacy = """

@@ -559,7 +559,7 @@ struct SemanticFeedbackAnchorEraTests {
 
     /// Measured over a full index, no document has a dateline year and no date in the index; the
     /// rule still keeps the door's year for one, and an anchor nothing dates stays undated, which
-    /// is what *Undated anchor* says.
+    /// is what *Undated documents* counts.
     @Test("An anchor the index does not date keeps the door's year, and one nothing dates stays undated")
     func undatedInTheIndex() async throws {
         try await withIndex { pipeline in

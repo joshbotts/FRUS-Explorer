@@ -46,7 +46,7 @@ import SwiftUI
 ///   and that relaunching tries again (#1531). It used to show the observer's redacted reason —
 ///   "CKErrorDomain partialFailure (2)" after the build-48 update — which told a researcher nothing
 ///   they could act on. The reason is still one tap away: **Details** opens the Settings root,
-///   whose iCloud Sync row shows it as **Sync Error**, and Sync Diagnostics logs every event. An
+///   whose iCloud Sync row shows it as **Sync Error**, and the Sync Log keeps every event. An
 ///   upload that failed earlier in this launch keeps it up until an upload succeeds.
 ///
 /// It says **nothing** while sync is healthy, and nothing while a sync is merely in flight. A
@@ -155,7 +155,7 @@ struct SyncStatusBanner: View {
                 tint: .red)
         case .failed:
             // #1531: what the reader needs, not the error. The redacted message stays where it was:
-            // the Settings row Details opens and the macOS status bar show it, and Sync Diagnostics
+            // the Settings row Details opens and the macOS status bar show it, and the Sync Log
             // logs the same error's domain and code.
             //
             // This is the wording for ONE failed sync event: the most recent event failed, and the

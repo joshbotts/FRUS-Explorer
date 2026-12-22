@@ -147,24 +147,31 @@ struct ConnectionsView: View {
         }
     }
 
+    /// The Zotero row's line. Zotero may give no name with a key, and it read "Connected as your library" then (L174).
+    nonisolated static func zoteroDetail(isConnected: Bool, username: String?) -> String {
+        guard isConnected else {
+            return String(localized: "settings.connections.zotero.off",
+                          defaultValue: "Not connected. Connect to send documents, tags, and notes to your Zotero library.")
+        }
+        guard let username, !username.isEmpty else {
+            return String(localized: "settings.connections.zotero.on.unnamed",
+                          defaultValue: "Connected. The app can send documents, tags, and notes to your Zotero library.")
+        }
+        return String(localized: "settings.connections.zotero.on",
+                      defaultValue: "Connected as \(username). The app can send documents, tags, and notes to your Zotero library.")
+    }
+
     /// Status first, purpose second — one line that answers "does it work?" then "for what?".
     private func statusDetail(_ service: ConnectionService) -> String {
         switch service {
         case .naraCatalog:
             return naraHasKey
                 ? String(localized: "settings.connections.nara.on",
-                         defaultValue: "Key stored — Source Explorer can search archival records.")
+                         defaultValue: "Key stored. Source Explorer and Look Up in NARA can search the NARA Catalog.")
                 : String(localized: "settings.connections.nara.off",
-                         defaultValue: "No key yet. Source Explorer needs one to search lot files and Presidential Library records.")
+                         defaultValue: "No key yet. Source Explorer and Look Up in NARA need one to search the NARA Catalog.")
         case .zotero:
-            if zoteroConnected {
-                let who = zoteroUsername ?? String(localized: "settings.connections.zotero.yourLibrary",
-                                                   defaultValue: "your library")
-                return String(localized: "settings.connections.zotero.on",
-                              defaultValue: "Connected as \(who) — documents, tags and notes can be sent across.")
-            }
-            return String(localized: "settings.connections.zotero.off",
-                          defaultValue: "Not connected. Connect to send documents, tags and notes to your Zotero library.")
+            return Self.zoteroDetail(isConnected: zoteroConnected, username: zoteroUsername)
         }
     }
 
@@ -265,12 +272,12 @@ struct NARACatalogConnectionView: View {
                 )
             } footer: {
                 Text(String(localized: "settings.connections.nara.status.footer",
-                            defaultValue: "Held in your keychain and synced via iCloud Keychain to your other devices."))
+                            defaultValue: "The app keeps your key in your keychain, and iCloud Keychain shares it with your other devices."))
             }
 
             Section {
                 Text(String(localized: "settings.connections.nara.about",
-                            defaultValue: "A free key from the National Archives Catalog. Source Explorer needs it to search lot files and Presidential Library records; everything else in the app works without it."))
+                            defaultValue: "This is a free key from the National Archives. Source Explorer and Look Up in NARA need it to search the NARA Catalog. Everything else in the app works without it."))
                     .foregroundStyle(.secondary)
                 if let helpURL {
                     Link(destination: helpURL) {
@@ -310,7 +317,7 @@ struct NARACatalogConnectionView: View {
             SettingsNavRow(
                 label: String(localized: "settings.connections.nara.usage",
                               defaultValue: "Requests (30 days)"),
-                value: "\(callCount)"
+                value: callCount.formatted()
             )
 
             if let text = keyText {
@@ -384,7 +391,7 @@ struct NARACatalogConnectionView: View {
                                role: .cancel) {}
                     } message: {
                         Text(String(localized: "settings.connections.nara.remove.message",
-                                    defaultValue: "Source Explorer’s archival search stops working on this device and every device sharing your iCloud Keychain. Nothing you’ve already saved is affected."))
+                                    defaultValue: "Source Explorer and Look Up in NARA can’t search the NARA Catalog without it, here or on any device that shares your iCloud Keychain. Nothing you’ve already saved is affected."))
                     }
                 }
             }
@@ -397,11 +404,8 @@ struct NARACatalogConnectionView: View {
 
     /// What the reader wants to know about the count, not what the developer knows.
     private var usageFooter: String {
-        let base = String(localized: "settings.connections.nara.usage.footer",
-                          defaultValue: "Requests this app has made with your key in the last 30 days. NARA sets the actual rate limit and this app can’t see it, so treat this as your own record rather than a quota.")
-        guard hasExistingKey else { return base }
-        return base + " " + String(localized: "settings.connections.nara.usage.footer.remove",
-                                   defaultValue: "Removing the key hides Source Explorer’s archival search.")
+        String(localized: "settings.connections.nara.usage.footer",
+               defaultValue: "This counts the requests from this device that NARA answered in the last 30 days. NARA limits how many you can make, and the app can’t see how close you are.")
     }
 
     /// Result of the last action, shown beside the control rather than in a section that appears
@@ -505,12 +509,12 @@ struct ZoteroConnectionView: View {
                 )
             } footer: {
                 Text(String(localized: "settings.connections.zotero.status.footer",
-                            defaultValue: "Held in your keychain and synced via iCloud Keychain to your other devices."))
+                            defaultValue: "The app keeps your key in your keychain, and iCloud Keychain shares it with your other devices."))
             }
 
             Section {
                 Text(String(localized: "settings.zotero.about.body",
-                            defaultValue: "Send FRUS documents to your Zotero library with your tags and research notes attached. Zotero syncs them to all your devices, including the Zotero iOS app. This is the only way to get FRUS annotations into Zotero on iPhone and iPad."))
+                            defaultValue: "Send FRUS documents to your Zotero library with your tags and research notes attached. Zotero syncs them to all your devices. On iPhone and iPad, this is the only way to bring your tags and notes into Zotero."))
                     .foregroundStyle(.secondary)
                 if !isConnected, let getKeyURL {
                     Link(destination: getKeyURL) {
@@ -573,7 +577,7 @@ struct ZoteroConnectionView: View {
                            role: .cancel) {}
                 } message: {
                     Text(String(localized: "settings.connections.zotero.disconnect.message",
-                                defaultValue: "“Send to Zotero Library…” disappears from collections and documents. Anything already sent stays in your Zotero library."))
+                                defaultValue: "This disconnects every device that shares your iCloud Keychain. You can no longer send documents with your tags and notes, and sending a collection saves a file, which Zotero can import on a Mac. Anything already sent stays in your Zotero library."))
                 }
                 if let errorMessage { failure(errorMessage) }
             } else {
@@ -606,7 +610,7 @@ struct ZoteroConnectionView: View {
         } footer: {
             Text(isConnected
                  ? String(localized: "settings.connections.zotero.account.footer.on",
-                          defaultValue: "“Send to Zotero Library…” appears on collections and documents while you’re connected.")
+                          defaultValue: "While you’re connected, a document’s Share button offers Send to Zotero Library, and a collection you send goes straight there instead of to a file.")
                  : String(localized: "settings.connections.zotero.account.footer.off",
                           defaultValue: "The key is checked with Zotero before it’s stored, so a bad paste is caught here rather than the first time you try to send something."))
         }

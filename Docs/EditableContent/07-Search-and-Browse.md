@@ -1663,7 +1663,7 @@ Text from Foreign Relations of the United States, Office of the Historian, U.S. 
 
 <!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | lines: 234–235 | key: settings.export.appendix.footer -->
 
-Every search you ran, in a Markdown table and a CSV. Each row gives the scope the search ran under and how many volumes were indexed at the time. Counts that hit the app’s row ceiling appear as “at least N,” so a partial result is never printed as a total.
+Every search the app recorded, in a Markdown table and a CSV. Each row lists the scope the search ran under and how many volumes were indexed at the time. If the app couldn’t count every document a search found, the table says “at least 7,500,” for example, so a partial count is never printed as a total.
 
 <!-- END SOURCE: settings.export.appendix.footer -->
 

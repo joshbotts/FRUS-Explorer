@@ -135,7 +135,7 @@ extension SyncDiagnosticsEntry {
 // MARK: - SyncDiagnosticsLog
 
 /// A local-only, bounded ring buffer of redacted CloudKit sync-telemetry rows (#188-C.1), so a
-/// tester can export their device's sync history (via Settings → Sync Diagnostics) to complement
+/// tester can export their device's sync history (via Settings → System → Data & Recovery → Sync Log) to complement
 /// the server-side CloudKit Console logs.
 ///
 /// Persisted to a JSON file in **Application Support**, entirely outside the SwiftData /

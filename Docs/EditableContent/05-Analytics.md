@@ -2852,11 +2852,11 @@ Chapter openers, front matter and appendix material were not included when the m
 #### Axis caption when the weight is 0
 <!-- The axis shipped OFF until 2026-09-10 and is on at half weight since, so a reader sees this caption only after turning it down to 0. Until build 42 the only prose describing it lived in a feedback screen in Settings ▸ Data & Recovery, so the app's most usable semantic feature was its least discoverable. -->
 
-<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 474–475 | key: related.weights.semantic.off | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 474–475 | key: related.weights.semantic.off.v2 | shared: iOS+macOS (single edit point) -->
 
-Off. Raise it to also match documents whose meaning an AI model measured as alike, even when they share no words, citations or archive. Experimental, and untested on nineteenth-century prose.
+Off. Raise it to also match documents whose meaning an AI model measured as alike, even when they share no words, citations, or archive. It’s experimental, and no one knows yet how well it works on nineteenth-century material.
 
-<!-- END SOURCE: related.weights.semantic.off -->
+<!-- END SOURCE: related.weights.semantic.off.v2 -->
 
 #### Axis caption when the weight is raised
 <!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 476–477 | key: related.weights.semantic.on | shared: iOS+macOS (single edit point) -->
@@ -3045,52 +3045,77 @@ Slice: in place of the map, this figure lays the documents out between two volum
 
 *The feedback screen for the "Semantically similar (experimental)" Related Documents axis. Shipped
 before build 44 but never carried here. The `unknown` block is the honest center of the screen —
-the axis is unmeasured exactly where it is meant to help most — and any edit that softens that
-admission is a defect. Short chrome not carried: `settings.semanticFeedback.about.header`,
-`.how.header`, `.recorded.header`, `.total`, `.helpful`, `.share`, `.export`, `.clear`,
-`.clear.confirm`, `.clear.confirmAction`, `.era.unknown`, and since #1545 `.email` (**Email Feedback File**).*
+the axis has been measured least exactly where it should help most — and any edit that softens that
+admission is a defect. The heading and the first two blocks are the owner's picks of December 6, 2026, with what
+wasn't true in them changed (L174, answer 815). Short chrome not carried: `settings.semanticFeedback.how.header`,
+`.recorded.header`, `.total`, `.helpful`, `.share`, `.export`, `.clear`,
+`.clear.confirm`, `.clear.confirmAction`, and since #1545 `.email` (**Email Feedback File**).*
 
 #### Window title
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 178–179 | key: settings.semanticFeedback.title -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 170–171 | key: settings.semanticFeedback.title -->
 
 Semantic Match Feedback
 
 <!-- END SOURCE: settings.semanticFeedback.title -->
 
+#### The heading over what the axis is
+
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.body | lines: 71–72 | key: settings.semanticFeedback.about.header | shared: iOS+macOS (single edit point) -->
+
+About the “Semantically similar” axis
+
+<!-- END SOURCE: settings.semanticFeedback.about.header -->
+
 #### What the axis is
 <!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 53–61 | key: settings.semanticFeedback.what -->
 
-The “Semantically similar (experimental)” axis in Related Documents finds documents by an AI model’s scoring of the meaning of their language rather than by citations or archival provenance. It contributes to every Related Documents list unless you lower its weight there. It is still experimental: how well it works on nineteenth-century material is not established, which is what the verdicts below are for.
+The “Semantically similar (experimental)” axis in Related Documents finds documents whose language an AI model scores as close in meaning, rather than by citations or archival provenance. It contributes to every Related Documents list unless you lower its weight there to zero. It’s still experimental: no one knows yet how well it works on nineteenth-century material, and that’s what your verdicts below are for.
 
 <!-- END SOURCE: settings.semanticFeedback.what -->
 
 #### What is not known
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 63–70 | key: settings.semanticFeedback.unknown -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 62–69 | key: settings.semanticFeedback.unknown -->
 
-What we do not know is how good it is before 1900. The automatic check we can run relies on the editors’ cross-references, and that citation style only becomes common after 1945 — so it reaches barely 500 early documents out of the whole corpus. Nineteenth-century volumes are exactly where this axis is meant to help most, and exactly where nothing has measured it.
+An automatic check can’t answer that question. It relies on the editors’ cross-references, and that citation style was rare before 1900, so the check reaches fewer than 1,000 early documents in the whole series. Nineteenth-century volumes are where the axis should help most, and where it has been measured least.
 
 <!-- END SOURCE: settings.semanticFeedback.unknown -->
 
-#### How to give feedback
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 79–84 | key: settings.semanticFeedback.how -->
+#### How to give feedback, on iPhone and iPad
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.howToGive | lines: 216–217 | key: settings.semanticFeedback.how | shared: iOS only (iPhone and iPad) -->
 
-Long-press (or right-click) any related document that shows the magnifier icon, then choose whether the match was helpful. Nineteenth-century verdicts are worth the most.
+In Related Documents, long-press a document marked with seven dots in a circle, then choose whether the match was helpful. Verdicts are worth the most when you start from a nineteenth-century document.
 
 <!-- END SOURCE: settings.semanticFeedback.how -->
+
+#### How to give feedback, on the Mac
+
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.howToGive | lines: 213–214 | key: settings.semanticFeedback.how.mac | shared: macOS only -->
+
+In Related Documents, right-click a document marked with seven dots in a circle, then choose whether the match was helpful. Verdicts are worth the most when you start from a nineteenth-century document.
+
+<!-- END SOURCE: settings.semanticFeedback.how.mac -->
 
 #### The privacy footer
 *Re-keyed from `settings.semanticFeedback.privacy` for #1545 (2026-10-18): it names where the file goes. `\(SemanticFeedbackMail.address)` is feedback@frusexplorer.app, the one constant the draft is addressed from.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 113–121 | key: settings.semanticFeedback.privacy.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 105–113 | key: settings.semanticFeedback.privacy.v2 -->
 
-Stored on-device and not synced to iCloud. Each verdict records the two documents, your judgment, the match score, which release of the vectors it applies to, and when you made it. The app shares none of this on its own: to contribute your verdicts, choose Prepare Feedback File, then send the file to \(SemanticFeedbackMail.address). Where this device can send mail, Email Feedback File drafts that message with the file attached; Share Feedback File lets you share it another way.
+Stored on-device and not synced to iCloud. Each verdict records the two documents, your judgment, the match score, which release of the match files it applies to, and when you made it. The app shares none of this on its own: to contribute your verdicts, choose Prepare Feedback File, then send the file to \(SemanticFeedbackMail.address). Where this device can send mail, Email Feedback File drafts that message with the file attached; Share Feedback File lets you share it another way.
 
 <!-- END SOURCE: settings.semanticFeedback.privacy.v2 -->
+
+#### In the counts by era: verdicts on documents with no date
+
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.eraLabel | lines: 231–232 | key: settings.semanticFeedback.era.unknown | shared: iOS+macOS (single edit point) -->
+
+Undated documents
+
+<!-- END SOURCE: settings.semanticFeedback.era.unknown -->
 
 #### The mail draft's subject
 *Added for #1545 (2026-10-18). Email Feedback File opens Mail with this subject, the file attached and feedback@frusexplorer.app filled in; the reader sends it, changes it or throws it away.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 264–265 | key: settings.semanticFeedback.mail.subject -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 269–270 | key: settings.semanticFeedback.mail.subject -->
 
 FRUS Explorer Semantic Match Feedback
 
@@ -3099,7 +3124,7 @@ FRUS Explorer Semantic Match Feedback
 #### The mail draft's body
 *Added for #1545 (2026-10-18). `\(version)` is the app's version and build, as About writes them: 1.0 (1861).*
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 266–267 | key: settings.semanticFeedback.mail.body -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 271–272 | key: settings.semanticFeedback.mail.body -->
 
 My Semantic Match Feedback verdicts from FRUS Explorer \(version) are attached.
 

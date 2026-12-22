@@ -68,7 +68,7 @@ TEI rendering approaches informed by the TEI Publisher project (teipublisher.com
 
 <!-- SOURCE: FRUSExplorer/Settings/AboutView.swift | property: openSourceSection | lines: 612–613 | key: about.openSource.llamaCpp.body -->
 
-The natural-language search feature runs its on-device model through llama.cpp (github.com/ggml-org/llama.cpp), © 2023–2026 The ggml authors, licensed under the MIT License.
+Meaning searches run their model on this device through llama.cpp (github.com/ggml-org/llama.cpp), © 2023–2026 The ggml authors, licensed under the MIT License.
 
 <!-- END SOURCE: about.openSource.llamaCpp.body -->
 
@@ -118,7 +118,7 @@ Meaning searches rank documents by what an AI model detects your question to mea
 
 <!-- SOURCE: FRUSExplorer/Settings/AboutView.swift | property: openSourceSection | lines: 637–638 | key: about.openSource.embeddingGemma.body -->
 
-Natural-language search runs Google’s EmbeddingGemma 2 model on this device, an optional download used unmodified. Licensed under the Apache License, Version 2.0.
+Meaning searches use Google’s EmbeddingGemma 2 model on this device, an optional download used unmodified. Licensed under the Apache License, Version 2.0.
 
 <!-- END SOURCE: about.openSource.embeddingGemma.body -->
 

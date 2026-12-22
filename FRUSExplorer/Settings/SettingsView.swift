@@ -240,7 +240,7 @@ struct SettingsView: View {
             // that it did. Previously this was a hardcoded "check console for details"
             // placeholder with no code visible anywhere in the running app.
             let guidance = String(localized: "settings.icloud.localOnly.detail",
-                                  defaultValue: "iCloud sync is unavailable. Notes, tags, and collections won’t sync across devices. Check that you are signed in to iCloud in Settings and that FRUS Explorer has iCloud access.")
+                                  defaultValue: "The app couldn’t open the research that syncs with iCloud, so it’s keeping a separate set on this device. Your earlier notes and collections don’t show here, and what you add now won’t sync. Update the app if you can, then quit it and open it again. If that doesn’t help, use Export as JSON to save what you’ve added, then choose Fix iCloud Sync, both in Data & Recovery. That clears both sets from this device and downloads what iCloud has, so any earlier work that never reached iCloud is lost.")
             // Computed via an immediately-invoked closure rather than an `if`/`else`
             // directly in this @ViewBuilder body — a plain `if let … else …` whose
             // branches only assign to `detail` makes the result-builder transform try
@@ -294,7 +294,7 @@ struct SettingsView: View {
                 label: String(localized: "settings.icloud.error", defaultValue: "Sync Error"),
                 systemImage: "exclamationmark.icloud",
                 color: FRUSTheme.warningText,
-                detail: message
+                detail: SyncFailedCopy.fullDetail(message)
             )
 
         case .syncing:
@@ -319,7 +319,8 @@ struct SettingsView: View {
                     )
                     .labelStyle(.titleAndIcon)   // see `iCloudStatusCell` — not optional
                     .foregroundStyle(.green)
-                    Text(date, style: .relative)
+                    // "2 min, 14 sec ago", which counts up on screen. It read "2 min, 14 sec" until L174.
+                    Text("\(Text(date, style: .relative)) \(String(localized: "settings.icloud.synced.ago", defaultValue: "ago"))")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -1614,7 +1615,7 @@ struct SyncSettingsSection<Leading: View>: View {
                     Text(String(localized: "settings.sync.toggle",
                                 defaultValue: "Sync Settings Across Devices"))
                     Text(String(localized: "settings.sync.toggle.detail",
-                                defaultValue: "Word-cloud filters & stop lists, citation style, default document mode, and research logging."))
+                                defaultValue: "Word Cloud’s filters, thresholds, and hidden words; your citation style; how documents open; and Log Research Sessions."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1626,7 +1627,7 @@ struct SyncSettingsSection<Leading: View>: View {
             }
             if !appState.cloudKitSyncEnabled {
                 Text(String(localized: "settings.sync.unavailable",
-                            defaultValue: "Settings sync needs iCloud. Sign in to iCloud and enable it for FRUS Explorer to turn this on."))
+                            defaultValue: "The app couldn’t open your iCloud data when it started, so you can’t turn this on now. Quit the app and open it again."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1636,7 +1637,7 @@ struct SyncSettingsSection<Leading: View>: View {
 
     private var footerText: Text {
         Text(String(localized: "settings.sync.footer",
-                    defaultValue: "When this is on, the device shares the settings above with your other devices that also have it on. Turning it on adopts the settings already in iCloud. Leave it off to keep this device’s settings separate."))
+                    defaultValue: "Your research syncs through iCloud whether this is on or off. The switch is only for the settings above. When you turn it on, this device takes any settings already in iCloud, and shares its own changes with your other devices that have it on."))
     }
 }
 

@@ -206,7 +206,7 @@ struct DataRecoveryView: View {
                  label: String(localized: "settings.dataRecovery.schema",
                                defaultValue: "iCloud Schema"),
                  detail: String(localized: "settings.dataRecovery.schema.detail.current",
-                                defaultValue: "Published \(CloudKitSchemaInventory.deployedOn) — matches this version of the app"),
+                                defaultValue: "Published \(CloudKitSchemaInventory.deployedDay()), and matches this version of the app"),
                  value: String(localized: "settings.dataRecovery.schema.value.current",
                                defaultValue: "Up to date"))
         } else {
@@ -593,8 +593,8 @@ struct SchemaDeployStatusView: View {
                     label: String(localized: "settings.dataRecovery.schema.lastPublished",
                                   defaultValue: "Last published"),
                     detail: String(localized: "settings.dataRecovery.schema.lastPublished.detail",
-                                   defaultValue: "App version \(CloudKitSchemaInventory.deployedThroughBuild)"),
-                    value: CloudKitSchemaInventory.deployedOn)
+                                   defaultValue: "Build \(CloudKitSchemaInventory.deployedThroughBuild)"),
+                    value: CloudKitSchemaInventory.deployedDay())
                 SettingsNavRow(
                     label: String(localized: "settings.dataRecovery.schema.recordTypes",
                                   defaultValue: "Kinds of record"),
@@ -1002,13 +1002,13 @@ struct LanguageAnalysisSummary: Equatable {
                 value = String(localized: "settings.dataRecovery.languageAnalysis.value.working",
                                defaultValue: "Working")
                 detail = String(localized: "settings.dataRecovery.languageAnalysis.detail.working",
-                                defaultValue: "Dictionary forms, parts of speech and names all work on this device.")
+                                defaultValue: "Dictionary forms, parts of speech, and names all work on this device.")
             } else {
                 value = String(localized: "settings.dataRecovery.languageAnalysis.value.limited",
                                defaultValue: "Limited")
                 detail = String(format: String(
                     localized: "settings.dataRecovery.languageAnalysis.detail.limited %@",
-                    defaultValue: "Not working right now: %@. FRUS Explorer checks again each time you come back to it."),
+                    defaultValue: "Not working right now: %@. The app checks again each time you come back to it."),
                     missing.formatted(.list(type: .and)))
             }
         }

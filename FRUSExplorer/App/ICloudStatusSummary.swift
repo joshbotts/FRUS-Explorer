@@ -42,7 +42,7 @@ import CloudKit
 /// 6. **Syncing**, 7. **Succeeded**, 8. **Idle** — the event stream, when nothing above applies.
 ///
 /// A surface shows one of these and nothing else. The facts it drops are not lost: every event
-/// and health check is recorded by `SyncDiagnosticsLog`, which Data & Recovery ▸ Sync Diagnostics
+/// and health check is recorded by `SyncDiagnosticsLog`, which Data & Recovery ▸ Sync Log
 /// shows in full.
 ///
 /// Version history:
@@ -260,15 +260,39 @@ enum SyncStoppedCopy {
         let parts = [run.message, run.schemaIdentifiers.map { $0.joined(separator: ", ") }]
             .compactMap { $0 }.filter { !$0.isEmpty }
         guard !parts.isEmpty else { return nil }
-        return String(format: String(localized: "sync.stopped.diagnostic %@",
-                                     defaultValue: "Diagnostic: %@"),
-                      parts.joined(separator: " · "))
+        return diagnosticLine(parts.joined(separator: " · "))
+    }
+
+    /// "Diagnostic: CKErrorDomain networkFailure", for a report. ``SyncFailedCopy`` ends in the same line.
+    static func diagnosticLine(_ code: String) -> String {
+        String(format: String(localized: "sync.stopped.diagnostic %@", defaultValue: "Diagnostic: %@"), code)
     }
 
     /// The detail followed by the diagnostic, as the Settings row and the chip's popover show it.
     static func fullDetail(_ run: UnrecoveredExport) -> String {
         guard let diagnostic = diagnostic(run) else { return detail(run) }
         return "\(detail(run))\n\n\(diagnostic)"
+    }
+}
+
+// MARK: - SyncFailedCopy
+
+/// What the Settings row and the Mac's popover say of a sync that failed in this launch (L174, the owner's answer 815). Until
+/// then both showed only the code, "CKErrorDomain networkFailure".
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+enum SyncFailedCopy {
+
+    /// What happened, that nothing is lost, and what to try. The Mac's chip shows this alone, as its help.
+    static var detail: String {
+        String(localized: "sync.failed.detail",
+               defaultValue: "The app couldn’t finish syncing with iCloud. Your changes are kept on this device. To try again, quit the app and reopen it.")
+    }
+
+    /// The same, with the error's code under it for a report.
+    static func fullDetail(_ message: String) -> String {
+        message.isEmpty ? detail : detail + "\n\n" + SyncStoppedCopy.diagnosticLine(message)
     }
 }
 

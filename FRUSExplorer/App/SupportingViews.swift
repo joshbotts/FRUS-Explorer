@@ -619,7 +619,7 @@ struct StatusBarView: View {
             // See AppState.cloudKitInitError / FRUSExplorerApp.cloudKitDiagnostic(_:).
             let guidance = String(
                 localized: "statusBar.sync.disabled.help",
-                defaultValue: "iCloud sync is unavailable — notes, collections, and tags won’t sync across devices. Check that you are signed in to iCloud and that the app has iCloud permissions in System Settings."
+                defaultValue: "The app couldn’t open the research that syncs with iCloud, so it’s keeping a separate set on this device. Your earlier notes and collections don’t show here, and what you add now won’t sync. Update the app if you can, then quit it and open it again. If that doesn’t help, use Export as JSON to save what you’ve added, then choose Fix iCloud Sync, both in Data & Recovery. That clears both sets from this device and downloads what iCloud has, so any earlier work that never reached iCloud is lost."
             )
             // Computed via an immediately-invoked closure (not an `if`/`else` directly
             // in this @ViewBuilder body) — a plain `if let … else …` whose branches
@@ -738,19 +738,19 @@ struct StatusBarView: View {
                 .foregroundStyle(FRUSTheme.warningText)
             }
             .buttonStyle(.plain)
-            .help(message)
+            .help(SyncFailedCopy.detail)
             .popover(isPresented: $showsSyncErrorDetail, arrowEdge: .bottom) {
                 syncDetailPopover(
                     title: String(localized: "statusBar.sync.error.title",
                                   defaultValue: "iCloud Sync Failed"),
                     systemImage: "exclamationmark.icloud",
-                    text: message)
+                    text: SyncFailedCopy.fullDetail(message))
             }
         }
     }
 
     /// The popover behind the Sync Error and Sync Stopped chips: a title, the explanation in
-    /// selectable text, and the way into Sync Diagnostics. One function, so the two popovers cannot
+    /// selectable text, and the way into the Sync Log. One function, so the two popovers cannot
     /// drift apart and the diagnostics link's text is declared once.
     private func syncDetailPopover(title: String, systemImage: String, text: String) -> some View {
         NavigationStack {
@@ -766,7 +766,7 @@ struct StatusBarView: View {
                         .environment(appState)
                 } label: {
                     Label(String(localized: "statusBar.sync.error.diagnostics",
-                                 defaultValue: "Open Sync Diagnostics"),
+                                 defaultValue: "Open Sync Log"),
                           systemImage: "stethoscope")
                 }
             }

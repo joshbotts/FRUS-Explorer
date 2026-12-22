@@ -974,7 +974,7 @@ final class AppState {
                 // A listing that FAILED says nothing about the zone. This used to record `false`,
                 // so a transient network error at launch read as a deleted zone — a red status row
                 // on both platforms, and, now that the workspace banner announces a missing zone,
-                // a red banner too. The failure still reaches Sync Diagnostics just below.
+                // a red banner too. The failure still reaches the Sync Log just below.
                 cloudKitZoneVerified = Self.zoneVerification(listedZoneNames: nil, setupHasEnded: setupHadEnded)
                 let ns = error as NSError
                 cloudKitLog.error("zone verification failed: \(ns.domain, privacy: .public) code=\(ns.code, privacy: .public)")
@@ -1070,7 +1070,7 @@ final class AppState {
                           defaultValue: "This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.")
         case .restricted:
             return String(localized: "cloudkit.account.restricted",
-                          defaultValue: "iCloud access is restricted on this device (parental controls or MDM policy).")
+                          defaultValue: "Screen Time or a device manager is restricting iCloud on this device.")
         case .couldNotDetermine:
             return String(localized: "cloudkit.account.couldNotDetermine.v2",
                           defaultValue: "The app couldn’t check your iCloud account. Make sure you’re online.")
