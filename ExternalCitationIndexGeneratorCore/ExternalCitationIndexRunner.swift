@@ -33,6 +33,8 @@ import SourceNoteKit
 ///          files of 1963–73 by the shared chain, an `Ibid.` naming one under its referent's
 ///          repository is inherited, and the Central Foreign Policy File is counted and joined to
 ///          nothing; both scanners are seeded from each document's own source note
+///   1.2 — 2026-12 (plan of record row L171, decision 1105): a decimal class is admitted when it composes
+///          under any of the three filing schedules, as the app's index has admitted it since version 79
 public enum ExternalCitationIndexRunner {
 
     /// The artifact schema version.
@@ -364,8 +366,9 @@ public enum ExternalCitationIndexRunner {
                     // can resolve, which is a shape that invites the wrong join later.
                     for candidate in FootnoteCitationScanner.classCandidates(inNote: note) {
                         // The SHIPPED RULE, owner-decided 2026-08-20 on the commit-1 measurement:
-                        // the class must carry its document serial AND compose under the 1910-1949
-                        // schedule; subject-numeric stays out; the harvest's own refusals apply.
+                        // the class must carry its document serial AND compose under one of the filing
+                        // schedules (the 1910-1949 one alone until decision 1105); the harvest's own
+                        // refusals apply.
                         guard candidate.refusal == nil else { continue }
                         if candidate.isSubjectNumeric {
                             // Decision 191: the subject-numeric half of the shared chain, its

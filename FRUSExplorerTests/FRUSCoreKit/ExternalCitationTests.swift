@@ -1292,8 +1292,8 @@ struct DecimalChannelArtifactTests {
 
     // MARK: - Vocabulary parity with decimal-class-labels.json (#1201 drift)
 
-    /// The class and country KEYS the shipped schedule admits through, digested the way the
-    /// generator digests them.
+    /// The class and country KEYS the shipped schedules admit through, digested the way the
+    /// generator digests them: a line for each schedule, the lines sorted (decision 1105).
     private func shippedVocabularyFingerprint() throws -> (classes: Int, countries: Int,
                                                            digest: String) {
         let root = URL(fileURLWithPath: #filePath)
@@ -1302,16 +1302,17 @@ struct DecimalChannelArtifactTests {
             .appending(path: "FRUSExplorer/Resources/decimal-class-labels.json"))
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let schedules = try #require(object["schedules"] as? [[String: Any]])
-        // The 1910-1949 schedule specifically, mirroring `ScheduleValidator.init`. Falling back to
-        // the first would silently digest a different era if one were ever prepended.
-        let schedule = try #require(
-            schedules.first { $0["id"] as? String == "1910-1949" } ?? schedules.first)
-        let classes = try #require(schedule["classes"] as? [String: String]).keys.sorted()
-        let countries = try #require(schedule["countries"] as? [String: String])
-            .keys.map { $0.lowercased() }.sorted()
-        let joined = "classes:" + classes.joined(separator: ",")
-            + "|countries:" + countries.joined(separator: ",")
-        let digest = SHA256.hash(data: Data(joined.utf8))
+        #expect(schedules.count == 3, "1910-1949, 1950-1959 and 1960-1963")
+        var classes = Set<String>(), countries = Set<String>(), lines: [String] = []
+        for schedule in schedules {
+            let digits = Set(try #require(schedule["classes"] as? [String: String]).keys)
+            let numbers = Set(try #require(schedule["countries"] as? [String: String]).keys.map { $0.lowercased() })
+            classes.formUnion(digits)
+            countries.formUnion(numbers)
+            lines.append("classes:" + digits.sorted().joined(separator: ",")
+                + "|countries:" + numbers.sorted().joined(separator: ","))
+        }
+        let digest = SHA256.hash(data: Data(lines.sorted().joined(separator: "\n").utf8))
             .map { String(format: "%02x", $0) }.joined()
         return (classes.count, countries.count, digest)
     }
@@ -1355,14 +1356,14 @@ struct DecimalChannelArtifactTests {
         #expect(recorded["countries"] as? Int == shipped.countries)
     }
 
-    /// Every stored class key still composes under the shipped schedule.
+    /// Every stored class key still composes under one of the shipped schedules.
     ///
     /// The other direction from the digest test, and genuinely independent of it: this fails when
     /// the vocabulary loses a code the index was built on — a re-parse that drops rows, or a
     /// schedule swapped for a different era — which a digest match would never reach, because a
     /// regenerated pair matches itself by construction.
     @MainActor
-    @Test("No stored class key has lost its footing in the shipped schedule")
+    @Test("No stored class key has lost its footing in the shipped schedules")
     func storedClassKeysStillCompose() throws {
         let index = try #require(ExternalCitationIndexStore.shared)
         let root = URL(fileURLWithPath: #filePath)
@@ -1370,12 +1371,10 @@ struct DecimalChannelArtifactTests {
         let data = try Data(contentsOf: root
             .appending(path: "FRUSExplorer/Resources/decimal-class-labels.json"))
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let schedules = try #require(object["schedules"] as? [[String: Any]])
-        let schedule = try #require(
-            schedules.first { $0["id"] as? String == "1910-1949" } ?? schedules.first)
-        let classes = Set(try #require(schedule["classes"] as? [String: String]).keys)
-        let countries = Set(try #require(schedule["countries"] as? [String: String])
-            .keys.map { $0.lowercased() })
+        let schedules = try (try #require(object["schedules"] as? [[String: Any]])).map { schedule in
+            (classes: Set(try #require(schedule["classes"] as? [String: String]).keys),
+             countries: Set(try #require(schedule["countries"] as? [String: String]).keys.map { $0.lowercased() }))
+        }
 
         // The TARGET side only. Source keys are the citing document's own class and are not
         // composes-gated — measured on this artifact, `797.00` rides along as a source although
@@ -1384,12 +1383,13 @@ struct DecimalChannelArtifactTests {
         // for index version 76 the axis holds subject-numeric targets too (decision 191), which no
         // decimal schedule composes; `subjectNumericTargetsOpenWithALeadTheSourceNotesRead` holds
         // them to their own vocabulary.
-        let orphaned = index.classTargetKeys.filter {
-            !CollectionKeying.isSubjectNumericClass($0)
-                && !DecimalScheduleComposition.composes($0, classes: classes, countries: countries)
+        let orphaned = index.classTargetKeys.filter { key in
+            !CollectionKeying.isSubjectNumericClass(key) && !schedules.contains {
+                DecimalScheduleComposition.composes(key, classes: $0.classes, countries: $0.countries)
+            }
         }
         #expect(orphaned.isEmpty, """
-            \(orphaned.count) stored class targets no longer compose under the shipped schedule — \
+            \(orphaned.count) stored class targets no longer compose under any shipped schedule — \
             the vocabulary lost codes this index was built on. First few: \
             \(orphaned.prefix(5).joined(separator: ", "))
             """)
