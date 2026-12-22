@@ -295,6 +295,78 @@ struct AnalyticsOccurrenceMeasureTests {
     }
 }
 
+// MARK: - AnalyticsSavedOccurrencesTests
+
+/// What a Corpus Analytics file saved with Measure on Occurrences holds (row L172, the owner's answer 836).
+///
+/// The figure drew documents there, under an axis, a gray curve and a sentence that counted occurrences: for *Berlin*
+/// in 1961 its bar stood at 599, where the word occurs 4,387 times.
+///
+/// Version history:
+///   1.0 — 2026-12-22: row L172 — the figure's bars
+@Suite("A Corpus Analytics file saved under Occurrences")
+struct AnalyticsSavedOccurrencesTests {
+
+    /// One word in four years of three volumes: the documents that hold it, and how often it occurs in them.
+    private static let years: [(year: Int, volumeId: String, documents: Int, occurrences: Int)] = [
+        (1959, "frus1958-60v08", 2, 9), (1961, "frus1961-63v14", 3, 20),
+        (1961, "frus1961-63v15", 1, 4), (1962, "frus1961-63v15", 2, 3),
+    ]
+
+    /// The bars' heights, one a line: the period, the volume and the count.
+    private func bars(_ unit: AnalyticsValueUnit, _ axis: AnalyticsChartAxis, _ shown: ClosedRange<Int>) -> [String] {
+        AnalyticsSourceColoring.termSegments(
+            documents: Self.years.map { YearVolumeFrequency(year: $0.year, volumeId: $0.volumeId, count: $0.documents) },
+            occurrences: Self.years.map { YearVolumeFrequency(year: $0.year, volumeId: $0.volumeId, count: $0.occurrences) },
+            unit: unit, axis: axis, years: shown, seriesCount: 6
+        ).segments.map { "\($0.period) \($0.seriesKey) \($0.count)" }
+    }
+
+    @Test("A term's bars count what Measure is set to, by year and by decade, in the years shown")
+    func barsFollowTheMeasure() {
+        #expect(bars(.occurrences, .byYear, 1959...1961)
+                == ["1959 frus1958-60v08 9", "1961 frus1961-63v14 20", "1961 frus1961-63v15 4"])
+        #expect(bars(.documents, .byYear, 1959...1961)
+                == ["1959 frus1958-60v08 2", "1961 frus1961-63v14 3", "1961 frus1961-63v15 1"])
+        // A decade that any year shown falls in counts whole, 1962 with it, and one that none falls in is left out.
+        #expect(bars(.occurrences, .byDecade, 1961...1961) == ["1960 frus1961-63v14 20", "1960 frus1961-63v15 7"])
+        #expect(bars(.documents, .byDecade, 1959...1961)
+                == ["1950 frus1958-60v08 2", "1960 frus1961-63v14 3", "1960 frus1961-63v15 3"])
+        // No other axis colors its marks by volume.
+        for axis in AnalyticsChartAxis.allCases where axis != .byYear && axis != .byDecade {
+            #expect(bars(.occurrences, axis, 1959...1962).isEmpty, "\(axis)")
+        }
+    }
+
+    @Test("The legend's totals are the bars' own, so it counts what they count")
+    func legendAddsUpTheBars() {
+        let folded = AnalyticsSourceColoring.termSegments(
+            documents: [], occurrences: Self.years.map {
+                YearVolumeFrequency(year: $0.year, volumeId: $0.volumeId, count: $0.occurrences)
+            }, unit: .occurrences, axis: .byYear, years: 1959...1962, seriesCount: 2)
+        #expect(folded.series.map { "\($0.key) \($0.total)" }
+                == ["frus1961-63v14 20", "\(AnalyticsSourceColoring.otherSourceKey) 16"])
+        #expect(folded.segments.reduce(0) { $0 + $1.count } == 36)
+    }
+
+    #if !SWIFT_PACKAGE // it reads the app's view with a helper of the app's own suites
+    /// The view's half, read from its source, since its charts are private: a chart that took its bars from a series of
+    /// its own is how the figure came to draw documents.
+    @Test("The two charts on screen and the exported figure draw one set of bars")
+    func figureDrawsTheScreensBars() throws {
+        typealias Scan = NaturalLanguageReadinessScanTests
+        let view = Scan.code(try String(
+            contentsOf: Scan.repoRoot.appending(path: "FRUSExplorer/Analytics/AnalyticsView.swift"), encoding: .utf8))
+        for chart in ["exportFigureChart", "yearChartSection", "decadeChartSection"] {
+            let declared = try #require(view.range(of: "private var \(chart): some View {"), "\(chart) is gone")
+            let body = view[try #require(Scan.braceBody(in: view, after: view.index(before: declared.upperBound)))]
+            #expect(body.contains("let coloring = termSegments"), "\(chart) takes its bars from elsewhere")
+            #expect(!body.contains("earVolumeData"), "\(chart) reads a series itself, whatever Measure says")
+        }
+    }
+    #endif
+}
+
 #if !SWIFT_PACKAGE // `SavedAnalyticsQuery` is the app's
 // MARK: - SavedAnalyticsQueryUnitTests
 
