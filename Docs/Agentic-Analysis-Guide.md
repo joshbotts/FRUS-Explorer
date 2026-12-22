@@ -1857,7 +1857,7 @@ self-describe, so capture these alongside your results:
 |---|---|
 | Date of the copy | When you ran `.backup`. |
 | App build and version | FRUS Explorer ▸ About FRUS Explorer. |
-| Index format version | Settings ▸ Library ▸ Volumes & Storage ▸ Advanced, the index's status line (*Format version N*) — this is the parser generation that built your rows, and it changes what is extracted. |
+| Index format version | `installedIndexVersion`, in the JSON that **Copy Research-State Record** copies (Settings ▸ Library ▸ Volumes & Storage ▸ Advanced; before 1.1.1 the index's status line there printed it too) — this is the parser generation that built your rows, and it changes what is extracted. |
 | Indexed volume list | `SELECT DISTINCT volume_id FROM document_cache ORDER BY 1;` — save the full list, not the count. |
 | Subject vocabulary digest | `SELECT DISTINCT digest FROM document_subject_volumes;` if you used subjects. |
 | The vector artifacts' generation, if the brief handed them over | `provenanceDigest` and `generated` in `semantic-vectors-index.json`, and `generated` in `semantic-map-index.json`. The Research-State Record below carries the digest, and an app export's `research_provenance` carries it as `semantic_provenance_digest`. A regeneration moves every neighbour list ([§A.8](#a8-what-the-vectors-cannot-tell-you)). |
@@ -3157,7 +3157,7 @@ what its memo and overview owe for them is
 The bundle path on macOS is `/Applications/FRUS Explorer.app/Contents/Resources/`. The Tier-2
 shards live beside the database in Application Support and exist **only for volumes whose vectors
 have been fetched** (by default that tracks volume downloads; Settings ▸ Library ▸ Volumes & Storage
-▸ Semantic Vectors ▸ *Download With Volumes* controls it) — whereas Tier 1 and the map cover the
+▸ Match Files ▸ *Download With Volumes* controls it) — whereas Tier 1 and the map cover the
 **entire 553-volume corpus regardless of your library**. That asymmetry cuts both ways: semantic
 neighbors can point at documents you cannot open locally (resolve them via the canonical URL), and
 the semantic tier is the one place in the app's data where a claim about the *whole* corpus is
@@ -3392,7 +3392,7 @@ which does not fail so much as quietly return worse neighbours.
 **You probably already have the weights.** If you have used Search by Meaning, the app fetched the
 pinned GGUF and checked it against the published length and SHA-256 before keeping it. Rather than
 downloading 310 MB again and trusting a URL, reuse the copy the app validated:
-**Settings ▸ Library ▸ Volumes & Storage ▸ Natural-Language Search** shows the file's location, with
+**Settings ▸ Library ▸ Volumes & Storage ▸ Meaning Search** shows the file's location, with
 *Show in Finder* and *Copy Path* on macOS. The path appears only while a verified copy is present,
 so a path you can see is a file that passed its check.
 
@@ -3517,6 +3517,9 @@ terms are here because they appear in the outputs.
 
 *Version history*
 
+- 1.63 — 2026-12-22: the app's own names, as FRUS Explorer 1.1.1 has them (plan of record row L174). §13: the index
+  version comes from the Research-State Record, since the index's status line no longer prints it. §A.1 and §A.7: the
+  sections of Settings are **Match Files** and **Meaning Search**. No change of version or floor.
 - 1.62 — 2026-12-22: the artifacts made again at index version 80 (plan of record row L159). §14.11's row for
   `resolved-edge-index.json` carries the regenerated figures: 38,606 edges into 20,276 documents from 513 volumes, 6
   of them by the id of a chapter or an appendix in another volume, and 33,241 of 35,907 citing pairs through a note.

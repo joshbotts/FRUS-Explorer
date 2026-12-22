@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/privacy · from Docs/Website/privacy.html · fingerprint 71af250c -->
+<!-- frusexplorer.app/privacy · from Docs/Website/privacy.html · fingerprint 70bb585b -->
 <style>
   .frus-page a { text-decoration: underline; }
 </style>
@@ -50,7 +50,7 @@
   <li><strong>The list of published volumes</strong>, from GitHub (<code>api.github.com</code>), in the Office of the Historian's public <code>HistoryAtState/frus</code> repository. The app asks for it at launch while the device is online, and when you open <strong>Settings → Library → Volumes &amp; Storage</strong> or refresh its list.</li>
   <li><strong>Volumes</strong>, from GitHub (<code>raw.githubusercontent.com</code>), in the same repository. The app gets a volume when you download or update it. At launch, or when the device reconnects, it also finishes a download you started.</li>
   <li><strong>Figure images</strong>, from the Office of the Historian's image server (<code>static.history.state.gov</code>). The app gets them after a volume with figures downloads. At launch and when the device reconnects, it gets any images still missing from downloaded volumes. It also gets a single image when a document or an export needs it first.</li>
-  <li><strong>Semantic match files</strong>, one small file for each volume, from GitHub (<code>raw.githubusercontent.com</code>), in the developer's public <code>frus-semantic-vectors</code> repository. The app gets one with each volume you download, and when Related Documents or a search by meaning needs it. Turn off <strong>Download With Volumes</strong> in <strong>Settings → Library → Volumes &amp; Storage</strong> to stop both. The app gets them all at once when you choose <strong>Download Missing Vectors</strong> or <strong>Download Vectors for Every Volume</strong>. The files that a search by meaning or Related Documents asks for depend on the volumes it found. So those requests show GitHub which volumes they were, but never your question.</li>
+  <li><strong>Semantic match files</strong>, one small file for each volume, from GitHub (<code>raw.githubusercontent.com</code>), in the developer's public <code>frus-semantic-vectors</code> repository. The app gets one with each volume you download, and when Related Documents or a search by meaning needs it. Turn off <strong>Download With Volumes</strong> in <strong>Settings → Library → Volumes &amp; Storage</strong> to stop both. The app gets them all at once when you choose <strong>Download Missing Match Files</strong> or <strong>Download Match Files for Every Volume</strong>. The files that a search by meaning or Related Documents asks for depend on the volumes it found. So those requests show GitHub which volumes they were, but never your question.</li>
   <li><strong>The search model</strong>, Google's EmbeddingGemma 2 (310 MB), from GitHub (<code>github.com</code>), in a release of the same repository. The app gets it only when you choose <strong>Download Search Model</strong>.</li>
 </ul>
 
@@ -87,7 +87,7 @@
 <ul>
   <li>Delete a note, highlight, tag, collection or other item in the app, and iCloud deletes it from your other devices too.</li>
   <li><strong>Settings → Research → Research Sessions → Delete Recorded Sessions…</strong> deletes your research trail.</li>
-  <li><strong>Settings → System → Data &amp; Recovery → Erase Everything…</strong> deletes the downloaded volumes and the search index on the device. It also deletes all of your research data, research trail included, on every device that syncs it. Your app settings are kept.</li>
+  <li><strong>Settings → System → Data &amp; Recovery → Erase Everything…</strong> deletes the downloaded volumes and the search index on the device. It also deletes all of your research data, research trail included, on every device that syncs it. If the app can't use iCloud on that device, what's in iCloud and on your other devices isn't deleted then. Your app settings are kept.</li>
   <li>Deleting the app deletes what it stored on that device. Your research in iCloud stays until you delete it in the app. Your API keys stay in your keychain until you remove them in <strong>Settings → System → Connections</strong>.</li>
 </ul>
 

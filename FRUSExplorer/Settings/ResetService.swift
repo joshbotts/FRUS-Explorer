@@ -40,8 +40,8 @@ import SwiftData
 ///   iCloud Keychain (`NARAAPIKeyStore`), so deleting it here would remove it
 ///   from the user's other devices too.
 /// - The CloudKit zone — nothing here issues a CloudKit delete. Notes,
-///   collections, tags, and projects remain in iCloud and will be restored on
-///   next launch.
+///   collections, tags, and projects stay on this device and in iCloud, so
+///   nothing has to come back on the next launch.
 ///
 /// Version history:
 ///   1.0 — Session 153: extracted from `SettingsResetPane.performReset(includeCloudKit:)`

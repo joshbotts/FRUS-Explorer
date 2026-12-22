@@ -319,9 +319,9 @@ struct SemanticStorageSection: View {
 
     /// Removes every shard on disk.
     ///
-    /// Non-destructive to the library: the volumes and their index are untouched, and semantic
-    /// search degrades to the bundled corpus-wide tier rather than stopping — which is what the
-    /// detail line says, because "remove vectors" otherwise reads as "break search".
+    /// Non-destructive to the library: the volumes and their index are untouched. Meaning searches and semantic matches
+    /// stop until the files are back, since `SemanticQuerySearcher` drops every candidate whose volume has none, and the
+    /// detail line says both. (It said here that they went on with the bundled tier alone, until L174.)
     private var removeButton: some View {
         Button(role: .destructive) {
             Task {
