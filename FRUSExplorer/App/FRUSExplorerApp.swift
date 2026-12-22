@@ -360,6 +360,8 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///   4.52 — L165 (#2319): Archival Neighbors, Related Documents and Cross-Volume Provenance windows take no tabs, since a
 ///          tab bar's "+" opened each on its hint (`.windowTabbingDisallowed()`); and in a document window's tab bar the "+"
 ///          opens the start page (the owner's answer 734), where it said *No Document*
+///   4.53 — L173 (the owner's answer 747): Collection ▸ Sort by Date offers the toolbar's two choices, each with what it
+///          can do to the reader's sections under it, where it always sorted the whole collection
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -4365,8 +4367,9 @@ struct CollectionDetailCommandActions: Equatable {
     /// mirrors the Export toolbar button's `disabled` condition).
     let canExport: Bool
 
-    /// Whether the collection has any entries — gates Sort by Date (M1).
-    let hasEntries: Bool
+    /// Whether the collection has documents to put in order (`CollectionDateSort.isOffered`): gates Sort by Date, as it
+    /// gates the toolbar's Sort (M1; L173).
+    let canSortByDate: Bool
 
     /// Whether the collection has any document entries — gates Add Passages (M1).
     let hasDocuments: Bool
@@ -4394,9 +4397,9 @@ struct CollectionDetailCommandActions: Equatable {
     /// Apparatus menu).
     let addApparatus: @MainActor (CollectionGeneratedBlockType) -> Void
 
-    /// Re-orders the collection's entries chronologically (M1 — the ribbon's
-    /// Sort by Date button).
-    let sortByDate: @MainActor () -> Void
+    /// Re-orders the collection's documents by date in the scope the reader chose (M1 — the toolbar's Sort). Until L173
+    /// the menu bar's command always sorted the whole collection.
+    let sortByDate: @MainActor (CollectionDateSortScope) -> Void
 
     /// Toggles the live preview pane (the Preview toolbar button).
     let togglePreview: @MainActor () -> Void
@@ -4420,7 +4423,7 @@ struct CollectionDetailCommandActions: Equatable {
             && lhs.isPreviewShown == rhs.isPreviewShown
             && lhs.isPartsShown == rhs.isPartsShown
             && lhs.canExport == rhs.canExport
-            && lhs.hasEntries == rhs.hasEntries
+            && lhs.canSortByDate == rhs.canSortByDate
             && lhs.hasDocuments == rhs.hasDocuments
             && lhs.takesHandAddedEntries == rhs.takesHandAddedEntries
     }
@@ -4853,11 +4856,17 @@ struct CollectionMenuContent: View {
 
         Divider()
 
-        Button(String(localized: "menu.collection.sortByDate",
-                      defaultValue: "Sort by Date")) {
-            detail?.sortByDate()
+        // L173 (the owner's answer 747): the toolbar's two choices, each with its line, so that this command too says
+        // what a sort can do to the reader's sections before it does it. While there is nothing to sort, a dimmed item
+        // stands in for the submenu, which would be drawn enabled (L96, as Insert Apparatus above).
+        if detail?.canSortByDate == true {
+            Menu(String(localized: "menu.collection.sortByDate", defaultValue: "Sort by Date")) {
+                CollectionDateSortItems { detail?.sortByDate($0) }
+            }
+        } else {
+            Button(String(localized: "menu.collection.sortByDate", defaultValue: "Sort by Date")) {}
+                .disabled(true)
         }
-        .disabled(detail?.hasEntries != true)
 
         Divider()
 

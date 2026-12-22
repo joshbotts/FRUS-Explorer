@@ -851,7 +851,7 @@ From the **＋ Add** menu, add editorial structure — **Add Section Heading** a
 
 ### 12.4 Sorting by Date
 
-The **Sort** menu re-orders documents chronologically in one of two modes: **Across the Whole Collection** (one continuous chronology — documents may move past your headings) or **Within Each Section** (documents sort only inside their heading's section, so your sectioning survives). Both leave headings, prose, and excerpts where you placed them. The menu-bar **Collection ▸ Sort by Date** item always sorts across the whole collection; choose **Within Each Section** from the toolbar **Sort** menu. Right-click any row for **Move Up** / **Move Down** when dragging is awkward, and a collapsed heading shows how many rows it hides.
+The **Sort** menu puts the documents of a collection that has two or more in date order, in one of two ways: **Across the Whole Collection**, one chronology in which documents can move to another section, or **Within Each Section**, in which they stay in their sections. Both leave headings, prose, and excerpts where you placed them. **Collection ▸ Sort by Date** in the menu bar offers the same two. A line at the top of the list then says how many documents were sorted, and how many of them moved to another section, with **Undo**, which puts back the order you had. **Undo** stays until you add, move, or remove something, or leave the collection. Right-click any row for **Move Up** / **Move Down** when dragging is awkward, and a collapsed heading shows how many rows it hides.
 
 ### 12.5 Document Rows and the Inspector
 

@@ -45,6 +45,7 @@ import AppKit
 //   2.3 — L92: every control of the settings is a stop the Mac's ⚙ popover brings into view when the keyboard moves
 //          focus to it (`CollectionSettingsFocusFollower`, `collectionSettingsStop(_:)`); *Wording*'s fields draw no
 //          label of their own in the popover, where each read its word three times
+//   2.4 — L173: a change line can say that nothing changed, with no *Undo* (`CollectionChangeLine.onUndo`)
 
 // MARK: - collectionTemplatesInGrid
 
@@ -429,13 +430,14 @@ struct CollectionStepScreen<Content: View>: View {
 
 /// The line a choice writes where it was made, and its *Undo* (L44; the design's §4.3): what changed, old to new, for as
 /// long as the screen is open. VoiceOver says it when it appears, and *Undo* is the element after it (the design's §9).
+/// Since L173 a *Sort by Date* writes one at the top of the collection's list (`CollectionDateSortLine`).
 struct CollectionChangeLine: View {
     /// What changed.
     let sentence: String
     /// The line's identifier, for the UI suites.
     let identifier: String
-    /// Puts the change back.
-    let onUndo: () -> Void
+    /// Puts the change back, or `nil` where the line says that nothing changed.
+    let onUndo: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -443,10 +445,12 @@ struct CollectionChangeLine: View {
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier(identifier)
-            Button(String(localized: "collection.settings.undo", defaultValue: "Undo"), systemImage: "arrow.uturn.backward",
-                   action: onUndo)
-                .accessibilityIdentifier("\(identifier).undo")
-                .collectionSettingsStop("\(identifier).undo")
+            if let onUndo {
+                Button(String(localized: "collection.settings.undo", defaultValue: "Undo"),
+                       systemImage: "arrow.uturn.backward", action: onUndo)
+                    .accessibilityIdentifier("\(identifier).undo")
+                    .collectionSettingsStop("\(identifier).undo")
+            }
         }
         .padding(.vertical, 2)
         .onAppear { AccessibilityNotification.Announcement(sentence).post() }

@@ -198,6 +198,9 @@ import UIKit
 ///          heading as its row shows it (`CollectionEntryData.readerEntry(for:headers:numbers:)`), where it carried the
 ///          row's title override, else the document's id
 ///   2026-12-22 — L165 (the owner's answer 732): the iPhone's Collection settings row draws its words without the gear
+///   2026-12-22 — L173 (the owner's answers 747 and 786): each *Sort by Date* menu says under each choice what it can do
+///          to the reader's sections (`CollectionDateSortItems`), and a sort writes a line at the top of Contents that
+///          says what it did, with *Undo* (`CollectionDateSort`, `CollectionDateSortLine`)
 ///          at an accessibility text size, where *Collection* broke inside the word (`CollectionSettingsRowLabel`)
 struct CollectionEditorView: View {
 
@@ -237,6 +240,9 @@ struct CollectionEditorView: View {
     /// the optional note no longer occupies several lines of space by default.
     @State private var isAddingNote = false
     @State private var sortedEntries: [CollectionEntry]
+    /// The last *Sort by Date*, for as long as the outline is the order it left (`CollectionDateSortFollow`): the line at
+    /// the top of the list says what it did and holds its *Undo* (L173).
+    @State private var dateSort: CollectionDateSort?
     @State private var linkedSavedSearchId: UUID?
     /// Front matter (Authoring Phase 4): title-page subtitle, live-autosaved like name/note.
     @State private var collectionSubtitle: String
@@ -461,6 +467,8 @@ struct CollectionEditorView: View {
         // #1416: the outline follows entries another writer adds, removes or moves — the Add to Collection picker on
         // another tab, another iPad window, iCloud — so the rows, the live preview and the export sheet all see them.
         .modifier(CollectionEntriesModelSync(outline: $sortedEntries, collection: collection))
+        // L173: a sort's line and its Undo go with the first change to the order the sort left.
+        .modifier(CollectionDateSortFollow(sort: $dateSort, outline: sortedEntries))
         // The one special case: a brand-new collection the user backed out of without
         // touching anything is discarded; a kept-but-unnamed one gets a default name so
         // it doesn't render as a blank list row — once the editor is really dismissed, not
@@ -845,6 +853,7 @@ struct CollectionEditorView: View {
             addDocumentsSection
             if !sortedEntries.isEmpty || linkedSavedSearchId != nil { actionsSection }
         }
+        .modifier(CollectionDateSortReveal(sort: dateSort))
     }
 
     /// The single **Collection Settings** drill-in row (Composer v2 §C, iPhone): the top entry on the
@@ -914,6 +923,7 @@ struct CollectionEditorView: View {
                 addDocumentsSection
             }
             .formStyle(.grouped)
+            .modifier(CollectionDateSortReveal(sort: dateSort))
             .frame(width: column == nil ? nil : CollectionSettingsColumnMetrics.outlineWidth(containerWidth: editorWidth))
             .frame(maxWidth: CollectionSettingsColumnMetrics.outlineWidest)
 
@@ -1290,6 +1300,10 @@ struct CollectionEditorView: View {
                         .foregroundStyle(.secondary)
                 }
             } else {
+                // L173: what the last Sort by Date did, and its Undo, at the top of the list it sorted.
+                if let dateSort, dateSort.stands(in: sortedEntries) {
+                    CollectionDateSortLine(sort: dateSort) { undoDateSort() }
+                }
                 let duplicateKeys = duplicateDocumentKeys
                 ForEach(rows) { row in
                     outlineRow(row, outline: outline, duplicateKeys: duplicateKeys,
@@ -1405,7 +1419,7 @@ struct CollectionEditorView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    sortByDateScopeItems
+                    CollectionDateSortItems(sort: sortByDate)
                 } label: {
                     // Composer v2 §Export toolbar: the trigger reads "Sort" (the menu supplies the ⌄);
                     // the two date-sort scopes live inside. VoiceOver keeps the fuller description.
@@ -1414,7 +1428,7 @@ struct CollectionEditorView: View {
                 }
                 .accessibilityLabel(String(localized: "collection.sort.date.accessibility",
                                            defaultValue: "Sort by date"))
-                .disabled(sortedEntries.isEmpty)
+                .disabled(!offersDateSort)
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -1519,12 +1533,12 @@ struct CollectionEditorView: View {
                       && linkedSavedSearchId == nil)
             Divider()
             Menu {
-                sortByDateScopeItems
+                CollectionDateSortItems(sort: sortByDate)
             } label: {
                 Label(String(localized: "collection.sort.date", defaultValue: "Sort by Date"),
                       systemImage: "arrow.up.arrow.down")
             }
-            .disabled(sortedEntries.isEmpty)
+            .disabled(!offersDateSort)
         } label: {
             Label(String(localized: "collection.add.menu.label", defaultValue: "Add"),
                   systemImage: "plus")
@@ -1950,12 +1964,11 @@ struct CollectionEditorView: View {
 
     private var actionsSection: some View {
         Section(String(localized: "collection.editor.actions.header", defaultValue: "Actions")) {
-            // "Sort by Date" reorders static entries; a smart collection has none
-            // (its documents are resolved from the saved search at export time),
-            // so only offer it when there are static entries to sort.
-            if !sortedEntries.isEmpty {
+            // Left out where there is nothing to put in order: a smart collection, whose documents come from its
+            // saved search when it is exported, and one with fewer than two documents (L173).
+            if offersDateSort {
                 Menu {
-                    sortByDateScopeItems
+                    CollectionDateSortItems(sort: sortByDate)
                 } label: {
                     Label(
                         String(localized: "collection.editor.actions.sortByDate",
@@ -2256,34 +2269,27 @@ struct CollectionEditorView: View {
             sortedEntries: &sortedEntries, modelContext: modelContext)
     }
 
-    /// The two `CollectionDateSortScope` menu items shared by every Sort by Date surface
-    /// (iPad toolbar menu, iPhone add-menu, and the compact Actions section) — mirrors the
-    /// macOS ribbon's Sort ▾ menu so both platforms offer the identical two-way choice.
-    @ViewBuilder
-    private var sortByDateScopeItems: some View {
-        ForEach(CollectionDateSortScope.allCases, id: \.self) { scope in
-            Button {
-                sortByDate(withinSections: scope == .withinSections)
-            } label: {
-                Label(scope.displayLabel, systemImage: scope.systemImage)
-            }
-        }
+    /// Whether *Sort by Date* has documents to put in order (`CollectionDateSort.isOffered(for:savedSearchId:)`, L173).
+    private var offersDateSort: Bool {
+        CollectionDateSort.isOffered(for: sortedEntries, savedSearchId: collection.savedSearchId)
     }
 
-    /// Re-orders the entries chronologically. Defaults to the whole-collection scope so
-    /// the internal auto-sort-on-add call sites keep the original global behavior; only the
-    /// user-facing Sort by Date control passes a scope.
-    private func sortByDate(withinSections: Bool = false) {
+    /// Re-orders the documents by date in the scope the reader chose, and keeps what the sort did for its line and its
+    /// *Undo* (L173). The canonical sort (Authoring Phase 1): per-document `date_iso` first, then the volume's earliest
+    /// date, then the "9999" sentinel. Saved at once, as the Mac's is, so that a reader who leaves keeps the order.
+    private func sortByDate(_ scope: CollectionDateSortScope) {
         let manifest = appState.manifestStore.diffResult?.known
             ?? appState.manifestStore.bundledEntries
-        // Shared canonical sort (Authoring Phase 1): per-document `date_iso` first, then
-        // volume earliest date, then the "9999" sentinel — previously iOS sorted by volume
-        // dates only, so documents within one volume kept insertion order. `withinSections`
-        // (Sort modes) keeps documents inside their heading-delimited section.
-        sortedEntries = CollectionEntryData.sortedByDate(
-            sortedEntries, documentDates: documentDates, manifest: manifest,
-            withinSections: withinSections)
-        reindexEntries()
+        dateSort = CollectionDateSort.apply(scope, to: &sortedEntries, in: collection,
+                                            documentDates: documentDates, manifest: manifest, after: dateSort)
+        try? modelContext.save()
+    }
+
+    /// Puts back the order the reader had before *Sort by Date* (L173), and takes its line away.
+    private func undoDateSort() {
+        dateSort?.undo(outline: &sortedEntries, in: collection)
+        dateSort = nil
+        try? modelContext.save()
     }
 
     /// The manifest display title for an entry's volume, falling back to the raw volume id
@@ -2459,6 +2465,83 @@ struct CollectionEntriesModelSync: ViewModifier {
             .onChange(of: CollectionEntryOrdering.modelOrder(of: collection, outline: outline).map(\.id)) { _, _ in
                 if let followed = CollectionEntryOrdering.reconciled(outline, with: collection) { outline = followed }
             }
+    }
+}
+
+// MARK: - Sort by Date (L173)
+
+/// The two choices of every *Sort by Date* menu, each with a second line that says what it can do to the reader's
+/// sections before they choose it (L173; the owner's answer 786): the iPad toolbar's *Sort*, the iPhone's Add menu and
+/// Actions, the Mac window's *Sort*, and **Collection ▸ Sort by Date** in the Mac's menu bar.
+///
+/// A menu takes an item's second line from a text beside its label, and drops one inside it. Measured for the Mac's menu
+/// bar on macOS 27.3, where the item's subtitle is that text.
+struct CollectionDateSortItems: View {
+    /// Sorts in the scope the reader chose.
+    let sort: @MainActor (CollectionDateSortScope) -> Void
+
+    var body: some View {
+        ForEach(CollectionDateSortScope.allCases, id: \.self) { scope in
+            Button {
+                sort(scope)
+            } label: {
+                Label(scope.displayLabel, systemImage: scope.systemImage)
+                Text(scope.detail)
+            }
+        }
+    }
+}
+
+/// What the last *Sort by Date* did, at the top of the list it sorted, with *Undo* where it moved anything (L173).
+/// VoiceOver says it as it appears (`CollectionChangeLine`), once for each sort, since each one's row is its own.
+struct CollectionDateSortLine: View {
+    /// The sort.
+    let sort: CollectionDateSort
+    /// Puts the order it found back.
+    let onUndo: () -> Void
+
+    var body: some View {
+        CollectionChangeLine(sentence: sort.sentence(), identifier: "collection.sort.date.change",
+                             onUndo: sort.changedOrder ? onUndo : nil)
+            .id(sort.id)
+    }
+}
+
+/// Takes a sort's line and its *Undo* away with the first change to the order the sort left (L173): an entry added,
+/// moved or removed by the editor, or one another window or device wrote, which reaches the outline through
+/// `CollectionEntriesModelSync`. The line itself is drawn only while that order stands, so a change made while the
+/// editor is covered, when no `onChange` runs, never shows it either; this keeps it from coming back when the reader
+/// moves a row away and back.
+struct CollectionDateSortFollow: ViewModifier {
+    /// The editor's last sort.
+    @Binding var sort: CollectionDateSort?
+    /// The editor's outline.
+    let outline: [CollectionEntry]
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: outline.map(\.id)) { _, order in
+                if let last = sort, last.orderAfter != order { sort = nil }
+            }
+    }
+}
+
+/// Brings a sort's line into view (L173). The menu can be the iPhone's Actions, at the foot of the list, or a toolbar's
+/// while the list is scrolled, and the line is at the top: out of view it could be neither read nor undone, and
+/// VoiceOver would not say it.
+struct CollectionDateSortReveal: ViewModifier {
+    /// The editor's last sort.
+    let sort: CollectionDateSort?
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            content
+                .onChange(of: sort) { _, sort in
+                    guard let sort else { return }
+                    // A turn later, so the row is in the list to scroll to (`CollectionStepScreen`).
+                    Task { @MainActor in withAnimation { proxy.scrollTo(sort.id) } }
+                }
+        }
     }
 }
 
