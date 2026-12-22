@@ -2074,29 +2074,31 @@ They are the planning session's, and the owner can change any of them.
 
 ### L177's, 2026-12-22
 
-*D-L177-1 is the owner's: answer 827. The rest are L177's own, and stand until the owner keeps them or says otherwise.*
+*1231 and 1232 are the owner's: answers 827 and 841. The rest are L177's own, and stand until the owner keeps them or says otherwise.*
 
-D-L177-1. **One note to the Office of the Historian is drafted, for the owner to read, change and file** (the owner's answer 827, "Yes, draft it", at 13:23:11 UTC on 2026-12-22, over "Not now" and over hearing more first). It joins November's finished draft, `OH-Note-2026-11-06.md`, which was never filed, and the errors found since. Nothing goes to the Office unless the owner sends it. The orchestrator's advice, given with the question: send it after 1.1.1 is out, because the Office's corrections change volumes the release is built from.
+1231. **One note to the Office of the Historian is drafted, for the owner to read, change and file** (the owner's answer 827, "Yes, draft it", at 13:23:11 UTC on 2026-12-22, over "Not now" and over hearing more first). It joins November's finished draft, `OH-Note-2026-11-06.md`, which was never filed, and the errors found since. Nothing goes to the Office unless the owner sends it. The orchestrator's advice, given with the question: send it after 1.1.1 is out, because the Office's corrections change volumes the release is built from.
 
-D-L177-2. **What settles a wrong date:** a file number, a List of Papers, a reply, a receipt, a heading, or the same meeting in another volume. A document's place between its neighbors counts only when the printed date fits there and the stored one doesn't. An enclosure can't be later than the despatch that carried it. A row that none of these settles is a question.
+1232. **The owner kept L169's and L167's own choices** (the owner's answer 841, "Keep them all", at 15:57:53 UTC on 2026-12-22, the recommended choice, over changing some, and over hearing more): decisions 1198 to 1204, 1207 to 1217 and 1220 to 1230, 29 in all. The owner had a list of the 13 a reader would notice, with the way not taken where there was one, and a picture of the four menus of 1216 and 1217 before and after, and was told that keeping them all covers the other 16. The introductions of the two lists above stay as they are: this decision answers them.
 
-D-L177-3. **What settles a wrong page link** is what its own sentence says it cites. Where that is another *Foreign Relations* volume, both pages were read.
+1233. **What settles a wrong date:** a file number, a List of Papers, a reply, a receipt, a heading, or the same meeting in another volume. A document's place between its neighbors counts only when the printed date fits there and the stored one doesn't. An enclosure can't be later than the despatch that carried it. A row that none of these settles is a question.
 
-D-L177-4. **A date the volume's editors corrected in brackets is an error when the correction is a firm day, month or year,** since the Office's guidelines have a mark for a value corrected to follow the editors (`#date_editorial-correction`). A correction the editors doubted, or one of an hour, is a question about the Office's practice.
+1234. **What settles a wrong page link** is what its own sentence says it cites. Where that is another *Foreign Relations* volume, both pages were read.
 
-D-L177-5. **A time printed "Z" and stored in another zone is an error.** The Office's own stylesheet gives such a time `+00:00`.
+1235. **A date the volume's editors corrected in brackets is an error when the correction is a firm day, month or year,** since the Office's guidelines have a mark for a value corrected to follow the editors (`#date_editorial-correction`). A correction the editors doubted, or one of an hour, is a question about the Office's practice.
 
-D-L177-6. **The note's order:** documents' own dates first, since the stored date decides where a document falls in a search by date; then page links; then papers filed inside others; and questions about practice last.
+1236. **A time printed "Z" and stored in another zone is an error.** The Office's own stylesheet gives such a time `+00:00`.
 
-D-L177-7. **One script holds the rules and the verdicts,** and stops when a rule finds a date or a link that no verdict covers, so no row can go out unread. It reads the files from git, and touches no checkout. At a later commit it looks for each row by the words around it, since lines and document numbers move.
+1237. **The note's order:** documents' own dates first, since the stored date decides where a document falls in a search by date; then page links; then papers filed inside others; and questions about practice last.
 
-D-L177-8. **Of November's three findings in passing, one goes in:** the five inclosures of `frus1871`'s paper No. 153 made documents of their own, which the List of Papers settles. The two wrong page numbers in `frus1870`'s List of Papers, and the year of `frus1867p1`'s `d380`, stay out: only the page can settle the first, and the print has the second.
+1238. **One script holds the rules and the verdicts,** and stops when a rule finds a date or a link that no verdict covers, so no row can go out unread. It reads the files from git, and touches no checkout. At a later commit it looks for each row by the words around it, since lines and document numbers move.
 
-D-L177-9. **October's report is corrected on one point,** in two sentences the owner can take out. It said that none of its errors is visible to validation. The Office's rule `date-matches-attributes` warns about 343 of the 383 wrong dates. That comes from a copy of the rule in Python, and not from a run of the Office's.
+1239. **Of November's three findings in passing, one goes in:** the five inclosures of `frus1871`'s paper No. 153 made documents of their own, which the List of Papers settles. The two wrong page numbers in `frus1870`'s List of Papers, and the year of `frus1867p1`'s `d380`, stay out: only the page can settle the first, and the print has the second.
 
-D-L177-10. **November's note is marked as replaced, and stays where it is.** The session log cites its path, and the new script reads its list of papers.
+1240. **October's report is corrected on one point,** in two sentences the owner can take out. It said that none of its errors is visible to validation. The Office's rule `date-matches-attributes` warns about 343 of the 383 wrong dates. That comes from a copy of the rule in Python, and not from a run of the Office's.
 
-D-L177-11. **The note says that an AI model read the rows,** and asks the Office to look at one before it changes a file, in a sentence the owner can take out. October's report didn't say who had read its rows. "Confirmed" is a request to change a file, so the reader should know whose word it is.
+1241. **November's note is marked as replaced, and stays where it is.** The session log cites its path, and the new script reads its list of papers.
+
+1242. **The note says that an AI model read the rows,** and asks the Office to look at one before it changes a file, in a sentence the owner can take out. October's report didn't say who had read its rows. "Confirmed" is a request to change a file, so the reader should know whose word it is.
 
 ---
 
@@ -3802,6 +3804,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Captures it makes stale,** the owner's to retake: `ipad/trip-packet.png`, `ipad/trip-packet-options.png` and `macos/trip-packet.png`, whose first target is now *S/S–NSC Files, Lot 63 D 351, RG 59, Department of State*. The App Store's frame 05 is made from the first and the last of them, and the website's tour picture `packet.jpg` is cut from the first. All of them are right for 1.1, so they go with 1.1.1's own.
 - **For the TestFlight notes:** "An Archives Visit now calls a lot file by the name FRUS prints for it, such as S/S–NSC Files. And a volume that couldn't be indexed is marked at once, not after the next launch."
 - **Owed after the merge:** the web edition's note, and the memory hub's record.
+- **Merged** as #2327, `4c8efe9c`, a squash onto `b47112aa` (#2326, L169's) at 16:00:10 UTC on 2026-12-22, by the orchestrator, from its head `f31adb7a`, whose tree, `c60bed0f1`, it keeps; auto-merge was off, and it closed no issue. A passed, and GitHub gave B no runner, so it merged on the Mac's landing set (the owner's answer 648). Recorded by L177, at its head.
 
 **L168. The days two presidents share, in the app** (the owner's answers 722 and 723, decisions 1139 and 1140). Medium, about L97's size; shared code, and a new bundled file. After L167. No index change.
 - **What it does:** 146 documents are placed one by one, from a list that ships with the app, and a rule places any that aren't on it. Three places take the list: the administration profiles' generator, the semantic map's term scope, and the Collections chronology.
@@ -4087,12 +4090,12 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
 - **Merged** as #2307, `6918a187`, a squash onto `b6addd78` (#2306, L156's) at 19:53:36 UTC on 2026-12-18, from its head `d398d1de`, whose tree, `6439ae7a7`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L143, at its head.
 
-**L177. One note to the Office of the Historian, on errors in its files** (the owner's answer 827, D-L177-1). Documents and data only, and a great deal of reading. Started 2026-12-22. R14 doesn't wait for it.
+**L177. One note to the Office of the Historian, on errors in its files** (the owner's answer 827, decision 1231). Documents and data only, and a great deal of reading. Started 2026-12-22. R14 doesn't wait for it.
 - **What it makes:** the note, in two parts: one the owner can send as it stands, and one for the owner alone. Beside it, one read-only script and a list for each kind of error. November's note is marked as replaced.
 - **What it may not do:** post anything, download a page image, or put a row in the note that nobody has read.
 - **After it lands:** one command says what still stands at any later commit of the Office's, and on which line.
 
-**L177's record, 2026-12-22.** Built on `claude/l177-office-note` from `v2` at `73aec70f` (#2325), in its own session, in the worktree L163 left, `l163-pre-1906-placement-e5de95`. It changes files under `Planning/` alone: no app code, no test and no bundled file. Nothing was posted to the Office.
+**L177's record, 2026-12-22.** Built on `claude/l177-office-note` from `v2` at `73aec70f` (#2325), in its own session, in the worktree L163 left, `l163-pre-1906-placement-e5de95`. It changes files under `Planning/` alone: no app code, no test and no bundled file. Nothing was posted to the Office. `v2` was merged in at `4c8efe9c` (#2327): the plan's decisions and the session log met L169's and L167's, which stay first.
 
 - **What it made:** `OH-Note-2026-12-22.md`, and in the folder of that name `office_errors.py` (standard library alone), its printout `summary.txt`, and ten lists.
 - **What the note reports,** at the Office's `e971439bc`, each count "at least":
