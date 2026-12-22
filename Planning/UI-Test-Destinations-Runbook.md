@@ -1715,6 +1715,23 @@ SE runs from 346 to 600, under the bar from 522.
 **The line is one element** (`.accessibilityElement(children: .combine)`): without it the identifier named the
 Label's icon alone, a 23-point square.
 
+**`CollectionExportMenuTests` (row L169, 2026-12-22, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an
+iPad.** It opens the same collection's export sheet from its row's menu and reads the line under each name in the
+sheet's two menus, an item's label and value together: *Paper size*'s dimensions at the default text size, and at AX1,
+the smallest size at which the sheet draws *Format*, what each format is for (the sixth stands at the foot of an
+iPhone's open menu there, partly out of view, and is read where it is). Each option is a button inside its picker, for
+the line's sake, so the test chooses one as well: the checkmark moves; the closed control says the chosen name alone;
+the line under *Paper size* follows; a sheet closed and opened again keeps the paper, which is this device's; and Export
+makes the chosen format. The paper test starts and ends on *Not chosen*, which forgets the paper. **Under iOS 26.5 an
+item's label is its name alone,** though the menu draws the line, so the words are read from iOS 27 on. Under every iOS
+each paper's item must be taller than *Not chosen*, which has no line; *Format* has no such item, so under iOS 26 its
+test holds the checkmark and the choice alone. **On the code before the row's mend both tests failed at their first
+line,** on an iPhone 17 under iOS 27.0 (`F1AF3EDE…`) and on an iPad Pro 13-inch (M5) under 27.2 (`EF6290B5…`) ("Letter
+does not say its dimensions" and "PDF does not say its line"): each option was a stack of two texts, of which a menu
+draws the first. **With the mend,** both passed on an iPhone 17 under 27.0 and 26.5 and on the iPad, a paper's item at
+60 points on an iPhone and 54 on the iPad, where *Not chosen* takes 42 and 38. The Mac draws the paper's menu too and no
+test opens it there: `MenuSecondLineAuditTests` (unit) holds its form, and the row read it in the check copy.
+
 **`CollectionListRowActionsTests` (L35, #2006, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad under
 iOS 27, alone, on a simulator shut down before it,** as `SearchResultVoiceOverTests`' cases (its entry above): under
 Xcode 27.2 VoiceOver stays on once its speech has been read. It seeds the unattached collection and the smart one
@@ -1744,6 +1761,7 @@ xcodebuild test \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/CollectionListExportTests \
   -only-testing FRUSExplorerUITests/CollectionExportSheetFitTests \
+  -only-testing FRUSExplorerUITests/CollectionExportMenuTests \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
 
 xcodebuild test \

@@ -5856,40 +5856,50 @@ extension MaskedSwift {
 
 // MARK: - MenuSecondLineAuditTests
 
-/// Source-tree gate for row L169: **no `Label`'s title holds two `Text`s side by side.**
+/// Source-tree gate for row L169: **a menu's second line is a text beside the name, and never in one view with it.**
 ///
 /// ## The defect it stops
-/// A menu item can say a second thing in smaller type under its name, and iOS takes that line from a text beside the
-/// item's `Label`. A second text inside the label's own title reads the same in code, and the menu draws the name alone,
-/// with no warning (iOS 26.5, 27.0 and 27.2). Three items were written so: *Facets* and *Concordance* in the binoculars
-/// menu, whose lines say what each covers, and *Save this search* in the More menu, whose line says why it is dimmed
-/// while a list is held. Every test passed, since none read the open menu's second lines, and a picture of the menu
-/// found it. An option of a `Picker` is one view, so its label and the text beside it stand in a `Button`.
+/// A menu item can say a second thing in smaller type under its name, and a menu takes that line from a text beside the
+/// item's `Label`, or beside its first text. A second text inside the label's own title, or in a stack with the first,
+/// reads the same in code, and the menu draws the name alone, with no warning (iOS 26.5, 27.0 and 27.2, macOS 27.3).
+/// Five items were written so: *Facets* and *Concordance* in the binoculars menu, whose lines say what each covers;
+/// *Save this search* in the More menu, whose line says why it is dimmed while a list is held; and every option of the
+/// collection export sheet's *Paper size* and *Format*, whose lines are the sheet's dimensions and what the format is
+/// for. Every test passed, since none read an open menu's second lines, and a picture of the menu found it.
 ///
-/// ## The rule
+/// ## The rules
 /// Every Swift file under `FRUSExplorer/` is read with comments and string literals blanked and every `#if` branch
-/// kept; the kit draws no view. A `Label`'s title, written as a closure with `icon:` after it or as the `title:`
-/// argument, may hold one `Text` at a time: a stack is one view, so its texts are not counted, and of an `if` and its
-/// `else` only the branch with more is.
+/// kept; the kit draws no view.
+/// 1. A `Label`'s title, written as a closure with `icon:` after it or as the `title:` argument, may hold one `Text` at
+///    a time: a stack is one view, so its texts are not counted, and of an `if` and its `else` only the branch with more
+///    is.
+/// 2. No option of a `Picker`, and no item of a `Menu` or a `contextMenu`, is a stack of two texts. An option is one
+///    view, so its name and its line stand in a `Button`'s label; the picker answers the tap.
+/// 3. A `Picker` in the menu style whose options are buttons names its own closed value (`currentValueLabel:`). The
+///    Mac's closed control draws the chosen option's own view, so without it the reader sees a button inside the control
+///    (macOS 27.3); a stack of two lines ran out of it above and below.
 ///
 /// ## What it cannot see
-/// - Whether the label is in a menu. It holds every title to the rule: a text under a name is a stack's to place outside
-///   a menu, and beside the label inside one.
+/// - Whether a label is in a menu. It holds every title to the first rule: a text under a name is a stack's to place
+///   outside a menu, and beside the label inside one.
+/// - Whether a picker draws a menu. It holds every picker to the second: a list of rows in a form would draw a stack
+///   whole, and none is written so; one that is needs an exception here, with its reason.
+/// - An item written in a property or a view of its own, outside the menu's braces.
 /// - A second line that is not written as `Text(`, such as a view of the app's own.
 /// - A `switch` as a choice between texts. No title holds one.
 ///
 /// Version history:
 ///   1.0 — row L169 (2026-12-22): initial implementation
-@Suite("A menu item's second line stands beside its Label (row L169)")
+@Suite("A menu's second line stands beside the name (row L169)")
 struct MenuSecondLineAuditTests {
 
-    /// A `Label` whose title can draw more than one text side by side.
+    /// A view in which a menu would lose a text: a `Label`'s title, or a stack.
     struct Finding: Equatable, CustomStringConvertible {
         /// The file, under the repository root.
         let path: String
-        /// The 1-based line the label starts on.
+        /// The 1-based line the label or the stack starts on.
         let line: Int
-        /// How many texts its title can draw at once.
+        /// How many texts it can draw at once.
         let texts: Int
         /// The place and the count.
         var description: String { "\(path):\(line), \(texts) texts" }
@@ -5918,16 +5928,54 @@ struct MenuSecondLineAuditTests {
         return (read, findings)
     }
 
+    /// Reads the options of every `Picker`, and the items of every `Menu` and `contextMenu`, written in `source`.
+    ///
+    /// - Returns: How many were read; each stack in one that can draw more than one text side by side; and the line of
+    ///   each picker in the menu style whose options are buttons and whose closed value has no name of its own.
+    static func scanMenus(_ source: String, path: String) -> (read: Int, stacks: [Finding], unnamed: [String]) {
+        let code = MaskedSwift(source)
+        var read = 0
+        // A picker inside a menu is read twice, so each stack is kept by its place.
+        var stacks: [Int: Int] = [:]
+        var unnamed: [String] = []
+        for name in ["Picker", "Menu", "contextMenu"] {
+            for offset in code.wordOffsets(name) {
+                guard let call = code.call(named: name, at: offset),
+                      let items = call.trailingClosure
+                          ?? call.arguments.flatMap({ code.topLevelArgument("content", in: $0) }) else { continue }
+                read += 1
+                for stack in code.stacks(in: items) {
+                    let texts = code.textsSideBySide(in: stack.content)
+                    if texts > 1 { stacks[stack.start] = texts }
+                }
+                guard name == "Picker", !code.wordOffsets("Button", in: items).isEmpty,
+                      code.modifierChain(after: call.end).contains(where: {
+                          $0.name == "pickerStyle" && code.text($0.arguments ?? 0..<0).contains(".menu")
+                      }),
+                      !call.labelledClosures.contains(where: { $0.label == "currentValueLabel" }) else { continue }
+                unnamed.append("\(path):\(code.line(at: offset))")
+            }
+        }
+        let findings = stacks.sorted { $0.key < $1.key }
+            .map { Finding(path: path, line: code.line(at: $0.key), texts: $0.value) }
+        return (read, findings, unnamed)
+    }
+
+    /// Every Swift file of the app, by its path under `FRUSExplorer/`, with its text.
+    private static func appSources() throws -> [(path: String, text: String)] {
+        try FileManager.default.subpathsOfDirectory(atPath: sourceRoot.path)
+            .filter { $0.hasSuffix(".swift") }.sorted()
+            .map { ("FRUSExplorer/\($0)", try String(contentsOf: sourceRoot.appendingPathComponent($0), encoding: .utf8)) }
+    }
+
     /// Every label's title in the app.
     @Test("No Label's title holds two Texts: a menu draws the first alone")
     func noTitleHoldsTwoTexts() throws {
-        let files = try FileManager.default.subpathsOfDirectory(atPath: Self.sourceRoot.path)
-            .filter { $0.hasSuffix(".swift") }.sorted()
+        let files = try Self.appSources()
         var read = 0
         var findings: [Finding] = []
         for file in files {
-            let source = try String(contentsOf: Self.sourceRoot.appendingPathComponent(file), encoding: .utf8)
-            let found = Self.scan(source, path: "FRUSExplorer/\(file)")
+            let found = Self.scan(file.text, path: file.path)
             read += found.read
             findings += found.findings
         }
@@ -5942,6 +5990,39 @@ struct MenuSecondLineAuditTests {
             SearchView.examineMenuItems does. Anywhere else, put the two in a stack:
 
             \(findings.map(\.description).joined(separator: "\n"))
+            """))
+    }
+
+    /// Every picker's options and every menu's items in the app.
+    @Test("No menu's option or item is a stack of two Texts, and a menu picker of buttons names its closed value")
+    func noMenuItemStacksItsTexts() throws {
+        let files = try Self.appSources()
+        var read = 0
+        var stacks: [Finding] = []
+        var unnamed: [String] = []
+        for file in files {
+            let found = Self.scanMenus(file.text, path: file.path)
+            read += found.read
+            stacks += found.stacks
+            unnamed += found.unnamed
+        }
+        // Anti-vacuity, in the test it guards. Measured 2026-12-22: 430 files, 269 pickers and menus.
+        print("[MenuSecondLine] \(files.count) files, \(read) pickers and menus, \(stacks.count) stacks of texts, \(unnamed.count) unnamed")
+        #expect(files.count > 300, "Read only \(files.count) Swift files under \(Self.sourceRoot.path)")
+        #expect(read > 200, "Found only \(read) pickers and menus")
+        #expect(stacks.isEmpty, Comment(rawValue: """
+            A menu's option or item is a stack of two texts, and the menu draws the first alone, so no reader sees the \
+            second. Write the option as Button { … } label: { Text(name); Text(line) } with its tag after it, as \
+            CollectionExportSheet.paperOptions does:
+
+            \(stacks.map(\.description).joined(separator: "\n"))
+            """))
+        #expect(unnamed.isEmpty, Comment(rawValue: """
+            A picker in the menu style has buttons for options and does not name its closed value, so on the Mac its \
+            closed control draws a button inside itself. Give it currentValueLabel: { Text(…) } with the chosen \
+            option's name:
+
+            \(unnamed.joined(separator: "\n"))
             """))
     }
 
@@ -5993,6 +6074,79 @@ struct MenuSecondLineAuditTests {
                 source: "Label(\"Save\", systemImage: \"bookmark\")\nText(why)", texts: nil),
     ]
 
+    /// A fixture: a picker's or a menu's source, how many texts the scan must find in each stack of them, and how many
+    /// pickers it must say name no closed value.
+    struct MenuFixture: Sendable, CustomTestStringConvertible {
+        let name: String
+        let source: String
+        let stacks: [Int]
+        var unnamed = 0
+        var testDescription: String { name }
+    }
+
+    static let menuFixtures: [MenuFixture] = [
+        MenuFixture(name: "an option that is a stack, as the export sheet's two menus had it",
+                    source: """
+                        Picker(selection: $size) {
+                            Text(notChosen).tag(Size?.none)
+                            ForEach(sizes) { size in
+                                VStack(alignment: .leading) {
+                                    Text(size.displayName)
+                                    Text(size.dimensions)
+                                }
+                                .tag(Size?.some(size))
+                            }
+                        } label: { Text(name) }
+                        .pickerStyle(.menu)
+                        """, stacks: [2]),
+        MenuFixture(name: "the same as a button, the closed value named",
+                    source: """
+                        Picker(selection: $size) {
+                            ForEach(sizes) { size in Button { choose(size) } label: { Text(size.name); Text(size.line) }.tag(size) }
+                        } label: { Text(name) } currentValueLabel: { Text(size.name) }
+                        .pickerStyle(.menu)
+                        """, stacks: []),
+        MenuFixture(name: "the same as a button, and nothing names the closed value",
+                    source: """
+                        Picker(selection: $size) {
+                            ForEach(sizes) { size in Button { choose(size) } label: { Text(size.name); Text(size.line) }.tag(size) }
+                        } label: { Text(name) }
+                        .disabled(isExporting)
+                        .pickerStyle(.menu)
+                        """, stacks: [], unnamed: 1),
+        MenuFixture(name: "a picker of buttons inside a menu has no closed control",
+                    source: """
+                        Menu {
+                            Picker(selection: $reading) {
+                                ForEach(readings) { r in Button { read(r) } label: { Label(r.name, systemImage: r.image); Text(r.line) }.tag(r) }
+                            } label: { Text(name) }
+                            .pickerStyle(.inline)
+                        } label: { Text(menuName) }
+                        """, stacks: []),
+        MenuFixture(name: "an item of a menu that is a button round a stack",
+                    source: "Menu(name) { Button { save() } label: { VStack { Text(a); if late { Text(b) } } } }", stacks: [2]),
+        MenuFixture(name: "a menu's own label may be a stack",
+                    source: "Menu { Button(a) { save() } } label: { HStack { Text(b); Text(c) } }", stacks: []),
+        MenuFixture(name: "a context menu's item, and not its preview",
+                    source: "row.contextMenu { HStack { Text(a); Text(b) } } preview: { VStack { Text(c); Text(d) } }", stacks: [2]),
+        MenuFixture(name: "a stack in a picker inside a menu is found once",
+                    source: "Menu(name) { Picker(selection: $x) { VStack { Text(a); Text(b) }.tag(1) } label: { Text(c) } }",
+                    stacks: [2]),
+        MenuFixture(name: "a stack of one text and an image loses no text",
+                    source: "Picker(selection: $x) { HStack { Image(systemName: a); Text(b) }.tag(1) } label: { Text(c) }", stacks: []),
+        MenuFixture(name: "options given as an argument",
+                    source: "Picker(selection: $x, content: { VStack { Text(a); Text(b) }.tag(1) }, label: { Text(c) })", stacks: [2]),
+    ]
+
+    @Test("The scan finds the stacks of texts in a menu, and the menu pickers whose closed value has no name",
+          arguments: menuFixtures)
+    func scanReadsMenus(_ fixture: MenuFixture) {
+        let found = Self.scanMenus(fixture.source, path: "F.swift")
+        #expect(found.read > 0, "\(fixture.name): the scan read no menu")
+        #expect(found.stacks.map(\.texts) == fixture.stacks, "\(fixture.name): the scan found \(found.stacks)")
+        #expect(found.unnamed.count == fixture.unnamed, "\(fixture.name): the scan found \(found.unnamed) unnamed")
+    }
+
     @Test("The scan counts the texts a label's title draws at once", arguments: fixtures)
     func scanCountsTheTitlesTexts(_ fixture: Fixture) throws {
         let found = Self.scan(fixture.source, path: "F.swift")
@@ -6009,7 +6163,17 @@ struct MenuSecondLineAuditTests {
 extension MaskedSwift {
 
     /// The views that hold others as one, so that two texts in one are a single part of a label's title.
-    private static let stacks: Set<String> = ["VStack", "HStack", "ZStack", "LazyVStack", "LazyHStack", "Grid", "ViewThatFits"]
+    private static let stackNames: Set<String> = ["VStack", "HStack", "ZStack", "LazyVStack", "LazyHStack", "Grid", "ViewThatFits"]
+
+    /// Every stack written in `range`, at any depth: where each starts, and what it holds. `ViewThatFits` is left out,
+    /// since it draws one of the views it holds.
+    func stacks(in range: Range<Int>) -> [(start: Int, content: Range<Int>)] {
+        Self.stackNames.subtracting(["ViewThatFits"]).flatMap { name in
+            wordOffsets(name, in: range).compactMap { offset in
+                call(named: name, at: offset)?.trailingClosure.map { (start: offset, content: $0) }
+            }
+        }
+    }
 
     /// How many `Text`s the code in `range` can draw side by side. A stack is one view, so its texts are not counted; of
     /// an `if` and its `else`, the branch with more counts; and what a modifier holds is the modifier's.
@@ -6031,7 +6195,7 @@ extension MaskedSwift {
                     let branches = branches(from: word.upperBound, before: range.upperBound)
                     count += branches.map { textsSideBySide(in: $0) }.max() ?? 0
                     index = branches.last?.upperBound ?? word.upperBound
-                case let name where Self.stacks.contains(name):
+                case let name where Self.stackNames.contains(name):
                     index = call(named: name, at: word.lowerBound)?.end ?? word.upperBound
                 case "Text" where word.upperBound < bytes.count && bytes[word.upperBound] == ASCII.openParen:
                     count += 1
