@@ -2877,7 +2877,7 @@ Off. Raise it to also match documents whose meaning an AI model measured as alik
 #### Axis caption when the weight is raised
 <!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 476–477 | key: related.weights.semantic.on | shared: iOS+macOS (single edit point) -->
 
-Matches carry a “Semantic match” score. Consider providing feedback to say whether it helped. Those verdicts are how this axis gets judged.
+Each match shows the distinctive words it shares with this document. If there are none, a percentage shows how close its meaning is. Consider providing feedback to say whether it helped. Those verdicts are how this axis gets judged.
 
 <!-- END SOURCE: related.weights.semantic.on -->
 

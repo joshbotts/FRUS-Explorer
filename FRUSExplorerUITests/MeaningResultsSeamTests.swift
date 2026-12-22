@@ -75,6 +75,8 @@ import notify
 ///          owner's answer 728), and `testTheExamineMenuSaysWhatConcordanceAndFacetsRead` finds that line, and
 ///          Concordance's, over a keyword match, where no menu drew either until then. It reads the words from iOS 27 on,
 ///          and under iOS 26 the items' heights alone, since a label there leaves the line out.
+///   1.5 — row L172 (the owner's answer 744): the first three tests read what the percentage means, above the first result,
+///          without its ranges inside a working corpus, and not at all where nothing is listed.
 @MainActor
 final class MeaningResultsSeamTests: XCTestCase {
 
@@ -139,6 +141,12 @@ final class MeaningResultsSeamTests: XCTestCase {
                        "A Meaning list is in order of score, and the question's own document is first")
         XCTAssertEqual(rows.map(\.score),
                        ["Semantic match 100 percent", "Semantic match 32 percent", "Semantic match 3 percent"])
+        // What the percentage means, above the first result and not one itself.
+        XCTAssertTrue(scoreNote.waitForExistence(timeout: Self.patience), "The list doesn't say what its percentages mean")
+        XCTAssertEqual(scoreNote.label, Self.scoreNoteMeaning + " " + Self.scoreNoteRanges)
+        XCTAssertLessThanOrEqual(scoreNote.frame.maxY, fixtureRows.firstMatch.frame.minY + 0.5,
+                                 "The line on the percentage is not above the first result")
+        keepScreenshot("A Meaning list and what its percentages mean")
     }
 
     /// The control for the next test, on this tree: outside any set the far question reaches none
@@ -162,6 +170,7 @@ final class MeaningResultsSeamTests: XCTestCase {
             \(app.staticTexts.allElementsBoundByIndex.prefix(30).map { "\"\($0.label)\"" }.joined(separator: ", "))
             """)
         XCTAssertEqual(fixtureRows.count, 0, "A far question outside any set listed fixture documents")
+        XCTAssertFalse(scoreNote.exists, "The empty state explains a percentage that nothing on screen shows")
         // Why it is empty: every one of the 800 candidates is in a volume the seam's store has no
         // file for. The near question leaves 720 unscored, so this figure is the far question's own.
         let unscored = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '800 possible matches'")).firstMatch
@@ -190,6 +199,10 @@ final class MeaningResultsSeamTests: XCTestCase {
         // the cosine's (186, 187 and 201 bits from the question).
         XCTAssertEqual(rows.map(\.score),
                        ["Semantic match 0 percent", "Semantic match 0 percent", "Semantic match 0 percent"])
+        // Without the ranges, which are the series': the corpus may not hold the subject.
+        XCTAssertTrue(scoreNote.waitForExistence(timeout: Self.patience), "The list doesn't say what its percentages mean")
+        XCTAssertEqual(scoreNote.label, Self.scoreNoteMeaning)
+        keepScreenshot("What the percentages mean inside a working corpus")
     }
 
     /// Facets opens over a Meaning list, on iPhone and iPad as on the Mac (L151, the owner's answers 616 and 643).
@@ -273,6 +286,15 @@ final class MeaningResultsSeamTests: XCTestCase {
     }
 
     // MARK: Steps
+
+    /// The two sentences on the percentage (`SemanticScoreCopy.explanation(insideASet:)`), which a UI suite cannot name.
+    private static let scoreNoteMeaning =
+        "The percentage is how close a match’s meaning is to your question, not a probability."
+    private static let scoreNoteRanges =
+        "The best match is usually 50% to 70% if the series covers your subject, and 20% to 40% if it doesn’t."
+
+    /// The Meaning list's first row, which says what the percentage on its results means.
+    private var scoreNote: XCUIElement { app.staticTexts["search.meaning.scoreNote"].firstMatch }
 
     /// Opens the actions bar's Examine menu, the binoculars, once a list is there for it to read.
     private func openTheExamineMenu(file: StaticString = #filePath, line: UInt = #line) {
@@ -1094,7 +1116,9 @@ final class FilterDateRangeHandOffTests: XCTestCase {
 /// Once the near question has listed the fixture's three, with the keyboard put away (the tab shell's banner gives way
 /// to a keyboard, #1070): the control and the bar's five controls inside the window and under the search field's foot,
 /// the bar under the control and above the banner; the strip starting under the bar and above the banner, with every
-/// sentence of its caption in what VoiceOver reads; and the first result between the strip and the banner. From XXXL up
+/// sentence of its caption in what VoiceOver reads; and the first result between the strip and the banner. At L the list
+/// says above that result what the percentages mean, and from XXXL up, where that would leave no result on the screen, the
+/// strip's sheet says it and VoiceOver reads it from the strip (row L172). From XXXL up
 /// the strip is one row, its ⓘ inside it and the window and 44 points each way, no less, as a target, and no more,
 /// since the row is drawn at XXXL at most, and the row no taller than its ⓘ; at L the strip is the whole caption and
 /// offers no ⓘ. It requires the banner, as `ResultSelectionBarFitTests` does, and since L152 the banner of a reader with
@@ -1104,8 +1128,8 @@ final class FilterDateRangeHandOffTests: XCTestCase {
 /// every run prints `[Meaning strip]` lines with the frames, pass or fail, and attaches a screenshot of what it
 /// measured.
 ///
-/// A sixth test opens the ⓘ at AX5 and requires the sheet to hold the whole caption, a paragraph to each part, starting
-/// under its navigation bar, and its Done to close it.
+/// A sixth test opens the ⓘ at AX5 and requires the sheet to hold the whole caption, a paragraph to each part, with what
+/// the percentages mean after its opening, starting under its navigation bar, and its Done to close it.
 ///
 /// Every frame is read from one accessibility snapshot (`XCUIElement.snapshot()`), as `TabShellBannerClearanceTests`
 /// reads its lists: a query per frame costs 4 to 13 s under Xcode 27.1 (`SearchLayerBaseRowFitTests`).
@@ -1119,6 +1143,8 @@ final class FilterDateRangeHandOffTests: XCTestCase {
 ///   1.1 — 2026-12-10: row 1.1's copy pass — the row from XXXL up (the owner's answer 474), and the disclosures in the
 ///         owner's words
 ///   1.2 — L152: launches as a reader with iCloud off, and requires their banner
+///   1.3 — row L172 (the owner's answer 744): what the percentages mean, above the first result at L and in the strip's sheet
+///         from XXXL up
 @MainActor
 final class MeaningStripFitTests: XCTestCase {
 
@@ -1135,6 +1161,8 @@ final class MeaningStripFitTests: XCTestCase {
     /// volume the fixture holds three, and 720 of its 800 candidates lie in volumes the seam has no match file for.
     private static let disclosures = ["Of the close matches, 77 aren’t listed",
                                       "The app couldn’t rank 720 possible matches in 248 volumes"]
+    /// How the two sentences on the percentages begin (`SemanticScoreCopy.explanation(insideASet:)`).
+    private static let scoreNoteOpening = "The percentage is how close a match’s meaning is to your question"
     /// The actions bar's controls, in the order the row lays them out.
     private static let barIdentifiers = ["search.actions.filter", "search.actions.examine", "search.actions.checklist",
                                          "search.actions.sort", "search.actions.more"]
@@ -1191,8 +1219,10 @@ final class MeaningStripFitTests: XCTestCase {
         // Each part of the caption is a paragraph of its own, the opening first. The paragraphs are read by their
         // identifier and from one snapshot: the row behind the sheet begins with the opening's words too.
         let part = app.staticTexts.matching(identifier: "search.meaning.strip.sheet.part")
-        XCTAssertTrue(part.element(boundBy: Self.disclosures.count).waitForExistence(timeout: LayerScreen.patience),
-                      "The sheet does not hold the opening and the \(Self.disclosures.count) disclosures as paragraphs")
+        XCTAssertTrue(part.element(boundBy: 1 + Self.disclosures.count).waitForExistence(timeout: LayerScreen.patience), """
+            The sheet does not hold the opening, what the percentages mean and the \(Self.disclosures.count) disclosures as \
+            paragraphs
+            """)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "The whole caption at AX5"
         shot.lifetime = .keepAlways
@@ -1206,8 +1236,8 @@ final class MeaningStripFitTests: XCTestCase {
         let barFoot = sheet.frame.maxY
         print("[Meaning strip] sheet: bar foot \(Int(barFoot)), paragraphs at y "
               + paragraphs.map { Self.span($0.frame) }.joined(separator: ", "))
-        XCTAssertEqual(paragraphs.count, 1 + Self.disclosures.count, "The sheet's paragraphs: \(paragraphs.map(\.label))")
-        for (paragraph, start) in zip(paragraphs, [Self.stripOpening] + Self.disclosures) {
+        XCTAssertEqual(paragraphs.count, 2 + Self.disclosures.count, "The sheet's paragraphs: \(paragraphs.map(\.label))")
+        for (paragraph, start) in zip(paragraphs, [Self.stripOpening, Self.scoreNoteOpening] + Self.disclosures) {
             XCTAssertTrue(paragraph.label.hasPrefix(start), "A paragraph of the sheet begins \"\(paragraph.label.prefix(40))\", "
                           + "where the caption's part begins \"\(start)\"")
         }
@@ -1261,6 +1291,7 @@ final class MeaningStripFitTests: XCTestCase {
               + "strip y \(Self.span(reading.stripFrame)) (\(reading.stripFrame.map { String(Int($0.height)) } ?? "no") pt) "
               + "ⓘ \(reading.wholeCaptionButton.map { "x \(Int($0.minX))–\(Int($0.maxX)) \(Int($0.width))x\(Int($0.height))" } ?? "none") "
               + "banner top \(reading.banner.map { String(Int($0.minY)) } ?? "none") "
+              + "score note y \(Self.span(reading.scoreNote)) "
               + "first row top \(reading.firstRowTop.map { String(Int($0)) } ?? "none")")
         let field = try XCTUnwrap(reading.field, "The snapshot holds no search field at \(size)")
         let picker = try XCTUnwrap(reading.picker, "The snapshot holds no Keywords | Meaning control at \(size)")
@@ -1309,6 +1340,18 @@ final class MeaningStripFitTests: XCTestCase {
         let rowTop = try XCTUnwrap(reading.firstRowTop, "no result row is in the tree at \(size)")
         XCTAssertGreaterThanOrEqual(rowTop, strip.maxY - 0.5, "the first result is drawn over the strip at \(size)")
         XCTAssertLessThan(rowTop, bannerTop, "no result starts above the banner at \(size)")
+        // What the percentages mean: above that result at L, and in the strip's sheet, whose words VoiceOver reads from the
+        // strip, where the strip is a row.
+        if let category, Self.drawsRow(category) {
+            XCTAssertNil(reading.scoreNote, "the list says what its percentages mean at \(size), where the strip's sheet does")
+            XCTAssertTrue(speech.contains(Self.scoreNoteOpening),
+                          "VoiceOver does not read what the percentages mean in the strip at \(size): \(speech)")
+        } else {
+            let note = try XCTUnwrap(reading.scoreNote, "the list doesn't say what its percentages mean at \(size)")
+            XCTAssertGreaterThanOrEqual(note.minY, strip.maxY - 0.5, "the list is drawn over the strip at \(size)")
+            XCTAssertLessThanOrEqual(note.maxY, rowTop + 0.5, "the first result is drawn over the line above it at \(size)")
+            XCTAssertFalse(speech.contains(Self.scoreNoteOpening), "the strip and the list both say it at \(size)")
+        }
 
         // The category really applied.
         if let category, category.contains("Accessibility") {
@@ -1377,6 +1420,8 @@ private struct MeaningScreenReading {
     private(set) var bannerLabel: String?
     /// The top of the highest fixture row in the tree.
     private(set) var firstRowTop: CGFloat?
+    /// The frame of the line that says what the percentage means, the list's first row (row L172).
+    private(set) var scoreNote: CGRect?
 
     /// The strip's row, at the accessibility sizes.
     private var row: CGRect?
@@ -1405,6 +1450,7 @@ private struct MeaningScreenReading {
         if caption == nil, node.label.hasPrefix(stripOpening) { caption = (frame, node.label) }
         if wholeCaptionButton == nil, node.identifier == "search.meaning.strip.more" { wholeCaptionButton = frame }
         if banner == nil, node.identifier == "tabShell.syncBanner" { banner = frame; bannerLabel = node.label }
+        if scoreNote == nil, node.identifier == "search.meaning.scoreNote" { scoreNote = frame }
         if node.elementType == .button, node.label.hasPrefix(LayerScreen.titlePrefix) {
             firstRowTop = min(firstRowTop ?? frame.minY, frame.minY)
         }

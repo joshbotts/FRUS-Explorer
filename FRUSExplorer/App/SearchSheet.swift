@@ -2375,6 +2375,13 @@ struct MacSearchWindowView: View {
         // the long-standing click-to-open behavior AND records the row as selected,
         // so ↑/↓ continue from the result the user last opened.
         List(selection: $selectedResultId) {
+            // Row L172: what the percentage means, over a Meaning list's first page. No click selects it.
+            if let note = searchVM.scoreNote {
+                SemanticScoreNote(text: note)
+                    .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+                    .listRowSeparator(.visible, edges: .bottom)
+                    .selectionDisabled()
+            }
             // #1577 lane 5: in a ranking of a held list, the rows it could not rank follow a line that counts them
             // (rule 4), which no click selects or opens.
             let unrankedTail = searchVM.unrankedTail

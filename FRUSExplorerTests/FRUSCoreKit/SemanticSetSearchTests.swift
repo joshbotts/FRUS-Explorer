@@ -1004,7 +1004,7 @@ struct SemanticSetRecordAndCopyTests {
         #expect(iOS.contains(Self.squeezed("""
             SemanticModeStrip(disclosure: vm.semanticDisclosure,
                               beyondCount: vm.beyondLibraryHits.count,
-                              pendingSetSize: vm.documentSetSize)
+                              pendingSetSize: vm.documentSetSize, scoreNote: vm.scoreNote)
             """)))
         #expect(mac.contains(Self.squeezed("""
             SemanticModeStrip(disclosure: searchVM.semanticDisclosure,
