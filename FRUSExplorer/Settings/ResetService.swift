@@ -25,7 +25,8 @@ import SwiftData
 /// - Every downloaded volume `.xml` file (`DownloadManager.volumesDirectory`), and every
 ///   volume's figure images beside it (#1516, `FigureImageLibrary.removeAllImages()`).
 /// - The full-text search index (`frus.db`), via
-///   `IndexingPipeline.removeAllVolumesFromIndex()`.
+///   `IndexingPipeline.removeAllVolumesFromIndex()`, and with it the marks of the volumes whose
+///   indexing was cut short (L167).
 /// - `AppState.hasCompletedOnboarding`, returning the app to onboarding so a
 ///   fresh download/index pass can begin.
 ///
@@ -51,6 +52,8 @@ import SwiftData
 ///   1.2 — L20 (#1920, HCD-2): stops every download and empties the saved queue first
 ///   1.3 — L132 (#2230): says that the volumes' files are gone (`AppState.volumeFilesDidChange()`), so that
 ///          a view which asks `AppState.isVolumeDownloaded(_:)` is drawn again
+///   1.4 — L167: leaves no volume marked as cut short. Until then *Needs Attention* went on listing one after
+///          the reset had deleted its file
 // MARK: - ResetInventory
 
 /// Which `@Model` types "Erase Everything" deletes, and which it deliberately keeps (#746).

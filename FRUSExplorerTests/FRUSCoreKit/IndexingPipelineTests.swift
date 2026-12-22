@@ -9085,7 +9085,8 @@ struct RecordGroupSpellingTests {
 ///   1.0 — #1566: initial implementation
 ///   1.1 — Session 2026-11-08 (FRUS Explorer Light, S21a): a cancelled pass, with the stop a host
 ///          asks for and without it
-///   1.2 — L167: which volumes `volumesCutShort()` names
+///   1.2 — L167: which volumes `volumesCutShort()` names, and a removal and a wipe that take a volume
+///          out of the sentinel
 @Suite("IndexingPipeline — a store pass cut short (#1566)")
 struct UnfinishedStoreTests {
 
@@ -9363,7 +9364,7 @@ struct UnfinishedStoreTests {
 
     // MARK: - Which volumes were cut short (L167)
 
-    @Test("A volume whose pass failed is cut short, and one that finished and one being indexed are not (L167)")
+    @Test("A volume whose pass failed is cut short, and one that finished, one being indexed and one whose file has gone are not (L167)")
     func onlyFailedPassesAreCutShort() async throws {
         try await withTrackedPipeline { pipeline, _, tracker, volumes in
             for volumeId in ["fruswhole", "frusstored", "frusrunning"] {
@@ -9378,14 +9379,17 @@ struct UnfinishedStoreTests {
             try await pipeline.indexVolume("fruswhole")
             await #expect(throws: CutShort.self) { try await pipeline.indexVolume("frusstored") }
             await #expect(throws: (any Error).self) { try await pipeline.indexVolume("frusread") }
+            await tracker.markStarted(volumeId: "frusgone")   // and its file deleted since
 
             // Asked from inside a pass: the sentinel names that pass's own volume too.
             try await pipeline.indexVolume("frusrunning")
             #expect(await answers.given == [["frusstored", "frusread"]])
             #expect(await pipeline.volumesCutShort() == ["frusstored", "frusread"])
+            #expect(Set(await tracker.interruptedVolumeIds()) == ["frusstored", "frusread"],
+                    "the sentinel must let go of the volume with no file")
 
             // The sentinel keeps the last 50 started. The index still knows a store that did not finish.
-            for volumeId in ["frusstored", "frusread"] { await tracker.markCompleted(volumeId: volumeId) }
+            await tracker.forgetAll()
             #expect(await pipeline.volumesCutShort() == ["frusstored"])
         }
     }
@@ -9408,6 +9412,33 @@ struct UnfinishedStoreTests {
             // `frusb` from the moment its own store has failed, and never another.
             #expect(given.allSatisfy { $0.isSubset(of: ["frusb"]) }, "\(given)")
             #expect(await pipeline.volumesCutShort() == ["frusb"])
+        }
+    }
+
+    @Test("Removing a volume takes it out of the sentinel, a wipe empties the sentinel, and a volume indexed after the wipe is searched (L167)")
+    func removalAndWipeClearTheSentinel() async throws {
+        try await withTrackedPipeline { pipeline, store, tracker, volumes in
+            try writeVolume("frusone", documents: 5, to: volumes)
+            try writeVolume("frustwo", documents: 5, to: volumes)
+            await pipeline.setDocumentBatchStoredTestHook { _, batch in
+                if batch == 1 { throw CutShort() }
+            }
+            for volumeId in ["frusone", "frustwo"] {
+                await #expect(throws: CutShort.self) { try await pipeline.indexVolume(volumeId) }
+            }
+            try #require(Set(await tracker.interruptedVolumeIds()) == ["frusone", "frustwo"])
+
+            try await pipeline.removeVolume("frusone")
+            #expect(await tracker.interruptedVolumeIds() == ["frustwo"])
+            try await pipeline.removeAllVolumesFromIndex()
+            #expect(await tracker.interruptedVolumeIds().isEmpty)
+            #expect(await pipeline.volumesCutShort().isEmpty)
+
+            // The wipe drops the search index's sync triggers and puts them back.
+            await pipeline.setDocumentBatchStoredTestHook(nil)
+            try await pipeline.indexVolume("frusone")
+            let found = try await store.search(query: FTS5Query(keywords: ["frusoneword5"]), limit: 5, offset: 0)
+            #expect(found.map(\.documentId) == ["d5"], "a document indexed after a wipe must be searchable")
         }
     }
 }

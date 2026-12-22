@@ -1016,7 +1016,9 @@ struct IndexingQueueCountTests {
 /// The amber badge in Browse, *Needs Attention* in Volumes & Storage and the banner on the Mac's volume page read
 /// `AppState.interruptedVolumeIds`, which was filled at launch alone, from the interrupted-indexing sentinel. So a pass
 /// that failed left its volume looking like one nobody had indexed until the app was next opened. A whole-library pass
-/// said nothing of the volumes it could not index, and left the mark on one it had since finished.
+/// said nothing of the volumes it could not index, and left the mark on one it had since finished. And a volume removed
+/// while it was marked stayed in *Needs Attention* for good: neither a removal nor a wipe of the index took it out of
+/// the set, or out of the sentinel that the next launch reads.
 ///
 /// ## What these drive
 /// Real passes over volumes on disk, heard by `AppState` as boot has it hear them, with a sentinel and a download manager
@@ -1041,6 +1043,14 @@ struct CutShortVolumeTests {
         case storing
     }
 
+    /// The two ways the app removes a volume.
+    enum Removal: String, CaseIterable, Sendable {
+        /// Volumes & Storage's Remove and Free Up Space, through the routing both hubs call.
+        case storageHub
+        /// The download manager's own deletion, whose callback clears the index.
+        case downloadManager
+    }
+
     /// The two whole-library passes.
     enum WholeLibraryPass: String, CaseIterable, Sendable {
         /// The one a new index version runs at launch, over the index as it stands.
@@ -1051,6 +1061,13 @@ struct CutShortVolumeTests {
 
     /// What the batch hook throws to stop a store.
     private struct StoreStopped: Error {}
+
+    /// The context `AppState.refreshAfterCorpusChange(context:)` requires. Static because that call starts a
+    /// person-rollup task it does not await, which reads this context after the test has returned.
+    private static let rollupContainer = Result {
+        try ModelContainer(for: PersonClusterOverride.self,
+                           configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+    }
 
     // MARK: - Harness
 
@@ -1117,10 +1134,14 @@ struct CutShortVolumeTests {
                                             volumesDirectory: volumes, stateTracker: tracker, concurrencyLimit: 1)
         await pipeline.setTestBatchSize(2)
         let appState = AppState()
+        // Its deletion wired as boot wires it (`FRUSExplorerApp.bootDownloadManager`).
         let manager = DownloadManager(
             volumesDirectory: volumes, concurrencyLimit: 1,
             downloadTask: { _ in throw CancellationError() }, onStateChanged: { _ in },
-            onVolumeDeleted: { _ in },
+            onVolumeDeleted: { [appState] volumeId in
+                try? await pipeline.removeVolume(volumeId)
+                await MainActor.run { appState.markVolumeUnindexed(volumeId) }
+            },
             preferences: try #require(UserDefaults(suiteName: suite)))
         appState.indexingPipeline = pipeline
         appState.connectIndexingProgress(pipeline: pipeline)
@@ -1177,6 +1198,24 @@ struct CutShortVolumeTests {
         }
     }
 
+    @Test("A pass that fails over a volume removed while it ran leaves no mark")
+    func aVolumeRemovedDuringItsPassIsNotMarked() async throws {
+        try await withLibrary([Self.first]) { library in
+            let file = library.volumes.appendingPathComponent("\(Self.first).xml")
+            await library.pipeline.setDocumentBatchStoredTestHook { _, batch in
+                guard batch == 1 else { return }
+                try FileManager.default.removeItem(at: file)
+                throw StoreStopped()
+            }
+            await #expect(throws: StoreStopped.self) { try await library.pipeline.indexVolume(Self.first) }
+            let heard = await eventually {
+                library.appState.indexingBatch?.failedVolumeIds.contains(Self.first) == true
+            }
+            try #require(heard, "precondition: AppState hears the pass fail")
+            #expect(library.appState.interruptedVolumeIds.isEmpty, "a volume that is not here has nothing left to index")
+        }
+    }
+
     @Test("A whole-library pass marks the volumes it could not index, and takes the mark off one it finished",
           arguments: WholeLibraryPass.allCases)
     func aWholeLibraryPassRenewsTheMarks(_ pass: WholeLibraryPass) async throws {
@@ -1204,21 +1243,76 @@ struct CutShortVolumeTests {
         }
     }
 
+    @Test("A volume removed while it is marked leaves the marks, and the sentinel the next launch reads",
+          arguments: Removal.allCases)
+    func aRemovedVolumeIsNotMarked(_ removal: Removal) async throws {
+        try await withLibrary([Self.whole, Self.first]) { library in
+            let appState = library.appState
+            try await library.pipeline.indexVolume(Self.whole)
+            try await failPass(over: Self.first, .storing, in: library)
+            // Marked, as the launch after the failure has it.
+            appState.interruptedVolumeIds = Set(await library.tracker.interruptedVolumeIds())
+            try #require(appState.interruptedVolumeIds == [Self.first], "precondition: the volume is marked")
+
+            switch removal {
+            case .storageHub:
+                await DownloadedVolumesListModel().removeVolumes(
+                    [Self.first], in: appState, context: try Self.rollupContainer.get().mainContext, remeasure: {})
+            case .downloadManager:
+                try await library.manager.deleteVolume(volumeId: Self.first)
+            }
+
+            #expect(await eventually { appState.interruptedVolumeIds.isEmpty }, """
+                \(Self.first) was removed and is still marked, so Needs Attention lists a volume that is not here, \
+                with a Re-index that can do nothing.
+                """)
+            #expect(await library.tracker.interruptedVolumeIds().isEmpty,
+                    "the sentinel still names the volume, so every launch would mark it again")
+        }
+    }
+
+    @Test("A wiped index leaves no volume marked, as Reset This Device and Rebuild Index wipe it")
+    func aWipedIndexMarksNothing() async throws {
+        try await withLibrary([Self.first]) { library in
+            let appState = library.appState
+            try await failPass(over: Self.first, .storing, in: library)
+            appState.interruptedVolumeIds = Set(await library.tracker.interruptedVolumeIds())
+            try #require(appState.interruptedVolumeIds == [Self.first], "precondition: the volume is marked")
+
+            // Both halves of what `ResetService.resetLocalData` and `AppState.rebuildSearchIndex` do.
+            try await library.pipeline.removeAllVolumesFromIndex()
+            appState.clearIndexedVolumeIds()
+
+            #expect(appState.interruptedVolumeIds.isEmpty, "a wiped index holds no volume in part, and one is marked")
+            #expect(await library.tracker.interruptedVolumeIds().isEmpty, "the next launch would mark it again")
+        }
+    }
+
     @Test("What happens to a volume while the marks are read again is kept, and changes nothing else")
     func aReReadKeepsWhatHappenedDuringIt() async {
         let appState = AppState()
         await appState.reseedInterruptedVolumeIds(reading: {
             await MainActor.run {
                 appState.markVolumeIndexed("finished")
+                appState.markVolumeUnindexed("removed")
                 appState.markVolumeCutShort("failed")
                 appState.markVolumeCutShort("")
             }
-            return ["finished", "still"]
+            return ["finished", "removed", "still"]
         })
         #expect(appState.interruptedVolumeIds == ["still", "failed"], """
-            A volume finished while the marks were read again must lose its mark, and one that failed then must keep \
-            it. The volumes marked: \(appState.interruptedVolumeIds.sorted())
+            A volume finished or removed while the marks were read again must lose its mark, and one that failed then \
+            must keep it. The volumes marked: \(appState.interruptedVolumeIds.sorted())
             """)
+
+        await appState.reseedInterruptedVolumeIds(reading: {
+            await MainActor.run {
+                appState.clearIndexedVolumeIds()
+                appState.markVolumeCutShort("after")
+            }
+            return ["before"]
+        })
+        #expect(appState.interruptedVolumeIds == ["after"], "the index was wiped during the read")
 
         // A volume can hold documents and be cut short, so a failure takes none out of the indexed set.
         await appState.reseedIndexedVolumeIds(reading: {
@@ -1226,5 +1320,32 @@ struct CutShortVolumeTests {
             return ["partly", "whole"]
         })
         #expect(appState.indexedVolumeIds == ["partly", "whole"])
+    }
+
+    /// A launch's boot is not a unit test's to run, and `resetLocalData` writes the test host's own defaults, so both
+    /// are read where they are.
+    @Test("A launch marks only the volumes still here, a reset clears both halves of the marks, and nothing else writes them")
+    func theLaunchAndTheResetAreWired() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let write = try Regex(#"interruptedVolumeIds\s*(=[^=]|\.(insert|remove|formUnion|subtract|removeAll)\()"#)
+        var writes: [String] = []
+        for url in AppSourceTree.swiftFiles(in: root) where url.lastPathComponent != "AppState.swift" {
+            for line in try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n") {
+                let code = line.trimmingCharacters(in: .whitespaces)
+                if !code.hasPrefix("//"), code.contains(write) { writes.append(code) }
+            }
+        }
+        #expect(writes == [
+            "appState.interruptedVolumeIds = await stateTracker.interruptedVolumeIds(withFilesIn: volumesDir)"
+        ], """
+            Outside AppState the marks are written at launch, from the sentinel's volumes whose files are here. Anywhere \
+            else, use markVolumeCutShort, markVolumeIndexed, markVolumeUnindexed or clearIndexedVolumeIds, so a \
+            re-read in flight keeps the change. Found: \(writes)
+            """)
+        let reset = try String(contentsOf: root.appendingPathComponent("FRUSExplorer/Settings/ResetService.swift"),
+                               encoding: .utf8)
+        for call in ["try await pipeline.removeAllVolumesFromIndex()", "appState.clearIndexedVolumeIds()"] {
+            #expect(reset.contains("                \(call)\n"), "resetLocalData no longer calls \(call)")
+        }
     }
 }

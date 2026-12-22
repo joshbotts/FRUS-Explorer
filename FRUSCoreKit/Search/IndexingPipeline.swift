@@ -667,7 +667,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         owner's answer 737). `currentDateIndexVersion` → 80
 ///  4.84 — 2026-12-22 (plan of record row L167, the owner's answer 712): `volumesCutShort()` names the volumes a pass
 ///         left cut short, for the app to mark after a whole-library pass, which reports none on `progressStream`.
-///         Nothing stored changes
+///         `removeVolume(_:)` and `removeAllVolumesFromIndex()` take their volumes out of the interrupted-indexing
+///         sentinel, where one removed while it was marked stayed for good. Nothing stored changes
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -3406,12 +3407,16 @@ public actor IndexingPipeline {
     /// `user_content` — scoped to exactly this volume's rowids. (The previous
     /// per-document FTS5 delete loop matched by `document_id` alone, which removed
     /// rows like `"d1"` from **every** indexed volume.)
+    ///
+    /// The interrupted-indexing sentinel lets go of the volume too (L167): one removed while it was
+    /// marked as cut short would otherwise be marked again at every launch.
     public func removeVolume(_ volumeId: String) async throws {
         cachedClusterInputs = nil   // persons/mentions about to change — drop the rollup input cache
         try auxDeleteVolume(volumeId)
         // A volume that borrowed from this one loses what it borrowed, so its people exist exactly
         // while the list they point into is indexed — what a fresh index of the library would hold.
         try resolveBorrowedPersonLists(touching: volumeId)
+        await stateTracker?.markCompleted(volumeId: volumeId)
         await donor?.withdraw(volumeId: volumeId)
 
         logger.info("removeVolume: removed FTS5 and auxiliary rows for \(volumeId, privacy: .public)")
@@ -3427,7 +3432,18 @@ public actor IndexingPipeline {
     /// maintenance across ~80k rows would take minutes, whereas the FTS5
     /// `delete-all` command plus an untriggered table delete is near-instant. The
     /// triggers are recreated before returning (also on failure).
+    ///
+    /// The interrupted-indexing sentinel is emptied after it (L167): an index that holds no volume holds
+    /// none in part.
     public func removeAllVolumesFromIndex() async throws {
+        try wipeIndexTables()
+        await stateTracker?.forgetAll()
+    }
+
+    /// `removeAllVolumesFromIndex()`'s deletes. **Never suspend in here**: the FTS5 sync triggers are
+    /// dropped until it returns, and a pass this actor let in meanwhile would store documents that no
+    /// search finds. So it is synchronous, and the sentinel, an actor of its own, is emptied after it.
+    private func wipeIndexTables() throws {
         for sql in FTS5Schema.frusDocuments.dropTriggerSQL() { try auxExec(sql) }
         for sql in FTS5Schema.userContent.dropTriggerSQL() { try auxExec(sql) }
         defer {
@@ -4417,7 +4433,13 @@ public actor IndexingPipeline {
         return columns.isSuperset(of: ["file_blob_sha1", "file_size_bytes"])
     }
 
-    /// The volumes whose last pass was cut short, by a failure or by a quit, and that no
+    /// Whether `volumeId`'s file is in the volumes directory, asked of the disk.
+    nonisolated func hasVolumeFile(_ volumeId: String) -> Bool {
+        FileManager.default.fileExists(
+            atPath: volumesDirectory.appendingPathComponent("\(volumeId).xml").path)
+    }
+
+    /// The downloaded volumes whose last pass was cut short, by a failure or by a quit, and that no
     /// pass is indexing now (L167): each one the sentinel names, and each whose last store pass did not
     /// finish (`volumesWithUnfinishedStore()`), since the sentinel keeps only the last
     /// `IndexingStateTracker.maxEntries` volumes started.
@@ -4429,9 +4451,9 @@ public actor IndexingPipeline {
     /// A volume can finish between the sentinel's answer and this one, so a caller that keeps the answer
     /// takes out each volume whose `.complete` arrives after it asked.
     func volumesCutShort() async -> Set<String> {
-        let marked = await stateTracker?.interruptedVolumeIds() ?? []
-        let unfinished = (try? volumesWithUnfinishedStore()) ?? []
-        return Set(marked).union(unfinished).subtracting(volumesUnderWay)
+        let marked = await stateTracker?.interruptedVolumeIds(withFilesIn: volumesDirectory) ?? []
+        let unfinished = ((try? volumesWithUnfinishedStore()) ?? []).filter { hasVolumeFile($0) }
+        return marked.union(unfinished).subtracting(volumesUnderWay)
     }
 
     /// The downloaded volumes a launch indexes without being asked, in id order (#1566): each one

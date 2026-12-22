@@ -807,7 +807,7 @@ struct FRUSExplorerApp: App {
     ///   document the batch took failed, and a run asked for then would do the same. The request stays
     ///   stored for the next time the app goes to the background.
     /// - **A run takes every volume it lists.** One whose pass failed stays in
-    ///   `interruptedVolumeIds`, since only a `.complete` removes a volume, so a run asked for on it
+    ///   `interruptedVolumeIds` until a pass finishes it or it is removed, so a run asked for on it
     ///   would fail again.
     /// - **The queue a run's passes opened is still showing at its end.** `indexingBatch` ends only
     ///   after two seconds of quiet, or longer while downloads are pending, so reading it here would
@@ -2908,10 +2908,10 @@ struct FRUSExplorerApp: App {
         }
 
         // Seed interrupted volume IDs from the sentinel store before creating the pipeline
-        // so the UI can show amber badges immediately after the first render.
+        // so the UI can show amber badges immediately after the first render. A volume whose file is not
+        // here is left out, and the sentinel lets go of it (L167).
         let stateTracker = IndexingStateTracker()
-        let interruptedIds = await stateTracker.interruptedVolumeIds()
-        appState.interruptedVolumeIds = Set(interruptedIds)
+        appState.interruptedVolumeIds = await stateTracker.interruptedVolumeIds(withFilesIn: volumesDir)
 
         // Create search infrastructure. Failures are non-fatal: the browser and search
         // views degrade gracefully when indexingPipeline is nil.

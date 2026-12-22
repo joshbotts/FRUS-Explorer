@@ -222,7 +222,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.41 — L162 (#2312, #2313): `finishedIndexingPasses` and `cancelledDownloads`, each volume's counts, so that the
 ///          Mac Corpus Browser's page hears an update taken into the index and its download cancelled
 ///   4.42 — L167: `interruptedVolumeIds` takes in a volume when its pass fails, and is read again after a
-///          whole-library pass
+///          whole-library pass. A volume leaves it when a pass finishes it, when it is removed, and when the
+///          index is wiped
 
 // MARK: - CloudKitSyncState
 
@@ -2597,11 +2598,12 @@ final class AppState {
     /// killed while it ran.
     ///
     /// Seeded at boot from the interrupted-indexing sentinel
-    /// (`IndexingStateTracker.interruptedVolumeIds()`). In a session, a pass that fails puts its volume in at
-    /// once, and the set is read again after a whole-library pass, which names none of the volumes it could
-    /// not index (`indexAllVolumes(with:)`). A volume leaves when a pass finishes it. Write it through
-    /// `markVolumeCutShort(_:)` and `markVolumeIndexed(_:)`, so a change made while a re-read is in flight
-    /// survives it.
+    /// (`IndexingStateTracker.interruptedVolumeIds(withFilesIn:)`). In a session, a pass that fails puts its
+    /// volume in at once, and the set is read again after a whole-library pass, which names none of the
+    /// volumes it could not index (`indexAllVolumes(with:)`). A volume leaves when a pass finishes it, when
+    /// it is removed from the device, and when the index is wiped. Write it through
+    /// `markVolumeCutShort(_:)` and the three that write ``indexedVolumeIds``, so a change made while a
+    /// re-read is in flight survives it.
     ///
     /// Views observe this to render amber "needs attention" indicators on affected rows.
     ///
@@ -3171,8 +3173,8 @@ final class AppState {
     }
 
     /// Replaces ``interruptedVolumeIds`` with what `read` finds, keeping every change made while it read
-    /// (L167), as ``reseedIndexedVolumeIds(reading:)`` does: a volume that finishes during the read would
-    /// otherwise be marked until a relaunch.
+    /// (L167), as ``reseedIndexedVolumeIds(reading:)`` does: a volume that finishes, or is removed, during
+    /// the read would otherwise be marked until a relaunch.
     ///
     /// - Parameter read: Returns the volumes cut short, which no pass is indexing.
     func reseedInterruptedVolumeIds(reading read: @escaping @Sendable () async -> Set<String>) async {
@@ -3180,9 +3182,9 @@ final class AppState {
             var ids = found
             for edit in edits {
                 switch edit {
-                case .indexed(let volumeId): ids.remove(volumeId)
+                case .indexed(let volumeId), .unindexed(let volumeId): ids.remove(volumeId)
                 case .cutShort(let volumeId): ids.insert(volumeId)
-                case .unindexed, .cleared: break
+                case .cleared: ids.removeAll()
                 }
             }
             interruptedVolumeIds = ids
@@ -3218,6 +3220,7 @@ final class AppState {
     /// Records that `volumeId`'s index rows were deleted.
     func markVolumeUnindexed(_ volumeId: String) {
         indexedVolumeIds.remove(volumeId)
+        interruptedVolumeIds.remove(volumeId)
         if indexedVolumeReadsInFlight > 0 { indexedVolumeEdits.append(.unindexed(volumeId)) }
     }
 
@@ -3232,6 +3235,7 @@ final class AppState {
     /// Records that the whole index was wiped.
     func clearIndexedVolumeIds() {
         indexedVolumeIds = []
+        interruptedVolumeIds = []
         if indexedVolumeReadsInFlight > 0 { indexedVolumeEdits.append(.cleared) }
     }
 
@@ -3333,7 +3337,8 @@ final class AppState {
                     self.currentIndexingProgress = nil
                     self.landedVolumeIdsAwaitingIndex.remove(update.volumeId)
                     // The sentinel names it, so the next launch would mark it; this marks it now (L167).
-                    self.markVolumeCutShort(update.volumeId)
+                    // One removed while its pass ran has nothing left to index.
+                    if pipeline.hasVolumeFile(update.volumeId) { self.markVolumeCutShort(update.volumeId) }
                     if var batch = self.indexingBatch {
                         batch.failedVolumeIds.insert(update.volumeId)
                         batch.generation += 1
