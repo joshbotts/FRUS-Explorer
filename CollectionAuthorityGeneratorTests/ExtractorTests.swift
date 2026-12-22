@@ -375,15 +375,12 @@ import Testing
 
 // MARK: - Child-join boundary (#832a)
 
-/// The front-matter extractor must contribute an element-boundary space, like its sibling did.
+/// A source entry whose text is interrupted by a child element must not run its two halves together.
 ///
-/// A source entry whose text is interrupted by a child element ran the two halves together,
-/// because `FrontMatterSourcesExtractor` accumulated `foundCharacters` into the open item and
-/// nothing marked the seam. When this was written, `DocumentNoteExtractor` — over the same corpus,
-/// for the document-side notes — put a space at every element start *and* end; since #1421 it
-/// joins as the page prints (`PrintedTextMirror`), while the front-matter extractor keeps the
-/// boundary space this suite pins, because it mirrors the app's `SourcesParserDelegate`, not
-/// `plainText` (`FrontMatterSourcesExtractor.appendBoundarySpace()`).
+/// It did, because `FrontMatterSourcesExtractor` accumulated `foundCharacters` into the open item and
+/// nothing marked the seam. The mend put a space at every element's start and end, which index version 81
+/// narrowed to the places where the page has one (`CollectionKeying.printedRow`, the owner's answer 797;
+/// `RowsAsPrintedTests` below). The three cases here hold under both.
 ///
 /// Measured over the shipped `collection-authority.json` before the fix: **35 concatenated names
 /// and 38 aliases across 37 records**, detected as a digit immediately followed by an uppercase
@@ -417,8 +414,7 @@ struct FrontMatterSourcesBoundaryTests {
     }
 
     /// The closing edge matters on its own: text that RESUMES after a child must not fuse either.
-    /// A start-only hook would leave `</p>Text` run together, which is why the sibling extractor
-    /// calls the helper twice.
+    /// A start-only hook would leave `</p>Text` run together.
     @Test("Text resuming after a child element is separated too")
     func closingEdgeSeparates() {
         let xml = """
@@ -440,9 +436,8 @@ struct FrontMatterSourcesBoundaryTests {
         #expect(!text.contains("PakistanPolitical"), "the closing edge fused two phrases: \(text)")
     }
 
-    /// The separator must not break the parses that already work — a lot number split across the
-    /// element boundary by nothing but whitespace still normalises to one key.
-    @Test("Adding the boundary space does not disturb lot normalisation")
+    /// The separator must not break the parses that already work.
+    @Test("A lot number printed with a space or a dash still gives its one key")
     func lotNormalisationUnchanged() {
         let xml = """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -462,6 +457,88 @@ struct FrontMatterSourcesBoundaryTests {
         let rows = FrontMatterSourcesExtractor.extract(fromXML: Data(xml.utf8))
         #expect(rows.contains { $0.lotFileNorm == "64D199" })
         #expect(rows.contains { $0.lotFileNorm == "71D440" })
+    }
+}
+
+// MARK: - Rows as printed (the owner's answer 797)
+
+/// A row of a volume's list of sources is joined as its page prints it, by the one rule of the three readers,
+/// `CollectionKeying.printedRow`, whose own suite is `PrintedRowTests`. The same rows are pinned for the app's reader
+/// (`SourcesRowsAsPrintedTests`) and for `VolumeSourcesExtractor`: change one suite, change the other two.
+///
+/// Version history:
+///   1.0 — 2026-12-22: L171 (index version 81, the owner's answer 797)
+@Suite("A volume's list of sources is read as printed, for the shared list")
+struct RowsAsPrintedTests {
+
+    /// Rows of `frus1955-57v12`, `frus1964-68v31`, `frus1961-63v01`, `frus1969-76ve13`, and, the last two, `frus1969-76ve01`.
+    static let front = """
+        <list>
+          <item><gloss target="#t_INR1">INR</gloss>–<gloss target="#t_NIE1">NIE</gloss>Files</item>
+          <item>
+            <gloss target="#t_AID1">AID</gloss>(US) ARG: U.S.
+              economic assistance to Argentina</item>
+          <item>OASD/<gloss target="#t_ISA1">ISA</gloss> Files:<gloss target="#t_FRC1">FRC</gloss> 64 A 2382</item>
+          <item>National Security Decision Memoranda (<gloss target="#t_NSDM1">NSDM</gloss>s), 1969–1977</item>
+          <item>L/<gloss target="#t_OES1">OES</gloss> Files: Lot 75 D
+              88<lb/>L/<gloss target="#t_OES1">OES</gloss> Subject, Country, and Chronological files</item>
+          <item><gloss target="#t_INCO1">INCO</gloss>–DRUGS TUR: general policy, drugs in Turkey</item>
+        </list>
+        """
+
+    /// The same rows as the volumes' pages print them.
+    static let printed = [
+        "INR–NIE Files", "AID (US) ARG: U.S. economic assistance to Argentina", "OASD/ISA Files: FRC 64 A 2382",
+        "National Security Decision Memoranda (NSDMs), 1969–1977",
+        "L/OES Files: Lot 75 D 88 L/OES Subject, Country, and Chronological files",
+        "INCO–DRUGS TUR: general policy, drugs in Turkey",
+    ]
+
+    /// The rows of a Sources division.
+    private func rows(_ front: String) -> [FrontSourceRow] {
+        FrontMatterSourcesExtractor.extract(fromXML: Data("""
+        <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><front>
+        <div type="section" subtype="sources" xml:id="sources"><head>Sources</head>
+        \(front)
+        </div></front></text></TEI>
+        """.utf8))
+    }
+
+    @Test("Each row's text is as printed")
+    func textAsPrinted() {
+        #expect(rows(Self.front).map(\.text) == Self.printed)
+    }
+
+    @Test("A file class is read as the documents' notes give it, with a space at the tag")
+    func classAsInTheNotes() {
+        // Fourteen documents of frus1969-76ve01 are filed under `INCO DRUGS TUR`, from "INCO –DRUGS TUR", and none under
+        // `INCO-DRUGS TUR`, which the printed text would give.
+        #expect(rows(Self.front).map(\.decimalClass) == [nil, "AID (US) ARG", nil, nil, nil, "INCO DRUGS TUR"])
+    }
+
+    @Test("A bare file class is no collection, once its space is gone")
+    func bareClassIsNoCollection() {
+        // frus1969-76ve01. With a space at the tag, "INCO –DRUGS 17 US" didn't read as a class alone, and the list had it as
+        // a collection of the Department's.
+        let front = """
+        <list><item><hi rend="strong">Department of State</hi> <list>
+          <item><gloss target="#t_INCO1">INCO</gloss>–DRUGS 17 <gloss target="#t_US1">US</gloss>: United States drug laws and
+              regulations</item>
+        </list></item></list>
+        """
+        #expect(ReferenceBuilder.references(volumeId: "frus1969-76ve01", frontRows: rows(front)).isEmpty)
+    }
+
+    @Test("The heading a row opens with is joined as the row is, so it can still name a long row")
+    func headingAsTheRow() throws {
+        // frus1955-57v21. The heading was read with no space at its tag and the row with one, so the row didn't seem to open
+        // with it (`ReferenceBuilder.printedTitle(of:)`).
+        let row = try #require(rows("""
+        <list><item><hi rend="italic">Agency for International Development (<gloss target="#t_RG1">RG</gloss> 286)</hi> (includes files of
+            predecessor agencies, the Foreign Operations Administration and the International Cooperation Administration): </item></list>
+        """).first)
+        #expect(row.styledLead == "Agency for International Development (RG 286)")
+        #expect(ReferenceBuilder.printedTitle(of: row) == "Agency for International Development (RG 286)")
     }
 }
 
@@ -1014,17 +1091,14 @@ struct PublishedSourcesPartTests {
                     "prose: Management of Covert Actions in the Truman Presidency"]),
     ]
 
-    /// The rows the extractor reads from a Sources division, as `kind: text`. This extractor puts a space at every
-    /// element's edge (`appendBoundarySpace`), as the other two don't, so a space before a mark is taken out here.
+    /// The rows the extractor reads from a Sources division, as `kind: text`.
     private func rows(_ front: String) -> [String] {
         FrontMatterSourcesExtractor.extract(fromXML: Data("""
         <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><front>
         <div type="section" subtype="sources" xml:id="sources"><head>Sources</head>
         \(front)
         </div></front></text></TEI>
-        """.utf8)).map {
-            "\($0.kind): \($0.text.replacingOccurrences(of: #" ([.,)])"#, with: "$1", options: .regularExpression))"
-        }
+        """.utf8)).map { "\($0.kind): \($0.text)" }
     }
 
     @Test("Each way a volume prints its published part gives books, not collections", arguments: shapes)

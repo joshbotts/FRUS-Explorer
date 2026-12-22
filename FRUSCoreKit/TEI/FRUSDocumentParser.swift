@@ -189,6 +189,8 @@ import SourceNoteKit
 ///          and a section given a page of its own is marked as one (`FRUSDocumentAST.isSection`)
 ///   2.23 — 2026-12-22 (L171, index version 81): front matter that is a historical text is marked as one
 ///          (`FRUSDocumentAST.isHistoricalFrontMatter`, `VolumeSection.historicalFrontMatterKinds`)
+///   2.24 — 2026-12-22 (L171, index version 81, the owner's answer 797): a row of a volume's list of sources is joined as the
+///          page prints it, by the rule the generators share (`CollectionKeying.printedRow`)
 public actor FRUSDocumentParser {
 
     public init() {}
@@ -927,7 +929,7 @@ public struct VolumeSourceEntry: Sendable {
     /// "79R01012A"). The corpus spells one job four ways — `79R01012A`, `79-R01012A`,
     /// `79–R01012A`, `79R–01012A` — so the raw form cannot be a join key.
     public let jobNumberNorm: String?
-    /// The entry's own text (whitespace-collapsed), excluding any nested child items.
+    /// The entry's own text as the page prints it (`CollectionKeying.printedRow`), excluding any nested child items.
     public let rawText: String
     /// The editors' description of this collection, where the encoding separates the two.
     ///
@@ -3207,9 +3209,9 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
         /// The item as the shared sibling-heading rule reads it.
         var scope: CollectionKeying.OutlineItemScope {
             CollectionKeying.OutlineItemScope(
-                text: SourcesParserDelegate.collapseWhitespace(text),
+                text: CollectionKeying.printedRow(text),
                 siblingHeading: siblingHeading,
-                styledLead: styledLead.map(SourcesParserDelegate.collapseWhitespace))
+                styledLead: styledLead.map(CollectionKeying.printedRow))
         }
     }
     private var itemStack: [ItemFrame] = []
@@ -3291,6 +3293,7 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
             }
             publishedPart.divisionOpened()
         }
+        append(CollectionKeying.rowEdge(of: elementName))
         switch elementName {
         case "list":
             listDepth += 1
@@ -3299,13 +3302,13 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
             // list is printed in.
             if let item = itemStack.indices.last {
                 if !itemStack[item].hasChildItems {
-                    let heading = publishedPart.read(Self.collapseWhitespace(itemStack[item].text), inItem: item)
+                    let heading = publishedPart.read(CollectionKeying.printedRow(itemStack[item].text), inItem: item)
                     itemStack[item].opensPublishedPart = heading == .published
                     // An item that heads what isn't published opened inside the part that it ends.
                     if heading == .unpublished { itemStack[item].isPublishedWork = false }
                 }
             } else if inProse {
-                publishedPart.read(Self.collapseWhitespace(proseBuffer), inItem: nil)
+                publishedPart.read(CollectionKeying.printedRow(proseBuffer), inItem: nil)
             }
         case "head":
             // The section-level title. A published-sources head (frus1969-76v34/v36's
@@ -3361,8 +3364,12 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
 
     func parser(_ parser: XMLParser, foundCharacters string: String) {
         guard inSourcesSection, apparatusDepth == nil else { return }
-        // Characters belong to the innermost open item, else the section head or the
-        // current prose paragraph.
+        append(string)
+    }
+
+    /// Adds `string` to the innermost open item, else to the section head or the current prose paragraph: characters, or
+    /// what a tag leaves there (`CollectionKeying.rowEdge`), where an element opens and where it closes.
+    private func append(_ string: String) {
         if !itemStack.isEmpty {
             itemStack[itemStack.count - 1].text += string
             if itemStack[itemStack.count - 1].leadDepth != nil {
@@ -3386,6 +3393,7 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
             if elementDepth == skipped { apparatusDepth = nil }
             return
         }
+        append(CollectionKeying.rowEdge(of: elementName))
 
         switch elementName {
         case "list":
@@ -3397,7 +3405,7 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
             }
         case "head":
             if inSectionHead {
-                if CollectionKeying.sourcesHeading(Self.collapseWhitespace(sectionHeadBuffer)) == .published {
+                if CollectionKeying.sourcesHeading(CollectionKeying.printedRow(sectionHeadBuffer)) == .published {
                     sectionIsBibliography = true
                 }
                 inSectionHead = false
@@ -3406,7 +3414,7 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
         case "item":
             if let frame = itemStack.popLast() {
                 publishedPart.itemClosed(itemStack.count)
-                let text = Self.collapseWhitespace(frame.text)
+                let text = CollectionKeying.printedRow(frame.text)
                 if !text.isEmpty {
                     let entry: VolumeSourceEntry
                     if sectionIsBibliography || frame.isPublishedWork {
@@ -3438,7 +3446,7 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
             }
         case "p":
             if inProse && itemStack.isEmpty {
-                let text = Self.collapseWhitespace(proseBuffer)
+                let text = CollectionKeying.printedRow(proseBuffer)
                 if !text.isEmpty {
                     collected.append((proseOrder,
                                       VolumeSourceEntry(kind: proseKind(for: text), rawText: text)))
@@ -3449,7 +3457,7 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
                 proseIsFlushLeft = false
             } else if let paragraph = itemParagraph, paragraph.item == itemStack.count - 1 {
                 itemParagraph = nil
-                let words = Self.collapseWhitespace(
+                let words = CollectionKeying.printedRow(
                     String(itemStack[paragraph.item].text.dropFirst(paragraph.textBefore.count)))
                 if publishedPart.read(words, inItem: paragraph.item) == .published {
                     itemStack[paragraph.item].text = paragraph.textBefore
@@ -3609,12 +3617,6 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
         if sectionIsBibliography { return .bibliography }
         if publishedPart.read(text, inItem: nil) != nil { return .prose }
         return publishedPart.isOpen ? .bibliography : .prose
-    }
-
-    /// Collapses interior whitespace runs (hard line breaks, ragged TEI indentation) to
-    /// single spaces so a citation flows as one line instead of wrapping at its source column.
-    static func collapseWhitespace(_ s: String) -> String {
-        s.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     /// Builds an `.item` entry: record group / lot file / repository / class key from the

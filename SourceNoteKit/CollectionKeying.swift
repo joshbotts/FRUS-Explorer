@@ -162,6 +162,10 @@ public struct CentralFilesReading: Sendable, Equatable {
 ///          what is read through it
 ///   1.12 — 2026-12-22 (L171, the owner's answer 796): a series the National Archives holds keys no collection
 ///   1.13 — 2026-12-22 (L171, the owner's answer 797): the test for a film number is the parser's own pattern
+///   1.14 — 2026-12-22 (L171, index version 81, the owner's answer 797): `rowEdge(of:)` and `printedRow(_:)`, the one rule
+///          for the spaces in a row of a Sources division, which the app's Sources parser and both generator extractors
+///          follow; `withoutTagSpaces(_:)`, for a name that the shared list takes from a document's note; and
+///          `segmentNorm(_:)` joins a plural's "s" that a tag has parted from its word
 public enum CollectionKeying {
 
     // MARK: - Normal form
@@ -217,8 +221,38 @@ public enum CollectionKeying {
     /// letter runs — `"aides’ files"`), and does not end in `ss` (`"Congress"`,
     /// `"Press"` keep theirs). Repository names keep the plain ``normalized(_:)`` form.
     public static func segmentNorm(_ text: String) -> String {
-        pluralFolded(lexicalFolded(spacingFolded(normalized(text))))
+        pluralFolded(lexicalFolded(spacingFolded(normalized(joiningPlurals(text)))))
     }
+
+    /// `text` with a plural's "s" joined to its word, where a tag has parted them (the owner's answer 797, 2026-12-22):
+    /// `<gloss>NIE</gloss>s` is "NIE s" in a document's note (`frus1969-76v19p1` d30) and "NIEs" in its volume's list, and both
+    /// name the CIA's *ODDI Registry of NIEs and SNIEs*.
+    ///
+    /// Only a small "s", after a word of two letters or digits: "POL CAMB–VIET S" is a file on South Vietnam. So this reads the
+    /// name as printed, before ``normalized(_:)`` puts it in small letters.
+    static func joiningPlurals(_ text: String) -> String {
+        guard text.contains(" s"), let regex = partedPluralRegex else { return text }
+        return regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "")
+    }
+
+    /// The space before a small "s" that stands alone after a word.
+    private static let partedPluralRegex = try? NSRegularExpression(pattern: #"(?<=\w\w) (?=s\b)"#)
+
+    /// A name that a document's note gives, less the spaces that a tag left in it, for the shared list to print (the owner's
+    /// answer 797, 2026-12-22).
+    ///
+    /// The text of a note keeps a space where a tag stands beside a dash or a slash, or before a plural's "s". So the list had
+    /// "DDO –IMS Files" (`frus1951-54Iran` d14), and "NSAM s" (`frus1964-68v24`) beside other volumes' "NSAMs". A space on one
+    /// side only of a dash or a slash goes, and so does the one before the "s". A dash with a space on each side keeps both,
+    /// since some names are printed so. A volume's own list needs none of this: ``printedRow(_:)`` reads it as printed.
+    public static func withoutTagSpaces(_ name: String) -> String {
+        guard name.contains(" "), let regex = oneSidedSpaceRegex else { return name }
+        let joined = joiningPlurals(name)
+        return regex.stringByReplacingMatches(in: joined, range: NSRange(joined.startIndex..., in: joined), withTemplate: "")
+    }
+
+    /// A space on one side only of a dash or a slash.
+    private static let oneSidedSpaceRegex = try? NSRegularExpression(pattern: #"(?<=\S) (?=[–—/-](?! ))|(?<=\S[–—/-]) (?=\S)"#)
 
     /// Folds the ways the volumes space one collection's name, which split 27 records of the shipped authority into 13 groups:
     /// - a space inside a bracket: `DCI ( McCone ) Files` beside `DCI (McCone) Files`;
@@ -1405,6 +1439,75 @@ public enum CollectionKeying {
         return [attributes["type"], attributes["xml:id"]].contains {
             $0.map { apparatusDivisionNames.contains($0.lowercased()) } ?? false
         }
+    }
+
+    // MARK: - The text of a Sources division's rows
+
+    /// What a tag leaves in a row's text when its element begins no line on the page: a vertical tab, which ``printedRow(_:)``
+    /// takes out again. XML 1.0 allows that character nowhere in a file, so none of a volume's own text is taken for it. It is
+    /// white space to Swift, so a row that holds nothing else still counts as empty.
+    private static let inlineEdge: Character = "\u{B}"
+
+    /// The elements of a Sources division that begin a line on the page, and the footnote, which the page prints apart.
+    private static let lineElements: Set<String> = ["div", "head", "item", "label", "lb", "list", "note", "p"]
+
+    /// What a reader of a Sources division adds to the open row's text at a tag, both where an element opens and where it
+    /// closes: a space for an element that begins a line, and for any other the mark that ``printedRow(_:)`` reads.
+    /// - Parameter element: The element's name.
+    public static func rowEdge(of element: String) -> String {
+        lineElements.contains(element) ? " " : String(inlineEdge)
+    }
+
+    /// The text of a row in a volume's list of sources, joined as the page prints it (the owner's answer 797, 2026-12-22).
+    ///
+    /// Tags cut a row's text up: `<gloss>INR</gloss>–<gloss>NIE</gloss>Files` (`frus1955-57v12`). The app's parser put nothing
+    /// where a tag stands and read "INR–NIEFiles". The shared list's reader put a space at every tag and read "INR – NIE
+    /// Files". `SourcesParserDelegate` (the app), `FrontMatterSourcesExtractor` (`collection-authority.json`) and
+    /// `VolumeSourcesExtractor` (`volume-sources-index.json`) all read a row by this one rule now.
+    ///
+    /// **A tag that begins a line is a space** (``rowEdge(of:)``). **Any other tag adds nothing**, so "INR/GGI Files", "(NSDMs)"
+    /// and "Nixonʼs" come out whole. But some files print two words against each other with only a tag between them, so a space
+    /// stays at such a tag in three kinds of places:
+    /// 1. between two words: "INR–NIE Files";
+    /// 2. between a word and an opening parenthesis: "AID (AFP)" (`frus1964-68v31`);
+    /// 3. between a colon, a semicolon, a comma, a period or a closing parenthesis, and a word: "OASD/ISA Files: FRC 64 A 2382"
+    ///    (`frus1961-63v01`), "TOHAK/HAKTO; HAK Trip" (`frus1969-76v39`), "John McCone, CIA" (`frus1964-68v15`), "Taylor, Maxwell
+    ///    D. Swords and Plowshares" (`frus1961-63v08`), "AID 15 (US) POL" (`frus1969-76v29`).
+    ///
+    /// The word after the tag is two letters or digits, or a capital that stands alone before another ("POL S VIET"). So the "s"
+    /// of "NSDMs" is no word, and neither is a possessive. And no space goes between two small letters, because a page can end
+    /// inside a word (`char<pb/>acter`).
+    ///
+    /// - Parameter text: The row's characters, with ``rowEdge(of:)`` at each tag. A run of white space, such as a line's end in
+    ///   the file and the next line's indentation, counts as one space.
+    public static func printedRow(_ text: String) -> String {
+        let pieces = text.split(whereSeparator: \.isWhitespace)
+        guard var row = pieces.first.map(String.init) else { return "" }
+        for (index, piece) in pieces.enumerated().dropFirst() {
+            let before = pieces[index - 1]
+            let isTagAlone = text[before.endIndex..<piece.startIndex].allSatisfy { $0 == inlineEdge }
+            let next = index + 1 < pieces.count ? pieces[index + 1].first : nil
+            if !isTagAlone || spaceStays(after: before.last, before: piece, then: next) { row += " " }
+            row += piece
+        }
+        return row
+    }
+
+    /// Whether a space stays at a tag that begins no line: the three kinds of places in ``printedRow(_:)``.
+    /// - Parameters:
+    ///   - last: The character before the tag.
+    ///   - piece: The characters after it, up to the next tag or space.
+    ///   - next: The first character after that.
+    private static func spaceStays(after last: Character?, before piece: Substring, then next: Character?) -> Bool {
+        guard let last, let first = piece.first, !(last.isLowercase && first.isLowercase) else { return false }
+        /// U+02BC, the apostrophe of a possessive, is a letter to Unicode.
+        func isInAWord(_ character: Character) -> Bool {
+            (character.isLetter || character.isNumber) && character != "\u{02BC}"
+        }
+        if first == "(" { return isInAWord(last) }
+        guard isInAWord(last) || ":;,.)".contains(last), isInAWord(first) else { return false }
+        if let second = piece.dropFirst().first { return isInAWord(second) }
+        return ("A"..."Z").contains(first) && next.map { ("A"..."Z").contains($0) } == true
     }
 
     // MARK: - The published part of a Sources division

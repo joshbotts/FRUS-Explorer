@@ -534,3 +534,50 @@ struct PublishedSourcesPartTests {
         #expect(rows(shape.front) == shape.rows)
     }
 }
+
+// MARK: - Rows as printed (the owner's answer 797)
+
+/// A row of a volume's list of sources is joined as its page prints it, by the one rule of the three readers,
+/// `CollectionKeying.printedRow`, whose own suite is `PrintedRowTests`. The same rows are pinned for the app's reader
+/// (`SourcesRowsAsPrintedTests`) and for `FrontMatterSourcesExtractor`: change one suite, change the other two.
+///
+/// Version history:
+///   1.0 — 2026-12-22: L171 (index version 81, the owner's answer 797)
+@Suite("VolumeSourcesExtractor — a volume's list of sources is read as printed")
+struct RowsAsPrintedTests {
+
+    /// Rows of `frus1955-57v12`, `frus1964-68v31`, `frus1961-63v01`, `frus1969-76ve13`, and, the last two, `frus1969-76ve01`.
+    static let front = """
+        <list>
+          <item><gloss target="#t_INR1">INR</gloss>–<gloss target="#t_NIE1">NIE</gloss>Files</item>
+          <item>
+            <gloss target="#t_AID1">AID</gloss>(US) ARG: U.S.
+              economic assistance to Argentina</item>
+          <item>OASD/<gloss target="#t_ISA1">ISA</gloss> Files:<gloss target="#t_FRC1">FRC</gloss> 64 A 2382</item>
+          <item>National Security Decision Memoranda (<gloss target="#t_NSDM1">NSDM</gloss>s), 1969–1977</item>
+          <item>L/<gloss target="#t_OES1">OES</gloss> Files: Lot 75 D
+              88<lb/>L/<gloss target="#t_OES1">OES</gloss> Subject, Country, and Chronological files</item>
+          <item><gloss target="#t_INCO1">INCO</gloss>–DRUGS TUR: general policy, drugs in Turkey</item>
+        </list>
+        """
+
+    /// The same rows as the volumes' pages print them.
+    static let printed = [
+        "INR–NIE Files", "AID (US) ARG: U.S. economic assistance to Argentina", "OASD/ISA Files: FRC 64 A 2382",
+        "National Security Decision Memoranda (NSDMs), 1969–1977",
+        "L/OES Files: Lot 75 D 88 L/OES Subject, Country, and Chronological files",
+        "INCO–DRUGS TUR: general policy, drugs in Turkey",
+    ]
+
+    @Test("Each row's text is as printed, and the lot before a line break is read whole")
+    func textAsPrinted() {
+        let rows = VolumeSourcesExtractor.extract(fromXML: Data("""
+        <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><front>
+        <div type="section" subtype="sources" xml:id="sources"><head>Sources</head>
+        \(Self.front)
+        </div></front></text></TEI>
+        """.utf8))
+        #expect(rows.map(\.text) == Self.printed)
+        #expect(rows.compactMap(\.lotFile) == ["75 D 88"])
+    }
+}

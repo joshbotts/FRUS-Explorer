@@ -33,7 +33,7 @@ public struct SourceRow: Sendable, Equatable {
     /// identifier in its own right, kept out of `lotFile` because `lotFile` is looked up
     /// against `central-files-index.json`'s lot table and a job number is not a lot.
     public var jobNumber: String? = nil
-    /// The row's own text (whitespace-collapsed), excluding any nested child items.
+    /// The row's own text as the page prints it (`CollectionKeying.printedRow`), excluding any nested child items.
     public let text: String
 }
 
@@ -43,8 +43,9 @@ public struct SourceRow: Sendable, Equatable {
 /// `<p>` prose from the nested `<list>`/`<item>` archival-collection tree, captures each
 /// item's own text (excluding child items), flags `<hi rend="strong">` headings, and emits
 /// rows in document (pre-order) order (items close inner-first, so it sorts by an
-/// open-order index). Whitespace is collapsed. A volume's published works are `.bibliography`, by
-/// the rule all three Sources parsers follow, `CollectionKeying.PublishedSourcesPart`.
+/// open-order index). A volume's published works are `.bibliography`, by the rule all three Sources
+/// parsers follow, `CollectionKeying.PublishedSourcesPart`, and a row's text is joined by their one
+/// rule too, `CollectionKeying.printedRow`.
 public final class VolumeSourcesExtractor: NSObject, XMLParserDelegate, @unchecked Sendable {
 
     /// Extracts the Sources rows from a volume's TEI XML. Returns an empty array when the
@@ -160,6 +161,7 @@ public final class VolumeSourcesExtractor: NSObject, XMLParserDelegate, @uncheck
             }
             publishedPart.divisionOpened()
         }
+        appendEdge(of: elementName)
         switch elementName {
         case "list":
             listDepth += 1
@@ -167,13 +169,13 @@ public final class VolumeSourcesExtractor: NSObject, XMLParserDelegate, @uncheck
             // list is printed in.
             if let item = itemStack.indices.last {
                 if !itemStack[item].hasChildItems {
-                    let heading = publishedPart.read(Self.collapseWhitespace(itemStack[item].text), inItem: item)
+                    let heading = publishedPart.read(CollectionKeying.printedRow(itemStack[item].text), inItem: item)
                     itemStack[item].opensPublishedPart = heading == .published
                     // An item that heads what isn't published opened inside the part that it ends.
                     if heading == .unpublished { itemStack[item].isPublishedWork = false }
                 }
             } else if inProse {
-                publishedPart.read(Self.collapseWhitespace(proseBuffer), inItem: nil)
+                publishedPart.read(CollectionKeying.printedRow(proseBuffer), inItem: nil)
             }
         case "item":
             openCounter += 1
@@ -208,6 +210,16 @@ public final class VolumeSourcesExtractor: NSObject, XMLParserDelegate, @uncheck
 
     public func parser(_ parser: XMLParser, foundCharacters string: String) {
         guard inSourcesSection, apparatusDepth == nil else { return }
+        append(string)
+    }
+
+    /// Adds what a tag leaves in the open row's text (`CollectionKeying.rowEdge`), where an element opens and where it closes.
+    private func appendEdge(of element: String) {
+        append(CollectionKeying.rowEdge(of: element))
+    }
+
+    /// Adds `string` to the innermost open item, else to the section head or the open paragraph.
+    private func append(_ string: String) {
         if !itemStack.isEmpty {
             itemStack[itemStack.count - 1].text += string
         } else if inSectionHead {
@@ -228,6 +240,7 @@ public final class VolumeSourcesExtractor: NSObject, XMLParserDelegate, @uncheck
             if elementDepth == skipped { apparatusDepth = nil }
             return
         }
+        appendEdge(of: elementName)
 
         switch elementName {
         case "list":
@@ -238,7 +251,7 @@ public final class VolumeSourcesExtractor: NSObject, XMLParserDelegate, @uncheck
                 // frus1969-76v34/v36, whose books are flushleft paragraphs with no `<item>`
                 // in sight). Without this the promotion below would turn every one of them
                 // into an archival collection.
-                if CollectionKeying.sourcesHeading(Self.collapseWhitespace(sectionHeadBuffer)) == .published {
+                if CollectionKeying.sourcesHeading(CollectionKeying.printedRow(sectionHeadBuffer)) == .published {
                     sectionIsBibliography = true
                 }
                 inSectionHead = false
@@ -247,7 +260,7 @@ public final class VolumeSourcesExtractor: NSObject, XMLParserDelegate, @uncheck
         case "item":
             if let frame = itemStack.popLast() {
                 publishedPart.itemClosed(itemStack.count)
-                let text = Self.collapseWhitespace(frame.text)
+                let text = CollectionKeying.printedRow(frame.text)
                 if !text.isEmpty {
                     let row: SourceRow
                     if sectionIsBibliography || frame.isPublishedWork {
@@ -263,7 +276,7 @@ public final class VolumeSourcesExtractor: NSObject, XMLParserDelegate, @uncheck
             }
         case "p":
             if inProse && itemStack.isEmpty {
-                let text = Self.collapseWhitespace(proseBuffer)
+                let text = CollectionKeying.printedRow(proseBuffer)
                 if !text.isEmpty {
                     collected.append((proseOrder, Self.makePlainRow(rowKind(for: text), text)))
                     if proseIsFlushLeft { flushLeftOrders.insert(proseOrder) }
@@ -273,7 +286,7 @@ public final class VolumeSourcesExtractor: NSObject, XMLParserDelegate, @uncheck
                 proseIsFlushLeft = false
             } else if let paragraph = itemParagraph, paragraph.item == itemStack.count - 1 {
                 itemParagraph = nil
-                let words = Self.collapseWhitespace(
+                let words = CollectionKeying.printedRow(
                     String(itemStack[paragraph.item].text.dropFirst(paragraph.textBefore.count)))
                 if publishedPart.read(words, inItem: paragraph.item) == .published {
                     itemStack[paragraph.item].text = paragraph.textBefore
@@ -354,10 +367,6 @@ public final class VolumeSourcesExtractor: NSObject, XMLParserDelegate, @uncheck
                                      isHeading: Bool = false) -> SourceRow {
         SourceRow(kind: kind, depth: depth, isHeading: isHeading, recordGroup: nil, lotFile: nil,
                   repository: nil, text: text)
-    }
-
-    private static func collapseWhitespace(_ s: String) -> String {
-        s.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     private static func makeItemRow(text: String, depth: Int, isHeading: Bool) -> SourceRow {

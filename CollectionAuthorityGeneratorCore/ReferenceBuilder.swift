@@ -373,6 +373,9 @@ public enum ReferenceBuilder {
         }
 
         guard let segment = identity.leadingSegment else { return nil }
+        // The list prints these names, so a space that a tag left in the note's text goes (the owner's answer 797). The
+        // record's key folds it, so it's the same record.
+        let name = CollectionKeying.withoutTagSpaces(segment)
         switch parsed {
         case .naraCollection(let rg, _, _, _):
             let sub = identity.decimalClass == nil
@@ -380,22 +383,22 @@ public enum ReferenceBuilder {
             return CollectionReference(volumeId: volumeId, origin: .documentNote,
                                        repository: identity.repository,
                                        recordGroup: CollectionKeying.bareRG(rg),
-                                       leadingSegment: segment, subSegment: sub,
+                                       leadingSegment: name, subSegment: sub,
                                        subDecimalClass: identity.decimalClass)
         case .presidentialLibrary:
             let sub = followingSegment(after: segment, inCitationOf: note)
             return CollectionReference(volumeId: volumeId, origin: .documentNote,
                                        repository: identity.repository, recordGroup: nil,
-                                       leadingSegment: segment, subSegment: sub)
+                                       leadingSegment: name, subSegment: sub)
         case .centralFiles, .cfpfFile:
             return CollectionReference(volumeId: volumeId, origin: .documentNote,
                                        repository: identity.repository, recordGroup: "59",
-                                       leadingSegment: segment,
+                                       leadingSegment: name,
                                        subDecimalClass: identity.decimalClass)
         case .namedFileSeries, .ciaCollection:
             return CollectionReference(volumeId: volumeId, origin: .documentNote,
                                        repository: identity.repository, recordGroup: nil,
-                                       leadingSegment: segment)
+                                       leadingSegment: name)
         default:
             return nil
         }
@@ -417,7 +420,7 @@ public enum ReferenceBuilder {
             // The segment before the lot, minus a leading "Source:" wrapper.
             let cleaned = candidate.replacingOccurrences(
                 of: #"^Source:\s*"#, with: "", options: .regularExpression)
-            if isSeriesSegment(cleaned) { alias = cleaned }
+            if isSeriesSegment(cleaned) { alias = CollectionKeying.withoutTagSpaces(cleaned) }
         }
         return CollectionReference(volumeId: volumeId, origin: .documentNote,
                                    repository: "Department of State",
@@ -437,7 +440,7 @@ public enum ReferenceBuilder {
         }), idx + 1 < segs.count else { return nil }
         let next = idx + 2 == segs.count
             ? goingOnPastAnInitial(segs[idx + 1], inCitationOf: note) : segs[idx + 1]
-        return isSeriesSegment(next) ? next : nil
+        return isSeriesSegment(next) ? CollectionKeying.withoutTagSpaces(next) : nil
     }
 
     /// `name`, the last segment of `note`'s citation sentence, with the rest of a name that the

@@ -150,10 +150,10 @@ import SourceNoteKit
             Source: National Archives, Nixon Presidential Materials, Haldeman Diaries, Handwritten Journals and Diaries of H. R. \
             Haldeman, Box 1, Journal, Vol. VI. No classification marking.
             """, subSeries: "Handwritten Journals and Diaries of H. R. Haldeman"),
-        // The note ends on the name.
+        // The note ends on the name, which loses its space on one side of the dash (`namesWithoutATagsSpaces` below).
         InitialCase(volume: "frus1961-63v03", document: "d52", note: """
             Source: Kennedy Library, President’s Office Files, Staff Memoranda- C. Bowles.
-            """, subSeries: "Staff Memoranda- C. Bowles"),
+            """, subSeries: "Staff Memoranda-C. Bowles"),
         // A collection of the National Archives.
         InitialCase(volume: "frus1969-76ve15p2", document: "d116", note: """
             Source: National Archives, RG 59, Records of the Office of the Counselor, Helmut C. Sonnenfeldt, 1955–1977, Entry \
@@ -190,6 +190,37 @@ import SourceNoteKit
     ])
     func subSeriesThatEndsOnAnInitial(_ sample: InitialCase) {
         #expect(Self.subSeries(of: sample) == sample.subSeries)
+    }
+
+    /// A document's note keeps the space that a tag left beside a dash or before a plural's "s" (the owner's answer 797). The
+    /// list prints the name without it, and the record is the one it was.
+    @Test("A name from a note is printed without the space a tag left", arguments: [
+        // frus1951-54Iran d14
+        ("Source: Central Intelligence Agency, DDO –IMS Files, Job 80–01795R, Box 4, Folder 8, Office of Policy Coordination (OPC) History.",
+         "DDO–IMS Files", nil, "txt:central intelligence agency|ddo-ims file"),
+        // frus1964-68v24 d53
+        ("Source: Johnson Library, National Security File, NSAM s, NSAM 291, Libya Base Rights. Secret.",
+         "National Security File", "NSAMs", "txt:johnson library|national security file"),
+        // frus1969-76v19p1 d30
+        ("Source: Central Intelligence Agency, ODDI Registry of NIE s and SNIE s, Job 79–R01012A. Secret.",
+         "ODDI Registry of NIEs and SNIEs", nil, "txt:central intelligence agency|oddi registry of nies and snie"),
+    ] as [(String, String, String?, String)])
+    func namesWithoutATagsSpaces(note: String, name: String, subSeries: String?, key: String) throws {
+        let reference = try #require(ReferenceBuilder.reference(volumeId: "frus1964-68v24", note: note,
+                                                               parsed: SourceNoteParser().parse(note)))
+        #expect(reference.leadingSegment == name)
+        #expect(reference.subSegment == subSeries)
+        #expect(AuthorityBuilder.level1Key(for: reference) == key)
+    }
+
+    @Test("The name before a lot's number loses that space too")
+    func lotAliasWithoutATagsSpace() throws {
+        // frus1951v05 d28
+        let note = "State– JCS Meetings: Lot 61 D 417"
+        let reference = try #require(ReferenceBuilder.reference(volumeId: "frus1951v05", note: note,
+                                                               parsed: SourceNoteParser().parse(note)))
+        #expect(reference.lotFileNorm == "61D417")
+        #expect(reference.seriesAlias == "State–JCS Meetings")
     }
 
     @Test func secondaryCopyCitationsMintNoPhantomRepositoryBuckets() {
@@ -565,14 +596,23 @@ import SourceNoteKit
         #expect(ref.fullTextAlias == nil)
     }
 
-    @Test("A printed title the item's text does not begin with is not used")
-    func mismatchedLeadKeepsItsText() throws {
-        // A line break inside the title joins its words in the `<hi>`'s own text
-        // ("IndexedCentral Files.") but not in the item's, which spaces every element boundary.
+    @Test("A line break inside a printed title is a space in it, as it is in the item")
+    func lineBreakInsideTheTitle() throws {
+        // Until index version 81 the title was "IndexedCentral Files." and the item "Indexed Central Files. The main …", so
+        // the item's whole text stayed its name. One rule joins both now (`CollectionKeying.printedRow`).
         let item = #"<item><p><hi rend="italic">Indexed<lb/>Central Files.</hi> The main source of documentation for these volumes, 1961–1963, was the indexed central files of the Department.</p></item>"#
         let ref = try level1(Self.stateList(item))
-        #expect(ref.displayName?.hasPrefix("Indexed Central Files. The main source") == true,
-                "\(ref.displayName ?? "nil")")
-        #expect(ref.fullTextAlias == nil)
+        #expect(ref.displayName == "Indexed Central Files")
+        #expect(ref.fullTextAlias?.hasPrefix("Indexed Central Files. The main source") == true, "\(ref.fullTextAlias ?? "nil")")
+    }
+
+    @Test("A printed title the item's text does not begin with is not used")
+    func mismatchedLeadKeepsItsText() {
+        // Made by hand: the extractor joins a title as it joins its item, so no volume gives this now.
+        let row = FrontSourceRow(kind: .item, depth: 0, isHeading: false, repository: nil, recordGroup: nil, lotFile: nil,
+                                 lotFileNorm: nil, decimalClass: nil,
+                                 text: "Indexed Central Files. The main source of documentation for these volumes, 1961–1963, was the "
+                                     + "indexed central files of the Department.", styledLead: "IndexedCentral Files.")
+        #expect(ReferenceBuilder.printedTitle(of: row) == nil)
     }
 }

@@ -1055,3 +1055,64 @@ struct PublishedSourcesPartTests {
         #expect(Self.longCitation.count > 200)
     }
 }
+
+// MARK: - Rows as printed (the owner's answer 797)
+
+/// A row of a volume's list of sources is joined as its page prints it, by the one rule of the three readers,
+/// `CollectionKeying.printedRow`, whose own suite is `PrintedRowTests`. The same rows are pinned for the two generators'
+/// readers, `FrontMatterSourcesExtractor` and `VolumeSourcesExtractor` (`RowsAsPrintedTests` in each one's suite): change
+/// one, change the other two.
+///
+/// Version history:
+///   1.0 — 2026-12-22: L171 (index version 81, the owner's answer 797)
+@Suite("A volume's list of sources is stored as printed")
+struct SourcesRowsAsPrintedTests {
+
+    /// Rows of `frus1955-57v12`, `frus1964-68v31`, `frus1961-63v01`, `frus1969-76ve13`, and, the last two, `frus1969-76ve01`.
+    static let front = """
+        <list>
+          <item><gloss target="#t_INR1">INR</gloss>–<gloss target="#t_NIE1">NIE</gloss>Files</item>
+          <item>
+            <gloss target="#t_AID1">AID</gloss>(US) ARG: U.S.
+              economic assistance to Argentina</item>
+          <item>OASD/<gloss target="#t_ISA1">ISA</gloss> Files:<gloss target="#t_FRC1">FRC</gloss> 64 A 2382</item>
+          <item>National Security Decision Memoranda (<gloss target="#t_NSDM1">NSDM</gloss>s), 1969–1977</item>
+          <item>L/<gloss target="#t_OES1">OES</gloss> Files: Lot 75 D
+              88<lb/>L/<gloss target="#t_OES1">OES</gloss> Subject, Country, and Chronological files</item>
+          <item><gloss target="#t_INCO1">INCO</gloss>–DRUGS TUR: general policy, drugs in Turkey</item>
+        </list>
+        """
+
+    /// The same rows as the volumes' pages print them.
+    static let printed = [
+        "INR–NIE Files", "AID (US) ARG: U.S. economic assistance to Argentina", "OASD/ISA Files: FRC 64 A 2382",
+        "National Security Decision Memoranda (NSDMs), 1969–1977",
+        "L/OES Files: Lot 75 D 88 L/OES Subject, Country, and Chronological files",
+        "INCO–DRUGS TUR: general policy, drugs in Turkey",
+    ]
+
+    @Test("Each row's text, series and class are read from the text as printed")
+    func rowsAsPrinted() async throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("frus797-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("frus1969-76ve01.xml")
+        try """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI xmlns="http://www.tei-c.org/ns/1.0">
+          <teiHeader><fileDesc><titleStmt><title>fixture</title></titleStmt>
+          <publicationStmt><date when="2005">2005</date></publicationStmt>
+          <sourceDesc><p>fixture</p></sourceDesc></fileDesc></teiHeader>
+          <text><front><div type="section" subtype="sources" xml:id="sources"><head>Sources</head>
+        \(Self.front)
+          </div></front><body></body></text>
+        </TEI>
+        """.write(to: url, atomically: true, encoding: .utf8)
+        let rows = try await FRUSDocumentParser().parseVolumeFull(volumeURL: url).volumeSources
+        #expect(rows.map(\.rawText) == Self.printed)
+        // The class of Argentina's file, which read `AID(US) ARG`, and the two that no space touches.
+        #expect(rows.map(\.decimalClass) == [nil, "AID (US) ARG", nil, nil, nil, "INCO-DRUGS TUR"])
+        #expect(rows.map(\.lotFileNorm) == [nil, nil, nil, nil, "75D88", nil])
+    }
+}

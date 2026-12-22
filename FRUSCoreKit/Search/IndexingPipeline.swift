@@ -697,6 +697,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         index leaves it out of `series_name` as it always has (`storedBox(_:)`)
 ///  4.98 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 7): a lot's row stores the record group that its
 ///         citation prints. No code here changed
+///  4.99 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 1): a volume's list of sources is stored as the
+///         page prints it, by the one rule its three readers share; and a collection's documents are found however their
+///         notes space its name (`withStoredSpacing(_:)`), which the shared list now prints without a tag's spaces
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2157,6 +2160,11 @@ public actor IndexingPipeline {
     ///   - **A lot's record group, where its citation prints one** (the owner's answer 797,
     ///     `SourceNoteParser.lotFileRecordGroup(_:citedIn:)`): ten `lot_file` rows in nine volumes store 330, 383 or 84, which
     ///     stored the Department's 59.
+    ///   - **A volume's list of sources as its page prints it** (the owner's answer 797, `CollectionKeying.printedRow(_:)`): the
+    ///     parser put nothing where a tag stands, a line break included, so `volume_sources` held "INR–NIEFiles" and "Lot 75 D
+    ///     88L/OES Subject". 222 rows in 39 volumes gain 228 spaces in `entry_text`, and nothing else in it moves. With them 46
+    ///     `series_name` values and 24 `decimal_class` ones are read as printed, 11 of those from rows that had no class
+    ///     (`POL S VIET`).
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.
@@ -13486,10 +13494,11 @@ public actor IndexingPipeline {
     /// 1. The authority's **canonical lot key** (`lotFileNorm`) — the record may be
     ///    lot-keyed even when the entry's own row carries no lot (a heading-level
     ///    series name whose lot lives on a sibling citation).
-    /// 2. Each of the authority's **merged name/alias forms**, in order, retried
+    /// 2. Each of the authority's **merged name/alias forms**, in order, and after each
+    ///    the other ways the index's notes space it (`withStoredSpacing(_:)`), retried
     ///    through the same series-scoped path the entry would use (presidential
     ///    library → record group + series → bare series name); the first form with
-    ///    matches wins and is named in the returned `basis`.
+    ///    matches wins and is named in the returned `basis`, as the authority spells it.
     ///
     /// The fallback never runs when a direct path matched (most-specific-first), and
     /// nothing is persisted — the schema is unchanged.
@@ -13646,19 +13655,18 @@ public actor IndexingPipeline {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .flatMap { Self.isLibraryRepository($0) ? $0 : nil }
         let bareRG = recordGroup?.trimmingCharacters(in: .whitespaces)
-        for form in fallback.names {
-            let name = form.trimmingCharacters(in: .whitespaces)
-            guard name.count >= 4, name != directSeries else { continue }
+        let forms = fallback.names.map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.count >= 4 }
+        for (name, stored) in try withStoredSpacing(forms) where stored != directSeries {
             let r: (documents: [RelatedDocument], totalCount: Int)
             if let libraryRepo {
                 r = try relatedByPresidentialLibrary(library: libraryRepo,
-                                                     collection: name, limit: limit,
+                                                     collection: stored, limit: limit,
                                                      excluding: excluding, ordering: ordering)
             } else if let rg = bareRG, !rg.isEmpty {
-                r = try relatedByCollection(recordGroup: rg, series: name, limit: limit,
+                r = try relatedByCollection(recordGroup: rg, series: stored, limit: limit,
                                             excluding: excluding, ordering: ordering)
             } else {
-                r = try relatedBySeriesName(name, limit: limit, excluding: excluding,
+                r = try relatedBySeriesName(stored, limit: limit, excluding: excluding,
                                             ordering: ordering)
             }
             if r.totalCount > 0 {
@@ -14648,7 +14656,53 @@ public actor IndexingPipeline {
     /// Files keeps the 2,150-character paragraph it was named by as a 13th alias, and
     /// as the alphabetically last of its 14 forms that paragraph falls outside this
     /// window. No source note's series begins with it, so neither count moves.
+    /// The other ways the index spaces these forms (`withStoredSpacing(_:)`) aren't counted against it.
     private static let collectionMatchFormCap = 13
+
+    /// `names`, each followed by the other ways in which this index's own notes space it (the owner's answer 797, 2026-12-22).
+    ///
+    /// The queries below find a document by its `series_name`, letter for letter. The text of a note keeps a space at a tag, so
+    /// the Department's file of National Intelligence Estimates is stored as "INR – NIE Files" and "INR– NIE files", and the
+    /// shared list prints it "INR–NIE Files". Compared letter for letter, that name would find none of its documents, and nor
+    /// would 11 others that the list used to print with the notes' own spaces. So this asks the index how it spaces each name,
+    /// and a collection's page finds its documents however the list prints it.
+    ///
+    /// Measured over the source notes of the 553 volumes, with the list as version 80 had it and as it is now: no collection's
+    /// page loses a document, and 22 find more. "Tom Johnson’s Notes of Meetings" had a space before its apostrophe in the list,
+    /// and found none of its 129.
+    ///
+    /// It reads the words before a stored series' first comma, which are what the list makes a collection's key from, and only
+    /// in the rows that begin with a name's own first word: 10 to 25 ms on an index of 264,793 notes.
+    ///
+    /// - Parameter names: The names of one record of the shared list, trimmed.
+    /// - Returns: Each name as the list has it, with a form of it to look for: the name itself, and then the index's, the
+    ///   commonest first.
+    private func withStoredSpacing(_ names: [String]) throws -> [(name: String, stored: String)] {
+        func withoutSpaces(_ name: String) -> String { name.filter { !$0.isWhitespace }.lowercased() }
+        let firstWords = Set(names.map { String($0.drop { !$0.isLetter && !$0.isNumber }.prefix { $0.isLetter || $0.isNumber }) })
+            .subtracting([""]).sorted()
+        guard !firstWords.isEmpty else { return names.map { ($0, $0) } }
+        let stmt = try auxPrepare("""
+            SELECT SUBSTR(series_name, 1, INSTR(series_name || ', ', ', ') - 1) AS lead
+            FROM document_sources
+            WHERE \(firstWords.map { _ in "series_name LIKE ? ESCAPE '\\'" }.joined(separator: " OR "))
+            GROUP BY lead ORDER BY COUNT(*) DESC, lead
+            """)
+        defer { sqlite3_finalize(stmt) }
+        for (i, word) in firstWords.enumerated() {
+            sqlite3_bind_text(stmt, Int32(i + 1), Self.likeEscaped(word) + "%", -1, SQLITE_TRANSIENT_IP)
+        }
+        var stored: [String: [String]] = [:]
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            guard let lead = auxColumnString(stmt, 0) else { continue }
+            stored[withoutSpaces(lead), default: []].append(lead)
+        }
+        // LIKE takes a capital for its small letter, so a form that differs in no more than that is found already.
+        var seen = Set(names.map { $0.lowercased() })
+        return names.flatMap { name in
+            [(name, name)] + (stored[withoutSpaces(name)] ?? []).filter { seen.insert($0.lowercased()).inserted }.map { (name, $0) }
+        }
+    }
 
     /// Builds the record-level OR-union `WHERE` clause over `document_sources ds` for
     /// one bundled collection-authority record — **the single source of truth** shared
@@ -14665,13 +14719,15 @@ public actor IndexingPipeline {
     ///   - unattributed records: bare comma-boundary series prefix
     ///     (`relatedBySeriesName` shape).
     ///
+    /// Each form is looked for as the index's own notes space it too (`withStoredSpacing(_:)`).
+    ///
     /// Returns `nil` when the record yields no usable branch.
     private func collectionMatchClause(
         lotFileNorm: String?,
         repository: String?,
         recordGroup: String?,
         names: [String]
-    ) -> (clause: String, params: [String])? {
+    ) throws -> (clause: String, params: [String])? {
         var branches: [String] = []
         var params: [String] = []
 
@@ -14689,10 +14745,10 @@ public actor IndexingPipeline {
         }.flatMap { $0.isEmpty ? nil : $0 }
 
         var seenNames: Set<String> = []
-        for form in names {
-            let name = form.trimmingCharacters(in: .whitespaces)
-            guard name.count >= 4, seenNames.insert(name.lowercased()).inserted,
-                  seenNames.count <= Self.collectionMatchFormCap else { continue }
+        let forms = names.map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.count >= 4 && seenNames.insert($0.lowercased()).inserted }
+            .prefix(Self.collectionMatchFormCap)
+        for (_, name) in try withStoredSpacing(Array(forms)) {
             let esc = Self.likeEscaped(name)
             if isLibrary, let repo {
                 let keyword = Self.libraryKeyword(from: repo)
@@ -14747,7 +14803,7 @@ public actor IndexingPipeline {
         recordGroup: String?,
         names: [String]
     ) throws -> CollectionLocalStats {
-        guard let match = collectionMatchClause(
+        guard let match = try collectionMatchClause(
             lotFileNorm: lotFileNorm, repository: repository,
             recordGroup: recordGroup, names: names) else {
             return CollectionLocalStats(documentCount: 0, volumeCount: 0)
@@ -14916,7 +14972,7 @@ public actor IndexingPipeline {
         limit: Int = 30,
         scopeVolumeIds: Set<String>? = nil
     ) throws -> (documents: [RelatedDocument], totalCount: Int, basis: String?) {
-        guard let match = collectionMatchClause(
+        guard let match = try collectionMatchClause(
             lotFileNorm: lotFileNorm, repository: repository,
             recordGroup: recordGroup, names: names) else {
             return ([], 0, nil)
