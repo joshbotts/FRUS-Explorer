@@ -1409,7 +1409,7 @@ struct SourceExplorerView: View {
                             } label: {
                                 Label(manual.label, systemImage: "doc.fill")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.linkCaption)
                             }
                         }
                     }

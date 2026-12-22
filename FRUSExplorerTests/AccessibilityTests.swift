@@ -720,6 +720,90 @@ struct CaptionStyleTests {
         }
     }
 }
+
+/// A caption that is itself a link still looks like one once Increase Contrast is on (L164).
+///
+/// ## The defect it stops
+/// A caption inside a link takes half the link's blue, 1.88:1 on white. With the switch on, ``CaptionStyle`` turns a caption
+/// gray, and a line whose only words are the link would lose the one sign that it can be tapped.
+///
+/// ## What it measures
+/// ``LinkCaptionStyle`` drawn in a link and in a button among others in a list's row, as About's credits and Source
+/// Explorer's filing manuals are, against the link's own color with the switch on and SwiftUI's own `.secondary` with it
+/// off; and that each of those five lines asks for it.
+///
+/// ## Where it can fail
+/// A line that becomes a link later, and asks for `.secondary` as any caption does, is not found: which captions are links
+/// is a person's reading.
+///
+/// Version history:
+///   1.0 — L164: initial implementation
+@Suite("A caption that is itself a link keeps the link's color when Increase Contrast is on", .serialized)
+@MainActor
+struct LinkCaptionStyleTests {
+
+    typealias Setting = WarningColorContrastTests.Setting
+
+    /// A link, and a button beside another in one row, each drawn in the style, in SwiftUI's own, and in none.
+    private static func samples(_ frames: SampleFrames) -> some View {
+        let page = URL(string: "https://example.com") ?? URL(fileURLWithPath: "/")
+        return List {
+            Link(destination: page) { SampleText(name: "link", frames: frames) { $0.foregroundStyle(.linkCaption) } }
+            Link(destination: page) {
+                SampleText(name: "link, half", frames: frames) { $0.foregroundStyle(HierarchicalShapeStyle.secondary) }
+            }
+            Link(destination: page) { SampleText(name: "link, whole", frames: frames) { $0 } }
+            VStack(alignment: .leading) {
+                Button {} label: {
+                    Label { SampleText(name: "manual", frames: frames) { $0 } } icon: { Image(systemName: "doc.fill") }
+                        .foregroundStyle(.linkCaption)
+                }
+                Button {} label: {
+                    Label { SampleText(name: "manual, half", frames: frames) { $0 } } icon: { Image(systemName: "doc.fill") }
+                        .foregroundStyle(HierarchicalShapeStyle.secondary)
+                }
+                Button {} label: { SampleText(name: "manual, whole", frames: frames) { $0 } }
+            }
+        }
+    }
+
+    @Test("With the switch on it is the link's own color whole, and without it half, as ever", arguments: Setting.all)
+    func followsTheLink(_ setting: Setting) async throws {
+        let frames = SampleFrames()
+        let picture = try await DrawnView(Self.samples(frames), in: setting)
+        func color(_ name: String) throws -> UInt32 {
+            let frame = try #require(frames.frames[name], "\(name) was not drawn")
+            return try picture.color(at: CGPoint(x: frame.midX, y: frame.midY))
+        }
+        for name in ["link", "manual"] {
+            let drawn = try color(name), whole = try color("\(name), whole"), half = try color("\(name), half")
+            try #require(whole != half, "\(name): the link's color and half of it read the same, so this says nothing")
+            #expect(drawn == (setting.contrast == .high ? whole : half), """
+                in \(setting.testDescription), a caption that is a \(name) is \(String(format: "#%06X", drawn)); the whole \
+                color is \(String(format: "#%06X", whole)) and half of it \(String(format: "#%06X", half))
+                """)
+        }
+    }
+
+    /// The five lines, each a file under the app's source root and the code its modifiers follow.
+    nonisolated static let lines: [(path: String, code: String)] = [
+        ("Settings/AboutView.swift", "\"about.openSource.teiPublisher.body\""),
+        ("Settings/AboutView.swift", "\"about.openSource.llamaCpp.body\""),
+        ("Settings/AboutView.swift", "\"about.openSource.embeddingGemma.body\""),
+        ("SourceExplorer/SourceExplorerView.swift", "Label(manual.label"),
+        ("SourceExplorer/NARACatalogLookupView.swift", "Label(manual.label"),
+    ]
+
+    @Test("Each credit in About and each filing manual's link asks for the link's color", arguments: lines.indices)
+    func eachLineAsksForIt(_ index: Int) throws {
+        let (path, code) = Self.lines[index]
+        let source = try ArchiveVisitMacToolbarFitTests.source(path)
+        let after = try #require(source.components(separatedBy: code).dropFirst().first, "\(path) has no \(code)")
+        let style = try #require(after.range(of: ".foregroundStyle("), "nothing colors \(code) in \(path)")
+        #expect(after[style.lowerBound...].hasPrefix(".foregroundStyle(.linkCaption)"),
+                "\(code) in \(path) is a link's only words, and would turn gray with Increase Contrast on")
+    }
+}
 #endif
 
 // MARK: ReduceMotionTest

@@ -1092,6 +1092,31 @@ extension View {
     func chosenInList(_ isChosen: Bool) -> some View { environment(\.isInAChosenRow, isChosen) }
 }
 
+/// The color of a caption that is itself a link, or a button's only words: half the link's own blue, as any caption in a
+/// link is, until the reader turns on Increase Contrast on an iPhone or iPad, and all of it from then on.
+///
+/// ``CaptionStyle`` would turn such a line gray with the switch on, and a gray line doesn't look like a link. Half the blue
+/// reads 1.88:1 on white, and 2.06:1 with the switch on; all of it reads 4.57:1, and 7.20:1 on a dark card (measured on
+/// iOS 27.0, L164). A caption under a link's own title, and an arrow beside one, are ``CaptionStyle``'s and turn gray: the
+/// title is the link. The Mac draws every such line as it always has.
+///
+/// Version history:
+///   1.0 — L164: initial implementation, for the credits in About and the filing manuals in Source Explorer
+struct LinkCaptionStyle: ShapeStyle {
+    /// Half the link's own style, or on iPhone and iPad with Increase Contrast on, all of it.
+    func resolve(in environment: EnvironmentValues) -> HierarchicalShapeStyle {
+        #if os(iOS)
+        if environment.colorSchemeContrast == .increased { return .primary }
+        #endif
+        return .secondary
+    }
+}
+
+extension ShapeStyle where Self == LinkCaptionStyle {
+    /// The color of a caption that is itself a link (``LinkCaptionStyle``).
+    static var linkCaption: LinkCaptionStyle { LinkCaptionStyle() }
+}
+
 #if os(iOS)
 extension Text {
     /// `.foregroundStyle(.secondary)` and its two sister levels on a text, in the app's own gray (``CaptionStyle``).
