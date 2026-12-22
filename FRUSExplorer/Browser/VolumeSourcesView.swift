@@ -438,7 +438,7 @@ struct VolumeSourcesView: View {
                         }
                     }
                     .buttonStyle(.borderless)
-                    .foregroundStyle(count == 0 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.tint))
+                    .foregroundStyle(count == 0 ? AnyShapeStyle(CaptionStyle.tertiary) : AnyShapeStyle(.tint))
                     .help(count == 0
                           ? String(localized: "browser.sources.archivalNeighbors.zero.help",
                                    defaultValue: "No documents in your indexed volumes cite this collection — indexing more volumes may surface some")
@@ -909,7 +909,7 @@ struct CrossVolumeProvenanceContent: View {
             } footer: {
                 Text(collectionTitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    // No gray of its own: the list grays a footer, and iOS would halve it (`HeadingGraySourceTests`).
             }
         }.measuresLastRows()
     }

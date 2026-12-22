@@ -1380,16 +1380,18 @@ private struct CorpusVolumeNotDownloadedView: View {
 ///
 /// Version history:
 ///   1.0 — L162: moved out of `CorpusVolumeDetailView`, for `CorpusSectionDocumentView` to draw too
+///   1.1 — L164: its second line is a caption, where it had been the palest gray, and both lines are localized
 private struct CorpusVolumeDownloadingView: View {
     var body: some View {
         VStack(spacing: 12) {
             ProgressView()
-            Text("Downloading…")
+            Text(String(localized: "corpus.volume.downloading", defaultValue: "Downloading…"))
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            Text("Indexing will begin automatically when the download completes.")
+            Text(String(localized: "corpus.volume.downloading.detail",
+                        defaultValue: "Indexing will begin automatically when the download completes."))
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1633,7 +1635,7 @@ private struct CorpusVolumeDetailView: View {
                 indexingView
             }
         case .loadingStructure:
-            ProgressView("Loading contents…")
+            ProgressView(String(localized: "corpus.volume.loadingContents", defaultValue: "Loading contents…"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .ready(let s):     structureView(s)
         case .error(let msg):

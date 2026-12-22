@@ -482,7 +482,7 @@ struct CompilationView: View {
             Text(String(localized: "browser.compilation.readSection.footer",
                         defaultValue: "This section contains prose content rather than individual numbered documents."))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                // No gray of its own: the list grays a footer, and iOS would halve it (`HeadingGraySourceTests`).
         }
     }
 

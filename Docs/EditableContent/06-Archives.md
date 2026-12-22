@@ -1444,7 +1444,7 @@ NARA divided this lot file across %lld series. Each series lists the lot among i
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | lines: 324–325 | key: browser.sources.lotFile.divided %lld -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | lines: 325–326 | key: browser.sources.lotFile.divided %lld -->
 
 NARA divides this lot across %lld series — open Collection to see them.
 
@@ -1778,7 +1778,7 @@ Microfilm publication M820 reproduces the series. Most of its 538 file units are
 
 #### Only the class is known — iOS
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | lines: 1006–1011 | key: source.explorer.scans.classOnly -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | lines: 1008–1013 | key: source.explorer.scans.classOnly -->
 
 NARA has scanned \(count) file ranges in decimal class \(cls), but none of them covers \(fileIdentifier). The scans for this file are partial.
 

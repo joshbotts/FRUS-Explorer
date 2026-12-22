@@ -181,7 +181,7 @@ struct TagEditorView: View {
                         } label: {
                             Label(String(localized: "tag.editor.delete", defaultValue: "Delete Tag"),
                                   systemImage: "trash")
-                        }
+                        }.destructiveRowColor()
                     }
                 } header: {
                     Text(String(localized: "tag.editor.manage.header", defaultValue: "Manage"))

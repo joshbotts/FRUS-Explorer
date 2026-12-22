@@ -284,7 +284,7 @@ struct VolumeSubjectVolumesSheet: View {
                     } footer: {
                         Text(subject.name)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            // No gray of its own: the list grays a footer, and iOS would halve it (`HeadingGraySourceTests`).
                     }
                 }
                 archivalProfileSection

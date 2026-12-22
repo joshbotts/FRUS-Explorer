@@ -1755,7 +1755,7 @@ struct ArchiveVisitTierSheet: View {
                 Text(String(localized: "archiveVisit.tiers.footer",
                             defaultValue: "Targets without a tier stay in Unprioritized, always listed last. An unlabeled tier reads “Priority 1.”"))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    // No gray of its own: the list grays a footer, and iOS would halve it (`HeadingGraySourceTests`).
             }
         }.measuresLastRows()
     }
