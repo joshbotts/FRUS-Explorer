@@ -611,27 +611,33 @@ struct DocumentViewTests {
         #expect(activity.hasPrefix("{ document, activity in activity.title = Self.title(of: document) "), "\(activity)")
     }
 
-    /// Citation Lookup hands a document no heading, since a match has none to give. In 1.1 it handed the match's label,
-    /// so the iPhone's bar said *Exact match* while the document loaded, and for good where the document prints no
-    /// heading of its own.
-    @Test("Citation Lookup opens a result under no heading, and the Mac under the pair of ids History knows (L165)")
+    /// Citation Lookup hands a document the heading its row shows (L173), and none where the index holds none. In 1.1 it
+    /// handed the match's label, so the iPhone's bar said *Exact match* while the document loaded, and for good where the
+    /// document prints no heading of its own; L165 had it hand over none at all, while a row knew none.
+    @Test("Citation Lookup opens a result under its document's heading, and under no stand-in where it has none (L165, L173)")
     func citationLookupPassesNoStandIn() throws {
         let match = CitationMatch(documentId: "d34", volumeId: "frus1961-63v06", rank: 1,
                                   matchStrategy: .exactDocumentNumber, confidenceLabel: "Exact match")
-        let entry = try #require(CitationLookupView.entry(for: match))
+        let heading = "34. Letter From President Kennedy to Chairman Khrushchev"
+        let named = try #require(CitationLookupView.entry(for: match, heading: heading))
+        #expect(named.header == heading && named.documentId == "d34" && named.volumeId == "frus1961-63v06")
+        #expect(DocumentView.title(of: named) == heading, "the bar's name for it until it's read")
+        let entry = try #require(CitationLookupView.entry(for: match, heading: nil))
         #expect(entry.header.isEmpty && entry.documentId == "d34" && entry.volumeId == "frus1961-63v06")
         #expect(DocumentView.title(of: entry) == "d34", "the bar's name for it until it's read")
         let volumeOnly = CitationMatch(documentId: "", volumeId: "frus1961-63v06", rank: 1,
                                        matchStrategy: .manifestOnly, confidenceLabel: "Volume found")
-        #expect(CitationLookupView.entry(for: volumeOnly) == nil)
+        #expect(CitationLookupView.entry(for: volumeOnly, heading: nil) == nil)
 
         // The Mac's half is not in this target's build, so its source is read.
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("FRUSExplorer/Citation/CitationLookupView.swift")
         let open = try #require(CitationLookupViewWiringTests.body(
             after: "private func openMatch(_ match: CitationMatch)", in: try String(contentsOf: file, encoding: .utf8)))
-        #expect(open.contains("header: ReadingHistoryTitle.identifier(volumeId: match.volumeId, documentId: match.documentId)"),
+        #expect(open.contains("header: name(of: match).heading ?? "
+                              + "ReadingHistoryTitle.identifier(volumeId: match.volumeId, documentId: match.documentId)"),
                 "\(open)")
+        #expect(open.contains("Self.entry(for: match, heading: name(of: match).heading)"), "\(open)")
         #expect(!open.contains("confidenceLabel"))
     }
 

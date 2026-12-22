@@ -20,8 +20,8 @@ import SwiftUI
 ///   number, and page number. Pre-populated from the paste parser; also editable directly.
 ///
 /// ## Results
-/// Ranked results are displayed using `CitationResultRow`, which wraps the standard
-/// document header / dateline / volume display. Each result is preceded by an explicit
+/// Ranked results are displayed using `CitationResultRow`, which names the document by its heading, its number and its
+/// volume's title (`CitationMatchName`). Each result is preceded by an explicit
 /// confidence label. Correction notes appear below the result when a recovery was applied.
 /// For undownloaded volumes, a Download button replaces the navigation action.
 ///
@@ -68,6 +68,9 @@ import SwiftUI
 ///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.10 — L165 (the owner's answer 742): a result opens its document under no heading, where it passed the match's
 ///          label, *Exact match*, which an export then took for the document's title
+///   1.11 — L173 (the owner's answer 747): a result, and a note *Batch* resolved, names its document by its heading, its
+///          number and its volume's title, where it read "d23" and "frus1955-57v14" (`CitationMatchName`); and it opens
+///          the document under that heading
 struct CitationLookupView: View {
 
     @Environment(AppState.self) private var appState
@@ -94,6 +97,9 @@ struct CitationLookupView: View {
     /// Sorts the table worst-first. On by default: the point of triaging a chapter is finding
     /// what needs work, not admiring what already resolved.
     @State private var batchTriageSort: Bool = true
+    /// What the index holds for the documents the results name, by `volumeId/documentId`: each one's heading and number
+    /// (L173).
+    @State private var documentFacts: [String: DocumentDisplayTitle.Facts] = [:]
 
     // MARK: - Navigation
 
@@ -420,7 +426,7 @@ struct CitationLookupView: View {
         } else {
             Section {
                 ForEach(matches) { match in
-                    CitationResultRow(match: match, appState: appState) {
+                    CitationResultRow(match: match, name: name(of: match), appState: appState) {
                         openMatch(match)
                     } onDownload: {
                         initiateDownload(for: match)
@@ -454,18 +460,18 @@ struct CitationLookupView: View {
     private func openMatch(_ match: CitationMatch) {
         guard !match.documentId.isEmpty else { return }
         #if os(macOS)
-        // The header is the window's title until the document is read, and a bare TEI id would
-        // leave two "d15" windows indistinguishable — include the volume. It's the pair of ids
-        // History knows a visit by, so it's never stored as a document's title (L165).
-        // (CitationMatch carries no document heading; volumeManifestEntry is only populated
-        // on manifest-only matches, which are never openable.)
+        // The header is the window's title until the document is read. Where the index holds no
+        // heading it's the volume's id with the document's, since a bare TEI id would leave two
+        // "d15" windows indistinguishable: the pair of ids History knows a visit by, so it's
+        // never stored as a document's title (L165).
         openWindow(value: DocumentWindowID(
             volumeId: match.volumeId,
             documentId: match.documentId,
-            header: ReadingHistoryTitle.identifier(volumeId: match.volumeId, documentId: match.documentId)
+            header: name(of: match).heading
+                ?? ReadingHistoryTitle.identifier(volumeId: match.volumeId, documentId: match.documentId)
         ))
         #else
-        if let entry = Self.entry(for: match) {
+        if let entry = Self.entry(for: match, heading: name(of: match).heading) {
             navigationPath.append(entry)
         }
         #endif
@@ -495,6 +501,8 @@ struct CitationLookupView: View {
         } catch {
             self.error = error.localizedDescription
         }
+        // While the spinner is still up, so that no row is drawn under its id first (L173).
+        await readHeadings(of: matches)
 
         isSearching = false
 
@@ -594,11 +602,26 @@ struct CitationLookupView: View {
     private func batchOutcomeLabel(_ row: BatchCitationRow) -> some View {
         switch row.outcome {
         case .resolved:
-            Label(String(format: String(localized: "citation.batch.resolved %@",
-                                        defaultValue: "Resolved — %@"),
-                         row.primaryMatch.map { "\($0.volumeId) \($0.documentId)" } ?? ""),
-                  systemImage: "checkmark.circle.fill")
-                .font(.caption).foregroundStyle(.green)
+            // The document by its heading, then its number and its volume's title (L173): it read
+            // "Resolved — frus1955-57v14 d23". The words are mixed toward the text's color, as a
+            // result's badge is, now that they are words to read; the icon keeps the full green.
+            let found = row.primaryMatch.map { name(of: $0) }
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(format: String(localized: "citation.batch.resolved %@",
+                                               defaultValue: "Resolved — %@"), found?.title ?? ""))
+                        .foregroundStyle(Color.green.mix(with: .primary, by: 0.45))
+                    if let found {
+                        Text(found.detail)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .lineLimit(2)
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+            }
+            .font(.caption)
         case .ambiguous(let count):
             // A lone candidate the engine does not vouch for says what it is (#1474).
             Label(row.loneCandidateLabel
@@ -639,21 +662,45 @@ struct CitationLookupView: View {
         hasSearched = true
         error = nil
         isSearching = true
-        await BatchCitationRunner.run(entries: entries, engine: engine, parser: parser) { row in
+        // A note at a time, so that each row comes with its document's heading (L173).
+        for entry in entries {
+            var found: BatchCitationRow?
+            await BatchCitationRunner.run(entries: [entry], engine: engine, parser: parser) { found = $0 }
+            guard let row = found else { continue }
+            await readHeadings(of: Array(row.matches.prefix(1)))
             batchRows.append(row)
         }
         isSearching = false
         AccessibilityNotification.Announcement(batchSummary).post()
     }
 
-    /// The document a result opens, under no heading, since a match carries none: the reader names it by its id until
-    /// it's read. Until L165 it carried the match's label, so the bar said *Exact match* while the document loaded.
+    /// Reads what the index holds for the documents `matches` name, for the rows to name them by (L173).
     ///
-    /// - Parameter match: The result chosen.
+    /// - Parameter matches: The matches. One that names only its volume is passed over.
+    private func readHeadings(of matches: [CitationMatch]) async {
+        let keys = matches.filter { !$0.documentId.isEmpty }.map { "\($0.volumeId)/\($0.documentId)" }
+        guard let facts = await ResearchRowHeads.facts(for: keys, from: appState.crossReferenceStore) else { return }
+        documentFacts.merge(facts) { _, new in new }
+    }
+
+    /// How a row names the document `match` found (L173).
+    private func name(of match: CitationMatch) -> CitationMatchName {
+        CitationMatchName(volumeId: match.volumeId, documentId: match.documentId,
+                          facts: documentFacts["\(match.volumeId)/\(match.documentId)"],
+                          volumeTitle: appState.manifestStore.entry(forVolumeId: match.volumeId)?.displayTitle)
+    }
+
+    /// The document a result opens, under the heading its row shows (L173), so that the bar says it while the document
+    /// loads, as it does from Search. Under none where the index holds none: the reader then names it by its id until
+    /// it's read. Until L165 it carried the match's label, and the bar said *Exact match*.
+    ///
+    /// - Parameters:
+    ///   - match: The result chosen.
+    ///   - heading: The document's heading (`CitationMatchName.heading`).
     /// - Returns: The document, or `nil` for a result that names only its volume.
-    static func entry(for match: CitationMatch) -> DocumentBrowserEntry? {
+    static func entry(for match: CitationMatch, heading: String?) -> DocumentBrowserEntry? {
         guard !match.documentId.isEmpty else { return nil }
-        return DocumentBrowserEntry(documentId: match.documentId, volumeId: match.volumeId, header: "")
+        return DocumentBrowserEntry(documentId: match.documentId, volumeId: match.volumeId, header: heading ?? "")
     }
 
     private func initiateDownload(for match: CitationMatch) {
@@ -739,11 +786,50 @@ struct CitationLookupWindowView: View {
 
 #endif // os(macOS)
 
+// MARK: - CitationMatchName
+
+/// How Citation Lookup names a document it found (L173; the owner's answer 747): its heading, then its number and its
+/// volume's title.
+///
+/// A result read "d23" over "frus1955-57v14", and a note *Batch* resolved "Resolved — frus1955-57v14 d23", so a reader
+/// had to open the document to see whether it was the one the citation meant. The heading answers that. The number
+/// stays, since several documents of one page can print one heading; and an id stays where the index or the catalog has
+/// nothing else to name the document or its volume by.
+///
+/// The heading and the number are the Research rows' (``ResearchDocumentRowText``), so a heading that opens with its own
+/// number gives it to the line below, and a document printed without one reads "Unnumbered (d710a-1)".
+struct CitationMatchName: Equatable {
+
+    /// The heading, without the number the line below gives; the document's id where the index holds no heading.
+    let title: String
+    /// The number, then the volume's title, or its id where the catalog has no title for it.
+    let detail: String
+    /// The heading whole, as the index holds it, for the reader to open the document under; `nil` where it holds none.
+    let heading: String?
+
+    /// - Parameters:
+    ///   - volumeId: The volume's id.
+    ///   - documentId: The document's id.
+    ///   - facts: What the index holds for the document; `nil` when it holds nothing.
+    ///   - volumeTitle: The volume's title as every screen shows it; `nil` when the catalog has none.
+    init(volumeId: String, documentId: String, facts: DocumentDisplayTitle.Facts?, volumeTitle: String?) {
+        let naming = ResearchDocumentRowText.parts(facts: facts, documentId: documentId)
+        title = naming.title
+        // An id that spells no number is the title already.
+        detail = [naming.label == naming.title ? nil : naming.label, volumeTitle ?? volumeId]
+            .compactMap(\.self).joined(separator: " · ")
+        let whole = DocumentDisplayTitle.text(facts, documentId: documentId)
+        heading = whole == documentId ? nil : whole
+    }
+}
+
 // MARK: - CitationResultRow
 
 private struct CitationResultRow: View {
 
     let match: CitationMatch
+    /// How the row names the document found.
+    let name: CitationMatchName
     let appState: AppState
     let onNavigate: () -> Void
     let onDownload: () -> Void
@@ -783,11 +869,13 @@ private struct CitationResultRow: View {
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                 } else {
-                    Text(match.documentId)
+                    // Neither is cut: there are ten results at most, and these are what the reader
+                    // checks the citation against.
+                    Text(name.title)
                         .font(.headline)
-                    Text(match.volumeId)
+                    Text(name.detail)
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
 
                 // Correction note
