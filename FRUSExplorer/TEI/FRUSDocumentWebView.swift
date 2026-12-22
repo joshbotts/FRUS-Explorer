@@ -174,6 +174,8 @@ struct HighlightTap: Equatable {
 ///   1.3 — Session 145: `selectionChanged` message handler registered
 ///   1.4 — L173: a document whose type the reader corrects is drawn again where they are (`ReaderPlace`)
 ///   1.5 — L173 (the owner's answer 794): a tap on a highlight says where it was (`HighlightTap`)
+///   1.6 — L173 (the owner's answer 845): a document opened at one of its footnotes comes to it. The note was looked for
+///          before the page had loaded, and taken for one the document doesn't hold (`revealFootnote(on:)`)
 public struct FRUSDocumentWebView: View {
 
     /// The document to render.
@@ -678,7 +680,11 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         guard let script = FootnoteLanding.script(anchor: anchor) else { return false }
         // The script is the kit's (`FootnoteLanding`), which says why its scroll is synchronous and
         // falls back to `auto` when the page is hidden: FRUS Explorer Light's reader runs it too.
+        let isLoading = webView.isLoading
         let found = (try? await webView.evaluateJavaScript(script)) as? Bool ?? false
+        // L173 (the owner's answer 845): SwiftUI updates the view of a document opened at a note before its page has
+        // loaded, and a page that's still loading may not have the note yet. `didFinish` asks again.
+        guard found || !isLoading else { return false }
         // Recorded even when the anchor was absent, so a failed reveal is not retried on every
         // subsequent update for as long as the reader stays on the document.
         lastRevealedFootnoteAnchor = anchor
@@ -700,7 +706,10 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     func revealIndexEntry(on webView: WKWebView) async -> Bool {
         guard let entry = pendingIndexEntry, entry != lastRevealedIndexEntry else { return false }
         guard let script = IndexEntryLanding.script(anchor: entry.anchor) else { return false }
+        let isLoading = webView.isLoading
         let found = (try? await webView.evaluateJavaScript(script)) as? Bool ?? false
+        // As for a footnote (L173): a long index can be tapped before all of it has loaded. `didFinish` asks again.
+        guard found || !isLoading else { return false }
         lastRevealedIndexEntry = entry
         #if DEBUG
         if !found {

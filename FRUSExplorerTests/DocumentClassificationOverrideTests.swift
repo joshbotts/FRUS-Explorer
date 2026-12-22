@@ -468,13 +468,15 @@ struct ClassificationPipelineTests {
 private struct CorrectedPage: View {
     let vm: DocumentViewModel
     var footnoteAnchor: String?
+    var indexEntry: IndexEntryReveal?
     let highlights: [DocumentHighlight]
 
     var body: some View {
         if vm.isLoading {
             ProgressView()
         } else if let model = vm.renderModel {
-            FRUSDocumentWebView(model: model, footnoteAnchor: footnoteAnchor).highlights(highlights)
+            FRUSDocumentWebView(model: model, footnoteAnchor: footnoteAnchor, indexEntry: indexEntry)
+                .highlights(highlights)
         }
     }
 }
@@ -495,7 +497,7 @@ private final class OpenPage {
 
     /// Opens a document for `body`, then takes its window down and removes its files: `d1`, a telegram, or `d2`, an
     /// editorial note. Each has forty paragraphs of its own words, `p07w03` the third of the seventh, and a footnote in
-    /// each of the first thirty.
+    /// each of the first thirty. Or `index`, an index of eighty entries, `in50` the fiftieth.
     ///
     /// - Parameters:
     ///   - documentId: The document to open.
@@ -529,7 +531,10 @@ private final class OpenPage {
           <text><body>
             <div type="document" xml:id="d1" n="1"><head>Telegram From the Embassy</head>\(text(of: "d1"))</div>
             <div type="document" subtype="editorial-note" xml:id="d2" n="2"><head>Editorial Note</head>\(text(of: "d2"))</div>
-          </body></text>
+          </body><back>
+            <div type="section" subtype="index" xml:id="index"><head>Index</head><list>\((1...80).map {
+                "<item xml:id=\"in\($0)\">Entry \($0), \($0)</item>" }.joined())</list></div>
+          </back></text>
         </TEI>
         """.write(to: file, atomically: true, encoding: .utf8)
         try await pipeline.indexVolume(Self.volumeId)
@@ -579,6 +584,9 @@ private final class OpenPage {
 
     /// Brings the reader to a footnote of the document on the page, as a link to one does.
     func follow(toFootnote anchor: String) { host.rootView.footnoteAnchor = anchor }
+
+    /// Brings the reader to an entry of the index on the page, as a *See* reference in it does.
+    func follow(toIndexEntry anchor: String) { host.rootView.indexEntry = IndexEntryReveal(anchor: anchor, tap: 1) }
 
     /// Corrects the document's type to `isEditorialNote`, or with `nil` takes the correction back, then has the page
     /// follow, as the rail does.
@@ -676,6 +684,53 @@ private final class OpenPage {
         let scrollView = try #require(webView, "the page has no web view").scrollView
         scrollView.setContentOffset(CGPoint(x: 0, y: y - scrollView.adjustedContentInset.top), animated: false)
         return try await shown()
+    }
+}
+
+// MARK: - EarlyLandingTests
+
+/// A document opened at one of its footnotes, as by a link in another document, comes to it, and so does an index at the
+/// entry a *See* reference names, though the page is asked for it before it has loaded (L173; the owner's answer 845).
+///
+/// SwiftUI updates the reader's view again before its page has loaded. The page was asked for the note then, didn't have
+/// it yet, and wasn't asked again, so all 15,633 links in the volumes to a footnote of another document opened that
+/// document at its top.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("A page asked for a footnote or an index entry before it has loaded comes to it once it has (answer 845)")
+@MainActor
+struct EarlyLandingTests {
+
+    @Test("A document opened at a footnote comes to it, and leaves the reader where they go next")
+    func aFootnoteAskedForEarlyIsReached() async throws {
+        try await OpenPage.with("d1") { page in
+            page.follow(toFootnote: "d1fn20")
+            let arrived = try await page.shown(when: { $0.footnote != nil && $0.scrolled > 0 })
+            #expect(arrived.footnote == "fnote-x-d1fn20", "the document opens at its top, and the note is never come to")
+            #expect(arrived.scrolled > 0)
+            let left = try await page.scroll(to: 300)
+            page.follow(toFootnote: "d1fn20")
+            #expect(try await page.shown().scrolled == left.scrolled, "the reader is taken back to a note they have left")
+        }
+    }
+
+    @Test("An index asked for an entry before it has loaded comes to it")
+    func anIndexEntryAskedForEarlyIsReached() async throws {
+        try await OpenPage.with("index") { page in
+            page.follow(toIndexEntry: "in50")
+            let arrived = try await page.shown(when: { $0.footnote != nil && $0.scrolled > 0 })
+            #expect(arrived.footnote == "ix-in50", "the index stays at its top, and the entry is never come to")
+        }
+    }
+
+    @Test("A note the document doesn't hold is looked for once more when the page has loaded, and then let be")
+    func aMissingNoteIsLetBe() async throws {
+        try await OpenPage.with("d1") { page in
+            page.follow(toFootnote: "d1fn99")
+            let shown = try await page.shown()
+            #expect(shown.footnote == nil && shown.scrolled == 0)
+        }
     }
 }
 
