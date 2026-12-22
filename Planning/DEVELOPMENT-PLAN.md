@@ -9901,3 +9901,53 @@ Row L169 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#
 **Found.** Eighteen findings for the rows that follow, in the row's notes: the network dock's "volume-grain" and "node", the "Ibid." strings, "Research panel" beside "Research rail", and the *Central Files* menu, which can read *Decimal classes* over a graph that draws the circle, among them. And one for every interface run: a test that fails inside an `async` `setUp` hangs until its time allowance.
 
 **Records.** The plan: the row's record, decisions 1197 to 1219, and L163's Merged line. The voice guide: the rule for a closing quotation mark (answer 824). EditableContent: 44 texts, 25 blocks added, 6 retired, 2 re-keyed, 713 ranges, and the Amendment-Log's bullet. Five proofs. Both manuals and both Quick Starts, with the website's pages made from them.
+
+## Session 2026-12-22 — L167, a volume whose indexing is cut short is marked at once, and an Archives Visit calls a lot file by the name FRUS prints for it (the owner's answers 712 and 741)
+
+Row L167 of the plan of record from 2026-12-12, built from `v2` at `6dee55b1` (#2324) on `claude/l167-lot-names`, in a session and worktree of its own: two fixes carried since October (decision 1132), and what the owner chose for the second of them (decision 1150). Shared code. No index version, no stored property, no new file.
+
+**What was wrong.**
+- **A pass that failed left no mark until the next launch** (A14). The amber badge, *Needs Attention* and the Mac's banner read a set that was filled at launch alone, so a volume that failed looked like one that nobody had indexed, and Volumes & Storage counted it as indexed.
+- **Found on the way, and mended with it** (the orchestrator's word): a marked volume that was removed stayed in *Needs Attention* for good, and a background run took the marked volumes or the waiting ones, never both.
+- **A lot was labelled by what the index had stored for its first document** (A15): the number alone for most, or a box, or a bare "Files". FRUS prints the lot's name just before the number, and the index keeps no such name.
+
+**The fix.**
+- **`IndexingPipeline.volumesCutShort()`** says what a whole-library pass left cut short, since the pass itself doesn't. `AppState` marks a volume as its pass fails, asks for that list after a whole-library pass, and drops a volume's mark when it's indexed, removed or wiped. The sentinel lets go of it too.
+- **`PrintedLotName`** (at the end of `CollectionGeneratedBlocks.swift`) reads the name from the note's own words, and takes the one that more than half of a lot's notes agree on. `TripPacketBuilder` asks the source notes first and then the footnotes. Sources & Archives asks it for a lot stored under a bare "Files".
+- **A CIA job number says "Job"** in both.
+
+**The defects, shown first** (decision 183): six tests for A14 failed at 09:43 UTC on the unfixed code, and nine for A15 at 11:14. A19 has no fault to show: its test holds the two readers to one answer, and fails on both with the step taken out of them.
+
+**Measured.** Every citation of a lot in a full index at version 80, 13,984 source notes and 8,450 citations in footnotes, by the kit's own code and by a second copy of the rule in Python, with no difference: 3,583 of the 3,946 lots a volume's notes cite have a name. The two copies shared one mistake, a box's number read as a year, which a test made from a volume's own footnote caught. The other 363 have their number alone. The orchestrator read every name.
+
+**Checks,** each heavy job through `Scripts/heavy.sh`. In development: 523 tests in 54 types for A14 (from 09:55 UTC), then the kit's 3,956 tests in 483 suites and 837 test cases in 79 types over all three parts (from 11:56 to 12:07 UTC), the types on the iPhone 17 under iOS 27.0, none failed or skipped. The landing set, at `8121a4160`, this branch with L169's head merged in, from 15:00 to 15:28 UTC: `swift test`, 6,167 tests in 727 suites, none failed; the unit target on the iPhone 17 under iOS 27.0, 9,830 tests in 1,241 suites, 17 skipped and none failed; both apps' builds, with the two known warnings alone; and hygiene, seven of seven.
+
+**Records.** The plan: the row's record and decisions 1220 to 1230. Both manuals' §14.8, one sentence pair. EditableContent: a block for *Job %@*, 109 ranges re-pointed, and the Amendment-Log's bullet. `Docs/screenshots/README.md` marks the three captures that go stale.
+
+**Seen and left,** and **not run:** the plan's record.
+
+## Session 2026-12-22 — L177, one note to the Office of the Historian on errors in its files: wrong dates, wrong page links, and papers filed inside others (the owner's answer 827)
+
+Row L177 of the plan of record from 2026-12-12, built from `v2` at `73aec70f` (#2325) on `claude/l177-office-note`, in a session of its own. It changes files under `Planning/` alone: no app code, no test and no bundled file. Nothing was posted to the Office.
+
+**Why.** The owner said "Yes, draft it" to one note that joins November's finished draft, which was never filed, and the errors found since. The brief's first look had 272 wrong dates, 95 wrong time zones and 16 wrong page links in one volume.
+
+**What it made.** `Planning/OH-Note-2026-12-22.md`: Part A is the text for the Office, and Part B is the owner's alone. Beside it, `office_errors.py`, its printout and ten lists. November's note is marked as replaced, where it stands.
+
+**What it found,** at the Office's `e971439bc`, each count "at least": 383 documents' own dates, 2,115 page links, 196 papers filed inside others, 237 old-style dates, 96 times in the wrong zone, 214 clock times, 194 dates inside documents, 331 dates the editors corrected and the file didn't, and the smaller items. All of November's still stand.
+
+**How it was read.**
+- **Rules pick out the candidates, and reading each one decides.** The session did the reading. The script holds each verdict and its reason, and stops when a rule finds a date or a link that has none. That stopped it on about 80 that had been read as right and never written down.
+- **Something in the files has to settle a row:** a file number, a List of Papers, a reply, a receipt, a heading, or the same meeting in another volume. Otherwise it's a question. For a link, it's what the sentence says it cites.
+- **Rows are found again by their words.** At a later commit the script looks for each by the text around it, so it gives the new line after lines and document numbers have moved.
+
+**What went wrong on the way,** and what caught it.
+- **A letter called right that wasn't:** `frus1881`'s `d636` prints the old style alone, and says so in a note. Checking the note's claims against the files found it, and a search for others like it found eight.
+- **Quotations mended without meaning to:** two of the note's and the lists' had a misread word silently put right ("feeing" for "being," "Former" for "Forster"). A script that looks up every quotation in the files found the first. The second was in the note itself, and was found by reading its source again.
+- **A sentence copied from November's summary:** "after 1945, every volume but four" has no List of Papers. The orchestrator asked for the four by name, and they are of 1945. No volume from 1946 on has one. The note now gives a count of all 553 volumes, made twice: 161 have one.
+
+**Checks.** Forty confirmed rows drawn at random and read again: none changed its mark. Forty links more: none wrong, and a missed neighbor added. All 348 quotations looked up. The script run twice, its eleven files the same byte for byte; then at a made-up later commit in a clone of the row's own, where it told corrected from standing and named the one new error; then at the Office's files of 2025-09-29. November's two scripts run again, both lists byte for byte. Then the orchestrator's own check: all 4,159 rows looked up at their lines, and 62 at random read with their reasons and agreed with. `Scripts/check_repo_hygiene.py`: all 7 passed.
+
+**Records.** The plan: the row, its brief and record, decisions 1231 to 1243 (1232 is the owner's answer 841, on L169's and L167's choices, and 1243 is answer 843, which lets the note into the repository), L167's Merged line, and the owner's step in §8.
+
+**Not done.** No page image was downloaded, so 191 rows wait on the page. The Office's own date rule was copied and not run. The note's five choices, and sending it, are the owner's.

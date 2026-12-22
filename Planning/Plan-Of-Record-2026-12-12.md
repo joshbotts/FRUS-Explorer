@@ -2050,6 +2050,59 @@ They are the planning session's, and the owner can change any of them.
 
 1219. **The owner kept the rows' own choices of December 13 to 22** (the owner's answer 826, "Keep them all", at 13:13:37 UTC on 2026-12-22, the recommended choice, over changing some, and over hearing more): every one among decisions 907 to 1196 that was recorded as provisional until the owner kept it, 156 by the orchestrator's count. The owner had a list of the 43 a reader would notice, each with the way not taken, and was told that keeping them all covers the rest. The introductions of the rows' lists above stay as they are: this decision answers them. It covers no choice of L169's, which go to the owner in a later list.
 
+### L167's, 2026-12-22
+
+*Decisions 1132 and 1150 record the owner's answers that this row builds (712 and 741). 1221 to 1226 are the orchestrator's word, given on the row's measurements. The rest are L167's own choices. Each stands until the owner keeps it or says otherwise.*
+
+1220. **A pass that fails marks its volume at once, and a whole-library pass marks the volumes it couldn't index when it ends** (A14).
+    - **Why the second waits:** a whole-library pass tells the app nothing about a volume that fails. So the app asks afterwards (`IndexingPipeline.volumesCutShort()`): the volumes the interrupted-indexing sentinel names, and those the index holds in part, less any that a pass is indexing at that moment.
+    - **A change made while it asks is kept,** by the journal that `indexedVolumeIds` has had since #1526.
+1221. **A volume's mark goes when the volume does.** A removal takes it out of the marks and out of the sentinel, whichever screen it came from. Rebuild Index, Reset This Device and Erase Everything clear them all. A launch leaves out, and forgets, a volume whose file isn't on the device, which also heals a mark that 1.1 left behind.
+1222. **The background run indexes the marked volumes first, and then the ones still waiting, each once.** It used to take one or the other, so with 1220 a volume that fails every time would have kept the others waiting. Such a volume still asks for a run at each backgrounding, as it did after a relaunch. That's left as it was.
+1223. **What counts as a lot's name:** the last words before "Lot" that a comma, a colon, a semicolon or a full stop sets apart, when they hold a word for a kind of record and something more.
+    - **Kinds of record** are files, records, papers and the like, and also letters, diaries, memorandums, messages and summaries, which the brief's rule didn't count. "Briefing Books" is a name by itself.
+    - **Read past:** the years the files cover ("Files of Alexander M. Haig, Jr., 1981–1982, Lot 82D370"), and the stop or comma of an initial or a "Jr.".
+    - **Read as "Files":** the volumes' misprint "Flies".
+    - **Refused:** a sentence, a quotation, a file number, "Central Files", whoever holds the records, and words that run past 90 letters.
+1224. **More than half of the notes that print a name must agree on it, and the source notes decide before the footnotes do.** Spellings that differ only in case, spaces or punctuation are one name, printed in its commonest spelling. The footnotes are asked only where the source notes print no name or don't agree. After them, the lot has its number alone. In one vote, the footnotes would take a name from 25 lots and change it for 8.
+1225. **A lot that only footnotes cite takes the name they print,** by the same rule.
+1226. **A lot's name has no space at a slash or a dash,** as the volumes print it: "S/S–NSC Files". The index stores "S/S – NSC Files", because `PrintedText` puts a space between two marked-up pieces. The label closes it, and neither the index nor `PrintedText` changes.
+1227. **The last of several citations is read from after its "and"** (2 source notes and 45 citations in footnotes, which names 12 more lots). It's told by what stands before the "and": nothing (", and Conference Files"), or a number that isn't a date ("Microfilm Box 50 and S/S–I Miscellaneous Files"). A year counts as a date there only with its century, since a box's number can have two digits. The orchestrator asked for the same where the words before the "and" are themselves a name of files. That's left out. It would mend 2 footnotes ("IO files and ODA files") and cut a true name in 16 notes ("1976–1977 Human Rights Subject Files and Country Files").
+1228. **In a collection's Sources & Archives, the notes of one lot that store only "Files", "File" or "Folder" decide its name together.** Only they vote, so the name is that of the documents listed under it. Where they print none, or don't agree, they join the lot's documents that have no series. A box, and any other series, keeps its own row there.
+1229. **A job number is told by its repository.** All 2,420 source notes with one have "Central Intelligence Agency" as theirs, and no other lot number does.
+1230. **A lot cited through the National Archives keeps the box its note stores** (68 notes). There each box is a target of its own, so its label has to say which.
+
+### L177's, 2026-12-22
+
+*1231, 1232 and 1243 are the owner's: answers 827, 841 and 843. The rest are L177's own, and stand until the owner keeps them or says otherwise.*
+
+1231. **One note to the Office of the Historian is drafted, for the owner to read, change and file** (the owner's answer 827, "Yes, draft it", at 13:23:11 UTC on 2026-12-22, over "Not now" and over hearing more first). It joins November's finished draft, `OH-Note-2026-11-06.md`, which was never filed, and the errors found since. Nothing goes to the Office unless the owner sends it. The orchestrator's advice, given with the question: send it after 1.1.1 is out, because the Office's corrections change volumes the release is built from.
+
+1232. **The owner kept L169's and L167's own choices** (the owner's answer 841, "Keep them all", at 15:57:53 UTC on 2026-12-22, the recommended choice, over changing some, and over hearing more): decisions 1198 to 1204, 1207 to 1217 and 1220 to 1230, 29 in all. The owner had a list of the 13 a reader would notice, with the way not taken where there was one, and a picture of the four menus of 1216 and 1217 before and after, and was told that keeping them all covers the other 16. The introductions of the two lists above stay as they are: this decision answers them.
+
+1233. **What settles a wrong date:** a file number, a List of Papers, a reply, a receipt, a heading, or the same meeting in another volume. A document's place between its neighbors counts only when the printed date fits there and the stored one doesn't. An enclosure can't be later than the despatch that carried it. A row that none of these settles is a question.
+
+1234. **What settles a wrong page link** is what its own sentence says it cites. Where that is another *Foreign Relations* volume, both pages were read.
+
+1235. **A date the volume's editors corrected in brackets is an error when the correction is a firm day, month or year,** since the Office's guidelines have a mark for a value corrected to follow the editors (`#date_editorial-correction`). A correction the editors doubted, or one of an hour, is a question about the Office's practice.
+
+1236. **A time printed "Z" and stored in another zone is an error.** The Office's own stylesheet gives such a time `+00:00`.
+
+1237. **The note's order:** documents' own dates first, since the stored date decides where a document falls in a search by date; then page links; then papers filed inside others; and questions about practice last.
+
+1238. **One script holds the rules and the verdicts,** and stops when a rule finds a date or a link that no verdict covers, so no row can go out unread. It reads the files from git, and touches no checkout. At a later commit it looks for each row by the words around it, since lines and document numbers move.
+
+1239. **Of November's three findings in passing, one goes in:** the five inclosures of `frus1871`'s paper No. 153 made documents of their own, which the List of Papers settles. The two wrong page numbers in `frus1870`'s List of Papers, and the year of `frus1867p1`'s `d380`, stay out: only the page can settle the first, and the print has the second.
+
+1240. **October's report is corrected on one point,** in two sentences the owner can take out. It said that none of its errors is visible to validation. The Office's rule `date-matches-attributes` warns about 343 of the 383 wrong dates. That comes from a copy of the rule in Python, and not from a run of the Office's.
+
+1241. **November's note is marked as replaced, and stays where it is.** The session log cites its path, and the new script reads its list of papers.
+
+1242. **The note says that an AI model read the rows,** and asks the Office to look at one before it changes a file, in a sentence the owner can take out. October's report didn't say who had read its rows. "Confirmed" is a request to change a file, so the reader should know whose word it is.
+
+1243. **The note goes into the public repository as it stands** (the owner's answer 843, "Yes, as it stands", at 16:44:23 UTC on 2026-12-22, the recommended choice, over changing it first, and over hearing more first), so that its links to the lists work. The two sentences on October's report, the one that says an AI model did the reading, and the questions all stay in. The owner was told that anyone can read it there before it's sent, Part B included, and that it can still be changed. **This isn't a yes to sending it:** nothing goes to the Office but by the owner's own hand, and the advice is after 1.1.1.
+    - **Changed since the owner read it,** at the orchestrator's request: item 4 says why two of the dates change year, and Part B says what the orchestrator checked and names the four volumes of 1945 that have a List of Papers. Naming them showed that one sentence of Part A's limits was wrong, and it now gives the count, 161 of 553.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2116,6 +2169,8 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L172 | — | Places where the app shows something wrong or partial and doesn't say so | What a range's cloud counts, and two sentences (answers 740, 744 and 745), and a sentence more | — |
 | L173 | — | Nine small mends: sorting, Citation Lookup, two pages, the Mac's saves, a person's Career, and Search's copy of the reader's notes and tags | Each (answers 747, 752, 761, 776, 777, 780 to 783, and 785), and two lines of text | L165 |
 | L174 | — | Settings' text, in the app's voice | Its words, group by group (answers 778 and 779 are its first) | L169, for the change |
+| L175 | — | The Archives screens' text, in the app's voice, and ten faults found on the way | Its words, screen by screen (answers 794, 806 to 809, and 816 to 821) | L167, L169, L171, L173 and L174, for the change |
+| L176 | — | The analytics screens' text, in the app's voice | Its words, in six papers (answers 793 and 831 are its first) | L169, L171, L172, L174 and L175, for the change |
 | **Beside the waves** | | | | |
 | L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253, #2266 | The UI tests and their runbook, and the harvest tool's check | — | Before R14 |
 | L154 | — | C ends a stall in minutes and keeps its evidence | How C handles the next stall (answers 661 to 663) | — |
@@ -2123,8 +2178,9 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L155 | — | The watchdog ends a launch hang at once and records the runner's disk | After L154 (answers 675 and 677) | — |
 | L156 | — | The Live Activity tests wait for the queue to open before they wait for it to end | After L155 (answer 683) | — |
 | L157 | — | C's watchdog times a silence from the log's last write and keeps its evidence through a failure or a cancellation | After L156 (answer 685) | — |
+| L177 | — | One note to the Office of the Historian, on errors in its files | The note itself: to read, change and file (answer 827) | — |
 
-**After the reset:** the copy rows for Archives and the analytics screens take their numbers as they start. The analytics one follows L171 and L172, whose sentences it mustn't undo.
+**After the reset:** the copy rows for Archives and the analytics screens are L175 and L176. The analytics one follows L171 and L172, whose sentences it mustn't undo.
 
 **Where rows meet.** By the files the issues cite, most rows change files no other row does, so a wave's rows can be developed side by side. The exceptions set the last column:
 - `MainWindowView.swift`: L125, L133.
@@ -2144,6 +2200,12 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - The reader's two views, `DocumentView.swift` and `MacDocumentView.swift`: L165, L173.
 - Volumes & Storage's two views: L169, L173.
 - `SourceNoteKit`'s two readers of a file number: L159, L171.
+- `ArchiveVisitEditorView.swift`: L164, L169, L175.
+- Source Explorer's two views, `SourceExplorerView.swift` and `MacSourceExplorerView.swift`: L163, L164 for one line, L173, L175.
+- `CentralFilesClassifier.swift`: L163, L175.
+- `CompilationView.swift` and `MacCorpusBrowserWindow.swift`: L162, L175, and L164 for one line of the first.
+- `AnalyticsView.swift`: L164 for one line, L169, L173, L174, L176.
+- `ArchivalAnalyticsExport.swift`: L169, L171, L176.
 
 ### Wave 1
 
@@ -3688,6 +3750,65 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **A15:** an Archives Visit labels a lot with its first document's note. At version 79, 293 of 1,146 lots carry more than one label, and 3,107 notes are listed under a label other than their own. A lot takes the label its notes share, as a collection has since #1692, and a series that is only "Files" is left out. The name is the one FRUS prints just before the number, and a CIA number says "Job" (decision 1150).
 - **The other two of the four:** A18b, the six cross-volume references, went to L159, which makes that file again at version 80. A19 isn't so in the app: at version 79 the badge and the list agree. L167 keeps a test of it.
 
+**L167's record, 2026-12-22.** Built on `claude/l167-lot-names` from `v2` at `6dee55b1` (#2324), in its own session and worktree, `l167-lot-names-315058`, after the orchestrator's go at 09:14 UTC. Three parts, each in commits of its own: A14 in `02958a39b` (a volume whose indexing fails is marked at once), `dcbfc5a94` (a removed volume loses its mark) and `f628b6a16` (the background run); A15 and answer 741, the lots' names, in `ebd1310a2`; and A19, a test alone, in `40016786b`. Then the manuals and the captures' list in `24a281222`; `8121a4160`, the merge of L169's head, `c09a958e2`, which holds `v2` at `73aec70f` (#2325) and which the landing set ran on; `6550b8876`, the merge of `v2` at `b47112aa` (#2326), whose tree is the same; then the records.
+- **A14's second and third commits are the orchestrator's two additions,** and the owner can still refuse either (decisions 1221 and 1222). Each was taken out alone from the end of A14's three, with no conflict. The first two were parsed but not built by themselves: what the tests ran on is the third.
+- **What a reader sees**
+
+| Where | Before | Now |
+|---|---|---|
+| A volume whose indexing fails: the amber badge in Browse, *Needs Attention* in Volumes & Storage, and the banner on the Mac's volume page | Nothing, until the app was next opened. Volumes & Storage counted the volume as indexed | Marked as the pass fails. After a pass over the whole library, marked as that pass ends |
+| A marked volume, once it's removed | In *Needs Attention* for good, with a **Re-index** that could do nothing | Gone from it, and from the next launch's list |
+| iPhone and iPad: indexing that goes on in the background, with a volume marked | The marked volumes alone. The ones still waiting were left | The marked volumes, then the waiting ones |
+| A lot in an Archives Visit | Whatever the index had stored for the lot's first document: most often the number alone, or "Box 2057, Lot M–88" | "CFM Files, Lot M–88", or the number alone where the visit's notes print no name or don't agree |
+| A lot in a collection's Sources & Archives that the index stores as "Files" | "Files, Lot 72 D 316, RG 59, Department of State" | "S/S–NSC Files, Lot 72 D 316, RG 59, Department of State" |
+| A CIA job number, in both | "Lot 83–00036" | "Job 83–00036" |
+
+- **The defects, shown first** (decision 183).
+    - **A14,** at 09:43 UTC, on the iPhone 17 under iOS 27.0: six of the new tests failed on the unfixed code. A pass that failed in reading, and one that failed in storing, marked nothing. Nor did a whole-library pass over a volume of each kind. The Mac page's banner stayed off. A removed volume kept its mark, by either way of removing it, and so did a wiped index. And a background run indexed one of the two volumes it had.
+    - **A15,** at 11:14 UTC, in the kit's suites on this Mac: exactly the nine new tests that should fail did, of 3,956. No lot had its printed name, a box stood where the number alone should, and a CIA job said "Lot". A tenth, on a National Archives box, holds what was already right.
+    - **A19** isn't a fault in the app: at version 80 the list and the badge give the same documents. The test asks both for "POL 2 DOM", which each completes to "POL 2 DOM REP". With that step taken out of both readers, the test fails on both: the list finds nothing and the badge says 0, where each should say 2.
+- **What it changes**
+    - **`IndexingPipeline.volumesCutShort()`** names the volumes a pass left cut short, less any that one is indexing now. `AppState` marks a volume as its pass fails, and asks for that list after a whole-library pass.
+    - **The interrupted-indexing sentinel** lets go of a volume with its index rows (`removeVolume(_:)`, `removeAllVolumesFromIndex()`), and at launch where its file has gone.
+    - **`PrintedLotName`,** new, at the end of `FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift`: the name a note prints just before a lot's number, and the one a lot's notes agree on. It reads the note's own words, which the index keeps whole, so no index version and nothing stored.
+    - **`TripPacketBuilder`** names each lot from its source notes, and from its footnotes where those don't settle it. The letter, the citation help, the list by document and the editor all print the target's label, so they follow.
+    - **Sources & Archives** gives a lot's bare "Files", "File" or "Folder" its name before it groups its rows.
+- **Measured** over a full index at version 80 (L159's), by the kit's own code and by a second copy of the rule in Python, which agree on all 13,984 source notes, all 8,450 citations in footnotes, and all 3,946 lots:
+
+| By volume, as a visit usually meets a lot | Lots |
+|---|---|
+| Named by their source notes | 2,661 |
+| Named by their footnotes, where the source notes print no name or don't agree | 23 |
+| Named by their footnotes, cited nowhere else | 899 |
+| The number alone: the notes don't agree | 42 |
+| The number alone: no note prints a name | 321 |
+
+    - Over the whole series, the source notes alone name 1,016 of 1,146 lots. The brief's rule named 965.
+    - The index stores no series for 11,557 of the 13,984 source notes that cite a State Department lot, a box for 1,576, a bare "Files", "File" or "Folder" for 549, and other words for 302. Of those 549, 495 print a name. With a volume's documents together, 489 take one in Sources & Archives, and 60 join the lot's documents that have no series.
+    - **What the agreement couldn't show.** At first both copies took any two digits for a date, so "Microfilm Box 50 and S/S–I Miscellaneous Files" kept its first half. The test made from that footnote failed in the first run on the mended code, and a year now needs its century there. A list of what each of the rule's refusals keeps out then showed 42 notes refused only for what stands before their "and", such as ", and Conference Files". They're read from after it now, which names 12 more lots.
+    - **Every name the rule gives was read.** The orchestrator read 902 spellings from the source notes and 290 more from the footnotes, as the index spaces them. With no space at a slash or a dash they're 821 and 255, and the row read each name that changed after that: four are new, such as "ARA/LA/PAN Files".
+    - **No name ends in a mark that a sentence could meet,** so L169's rule for a collection's name (`CollectionNameMarks`) isn't needed here. Of the 3,583 names, three end in "Jr.", six in a closing parenthesis, and the rest in a letter or a digit. The lot's number always follows the name, and a label ends in its repository.
+- **What moves with it:** targets are listed by label within a repository, so a named lot goes from among the "Lot …" and "Box …" lines to its name's place in the alphabet. **No stored choice moves:** a visit's tiers, notes and exclusions are kept by the lot's number, and no key changes.
+- **Holds for L171's mend** (the owner's answer 797): the 29 source notes whose stored lot number runs on into the words after it ("64D563 Files of the Policy Planning Staff") give the same name with the number as it is and with it cut short. One is in the tests both ways.
+- **To know**
+    - **The list keeps up to 50 failures.** The sentinel holds the last 50 volumes started. If a full disk failed more than that in one pass, *Needs Attention* would list the last 50, and any other volume whose rows were stored in part. The rest would look like volumes that were never indexed, and the next launch indexes those by itself.
+    - **A volume that fails every time asks for a background run at every backgrounding,** as it did after a relaunch. The orchestrator's word was to leave that.
+    - ***Needs Attention*'s footer** says the volumes there were interrupted when the app last quit. That was already untrue of a volume that had failed, and it's met more often now. The sentence is L174's (its question 12), so the two belong together. If L174 doesn't make 1.1.1, this row has to come back for it.
+- **Seen and left,** each offered to the orchestrator:
+    - **A name printed after the number isn't read:** 33 lots by volume, over 108 notes. The largest is `frus1951v06p1`'s 54 D 423, "John Foster Dulles Peace Treaty File", with 74 of them. About half of the 33 are a folder's name and not the lot's, so a rule would have to tell them apart.
+    - **Nine lots by volume lose words that their label shows today,** because FRUS prints the name after the number or in a form the rule doesn't read. One is "Files of the Office of Northeast Asian Affairs", for `frus1951v06p1`'s 55 D 598.
+    - **767 citations in 759 footnotes lose the start of a lot's name in the index,** 730 of them for lot 66 D 95: FRUS prints "S/S–NSC (Miscellaneous) Files: Lot 66 D 95", and the index keeps it from "Files", since `FootnoteCitationGrammar.clauses(of:)` ends a citation at every parenthesis. That leaves 54 lots by volume with their number alone, and 52 of them would take a name if it were kept. The owner said to keep the whole name in 1.1.1 (answer 814), and L171 has it, at index version 81.
+    - **At the largest text sizes,** a target's row keeps *Set tier* beside its name, so a long name runs to 19 short lines. It did that before, and longer names make it easier to see.
+    - **Names over 90 letters** (72 source notes and 37 footnotes), and **names with no word for a kind of record** ("Current Economic Developments"), leave the lot with its number.
+- **Checks during development,** each heavy job through `Scripts/heavy.sh`: A14's, from 09:55 to 10:05 UTC, 523 tests in 54 types on the iPhone 17 under iOS 27.0, none failed or skipped. The lots', from 11:56 to 12:07 UTC: the kit's suites, 3,956 tests in 483 suites, none failed; then 837 test cases in 79 types on the same iPhone, none failed or skipped, over a build with no warning but the known ones.
+- **The landing set,** at `8121a4160` (tree `931ddffa2`), from 15:00 to 15:28 UTC on 2026-12-22, in one `Scripts/heavy.sh` call: the kit's build, no warning; `swift test`, 6,167 tests in 727 suites, none failed, and no proof written again; build-for-testing for the iPhone 17 under iOS 27.0, only the two known warnings; the unit target there, 9,830 tests in 1,241 suites, 9,813 passed and 17 skipped (the same 17 as in L169's set), none failed; the Mac build, only the two known warnings; and hygiene's seven checks. That's 15 and 24 tests more than L169's set, the ones this row adds. Only `Planning/` changes after it.
+- **Looked at,** in a throwaway test on the iPhone 17 under iOS 27.0, over a copy of the version-80 index: a visit of nine documents, at the default text size and at the third accessibility size; its packet and letter, whose text was also read line by line; a volume's row in Browse before its pass and once it failed; and Volumes & Storage then, and once the volume was removed. Names wrap whole, and nothing is cut.
+- **Not run:** the UI suites, since none reads a lot's label or makes a pass fail. **Not looked at:** the Mac, and an iPad. Both draw the target's row that was looked at (`ArchiveVisitEditorView.targetRow`), which sets no limit on a name's lines.
+- **Captures it makes stale,** the owner's to retake: `ipad/trip-packet.png`, `ipad/trip-packet-options.png` and `macos/trip-packet.png`, whose first target is now *S/S–NSC Files, Lot 63 D 351, RG 59, Department of State*. The App Store's frame 05 is made from the first and the last of them, and the website's tour picture `packet.jpg` is cut from the first. All of them are right for 1.1, so they go with 1.1.1's own.
+- **For the TestFlight notes:** "An Archives Visit now calls a lot file by the name FRUS prints for it, such as S/S–NSC Files. And a volume that couldn't be indexed is marked at once, not after the next launch."
+- **Owed after the merge:** the web edition's note, and the memory hub's record.
+- **Merged** as #2327, `4c8efe9c`, a squash onto `b47112aa` (#2326, L169's) at 16:00:10 UTC on 2026-12-22, by the orchestrator, from its head `f31adb7a`, whose tree, `c60bed0f1`, it keeps; auto-merge was off, and it closed no issue. A passed, and GitHub gave B no runner, so it merged on the Mac's landing set (the owner's answer 648). Recorded by L177, at its head.
+
 **L168. The days two presidents share, in the app** (the owner's answers 722 and 723, decisions 1139 and 1140). Medium, about L97's size; shared code, and a new bundled file. After L167. No index change.
 - **What it does:** 146 documents are placed one by one, from a list that ships with the app, and a rule places any that aren't on it. Three places take the list: the administration profiles' generator, the semantic map's term scope, and the Collections chronology.
 - **What a reader sees:** 55 documents move to the president in office when they were written. Franklin D. Roosevelt gains the most, 23, and Truman loses 22. No volume leaves an administration's list.
@@ -3733,6 +3854,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Captures this makes stale,** for the owner: `ios/search-facets`, `macos/search`, `ipad/document-change-review`, `ipad/data-recovery-export`, `macos/collections`, `ipad/archival-analytics` and `macos/archival-analytics`, and the store frames taken from the first two.
 - **The plan's §6** listed "about a dozen" closing-mark strings and 1.0's refusal sentence for after 1.1.1. This row does all of them, so §6 now says only that.
 - **Owed after the merge:** the web edition's note, and the memory hub's record.
+- **Merged** as #2326, `b47112aa`, a squash onto `73aec70f` (#2325, L163's) at 15:42:25 UTC on 2026-12-22, by the orchestrator, from its head `c09a958e`, whose tree, `dad7a6cad`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L167, at its head.
 
 **L170. An exact phrase that matches across a heading's end** (#2321; the owner's answer 726, decision 1142; first recorded by L2). Medium; shared code. After L159, since both change `IndexingPipeline.swift`. No index change.
 - **What's wrong:** a heading that ends *to Minister Long*, with *[Telegram]* after it, matches "long telegram".
@@ -3763,6 +3885,18 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 **L174. Settings' text, in the app's voice** (decisions 1141, 1163 and 1164). Medium; app text. In two stages: the words first, started 2026-12-22, and the change after L169.
 - **What it covers:** about 1,195 strings in 29 files, in the app's own four groups: Library, Research, Reading & Search, and System. The owner approves each group's words.
 - **With it:** *Research rail* everywhere, and American spelling in the Privacy Policy and both manuals.
+
+**L175. The Archives screens' text, in the app's voice** (decision 1141; the owner's answers 794, 806 to 809, and 816 to 821). Large; app text, with some shared code. In two stages: the words first, started and approved on 2026-12-22, and the change after L167, L169, L171, L173 and L174. No index change.
+- **What it covers:** Source Explorer (530 texts read, 213 to change); Archives Visits and their packet (about 330 read, 60 to change); and Browse ▸ Archives, with a volume's Sources (116 read, 40 to change and five new).
+- **With it:** one name each for the National Archives' catalog (*NARA Catalog*), a CIA job's number (*Job Number*), and what the volumes cite and don't print (*Unprinted Material*); a button in an Archives Visit that lists every document behind a target; four confirmations before a deletion; and the tests for the access statuses that L171 adds to divided lots.
+- **Ten faults,** each in a commit of its own with a test (answer 821). The first three are on the Mac's Source Explorer, where an answer from the National Archives' catalog can appear under another document. The fifth is the largest: 858 of the 870 documents dated January 1 to August 14, 1906 get no film. If time runs short, the faults are what's left out.
+- **For the owner:** nothing more, unless the new index makes an approved sentence untrue.
+
+**L176. The analytics screens' text, in the app's voice** (decision 1141; the owner's answers 793, 820, and 831). Large; app text, shared code, and one bundled file. In two stages: the words first, started 2026-12-22 in six papers, and the change after L169, L171, L172, L174 and L175. No index change.
+- **What it covers:** about 2,100 texts. The first paper, on the semantic map, its slices and figures, and Browse's clusters, is approved (answer 831: 377 texts read, 58 to change and eight new). Then Archival Analytics; Corpus Analytics, Collocates, and the method block that every chart's file carries; the word cloud; Person Analytics, Cross-Reference Analytics, and the graph; and About the Series, with Chronology.
+- **First, a volume counts under the years in its title** (answer 793), narrowed to its documents' own years. That moves 54 volumes, 45 of them to another decade, and makes `source-provenance-index.json` again after L171.
+- **With it:** eight texts the owner picked on 2026-12-06 that the app never got (decision 567).
+- **For the owner:** papers 2 to 6.
 
 ### Beside the waves
 
@@ -3959,6 +4093,47 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
 - **Merged** as #2307, `6918a187`, a squash onto `b6addd78` (#2306, L156's) at 19:53:36 UTC on 2026-12-18, from its head `d398d1de`, whose tree, `6439ae7a7`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L143, at its head.
 
+**L177. One note to the Office of the Historian, on errors in its files** (the owner's answer 827, decision 1231). Documents and data only, and a great deal of reading. Started 2026-12-22. R14 doesn't wait for it.
+- **What it makes:** the note, in two parts: one the owner can send as it stands, and one for the owner alone. Beside it, one read-only script and a list for each kind of error. November's note is marked as replaced.
+- **What it may not do:** post anything, download a page image, or put a row in the note that nobody has read.
+- **After it lands:** one command says what still stands at any later commit of the Office's, and on which line.
+
+**L177's record, 2026-12-22.** Built on `claude/l177-office-note` from `v2` at `73aec70f` (#2325), in its own session, in the worktree L163 left, `l163-pre-1906-placement-e5de95`. It changes files under `Planning/` alone: no app code, no test and no bundled file. Nothing was posted to the Office. `v2` was merged in at `4c8efe9c` (#2327): the plan's decisions and the session log met L169's and L167's, which stay first.
+
+- **What it made:** `OH-Note-2026-12-22.md`, and in the folder of that name `office_errors.py` (standard library alone), its printout `summary.txt`, and ten lists.
+- **What the note reports,** at the Office's `e971439bc`, each count "at least":
+
+| | What | How many |
+|---|---|---|
+| 1 | Documents' own dates that aren't the ones printed | 383 in 122 volumes |
+| 2 | Page links that open the wrong page | 2,115 in 219 volumes |
+| 3 | Papers filed inside an earlier paper (November's) | 196 in 44 volumes, and 8 questions |
+| 4 | Old-style dates stored as if new style | 237 in 45 volumes |
+| 5 | Times printed "Z" and stored in another zone | 96 in 7 volumes |
+| 6 | Clock times that aren't the ones printed | 214 in 116 volumes |
+| 7 | Dates of enclosures, and others inside documents | 194 in 76 volumes |
+| 8 | Dates the editors corrected, stored uncorrected | 331 in 134 volumes, 201 of them questions |
+| 9 to 11 | Two volumes' lists, printed numbers stored as source notes, and single items (November's, but for most of the last) | 2, 385 and 10 |
+
+- **More than the brief had.** Its first look read only a plain "Month D, YYYY" in a document's first date, and one volume's links. Part B's B.2 sets the two side by side.
+- **One cause each, by the look of it:** `frus1977-80v03`'s 70 dates, where every 4th to 9th of a month is stored as the 1st; `frus1950v07`'s 18, a month early; the month of receipt in `frus1870` and `frus1871`; `frus1865p3`'s 21 between `d371` and `d403`, each stored as the 3rd, the 4th or the 8th of its month; and page numbers linked wherever one was printed, 1,734 of them to a page of their own volume.
+- **Found on the way:**
+    - The Office's own rule warns about most of the wrong dates already. It gives 3,774 warnings in all. For 1,183 the only reason is an afternoon hour printed `p. m.` with a space, or `p.m`, which it reads as morning.
+    - `frus1881`'s `d636` was first called right, and isn't: it prints the old style alone, and its own note says so. A search for others like it found eight.
+- **Checked:**
+    - **November's two scripts,** run again at `e971439bc`: all five items on the same lines, and both lists byte for byte.
+    - **Every candidate,** read where it stands. The script stopped on about 80 that had been read as right and not recorded.
+    - **Forty confirmed rows at random, read again** as if new: none changed its mark, and one got a better reason. **Forty links more:** none wrong, and one missed neighbor added.
+    - **All 348 quotations in the lists** looked up in the files. Three weren't word for word, and were corrected.
+    - **The script twice at `e971439bc`:** the same eleven files, byte for byte. **At a made-up later commit,** in a clone of the row's own (corrections, moved lines, a paper restored with every document after it renumbered, and one new error): it found every row, said which were corrected, and named the new error. **At the Office's files of 2025-09-29:** every row but two, whose volumes had no documents yet.
+    - **By the orchestrator,** before the owner saw the note (from 16:34 to 16:41 UTC): all 4,159 rows looked up at their lines, 62 drawn at random read with their reasons and agreed with, both commands run, and the group claims tried with code of its own. It asked why the year of two old-style dates changes, which the list now says, and for the names of the four later volumes that have a List of Papers.
+    - **Naming those four found a wrong sentence.** The note had said that every volume after 1945 but four has none, as November's summary does. The four are of 1945 (`frus1945v01`, `frus1945Malta`, `frus1945Berlinv01` and `frus1945Berlinv02`), and no volume from 1946 on has one. A second count of all 553, by November's definition, gives its figures: 161 have one and 392 have none. The note now gives the whole count.
+- **Not run:** the Office's own rule, which was copied into Python (it gives the right answer on all seven dates of the Office's test of it); and any build or test here, since no code changed. No page image was downloaded: 191 rows wait on the page, and Part B lists them. Links outside documents weren't read.
+- **Repository checks:** `Scripts/check_repo_hygiene.py` passed 7 of 7.
+- **For the TestFlight notes:** none.
+- **The owner let it into the repository** as it stands (decision 1243). **What still waits on the owner:** B.1's five choices, and sending it. The links in Part A work once this is on `v2`.
+- **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
+
 ---
 
 ## 2. The watch on the Office's corpus
@@ -4018,7 +4193,7 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 
 ### Made ready ahead
 
-**R14. The candidate, 1.1.1.** It starts when the last of L159 to L174 to land has merged, or when the owner says: it follows that row, not L144, since the owner took Wave 6 (answer 689) and the rows after the reset (decisions 1131, 1141, 1148 and 1155). Its archival files, with the two rules before them (906 and 1105), are L171's if it lands, and R14 then checks them. 1.1.1 ships with index version 81 if L171 lands, and 80 if it doesn't, so a reader's device indexes once either way; the notes and *What's New* say so, and how long the first launch's re-index takes.
+**R14. The candidate, 1.1.1.** It starts when the last of L159 to L176 to land has merged, or when the owner says: it follows that row, not L144, since the owner took Wave 6 (answer 689) and the rows after the reset (decisions 1131, 1141, 1148 and 1155). Its archival files, with the two rules before them (906 and 1105), are L171's if it lands, and R14 then checks them. 1.1.1 ships with index version 81 if L171 lands, and 80 if it doesn't, so a reader's device indexes once either way; the notes and *What's New* say so, and how long the first launch's re-index takes.
 - **The version number is put to the owner then:** "probably" 1.1.1, in their words. The build takes the next free number, 1866 unless 1.1 needs one first.
 - **The bump,** by `CLAUDE.md`'s list: the build and version, the README and its mirror, both TestFlight notes (what changed since 1.1, with the fixes in one line), the debug symbols and the CloudKit schema's stamp.
 - **First, the rule that leaves the Office's notices for documents not yet released out of About the Series' source notes,** unless R15 or an earlier row has written it (decision 906, the owner's answer 581). `SourceProvenanceIndexGenerator` counts each as a note that cites nothing: 696 when L128 counted them, 397 in `frus1981-88v16` and 299 in `frus1977-80v27`, all under *Other / Unclassified*. A small rule with its test, in a commit of its own. The fifth file below is made with it, and R14 measures what it moves in the chart, its texts and its pictures.
@@ -4368,6 +4543,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **Once 1.1.1 is done and checked, if the Office hasn't published:** whether it waits (decision 851).
 - **For 1.1.1:** the version number; TestFlight's archives, uploads and tags; the device pass; the map's region names; the shard push; App Store Connect; and the Privacy Policy pasted again, once L174 lands (decision 1164).
 - **For after 1.1.1:** the iCloud schema deploy that a collection's own numbers need (decision 1156, answer 764).
+- **After 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian, `OH-Note-2026-12-22.md` (L177). Its Part B has the five things to decide, and the command that says what still stands that day.
 - **Keep until R14 has used it:** `~/Library/Caches/FRUS-Explorer/r11/`.
 - **Whenever they like:** deleting R12's test leftovers, and the iPad's sysdiagnose in Downloads, which has been read (the owner's checklist, §5); and archiving R11's session from the sidebar.
 

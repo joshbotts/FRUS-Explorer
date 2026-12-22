@@ -105,4 +105,31 @@ struct IndexingStateTrackerTests {
         let ids = await tracker.interruptedVolumeIds()
         #expect(ids.isEmpty, "markCompleted on an unknown ID must leave the store empty")
     }
+
+    @Test("interruptedVolumeIds(withFilesIn:) leaves out a volume whose file has gone, and forgets it (L167)")
+    func aVolumeWithNoFileIsForgotten() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("frus-sentinel-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try Data("<TEI/>".utf8).write(to: directory.appendingPathComponent("frus1969-76v01.xml"))
+        let tracker = makeTracker()
+        await tracker.markStarted(volumeId: "frus1969-76v01")
+        await tracker.markStarted(volumeId: "frus1969-76v02")
+
+        #expect(await tracker.interruptedVolumeIds(withFilesIn: directory) == ["frus1969-76v01"])
+        #expect(await tracker.interruptedVolumeIds() == ["frus1969-76v01"],
+                "the entry of a volume with no file must go, or the next launch would read it again")
+    }
+
+    @Test("forgetAll removes every entry, and a volume started after it is named (L167)")
+    func forgetAllRemovesEveryEntry() async {
+        let tracker = makeTracker()
+        await tracker.markStarted(volumeId: "frus1969-76v01")
+        await tracker.markStarted(volumeId: "frus1969-76v02")
+        await tracker.forgetAll()
+        #expect(await tracker.interruptedVolumeIds().isEmpty)
+        await tracker.markStarted(volumeId: "frus1969-76v03")
+        #expect(await tracker.interruptedVolumeIds() == ["frus1969-76v03"])
+    }
 }
