@@ -561,11 +561,14 @@ let package = Package(
         /// (the same editorial dates `IndexingPipeline.extractDateRange` prefers), classifies
         /// each document as point-dated (single day) / range-dated (multi-day editorial notes)
         /// / undated, and attributes it to the presidential administration(s) in office when it
-        /// was written — half-open `[start, end)` for point dates, any-overlap for ranges. The
+        /// was written — half-open `[start, end)` for point dates, any-overlap for ranges, and for a
+        /// document dated on the day the presidency changed the kit's list and rule
+        /// (`PresidentialHandovers`, row L168), which is why it depends on FRUSCoreKit. The
         /// per-administration and per-volume document/volume counts feed the SA-2 "Administration
         /// Production Profiles" dashboard. Entirely offline.
         .target(
             name: "AdministrationProfilesIndexGeneratorCore",
+            dependencies: [.target(name: "FRUSCoreKit")],
             path: "AdministrationProfilesIndexGeneratorCore",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
@@ -583,7 +586,7 @@ let package = Package(
         /// determinism).
         .testTarget(
             name: "AdministrationProfilesIndexGeneratorTests",
-            dependencies: [.target(name: "AdministrationProfilesIndexGeneratorCore")],
+            dependencies: [.target(name: "AdministrationProfilesIndexGeneratorCore"), .target(name: "FRUSCoreKit")],
             path: "AdministrationProfilesIndexGeneratorTests",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
