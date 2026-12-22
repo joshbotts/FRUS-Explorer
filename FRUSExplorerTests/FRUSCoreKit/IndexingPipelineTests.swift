@@ -8487,25 +8487,23 @@ struct CollectionAuthorityLocalTests {
     /// Notes of the Department's file of National Intelligence Estimates, spaced as their tags leave them, and one of another
     /// file whose name begins alike. A note's text keeps a space at a tag beside a dash (the owner's answer 797).
     private static let estimates: [(id: String, note: String)] = [
-        // frus1955-57v07 d217 and d270
-        ("d217", "Source: Department of State, <gloss>INR</gloss>–<gloss>NIE</gloss> Files, Secret."),
-        ("d270", "Source: Department of State, <gloss>INR</gloss>–<gloss>NIE</gloss> Files. Secret."),
-        // frus1955-57v10 d43 and frus1958-60v05 d8
-        ("d43", "Source: Department of State, INR–<gloss>NIE</gloss> Files. Secret."),
-        ("d8", "Source: Department of State, INR Files. Secret."),
+        // frus1952-54v08 d552 and d633
+        ("d552", "<gloss>INR</gloss>–<gloss>NIE</gloss> files"), ("d633", "<gloss>INR</gloss>–<gloss>NIE</gloss> files"),
+        // frus1952-54v12p2 d395 and frus1952-54v08 d491
+        ("d395", "INR–<gloss>NIE</gloss> files"), ("d491", "<gloss>INR</gloss> files"),
     ]
 
     @Test("A collection's documents are found however their notes space its name")
     func documentsFoundWhateverTheSpacing() async throws {
         try await withTempDir { dir in
-            let pipeline = try await indexFixture(dir: dir, volumes: [("frus1955-57v07", Self.estimates)])
+            let pipeline = try await indexFixture(dir: dir, volumes: [("frus1952-54v08", Self.estimates)])
             // The list prints the name without a tag's spaces, and no note stores it so.
             let stats = try await pipeline.localCollectionStats(
                 lotFileNorm: nil, repository: nil, recordGroup: nil, names: ["INR–NIE Files"])
-            #expect(stats.documentCount == 3, "INR Files is another file; got \(stats.documentCount)")
+            #expect(stats.documentCount == 3, "INR files is another file; got \(stats.documentCount)")
             let listed = try await pipeline.collectionNeighbors(
                 lotFileNorm: nil, repository: nil, recordGroup: nil, names: ["INR–NIE Files"])
-            #expect(listed.documents.map(\.documentId) == ["d43", "d217", "d270"])
+            #expect(listed.documents.map(\.documentId) == ["d395", "d552", "d633"])
             #expect(listed.totalCount == stats.documentCount)
             #expect(listed.basis == "INR–NIE Files")
         }
@@ -8514,12 +8512,12 @@ struct CollectionAuthorityLocalTests {
     @Test("A row of a volume's list finds its documents by its collection's name, spaced as they are")
     func aliasFallbackWhateverTheSpacing() async throws {
         try await withTempDir { dir in
-            let pipeline = try await indexFixture(dir: dir, volumes: [("frus1955-57v07", Self.estimates)])
+            let pipeline = try await indexFixture(dir: dir, volumes: [("frus1952-54v08", Self.estimates)])
             let found = try await pipeline.archivalNeighbors(
                 forLotFile: nil, recordGroup: nil, series: "INR–NIE Files",
                 aliasFallback: .init(lotFileNorm: nil, names: ["INR–NIE Files"]))
-            // The first form with documents wins, and the commonest comes first: "INR – NIE Files".
-            #expect(found.documents.map(\.documentId) == ["d217", "d270"])
+            // The first form with documents wins, and the commonest comes first: "INR – NIE files".
+            #expect(found.documents.map(\.documentId) == ["d552", "d633"])
             #expect(found.basis == "INR–NIE Files (collection authority)", "as the list prints the name; got \(found.basis ?? "nil")")
         }
     }

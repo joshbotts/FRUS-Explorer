@@ -321,7 +321,7 @@ struct TripPacketBuilderTests {
     /// (`ArchiveVisitTargetKeys` has the count, and what a stored row on the old key does). d4
     /// is what still keys on its text: a designation the grammar does not read.
     @MainActor
-    @Test("Department-led and CFPF-origin Subject-Numeric rows key on the class they give, and on their text when they give none")
+    @Test("Department-led and CFPF-origin Subject-Numeric rows key on the class they give, and on their text when they give none; the National Archives' on its collection")
     func otherSubjectNumericOriginsKeyOnTheirClass() async throws {
         let cfpfRaw = "Source: National Archives, RG 59, Central Foreign Policy File, 1970–73, POL 27–14 Arab-Israeli. Confidential."
         let unreadRaw = "Source: Department of State, Central Files, UN 6 ChiCom. Secret; Priority; Exdis."
@@ -330,8 +330,8 @@ struct TripPacketBuilderTests {
             record("v1", "d1", era: "subject_numeric", repository: "Department of State",
                    series: "POL 27 VIET S", rg: "RG-59",
                    rawText: "Source: Department of State, Central Files, POL 27 VIET S. Secret."),
-            // frus1969-76ve11p1/d429 — led by the National Archives. Index version 80 stored it as the CFPF's, for its
-            // remark.
+            // frus1969-76ve11p1/d429 — led by the National Archives, so its key is its collection's (#1543, owner decision
+            // 8). Index version 80 stored it as the CFPF's, for its remark, and its key was its class.
             record("v1", "d2", era: "subject_numeric", repository: "National Archives", series: "Central Files", rg: "59",
                    rawText: "Source: National Archives, RG 59, Central Files, 1970–1973, POL 15–1 JAM. Confidential. (Ibid., Central Foreign Policy File, [no film number])"),
             // frus1969-76ve09p2/d78 — `.cfpfFile`, a designation in title case.
@@ -345,19 +345,19 @@ struct TripPacketBuilderTests {
             documents: [("v1", "d1"), ("v1", "d2"), ("v1", "d3"), ("v1", "d4")], researchQuestion: nil,
             dataSource: stub)
         let byKey = Dictionary(uniqueKeysWithValues: model.targets.map { ($0.key, $0) })
-        #expect(Set(byKey.keys) == ["class|POL 27 VIET S", "class|POL 15-1 JAM",
+        #expect(Set(byKey.keys) == ["class|POL 27 VIET S", "coll|National Archives|Central Files",
                                     "class|POL 27-14 ARAB-ISRAELI", "r|\(unreadRaw)"],
                 "got \(byKey.keys.sorted())")
         #expect(byKey["class|POL 27 VIET S"]?.form == .decimalClass)
         #expect(byKey["class|POL 27 VIET S"]?.label == "Subject-Numeric File POL 27 VIET S")
-        #expect(byKey["class|POL 15-1 JAM"]?.form == .decimalClass)
+        #expect(byKey["coll|National Archives|Central Files"]?.form == .collection)
         #expect(byKey["class|POL 27-14 ARAB-ISRAELI"]?.form == .decimalClass)
         #expect(byKey["class|POL 27-14 ARAB-ISRAELI"]?.label == "Subject-Numeric File POL 27-14 ARAB-ISRAELI")
         #expect(byKey["r|\(unreadRaw)"]?.form == .raw)
         #expect(model.targets.allSatisfy { $0.category == .subjectNumericFile })
         // Each row names its file: the stored identifier, the class key, the read designation.
         #expect(byKey["class|POL 27 VIET S"]?.drawnFrom.first?.fileDesignation == "POL 27 VIET S")
-        #expect(byKey["class|POL 15-1 JAM"]?.drawnFrom.first?.fileDesignation == "POL 15-1 JAM")
+        #expect(byKey["coll|National Archives|Central Files"]?.drawnFrom.first?.fileDesignation == "POL 15–1 JAM")
         #expect(byKey["class|POL 27-14 ARAB-ISRAELI"]?.drawnFrom.first?.fileDesignation == "POL 27-14 ARAB-ISRAELI",
                 "a row keyed on its class prints the class key; through version 68 this one printed “POL 27–14 Arab-Israeli”")
         #expect(byKey["r|\(unreadRaw)"]?.drawnFrom.first?.fileDesignation == "UN 6 ChiCom")
