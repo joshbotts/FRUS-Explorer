@@ -726,8 +726,10 @@ struct SearchResultRouteTests {
         #expect(browse.timelineBiasCaption == nil)
         #expect(browse.captureTruncationWarning == nil)
         // Whole, so no clause says the capture stopped short. Since #1758 the record says what the browse was, since a
-        // browse has no words for the corpus to record: its subject, from the filters the rows were found under.
-        #expect(browse.captureProvenanceDescription == "Search results (subject Chemical and Bacteriological Warfare)")
+        // browse has no words for the corpus to record: its subject, from the filters the rows were found under. A
+        // subject area is named as one since row L170 (the owner's answer 833), beside a single subject, which 45 of
+        // the 106 areas share a name with. It read "subject Chemical and Bacteriological Warfare".
+        #expect(browse.captureProvenanceDescription == "Search results (subject area Chemical and Bacteriological Warfare)")
         #expect(!browse.isCapturePartial, "a working corpus saved from it is every matching document")
 
         // The control: the same documents through a keyword search stop at 1,000 and say so.

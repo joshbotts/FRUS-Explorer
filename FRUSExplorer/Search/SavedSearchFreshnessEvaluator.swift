@@ -223,12 +223,10 @@ enum SavedSearchFreshnessEvaluator {
     /// other devices, where everything the person is in would then read as new.
     private static func count(of saved: SavedSearch, service: SearchService,
                               people: PersonMentionStore?) async -> (matches: Int?, byPerson: Bool) {
-        guard canCount(saved.searchParameters, indexVersion: service.pipeline.installedDateIndexVersion) else {
-            return (nil, false)
-        }
         // Asked before the person is looked for: people gathered in between must not let the number a search keeps be counted.
         let holdsPeople = (try? await people?.holdsPeople()) == true
         let parameters = await saved.searchParameters.findingPerson(using: people)
+        guard canCount(parameters, indexVersion: service.pipeline.installedDateIndexVersion) else { return (nil, false) }
         let person = parameters.personRollupId
         if person != nil, !holdsPeople || person == PersonFilterBinding.personNotOnDevice { return (nil, false) }
         return (try? await service.searchCount(parameters: parameters), person != nil)

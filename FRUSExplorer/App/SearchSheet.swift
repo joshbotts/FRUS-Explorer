@@ -1575,7 +1575,7 @@ struct MacSearchWindowView: View {
     /// The hover text naming where a token's value is edited.
     private func editorHelpText(for field: SearchFilterField) -> String {
         switch field.editor {
-        case .inlineMenu where field == .type && searchVM.parameters.documentTypeFilter == .documentsOnly:
+        case .inlineMenu where searchVM.parameters.documentTypeFilter == .documentsOnly && field == .type:
             // Said on the token, since a menu's item shows no help: macOS 27.3 gives it neither to the pointer nor to
             // VoiceOver, and the three this menu's items had were never seen (row L170, 2026-12-22).
             return String(localized: "search.token.editor.documentsOnly.help",

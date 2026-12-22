@@ -553,11 +553,14 @@ struct ChecklistStripTests {
         let keyword = try Self.declaration("private func search(run: Int) async -> Bool {", in: iOS)
         #expect(keyword.contains("settleChecklist(for: ChecklistAnchor(query: submittedQuery, parameters: params))"))
         let meaning = try Self.declaration("private func searchMeaning(run: Int) async -> Bool {", in: iOS)
+        // Read once since row L170, and the anchor and the run take the same ones. Each read them for itself before.
+        let ranAt = try #require(meaning.range(of: "let ran = searchParameters"))
         let anchorAt = try #require(meaning.range(of:
-            "let checklistAnchorOfThisRun = ChecklistAnchor(query: submittedQuery, parameters: searchParameters)"))
-        let awaitAt = try #require(meaning.range(of: "try await backend.run("))
+            "let checklistAnchorOfThisRun = ChecklistAnchor(query: submittedQuery, parameters: ran)"))
+        let awaitAt = try #require(meaning.range(of: "try await backend.run(query: submittedQuery, parameters: ran)"))
         let settleAt = try #require(meaning.range(of: "settleChecklist(for: checklistAnchorOfThisRun)"))
-        #expect(anchorAt.upperBound < awaitAt.lowerBound, "the anchor is read before the await")
+        #expect(ranAt.upperBound < anchorAt.lowerBound && anchorAt.upperBound < awaitAt.lowerBound,
+                "the anchor is read before the await")
         #expect(awaitAt.upperBound < settleAt.lowerBound, "and settled when the rows are in")
     }
 
