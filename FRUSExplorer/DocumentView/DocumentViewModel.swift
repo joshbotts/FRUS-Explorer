@@ -77,6 +77,9 @@ import SwiftData
 ///          published; `DocumentLoadError` says it in words a reader can read
 ///   1.15 — L165 (the owner's answer 732): `entryAsRead`, the document under its own heading and number, which the
 ///          Mac draws in place of what the route in passed; `printedHeading`
+///   1.16 — L165 (the owner's answer 742): every citation cites `entryAsRead`, which carries the dateline and the note
+///          flag as well, so BibTeX, RIS, Zotero and a Chicago or Turabian note say the same whichever way the
+///          document was opened; `printedDateline`
 @Observable
 @MainActor
 public final class DocumentViewModel {
@@ -111,6 +114,11 @@ public final class DocumentViewModel {
     /// ``documentTitle`` is the name a list shows instead: it adds the number to a note headed only *Editorial Note*
     /// (#1372). A citation prints this one, so ``entryAsRead`` carries this one.
     public private(set) var printedHeading: String?
+
+    /// The dateline the volume prints on the document, as the index stores it
+    /// (`IndexingPipeline.extractDateline(from:)`). Set during `load`; `nil` until then, and for a document that
+    /// prints none.
+    public private(set) var printedDateline: String?
 
     /// `true` while the document is being parsed/converted.
     public var isLoading: Bool = false
@@ -244,8 +252,14 @@ public final class DocumentViewModel {
     /// number is cited with none, as every export cites it, rather than with the editors'
     /// bracketed description as its number; and the four routes agree, where BibTeX, RIS and
     /// Zotero read the entry's number alone and dropped it for a document opened without one.
-    private var citedDocument: FRUSDocumentMetadata {
-        FRUSDocumentMetadata(citing: entry, printedNumber: resolvedDocumentNumber ?? entry.documentNumber)
+    ///
+    /// Its heading and dateline are the document's own too, by way of ``entryAsRead`` (L165, the owner's answer 742).
+    /// Until then they were whatever the route in had passed. Document 34 of 1961–1963, Volume VI, opened from
+    /// Citation Lookup, was exported under the title *Exact match*, and from a link under its volume's; and a
+    /// document opened from History, a collection or a cross-reference lost its place and date from a Chicago note.
+    var citedDocument: FRUSDocumentMetadata {
+        let read = entryAsRead
+        return FRUSDocumentMetadata(citing: read, printedNumber: resolvedDocumentNumber ?? read.documentNumber)
     }
 
     /// Plain-text version of `formattedCitation` with Markdown italic markers stripped.
@@ -342,7 +356,7 @@ public final class DocumentViewModel {
             volume: volMeta,
             year: effectivePublicationYear(volMeta: volMeta),
             url: canonicalDocumentURL?.absoluteString,
-            isEditorialNote: entry.isEditorialNote,
+            isEditorialNote: entryAsRead.isEditorialNote,
             tags: tags,
             notes: notes
         )
@@ -507,6 +521,8 @@ public final class DocumentViewModel {
             }
             // #2071: the year read from the parse as the index stores it, before an override reshapes the AST.
             sourceExplorerYear = SourceExplorerDocumentContext.year(of: ast, volumeId: entry.volumeId)
+            // L165: the dateline as the index stores it, for the same reason.
+            printedDateline = IndexingPipeline.extractDateline(from: ast.nodes)
 
             // #279 / W-4 (owner decision: the override restyles the body, not only the
             // metadata). The parse's own shape is recorded first — it is the restore value
@@ -591,30 +607,35 @@ public final class DocumentViewModel {
 
     // MARK: - The Document as Read
 
-    /// The document this model opened, under its own heading and number once it's read (L165, the owner's answer 732).
+    /// The document this model opened, under its own heading, number and dateline once it's read (L165, the owner's
+    /// answers 732 and 742). The Mac draws it, and every citation and export cites it (``citedDocument``).
     ///
     /// A route in passes what it has. A cross-reference knows only its target's id and passes that as the heading,
-    /// Citation Lookup passes the volume's id and the document's, a `frusexplorer://` link its volume's title, and
-    /// about half of the routes pass no number. The parse has both, as the index stores them, so a document reads the
-    /// same whichever way it was opened. Until L165 the Mac went on drawing what was passed: `d34` in the middle of
-    /// the toolbar, for *34. Letter From President Kennedy to Chairman Khrushchev*.
+    /// Citation Lookup passes the volume's id and the document's, a `frusexplorer://` link its volume's title. About
+    /// half of the routes pass no number, and more pass no dateline. The parse has them all, as the index stores them,
+    /// so a document reads the same whichever way it was opened. Until L165 the Mac went on drawing what was passed:
+    /// `d34` in the middle of the toolbar, for *34. Letter From President Kennedy to Chairman Khrushchev*.
     ///
     /// It's the entry as passed until the document is read, and after a load that failed, when nothing better is
-    /// known. For a document that prints no heading, the heading passed stays, unless it names the volume or only the
-    /// document's ids (``readingHistoryTitle``'s rule, and the bare id): then the entry has none, and each place that
-    /// draws a heading falls back to the id in its own way.
+    /// known. Seven documents print no heading, each of them numbered, and their entry has none, whatever was passed:
+    /// History can hold a stand-in 1.1 stored for one, *Exact match* among them. A section of the volume that prints
+    /// none, which has no number, keeps the heading passed, unless it names the volume or only the section's ids
+    /// (``readingHistoryTitle``'s rule, and the bare id). Each place that draws a heading falls back to the id in its
+    /// own way.
     var entryAsRead: DocumentBrowserEntry {
         guard renderModel != nil else { return entry }
-        let passed = ReadingHistoryTitle.documentTitle(stored: entry.header, volumeTitle: volumeEntry?.title,
-                                                       volumeId: entry.volumeId, documentId: entry.documentId)
+        let number = resolvedDocumentNumber ?? entry.documentNumber
+        let passed = number != nil ? nil
+            : ReadingHistoryTitle.documentTitle(stored: entry.header, volumeTitle: volumeEntry?.title,
+                                                volumeId: entry.volumeId, documentId: entry.documentId)
         return DocumentBrowserEntry(
             documentId: entry.documentId,
             volumeId: entry.volumeId,
-            documentNumber: resolvedDocumentNumber ?? entry.documentNumber,
+            documentNumber: number,
             header: printedHeading ?? (passed == entry.documentId ? nil : passed) ?? "",
-            dateline: entry.dateline,
+            dateline: printedDateline ?? entry.dateline,
             sourceNote: entry.sourceNote,
-            isEditorialNote: entry.isEditorialNote,
+            isEditorialNote: effectiveIsEditorialNote ?? entry.isEditorialNote,
             footnoteAnchor: entry.footnoteAnchor)
     }
 
