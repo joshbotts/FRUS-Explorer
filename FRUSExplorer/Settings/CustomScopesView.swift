@@ -47,6 +47,7 @@ import SwiftData
 ///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668), so a one-volume scope reads "not
 ///          indexed yet" where it read "none"
+///   1.6 — L174 (the owner's answer 794): the question before a delete hangs on the row that asks it
 struct CustomScopesView: View {
 
     @Environment(AppState.self) private var appState
@@ -69,12 +70,19 @@ struct CustomScopesView: View {
     ///
     /// Two pieces of state that must agree can disagree. One value cannot.
     @State private var editorTarget: ScopeEditorTarget?
-    /// The scope pending delete confirmation, or `nil`.
+    /// The question a row's swipe asks, and of which scope.
     ///
     /// A bare `.onDelete` was enabling SwiftUI's default full-swipe, so one uninterrupted gesture
     /// destroyed a hand-curated volume set with no confirmation and no undo. macOS has always
     /// asked ("Delete Scope?"); this asks the same question in the same words.
-    @State private var scopeToDelete: CustomVolumeScope?
+    @State private var deleting = RowDeleteQuestion()
+
+    /// The question itself, the same for every scope.
+    static var deleteQuestion: DeleteQuestion {
+        DeleteQuestion(title: String(localized: "settings.scopes.delete.title", defaultValue: "Delete Scope?"),
+                       message: String(localized: "settings.scopes.delete.message",
+                                       defaultValue: "Searches already run with this scope are unaffected."))
+    }
 
     var body: some View {
         List {
@@ -92,16 +100,14 @@ struct CustomScopesView: View {
                             scopeRow(scope)
                         }
                         .buttonStyle(.plain)
-                        // `allowsFullSwipe: false` rather than a bare `.onDelete`: the swipe arms
-                        // the confirmation instead of performing the delete, so a stray full
-                        // swipe cannot destroy a hand-curated scope.
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
-                                scopeToDelete = scope
-                            } label: {
-                                Label(String(localized: "common.delete", defaultValue: "Delete"),
-                                      systemImage: "trash")
-                            }
+                        // The swipe asks and doesn't delete, so a stray full swipe cannot destroy a
+                        // hand-curated scope. The question is the one the macOS pane raises, in the same words
+                        // and under the same keys. It hangs on the row, so that its arrow points there (L174,
+                        // answer 794).
+                        .swipesToDelete { deleting.ask(Self.deleteQuestion, of: scope.id) }
+                        .asksToDelete(row: scope.id, $deleting) {
+                            modelContext.delete(scope)
+                            try? modelContext.save()
                         }
                         .contextMenu {
                             wordCloudAction(scope)
@@ -123,32 +129,12 @@ struct CustomScopesView: View {
                             defaultValue: "Scopes sync to your other devices via iCloud. Deleting a scope does not affect searches already run with it."))
             }
         }.measuresLastRows()
+        .drawnAnewForVoiceOver()
         .navigationTitle(String(localized: "settings.scopes.title",
                                 defaultValue: "Volume Scopes"))
         .sheet(item: $editorTarget) { target in
             CustomScopeEditorView(scope: target.scope, isDraft: target.isDraft)
                 .environment(appState)
-        }
-        // The same dialog the macOS pane raises, in the same words and under the same keys.
-        .confirmationDialog(
-            String(localized: "settings.scopes.delete.title", defaultValue: "Delete Scope?"),
-            isPresented: Binding(get: { scopeToDelete != nil },
-                                 set: { if !$0 { scopeToDelete = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "common.delete", defaultValue: "Delete"),
-                   role: .destructive) {
-                if let scope = scopeToDelete {
-                    modelContext.delete(scope)
-                    try? modelContext.save()
-                }
-                scopeToDelete = nil
-            }
-            Button(String(localized: "common.cancel", defaultValue: "Cancel"),
-                   role: .cancel) { scopeToDelete = nil }
-        } message: {
-            Text(String(localized: "settings.scopes.delete.message",
-                        defaultValue: "Searches already run with this scope are unaffected."))
         }
     }
 

@@ -280,20 +280,6 @@ struct NARACatalogConnectionView: View {
             hasExistingKey = await keychainStore.hasAPIKey()
             callCount = NARAAPIKeyStore.shared.callCountLast30Days
         }
-        .confirmationDialog(
-            String(localized: "settings.connections.nara.remove.title",
-                   defaultValue: "Remove the stored key?"),
-            isPresented: $showRemoveConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.connections.remove", defaultValue: "Remove"),
-                   role: .destructive) { removeKey() }
-            Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(String(localized: "settings.connections.nara.remove.message",
-                        defaultValue: "Source Explorer’s archival search stops working on this device and every device sharing your iCloud Keychain. Nothing you’ve already saved is affected."))
-        }
     }
 
     // MARK: Account
@@ -364,6 +350,22 @@ struct NARACatalogConnectionView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.red)
+                    // On the button, so that the question's arrow points at it on an iPhone and an iPad (L174, the owner's
+                    // answer 794). Zotero's Disconnect, below, is the same.
+                    .confirmationDialog(
+                        String(localized: "settings.connections.nara.remove.title",
+                               defaultValue: "Remove the stored key?"),
+                        isPresented: $showRemoveConfirmation,
+                        titleVisibility: .visible
+                    ) {
+                        Button(String(localized: "settings.connections.remove", defaultValue: "Remove"),
+                               role: .destructive) { removeKey() }
+                        Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
+                               role: .cancel) {}
+                    } message: {
+                        Text(String(localized: "settings.connections.nara.remove.message",
+                                    defaultValue: "Source Explorer’s archival search stops working on this device and every device sharing your iCloud Keychain. Nothing you’ve already saved is affected."))
+                    }
                 }
             }
         } header: {
@@ -515,23 +517,6 @@ struct ZoteroConnectionView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .onAppear { refresh() }
-        .confirmationDialog(
-            String(localized: "settings.connections.zotero.disconnect.title",
-                   defaultValue: "Disconnect from Zotero?"),
-            isPresented: $showDisconnectConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.zotero.disconnect", defaultValue: "Disconnect"),
-                   role: .destructive) {
-                store.disconnect()
-                refresh()
-            }
-            Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(String(localized: "settings.connections.zotero.disconnect.message",
-                        defaultValue: "“Send to Zotero Library…” disappears from collections and documents. Anything already sent stays in your Zotero library."))
-        }
     }
 
     @ViewBuilder
@@ -552,6 +537,23 @@ struct ZoteroConnectionView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.red)
+                .confirmationDialog(
+                    String(localized: "settings.connections.zotero.disconnect.title",
+                           defaultValue: "Disconnect from Zotero?"),
+                    isPresented: $showDisconnectConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button(String(localized: "settings.zotero.disconnect", defaultValue: "Disconnect"),
+                           role: .destructive) {
+                        store.disconnect()
+                        refresh()
+                    }
+                    Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
+                           role: .cancel) {}
+                } message: {
+                    Text(String(localized: "settings.connections.zotero.disconnect.message",
+                                defaultValue: "“Send to Zotero Library…” disappears from collections and documents. Anything already sent stays in your Zotero library."))
+                }
             } else {
                 SecureField(
                     String(localized: "settings.zotero.field.placeholder",

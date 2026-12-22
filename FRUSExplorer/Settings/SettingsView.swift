@@ -1413,6 +1413,39 @@ struct EraseEverythingView: View {
                     }
                 }
                 .disabled(isResetting)
+                // Both on the button, so that each question's arrow points at it on an iPhone and an iPad (L174, answer 794).
+                .confirmationDialog(
+                    String(localized: "settings.erase.confirm1.title",
+                           defaultValue: "Erase everything?"),
+                    isPresented: $showFirstConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button(String(localized: "settings.erase.confirm1.proceed",
+                                  defaultValue: "Continue"), role: .destructive) {
+                        showSecondConfirmation = true
+                    }
+                    Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
+                           role: .cancel) {}
+                } message: {
+                    Text(String(localized: "settings.erase.confirm1.message",
+                                defaultValue: "Everything listed above will be deleted from this device and from iCloud."))
+                }
+                .confirmationDialog(
+                    String(localized: "settings.erase.confirm2.title",
+                           defaultValue: "This cannot be undone"),
+                    isPresented: $showSecondConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button(String(localized: "settings.erase.confirm2.proceed",
+                                  defaultValue: "Erase Everything"), role: .destructive) {
+                        performReset()
+                    }
+                    Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
+                           role: .cancel) {}
+                } message: {
+                    Text(String(localized: "settings.erase.confirm2.message",
+                                defaultValue: "Export your research data first if you might want it back."))
+                }
 
                 if let resetError {
                     Label(resetError, systemImage: "exclamationmark.triangle")
@@ -1432,38 +1465,6 @@ struct EraseEverythingView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .confirmationDialog(
-            String(localized: "settings.erase.confirm1.title",
-                   defaultValue: "Erase everything?"),
-            isPresented: $showFirstConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.erase.confirm1.proceed",
-                          defaultValue: "Continue"), role: .destructive) {
-                showSecondConfirmation = true
-            }
-            Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(String(localized: "settings.erase.confirm1.message",
-                        defaultValue: "Everything listed above will be deleted from this device and from iCloud."))
-        }
-        .confirmationDialog(
-            String(localized: "settings.erase.confirm2.title",
-                   defaultValue: "This cannot be undone"),
-            isPresented: $showSecondConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.erase.confirm2.proceed",
-                          defaultValue: "Erase Everything"), role: .destructive) {
-                performReset()
-            }
-            Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(String(localized: "settings.erase.confirm2.message",
-                        defaultValue: "Export your research data first if you might want it back."))
-        }
     }
 
     private func performReset() {

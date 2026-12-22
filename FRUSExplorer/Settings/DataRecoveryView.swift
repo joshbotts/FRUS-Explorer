@@ -51,6 +51,7 @@ import UniformTypeIdentifiers
 ///   1.9 — L174 (the owner's answer 792): once it's asked for, the reader stays here and sees the message that says to
 ///          quit, where an iPhone and an iPad showed the welcome in its place; and until the app has been reopened, the
 ///          row says that it waits, with **Cancel Fix iCloud Sync** under it. The welcome comes after the reopening.
+///   1.10 — L174 (the owner's answer 794): Fix iCloud Sync's and Reset This Device's questions hang on their buttons.
 struct DataRecoveryView: View {
 
     @Environment(AppState.self) private var appState
@@ -165,21 +166,6 @@ struct DataRecoveryView: View {
             .frame(minWidth: 520, minHeight: 460)
         }
         #endif
-        .confirmationDialog(
-            String(localized: "settings.dataRecovery.fixSync.title",
-                   defaultValue: "Re-download everything from iCloud?"),
-            isPresented: $showSyncResetConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.dataRecovery.fixSync.confirm",
-                          defaultValue: "Fix iCloud Sync"), role: .destructive) {
-                performSyncReset()
-            }
-            Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(Self.fixSyncMessage(unrecovered: appState.unrecoveredExport))
-        }
         // The reset is performed at the next launch, before any store is opened — the only moment
         // no connection is holding the files. Without this the button would appear to do nothing.
         .alert(String(localized: "settings.dataRecovery.fixSync.relaunch.title",
@@ -189,22 +175,6 @@ struct DataRecoveryView: View {
                           defaultValue: "OK"), role: .cancel) {}
         } message: {
             Text(Self.relaunchMessage(on: .current))
-        }
-        .confirmationDialog(
-            String(localized: "settings.dataRecovery.resetDevice.title",
-                   defaultValue: "Remove volumes and the index from this device?"),
-            isPresented: $showLocalResetConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.dataRecovery.resetDevice.confirm",
-                          defaultValue: "Reset This Device"), role: .destructive) {
-                performLocalReset()
-            }
-            Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(String(localized: "settings.dataRecovery.resetDevice.message",
-                        defaultValue: "Downloaded volumes and the search index go; your notes, highlights, tags, collections and projects stay in iCloud and come back on the next launch. You will need to download volumes again."))
         }
     }
 
@@ -274,6 +244,23 @@ struct DataRecoveryView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(isResetting || fixSync != .offered)
+                // On the button, as the one below is: on an iPhone and an iPad the question's arrow points at the view that
+                // carries it, and on the page it pointed at whatever stood in the middle (L174, the owner's answer 794).
+                .confirmationDialog(
+                    String(localized: "settings.dataRecovery.fixSync.title",
+                           defaultValue: "Re-download everything from iCloud?"),
+                    isPresented: $showSyncResetConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button(String(localized: "settings.dataRecovery.fixSync.confirm",
+                                  defaultValue: "Fix iCloud Sync"), role: .destructive) {
+                        performSyncReset()
+                    }
+                    Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
+                           role: .cancel) {}
+                } message: {
+                    Text(Self.fixSyncMessage(unrecovered: appState.unrecoveredExport))
+                }
             }
 
             Button {
@@ -291,6 +278,22 @@ struct DataRecoveryView: View {
             }
             .buttonStyle(.plain)
             .disabled(isResetting)
+            .confirmationDialog(
+                String(localized: "settings.dataRecovery.resetDevice.title",
+                       defaultValue: "Remove volumes and the index from this device?"),
+                isPresented: $showLocalResetConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button(String(localized: "settings.dataRecovery.resetDevice.confirm",
+                              defaultValue: "Reset This Device"), role: .destructive) {
+                    performLocalReset()
+                }
+                Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
+                       role: .cancel) {}
+            } message: {
+                Text(String(localized: "settings.dataRecovery.resetDevice.message",
+                            defaultValue: "Downloaded volumes and the search index go; your notes, highlights, tags, collections and projects stay in iCloud and come back on the next launch. You will need to download volumes again."))
+            }
 
             link(.eraseEverything,
                  label: String(localized: "settings.dataRecovery.erase",

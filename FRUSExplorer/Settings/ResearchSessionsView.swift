@@ -123,34 +123,6 @@ struct ResearchSessionsView: View {
             SessionLogView().onDisappear { refresh() }
         }
         #endif
-        .confirmationDialog(
-            String(localized: "settings.sessions.delete.title",
-                   defaultValue: "Delete Recorded Sessions?"),
-            isPresented: $showsDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.sessions.delete.confirm",
-                          defaultValue: "Delete"), role: .destructive) {
-                // Wave R-2a: the whole trail, not just the retired session tables. Sessions are
-                // derived from these rows now, so a delete that spared them would leave every
-                // session the dialog just counted still on screen.
-                HistoryTrailAdmin.deleteAll(context: modelContext)
-                refresh()
-            }
-            Button(String(localized: "settings.sessions.delete.cancel",
-                          defaultValue: "Cancel"), role: .cancel) {}
-        } message: {
-            // New key again (`…message.trail.v2`), because the magnitude changed and the sentence
-            // with it. `…message.trail` quoted `summary.sessionCount`, which is derived from a
-            // 1,000-activity scan while `deleteAll` is unbounded: a measured run announced "1000
-            // sessions" and destroyed 1,200 of them. The activity count is three `fetchCount`s and
-            // is therefore exact at any size, so that is what an irreversible, CloudKit-propagating
-            // delete is allowed to promise. No String Catalog ships, so rewriting the old key's
-            // text in place would be a silent collision.
-            Text(String(format: String(localized: "settings.sessions.delete.message.trail.v2 %@",
-                                       defaultValue: "%@ will be permanently deleted from this device. If iCloud sync is on, the same records go from iCloud too. A session is made of every document you opened, every search you ran, and every collection you exported. Your notes, highlights, tags, and collections are not affected."),
-                        ResearchSessionsSummary.events(summary.eventCount)))
-        }
     }
 
     // MARK: - Sections
@@ -252,6 +224,35 @@ struct ResearchSessionsView: View {
             }
             .buttonStyle(.plain)
             .disabled(summary.isEmpty)
+            // On the button, so that the question's arrow points at it on an iPhone and an iPad (L174, answer 794).
+            .confirmationDialog(
+                String(localized: "settings.sessions.delete.title",
+                       defaultValue: "Delete Recorded Sessions?"),
+                isPresented: $showsDeleteConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button(String(localized: "settings.sessions.delete.confirm",
+                              defaultValue: "Delete"), role: .destructive) {
+                    // Wave R-2a: the whole trail, not just the retired session tables. Sessions are
+                    // derived from these rows now, so a delete that spared them would leave every
+                    // session the dialog just counted still on screen.
+                    HistoryTrailAdmin.deleteAll(context: modelContext)
+                    refresh()
+                }
+                Button(String(localized: "settings.sessions.delete.cancel",
+                              defaultValue: "Cancel"), role: .cancel) {}
+            } message: {
+                // New key again (`…message.trail.v2`), because the magnitude changed and the sentence
+                // with it. `…message.trail` quoted `summary.sessionCount`, which is derived from a
+                // 1,000-activity scan while `deleteAll` is unbounded: a measured run announced "1000
+                // sessions" and destroyed 1,200 of them. The activity count is three `fetchCount`s and
+                // is therefore exact at any size, so that is what an irreversible, CloudKit-propagating
+                // delete is allowed to promise. No String Catalog ships, so rewriting the old key's
+                // text in place would be a silent collision.
+                Text(String(format: String(localized: "settings.sessions.delete.message.trail.v2 %@",
+                                           defaultValue: "%@ will be permanently deleted from this device. If iCloud sync is on, the same records go from iCloud too. A session is made of every document you opened, every search you ran, and every collection you exported. Your notes, highlights, tags, and collections are not affected."),
+                            ResearchSessionsSummary.events(summary.eventCount)))
+            }
         } header: {
             Text(String(localized: "settings.sessions.manage.header", defaultValue: "Manage"))
         } footer: {

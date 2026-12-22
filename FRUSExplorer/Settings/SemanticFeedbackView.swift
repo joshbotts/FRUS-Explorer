@@ -156,27 +156,28 @@ struct SemanticFeedbackView: View {
                                 defaultValue: "Clear Recorded Feedback"))
                 }
                 .disabled((summary?.total ?? 0) == 0)
+                // On the button, so that the question's arrow points at it on an iPhone and an iPad (L174, answer 794).
+                .confirmationDialog(
+                    String(localized: "settings.semanticFeedback.clear.confirm",
+                           defaultValue: "Delete every recorded verdict on this device?"),
+                    isPresented: $isConfirmingClear, titleVisibility: .visible
+                ) {
+                    Button(String(localized: "settings.semanticFeedback.clear.confirmAction",
+                                  defaultValue: "Delete Feedback"), role: .destructive) {
+                        Task {
+                            await SemanticFeedbackLog.shared.clear()
+                            exportURL = nil
+                            await reload()
+                        }
+                    }
+                    Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
+                }
             }
         }
         .formStyle(.grouped)
         .navigationTitle(String(localized: "settings.semanticFeedback.title",
                                 defaultValue: "Semantic Match Feedback"))
         .task { await reload() }
-        .confirmationDialog(
-            String(localized: "settings.semanticFeedback.clear.confirm",
-                   defaultValue: "Delete every recorded verdict on this device?"),
-            isPresented: $isConfirmingClear, titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.semanticFeedback.clear.confirmAction",
-                          defaultValue: "Delete Feedback"), role: .destructive) {
-                Task {
-                    await SemanticFeedbackLog.shared.clear()
-                    exportURL = nil
-                    await reload()
-                }
-            }
-            Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
-        }
         #if os(iOS)
         .sheet(item: $mailAttachment) { url in
             SemanticFeedbackMailComposer(draft: .current, attachmentURL: url) {

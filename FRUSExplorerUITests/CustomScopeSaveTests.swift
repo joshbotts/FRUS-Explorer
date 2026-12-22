@@ -273,14 +273,16 @@ final class CustomScopeSaveTests: XCTestCase {
 // MARK: - VolumeScopeSwipeDeleteTests
 
 /// A swipe that deletes a volume scope keeps the scope listed while its question is up, and after the question is
-/// closed unanswered: the measurement behind leaving three swipes as they are (R6a, F10's sweep).
+/// closed unanswered (R6a, F10's sweep).
 ///
 /// F10's trap is a destructive swipe button whose row carries the question it raises: the role animates the row out as
-/// if deleted, and the row's dialog goes with it (`CollectionListSwipeDeleteTests`). Volume Scopes' swipe keeps
-/// `role: .destructive`, but its question hangs on the list, not the row, and so do the Archives Visits list's and the
-/// priority tiers'. Measured on the code as it was (iPhone 17, iOS 27.2): the question was up two seconds after the
-/// swipe's Delete, the scope listed throughout, and still listed once the question was closed unanswered. So this
-/// passes on the code before R6a too; it fails if the question moves onto the row while the swipe keeps its role.
+/// if deleted, and the row's dialog goes with it (`CollectionListSwipeDeleteTests`). Volume Scopes' swipe kept
+/// `role: .destructive` until L174, with its question on the list, as the Archives Visits list's and the priority
+/// tiers' still are. Measured on that code (iPhone 17, iOS 27.2): the question was up two seconds after the swipe's
+/// Delete, the scope listed throughout, and still listed once the question was closed unanswered. **Since L174 the
+/// question hangs on the row, where its arrow points, and the swipe is red by tint with no role** (the owner's answer
+/// 794): this passes on the code before it too, and fails if the swipe takes the role back.
+/// `SettingsDeleteQuestionTests` checks where the question points.
 ///
 /// **Run it on iPhone 17 and iPad Pro 13-inch (M5)**, `OS=27.2`, allowing 600 s.
 ///

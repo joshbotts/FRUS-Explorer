@@ -3023,7 +3023,7 @@ admission is a defect. Short chrome not carried: `settings.semanticFeedback.abou
 `.clear.confirm`, `.clear.confirmAction`, `.era.unknown`, and since #1545 `.email` (**Email Feedback File**).*
 
 #### Window title
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 162–163 | key: settings.semanticFeedback.title -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 178–179 | key: settings.semanticFeedback.title -->
 
 Semantic Match Feedback
 
