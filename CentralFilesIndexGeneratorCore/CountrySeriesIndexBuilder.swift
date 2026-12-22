@@ -41,6 +41,8 @@ public struct CountrySeriesHarvestResult: Sendable, Equatable {
 /// Version history:
 ///   1.0 — Session 2026-06-15: Phase 2
 ///   1.1 — 2026-12-05 (L105, #2070): a roll whose title gives one date, or two inverted, dated by its neighbours
+///   1.2 — 2026-12-22 (L163, the owner's answer 732): a start whose year's last digit can't be read, dated by the roll
+///         before
 public enum CountrySeriesIndexBuilder {
 
     public static func build(
@@ -49,6 +51,7 @@ public enum CountrySeriesIndexBuilder {
         maxSamples: Int = 25
     ) -> CountrySeriesHarvestResult {
         var rolls: [CountryRoll] = []
+        var startDecades: [Int?] = []
         var seenNaIds = Set<String>()
         var resolutionRecords = 0
         var noGeo: [String] = []
@@ -81,9 +84,10 @@ public enum CountrySeriesIndexBuilder {
                 catalogURL: NARACatalogHarvestClient.catalogIDBase + record.naId,
                 fileUnitNaId: record.parentFileUnitNaId,
                 fileUnitTitle: record.parentFileUnitTitle))
+            startDecades.append(parsed.dateRange?.startDecade)
         }
 
-        let bounded = Self.boundedByNeighbours(rolls)
+        let bounded = Self.boundedByNeighbours(rolls, startDecades: startDecades)
         let index = CountrySeriesIndex(
             category: category.rawValue,
             seriesNaId: category.seriesNaId,
@@ -109,6 +113,9 @@ public enum CountrySeriesIndexBuilder {
     /// NAID, say where it lies. Only a neighbour its own title dates in order is evidence, so two broken rolls side by
     /// side stay as they read, and so does a roll without a good neighbour on the side a rule needs.
     ///
+    /// - A roll whose start's year has lost its last digit starts in the first year of its decade that follows the
+    ///   previous roll (`Apr. 2, 189&-Aug. 11, 1906` after one that ends on 28 March 1896: in 1896, L163). With no good
+    ///   roll before, it starts in the decade's first year, as its title was read.
     /// - A roll with one date, whose title holds one month and day (`HistoricalDateParser.monthDayCount(in:)`) that
     ///   lies in a neighbour's span, is that one day: an annex or a single item (`Volume 82-Germany: Annex Dec. 9,
     ///   1904`, read as an end).
@@ -123,12 +130,16 @@ public enum CountrySeriesIndexBuilder {
     /// The rolls it leaves (9 with one date and 22 inverted of 6,654, measured 2026-12-05) stay in the hands of the
     /// guards the app reads them through. A file-unit roll has no file unit above it and is never bounded.
     ///
-    /// - Parameter rolls: A series' rolls, dated by their titles alone.
+    /// - Parameters:
+    ///   - rolls: A series' rolls, dated by their titles alone.
+    ///   - startDecades: For each roll, its `DateRangeISO.startDecade`.
     /// - Returns: The rolls in the same order, and how many the rule dated.
-    static func boundedByNeighbours(_ rolls: [CountryRoll]) -> (rolls: [CountryRoll], count: Int) {
-        /// A roll both of whose dates its title gives, in order.
-        func span(_ roll: CountryRoll) -> (start: String, end: String)? {
-            guard let start = roll.startISO, let end = roll.endISO, start <= end else { return nil }
+    static func boundedByNeighbours(_ rolls: [CountryRoll],
+                                    startDecades: [Int?]) -> (rolls: [CountryRoll], count: Int) {
+        /// The dates of the roll at `position`, where its title gives both, in full and in order.
+        func span(_ position: Int) -> (start: String, end: String)? {
+            guard startDecades[position] == nil, let start = rolls[position].startISO,
+                  let end = rolls[position].endISO, start <= end else { return nil }
             return (start, end)
         }
         var result = rolls
@@ -144,11 +155,16 @@ public enum CountrySeriesIndexBuilder {
             }
             for (place, position) in ordered.enumerated() {
                 let roll = rolls[position]
-                guard span(roll) == nil, roll.startISO != nil || roll.endISO != nil else { continue }
-                let previous = place > 0 ? span(rolls[ordered[place - 1]]) : nil
-                let next = place + 1 < ordered.count ? span(rolls[ordered[place + 1]]) : nil
+                guard span(position) == nil, roll.startISO != nil || roll.endISO != nil else { continue }
+                let previous = place > 0 ? span(ordered[place - 1]) : nil
+                let next = place + 1 < ordered.count ? span(ordered[place + 1]) : nil
                 let bounds: (start: String, end: String)?
-                if let start = roll.startISO, let end = roll.endISO {
+                if let decade = startDecades[position], let start = roll.startISO, let end = roll.endISO {
+                    // The start's month and day in each year of its decade: the first that follows the roll before.
+                    guard let previous else { continue }
+                    let starts = (0...9).map { "\(decade)\($0)\(start.dropFirst(4))" }
+                    bounds = starts.first { previous.end <= $0 && $0 <= end }.map { (start: $0, end: end) }
+                } else if let start = roll.startISO, let end = roll.endISO {
                     // Inverted: keep the date in order with the neighbours, when exactly one is.
                     guard let previous, let next else { continue }
                     let startInOrder = previous.start <= start && start <= next.start

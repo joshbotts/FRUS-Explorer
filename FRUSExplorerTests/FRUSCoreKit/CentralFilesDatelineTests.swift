@@ -499,4 +499,33 @@ struct CentralFilesDatelineTests {
     func someoneElsesLetterIsNoNote(_ letter: Letter) throws {
         #expect(try answers(for: letter) == [])
     }
+
+    // MARK: Venezuela's last roll of notes
+
+    /// NARA's title for the roll has lost the last digit of its first year: `Apr. 2, 189&-Aug. 11, 1906`. Read with the
+    /// end's year, it held no letter from before April 1906, so none of these six had a note's roll to go to. Four were
+    /// answered, wrongly, with our own minister's despatches from Caracas.
+    @Test("Venezuela's notes of 1898 to 1905 are on the roll that begins in 1896", arguments: [
+        Letter("frus1898 d1144", "Mr. Andrade to Mr. Sherman.",
+               "Legation of the United States of Venezuela, Washington, April 23, 1898.",
+               ["Venezuela", "War with Spain"], "venezuela", "188288899"),
+        Letter("frus1898 d1145", "Mr. Andrade to Mr. Sherman.",
+               "Legation of the United States of Venezuela, Washington, April 25, 1898.",
+               ["Venezuela", "War with Spain"], "venezuela", "188288899"),
+        Letter("frus1898 d1146", "Mr. Andrade to Mr. Adee.",
+               "Legation of the United States of Venezuela, Washington, April 28, 1898.",
+               ["Venezuela", "War with Spain"], "venezuela", "188288899"),
+        Letter("frus1898 d1188", "Señor Andrade to Mr. Day.",
+               "Legation of the United States of Venezuela, Washington, July 16, 1898.",
+               ["Miscellaneous", "Entrance of neutral men-of-war into blockaded ports"], "venezuela", "188288899"),
+        Letter("frus1900 d1074", "Señor Pulido to Mr. Adee.",
+               "Legation of the United States of Venezuela, Washington, September 17, 1900.",
+               ["Venezuela", "Condolences on Galveston disaster"], "venezuela", "188288899"),
+        Letter("frus1905 d66", "The Venezuelan Chargé to the Acting Secretary of State.",
+               "Legation of the United States of Venezuela, Washington, D. C., July 1, 1905.",
+               ["CircularsCorrespondence", "Death of Secretary of State John Hay"], "venezuela", "188288899"),
+    ])
+    func venezuelasLastRollOfNotes(_ letter: Letter) throws {
+        #expect(try answers(for: letter) == [line(.notesFrom, .high, "venezuela", "188288899")])
+    }
 }
