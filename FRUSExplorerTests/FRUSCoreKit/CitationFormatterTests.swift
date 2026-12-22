@@ -1517,9 +1517,13 @@ struct PrintedDocumentNumberExportTests {
 
     static let volumeId = "frus1865p1"
 
+    /// The volume the trip packet's test indexes the fixture as, since its drawn-from channel reads source notes, and a volume
+    /// for 1906 or earlier has none since index version 81 (row L171, the owner's answer 795).
+    static let volumeWithSourceNotes = "frus1952-54v01p1"
+
     /// The fixture's five documents. d373 cross-references d373a and appA (the "See also:" line);
     /// d373a and eta_d1 carry a footnote citing an unresolvable lot (a pointed-at seeding in a
-    /// packet); every document has a source note (a drawn-from seeding).
+    /// packet); every document has a source note (a drawn-from seeding, in ``volumeWithSourceNotes``).
     static let volumeXML = """
         <TEI xmlns:frus="http://history.state.gov/frus/ns/1.0"><text><body>
           <div type="document" xml:id="d373" n="373">
@@ -1545,14 +1549,15 @@ struct PrintedDocumentNumberExportTests {
         </body></text></TEI>
         """
 
-    /// The fixture's manifest entry.
-    static func manifestEntry() throws -> VolumeManifestEntry {
+    /// The manifest entry of the volume the fixture is indexed as.
+    static func manifestEntry(_ volumeId: String = PrintedDocumentNumberExportTests.volumeId) throws -> VolumeManifestEntry {
         try #require(ManifestStore().bundledEntries.first { $0.volumeId == volumeId },
                      "the bundled manifest must carry \(volumeId)")
     }
 
-    /// Indexes the fixture into a fresh database under `dir`.
-    static func indexedPipeline(in dir: URL) async throws -> (IndexingPipeline, URL) {
+    /// Indexes the fixture, as `volumeId`, into a fresh database under `dir`.
+    static func indexedPipeline(in dir: URL, as volumeId: String = PrintedDocumentNumberExportTests.volumeId)
+        async throws -> (IndexingPipeline, URL) {
         let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
         try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
         try Data(volumeXML.utf8).write(to: volumes.appendingPathComponent("\(volumeId).xml"))
@@ -1599,11 +1604,13 @@ struct PrintedDocumentNumberExportTests {
     func tripPacketCitesThePrintedNumber() async throws {
         let dir = Self.tempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (pipeline, _) = try await Self.indexedPipeline(in: dir)
+        let volumeId = Self.volumeWithSourceNotes
+        let publication = "(Washington, D.C.: Government Printing Office, 1983)"
+        let (pipeline, _) = try await Self.indexedPipeline(in: dir, as: volumeId)
         let dataSource = TripPacketDataSource(pipeline: pipeline,
-                                              manifestMap: [Self.volumeId: try Self.manifestEntry()])
+                                              manifestMap: [volumeId: try Self.manifestEntry(volumeId)])
         let model = await TripPacketBuilder.build(
-            documents: ["d373", "d373a", "eta_d1", "d710a-1"].map { (Self.volumeId, $0) },
+            documents: ["d373", "d373a", "eta_d1", "d710a-1"].map { (volumeId, $0) },
             researchQuestion: nil, dataSource: dataSource)
 
         let drawn = model.targets.flatMap(\.drawnFrom)
@@ -1622,16 +1629,16 @@ struct PrintedDocumentNumberExportTests {
         let unnumbered = try drawnCitation("d710a-1")
         let letteredFootnote = try pointedCitation("d373a")
         let supplementFootnote = try pointedCitation("eta_d1")
-        #expect(plain.hasSuffix("\(Self.publication), Document 373."), "drawn-from: \(plain)")
-        #expect(lettered.hasSuffix("\(Self.publication), Document 373a."), "drawn-from: \(lettered)")
-        #expect(supplement.hasSuffix("\(Self.publication), Document ETA–1."), "drawn-from: \(supplement)")
-        #expect(unnumbered.hasSuffix("\(Self.publication)."), """
+        #expect(plain.hasSuffix("\(publication), Document 373."), "drawn-from: \(plain)")
+        #expect(lettered.hasSuffix("\(publication), Document 373a."), "drawn-from: \(lettered)")
+        #expect(supplement.hasSuffix("\(publication), Document ETA–1."), "drawn-from: \(supplement)")
+        #expect(unnumbered.hasSuffix("\(publication)."), """
             A document the volume prints without a number is cited without one, never as \
             "Document [Unnumbered …]": \(unnumbered)
             """)
-        #expect(letteredFootnote.hasSuffix("\(Self.publication), Document 373a."),
+        #expect(letteredFootnote.hasSuffix("\(publication), Document 373a."),
                 "pointed-at: \(letteredFootnote)")
-        #expect(supplementFootnote.hasSuffix("\(Self.publication), Document ETA–1."),
+        #expect(supplementFootnote.hasSuffix("\(publication), Document ETA–1."),
                 "pointed-at: \(supplementFootnote)")
     }
 

@@ -1565,15 +1565,17 @@ struct SubjectNumericExplorerTests {
         // nothing to match on: a primary-subject file through the National Archives (frus1964-68v12/d34),
         // a dash joining the number to its element (frus1961-63v25/d59), a parse that kept no
         // series (frus1964-68v19/d505, which prints no comma after the record group), a note
-        // parsed as the Central Foreign Policy File (frus1969-76ve08/d126, whose remark names the
-        // "Central Foreign Policy Files"), and a Department-led designation the parse does not
-        // store (frus1961-63v03/d53).
+        // parsed as the Central Foreign Policy File (frus1969-76ve09p2/d78), and a Department-led
+        // designation the parse does not store (frus1961-63v03/d53). And a note whose remark names the
+        // "Central Foreign Policy Files" (frus1969-76ve08/d126): the remark decided its parse until index
+        // version 81, which reads where the note begins (row L171, the owner's answer 796).
         let nowKeyed: [(note: String, classKey: String)] = [
             ("Source: National Archives and Records Administration, RG 59, Central Files 1964-66, POL FR-US. Confidential. Drafted by Schaetzel.", "POL FR-US"),
             ("Source: National Archives and Records Administration, RG 59, Central Files 1960–63, ORG 4–COMM. No classification marking.", "ORG 4 COMM"),
             ("Source: National Archives and Records Administration, RG 59 Central Files 1967–69, POL 27–14 ARAB–ISR. Secret; Priority; Nodis.", "POL 27-14 ARAB-ISR"),
-            ("Source: National Archives, RG 59, Central Files 1970–73, POL 15–1 PAK. Confidential. It was repeated to Kabul, Karachi, Lahore, New Delhi, and Tehran. The Embassy had reported on the ratification process in telegrams 2903, April 10 (Ibid.), 2993, April 12, (Ibid., Central Foreign Policy Files), and 3017, April 13, (Ibid., Central Files 1970–73, POL 15–5 PAK) all from Islamabad.", "POL 15-1 PAK"),
+            ("Source: National Archives, RG 59, Central Foreign Policy File, 1970–73, POL 27–14 Arab-Israeli. Confidential. Repeated to Amman, Beirut, Kuwait City, Tripoli, and Tel Aviv.", "POL 27-14 ARAB-ISRAELI"),
             ("Source: Department of State, Central Files, AID (US) S VIET. Confidential. Repeated to CINCPAC.", "AID (US) S VIET"),
+            ("Source: National Archives, RG 59, Central Files 1970–73, POL 15–1 PAK. Confidential. It was repeated to Kabul, Karachi, Lahore, New Delhi, and Tehran. The Embassy had reported on the ratification process in telegrams 2903, April 10 (Ibid.), 2993, April 12, (Ibid., Central Foreign Policy Files), and 3017, April 13, (Ibid., Central Files 1970–73, POL 15–5 PAK) all from Islamabad.", "POL 15-1 PAK"),
         ]
         for (note, classKey) in nowKeyed {
             let parsed = SourceNoteParser().parse(note)
@@ -1587,7 +1589,12 @@ struct SubjectNumericExplorerTests {
             Issue.record("frus1964-68v19/d505 no longer parses as a collection")
         }
         if case .cfpfFile = SourceNoteParser().parse(nowKeyed[3].note) {} else {
-            Issue.record("frus1969-76ve08/d126 no longer parses as the Central Foreign Policy File")
+            Issue.record("frus1969-76ve09p2/d78 no longer parses as the Central Foreign Policy File")
+        }
+        if case .naraCollection(_, let series, _, _) = SourceNoteParser().parse(nowKeyed[5].note) {
+            #expect(series == "Central Files 1970–73")
+        } else {
+            Issue.record("frus1969-76ve08/d126 is read by its remark, not by where it begins")
         }
         if case .centralFiles(_, let identifier) = SourceNoteParser().parse(nowKeyed[4].note) {
             #expect(identifier == nil)

@@ -794,7 +794,7 @@ struct ArchivalCollectionsDataTests {
             ("Theme/FRUSTheme.swift", "archival.info.library.detail.v2",
              ["notes citing the central files — the decimal file, the Subject-Numeric File and the Central Foreign Policy File — cite a filing system rather than a collection"],
              ["notes citing the central files are a filing system"]),
-            ("Theme/FRUSTheme.swift", "archival.info.umbrella.detail.v3",
+            ("Theme/FRUSTheme.swift", "archival.info.umbrella.detail.v4",
              ["The era-specific Central Files records are never hidden.",
               "Central Files 1964–66, 1967–69 and 1970–73 — are the Subject-Numeric File’s blocks of years",
               "Your Library counts the same citations under the Subject-Numeric File instead of listing them as collections."],
@@ -819,8 +819,8 @@ struct ArchivalCollectionsDataTests {
                 Issue.record("\(site.key) still says “\(phrase)”")
             }
             // The keys it replaced are gone, so no call site can still draw an old sentence: the
-            // key with no version, and every version below this one (two of the five are at
-            // `.v3` since index version 69).
+            // key with no version, and every version below this one (one of the six is at `.v3`, and one at `.v4`
+            // since index version 81).
             let version = site.key.firstMatch(of: /\.v(\d+)/).flatMap { Int($0.1) } ?? 1
             #expect(version >= 2, "\(site.key) names no version")
             let unversioned = site.key.replacing(/\.v\d+/, with: "")

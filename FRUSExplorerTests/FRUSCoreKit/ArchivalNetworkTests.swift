@@ -1357,11 +1357,12 @@ struct ArchivalNetworkLabelTests {
           // too: 6 and 6 after #1514's, 7 and 5 after #1466/#1469's, 8 and 4 before. #1438 adds the
           // place above and the obstacles; #1468's regenerated authority renames Indexed Central Files.
           // #1470's review round 1 bounds a class square's corner, moving every caption 4 pt farther
-          // out: at 390 × 300 that frees a third label (2 before).
+          // out: at 390 × 300 that frees a third label (2 before). L171's authority, at index version 81, moves partners
+          // again: 8 and 4 at 700 × 420 (7 and 1 before), and 2 above beside the class box (1 before).
           arguments: [LayoutCase(canvas: CGSize(width: 1000, height: 640), placed: 8, above: 2, nodeUnderFocus: false),
-                      LayoutCase(canvas: CGSize(width: 700, height: 420), placed: 7, above: 1, nodeUnderFocus: false),
+                      LayoutCase(canvas: CGSize(width: 700, height: 420), placed: 8, above: 4, nodeUnderFocus: false),
                       LayoutCase(canvas: CGSize(width: 390, height: 300), placed: 3, above: 1, nodeUnderFocus: true),
-                      LayoutCase(canvas: CGSize(width: 1000, height: 640), placed: 6, above: 1, nodeUnderFocus: false,
+                      LayoutCase(canvas: CGSize(width: 1000, height: 640), placed: 6, above: 2, nodeUnderFocus: false,
                                  expansion: .decimalClasses)])
     func aLaidOutNeighbourhoodPlacesClearLabels(_ layoutCase: LayoutCase) throws {
         let records = CollectionAuthorityStore.shared?.collections ?? []
@@ -1890,14 +1891,15 @@ struct ArchivalNetworkCardNameTests {
 @Suite("Archival network — the selected node's card (#1468)")
 struct ArchivalNetworkNodeCardTests {
 
-    /// The 2,150-character front-matter paragraph Indexed Central Files was named by before #1468,
-    /// which the bundled authority keeps as that record's longest alias.
+    /// The front-matter paragraph Indexed Central Files was named by before #1468, which the bundled
+    /// authority keeps as that record's longest alias: 2,149 characters, and 2,150 until index version 81 took
+    /// the space before a comma that the page doesn't print (row L171, the owner's answer 797).
     static func longName() throws -> String {
         let record = try #require(CollectionAuthorityStore.shared?.collections.first {
             $0.id == "txt:department of state|indexed central file"
         })
         let paragraph = try #require(record.aliases.max { $0.count < $1.count })
-        #expect(paragraph.count == 2_150, "\(paragraph.count) characters")
+        #expect(paragraph.count == 2_149, "\(paragraph.count) characters")
         return paragraph
     }
 
@@ -1984,7 +1986,7 @@ struct ArchivalNetworkNodeCardTests {
     /// iPhone SE turned sideways for the compact-height dock.
     nonisolated static let docks: [(CGFloat, Bool)] = [(402, false), (375, false), (440, false), (667, true)]
 
-    @Test("Every action lies inside the dock under a 2,150-character name, at each width", arguments: docks)
+    @Test("Every action lies inside the dock under a 2,149-character name, at each width", arguments: docks)
     func theActionsStayInTheDock(width: CGFloat, isCompact: Bool) async throws {
         let hosted = try await hostedFrames(name: try Self.longName(), width: width, isCompact: isCompact)
         #expect(abs(hosted.dock.width - width) < 0.5, "the dock is \(hosted.dock.width) pt wide")
