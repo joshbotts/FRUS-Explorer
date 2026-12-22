@@ -324,25 +324,27 @@ The %@ squares are central-file classes drawn from inside the Central Files reco
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.* `%1$@` is the shared-volume count with its noun ("13 volumes"), `%2$@` the focus collection's name and, in the first sentence, `%3$@` the jointly supplied document count with its noun ("7 documents"). One of the four is shown (#1467): the first when both collections' documents are counted, the other three when the count is unknown — because the partner, or the focus, has no document source note resolving to it, or because the usage index is missing. An unknown count is never printed as 0.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 423–424 | key: archival.network.card.detail.counted %@ %@ %@ -->
+*Since row L169 the third names the focus twice, `%2$@` at the end of its first sentence and `%3$@` inside its second, because a name can lose its last mark in one place and keep it in the other: “…Washington, D.C. No document source note resolves to …Washington, D.C., so the documents…”. In all four, a period, colon or comma the volume's list printed after the name is dropped.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 426–427 | key: archival.network.card.detail.counted %@ %@ %@ -->
 
 %1$@ cite both this and %2$@. In those volumes the two jointly supplied %3$@ — for each volume, the smaller of their two document counts, summed.
 
 <!-- END SOURCE: archival.network.card.detail.counted %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 440–441 | key: archival.network.card.detail.partnerUncounted %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 443–444 | key: archival.network.card.detail.partnerUncounted %@ %@ -->
 
 %1$@ cite both this and %2$@. No document source note resolves to this collection, so the documents it supplied are not counted.
 
 <!-- END SOURCE: archival.network.card.detail.partnerUncounted %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 435–436 | key: archival.network.card.detail.focusUncounted %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 438–439 | key: archival.network.card.detail.focusUncounted %@ %@ %@ -->
 
-%1$@ cite both this and %2$@. No document source note resolves to %2$@, so the documents the two supplied are not counted.
+%1$@ cite both this and %2$@. No document source note resolves to %3$@, so the documents the two supplied are not counted.
 
-<!-- END SOURCE: archival.network.card.detail.focusUncounted %@ %@ -->
+<!-- END SOURCE: archival.network.card.detail.focusUncounted %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 429–430 | key: archival.network.card.detail.noIndex %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 432–433 | key: archival.network.card.detail.noIndex %@ %@ -->
 
 %1$@ cite both this and %2$@. The documents they supplied are not counted, because the document-usage index could not be loaded.
 
@@ -2458,7 +2460,7 @@ Where these figures come from, what each count measures, and how coverage change
 
 #### The card for a group of partners
 
-*On the Network, when you select a group’s wedge: its heading names who holds the records, and one of these sentences follows, one for each state a group can be in (row L169, your answer 738). Until then one sentence served every group with a partner, “5 of this focus’s 23 partners are held by department of state. Strongest: …”, which picked out a partner where every one shares the same number and gave a group’s strongest as though it were the whole graph’s. A name longer than 80 characters is cut and ends in “…”.*
+*On the Network, when you select a group’s wedge: its heading names who holds the records, and one of these sentences follows, one for each state a group can be in (row L169, your answer 738). Until then one sentence served every group with a partner, “5 of this focus’s 23 partners are held by department of state. Strongest: …”, which picked out a partner where every one shares the same number and gave a group’s strongest as though it were the whole graph’s. A name longer than 80 characters is cut and ends in “…”, and a name loses the period, colon or comma its volume’s list printed after it, but for an abbreviation’s period: “Rusk Files:” is Rusk Files here, and “Washington, D.C.” is as it was.*
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 294–295 | key: archival.network.group.sentence.several.leader %@ %@ %@ %@ -->
 

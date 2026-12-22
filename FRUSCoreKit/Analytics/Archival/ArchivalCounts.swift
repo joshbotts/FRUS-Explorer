@@ -236,7 +236,7 @@ public enum ArchivalCounts {
         }
         func number(_ count: Int) -> String { count.formatted(.number.locale(locale)) }
         let sharing = group.count { $0.sharedVolumeCount == most }
-        // Cut like every name inside a panel sentence (#1468).
+        // Cut like every name inside a panel sentence (#1468), and without the mark its volume printed after it.
         let name = ArchivalNetworkBuilder.sentenceName(first.label)
         let volumes = CountCopy.phrase(most,
                                        one: String(localized: "archival.network.group.sharedVolumes.one",

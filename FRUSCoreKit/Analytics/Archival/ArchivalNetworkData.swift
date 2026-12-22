@@ -227,6 +227,8 @@ public struct ArchivalNetworkLayout: Sendable, Equatable {
 ///          app's with `layout(_:in:)`, which passes it (`ArchivalNetworkBuilder+App.swift`)
 ///   1.5 — 2026-12-21 (row L169, the owner's answer 732): `graph(…)` keeps the Central Files' circle where the reader
 ///          asked for its classes and none of them passes the slider; it drew neither
+///   1.6 — 2026-12-22 (row L169): `sentenceName(_:endsSentence:)` drops the mark a volume printed after a name, which the
+///          card printed before its own: "both this and Rusk Files:. In those volumes"
 public enum ArchivalNetworkBuilder {
 
     /// Volumes a partner must share with the focus before it is a neighbour at all.
@@ -408,7 +410,7 @@ public enum ArchivalNetworkBuilder {
     /// - Parameters:
     ///   - node: The selected partner.
     ///   - graph: The graph it is drawn in: the focus it names, by `focusLabel` (#1437) and through
-    ///     `sentenceName(_:)` (#1468).
+    ///     `sentenceName(_:endsSentence:)` (#1468).
     ///   - usage: The usage index the graph was built against — it decides which side is uncounted.
     ///
     /// The volume phrase goes through `CountCopy`; its verb is always the plural "cite", because a
@@ -417,7 +419,8 @@ public enum ArchivalNetworkBuilder {
     public static func cardDetail(for node: ArchivalNetworkNode, in graph: ArchivalNetworkGraph,
                                   usage: CollectionUsageIndex?) -> String {
         let volumes = CountCopy.volumes(node.sharedVolumeCount)
-        let focus = sentenceName(graph.focusLabel)
+        // It ends the first sentence in every state; one state names it again, before a comma.
+        let focus = sentenceName(graph.focusLabel, endsSentence: true)
         if let documents = node.sharedDocumentCount {
             return String(format: String(
                 localized: "archival.network.card.detail.counted %@ %@ %@",
@@ -432,9 +435,9 @@ public enum ArchivalNetworkBuilder {
         }
         if !usage.hasRow(forCollectionId: graph.focus.id) {
             return String(format: String(
-                localized: "archival.network.card.detail.focusUncounted %@ %@",
-                defaultValue: "%1$@ cite both this and %2$@. No document source note resolves to %2$@, so the documents the two supplied are not counted."),
-                volumes, focus)
+                localized: "archival.network.card.detail.focusUncounted %@ %@ %@",
+                defaultValue: "%1$@ cite both this and %2$@. No document source note resolves to %3$@, so the documents the two supplied are not counted."),
+                volumes, focus, sentenceName(graph.focusLabel))
         }
         return String(format: String(
             localized: "archival.network.card.detail.partnerUncounted %@ %@",
@@ -454,10 +457,15 @@ public enum ArchivalNetworkBuilder {
     /// ``sentenceNameLimit`` characters, otherwise cut at a word boundary and marked with "…"
     /// (`GraphNodeLabels.shortLabel(_:limit:)`). The selected node's heading shows the name whole
     /// up to three lines, and in its `.help` and accessibility label.
-    /// - Parameter name: A collection's name or label.
+    ///
+    /// The mark a volume's list of sources printed after the name goes first (row L169, `CollectionNameMarks`).
+    ///
+    /// - Parameters:
+    ///   - name: A collection's name or label.
+    ///   - endsSentence: Whether the sentence's own period follows the name.
     /// - Returns: The name as a sentence prints it.
-    public static func sentenceName(_ name: String) -> String {
-        GraphNodeLabels.shortLabel(name, limit: sentenceNameLimit)
+    public static func sentenceName(_ name: String, endsSentence: Bool = false) -> String {
+        GraphNodeLabels.shortLabel(CollectionNameMarks.inSentence(name, endsSentence: endsSentence), limit: sentenceNameLimit)
     }
 
     /// One exported row of the drawn neighbourhood: unit, kind, custodian, shared volumes, jointly
