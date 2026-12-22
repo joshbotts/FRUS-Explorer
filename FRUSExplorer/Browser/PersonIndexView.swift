@@ -407,7 +407,8 @@ private struct PersonIndexRow: View {
 ///   1.7 — 2026-11-15: #1905 (L15) — the Subjects note is followed by the subject data's caption
 ///   1.8 — 2026-12-22 (row L173): a post in Career says what the register says of it, how it ended
 ///          without the register's loose "on" and then the register's own note, both at the dates' size
-///          and gray; 64 posts were listed as though the person had held them.
+///          and gray; 64 posts were listed as though the person had held them. And the section's line says
+///          that some of the register's titles and countries' names are later ones (the owner's answer 777)
 struct PersonIndexDetailSheet: View {
 
     let indexEntry: PersonIndexEntry
@@ -613,9 +614,12 @@ struct PersonIndexDetailSheet: View {
                 // authority's years with POCOM's filling a gap, so this footer would repeat it — or
                 // contradict it, for the two people the sources disagree on.
                 // Named, because these are the Department's own appointment records and a reader
-                // should know this is not something the app inferred from the documents.
+                // should know this is not something the app inferred from the documents. And what it
+                // does to a title (L173; the owner's answer 777): it keeps one title for a post and
+                // one name for a country, usually the latest, so George Kennan's embassy of 1952
+                // is listed under Russia.
                 Text(String(localized: "people.detail.career.source",
-                            defaultValue: "From the Department’s Principal Officers and Chiefs of Mission register."))
+                            defaultValue: "From the Department’s Principal Officers and Chiefs of Mission register. The register lists some older posts under a later title, and some countries under a later name. Check a title in the volumes before you cite it."))
                 // **The chip adds the half the sentence leaves out.** The sentence says whose
                 // records these are; it does not say that *attaching this career to this person*
                 // is a join the app made. The chip's method sentence does — "the join is this

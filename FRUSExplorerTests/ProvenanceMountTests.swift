@@ -240,6 +240,13 @@ struct ProvenanceMountTests {
                 "the career section does not say the attachment is a join")
         #expect(career.contains("people.detail.career.source"),
                 "the chip supplements the POCOM sentence — it does not replace it")
+        // The owner's words (answer 777, L173): at least 158 of the 1,243 people have a post under a title or a
+        // country's name that came later, as George Kennan's embassy of 1952 is under Russia, and nothing said so.
+        #expect(career.contains("""
+            defaultValue: "From the Department’s Principal Officers and Chiefs of Mission register. The register lists \
+            some older posts under a later title, and some countries under a later name. Check a title in the volumes \
+            before you cite it."
+            """), "the footer does not say that some of the register's titles and names are later ones")
     }
 
     /// **What became of a post is drawn to be read (L173).** The register's note is the only thing on
