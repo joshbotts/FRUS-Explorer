@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 647 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 675 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -174,6 +174,22 @@ No results here means none in what you searched: the documents that pass all of 
 
 <!-- END SOURCE: search.deletedTag.filter.some %@ %@ -->
 
+#### The chip over the results — the search’s one tag was deleted
+
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | DeletedTagCopy.filterLabel | lines: 467–467 | key: search.deletedTag.filter.one | shared: iOS+macOS (single edit point) -->
+
+Deleted tag
+
+<!-- END SOURCE: search.deletedTag.filter.one -->
+
+#### The chip over the results — every one of the search’s tags was deleted
+
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | DeletedTagCopy.filterLabel | lines: 468–469 | key: search.deletedTag.filter.many | shared: iOS+macOS (single edit point) -->
+
+%@ deleted tags
+
+<!-- END SOURCE: search.deletedTag.filter.many -->
+
 #### A search by a deleted tag — under “No Results”
 
 *Added by row L174 (your answers 787 and 811). It takes the place of the two sentences above, and of a Meaning search’s own. The button under it reads “Search Without It”, or “Search Without Them”.*
@@ -185,6 +201,22 @@ No results here means none in what you searched: the documents that pass all of 
 **More:** This search filters by %@ tags that have been deleted, here or on another device, so it finds nothing.
 
 <!-- END SOURCE: search.deletedTag.empty.one/.many -->
+
+#### The button under the sentence — one tag was deleted
+
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | DeletedTagCopy.searchWithout | lines: 499–499 | key: search.deletedTag.searchWithout.one | shared: iOS+macOS (single edit point) -->
+
+Search Without It
+
+<!-- END SOURCE: search.deletedTag.searchWithout.one -->
+
+#### The button under the sentence — several tags were deleted
+
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | DeletedTagCopy.searchWithout | lines: 500–501 | key: search.deletedTag.searchWithout.many | shared: iOS+macOS (single edit point) -->
+
+Search Without Them
+
+<!-- END SOURCE: search.deletedTag.searchWithout.many -->
 
 Note (L129, #2223): until L129 every search that found nothing was given `search.empty.denominator %@`, whatever narrowed it. So *zog* limited to the 27 volumes of 1961 to 1963 read “No results here means none in what you’ve indexed: the 553 volumes on this device.”, though the same word finds 50 documents in the other volumes. That line is now for a search of everything indexed alone. What decides where a search looks for its words, Search in on the Mac and Search Scope on iPhone and iPad, doesn't change which documents are searched, so it doesn't count as narrowing. A search inside the results of an earlier one shows that list's own empty state, and none of these lines.
 
@@ -859,6 +891,22 @@ A working corpus is a fixed set of documents, captured once. The whole set syncs
 
 <!-- END SOURCE: corpora.footer -->
 
+#### A working corpus’s row — one volume was indexed when it was captured
+
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorporaView.swift | WorkingCorporaView.provenanceLine | lines: 231–232 | key: corpora.againstVolumes.one | shared: iOS+macOS (single edit point) -->
+
+with %@ volume indexed
+
+<!-- END SOURCE: corpora.againstVolumes.one -->
+
+#### A working corpus’s row — how many volumes were indexed when it was captured
+
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorporaView.swift | WorkingCorporaView.provenanceLine | lines: 233–234 | key: corpora.againstVolumes.many | shared: iOS+macOS (single edit point) -->
+
+with %@ volumes indexed
+
+<!-- END SOURCE: corpora.againstVolumes.many -->
+
 <!-- SOURCE: FRUSExplorer/Settings/WorkingCorporaView.swift | key: corpora.empty.detail -->
 
 Run a search, then choose “Save as Working Corpus” to fix those results as a named set you can search inside later.
@@ -1178,6 +1226,22 @@ Delete %@ Working Corpora?
 The app deletes it on your other devices too, once they sync. Any corpora you made from it stay as they are.
 
 <!-- END SOURCE: corpora.delete.message.one -->
+
+#### Deleting a working corpus with no name — the question
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.corpora | lines: 116–117 | key: corpora.delete.title | shared: iOS+macOS (single edit point) -->
+
+Delete Working Corpus?
+
+<!-- END SOURCE: corpora.delete.title -->
+
+#### Deleting one chosen working corpus — the question, counted
+
+<!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.corpora | lines: 123–124 | key: corpora.delete.title.one %@ | shared: iOS+macOS (single edit point) -->
+
+Delete %@ Working Corpus?
+
+<!-- END SOURCE: corpora.delete.title.one %@ -->
 
 <!-- SOURCE: FRUSExplorer/Settings/DeleteQuestion.swift | DeleteQuestion.corpora(named:) | lines: 127–128 | key: corpora.delete.message.many | shared: iOS+macOS (single edit point) -->
 
@@ -1715,6 +1779,30 @@ Apple Intelligence still writes one summary at a time, so a higher number doesn�
 
 <!-- END SOURCE: bg.summarizer.concurrency.hint.v2 -->
 
+#### New Batch Run — how many documents at once, the header
+
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.concurrencySection | lines: 472–473 | key: bg.summarizer.concurrency.header | shared: iOS+macOS (single edit point) -->
+
+Documents at Once
+
+<!-- END SOURCE: bg.summarizer.concurrency.header -->
+
+#### New Batch Run — one at a time
+
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.concurrencySection | lines: 476–477 | key: bg.summarizer.concurrency.value.one | shared: iOS+macOS (single edit point) -->
+
+1 document at a time
+
+<!-- END SOURCE: bg.summarizer.concurrency.value.one -->
+
+#### New Batch Run — several at once
+
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.concurrencySection | lines: 478–479 | key: bg.summarizer.concurrency.value.many | shared: iOS+macOS (single edit point) -->
+
+%@ documents at once
+
+<!-- END SOURCE: bg.summarizer.concurrency.value.many -->
+
 <!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | key: bg.summarizer.concurrency.hint.background -->
 
 *iOS only.*
@@ -1736,6 +1824,46 @@ Summarizing a large scope can take several hours. You can keep working while it 
 Quitting FRUS Explorer stops the run. Summaries already written are kept.
 
 <!-- END SOURCE: bg.summarizer.start.quitting -->
+
+#### New Batch Run — the run has just started
+
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 695–696 | key: bg.summarizer.progress.enumerating | shared: iOS+macOS (single edit point) -->
+
+Finding the documents…
+
+<!-- END SOURCE: bg.summarizer.progress.enumerating -->
+
+#### New Batch Run — how far it has got
+
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 698–699 | key: bg.summarizer.progress.count %@ %@ | shared: iOS+macOS (single edit point) -->
+
+%1$@ of %2$@ summarized
+
+<!-- END SOURCE: bg.summarizer.progress.count %@ %@ -->
+
+#### New Batch Run — after it, where some failed
+
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 702–703 | key: bg.summarizer.progress.failedSuffix %@ | shared: iOS+macOS (single edit point) -->
+
+ · %@ failed
+
+<!-- END SOURCE: bg.summarizer.progress.failedSuffix %@ -->
+
+#### New Batch Run — after it, where some had a summary already
+
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 707–708 | key: bg.summarizer.progress.skippedSuffix %@ | shared: iOS+macOS (single edit point) -->
+
+ · %@ already had one
+
+<!-- END SOURCE: bg.summarizer.progress.skippedSuffix %@ -->
+
+#### New Batch Run — it found no documents
+
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressContent | lines: 597–598 | key: bg.summarizer.progress.noDocuments | shared: iOS+macOS (single edit point) -->
+
+Nothing to summarize — no matching documents in your downloaded volumes
+
+<!-- END SOURCE: bg.summarizer.progress.noDocuments -->
 
 <!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationService.swift | lines: 644–647 | keys: bg.summarizer.failed.unavailable.one, bg.summarizer.failed.unavailable.many -->
 
@@ -3514,6 +3642,30 @@ History limits results to the 1 document you’ve collected, annotated, or opene
 
 <!-- END SOURCE: search.projectscope.footer.history.one -->
 
+#### Filters — Result Preview’s footer
+
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.resultPreviewSection | lines: 311–312 | key: search.filter.resultPreview.footer | shared: iOS+macOS (single edit point) -->
+
+How many lines of a document’s text each result on this screen shows.
+
+<!-- END SOURCE: search.filter.resultPreview.footer -->
+
+#### Filters and Add Documents — the preview length’s name
+
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3162–3162 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
+
+Preview length
+
+<!-- END SOURCE: search.snippet.override.label -->
+
+#### Filters and Add Documents — the preview length’s first choice
+
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3164–3165 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
+
+Same as Settings
+
+<!-- END SOURCE: search.snippet.override.followGlobal -->
+
 #### History limits results to the \(…) documents you’ve…
 <!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 399–400 | key: search.projectscope.footer.history.other -->
 
@@ -4459,6 +4611,38 @@ Top subjects
 Top subjects
 
 <!-- END SOURCE: corpus.volume.subjects.header -->
+
+#### The Corpus Browser’s sort button — help, while the newest are first
+
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 290–290 | key: corpus.sidebar.sort.oldest.help | shared: macOS only -->
+
+Sort oldest first
+
+<!-- END SOURCE: corpus.sidebar.sort.oldest.help -->
+
+#### The Corpus Browser’s sort button — help, while the oldest are first
+
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 291–291 | key: corpus.sidebar.sort.newest.help | shared: macOS only -->
+
+Sort newest first
+
+<!-- END SOURCE: corpus.sidebar.sort.newest.help -->
+
+#### The Corpus Browser’s download filter — help, while it’s off
+
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 300–300 | key: corpus.sidebar.filter.downloaded.help | shared: macOS only -->
+
+Show downloaded only
+
+<!-- END SOURCE: corpus.sidebar.filter.downloaded.help -->
+
+#### The Corpus Browser’s download filter — help, while it’s on
+
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 299–299 | key: corpus.sidebar.filter.all.help | shared: macOS only -->
+
+Show all subseries
+
+<!-- END SOURCE: corpus.sidebar.filter.all.help -->
 
 <!-- SOURCE: FRUSExplorer/Browser/VolumeAnnotationsSection.swift | VolumeSectionFolds.layers | key: browser.volume.fold.layers.one -->
 

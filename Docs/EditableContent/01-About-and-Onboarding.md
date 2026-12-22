@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §1 About, §2 Onboarding. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 13 blocks · no ✎ edits held · no ⚑ wording issues
+**In this file:** 16 blocks · no ✎ edits held · no ⚑ wording issues
 
 ---
 
@@ -109,6 +109,30 @@ This optional 229 MB download is Google’s EmbeddingGemma model, provided under
 Meaning searches rank documents by what an AI model detects your question to mean. The model, Google’s EmbeddingGemma 2, is an optional 310 MB download that runs entirely on this device. The feature is experimental.
 
 <!-- END SOURCE: settings.model.footer -->
+
+#### Volumes & Storage — the search model’s section
+
+<!-- SOURCE: FRUSExplorer/Settings/SemanticModelSection.swift | SemanticModelSection.body | lines: 66–67 | key: settings.model.header | shared: iOS+macOS (single edit point) -->
+
+Meaning Search
+
+<!-- END SOURCE: settings.model.header -->
+
+#### The search model’s download stopped early
+
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.describeModelError | lines: 1606–1607 | key: settings.model.error.length %@ %@ | shared: iOS+macOS (single edit point) -->
+
+The download stopped early, at %1$@ of %2$@. Try again.
+
+<!-- END SOURCE: settings.model.error.length %@ %@ -->
+
+#### The search model’s download was refused
+
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.describeModelError | lines: 1615–1616 | key: settings.model.error.http %lld | shared: iOS+macOS (single edit point) -->
+
+The server refused the download (error %lld).
+
+<!-- END SOURCE: settings.model.error.http %lld -->
 
 ---
 

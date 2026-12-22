@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 818 blocks · no ⚑ wording issues
+**In this file:** 848 blocks · no ⚑ wording issues
 
 ---
 
@@ -89,6 +89,22 @@ The app couldn’t open the research that syncs with iCloud, so it’s keeping a
 The app can’t find your research in iCloud, so nothing syncs. This device may hold the only copy, so first save it with Export as JSON, in Data & Recovery. Then quit the app and open it again. Don’t use Fix iCloud Sync, which would clear this device’s copy.
 
 <!-- END SOURCE: settings.icloud.zoneMissing.detail -->
+
+#### The label over it
+
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SettingsView.iCloudSyncStatusRow | lines: 272–272 | key: settings.icloud.zoneMissing | shared: iOS+macOS (single edit point) -->
+
+iCloud Copy Missing
+
+<!-- END SOURCE: settings.icloud.zoneMissing -->
+
+#### Synced, on iPhone and iPad — the word after how long it has been
+
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SettingsView.iCloudSyncStatusRow | lines: 323–323 | key: settings.icloud.synced.ago | shared: iOS+macOS (single edit point) -->
+
+ago
+
+<!-- END SOURCE: settings.icloud.synced.ago -->
 
 ---
 
@@ -5603,6 +5619,14 @@ Summaries created on your other devices still appear here via iCloud.
 
 <!-- END SOURCE: summary.unavailable.explanation.otherDevices -->
 
+#### The Mac’s status bar during a batch run — how many are done, of how many
+
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.activeTask | lines: 564–565 | key: activetask.summarizing %@ %@ | shared: macOS only -->
+
+Summarizing %1$@/%2$@
+
+<!-- END SOURCE: activetask.summarizing %@ %@ -->
+
 #### Tooltip — Choose citation style (history.state.gov, Chicago…
 <!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | CitationPopoverView.body | lines: 1282–1283 | key: citation.popover.stylePicker.help | shared: macOS only -->
 
@@ -6174,7 +6198,55 @@ Read mode also enables edge-tap navigation to the previous and next document in 
 
 <!-- END SOURCE: document.toolbar.panelMode.hint -->
 
-#### This volume was side-loaded, not downloaded from the…
+#### The Research rail’s button, on iPhone and iPad
+
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.researchRailName | lines: 1839–1839 | key: document.toolbar.researchRail.a11y | shared: iOS only (iPhone and iPad) -->
+
+Research rail
+
+<!-- END SOURCE: document.toolbar.researchRail.a11y -->
+
+#### The Research rail’s button, on the Mac — its name to VoiceOver
+
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1559–1560 | key: researchRail.toggle.a11y | same text also in: FRUSExplorer/App/MainWindowView.swift -->
+
+Research rail
+
+<!-- END SOURCE: researchRail.toggle.a11y -->
+
+#### The Research rail’s button, on the Mac — its help
+
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1557–1558 | key: researchRail.toggle.help | same text also in: FRUSExplorer/App/MainWindowView.swift -->
+
+Research rail (⌘⇧R)
+
+<!-- END SOURCE: researchRail.toggle.help -->
+
+#### The button that closes the rail over a narrow window — its name to VoiceOver
+
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 491–492 | key: researchRail.overlay.close.a11y | shared: macOS only -->
+
+Close Research rail
+
+<!-- END SOURCE: researchRail.overlay.close.a11y -->
+
+#### The button that closes the rail over a narrow window — its help
+
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 489–490 | key: researchRail.overlay.close.help | shared: macOS only -->
+
+Close Research rail
+
+<!-- END SOURCE: researchRail.overlay.close.help -->
+
+#### The Document menu’s item for the rail
+
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4625–4626 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
+
+Show Research Rail
+
+<!-- END SOURCE: menu.document.researchPanel -->
+
+#### You added this volume from a file; it wasn’t downloaded…
 <!-- SOURCE: FRUSExplorer/DocumentView/DocumentViewModel.swift | DocumentViewModel.citationProvenanceNote | lines: 309–310 | key: citation.sideloaded.note -->
 
 You added this volume from a file; it wasn’t downloaded from the published catalog. The app can’t confirm it’s published, so the citation has no history.state.gov link. Check the citation before you use it.
@@ -6312,7 +6384,7 @@ Research logging is off, so new activity is not being recorded. Turn it back on 
 
 <!-- END SOURCE: history.logging.off -->
 
-#### All notes, collections, summaries, and reading history…
+#### The app moves every note, collection, Archives Visit,…
 <!-- SOURCE: FRUSExplorer/ProjectContext/ProjectContextView.swift | MergeProjectSheet.macBody | lines: 66–67 | key: project.merge.explanation -->
 
 *The app sets the comma inside the name’s second closing quotation mark: “Berlin,” with its research question…*
@@ -6419,6 +6491,22 @@ Your research activity will appear here as you open documents, run searches, and
 
 <!-- END SOURCE: sessionLog.empty.detail.trail -->
 
+#### Research Sessions — the Session Log’s row, with nothing recorded
+
+<!-- SOURCE: FRUSExplorer/Models/ResearchSessionsSummary.swift | ResearchSessionsSummary.text | lines: 84–85 | key: settings.sessions.log.empty.noSessions | shared: iOS+macOS (single edit point) -->
+
+No sessions recorded yet
+
+<!-- END SOURCE: settings.sessions.log.empty.noSessions -->
+
+#### The Session Log — a long record isn’t shown whole
+
+<!-- SOURCE: FRUSExplorer/ProjectContext/SessionLogView.swift | SessionLogView.showMoreSection | lines: 135–136 | key: sessionLog.showing %@ %@ | shared: iOS+macOS (single edit point) -->
+
+Showing the most recent %1$@ of %2$@ events.
+
+<!-- END SOURCE: sessionLog.showing %@ %@ -->
+
 #### Research notes, tags, highlights, and collections you add…
 <!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 930–931 | key: research.empty.noDocs.allNotes -->
 
@@ -6495,6 +6583,14 @@ Open a document, then click Add Note under Notes in its Research rail. To edit a
 This volume is downloaded but not yet indexed. Indexing normally starts right after download — give it a moment, or check Settings if it doesn’t.
 
 <!-- END SOURCE: collection.addDocs.browse.notIndexed -->
+
+#### Add Documents — the preview length’s help
+
+<!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.searchTab | lines: 586–587 | key: collection.addDocs.snippet.help | shared: iOS+macOS (single edit point) -->
+
+How many lines of a document’s text each result shows.
+
+<!-- END SOURCE: collection.addDocs.snippet.help -->
 
 #### Each line is resolved against the FRUS manifest and your…
 <!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.citationsTab | lines: 960–961 | key: collection.addDocs.citations.hint -->
@@ -6590,6 +6686,14 @@ The app can’t find the summary prompt chosen for the section “%@”. Choose 
 
 <!-- END SOURCE: export.promptNotFound.section.one %@ -->
 
+#### An export whose section has lost its summary prompt — one section, counted
+
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionMissingPrompts.swift | CollectionMissingPrompts.sentences | lines: 117–118 | key: export.promptNotFound.section.counted | shared: iOS+macOS (single edit point) -->
+
+The app can’t find the summary prompt chosen for %@ section. Choose another in its Section Defaults to export summaries.
+
+<!-- END SOURCE: export.promptNotFound.section.counted -->
+
 #### A summary prompt that’s gone — several sections’
 
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionMissingPrompts.swift | CollectionMissingPrompts.sentences | lines: 119–120 | key: export.promptNotFound.section.many | shared: iOS+macOS (single edit point) -->
@@ -6605,6 +6709,14 @@ The app can’t find the summary prompts chosen for %@ sections. Choose others i
 The app can’t find the summary prompt for “%@”. Choose another in the document’s settings to export its summary.
 
 <!-- END SOURCE: export.promptNotFound.document.one %@ -->
+
+#### An export whose document has lost its summary prompt — one document, counted
+
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionMissingPrompts.swift | CollectionMissingPrompts.sentences | lines: 130–131 | key: export.promptNotFound.document.counted | shared: iOS+macOS (single edit point) -->
+
+The app can’t find the summary prompt for %@ document. Choose another in the document’s settings to export its summary.
+
+<!-- END SOURCE: export.promptNotFound.document.counted -->
 
 #### A summary prompt that’s gone — several documents’
 
@@ -7271,3 +7383,11 @@ This collection was made with a newer version of FRUS Explorer (format \(version
 This Zotero key lacks write access to your library. Create a key with write and notes permission.
 
 <!-- END SOURCE: zotero.error.permissions -->
+
+#### Zotero’s answer couldn’t be read
+
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIModels.swift | ZoteroAPIError.errorDescription | lines: 217–218 | key: zotero.error.decoding | shared: iOS+macOS (single edit point) -->
+
+Zotero returned a response the app couldn’t read.
+
+<!-- END SOURCE: zotero.error.decoding -->

@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §5, §12, §13, §18.2, §18.6, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 528 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 535 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -2959,6 +2959,14 @@ Download Missing Match Files
 Frees %@. Your volumes, notes, and keyword searches stay exactly as they are. Related Documents keeps working, but semantic matches and Meaning searches are unavailable until the match files download again.
 
 <!-- END SOURCE: settings.vectors.remove.detail.v2 %@ -->
+
+#### The button over it
+
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | SemanticStorageSection.removeButton | lines: 335–336 | key: settings.vectors.remove.label | shared: iOS+macOS (single edit point) -->
+
+Remove Downloaded Match Files
+
+<!-- END SOURCE: settings.vectors.remove.label -->
 
 #### Retry failed downloads
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 311–312 | key: settings.vectors.retry.detail.v2 | shared: iOS+macOS (single edit point) -->
