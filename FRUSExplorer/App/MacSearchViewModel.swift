@@ -141,6 +141,8 @@ import SwiftData
 ///          words in the field, as iPhone and iPad read theirs; and `workingCorpusNameAlone`, the name the last line
 ///          under No Results gives a search the applied working corpus alone narrowed (#2223)
 ///   1.22 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.23 — 2026-12-22 (row L170, the owner's answer 833): a Meaning run is recorded by the filters it was sent with, and a
+///          corpus saved from its list says what the search log says
 @Observable
 @MainActor
 final class MacSearchViewModel {

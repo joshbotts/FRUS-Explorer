@@ -708,6 +708,11 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         after 1906 either (`SourceNoteParser.isPrintedMark(_:)`)
 ///  5.02 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot whose number is called one, "Lot No. 58 F 10", is
 ///         stored. No code here changed
+///  5.03 — 2026-12-22 (plan of record row L170, #2321, the owner's answer 726): a phrase stops at both ends of a document's
+///         heading. `corpusHalf(_:)` finds the documents that hold one only across an end (`PhraseAcrossHeading`) and asks
+///         them again without it, for a search's rows, count, keys, facets and tag counts alike. Nothing stored changes
+///  5.04 — 2026-12-22 (L170, the owner's answer 822): *Documents only* leaves out front matter that a volume's editors wrote,
+///         and the Document type facet counts it apart (`ResultSetFacets.editorsFrontMatterCount`)
 public actor IndexingPipeline {
 
     // MARK: - Configuration

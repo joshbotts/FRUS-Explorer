@@ -468,6 +468,8 @@ final class FacetPanelController {
 ///         verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
 ///   1.9 — 2026-12-21 (row L169, the owner's answer 728): Checklist Mode's note takes no count, so the panel no longer
 ///         takes `displayedCount`
+///   1.10 — 2026-12-22 (row L170, the owner's answers 822 and 832): a line under Document type counts the front matter that the
+///         volumes' editors wrote, which is in neither row
 struct FacetPanelView: View {
 
     /// The panel's state.

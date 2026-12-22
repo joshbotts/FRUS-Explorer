@@ -679,6 +679,7 @@ public enum QueryInspectorCopy {
 ///      the narrowed search, and over a list Facets counts the list. The note, which gave the rows shown, takes no count
 ///   1.3 — 2026-12-21 (row L169, the owner's answer 738): where the total couldn't be counted, the first line says the
 ///      panel describes every match, which it does, and not the results loaded
+///   1.4 — 2026-12-22 (row L170, the owner's answer 832): `editorsFrontMatter(_:locale:)`, the line under Document type
 public enum FacetPanelCopy {
 
     /// The preamble's first line: what the panel describes, counted.

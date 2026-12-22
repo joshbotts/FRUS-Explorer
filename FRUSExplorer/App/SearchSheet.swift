@@ -184,6 +184,8 @@ import SwiftUI
 ///          its heading (`SearchResultRow.location`), where it said "Doc preface" over *Preface*
 ///   1.41 — 2026-12-21 (row L169, the owner's answer 728): the tooltip on a list cut short gives the results the app
 ///         loaded, whatever Checklist Mode hides, and Facets' tooltip no longer says the counts come before narrowing
+///   1.42 — 2026-12-22 (row L170, the owner's answers 789 and 832): the Type menu has Search's own names and new help, and
+///         the panel behind Advanced… is told the engine the window searches with
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState

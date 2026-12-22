@@ -142,6 +142,7 @@ struct SearchFilterToken: Identifiable, Equatable, Sendable {
 ///
 /// Version history:
 ///   1.0 — M-4 / design option 3a
+///   1.1 — 2026-12-22 (row L170, the owner's answer 832): the Type token takes its value's name from Search
 enum SearchFilterTokens {
 
     /// The label strings the view model already computes, passed in so this stays a pure function.
