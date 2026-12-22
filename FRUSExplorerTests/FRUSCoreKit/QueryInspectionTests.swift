@@ -554,7 +554,7 @@ struct QueryInspectionTests {
         #expect(ZeroResultCopy.explanation(for: try counted("formosa zzzq europe", [0, 0, 2]), locale: english)
                 == "“formosa” and “zzzq”" + scope)
         #expect(ZeroResultCopy.explanation(for: try counted("formosa zzzq quux", [0, 0, 0]), locale: english)
-                == "“formosa”, “zzzq”, and “quux”" + scope, "three, as a list")
+                == "“formosa,” “zzzq,” and “quux”" + scope, "three, as a list, each comma inside its mark (row L169)")
 
         #expect(ZeroResultCopy.explanation(for: try counted("containment europe", [1, 2])) == combination)
         #expect(ZeroResultCopy.explanation(for: try counted("europe", [2])) == nil, "one term can't be a combination")

@@ -362,13 +362,13 @@ struct SearchLayeringTests {
         #expect(short.captureChecklistWarning
                 == "Checklist mode is hiding 1 reviewed document. It won’t be in this corpus.")
         #expect(short.captureProvenanceDescription
-                == "Search results for “containment”, ranked by a question; 1 reviewed document excluded")
+                == "Search results for “containment,” ranked by a question; 1 reviewed document excluded")
         #expect(short.headerDescription == "9 results · 7 ranked · 2 not ranked",
                 "the header counts the ranking's own rows, hidden ones none")
         // A list cut at its fetch is cut in its ranking, whatever the ranking's count.
         let cut = scope(loaded: 997, route: ranked, total: 35_275, label: "“negotiations”", baseWasCut: true, baseHidden: 3)
         #expect(cut.didHitFetchLimit && cut.isCapturePartial)
-        #expect(cut.captureProvenanceDescription == "Search results for “negotiations”, ranked by a question"
+        #expect(cut.captureProvenanceDescription == "Search results for “negotiations,” ranked by a question"
                 + " — the highest-scoring 997 of 35,275 matches; 3 reviewed documents excluded")
         // With no word from the list, lane 2's rule stands: the Mac's window until lane 5.
         #expect(scope(loaded: 9, route: ranked, total: 10).didHitFetchLimit)
@@ -425,12 +425,15 @@ struct SearchLayeringTests {
         #expect(scope(loaded: 7, route: .wordsInMatches(base: 100)).captureProvenanceDescription
                 == "Words found in a Meaning search’s closest matches — 7 of 100")
         let ranked = scope(loaded: 212, route: .rankedByMeaning(unranked: 0), total: 212, label: "“offset agreement”")
-        #expect(ranked.captureProvenanceDescription == "Search results for “offset agreement”, ranked by a question")
+        #expect(ranked.captureProvenanceDescription == "Search results for “offset agreement,” ranked by a question")
         let cut = scope(loaded: 1_000, route: .rankedByMeaning(unranked: 0), total: 35_275, label: "“negotiations”")
         #expect(cut.captureProvenanceDescription
-                == "Search results for “negotiations”, ranked by a question — the highest-scoring 1,000 of 35,275 matches")
+                == "Search results for “negotiations,” ranked by a question — the highest-scoring 1,000 of 35,275 matches")
         #expect(scope(loaded: 3, route: .rankedByMeaning(unranked: 0), total: 3).captureProvenanceDescription
                 == "Search results, ranked by a question")
+        // The list's own words may hold a comma after a mark, or end in a question's: only the sentence's comma moves.
+        #expect(scope(loaded: 3, route: .rankedByMeaning(unranked: 0), total: 3, label: "“who lost China?”")
+            .captureProvenanceDescription == "Search results for “who lost China?” ranked by a question")
     }
     #endif
 
@@ -476,9 +479,10 @@ struct SearchLayeringTests {
                 == "Describing the closest match")
         #expect(Panel.preambleHeadline(matchCount: 100, isMeaningSearch: true, layerRoute: nil)
                 == "Describing the 100 closest matches")
-        // Copy-6m reworded this text to the voice guide (decision 9): a sentence for the missing total.
+        // Copy-6m reworded this text to the voice guide (decision 9): a sentence for the missing total. Row L169 said what
+        // the counts under it read, which is every match (the owner's answer 738).
         #expect(Panel.preambleHeadline(matchCount: nil, isMeaningSearch: false, layerRoute: nil)
-                == "Describing the results loaded. Their total couldn’t be counted.")
+                == "Describing all the matches. Their total couldn’t be counted.")
     }
     #endif
 

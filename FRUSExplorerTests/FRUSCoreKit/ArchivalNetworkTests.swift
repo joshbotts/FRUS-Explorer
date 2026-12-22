@@ -1072,15 +1072,21 @@ struct ArchivalNetworkSectorZoneTests {
             """)
     }
 
+    /// Since row L169 (the owner's answer 738) the card's sentence is the kit's, `ArchivalCounts.networkGroup`, which has
+    /// one for a group with no partner. `ArchivalNetworkGroupSentenceTests` reads each of its sentences.
     @Test("An empty group says so rather than showing a filter that would blank the canvas")
     func emptyGroupIsExplained() throws {
         let source = try Self.source()
-        #expect(source.contains("archival.network.group.none"))
+        let sentence = try #require(source.range(of: "Text(ArchivalCounts.networkGroup(category, in: graph,"))
         // The filter button lives inside the non-empty branch, so a sector with no partners
         // above the threshold cannot be filtered to nothing.
-        let none = try #require(source.range(of: "archival.network.group.none"))
+        let holdsPartners = try #require(source.range(of: "if !partners.isEmpty {",
+                                                      range: sentence.upperBound..<source.endIndex))
         let only = try #require(source.range(of: "archival.network.group.only"))
-        #expect(none.upperBound < only.lowerBound)
+        #expect(holdsPartners.upperBound < only.lowerBound)
+        // The card reads the whole graph, whatever the filter draws, which is what its sentence says.
+        #expect(source.contains("graphRegion(drawnGraph(graph))"))
+        #expect(source.contains("infoDock(graph)"))
         #expect(source.contains("guard !kept.isEmpty else { return graph }"),
                 "an empty survivor set must fall back to the full graph rather than draw nothing")
     }

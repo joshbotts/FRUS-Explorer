@@ -28,6 +28,7 @@ import Foundation
 //   1.0 — 2026-11-29 (L66): initial implementation
 //   1.1 — 2026-12-03 (L94, D7 of the owner's Mac sitting): a Meaning search's closest matches leave a corpus made from
 //          them whole, and a subtraction takes its truncation from the corpus it keeps
+//   1.2 — 2026-12-21 (row L169, the owner's answer 738): each comma and period inside its closing quotation mark
 
 // MARK: - Fixtures
 
@@ -206,7 +207,7 @@ struct WorkingCorpusCombineTests {
             return
         }
         #expect(capture.documentKeys == DerivationFixture.berlin.documentKeys.sorted())
-        #expect(notes == ["It holds the same documents as “Berlin”."])
+        #expect(notes == ["It holds the same documents as “Berlin.”"])
     }
 
     @Test("One corpus is not a combination")
@@ -247,6 +248,27 @@ struct WorkingCorpusInCommonTests {
         #expect(outcome == .nothingInCommon(names: ["Berlin", "Other"]))
         #expect(outcome.refusal(locale: DerivationFixture.locale)
                 == "“Berlin” and “Other” have no document in common. Nothing was saved.")
+    }
+
+    /// Row L169 (the owner's answer 738): the list's commas sit outside the closing quotation marks until then.
+    @Test("Three corpora that share no document are listed with each comma inside its closing quotation mark")
+    func threeWithNothingInCommon() {
+        func refusal(_ names: [String], _ locale: Locale = DerivationFixture.locale) -> String? {
+            DerivationFixture.inCommon(names.enumerated().map { place, name in
+                DerivationFixture.source(name, ["v\(place)/d1"], captured: "2026-10-0\(place + 1)")
+            }).refusal(locale: locale)
+        }
+        #expect(refusal(["Berlin", "Cuba", "Laos"])
+                == "“Berlin,” “Cuba,” and “Laos” have no document in common. Nothing was saved.")
+        // The list's comma stays after a question, which a sentence's one name would drop.
+        #expect(refusal(["Who lost China?", "Cuba", "Laos"])
+                == "“Who lost China?,” “Cuba,” and “Laos” have no document in common. Nothing was saved.")
+        // A mark inside a name is the reader's own, and a name may hold another's.
+        #expect(refusal(["The “Berlin”, 1961", "Berlin", "Cuba"])
+                == "“The “Berlin”, 1961,” “Berlin,” and “Cuba” have no document in common. Nothing was saved.")
+        // A locale that writes no comma before the last name, and one that writes another mark.
+        #expect(refusal(["Berlin", "Cuba", "Laos"], Locale(identifier: "en_GB"))
+                == "“Berlin,” “Cuba” and “Laos” have no document in common. Nothing was saved.")
     }
 
     @Test("The documents a Meaning search's closest matches hold in common with a whole corpus are whole (L94)")
@@ -294,7 +316,11 @@ struct WorkingCorpusSubtractTests {
         let outcome = DerivationFixture.subtract(DerivationFixture.berlin, from: inside)
         #expect(outcome == .nothingLeft(kept: "Inside", removed: "Berlin"))
         #expect(outcome.refusal(locale: DerivationFixture.locale)
-                == "Every document of “Inside” is in “Berlin”, so nothing would be left. Nothing was saved.")
+                == "Every document of “Inside” is in “Berlin,” so nothing would be left. Nothing was saved.")
+        // A name that ends in a question mark takes no comma: the sentence's helper drops it.
+        let asked = DerivationFixture.source("Who lost China?", ["v1/d1", "v1/d2", "v1/d3"], captured: "2026-10-02")
+        #expect(DerivationFixture.subtract(asked, from: inside).refusal(locale: DerivationFixture.locale)
+                == "Every document of “Inside” is in “Who lost China?” so nothing would be left. Nothing was saved.")
     }
 
     @Test("A subtraction that takes nothing away says it holds the kept corpus's documents")
@@ -306,7 +332,7 @@ struct WorkingCorpusSubtractTests {
             return
         }
         #expect(capture.documentKeys == DerivationFixture.berlin.documentKeys.sorted())
-        #expect(notes == ["It holds the same documents as “Berlin”."])
+        #expect(notes == ["It holds the same documents as “Berlin.”"])
     }
 
     /// L94 (D7): a corpus cut short takes away fewer documents than a whole capture of its query would, so what is left
@@ -565,7 +591,7 @@ struct WorkingCorpusDerivationL94Tests {
             Issue.record("the combination was refused")
             return
         }
-        #expect(notes == ["It holds the same documents as “Berlin”."])
+        #expect(notes == ["It holds the same documents as “Berlin.”"])
         #expect(capture.truncationAtCapture == .complete)
         #expect(capture.truncationAtCapture.line(documentCount: capture.documentKeys.count,
                                                  isDerived: WorkingCorpusDerivation.isDerivation(capture.sourceDescription))

@@ -352,7 +352,7 @@ struct SearchWithinResultsModelTests {
         #expect(scope.captureChecklistWarning
                 == "Checklist mode is hiding 1 reviewed document. It won’t be in this corpus.")
         #expect(scope.captureProvenanceDescription
-                == "Search results for “containment”, ranked by a question; 1 reviewed document excluded")
+                == "Search results for “containment,” ranked by a question; 1 reviewed document excluded")
     }
 
     @Test("A working corpus applied since narrows the list a ranking ranks")
@@ -588,7 +588,7 @@ struct SearchWithinResultsModelTests {
         #expect(SearchLayerCopy.swapHelp(swap)
                 == "Ask “which talks failed” first, then find “doctrine of containment” among its closest matches")
         #expect(vm.resultSetScope.captureProvenanceDescription
-                == "Search results for “doctrine of containment”, ranked by a question")
+                == "Search results for “doctrine of containment,” ranked by a question")
 
         vm.recordSearchHistory(projectId: nil, indexedVolumeCount: 1, in: context, defaults: defaults)
         let row = try #require(try context.fetch(FetchDescriptor<SearchHistoryEntry>()).first)

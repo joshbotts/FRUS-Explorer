@@ -316,6 +316,8 @@ struct ArchivalAnalyticsExportTests {
 ///   1.1 — 2026-11-15: #1905 (L15) — the subject footer's clause is its join to the subject data's caption
 ///   1.2 — 2026-12-18 (row L139, #2229): the subject footer's needle has its singular's indentation, and the
 ///         collections card is read to its own end
+///   1.3 — 2026-12-21 (row L169, the owner's answer 738): the hint under the ranking names the full list, and the button
+///         that opens it is there whenever the chart has a bar
 @Suite("Archival analytics — export wiring")
 struct ArchivalExportWiringTests {
 
@@ -436,6 +438,14 @@ struct ArchivalExportWiringTests {
         let view = try Self.source("Analytics/ArchivalAnalyticsView.swift")
         #expect(view.contains("showAllUnitsButton("), "no way out of the 12-row cap")
         #expect(view.contains("ArchivalAllUnitsSheet("), "the button opens nothing")
+        // Row L169 (the owner's answer 738): the hint above the button names a row in the full list, so the button is
+        // there whenever the chart has a bar. It was withheld when nothing was capped, which left an era of twelve units
+        // or fewer with no list, and VoiceOver with no way to open one of its rows.
+        let button = try #require(view.range(of: "private func showAllUnitsButton("))
+        let opens = try #require(view.range(of: "allUnits = ArchivalAllUnitsPresentation(",
+                                            range: button.upperBound..<view.endIndex))
+        #expect(view[button.upperBound..<opens.lowerBound].contains("if !ranking.rows.isEmpty {"))
+        #expect(!view.contains("ranking.unitsReached > ranking.rows.count"))
 
         let sheet = try Self.source("Analytics/ArchivalAllUnitsSheet.swift")
         #expect(sheet.contains("limit: .max"), """
@@ -570,6 +580,10 @@ struct ArchivalExportWiringTests {
         #expect(source.contains("private func drillInHint("))
         #expect(source.contains("archival.ranking.drillIn.collections"))
         #expect(source.contains("archival.ranking.drillIn.classes"))
+        // Row L169 (the owner's answer 738): there is no list below the chart, only the button that opens one.
+        #expect(source.contains("Select a bar, or a row in the full list, to open that collection’s record."))
+        #expect(source.contains("Select a bar, or a row in the full list, to see that file number’s documents."))
+        #expect(!source.contains("use the list below"))
         // The sub-numbers disclosure is GONE, and its absence is the assertion: #841 made the
         // query follow the fold, so a folded row's documents are now exactly its own family and
         // a sentence warning otherwise would be false. ClassFamilyDefinitionTests holds the

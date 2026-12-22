@@ -239,6 +239,19 @@ struct SemanticMapHostTests {
         #expect(stamp.contains("2026") && stamp.contains("Nov"), "\(stamp)")
     }
 
+    #if !SWIFT_PACKAGE // reads the app's view
+    /// Row L169 (the owner's answer 738): a corpus drawn on a scoped map was saved with the scope's name alone, so a tag, a
+    /// collection, a saved search and a working corpus of one name gave one line, and a president's term gave no days.
+    @Test("The map saves what a corpus was drawn from as its figures say it, not by the scope's name alone")
+    func captureNamesTheKindOfScope() throws {
+        let view = try String(contentsOf: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift"), encoding: .utf8)
+        #expect(view.contains("sourceDescription: SemanticMapCapture.sourceDescription(scope: plateScope),"))
+        #expect(!view.contains("sourceDescription(scopeLabel:"))
+    }
+    #endif
+
     @Test("A slice lays every row along the axis and up its volume's year, the undated in the gutter")
     func sliceLaysTheCorpusOut() throws {
         let loaded = try SemanticMapFixture.load()
