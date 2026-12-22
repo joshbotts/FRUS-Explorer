@@ -1,8 +1,8 @@
 # EditableContent — Search & Browse
 
-Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
+Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 641 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 643 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -3264,7 +3264,7 @@ and does not need to — what they can act on is the button. Do not promise that
 and do not name a cause the app has not established.*
 
 ### Could not load this section's documents.
-<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 552–553 | key: browser.compilation.loadFailed -->
+<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 586–587 | key: browser.compilation.loadFailed -->
 
 Could not load this section’s documents.
 
@@ -3284,7 +3284,7 @@ FRUS Explorer could not read this section from its search index. Retry below; if
 <!-- A button label on the row above, beside a circular-arrow icon. Keep it a verb the reader can
      act on — it asks for the same section's documents again, and it is the only way out of the
      error row: this screen has no pull-to-refresh. -->
-<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 564–565 | key: browser.compilation.loadFailed.retry -->
+<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 598–599 | key: browser.compilation.loadFailed.retry -->
 
 Retry
 
@@ -3598,14 +3598,14 @@ The model could not be downloaded. You can try again from the button above, or f
 *Coverage captions and empty states on the Browse axes that §16 does not carry, and the Browse root's tile tooltips.*
 
 #### You can browse this volume’s contents now. Re-index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1760–1761 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1855–1856 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Re-index it to restore full search coverage and document text.
 
 <!-- END SOURCE: corpus.volume.indexInterrupted.detail -->
 
 #### You can browse this volume’s contents now. Index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1762–1763 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1857–1858 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Index it to search inside it and open its documents.
 
@@ -5114,3 +5114,21 @@ Open Search
 Dismiss
 
 <!-- END SOURCE: browser.whatsNew.dismiss -->
+
+## 22. Browse — a volume from the reader's own file, once it's removed (L162)
+
+*What the page of a volume says once it has been removed and the app has no address to download it from, as it has none for a volume added from the reader's own file. A chapter that was open when the volume went says the same, on iPhone, iPad and Mac, and neither has a button (the owner's answer 738, 2026-12-22). Before L162, an iPhone or iPad offered a **Download Volume** that couldn't start, and the Mac's page was blank.*
+
+#### Volume Removed
+<!-- SOURCE: FRUSExplorer/Browser/CorpusVolumePresence.swift | VolumeRemovedCopy.title | lines: 79–79 | key: browser.volume.removed | shared: iOS+macOS -->
+
+Volume Removed
+
+<!-- END SOURCE: browser.volume.removed -->
+
+#### The sentence under it
+<!-- SOURCE: FRUSExplorer/Browser/CorpusVolumePresence.swift | VolumeRemovedCopy.detail | lines: 81–82 | key: browser.volume.removed.detail | shared: iOS+macOS -->
+
+You added this volume from your own file, so the app can’t download it. To read it again, add that file in Settings → Volumes & Storage.
+
+<!-- END SOURCE: browser.volume.removed.detail -->
