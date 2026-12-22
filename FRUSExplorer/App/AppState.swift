@@ -221,6 +221,9 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          latency-critical work except in Low Power Mode
 ///   4.41 — L162 (#2312, #2313): `finishedIndexingPasses` and `cancelledDownloads`, each volume's counts, so that the
 ///          Mac Corpus Browser's page hears an update taken into the index and its download cancelled
+///   4.42 — L173 (the owner's answer 761): `markVolumeIndexed(_:)` tells `downloadedVolumes` too, so Volumes & Storage's
+///          "not yet indexed" follows each pass while the page is open; and `semanticShardsGeneration`, which its Semantic
+///          Vectors section hears a match file come or go by
 
 // MARK: - CloudKitSyncState
 
@@ -1038,6 +1041,20 @@ final class AppState {
             ?? true
     }
 
+    /// Moves on each time a volume's match file may have come to this device or left it by the app's own doing (L173):
+    /// - a fetch the app started has ended, with the file or with a failure (``fetchSemanticShardIfNeeded(for:reason:)``);
+    /// - a run of Settings' two Download buttons has ended (``downloadAllSemanticShards(scope:)``);
+    /// - a volume removed, or Reset Local Data, has taken its file with it.
+    ///
+    /// Nothing reads its value. Volumes & Storage hears it and counts the files again, where it kept the count it opened
+    /// with: a volume's match file lands after its text, when the page has done measuring.
+    private(set) var semanticShardsGeneration = 0
+
+    /// Says that a match file may have come or gone, so that a page that counts them counts again (L173).
+    func semanticShardsDidChange() {
+        semanticShardsGeneration &+= 1
+    }
+
     /// Progress of a manual shard download, or `nil` when none is running.
     ///
     /// **A count, not a byte figure**, and the distinction is the same one #925 made: a shard is
@@ -1139,6 +1156,7 @@ final class AppState {
             semanticShardDownload?.completed += 1
         }
         semanticShardDownload = nil
+        semanticShardsDidChange()
     }
 
     /// Asks a running manual download to stop after the shard in flight.
@@ -1350,7 +1368,7 @@ final class AppState {
         // less than its label is a defect; one that governs more than the reader expects is worse.
         guard Self.startsAutomaticShardFetch(
             reason: reason, automaticDownloads: Self.automaticSemanticShardDownloads) else { return false }
-        Task.detached(priority: .utility) {
+        Task.detached(priority: .utility) { [weak self] in
             guard await store.shard(for: volumeID) == nil else { return }
             guard await fetcher.hasShard(for: volumeID) else { return }
             do {
@@ -1360,6 +1378,7 @@ final class AppState {
                 print("[AppState] semantic shard fetch failed for \(volumeID): \(error)")
                 #endif
             }
+            await self?.semanticShardsDidChange()
         }
         return true
     }
@@ -3156,11 +3175,13 @@ final class AppState {
         #endif
     }
 
-    /// Records that `volumeId` finished indexing, and counts the pass (``finishedIndexingPasses``). An
-    /// empty id — the end-of-pass signal of a whole-index pass, which names no volume — is ignored.
+    /// Records that `volumeId` finished indexing, here and in what Volumes & Storage shows (``downloadedVolumes``), and
+    /// counts the pass (``finishedIndexingPasses``). An empty id — the end-of-pass signal of a whole-index pass, which
+    /// names no volume — is ignored.
     func markVolumeIndexed(_ volumeId: String) {
         guard !volumeId.isEmpty else { return }
         indexedVolumeIds.insert(volumeId)
+        downloadedVolumes.noteIndexed(volumeId)
         finishedIndexingPasses[volumeId, default: 0] += 1
         if indexedVolumeReadsInFlight > 0 { indexedVolumeEdits.append(.indexed(volumeId)) }
     }

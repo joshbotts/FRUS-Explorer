@@ -6,6 +6,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import CryptoKit
 import Foundation
 import Observation
 import SQLite3
@@ -1596,6 +1597,273 @@ struct UnlistedCrossReferenceTests {
     }
 }
 
+// MARK: - StorageCountsArrivalsTests
+
+/// Volumes & Storage counts and lists a volume that arrives while the page is open (L173, the owner's answer 761).
+///
+/// Until L173 the page measured as it opened and after its own removals, imports and passes: "5 of 553 downloaded", 35
+/// seconds after the sixth had arrived, with the sixth in no list. The iPhone's and iPad's page is run here, in a
+/// window, over the library above. The Mac's shares the model it draws from and the modifier that measures again, so
+/// that much of it is read from its source; the check copy walked it before and after.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("Volumes & Storage counts a download that finishes while it's open (answer 761)")
+@MainActor
+struct StorageCountsArrivalsTests {
+
+    /// A second volume, for a queue of two.
+    private static let second = "frus1969-76v02"
+
+    /// The page, open over `library` and measured once, with what it draws from.
+    private static func openPage(over library: WiredLibrary) async throws -> (HostedPage, DownloadedVolumesListModel) {
+        // Without a connection the page asks GitHub for no catalogue.
+        library.appState.isOnline = false
+        let page = try HostedPage(VolumesStorageHubView(), in: library.appState)
+        let shown = library.appState.downloadedVolumes
+        try #require(await eventually { shown.report != nil }, "precondition: the page measures as it opens")
+        return (page, shown)
+    }
+
+    /// The page's sentence, over the catalogue's 553 volumes.
+    private static func sentence(_ shown: DownloadedVolumesListModel) -> String {
+        shown.heroContent(catalogCount: 553, interruptedCount: 0).status
+    }
+
+    @Test("A volume that arrives is counted and listed, and read as indexed once its pass ends")
+    func anArrivalIsCounted() async throws {
+        let arrival = WiredLibrary.delivering(WiredLibrary.file(documents: 3))
+        try await WiredLibrary.with(documents: nil, transfer: arrival) { library in
+            let (page, shown) = try await Self.openPage(over: library)
+            #expect(Self.sentence(shown) == "0 of 553 downloaded · nothing indexed yet")
+            #expect(await library.download() == .queued)
+            #expect(await eventually { shown.entries.map(\.volumeId) == [WiredLibrary.volumeId] },
+                    "the volume is here, and the page lists it nowhere until it is opened again")
+            #expect(await eventually { Self.sentence(shown) == "1 of 553 downloaded · all indexed · nothing needs attention" },
+                    "the volume is here and indexed, and the page says “\(Self.sentence(shown))”")
+            #expect(shown.indexState(of: WiredLibrary.volumeId) == .indexed)
+            _ = await page.close()
+        }
+    }
+
+    @Test("A queue is measured once it empties, not as each volume lands, and one the reader cancels is measured too")
+    func aCancelledQueueCountsWhatLanded() async throws {
+        let deliver = WiredLibrary.delivering(WiredLibrary.file(documents: 3))
+        // The first volume lands. The second goes on until the reader cancels it.
+        let transfer: DownloadManager.DownloadTask = { request in
+            guard request.url?.lastPathComponent == "volume.xml" else { return try await WiredLibrary.held(request) }
+            return try await deliver(request)
+        }
+        try await WiredLibrary.with(documents: nil, transfer: transfer) { library in
+            let (page, shown) = try await Self.openPage(over: library)
+            #expect(await library.manager.enqueueDownload(volumeId: Self.second, downloadUrl: "https://example.invalid/2.xml",
+                                                          force: false) == .queued)
+            #expect(await library.download() == .queued)
+            try #require(await eventually { library.appState.isVolumeIndexed(WiredLibrary.volumeId) })
+            #expect(shown.entries.isEmpty, "the whole library is measured for one volume of a queue")
+            await library.manager.cancelAll()
+            #expect(await eventually { shown.entries.map(\.volumeId) == [WiredLibrary.volumeId] },
+                    "the queue was cancelled, and the volume that had landed is listed nowhere")
+            #expect(Self.sentence(shown) == "1 of 553 downloaded · all indexed · nothing needs attention")
+            _ = await page.close()
+        }
+    }
+
+    @Test("A download that fails leaves the count as it was, with no error on the page")
+    func aFailedDownloadChangesNothing() async throws {
+        let library = WiredLibrary.file(documents: 3)
+        let transfer: DownloadManager.DownloadTask = { request in
+            guard request.url?.lastPathComponent == "volume.xml" else { throw URLError(.badServerResponse) }
+            return try await WiredLibrary.delivering(library)(request)
+        }
+        try await WiredLibrary.with(documents: 3, transfer: transfer) { library in
+            let (page, shown) = try await Self.openPage(over: library)
+            try #require(await eventually { Self.sentence(shown) == "1 of 553 downloaded · all indexed · nothing needs attention" })
+            #expect(await library.manager.enqueueDownload(volumeId: Self.second, downloadUrl: "https://example.invalid/2.xml",
+                                                          force: false) == .queued)
+            try #require(await eventually { library.appState.downloadFailures[Self.second] != nil },
+                         "precondition: the download fails for good")
+            try? await Task.sleep(for: .milliseconds(500))
+            #expect(Self.sentence(shown) == "1 of 553 downloaded · all indexed · nothing needs attention")
+            #expect(shown.loadError == nil)
+            _ = await page.close()
+        }
+    }
+
+    @Test("Between the two measurements a volume's row follows its own pass, and an unlisted volume waits for its report")
+    func eachPassIsHeard() {
+        let appState = AppState()
+        let shown = appState.downloadedVolumes
+        shown.report = StorageReport(
+            totalVolumesBytes: 20, totalIndexBytes: 0, totalSummariesBytes: 0, totalVectorBytes: 0,
+            perVolume: ["frus1900", "frus1901"].map { VolumeStorageEntry(volumeId: $0, volumeFileBytes: 10) })
+        #expect(Self.sentence(shown) == "2 of 553 downloaded · 2 not yet indexed · nothing needs attention")
+        appState.markVolumeIndexed("frus1900")
+        #expect(shown.indexState(of: "frus1900") == .indexed)
+        #expect(Self.sentence(shown) == "2 of 553 downloaded · 1 not yet indexed · nothing needs attention")
+        // Arrived and read since the last measurement: in no count until the next, and right in it at once.
+        appState.markVolumeIndexed("frus1902")
+        #expect(Self.sentence(shown) == "2 of 553 downloaded · 1 not yet indexed · nothing needs attention")
+        appState.markVolumeIndexed("frus1901")
+        #expect(Self.sentence(shown) == "2 of 553 downloaded · all indexed · nothing needs attention")
+    }
+
+    @Test("The page and the list pushed over it measure when a queue empties and when its indexing ends, and not before")
+    func theTwoMeasurements() async throws {
+        let appState = AppState()
+        let counter = MeasurementCount()
+        let page = try HostedPage(Text(verbatim: "Volumes & Storage")
+            .modifier(MeasuresAgainAfterDownloads(measure: { counter.count += 1 })), in: appState)
+        func settle() async { try? await Task.sleep(for: .milliseconds(300)) }
+        await settle()
+        #expect(counter.count == 0, "opening the page is its own measurement's business")
+        appState.downloadQueue = ["frus1900", "frus1901"]
+        await settle()
+        appState.downloadQueue = ["frus1901"]
+        await settle()
+        #expect(counter.count == 0, "a volume that leaves the queue has the whole library measured")
+        let update = IndexingProgressUpdate(volumeId: "frus1900", stage: .reading, completedDocuments: 1, totalDocuments: 2,
+                                            docsPerSecond: 1)
+        appState.indexingBatch = IndexingBatch(total: 2, completed: 0, latest: update, volumeIds: ["frus1900", "frus1901"])
+        appState.downloadQueue = []
+        #expect(await eventually { counter.count == 1 }, "the queue has emptied, and nothing measures")
+        appState.indexingBatch?.completed = 1
+        await settle()
+        #expect(counter.count == 1, "a volume's pass has the whole library measured")
+        appState.indexingBatch = nil
+        #expect(await eventually { counter.count == 2 }, "the indexing has ended, and nothing measures")
+        _ = await page.close()
+    }
+
+    /// A volume's match file lands after its text, when the page has done measuring. The section that counts them is run
+    /// here in a window, and the size it hands to the page's hero is what is read.
+    @Test("A match file that lands, or goes with its volume, is counted, and the hero's size follows the count")
+    func aMatchFileIsCounted() async throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("match-files-\(UUID().uuidString)", isDirectory: true)
+        let published = folder.appendingPathComponent("published", isDirectory: true)
+        try FileManager.default.createDirectory(at: published, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let volumeId = WiredLibrary.volumeId, provenance = SemanticSetFixture.provenance
+        let file = SemanticVectorsArtifacts.volumeShard(
+            codes: Array(repeating: Array(repeating: 1, count: provenance.shippingDims), count: 3),
+            scales: [1, 1, 1], dims: provenance.shippingDims, provenance: provenance)
+        try file.write(to: published.appendingPathComponent("\(volumeId).vec"))
+        let store = SemanticShardStore(directory: folder.appendingPathComponent("device", isDirectory: true),
+                                       provenance: provenance, expectedCounts: [volumeId: 3])
+        let digest = SHA256.hash(data: file).map { String(format: "%02x", $0) }.joined()
+
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            let appState = library.appState
+            appState.semanticShardStore = store
+            appState.semanticShardFetcher = SemanticShardFetcher(
+                baseURL: published, expectations: [volumeId: .init(bytes: file.count, sha256: digest)])
+            let shown = appState.downloadedVolumes
+            shown.report = StorageReport(totalVolumesBytes: 20, totalIndexBytes: 7, totalSummariesBytes: 0,
+                                         totalVectorBytes: 0, totalFigureBytes: 3,
+                                         perVolume: [VolumeStorageEntry(volumeId: volumeId, volumeFileBytes: 20)])
+            let page = try HostedPage(Form { SemanticStorageSection() }, in: appState)
+            try? await Task.sleep(for: .milliseconds(500))
+            #expect(shown.report?.totalVectorBytes == 0)
+
+            // With Download With Volumes on, as it is by default, whatever another suite has it at.
+            let key = SettingsKeys.autoDownloadSemanticShards, saved = UserDefaults.standard.object(forKey: key)
+            UserDefaults.standard.set(true, forKey: key)
+            appState.isOnline = true
+            let started = appState.fetchSemanticShardIfNeeded(for: volumeId, reason: .volumeDownloaded)
+            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            try #require(started, "precondition: the match file is fetched as its volume is")
+            #expect(await eventually { shown.report?.totalVectorBytes == file.count },
+                    "the match file is here, and the page counts \(shown.report?.totalVectorBytes ?? -1) bytes of them")
+            #expect(shown.report?.grandTotalBytes == 30 + file.count, "the rest of the report was lost")
+            #expect(shown.entries.map(\.volumeId) == [volumeId])
+
+            // As the app's removal of a volume does (`theRemovalsSaySo`).
+            await store.removeShard(for: volumeId)
+            appState.semanticShardsDidChange()
+            #expect(await eventually { shown.report?.totalVectorBytes == 0 }, "a removed volume's match file is counted")
+
+            // A run of the reader's own, begun on a page they have since left, so that its end is all this one hears.
+            await appState.downloadAllSemanticShards()
+            #expect(await eventually { shown.report?.totalVectorBytes == file.count },
+                    "Download Missing Vectors has ended, and the page counts none of what it brought")
+            _ = await page.close()
+        }
+    }
+
+    @Test("A run of files is measured once at a time, and once more when they're all here, not once for each")
+    func aRunIsNotMeasuredFileByFile() async {
+        let gate = OneMeasurementAtATime(pause: .milliseconds(50))
+        let run = HeldMeasurement()
+        let opened = Task { await gate.ask(atOnce: true) { await run.measure() } }
+        #expect(await eventually { run.isHeld }, "a page that opens waits to measure")
+        for _ in 1...60 {
+            run.files += 1
+            await gate.ask(atOnce: false) { await run.measure() }
+        }
+        #expect(run.counted == [0], "a file has a measurement of its own, beside the one running")
+        run.release()
+        await opened.value
+        #expect(run.counted == [0, 60], "the files that came while the page measured are counted \(run.counted)")
+        run.files += 1
+        await gate.ask(atOnce: false) { await run.measure() }
+        #expect(run.counted == [0, 60, 61], "the next file isn't counted")
+    }
+
+    @Test("The reader's own press is measured at once, though files are landing")
+    func aPressIsMeasuredAtOnce() async {
+        let gate = OneMeasurementAtATime(pause: .seconds(3600))
+        let counter = MeasurementCount()
+        Task { await gate.ask(atOnce: false) { counter.count += 1 } }
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(counter.count == 0, "a file that lands doesn't wait for the next")
+        await gate.ask(atOnce: true) { counter.count += 1 }
+        #expect(await eventually { counter.count == 1 }, "the reader's press waits for the files that are landing")
+    }
+
+    @Test("Both platforms' pages measure again after a download, and so does the list iPhone and iPad push over theirs")
+    func bothPagesMeasureAgain() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func source(_ name: String) throws -> String {
+            try String(contentsOf: root.appending(path: "FRUSExplorer/Settings/\(name)"), encoding: .utf8)
+        }
+        let mount = ".modifier(MeasuresAgainAfterDownloads(measure: loadReport))"
+        let mac = try source("MacVolumesStorageHub.swift"), phone = try source("VolumesStorageHubView.swift")
+        #expect(mac.components(separatedBy: mount).count - 1 == 1, "the Mac's page keeps the count it opened with")
+        #expect(phone.components(separatedBy: mount).count - 1 == 2,
+                "the page on iPhone and iPad, or the list pushed over it, keeps the count it opened with")
+    }
+}
+
+/// How many times a page has measured.
+@MainActor
+private final class MeasurementCount {
+    var count = 0
+}
+
+/// A measurement whose first run goes on until it's let go, as one of a full library does while files land.
+@MainActor
+private final class HeldMeasurement {
+    /// The files on the device.
+    var files = 0
+    /// How many files each run found as it began.
+    private(set) var counted: [Int] = []
+    private var held: CheckedContinuation<Void, Never>?
+
+    /// Whether the first run has begun and not been let go.
+    var isHeld: Bool { held != nil }
+
+    func measure() async {
+        counted.append(files)
+        if counted.count == 1 { await withCheckedContinuation { held = $0 } }
+    }
+
+    func release() {
+        held?.resume()
+        held = nil
+    }
+}
+
 // MARK: - CorpusBrowserFollowsTheLibraryWiringTests
 
 /// The Mac Corpus Browser asks `AppState` what it draws, its page follows the answer, and the app's paths that take a
@@ -1866,10 +2134,14 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
         let boot = try Self.source("App/FRUSExplorerApp.swift")
         let start = try #require(boot.range(of: "onVolumeDeleted: indexPipeline.map { pipeline in"))
         let end = try #require(boot.range(of: "preferences: downloadPreferences", range: start.upperBound..<boot.endIndex))
-        #expect(boot[start.upperBound..<end.lowerBound].contains("appState.volumeFilesDidChange()"),
+        let removal = boot[start.upperBound..<end.lowerBound]
+        #expect(removal.contains("appState.volumeFilesDidChange()"),
                 "a volume removed in Settings is drawn as downloaded in the Corpus Browser again")
+        let matchFile = try #require(removal.range(of: "await appState.semanticShardStore?.removeShard(for: volumeId)"))
+        #expect(removal[matchFile.upperBound...].contains("await appState.semanticShardsDidChange()"),
+                "Volumes & Storage counts a removed volume's match file until the page is opened again")
         let reset = try Self.source("Settings/ResetService.swift")
-        #expect(reset.contains("appState.volumeFilesDidChange()"),
+        #expect(reset.contains("appState.volumeFilesDidChange()") && reset.contains("appState.semanticShardsDidChange()"),
                 "Reset Local Data deletes every file without saying so")
     }
 

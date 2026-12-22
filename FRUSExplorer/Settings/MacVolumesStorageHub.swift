@@ -53,7 +53,8 @@ import UniformTypeIdentifiers
 /// change to its model type, so CloudKit drip-importing notes/summaries/collections/history rows
 /// re-rendered it continuously; left open overnight that pegged a CPU core (Session 160, confirmed
 /// by a sustained-100%-CPU microstackshot). `indexedVolumeIds` is snapshotted on the same cadence
-/// for the same reason — the old pane ran `isVolumeIndexed()` once per row *per render pass*.
+/// for the same reason — the old pane ran `isVolumeIndexed()` once per row *per render pass* — and
+/// takes in each volume as its pass ends (`DownloadedVolumesListModel.noteIndexed(_:)`, L173).
 ///
 /// Version history:
 ///   1.0 — S-2b: initial implementation, merging `SettingsStoragePane` + `SettingsAddVolumesPane`
@@ -66,6 +67,9 @@ import UniformTypeIdentifiers
 ///          Cancel All, which asks first
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
+///   1.5 — L173 (the owner's answer 761): measured again when the download queue empties and when the indexing it
+///          started has ended (`MeasuresAgainAfterDownloads`), so a volume that arrives while the page is open is
+///          counted and listed
 struct MacVolumesStorageHub: View {
 
     // MARK: - Batch tracking
@@ -224,6 +228,8 @@ struct MacVolumesStorageHub: View {
             // exists for asking again without reopening Settings.
             if appState.isOnline { await appState.manifestStore.refresh() }
         }
+        // L173 (the owner's answer 761): a volume that arrives while the page is open is counted and listed.
+        .modifier(MeasuresAgainAfterDownloads(measure: loadReport))
         .fileImporter(
             isPresented: $isImporting,
             allowedContentTypes: [.xml],

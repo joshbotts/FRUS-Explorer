@@ -3434,6 +3434,8 @@ struct FRUSExplorerApp: App {
                     // it would outlive the volume it describes and be re-adopted on a
                     // re-download without being re-validated.
                     await appState.semanticShardStore?.removeShard(for: volumeId)
+                    // L173: Volumes & Storage's Semantic Vectors section counts what is left.
+                    await appState.semanticShardsDidChange()
                 }
             },
             preferences: downloadPreferences,

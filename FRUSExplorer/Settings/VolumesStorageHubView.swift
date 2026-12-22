@@ -40,7 +40,8 @@ import UniformTypeIdentifiers
 /// change to its model type, so CloudKit drip-importing notes/summaries/collections/history rows
 /// re-rendered it continuously; left open overnight that pegged a CPU core (Session 160).
 /// `indexedVolumeIds` snapshots on the same cadence, replacing the old per-row `indexedStatus`
-/// dictionary.
+/// dictionary, and takes in each volume as its pass ends (`DownloadedVolumesListModel.noteIndexed(_:)`,
+/// L173).
 ///
 /// Version history:
 ///   1.0 — S-2c: initial implementation, merging `DownloadsSettingsView` +
@@ -55,6 +56,9 @@ import UniformTypeIdentifiers
 ///   1.4 — L20 (#1920, HCD-2): Cancel All above Active Downloads' rows, which asks first
 ///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
+///   1.6 — L173 (the owner's answer 761): measured again when the download queue empties and when the indexing it
+///          started has ended (`MeasuresAgainAfterDownloads`), on the page and on the list of every volume, so a volume
+///          that arrives while either is open is counted and listed
 struct VolumesStorageHubView: View {
 
     // MARK: - Batch tracking
@@ -218,6 +222,8 @@ struct VolumesStorageHubView: View {
             // exists for asking again without leaving the screen.
             if appState.isOnline { await appState.manifestStore.refresh() }
         }
+        // L173 (the owner's answer 761): a volume that arrives while the page is open is counted and listed.
+        .modifier(MeasuresAgainAfterDownloads(measure: loadReport))
         .fileImporter(
             isPresented: $isImporting,
             allowedContentTypes: [.xml],
@@ -449,6 +455,8 @@ struct VolumesStorageHubView: View {
                                 onReindex: { volumeId in await reindexVolume(volumeId) },
                                 onRemove: { volumeId in await removeVolumes([volumeId]) }
                             )
+                            // The page is behind the list, and hears nothing of a download there (L173).
+                            .modifier(MeasuresAgainAfterDownloads(measure: loadReport))
                             .environment(appState)
                         } label: {
                             Text(String(localized: "settings.hub.downloaded.showAll",

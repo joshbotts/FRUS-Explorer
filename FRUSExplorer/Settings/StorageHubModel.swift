@@ -376,6 +376,9 @@ struct StorageHeroContent: Equatable, Sendable {
 ///          ``librarySummary(catalogCount:interruptedCount:)``, the hero both hubs draw
 ///   1.4 — L106 (#2104, answer 213): ``removeVolumes(_:in:context:remeasure:)`` flushes the counts
 ///          in memory of the word cloud and of Corpus Analytics once each volume's index rows are gone
+///   1.5 — L173 (the owner's answer 761): ``noteIndexed(_:)``, so "not yet indexed" follows each pass between the
+///          two measurements a queue of downloads has (`MeasuresAgainAfterDownloads`), and ``noteVectorBytes(_:)``, so the
+///          hero's size and bar follow the match files the Semantic Vectors section counts
 @MainActor
 @Observable
 final class DownloadedVolumesListModel {
@@ -434,6 +437,24 @@ final class DownloadedVolumesListModel {
         } catch {
             loadError = error.localizedDescription
         }
+    }
+
+    /// Takes in that the index has read `volumeId`, so that its row and the hero's "not yet indexed" follow the pass
+    /// that just ended, where they waited for the next measurement (L173, the owner's answer 761).
+    ///
+    /// `AppState.markVolumeIndexed(_:)` calls it at the end of each pass, and it asks nothing of the disk. A volume a
+    /// download has brought since the last measurement isn't in ``report`` yet; it is kept here for the one that will be.
+    func noteIndexed(_ volumeId: String) {
+        indexedVolumeIds.insert(volumeId)
+    }
+
+    /// Takes in what the match files take, as the Semantic Vectors section has just measured them, so that the hero's
+    /// size and its bar agree with the section below them (L173). Nothing else is measured again. The report counts the
+    /// same files (`DownloadManager.storageReport(indexDirectory:)`), but as the page opened: a volume's match file lands
+    /// after that, and **Remove Downloaded Vectors** left the bar with the files it had removed.
+    func noteVectorBytes(_ bytes: Int) {
+        guard let report, report.totalVectorBytes != bytes else { return }
+        self.report = report.countingVectors(as: bytes)
     }
 
     /// The hero's one-line state of a measured library, or `nil` while there is no report (#1476).

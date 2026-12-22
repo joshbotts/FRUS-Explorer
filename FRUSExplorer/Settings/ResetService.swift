@@ -51,6 +51,7 @@ import SwiftData
 ///   1.2 — L20 (#1920, HCD-2): stops every download and empties the saved queue first
 ///   1.3 — L132 (#2230): says that the volumes' files are gone (`AppState.volumeFilesDidChange()`), so that
 ///          a view which asks `AppState.isVolumeDownloaded(_:)` is drawn again
+///   1.4 — L173: and that their match files are (`AppState.semanticShardsDidChange()`)
 // MARK: - ResetInventory
 
 /// Which `@Model` types "Erase Everything" deletes, and which it deliberately keeps (#746).
@@ -181,6 +182,7 @@ struct ResetService {
         // than through `DownloadManager.deleteVolume`. Without this call a reset would leave up to
         // 162 MB of vectors for volumes that no longer exist.
         await appState.semanticShardStore?.removeAllShards()
+        appState.semanticShardsDidChange()
 
         // Remove the search index — one bulk DELETE per table, not one call per manifest entry.
         if let pipeline = appState.indexingPipeline {
