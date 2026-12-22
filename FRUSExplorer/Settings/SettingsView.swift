@@ -1358,6 +1358,8 @@ private struct SummarizationPromptsSettingsView: View {
 ///          R-2a, but the copy still listed only notes/projects/tags/collections/highlights/
 ///          summaries, so the screen under-stated its own reach. New key (`…warning.trail`)
 ///   1.3 — R-5 P3b-1: `performReset` clears `document_revisions` — the one site that may
+///   1.4 — L174 (the owner's answers 794 and 815): both questions hang on the button; the queries kept in Corpus Analytics
+///          go too; and while the app can't use iCloud it says what the erase can't reach
 struct EraseEverythingView: View {
 
     @Environment(AppState.self) private var appState
@@ -1390,9 +1392,11 @@ struct EraseEverythingView: View {
                 // standing rule, the key is minted anew rather than rewritten in place.
                 // W-4 (#279) supersedes `…inventory.visits` the same way: the reset now deletes
                 // document-classification corrections too. L47 supersedes `…inventory.corrections`:
-                // the reset now deletes the collection templates the reader saved.
-                Text(String(localized: "settings.erase.warning.inventory.templates",
-                            defaultValue: "This deletes every downloaded volume and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, working corpora, custom volume scopes, archive visit plans, project leads, collection templates, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection you exported. Erasing your data here will erase it from your other devices too. Your app preferences are kept. This cannot be undone."))
+                // the reset now deletes the collection templates the reader saved. L174 (the owner's answer
+                // 815) supersedes `…inventory.templates`: it now takes the queries the reader saved in Corpus
+                // Analytics, names the prompts they wrote and the keys it keeps, and says what it can't reach
+                // while the app can't use iCloud. The words are in `inventory(reachesICloud:)`.
+                Text(Self.inventory(reachesICloud: reachesICloud))
                     .foregroundStyle(.secondary)
             } header: {
                 Text(String(localized: "settings.erase.header", defaultValue: "What This Removes"))
@@ -1427,8 +1431,7 @@ struct EraseEverythingView: View {
                     Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
                            role: .cancel) {}
                 } message: {
-                    Text(String(localized: "settings.erase.confirm1.message",
-                                defaultValue: "Everything listed above will be deleted from this device and from iCloud."))
+                    Text(Self.firstQuestion(reachesICloud: reachesICloud))
                 }
                 .confirmationDialog(
                     String(localized: "settings.erase.confirm2.title",
@@ -1454,7 +1457,7 @@ struct EraseEverythingView: View {
                 }
             } footer: {
                 Text(String(localized: "settings.erase.footer",
-                            defaultValue: "You will be asked twice. Afterwards the app returns to onboarding as if newly installed."))
+                            defaultValue: "The app asks you twice. Afterwards it goes back to its welcome."))
             }
         }
         #if os(macOS)
@@ -1465,6 +1468,45 @@ struct EraseEverythingView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+
+    // MARK: - What it takes, in words
+
+    /// Whether erasing here reaches iCloud now, and through it the reader's other devices.
+    private var reachesICloud: Bool { Self.reachesICloud(appState.iCloudStatusSummary) }
+
+    /// Whether an erase reaches iCloud in `status` (L174, the owner's answer 815).
+    ///
+    /// It can't while the app can't use the account, nor when it couldn't open the research that syncs and opened a
+    /// separate set in its place. The system takes the synced research off a device whose iCloud is off for the app, and
+    /// brings all of it back once iCloud is on again (`Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`, section 7,
+    /// measured on an iPhone), so an erase then has nothing of iCloud's to delete.
+    nonisolated static func reachesICloud(_ status: ICloudStatusSummary) -> Bool {
+        switch status {
+        case .localOnly, .accountUnavailable: false
+        case .zoneMissing, .stopped, .failed, .syncing, .succeeded, .idle: true
+        }
+    }
+
+    /// The screen's whole account of what is about to go, and of what stays.
+    nonisolated static func inventory(reachesICloud: Bool) -> String {
+        let elsewhere = reachesICloud
+            ? String(localized: "settings.erase.warning.otherDevices",
+                     defaultValue: "Erasing your data here will erase it from your other devices too.")
+            : String(localized: "settings.erase.warning.otherDevices.unreachable",
+                     defaultValue: "The app can’t use iCloud on this device, so what’s in iCloud and on your other devices stays for now. It can come back here once the app can use iCloud again.")
+        return String(format: String(localized: "settings.erase.warning.inventory.v2 %@",
+                                     defaultValue: "This deletes every volume on this device and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, saved Corpus Analytics queries, working corpora, custom volume scopes, Archives Visits, project leads, collection templates, the summarization prompts you wrote, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection you exported. %@ Your app preferences are kept, and so are your NARA and Zotero keys. This cannot be undone."),
+                      elsewhere)
+    }
+
+    /// The first of the two questions.
+    nonisolated static func firstQuestion(reachesICloud: Bool) -> String {
+        reachesICloud
+            ? String(localized: "settings.erase.confirm1.message",
+                     defaultValue: "Everything listed above will be deleted from this device and from iCloud.")
+            : String(localized: "settings.erase.confirm1.message.unreachable",
+                     defaultValue: "This deletes the volumes and research you see in the app. What’s in iCloud and on your other devices stays for now.")
     }
 
     private func performReset() {
@@ -1491,6 +1533,9 @@ struct EraseEverythingView: View {
                     try modelContext.delete(model: modelType)
                 }
                 await MainActor.run {
+                    // The queries saved and recently run in Corpus Analytics are the reader's work too, kept in this
+                    // device's settings, which the inventory above doesn't reach (L174).
+                    appState.clearAnalyticsQueries(AnalyticsQueryLists.List.allCases)
                     appState.activeProjectId = nil
                     appState.hasCompletedOnboarding = false
                     appState.hasFinishedOnboardingWithoutVolumes = false

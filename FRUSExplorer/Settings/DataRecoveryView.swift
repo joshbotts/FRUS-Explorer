@@ -52,6 +52,8 @@ import UniformTypeIdentifiers
 ///          quit, where an iPhone and an iPad showed the welcome in its place; and until the app has been reopened, the
 ///          row says that it waits, with **Cancel Fix iCloud Sync** under it. The welcome comes after the reopening.
 ///   1.10 — L174 (the owner's answer 794): Fix iCloud Sync's and Reset This Device's questions hang on their buttons.
+///   1.11 — L174 (the owner's answer 815): Erase Everything's row doesn't say "on every device" while the app can't use
+///          iCloud, and Reset This Device's says what it keeps.
 struct DataRecoveryView: View {
 
     @Environment(AppState.self) private var appState
@@ -271,7 +273,7 @@ struct DataRecoveryView: View {
                                   defaultValue: "Reset This Device"),
                     systemImage: "internaldrive",
                     detail: String(localized: "settings.dataRecovery.resetDevice.detail",
-                                   defaultValue: "Volumes & index only — iCloud data survives")
+                                   defaultValue: "Removes your volumes and the search index, and keeps your research")
                 )
                 .foregroundStyle(.red)
                 .contentShape(Rectangle())
@@ -292,14 +294,14 @@ struct DataRecoveryView: View {
                        role: .cancel) {}
             } message: {
                 Text(String(localized: "settings.dataRecovery.resetDevice.message",
-                            defaultValue: "Downloaded volumes and the search index go; your notes, highlights, tags, collections and projects stay in iCloud and come back on the next launch. You will need to download volumes again."))
+                            defaultValue: "Your notes, highlights, tags, collections, and projects stay on this device. You’ll need to download your volumes again, and to add again any that came from your own files. The app goes back to its welcome."))
             }
 
             link(.eraseEverything,
                  label: String(localized: "settings.dataRecovery.erase",
                                defaultValue: "Erase Everything…"),
-                 detail: String(localized: "settings.dataRecovery.erase.detail.trail",
-                                defaultValue: "Every note, tag, collection, project and recorded session, on every device"),
+                 detail: Self.eraseRowDetail(
+                    reachesICloud: EraseEverythingView.reachesICloud(appState.iCloudStatusSummary)),
                  destructive: true)
         } header: {
             Text(String(localized: "settings.dataRecovery.recovery.header",
@@ -425,6 +427,17 @@ struct DataRecoveryView: View {
         }
         return String(localized: "settings.dataRecovery.recovery.footer.unrecovered",
                       defaultValue: "This device has changes that haven’t reached iCloud, and Fix iCloud Sync would discard them. Reset This Device keeps your research. Erase Everything deletes it.")
+    }
+
+    /// The Erase Everything row's line: what it takes, and from where (L174, the owner's answer 815).
+    ///
+    /// - Parameter reachesICloud: `EraseEverythingView.reachesICloud(_:)`, which says when an erase can't.
+    nonisolated static func eraseRowDetail(reachesICloud: Bool) -> String {
+        reachesICloud
+            ? String(localized: "settings.dataRecovery.erase.detail.trail",
+                     defaultValue: "Every note, tag, collection, project, and recorded session, on every device")
+            : String(localized: "settings.dataRecovery.erase.detail.unreachable",
+                     defaultValue: "Every note, tag, collection, project, and recorded session in the app now")
     }
 
     // MARK: - Navigation
