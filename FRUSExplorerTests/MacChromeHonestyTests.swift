@@ -21,6 +21,8 @@ import Testing
 ///   1.3 — L92: `MacCollectionPopoverScanTests`, the Mac sitting's C1–C4 and D3
 ///   1.4 — L109: `MacInspectorColumnDoneScanTests`, L84's finding: the inspector column's Done closed the window
 ///   1.5 — L133: the reader's states fill a document window, so its status bar stays at the foot (answer 621)
+///   1.6 — L165: both document windows, and the reader's own lines and panels, name a document as it names itself once
+///          it's read (answer 732)
 @Suite("Mac chrome honesty")
 struct MacChromeHonestyTests {
 
@@ -226,6 +228,9 @@ struct MacChromeHonestyTests {
     /// Explorer" in the Window menu, and its centre was `Text(entry.id)`, the raw
     /// `frus1946v06/d475`. The unit target runs no Mac code, so this reads the source, comments
     /// blanked; the check copy shows the windows themselves.
+    ///
+    /// Since L165 (the owner's answer 732) both name the document as it names itself once it's read, by way of
+    /// `shownEntry`: the entry in the stack is the one the route in passed, and a cross-reference passes `d34`.
     @Test("both document windows take their title and their centre from one rule and one view (MAC-1)")
     func bothWindowsShareTheTitleAndTheCentre() throws {
         let main = NaturalLanguageReadinessScanTests.code(try Self.source("FRUSExplorer/App/MainWindowView.swift"))
@@ -240,6 +245,8 @@ struct MacChromeHonestyTests {
         #expect(flat(String(main[titleBody])).contains(
             "return MacDocumentTitle.windowTitle(for: entry, volume: appState.manifestStore.entry(forVolumeId: entry.volumeId))"),
                 "the main window's title does not follow the standalone window's rule: \(main[titleBody])")
+        #expect(flat(String(main[titleBody])).contains("guard let entry = shownEntry else"),
+                "the main window's title is not the document as read: \(main[titleBody])")
 
         // Its centre: the shared view, capped by the width budget; never the raw id again.
         let centre = try #require(main.range(of: "private var documentTitle: some View"),
@@ -249,14 +256,49 @@ struct MacChromeHonestyTests {
         #expect(centreBody.contains("MacDocumentPrincipalTitle(entry: entry) .frame(maxWidth: pillBudget)"),
                 "the main window's centre is not the shared view under its width budget: \(centreBody)")
         #expect(!centreBody.contains("Text(entry.id)"), "the main window's centre prints the raw id again")
+        #expect(centreBody.contains("if let entry = shownEntry, pillBudget >= 60"),
+                "the main window's centre is not the document as read: \(centreBody)")
+        #expect(flat(main).contains("currentEntry.map { documentsRead[$0.id] ?? $0 }"),
+                "the main window's shownEntry is not what the reader read")
 
         // The standalone window takes the same two.
         #expect(flat(standalone).contains(
-            ".navigationTitle(MacDocumentTitle.windowTitle(for: currentEntry, volume: appState.manifestStore.entry(forVolumeId: currentEntry.volumeId)))"),
+            ".navigationTitle(MacDocumentTitle.windowTitle(for: shownEntry, volume: appState.manifestStore.entry(forVolumeId: shownEntry.volumeId)))"),
                 "the standalone window's title no longer goes through MacDocumentTitle.windowTitle")
         #expect(flat(standalone).contains(
-            "ToolbarItem(placement: .principal) { MacDocumentPrincipalTitle(entry: currentEntry) }"),
+            "ToolbarItem(placement: .principal) { MacDocumentPrincipalTitle(entry: shownEntry) }"),
                 "the standalone window's centre is not the shared view")
+        #expect(flat(standalone).contains("documentsRead[currentEntry.id] ?? currentEntry"),
+                "the standalone window's shownEntry is not what the reader read")
+
+        // Every reader a window mounts, the main window's one and the standalone window's two, writes what it read into
+        // that window's own record.
+        for (window, readers) in [(main, 1), (standalone, 2)] {
+            #expect(flat(window).components(separatedBy: "MacDocumentView( entry:").count - 1 == readers)
+            #expect(flat(window).components(separatedBy: "documentsRead: $documentsRead").count - 1 == readers,
+                    "a reader is mounted without its window's record of what it read")
+        }
+    }
+
+    /// The reader's own lines and panels: the number over the document and between the two buttons, the Research rail
+    /// with its Cite and Share panels, the sheet for a changed document, Handoff's title, Source Explorer's heading and
+    /// **Open Document in New Window** (L165, the owner's answer 732). Until L165 each drew the heading and the number
+    /// the route in passed. The unit target runs no Mac code, so this reads the source, comments blanked:
+    /// `DocumentViewTests` holds the rule, `DocumentViewModel.entryAsRead`, over a real parse.
+    @Test("the Mac's reader draws a document as it names itself, never the heading or number it was opened under (L165)")
+    func theReaderDrawsTheDocumentAsRead() throws {
+        let file = NaturalLanguageReadinessScanTests.code(try Self.source("FRUSExplorer/App/MacDocumentView.swift"))
+        let start = try #require(file.range(of: "struct MacDocumentView: View"))
+        let reader = String(file[try #require(NaturalLanguageReadinessScanTests.braceBody(in: file, after: start.upperBound))])
+        #expect(reader.contains("private var shown: DocumentBrowserEntry { vm.entryAsRead }"),
+                "the reader's `shown` is not the document as read")
+        for passed in ["entry.header", "entry.documentNumber", "vm.documentTitle"] {
+            #expect(!reader.contains(passed), "the reader draws \(passed) again, which is not what the volume prints")
+        }
+        let flat = reader.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(flat.contains("ResearchRailView( entry: shown,"), "the rail, and its Cite and Share panels, take the entry as passed")
+        #expect(flat.contains("await vm.load(volumeURL: volumeURL) if vm.renderModel != nil { documentsRead[entry.id] = shown }"),
+                "the window isn't told what was read, or is told after a load that read nothing")
     }
 
     // MARK: - MAC-6 · the empty first window (L21, #1921)

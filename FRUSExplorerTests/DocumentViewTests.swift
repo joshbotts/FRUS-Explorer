@@ -377,6 +377,86 @@ struct DocumentViewTests {
         #expect(record.displayTitle == nil, "the identifier pair was stored as the visit's title")
     }
 
+    // MARK: - The document as read (L165)
+
+    /// **Whatever a route in passed, a document that's been read goes by its own heading and number** (the owner's
+    /// answer 732). A cross-reference passes its target's id as the heading, Citation Lookup the volume's id and the
+    /// document's, a `frusexplorer://` link its volume's title, and none of the three a number. Until L165 the Mac
+    /// drew whichever it was handed for as long as the document was open. Driven through the real load, so the
+    /// heading and the number are the parse's, not values the test set.
+    @Test("A document that's been read goes by its own heading and number, whoever opened it (L165)",
+          arguments: ["d34", "frus1961-63v06 — d34", "Foreign Relations of the United States, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges", ""])
+    func theDocumentReadNamesItself(passed: String) async throws {
+        let heading = "34. Letter From President Kennedy to Chairman Khrushchev"
+        let url = try makeVolumeFixture(documentId: "d34", attributes: #"n="34""#, head: heading)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let entry = DocumentBrowserEntry(documentId: "d34", volumeId: "frus1961-63v06", header: passed,
+                                         footnoteAnchor: "d34fn2")
+        let vm = DocumentViewModel(entry: entry, volumeEntry: ManifestStore().entry(forVolumeId: "frus1961-63v06"),
+                                   parser: FRUSDocumentParser())
+        #expect(vm.entryAsRead == entry, "until it's read, what the route in passed is all there is")
+
+        await vm.load(volumeURL: url)
+
+        #expect(vm.renderModel != nil)
+        #expect(vm.entryAsRead.header == heading)
+        #expect(vm.entryAsRead.documentNumber == "34")
+        #expect(vm.entryAsRead.id == entry.id, "the same document, under its own name")
+        #expect(vm.entryAsRead.footnoteAnchor == "d34fn2", "and the rest of what was passed")
+    }
+
+    /// The heading handed on is the one the volume prints, not the name a list shows. A note headed only *Editorial
+    /// Note* is listed as *Editorial Note 245* (#1372), and Research passes that name; a citation prints the heading,
+    /// and names the document's number itself.
+    @Test("A note opened from a list goes by its printed heading, not by the list's name for it (L165)")
+    func theNoteReadGoesByItsPrintedHeading() async throws {
+        let url = try makeVolumeFixture(documentId: "d245", attributes: #"n="245" subtype="editorial-note""#,
+                                        head: "Editorial Note")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let vm = DocumentViewModel(entry: deepLinkEntry(documentId: "d245", volumeId: "frus1964-68v02",
+                                                        header: "Editorial Note 245"),
+                                   volumeEntry: nil, parser: FRUSDocumentParser())
+        await vm.load(volumeURL: url)
+        #expect(vm.documentTitle == "Editorial Note 245", "the name a list and the iPhone's bar show")
+        #expect(vm.entryAsRead.header == "Editorial Note")
+        #expect(vm.entryAsRead.documentNumber == "245")
+    }
+
+    /// Seven documents print no heading. One keeps a real heading that was passed, and takes none from a stand-in: the
+    /// bare id, the volume's title or History's pair of ids. The places that draw a heading then show the id by their
+    /// own rule, the Mac's toolbar in its monospaced face (`MacDocumentTitle.isFallback`).
+    @Test("A document that prints no heading keeps a real one that was passed, and no stand-in (L165)")
+    func theHeadlessDocumentTakesNoStandIn() async throws {
+        let volume = try #require(ManifestStore().entry(forVolumeId: "frus1961-63v11"))
+        let url = try makeVolumeFixture(documentId: "d7", head: nil)
+        defer { try? FileManager.default.removeItem(at: url) }
+        var headings: [String: String] = [:]
+        for passed in ["Memorandum for the Record", "d7", volume.displayTitle,
+                       ReadingHistoryTitle.identifier(volumeId: "frus1961-63v11", documentId: "d7")] {
+            let vm = DocumentViewModel(entry: deepLinkEntry(documentId: "d7", header: passed),
+                                       volumeEntry: volume, parser: FRUSDocumentParser())
+            await vm.load(volumeURL: url)
+            #expect(vm.renderModel != nil && vm.printedHeading == nil)
+            headings[passed] = vm.entryAsRead.header
+        }
+        #expect(headings.removeValue(forKey: "Memorandum for the Record") == "Memorandum for the Record")
+        #expect(headings.count == 3 && headings.values.allSatisfy(\.isEmpty), "\(headings)")
+    }
+
+    /// A load that failed read nothing, so the document keeps the name it came with: for a link into a volume that
+    /// isn't on this Mac, the volume's title, over the page that offers to download it.
+    @Test("A document that couldn't be read keeps the name it was opened under (L165)")
+    func theUnreadDocumentKeepsItsName() async throws {
+        let missing = FileManager.default.temporaryDirectory
+            .appendingPathComponent("frus-docview-missing-\(UUID().uuidString).xml")
+        let entry = deepLinkEntry(documentId: "d21")
+        let vm = DocumentViewModel(entry: entry, volumeEntry: ManifestStore().entry(forVolumeId: "frus1961-63v11"),
+                                   parser: FRUSDocumentParser())
+        await vm.load(volumeURL: missing)
+        #expect(vm.loadError != nil)
+        #expect(vm.entryAsRead == entry)
+    }
+
     // MARK: - Cross-Project Note Indicator
 
     @Test("refreshCrossProjectNoteCount counts notes not belonging to the active project")

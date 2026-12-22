@@ -75,6 +75,8 @@ import SwiftData
 ///          Related Documents with, read from the parse by the kit's rule
 ///   1.14 — L133: `copyOutcome`, what the reader says for a document the copy on this device doesn't hold as
 ///          published; `DocumentLoadError` says it in words a reader can read
+///   1.15 — L165 (the owner's answer 732): `entryAsRead`, the document under its own heading and number, which the
+///          Mac draws in place of what the route in passed; `printedHeading`
 @Observable
 @MainActor
 public final class DocumentViewModel {
@@ -101,6 +103,14 @@ public final class DocumentViewModel {
     /// cross-reference tap) — that was leaving some shared citations without a document
     /// number.
     public var resolvedDocumentNumber: String?
+
+    /// The heading the volume prints over the document, as the index stores it
+    /// (`IndexingPipeline.extractHeader(from:)`). Set during `load`; `nil` until then, and for the seven documents
+    /// that print none.
+    ///
+    /// ``documentTitle`` is the name a list shows instead: it adds the number to a note headed only *Editorial Note*
+    /// (#1372). A citation prints this one, so ``entryAsRead`` carries this one.
+    public private(set) var printedHeading: String?
 
     /// `true` while the document is being parsed/converted.
     public var isLoading: Bool = false
@@ -539,6 +549,7 @@ public final class DocumentViewModel {
             // title agrees with the row the reader tapped. Anything else keeps its printed head,
             // and a document with no head keeps the title it was opened with.
             let extracted = IndexingPipeline.extractHeader(from: ast.nodes)
+            printedHeading = extracted.isEmpty ? nil : extracted
             let isEditorialNote: Bool = {
                 if case .editorialNote? = ast.nodes.first { return true }
                 return false
@@ -576,6 +587,35 @@ public final class DocumentViewModel {
             #endif
         }
         isLoading = false
+    }
+
+    // MARK: - The Document as Read
+
+    /// The document this model opened, under its own heading and number once it's read (L165, the owner's answer 732).
+    ///
+    /// A route in passes what it has. A cross-reference knows only its target's id and passes that as the heading,
+    /// Citation Lookup passes the volume's id and the document's, a `frusexplorer://` link its volume's title, and
+    /// about half of the routes pass no number. The parse has both, as the index stores them, so a document reads the
+    /// same whichever way it was opened. Until L165 the Mac went on drawing what was passed: `d34` in the middle of
+    /// the toolbar, for *34. Letter From President Kennedy to Chairman Khrushchev*.
+    ///
+    /// It's the entry as passed until the document is read, and after a load that failed, when nothing better is
+    /// known. For a document that prints no heading, the heading passed stays, unless it names the volume or only the
+    /// document's ids (``readingHistoryTitle``'s rule, and the bare id): then the entry has none, and each place that
+    /// draws a heading falls back to the id in its own way.
+    var entryAsRead: DocumentBrowserEntry {
+        guard renderModel != nil else { return entry }
+        let passed = ReadingHistoryTitle.documentTitle(stored: entry.header, volumeTitle: volumeEntry?.title,
+                                                       volumeId: entry.volumeId, documentId: entry.documentId)
+        return DocumentBrowserEntry(
+            documentId: entry.documentId,
+            volumeId: entry.volumeId,
+            documentNumber: resolvedDocumentNumber ?? entry.documentNumber,
+            header: printedHeading ?? (passed == entry.documentId ? nil : passed) ?? "",
+            dateline: entry.dateline,
+            sourceNote: entry.sourceNote,
+            isEditorialNote: entry.isEditorialNote,
+            footnoteAnchor: entry.footnoteAnchor)
     }
 
     // MARK: - Reading History

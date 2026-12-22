@@ -2225,11 +2225,11 @@ struct InAppCitationNumberTests {
         #expect(!popover.contains("Text(\"Doc \\("), "SupportingViews still prints a stored number after \"Doc\"")
 
         let header = try body("private var documentIdentityView: some View", "FRUSExplorer/App/MacDocumentView.swift")
-        #expect(header.contains("Text(CitableDocumentNumber.headerLabel(printed: docNum, documentId: entry.documentId))"),
+        #expect(header.contains("Text(CitableDocumentNumber.headerLabel(printed: docNum, documentId: shown.documentId))"),
                 "\(header)")
         #expect(!header.contains("Document \\("), "\(header)")
         let navigation = try body("private var volumeNavigationView: some View", "FRUSExplorer/App/MacDocumentView.swift")
-        for (number, id) in [("prev.documentNumber", "prev.documentId"), ("$0", "entry.documentId"),
+        for (number, id) in [("prev.documentNumber", "prev.documentId"), ("$0", "shown.documentId"),
                              ("next.documentNumber", "next.documentId")] {
             #expect(navigation.contains("CitableDocumentNumber.captionLabel(printed: \(number), documentId: \(id))"),
                     "\(number): \(navigation)")

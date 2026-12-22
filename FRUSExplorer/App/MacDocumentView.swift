@@ -93,12 +93,20 @@ import WebKit
 ///          (`DocumentViewModel.sourceExplorerYear`), the Office's where the dateline misprints it
 ///   2.11 — L113 (#2107): a page link that opens its volume's page in the Corpus Browser hands it the
 ///          printed page on history.state.gov to offer (`FollowedPageLink.printedPage`), as on iOS
+///   2.12 — L165 (the owner's answer 732): the document is drawn under its own heading and number once it's read
+///          (`shown`), whoever opened it, and the window draws its title and center from the same
+///          (`documentsRead`), where a cross-reference left `d34`
 @MainActor
 struct MacDocumentView: View {
 
+    /// The document as the route in named it: its ids, and whatever heading and number that route had.
     let entry: DocumentBrowserEntry
     @Binding var navigationPath: [DocumentBrowserEntry]
     let highlightCoordinator: HighlightCoordinator
+    /// The documents this window has read, by `DocumentBrowserEntry.id`, each under its own heading and number, for the
+    /// title and the center the window draws (L165). The stack keeps the entry as it was pushed: SwiftUI knows a
+    /// page by its entry, so a corrected one would mount the document again and clear the reader's selection.
+    @Binding var documentsRead: [String: DocumentBrowserEntry]
 
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
@@ -112,6 +120,9 @@ struct MacDocumentView: View {
     @Environment(\.documentHostID) private var documentHostID
 
     @State private var vm: DocumentViewModel
+    /// The document under its own heading and number once it's read, which is what this view draws and hands to its
+    /// panels (`DocumentViewModel.entryAsRead`, L165).
+    private var shown: DocumentBrowserEntry { vm.entryAsRead }
     @State private var prevEntry: DocumentBrowserEntry? = nil
     @State private var nextEntry: DocumentBrowserEntry? = nil
     /// Which edge chevron is hover-revealed in Read mode (C2.4); `nil` = neither.
@@ -166,10 +177,12 @@ struct MacDocumentView: View {
 
     init(entry: DocumentBrowserEntry,
          navigationPath: Binding<[DocumentBrowserEntry]>,
-         highlightCoordinator: HighlightCoordinator) {
+         highlightCoordinator: HighlightCoordinator,
+         documentsRead: Binding<[String: DocumentBrowserEntry]>) {
         self.entry = entry
         self._navigationPath = navigationPath
         self.highlightCoordinator = highlightCoordinator
+        self._documentsRead = documentsRead
         // DocumentViewModel constructed here; services injected in .task below
         // because @Environment is not accessible at init time.
         self._vm = State(initialValue: DocumentViewModel(
@@ -281,9 +294,9 @@ struct MacDocumentView: View {
             // `loadDocument()` above already records the visit via
             // `DocumentViewModel.recordReadingHistory`, and that is the trail now.
         }
-        .userActivity(AppActivityTypes.document, element: entry) { entry, activity in
-            activity.title = entry.header.isEmpty ? entry.documentId : entry.header
-            activity.userInfo = ["volumeId": entry.volumeId, "documentId": entry.documentId]
+        .userActivity(AppActivityTypes.document, element: shown) { document, activity in
+            activity.title = MacDocumentTitle.headTitle(header: document.header, documentId: document.documentId)
+            activity.userInfo = ["volumeId": document.volumeId, "documentId": document.documentId]
             activity.isEligibleForHandoff = true
         }
         // "Document" menu wiring (UI audit gap 6): publish this document's reading
@@ -326,7 +339,7 @@ struct MacDocumentView: View {
         }
         .sheet(isPresented: $showReviewChanges) {
             DocumentChangeReviewSheet(volumeId: entry.volumeId, documentId: entry.documentId,
-                                      title: entry.header,
+                                      title: MacDocumentTitle.headTitle(header: shown.header, documentId: shown.documentId),
                                       currentVersion: vm.renderModel.map { ASTToRenderNodeConverter.renderingVersion(for: $0) })
         }
         // R-5 P3b-7: a Summarize Again that failed AFTER its sheet was dismissed. Success already
@@ -507,7 +520,7 @@ struct MacDocumentView: View {
             // sharing the C1a-unified `CollectionPickerSheet`.
             .sheet(isPresented: $showAddExcerpt, onDismiss: { pendingExcerptCapture = nil }) {
                 if let capture = pendingExcerptCapture {
-                    CollectionPickerSheet(entry: entry, excerpt: capture)
+                    CollectionPickerSheet(entry: shown, excerpt: capture)
                 }
             }
             // Dismiss the bar when this document view is navigated away from (pop-back zombie — see
@@ -525,7 +538,7 @@ struct MacDocumentView: View {
     @ViewBuilder
     private func researchRail(width: CGFloat) -> some View {
         ResearchRailView(
-            entry: entry,
+            entry: shown,
             vm: vm,
             pendingHighlightLink: highlightCoordinator.pendingHighlightLink,
             onAddNote: { openNoteComposer() },
@@ -728,7 +741,7 @@ struct MacDocumentView: View {
         // disjoint — pendingNARALookup here, sourceNoteFocusID only in `openSources` — is what makes
         // the segment switch deterministic.
         appState.currentSourceNoteYear       = vm.sourceExplorerYear ?? Self.extractYear(from: entry.dateline)
-        appState.currentSourceNoteHeader     = entry.header
+        appState.currentSourceNoteHeader     = shown.header
         appState.currentSourceNoteDateline   = entry.dateline
         appState.currentSourceNoteVolumeId   = entry.volumeId
         appState.currentSourceNoteDocumentId = entry.documentId
@@ -781,10 +794,8 @@ struct MacDocumentView: View {
             openInNewWindow: {
                 // File ▸ "Open Document in New Window" (C2.2). Value-based identity is
                 // (volumeId, documentId), so this focuses the window if the document is already open.
-                // Mint from the full entry (widened payload → full chrome) with the live title override.
-                var id = DocumentWindowID(entry: entry)
-                id.header = vm.documentTitle ?? entry.header
-                openWindow(value: id)
+                // Mint from the full entry (widened payload → full chrome), under the document's own heading and number.
+                openWindow(value: DocumentWindowID(entry: shown))
             },
             canFindInDocument: true,   // #363 #5: available whenever a document is loaded
             startFindInDocument: { findController.show() },
@@ -950,8 +961,8 @@ struct MacDocumentView: View {
         HStack(spacing: 8) {
             // "Document 475", or "Unnumbered (d710a-1)" for a document the volume prints without a
             // number, never its bracketed description (#1491).
-            if let docNum = entry.documentNumber {
-                Text(CitableDocumentNumber.headerLabel(printed: docNum, documentId: entry.documentId))
+            if let docNum = shown.documentNumber {
+                Text(CitableDocumentNumber.headerLabel(printed: docNum, documentId: shown.documentId))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
                 Text("·")
@@ -1058,9 +1069,9 @@ struct MacDocumentView: View {
             // volume (and is gone since #1504), so it was always wrong; the identifier
             // alone is the part that's actually useful here. "Doc 475", "Unnumbered
             // (d710a-1)" (#1491), or the bare id when no number is stored.
-            Text(entry.documentNumber.map {
-                CitableDocumentNumber.captionLabel(printed: $0, documentId: entry.documentId)
-            } ?? entry.documentId)
+            Text(shown.documentNumber.map {
+                CitableDocumentNumber.captionLabel(printed: $0, documentId: shown.documentId)
+            } ?? shown.documentId)
                 .font(.subheadline)
                 .foregroundStyle(.tertiary)
 
@@ -1128,6 +1139,9 @@ struct MacDocumentView: View {
         }
 
         await vm.load(volumeURL: volumeURL)
+        // From here the window's title and center name the document as it names itself (L165). A load that failed or
+        // was cancelled read nothing, and leaves what an earlier visit in this window read.
+        if vm.renderModel != nil { documentsRead[entry.id] = shown }
 
         // Pre-populate appState.currentSourceNote from the live-parsed source note so the rail's
         // Sources tile always works, even when the DocumentBrowserEntry
@@ -1136,7 +1150,7 @@ struct MacDocumentView: View {
         // #2071: the parse's year, the Office of the Historian's where the dateline misprints its own.
         let year = vm.sourceExplorerYear ?? Self.extractYear(from: entry.dateline)
         appState.currentSourceNoteYear = year
-        appState.currentSourceNoteHeader = entry.header
+        appState.currentSourceNoteHeader = shown.header
         appState.currentSourceNoteDateline = entry.dateline
         appState.currentSourceNoteVolumeId = entry.volumeId
         appState.currentSourceNoteDocumentId = entry.documentId
@@ -1434,6 +1448,7 @@ private struct TrailingIconLabelStyle: LabelStyle {
 ///          the centre through `MacDocumentPrincipalTitle`, both shared with `MainWindowView`
 ///   1.3 — L38 (F2, decision 219): the title is the volume's tag and the number
 ///          (`MacDocumentTitle.windowTitle(for:volume:)`), and the centre the head
+///   1.4 — L165 (the owner's answer 732): both name the document as it names itself once it's read (`shownEntry`)
 struct MacDocumentWindowView: View {
 
     /// The document this window opened for.
@@ -1459,6 +1474,8 @@ struct MacDocumentWindowView: View {
     @State private var navigationPath: [DocumentBrowserEntry] = []
     /// This window's own highlight state (text selection, pending highlight link).
     @State private var highlightCoordinator = HighlightCoordinator()
+    /// The documents this window has read, under their own headings and numbers (`MacDocumentView.documentsRead`).
+    @State private var documentsRead: [String: DocumentBrowserEntry] = [:]
     /// The shared research-panel visibility key — drives the D6 toolbar's rail toggle (⌘⇧R).
     @AppStorage("frus.document.researchPanel.visible") private var researchPanelVisible = true
 
@@ -1473,19 +1490,27 @@ struct MacDocumentWindowView: View {
         navigationPath.last ?? rootEntry
     }
 
+    /// The document currently shown, as it names itself once it's read and as the route in named it until then: what
+    /// the title and the center draw (L165).
+    private var shownEntry: DocumentBrowserEntry {
+        documentsRead[currentEntry.id] ?? currentEntry
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             NavigationStack(path: $navigationPath) {
                 MacDocumentView(
                     entry: rootEntry,
                     navigationPath: $navigationPath,
-                    highlightCoordinator: highlightCoordinator
+                    highlightCoordinator: highlightCoordinator,
+                    documentsRead: $documentsRead
                 )
                 .navigationDestination(for: DocumentBrowserEntry.self) { entry in
                     MacDocumentView(
                         entry: entry,
                         navigationPath: $navigationPath,
-                        highlightCoordinator: highlightCoordinator
+                        highlightCoordinator: highlightCoordinator,
+                        documentsRead: $documentsRead
                     )
                 }
             }
@@ -1494,8 +1519,8 @@ struct MacDocumentWindowView: View {
         }
         // Window/tab title — the volume's tag and the document's number since L38 (F2), where it was
         // the heading, which the title bar cut. The main window takes the same rule since L21 (MAC-1).
-        .navigationTitle(MacDocumentTitle.windowTitle(for: currentEntry,
-                                                      volume: appState.manifestStore.entry(forVolumeId: currentEntry.volumeId)))
+        .navigationTitle(MacDocumentTitle.windowTitle(for: shownEntry,
+                                                      volume: appState.manifestStore.entry(forVolumeId: shownEntry.volumeId)))
         // D6: the research strip is retired (C1), so this standalone document window surfaces its
         // identity + the rail toggle in a minimal toolbar. NARA + the selection verbs now live on the
         // floating selection bar (Phase B2) and the rail's Sources tile, so the strip's `onNARALookup`
@@ -1508,7 +1533,7 @@ struct MacDocumentWindowView: View {
             // `MacDocumentTitle` for both choices. The main window draws the same view since L21
             // (MAC-1).
             ToolbarItem(placement: .principal) {
-                MacDocumentPrincipalTitle(entry: currentEntry)
+                MacDocumentPrincipalTitle(entry: shownEntry)
             }
             ToolbarItem {
                 Button {
@@ -1600,7 +1625,7 @@ struct MacDocumentWindowView: View {
 ///          the tooltip is the head whole, then the ids
 struct MacDocumentPrincipalTitle: View {
 
-    /// The document the window shows.
+    /// The document the window shows: as it names itself once the window has read it (L165).
     let entry: DocumentBrowserEntry
 
     var body: some View {

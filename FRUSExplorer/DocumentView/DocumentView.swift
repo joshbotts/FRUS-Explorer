@@ -281,6 +281,8 @@ enum DocumentSheet: Identifiable {
 ///          where there is one and in the reader's sheet where there is not
 ///   3.26 — 2026-12-18 (row L147, #2272): the rail's On the Map menu opens Series Maps on the map chosen
 ///          (`AppState.seriesMapChoice`)
+///   3.27 — L165 (the owner's answer 732): the sheet for a changed document is titled as the bar is (`displayTitle`),
+///          where a document opened from a cross-reference read `d34`
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -1154,7 +1156,7 @@ struct DocumentView: View {
                 NARACatalogLookupView(initialText: text, blockContext: blockContext)
             case .reviewChanges:
                 DocumentChangeReviewSheet(volumeId: entry.volumeId, documentId: entry.documentId,
-                                          title: entry.header, currentVersion: currentRenderingVersion)
+                                          title: displayTitle, currentVersion: currentRenderingVersion)
             case .brokenRefExplanation(let info):
                 BrokenRefExplanationSheet(info: info)
                     .presentationDetents([.medium])
