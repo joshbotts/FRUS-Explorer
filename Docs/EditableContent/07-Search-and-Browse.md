@@ -1,8 +1,8 @@
 # EditableContent — Search & Browse
 
-Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
+Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 643 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 645 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -3841,7 +3841,7 @@ The first three figures describe the whole series, including volumes you have no
 <!-- END SOURCE: subjects.detail.footer -->
 
 #### Tooltip — Filter volumes by research topic — select one or more tags…
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesTagFilterBar.body | lines: 282–283 | key: browser.filter.addTag.help -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesTagFilterBar.body | lines: 318–319 | key: browser.filter.addTag.help -->
 
 Filter volumes by research topic — select one or more tags to narrow the list to volumes covering those themes
 
@@ -5132,3 +5132,23 @@ Volume Removed
 You added this volume from your own file, so the app can’t download it. To read it again, add that file in Settings → Volumes & Storage.
 
 <!-- END SOURCE: browser.volume.removed.detail -->
+
+## 23. Browse — a subseries that lists no volume (L162)
+
+*What a subseries's page on iPhone and iPad says under **No Matching Volumes** (the owner's answer 790, 2026-12-22). Three filters narrow its list: **Show downloaded volumes only**, the tags chosen on the page, and a scope being browsed within. Before L162 the page said “No volumes match the selected tags.”, whichever of them had emptied it and with no tag chosen too.*
+
+#### Emptied by Show downloaded volumes only
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 179–180 | key: browser.subseries.empty.downloadedOnly | shared: iOS only -->
+
+*Said where turning that filter off would list a volume. **Show All Volumes**, under it, turns it off.*
+
+This list shows downloaded volumes only, and none of these is downloaded.
+
+<!-- END SOURCE: browser.subseries.empty.downloadedOnly -->
+
+#### Emptied by the tags or the scope
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 182–183 | key: browser.subseries.empty.filters | shared: iOS only -->
+
+No volumes match the current filters.
+
+<!-- END SOURCE: browser.subseries.empty.filters -->

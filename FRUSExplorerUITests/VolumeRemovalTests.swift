@@ -61,9 +61,9 @@ import UIKit
 ///   confirmation, the sheet read "No Removable Volumes" and no longer listed the volume. What the
 ///   sheet may NOT keep — a volume another removal took meanwhile — needs a second removal in a
 ///   second window, which this suite cannot drive; `DownloadedVolumesListModelTests` pins it.
-/// - ``testBrowseFollowsARemoval()`` — **both idioms** (#2315), and the one test that stands in Browse.
-///   It asks for the catalogue volume's removal, held as above, goes to the volume's row in Browse
-///   before the removal runs, and touches nothing more: the row must lose its Downloaded and Indexed
+/// - ``testBrowseFollowsARemoval()`` — **both idioms** (#2315), and the one test that is in Browse when
+///   the volume goes. It asks for the catalogue volume's removal, held as above, goes to the volume's row
+///   there before the removal runs, and touches nothing more: the row must lose its Downloaded and Indexed
 ///   marks and stay listed. To that list it is a removal made in another window, which this suite
 ///   cannot drive. On the code before L162 the row kept both marks after the volume had gone.
 /// - ``testARemovedOwnFilesPageSaysSo()`` — **both idioms** (the owner's answer 738). It opens a seeded
@@ -71,6 +71,11 @@ import UIKit
 ///   none, removes it in Settings and goes back: the page must say Volume Removed, with how to have the
 ///   volume back and no Download Volume. On the code before L162 it said Download Required, over a
 ///   button that led to "Downloading…" for good.
+/// - ``testAnEmptiedSubseriesSaysWhy()`` — **both idioms** (the owner's answer 790). Launched with Show
+///   downloaded volumes only on, it opens the catalogue volume's subseries in Browse, removes the volume in
+///   Settings and goes back: the page must say that none is downloaded, and its Show All Volumes must list
+///   the volume again. On the code before L162 it said "No volumes match the selected tags." with no tag
+///   chosen, and had no button. It needs a simulator with no other volume of 1961-63 downloaded.
 ///
 /// Three checks ride along, each in a test that runs on both idioms:
 /// - ``testFreeUpSpaceKeepsItsVolumeWhileRemovingIt()`` taps the row being removed, mid-removal,
@@ -114,8 +119,8 @@ import UIKit
 ///   1.4 — R5 (1.0 (1823)): `removalHoldSeconds` 40 → 90 and `freeUpHoldSeconds` 20 → 45, the fix
 ///          each timing guard names, after L20 measured both walks past their holds under Xcode 27.2
 ///   1.5 — L142 (#2251): a popover is closed by the dismiss region whose frame is the window's
-///   1.6 — L162 (#2315): `testBrowseFollowsARemoval`; and `testARemovedOwnFilesPageSaysSo` (the owner's
-///          answer 738)
+///   1.6 — L162 (#2315): `testBrowseFollowsARemoval`; and `testARemovedOwnFilesPageSaysSo` and
+///          `testAnEmptiedSubseriesSaysWhy` (the owner's answers 738 and 790)
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -174,6 +179,10 @@ final class VolumeRemovalTests: XCTestCase {
     private static let removedHeading = "Volume Removed"
     private static let removedSentence = "You added this volume from your own file"
     private static let downloadButton = "Download Volume"
+
+    /// What a subseries's page says when the downloaded-only filter has emptied it, and its way out of that.
+    private static let noneDownloaded = "This list shows downloaded volumes only, and none of these is downloaded."
+    private static let showAllVolumes = "Show All Volumes"
 
     /// What Browse says on the page of a volume that prints no chapters, as the seeded rows print none.
     private static let noSections = "No structural sections found in this volume."
@@ -546,6 +555,52 @@ final class VolumeRemovalTests: XCTestCase {
         XCTAssertFalse(app.buttons[Self.downloadButton].firstMatch.exists, """
             The page offers "\(Self.downloadButton)" for a volume the app has no address for.
             """)
+
+        // A launch opens on the tab the last run left, and this suite's others begin in Settings.
+        navigator.select(.settings)
+    }
+
+    /// A subseries that Show downloaded volumes only leaves empty says so, and its button lists every volume again.
+    func testAnEmptiedSubseriesSaysWhy() throws {
+        // On for this launch alone: the app never stores an argument's value.
+        app.launchArguments += ["-frus.filterDownloadedOnly", "YES"]
+        launchApp()
+        let row = openTheCatalogueRowInBrowse()
+        XCTAssertTrue(app.staticTexts["Volumes (1)"].firstMatch.exists, """
+            precondition: \(Self.catalogueVolumeId) is not \(Self.catalogueSubseries)'s one downloaded volume, so its \
+            removal would not empty the list. Take the app off this simulator and run again. Tree:
+            \(app.debugDescription)
+            """)
+
+        XCTAssertTrue(navigator.select(.settings, resolveTimeout: 20).tapped, "The Settings tab could not be selected")
+        try openVolumeList()
+        let listed = try askToRemove(Self.catalogueVolumeId)
+        try requireConfirmButton().tap()
+        XCTAssertTrue(listed.waitForNonExistence(timeout: 120),
+                      "precondition: \(Self.catalogueVolumeId) was not removed")
+
+        // Browse kept the page the reader was on.
+        XCTAssertTrue(navigator.select(.browse).tapped, "The Browse tab could not be selected")
+        let sentence = app.staticTexts[Self.noneDownloaded].firstMatch
+        let said = sentence.waitForExistence(timeout: 15)
+        keepScreenshot(named: "A subseries with nothing downloaded, showing downloaded volumes only")
+        XCTAssertTrue(said, """
+            With downloaded volumes only shown and none of \(Self.catalogueSubseries)'s here, its page does not say \
+            "\(Self.noneDownloaded)". Tree:
+            \(app.debugDescription)
+            """)
+        let showAll = app.buttons[Self.showAllVolumes].firstMatch
+        XCTAssertTrue(dragUntilReachable(showAll), """
+            The page says that none is downloaded, with no reachable button "\(Self.showAllVolumes)". Tree:
+            \(app.debugDescription)
+            """)
+        showAll.tap()
+        XCTAssertTrue(sentence.waitForNonExistence(timeout: 10), "\(Self.showAllVolumes) left the list as it was")
+        XCTAssertTrue(dragUntilReachable(row), """
+            After \(Self.showAllVolumes), \(Self.catalogueSubseries) does not list \(Self.catalogueVolumeId). Tree:
+            \(app.debugDescription)
+            """)
+        keepScreenshot(named: "The same subseries after Show All Volumes")
 
         // A launch opens on the tab the last run left, and this suite's others begin in Settings.
         navigator.select(.settings)

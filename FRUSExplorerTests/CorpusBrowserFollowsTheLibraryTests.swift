@@ -1015,6 +1015,22 @@ struct BrowseFollowsTheLibraryTests {
                     .contains("AccessibilityNotification.Announcement(DownloadFailureNotice.announcement(for: failure)).post()"),
                 "VoiceOver isn't told that the download failed")
     }
+
+    @Test("An empty subseries draws its reason, and turns the downloaded-only filter off where that is why (answer 790)")
+    func anEmptySubseriesOffersEveryVolume() throws {
+        let page = try String(contentsOf: Self.app.appendingPathComponent("Browser/SubseriesView.swift"), encoding: .utf8)
+        let empty = try #require(page.range(of: "let reason = vm.emptyReason(for: group.subseries, within: filterState)"),
+                                 "the page no longer asks which filter emptied its list, or leaves its scope out")
+        let shown = page[empty.upperBound...].prefix(900)
+        #expect(shown.contains("Text(reason.sentence)"), "the page says something other than its reason")
+        let offer = try #require(shown.range(of: "if reason == .noneDownloaded {"),
+                                 "the button is offered where turning the filter off would list no volume")
+        #expect(shown[offer.upperBound...].prefix(420).contains("""
+                                    Button(String(localized: "library.empty.showAll", defaultValue: "Show All Volumes")) {
+                                        appState.filterDownloadedOnly = false
+                                    }
+            """), "Show All Volumes no longer turns the downloaded-only filter off")
+    }
 }
 
 // MARK: - VolumeRemovedTests

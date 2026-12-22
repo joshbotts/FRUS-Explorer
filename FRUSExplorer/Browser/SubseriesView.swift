@@ -25,6 +25,9 @@ import SwiftData
 ///          through `AppState.indexWorkInFlight`, so a run of the iOS background task waits for it
 ///   1.3 — row L101: on an iPad at a regular width the counts' card begins with the subseries's name
 ///          (`nameIdentifier`, ``BrowsePageNameRow``), where nothing else on the screen is sure to give it
+///   1.4 — L162 (the owner's answer 790): an empty list says which filter emptied it (``EmptySubseriesReason``), with
+///          Show All Volumes where the downloaded-only filter did. It said "No volumes match the selected tags."
+///          whichever did, with no tag chosen too
 struct SubseriesView: View {
 
     /// The identifier of the row that names the subseries on an iPad, which `BrowsePageNameTests` reads
@@ -76,10 +79,16 @@ struct SubseriesView: View {
                     : "Volumes (\(volumes.count))"
             )) {
                 if volumes.isEmpty {
-                    Text(String(localized: "browser.subseries.emptyState",
-                                defaultValue: "No volumes match the selected tags."))
+                    let reason = vm.emptyReason(for: group.subseries, within: filterState)
+                    Text(reason.sentence)
                         .foregroundStyle(.secondary)
                         .font(.callout)
+                    if reason == .noneDownloaded {
+                        // A row of its own, so that VoiceOver stops at the button and the whole row answers a touch.
+                        Button(String(localized: "library.empty.showAll", defaultValue: "Show All Volumes")) {
+                            appState.filterDownloadedOnly = false
+                        }
+                    }
                 } else {
                     ForEach(volumes) { volume in
                         Button {
@@ -146,6 +155,33 @@ struct SubseriesView: View {
     /// overflowed toolbar row announces) and from `.accessibilityLabel`. See R-8.
     static var wordCloudName: String {
         String(localized: "browser.subseries.wordCloud.a11y", defaultValue: "Subseries word cloud")
+    }
+}
+
+// MARK: - EmptySubseriesReason
+
+/// Why a subseries's page lists no volume, which decides what it says and whether it offers every volume (L162, the
+/// owner's answer 790). `BrowserViewModel.emptyReason(for:within:)` says which.
+///
+/// Version history:
+///   1.0 — L162 (the owner's answer 790): initial implementation
+enum EmptySubseriesReason: Equatable {
+    /// The downloaded-only filter hides every volume that the tags and the scope let through, so turning it off lists
+    /// them, which the page offers as Show All Volumes.
+    case noneDownloaded
+    /// The tags or the scope let no volume through, downloaded or not, so turning that filter off would list none.
+    case noMatch
+
+    /// What the page says under No Matching Volumes.
+    var sentence: String {
+        switch self {
+        case .noneDownloaded:
+            String(localized: "browser.subseries.empty.downloadedOnly",
+                   defaultValue: "This list shows downloaded volumes only, and none of these is downloaded.")
+        case .noMatch:
+            String(localized: "browser.subseries.empty.filters",
+                   defaultValue: "No volumes match the current filters.")
+        }
     }
 }
 

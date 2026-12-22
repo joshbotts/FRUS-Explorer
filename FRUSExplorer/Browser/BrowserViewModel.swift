@@ -672,18 +672,36 @@ public final class BrowserViewModel {
     /// Volumes within a subseries after applying the active tag filter and (optionally)
     /// the downloaded-only filter.
     public func filteredVolumes(for subseries: String) -> [VolumeManifestEntry] {
-        let group = allSubseriesGroups.first { $0.subseries == subseries }
-        guard let volumes = group?.volumes else { return [] }
-        var result = volumes
+        let volumes = taggedVolumes(for: subseries)
+        return filterDownloadedOnly ? volumes.filter { isDownloaded($0.volumeId) } : volumes
+    }
+
+    /// The volumes of a subseries that carry its chosen tags, downloaded or not, and every one of them while no tag is
+    /// chosen: what ``filteredVolumes(for:)`` lists with the downloaded-only filter off.
+    ///
+    /// - Parameter subseries: The subseries identifier.
+    /// - Returns: The volumes, in the catalogue's order.
+    private func taggedVolumes(for subseries: String) -> [VolumeManifestEntry] {
+        let volumes = allVolumes.filter { $0.subseries == subseries }
         let filter = tagFilters[subseries] ?? []
-        if !filter.isEmpty {
-            let allowed = Set(tagStore.volumes(forTagSlugs: Array(filter)))
-            result = result.filter { allowed.contains($0.volumeId) }
-        }
-        if filterDownloadedOnly {
-            result = result.filter { isDownloaded($0.volumeId) }
-        }
-        return result
+        guard !filter.isEmpty else { return volumes }
+        let allowed = Set(tagStore.volumes(forTagSlugs: Array(filter)))
+        return volumes.filter { allowed.contains($0.volumeId) }
+    }
+
+    /// Why a subseries's page lists no volume, for a page whose list is empty (L162, the owner's answer 790).
+    ///
+    /// Three filters narrow that list: the downloaded-only filter, the tags chosen on the page, and the scope being
+    /// browsed within. The first is the reason only where the other two let a volume through, so that turning it off
+    /// lists one. Until the download manager has booted no volume reads as downloaded, so it isn't blamed then.
+    ///
+    /// - Parameters:
+    ///   - subseries: The subseries identifier.
+    ///   - scope: The state of the "Browsing within" filter.
+    /// - Returns: The reason.
+    func emptyReason(for subseries: String, within scope: BrowseScopeFilterState) -> EmptySubseriesReason {
+        guard filterDownloadedOnly, downloadManager != nil else { return .noMatch }
+        return ScopeAxis.scopedVolumes(taggedVolumes(for: subseries), state: scope).isEmpty ? .noMatch : .noneDownloaded
     }
 
     // MARK: - Tag Filter Actions
