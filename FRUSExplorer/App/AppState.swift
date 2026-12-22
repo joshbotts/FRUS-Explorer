@@ -1284,7 +1284,7 @@ final class AppState {
             bytesOnDisk: usage.bytes,
             volumesPublished: published.volumes,
             bytesPublished: published.bytes,
-            failures: failures.mapValues { SemanticStorageReport.describe($0) },
+            failures: failures.compactMapValues { SemanticStorageReport.describe($0) },
             // `compactMapValues`: two refusal cases are ORDINARY STATES, not faults — `noArtifact`
             // means nothing was ever fetched, and `documentNotVectorised` is about one document
             // rather than this volume's storage. `describe` returns nil for both, and listing them

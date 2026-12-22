@@ -27,6 +27,7 @@ import Testing
 /// Version history:
 ///   1.0 — #900
 ///   1.1 — L174 (the owner's answer 802): the lines about problems, and the retry, which downloads
+///   1.2 — L174 (the owner's answer 805): why, each reason once with how many volumes it covers
 @Suite("Semantic storage report")
 struct SemanticStorageReportTests {
 
@@ -264,27 +265,59 @@ struct SemanticStorageReportTests {
         #expect(SemanticStorageReport.describe(SemanticUnavailable.documentNotVectorised) == nil)
     }
 
+    /// The two refusals the store records, and the two it never does (`pending`, `shardMissing`), which had sentences
+    /// nothing could show until L174.
     @Test("every real fault gets a sentence a reader can act on")
     func realFaultsAreDescribed() {
-        for reason in [SemanticUnavailable.pending,
-                       .provenanceMismatch(expected: "a", found: "b"),
-                       .shardMissing(volumeID: "frus1861"),
-                       .malformedArtifact("bad header")] {
-            let sentence = SemanticStorageReport.describe(reason)
-            #expect(sentence != nil, "\(reason) has no user-facing sentence")
-            #expect(sentence?.isEmpty == false)
-        }
+        #expect(SemanticStorageReport.describe(SemanticUnavailable.provenanceMismatch(expected: "a", found: "b"))
+                == "This file was made for a different version of the app, so this one can’t use it. Download it again.")
+        #expect(SemanticStorageReport.describe(SemanticUnavailable.malformedArtifact("bad header"))
+                == "The file is damaged, so the app doesn’t use it. Download it again.")
+        #expect(SemanticStorageReport.describe(SemanticUnavailable.pending) == nil)
+        #expect(SemanticStorageReport.describe(SemanticUnavailable.shardMissing(volumeID: "frus1861")) == nil)
     }
 
-    @Test("every fetch failure gets a sentence, and the HTTP code survives into it")
+    @Test("every fetch failure that is recorded gets a sentence, and the HTTP code survives into it")
     func fetchFailuresAreDescribed() {
-        #expect(SemanticStorageReport.describe(.httpStatus(404)).contains("404"),
-                "the status code is the one actionable detail in an HTTP failure and it was dropped")
-        for error in [SemanticShardFetcher.FetchError.notInManifest("frus1861"),
-                      .integrityMismatch(volumeID: "frus1861", expected: "a", found: "b"),
-                      .transport("offline")] {
-            #expect(!SemanticStorageReport.describe(error).isEmpty)
-        }
+        #expect(SemanticStorageReport.describe(.httpStatus(404))
+                == "The server refused the download (error 404). Try again later.",
+                "the status code is the one actionable detail in an HTTP failure")
+        #expect(SemanticStorageReport.describe(.integrityMismatch(volumeID: "frus1861", expected: "a", found: "b"))
+                == "The file didn’t arrive intact, so the app discarded it. Downloading it again usually fixes this.")
+        #expect(SemanticStorageReport.describe(.transport("No space left on device")) == "The download didn’t finish.",
+                "a full disk ends a download the same way, so the sentence names no connection")
+        #expect(SemanticStorageReport.describe(.rejectedByStore(volumeID: "frus1861", reason: "x"))
+                == "This file was made for a different version of the app, so the app didn’t keep it. An app update may fix this.")
+        #expect(SemanticStorageReport.describe(.notInManifest("frus1861")) == nil, "it is thrown, and never recorded")
+    }
+
+    // MARK: - Why (L174, the owner's answer 805)
+
+    /// Until L174 the row said how many files had a problem and never which. Each reason is one line however many volumes
+    /// have it, the most first, and a volume with both kinds of problem is counted once, for the file that's on the device.
+    @Test("Problems lists each reason once, with how many volumes it covers")
+    func reasonsAreGrouped() {
+        let unfinished = SemanticStorageReport.describe(.transport("x"))!
+        let damaged = SemanticStorageReport.describe(SemanticUnavailable.malformedArtifact("x"))!
+        let report = report(
+            failures: Dictionary(uniqueKeysWithValues: (1...553).map { ("offline\($0)", unfinished) })
+                .merging(["a": SemanticStorageReport.describe(.httpStatus(404))!, "b": SemanticStorageReport.describe(.httpStatus(503))!,
+                          "both": unfinished]) { first, _ in first },
+            refusals: ["both": damaged])
+        #expect(report.reasons.map(\.line) == [
+            "The download didn’t finish. (553 volumes)",
+            "The file is damaged, so the app doesn’t use it. Download it again. (1 volume)",
+            "The server refused the download (error 404). Try again later. (1 volume)",
+            "The server refused the download (error 503). Try again later. (1 volume)",
+        ])
+        #expect(report.reasons.reduce(0) { $0 + $1.volumes } == report.problemVolumeIDs.count)
+        #expect(report.problemsDetail == ([report.problemsCaption] + report.reasons.map(\.line)).joined(separator: "\n"))
+    }
+
+    @Test("With nothing on record, Problems says only what it looks at")
+    func noReasons() {
+        #expect(report().reasons.isEmpty)
+        #expect(report().problemsDetail == report().problemsCaption)
     }
 
     // MARK: - Availability
@@ -492,7 +525,7 @@ struct SemanticStorageReportTests {
         // launch. The generation-skew case the digest check exists to catch was the one failure
         // nothing could report.
         let sentence = SemanticStorageReport.describe(
-            .rejectedByStore(volumeID: "frus1861", reason: "provenanceMismatch"))
+            .rejectedByStore(volumeID: "frus1861", reason: "provenanceMismatch")) ?? ""
         #expect(!sentence.isEmpty)
         #expect(!sentence.lowercased().contains("provenancemismatch"),
                 "the raw enum description reached the user instead of a sentence")

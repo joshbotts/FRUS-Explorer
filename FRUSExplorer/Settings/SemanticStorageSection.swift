@@ -282,13 +282,14 @@ struct SemanticStorageSection: View {
 
     /// What has gone wrong that the app has actually noticed.
     ///
-    /// The caption comes from `SemanticStorageReport` rather than being written here, because it
-    /// carries a disclosure — the scan behind it is partial — that must not be re-worded into a
-    /// clean bill of health by either platform.
+    /// The words come from `SemanticStorageReport` rather than being written here, because they
+    /// carry a disclosure — the scan behind them is partial — that must not be re-worded into a
+    /// clean bill of health by either platform. Under it, each reason files have, with how many volumes
+    /// it covers (L174).
     private var problemsRow: some View {
         SettingsStatusRow(
             label: String(localized: "settings.vectors.problems.label", defaultValue: "Problems"),
-            detail: report.problemsCaption,
+            detail: report.problemsDetail,
             state: report.problemVolumeIDs.isEmpty ? .ok : .warning
         )
     }

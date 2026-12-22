@@ -1820,42 +1820,46 @@ The app updates the index by itself when a new version improves how indexing wor
 
 <!-- END SOURCE: settings.storage.indexHealth.footer.v2 -->
 
-### Semantic vectors — fetch failures and refusals
+### Match files — what went wrong with one
 
-#### There is no file available for this volume.
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 159–160 | key: settings.vectors.error.notPublished.v2 -->
+*Shown under **Problems** in Settings ▸ Volumes & Storage since row L174 (your answer 805), one line for each reason with how many volumes it covers: “The download didn’t finish. (3 volumes)”. Until then the app wrote these sentences and showed none. Two for things that can’t happen are gone.*
 
-There is no file available for this volume.
+#### A match file the app didn’t keep
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 206–207 | key: settings.vectors.error.rejected.v2 -->
 
-<!-- END SOURCE: settings.vectors.error.notPublished.v2 -->
-
-#### The file downloaded correctly, but it was made for a diff…
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 172–173 | key: settings.vectors.error.rejected.v2 -->
-
-The file downloaded correctly, but it was made for a different version of the app, so it was not kept. A future update will publish a matching one.
+This file was made for a different version of the app, so the app didn’t keep it. An app update may fix this.
 
 <!-- END SOURCE: settings.vectors.error.rejected.v2 -->
 
-#### The download did not finish. The app tries again when you…
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 169–170 | key: settings.vectors.error.transport.v2 -->
+#### A match file whose download didn’t finish
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 203–204 | key: settings.vectors.error.transport.v2 -->
 
-The download did not finish. The app tries again when your connection changes.
+The download didn’t finish.
 
 <!-- END SOURCE: settings.vectors.error.transport.v2 -->
 
-#### The file is no longer on this device.
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 195–196 | key: settings.vectors.refused.missing.v2 -->
+#### A match file from another version
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 224–225 | key: settings.vectors.refused.provenance.v2 -->
 
-The file is no longer on this device.
-
-<!-- END SOURCE: settings.vectors.refused.missing.v2 -->
-
-#### This file was made for a different version of the app, so…
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 192–193 | key: settings.vectors.refused.provenance.v2 -->
-
-This file was made for a different version of the app, so it cannot be used with this one. Remove it and download again.
+This file was made for a different version of the app, so this one can’t use it. Download it again.
 
 <!-- END SOURCE: settings.vectors.refused.provenance.v2 -->
+
+#### A damaged match file
+
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | SemanticStorageReport.describe(_:) | lines: 227–228 | key: settings.vectors.refused.malformed | shared: iOS+macOS (single edit point) -->
+
+The file is damaged, so the app doesn’t use it. Download it again.
+
+<!-- END SOURCE: settings.vectors.refused.malformed -->
+
+#### A match file the server refused
+
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | SemanticStorageReport.describe(_:) | lines: 194–195 | key: settings.vectors.error.http.v2 %lld | shared: iOS+macOS (single edit point) -->
+
+The server refused the download (error %lld). Try again later.
+
+<!-- END SOURCE: settings.vectors.error.http.v2 %lld -->
 
 ### Menus, tooltips, and short labels
 

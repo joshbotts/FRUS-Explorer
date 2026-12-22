@@ -46,6 +46,8 @@ import Foundation
 ///   1.0 — #900
 ///   1.1 — L174 (the owner's answer 802): the lines about problems name what has one, a match file, and what the app looked
 ///          at; `failedSoFar(_:)`
+///   1.2 — L174 (the owner's answer 805): ``problemsDetail`` says why, each reason with how many volumes it covers. Until
+///          then the app wrote these sentences and showed only how many files had a problem
 struct SemanticStorageReport: Equatable, Sendable {
 
     /// Volumes with a shard file on disk. Authoritative.
@@ -108,6 +110,35 @@ struct SemanticStorageReport: Equatable, Sendable {
         refusals[volumeID] ?? failures[volumeID]
     }
 
+    /// One thing that has gone wrong, and how many volumes it has gone wrong for (L174, the owner's answer 805).
+    struct Reason: Equatable, Sendable {
+        /// What went wrong.
+        let sentence: String
+        /// How many volumes' files have it. A volume is counted once, under ``problemDescription(for:)``'s sentence.
+        let volumes: Int
+
+        /// "The download didn’t finish. (3 volumes)", on one line so that VoiceOver reads the two together.
+        var line: String {
+            String(format: String(localized: "settings.vectors.problems.reason %@ %@", defaultValue: "%1$@ (%2$@)"),
+                   sentence, CountCopy.volumes(volumes))
+        }
+    }
+
+    /// What has gone wrong, each reason once with how many volumes it covers: the most volumes first.
+    ///
+    /// Grouped by the sentence and not by the volume: offline, one press of the button for every volume can fail 553 times
+    /// for one reason. Two server errors are two reasons, since each sentence has its number.
+    var reasons: [Reason] {
+        Dictionary(grouping: problemVolumeIDs.compactMap { problemDescription(for: $0) }, by: { $0 })
+            .map { Reason(sentence: $0.key, volumes: $0.value.count) }
+            .sorted { ($1.volumes, $0.sentence) < ($0.volumes, $1.sentence) }
+    }
+
+    /// What the Problems row says under its name: ``problemsCaption``, then each of ``reasons`` on a line of its own.
+    var problemsDetail: String {
+        ([problemsCaption] + reasons.map(\.line)).joined(separator: "\n")
+    }
+
     /// How the screen describes the completeness of its own problem list.
     ///
     /// **Never claims there are none.** Both underlying sources are partial (see the type's note),
@@ -153,24 +184,27 @@ extension SemanticStorageReport {
     /// shown to the person it concerned.
     ///
     /// - Parameter error: The recorded failure.
-    static func describe(_ error: SemanticShardFetcher.FetchError) -> String {
+    /// - Returns: The sentence, or `nil` for a volume the bundled manifest doesn't list, which the fetcher throws for before
+    ///   it records anything.
+    static func describe(_ error: SemanticShardFetcher.FetchError) -> String? {
         switch error {
         case .notInManifest:
-            return String(localized: "settings.vectors.error.notPublished.v2",
-                          defaultValue: "There is no file available for this volume.")
+            return nil
         case .httpStatus(let code):
             return String(format: String(localized: "settings.vectors.error.http.v2 %lld",
-                                         defaultValue: "The server refused the download (error %lld)."),
+                                         defaultValue: "The server refused the download (error %lld). Try again later."),
                           Int64(code))
         case .integrityMismatch:
             return String(localized: "settings.vectors.error.integrity.v2",
-                          defaultValue: "The file did not arrive intact, so the app discarded it. Downloading again usually fixes this.")
+                          defaultValue: "The file didn’t arrive intact, so the app discarded it. Downloading it again usually fixes this.")
         case .transport:
+            // Every error of the transfer the fetcher has no name for, a full disk among them, so it says no more than this.
+            // Nothing tries again by itself: the button under it does.
             return String(localized: "settings.vectors.error.transport.v2",
-                          defaultValue: "The download did not finish. The app tries again when your connection changes.")
+                          defaultValue: "The download didn’t finish.")
         case .rejectedByStore:
             return String(localized: "settings.vectors.error.rejected.v2",
-                          defaultValue: "The file downloaded correctly, but it was made for a different version of the app, so it was not kept. A future update will publish a matching one.")
+                          defaultValue: "This file was made for a different version of the app, so the app didn’t keep it. An app update may fix this.")
         }
     }
 
@@ -180,23 +214,18 @@ extension SemanticStorageReport {
     /// - Returns: The sentence, or `nil` for the two cases that are **not faults**: `noArtifact`
     ///   means no shard was ever fetched, and `documentNotVectorised` is a property of one document
     ///   rather than of this volume's storage. Reporting either as a problem would fill the list
-    ///   with the ordinary state of an un-fetched library.
+    ///   with the ordinary state of an un-fetched library. And `nil` for the two the store never records,
+    ///   `pending` and `shardMissing`, which had sentences until L174.
     static func describe(_ reason: SemanticUnavailable) -> String? {
         switch reason {
-        case .noArtifact, .documentNotVectorised:
+        case .noArtifact, .documentNotVectorised, .pending, .shardMissing:
             return nil
-        case .pending:
-            return String(localized: "settings.vectors.refused.pending",
-                          defaultValue: "Still preparing.")
         case .provenanceMismatch:
             return String(localized: "settings.vectors.refused.provenance.v2",
-                          defaultValue: "This file was made for a different version of the app, so it cannot be used with this one. Remove it and download again.")
-        case .shardMissing:
-            return String(localized: "settings.vectors.refused.missing.v2",
-                          defaultValue: "The file is no longer on this device.")
+                          defaultValue: "This file was made for a different version of the app, so this one can’t use it. Download it again.")
         case .malformedArtifact:
             return String(localized: "settings.vectors.refused.malformed",
-                          defaultValue: "The file on disk is damaged and was not used. Remove it and download again.")
+                          defaultValue: "The file is damaged, so the app doesn’t use it. Download it again.")
         }
     }
 }
