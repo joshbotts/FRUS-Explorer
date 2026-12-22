@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 645 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 647 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -26,9 +26,9 @@ Documents and your own summaries and notes are searched with different expressio
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: search.inspector.stemWarning -->
 
-*Interpolated: `“\(term)” is searched as “\(stem)”, so other words with that root match too`, the reader's word and its root in quotation marks (row 1.1's copy pass, the owner's answer 419). Keep both placeholders.*
+*Interpolated: `“\(term)” is searched as “\(stem)” and finds other words with that root too`, the reader's word and its root in quotation marks (row 1.1's copy pass, the owner's answer 419). Row L169 took out the comma beside the root, which could look like part of it (answer 728). Keep both placeholders.*
 
-“%@” is searched as “%@”, so other words with that root match too
+“%@” is searched as “%@” and finds other words with that root too
 
 <!-- END SOURCE: search.inspector.stemWarning -->
 
@@ -225,15 +225,15 @@ The volumes you’re downloading appear here as each one arrives.
 
 *Source: `FRUSExplorer/Search/SearchView.swift, SearchSheet.swift`*
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | lines: 1520–1521 | key: search.mode.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | lines: 1527–1528 | key: search.mode.help.v2 -->
 
-Read the results you have as a timeline, as your search term in context, or as the words that occur near it — or break the whole match down by year, volume, person, document type, archival provenance and subject.
+Read your results as a timeline, as your search term in context, or as the words that occur near it, or break them down by year, volume, person, document type, archival provenance, and subject.
 
 <!-- END SOURCE: search.mode.help.v2 -->
 
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 1270–1271 | key: search.facets.on.help.v3 -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 1271–1272 | key: search.facets.on.help.v3 -->
 
-Break the whole match down by year, volume, person, document type, archival provenance and subject — before any narrowing you apply
+Break your results down by year, volume, person, document type, archival provenance, and subject
 
 <!-- END SOURCE: search.facets.on.help.v3 -->
 
@@ -247,28 +247,28 @@ Show every occurrence of your term on its own line, aligned — for the document
 
 <!-- END SOURCE: search.kwic.show.help.v2 -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | lines: 241–244 | keys: search.cap.tooltip.one, search.cap.tooltip.many -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | lines: 243–246 | keys: search.cap.tooltip.one, search.cap.tooltip.many -->
 
-*Interpolated with the loaded and total counts.*
+*Interpolated with the results the app loaded and with the total. The loaded count is every result the app holds, whatever Checklist Mode hides (row L169, your answer 728).*
 
-**One:** Showing %2$@ of %1$@ match. Narrow your search with a date range, volume filter, or more specific terms to see every result.
+**One:** The app loaded %2$@ of %1$@ match. Narrow your search with a date range, volume filter, or more specific terms to see every result.
 
-**More:** Showing %2$@ of %1$@ matches. Narrow your search with a date range, volume filter, or more specific terms to see every result.
+**More:** The app loaded %2$@ of %1$@ matches. Narrow your search with a date range, volume filter, or more specific terms to see every result.
 
 <!-- END SOURCE: search.cap.tooltip.one/.many -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | lines: 248–251 | keys: search.cap.tooltip.unknownTotal.one, search.cap.tooltip.unknownTotal.many -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | lines: 250–253 | keys: search.cap.tooltip.unknownTotal.one, search.cap.tooltip.unknownTotal.many -->
 
-*Interpolated with the loaded count.*
+*In its place where the app couldn’t count the total. Interpolated with the loaded count.*
 
-**One:** Showing the first %@ match. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
+**One:** The app loaded the first %@ match. It couldn’t count the total, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
 
-**More:** Showing the first %@ matches. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
+**More:** The app loaded the first %@ matches. It couldn’t count the total, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
 
 <!-- END SOURCE: search.cap.tooltip.unknownTotal.one/.many -->
 
 #### Search on the Mac — the count over a list cut short
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 2186–2195 | keys: search.overCap.loaded.one, search.overCap.loaded.many, search.overCap.firstLoaded.one, search.overCap.firstLoaded.many -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 2189–2198 | keys: search.overCap.loaded.one, search.overCap.loaded.many, search.overCap.firstLoaded.one, search.overCap.firstLoaded.many -->
 
 *Interpolated with the matches, which choose the form, and the number loaded; or, where the total could not be counted, with the number loaded.*
 
@@ -288,7 +288,7 @@ Show every occurrence of your term on its own line, aligned — for the document
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: facets.preamble.detail -->
 
-Facets read the whole match, before any narrowing you apply below.
+These counts cover every result your search found, including any the list doesn’t show.
 
 <!-- END SOURCE: facets.preamble.detail -->
 
@@ -543,13 +543,13 @@ Your closest match does not both contain these words and pass your filters
 
 <!-- END SOURCE: search.count.wordsInMatches.single.none.filtered -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: facets.checklistNote -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: facets.checklistNote.v2 -->
 
-*Interpolated with the shown count.*
+*In the facet panel while Checklist Mode is on, over any search. Until row L169 (your answer 728) it called what the facets count the whole match and gave the number of results still shown.*
 
-Checklist mode is hiding reviewed results. These facets still describe the whole match, not the %lld shown.
+Checklist Mode hides the results you’ve reviewed. These facets still count them.
 
-<!-- END SOURCE: facets.checklistNote -->
+<!-- END SOURCE: facets.checklistNote.v2 -->
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | keys: facets.undated.one, facets.undated.many -->
 
@@ -578,7 +578,7 @@ Checklist mode is hiding reviewed results. These facets still describe the whole
 #### Subject facet — footer
 
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1050–1051 | key: search.subject.facet.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1053–1054 | key: search.subject.facet.footer -->
 
 Choose a sub-category: categories themselves are headings, because each one reaches most of the series. The volume count beside each row says how many it selects, and the volume picker then fills with the matches you have indexed.
 
@@ -589,7 +589,7 @@ Choose a sub-category: categories themselves are headings, because each one reac
 #### Subject facet — picker footer
 
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1580–1581 | key: search.subject.facet.picker.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1583–1584 | key: search.subject.facet.picker.footer -->
 
 A volume appears when any document in it carries the subject — mentioned is enough. Categories are headings, not filters — every one of them reaches most of the series — so open a category and choose a sub-category, and check the volume count beside each. For finer subjects, browse the Subject index.
 
@@ -849,7 +849,7 @@ The set is fixed at capture. Re-running the query later may find different docum
 
 <!-- END SOURCE: corpus.save.footer -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 684–685 | key: corpus.save.truncated.total %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 686–687 | key: corpus.save.truncated.total %@ %@ -->
 
 *Interpolated with the captured and total counts. Since #1577 lane 6 it is also the warning over a ranking of a whole match that could rank none of it, whose rows are then the held list's own, the highest-scoring of the documents it ranked inside; the total is then theirs.*
 
@@ -857,7 +857,7 @@ These %1$@ documents are the highest-scoring of %2$@ matching documents. Counts 
 
 <!-- END SOURCE: corpus.save.truncated.total %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 671–672 | key: corpus.save.truncated.unknown %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 673–674 | key: corpus.save.truncated.unknown %@ -->
 
 *Interpolated with the captured count.*
 
@@ -889,7 +889,7 @@ These %1$@ documents are the %2$@ closest to your question of %3$@ matching docu
 
 <!-- END SOURCE: corpus.save.rankedWholeMatch.unranked %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 713–714 | key: corpus.save.checklistHiding %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 715–716 | key: corpus.save.checklistHiding %@ -->
 
 *Interpolated with the hidden count.*
 
@@ -905,7 +905,7 @@ Checklist mode is hiding %@ reviewed document. It won’t be in this corpus.
 
 <!-- END SOURCE: corpus.save.checklistHiding.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 634–635 | key: corpus.save.meaning -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 636–637 | key: corpus.save.meaning -->
 
 *The Save Working Corpus sheet's warning for a list saved from a Meaning search (#1598).*
 
@@ -929,7 +929,7 @@ Meaning search — the %@ closest matches
 
 <!-- END SOURCE: corpus.save.source.meaning %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 731–732 | key: corpus.save.source.meaning.one -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 733–734 | key: corpus.save.source.meaning.one -->
 
 *The same, when the search returned one row.*
 
@@ -971,7 +971,7 @@ Words found in a Meaning search’s closest matches to %3$@ — %1$@ of %2$@
 
 <!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.captureProvenanceDescription | key: corpus.save.source.rankedByMeaning %@ -->
 
-*What a working corpus saved from a held keyword list ranked by a question records as its source (#1577 lane 4): the list it ranked, by its words in quotation marks or a browse's name. The question is in the corpus's own query field. Where the list was cut at its fetch ceiling, the truncation clause follows as for any search.*
+*What a working corpus saved from a held keyword list ranked by a question records as its source (#1577 lane 4): the list it ranked, by its words in quotation marks or a browse's name. The app moves the comma inside the closing quotation mark: Search results for “Berlin,” ranked by a question (row L169, your answer 738). The question is in the corpus's own query field. Where the list was cut at its fetch ceiling, the truncation clause follows as for any search.*
 
 Search results for %@, ranked by a question
 
@@ -1073,13 +1073,13 @@ Opening a result does not hide it while Log Research Sessions is off in Settings
 
 <!-- END SOURCE: search.checklist.hiddenBanner.v2 %@ -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 888–889 | key: search.corpus.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 891–892 | key: search.corpus.footer -->
 
 A working corpus is a fixed set of documents. Applying one searches only inside it. Manage them in Settings or in Browse, where corpora can be combined into new ones.
 
 <!-- END SOURCE: search.corpus.footer -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 958–959 | key: search.corpus.noneIndexed %@ -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 961–962 | key: search.corpus.noneIndexed %@ -->
 
 *Interpolated with the corpus name.*
 
@@ -1227,7 +1227,7 @@ Name
 
 *Each name is followed by “ — ” and the save's stamp, as every capture's name is: “Berlin and Cuba, combined — Nov 29, 2026 at 10:15 AM”. Sources are named oldest capture first, so one set of corpora is named alike from either list. Search's filter finds an applied corpus by its name, and names are not unique, so the stamp tells two saves apart.*
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.combine | lines: 196–197 | key: workingCorpus.derive.combine.name %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.combine | lines: 200–201 | key: workingCorpus.derive.combine.name %@ | shared: iOS+macOS (single edit point) -->
 
 *The sources' names joined as a list: “Berlin and Cuba, combined”.*
 
@@ -1235,7 +1235,7 @@ Name
 
 <!-- END SOURCE: workingCorpus.derive.combine.name %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.inCommon | lines: 225–226 | key: workingCorpus.derive.inCommon.name %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.inCommon | lines: 229–230 | key: workingCorpus.derive.inCommon.name %@ | shared: iOS+macOS (single edit point) -->
 
 *“Berlin and Cuba, in common”.*
 
@@ -1243,7 +1243,7 @@ Name
 
 <!-- END SOURCE: workingCorpus.derive.inCommon.name %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.subtract | lines: 251–252 | key: workingCorpus.derive.subtract.name %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.subtract | lines: 255–256 | key: workingCorpus.derive.subtract.name %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The kept corpus, then the other: “Berlin without Cuba”.*
 
@@ -1251,7 +1251,7 @@ Name
 
 <!-- END SOURCE: workingCorpus.derive.subtract.name %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 294–295 | key: workingCorpus.derive.part.chosen.name.one %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 298–299 | key: workingCorpus.derive.part.chosen.name.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The documents chosen, their count first: “1 document of Berlin”.*
 
@@ -1259,7 +1259,7 @@ Name
 
 <!-- END SOURCE: workingCorpus.derive.part.chosen.name.one %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 299–300 | key: workingCorpus.derive.part.chosen.name.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 303–304 | key: workingCorpus.derive.part.chosen.name.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *“2 documents of Berlin”.*
 
@@ -1267,7 +1267,7 @@ Name
 
 <!-- END SOURCE: workingCorpus.derive.part.chosen.name.many %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 296–297 | key: workingCorpus.derive.part.rest.name.one %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 300–301 | key: workingCorpus.derive.part.rest.name.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The rest of a choice: “Berlin without its 1 chosen document”.*
 
@@ -1275,7 +1275,7 @@ Name
 
 <!-- END SOURCE: workingCorpus.derive.part.rest.name.one %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 301–302 | key: workingCorpus.derive.part.rest.name.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 305–306 | key: workingCorpus.derive.part.rest.name.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *“Berlin without its 2 chosen documents”.*
 
@@ -1294,7 +1294,7 @@ Name
 - *The chosen part — Chosen by hand from “Berlin” (…): 2 documents (every one it holds in FRUS, 1961–1963, vol. XIV)* (since L94 a volume is named as it is cited, where it was named by its id, frus1961-63v14)
 - *The rest — Chosen by hand from “Berlin” (…): all but 1 document*
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.combine | lines: 446–447 | key: workingCorpus.derive.combine.source %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.combine | lines: 451–452 | key: workingCorpus.derive.combine.source %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *Interpolated with how many corpora, grouped, then their phrases joined as a list.*
 
@@ -1302,13 +1302,13 @@ Combined from %1$@ working corpora, each document once: %2$@
 
 <!-- END SOURCE: workingCorpus.derive.combine.source %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.inCommon | lines: 451–452 | key: workingCorpus.derive.inCommon.source %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.inCommon | lines: 456–457 | key: workingCorpus.derive.inCommon.source %@ %@ | shared: iOS+macOS (single edit point) -->
 
 In common to %1$@ working corpora, the documents that each of them holds: %2$@
 
 <!-- END SOURCE: workingCorpus.derive.inCommon.source %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.subtract | lines: 456–457 | key: workingCorpus.derive.subtract.source %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.subtract | lines: 461–462 | key: workingCorpus.derive.subtract.source %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The kept corpus's phrase, then the other's.*
 
@@ -1316,7 +1316,7 @@ Subtracted: the documents of %1$@ that %2$@ does not hold
 
 <!-- END SOURCE: workingCorpus.derive.subtract.source %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.chosen | lines: 461–462 | key: workingCorpus.derive.part.chosen.source %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.chosen | lines: 466–467 | key: workingCorpus.derive.part.chosen.source %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The corpus's phrase, then what was chosen: “2 documents”, with the volumes chosen whole after it (below).*
 
@@ -1324,13 +1324,13 @@ Chosen by hand from %1$@: %2$@
 
 <!-- END SOURCE: workingCorpus.derive.part.chosen.source %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.rest | lines: 466–467 | key: workingCorpus.derive.part.rest.source %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.rest | lines: 471–472 | key: workingCorpus.derive.part.rest.source %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Chosen by hand from %1$@: all but %2$@
 
 <!-- END SOURCE: workingCorpus.derive.part.rest.source %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.choicePhrase(chosen:in:volumeNames:locale:) | lines: 505–506 | key: workingCorpus.derive.part.volumes %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.choicePhrase(chosen:in:volumeNames:locale:) | lines: 510–511 | key: workingCorpus.derive.part.volumes %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *Where the choice took every document the corpus holds in a volume: the count, then the volumes as they are cited (“FRUS, 1961–1963, vol. VI”; by id until L94, “frus1961-63v06”, and still for a volume the catalogue does not hold), joined as a list.*
 
@@ -1338,7 +1338,7 @@ Chosen by hand from %1$@: all but %2$@
 
 <!-- END SOURCE: workingCorpus.derive.part.volumes %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.choicePhrase(chosen:in:volumeNames:locale:) | lines: 508–509 | key: workingCorpus.derive.part.volumesAndMore %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.choicePhrase(chosen:in:volumeNames:locale:) | lines: 513–514 | key: workingCorpus.derive.part.volumesAndMore %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The same, with documents chosen besides: “43 documents (every one it holds in FRUS, 1961–1963, vol. XIV, and 3 more)”.*
 
@@ -1350,7 +1350,7 @@ Chosen by hand from %1$@: all but %2$@
 
 *A source as a description names it: its name in quotation marks, then in parentheses its count and its capture's day, its own description, its query and, where it was not whole, what it records of that, the parts after the first separated by semicolons. A Meaning search's closest matches are recorded as cut short, and their own description says what they are, so nothing is added for one.*
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 352–352 | key: workingCorpus.derive.source %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 356–356 | key: workingCorpus.derive.source %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The quoted name, then the parts: “Berlin” (3 documents, captured Oct 3, 2026; Search results; from “berlin wall”).*
 
@@ -1358,7 +1358,7 @@ Chosen by hand from %1$@: all but %2$@
 
 <!-- END SOURCE: workingCorpus.derive.source %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.quoted(_:) | lines: 536–536 | key: workingCorpus.derive.quoted %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.quoted(_:) | lines: 541–541 | key: workingCorpus.derive.quoted %@ | shared: iOS+macOS (single edit point) -->
 
 *A corpus's name, quoted, wherever these sentences name one.*
 
@@ -1366,7 +1366,7 @@ Chosen by hand from %1$@: all but %2$@
 
 <!-- END SOURCE: workingCorpus.derive.quoted %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 326–327 | key: workingCorpus.derive.source.captured %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 330–331 | key: workingCorpus.derive.source.captured %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The count (“3 documents”), then the capture's day, abbreviated.*
 
@@ -1374,7 +1374,7 @@ Chosen by hand from %1$@: all but %2$@
 
 <!-- END SOURCE: workingCorpus.derive.source.captured %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 337–338 | key: workingCorpus.derive.source.query %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 341–342 | key: workingCorpus.derive.source.query %@ | shared: iOS+macOS (single edit point) -->
 
 *The query it was captured from; a query that is one phrase is quoted once, without its own marks.*
 
@@ -1382,7 +1382,7 @@ from “%@”
 
 <!-- END SOURCE: workingCorpus.derive.source.query %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 344–345 | key: workingCorpus.derive.source.cutShort | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 348–349 | key: workingCorpus.derive.source.cutShort | shared: iOS+macOS (single edit point) -->
 
 *A source whose capture stopped short of what it matched.*
 
@@ -1390,7 +1390,7 @@ cut short at its capture
 
 <!-- END SOURCE: workingCorpus.derive.source.cutShort -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 347–348 | key: workingCorpus.derive.source.unrecorded | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 351–352 | key: workingCorpus.derive.source.unrecorded | shared: iOS+macOS (single edit point) -->
 
 *A source captured before the app recorded it.*
 
@@ -1402,15 +1402,15 @@ whether its capture was whole is not recorded
 
 *The note follows the description and the coverage in the save's question. A refusal is the toast, as Chronology's refusal of a range is.*
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sameDocumentsNote(as:) | lines: 405–406 | key: workingCorpus.derive.note.same %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sameDocumentsNote(as:) | lines: 410–411 | key: workingCorpus.derive.note.same %@ | shared: iOS+macOS (single edit point) -->
 
-*When the new corpus holds just one source's documents: a combination with a corpus inside another, or a subtraction that takes nothing away.*
+*When the new corpus holds just one source's documents: a combination with a corpus inside another, or a subtraction that takes nothing away. The name is in quotation marks, and the app moves the period inside them: “Berlin.” (row L169, your answer 738).*
 
 It holds the same documents as %@.
 
 <!-- END SOURCE: workingCorpus.derive.note.same %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 148–149 | key: workingCorpus.derive.refused.overBudget %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 150–151 | key: workingCorpus.derive.refused.overBudget %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The owner's answer of 2026-11-29: “Refuse, say both numbers”. Interpolated with the count and the record's budget, 7,500, both grouped.*
 
@@ -1418,33 +1418,35 @@ The new corpus would hold %1$@ documents, more than the %2$@ a working corpus ke
 
 <!-- END SOURCE: workingCorpus.derive.refused.overBudget %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 152–153 | key: workingCorpus.derive.refused.nothingInCommon %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 154–155 | key: workingCorpus.derive.refused.nothingInCommon %@ | shared: iOS+macOS (single edit point) -->
 
-*The corpora's names, quoted, joined as a list.*
+*The corpora's names, quoted, joined as a list: “Berlin” and “Cuba”, or “Berlin,” “Cuba,” and “Laos”, with each comma inside its quotation mark since row L169 (your answer 738).*
 
 %@ have no document in common. Nothing was saved.
 
 <!-- END SOURCE: workingCorpus.derive.refused.nothingInCommon %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 156–157 | key: workingCorpus.derive.refused.nothingLeft %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 160–161 | key: workingCorpus.derive.refused.nothingLeft %@ %@ | shared: iOS+macOS (single edit point) -->
+
+*Both names are in quotation marks, and the app moves the comma inside the second's: “Berlin,” so nothing would be left (row L169, your answer 738).*
 
 Every document of %1$@ is in %2$@, so nothing would be left. Nothing was saved.
 
 <!-- END SOURCE: workingCorpus.derive.refused.nothingLeft %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 160–161 | key: workingCorpus.derive.refused.nothingChosen | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 164–165 | key: workingCorpus.derive.refused.nothingChosen | shared: iOS+macOS (single edit point) -->
 
 No document is chosen. Nothing was saved.
 
 <!-- END SOURCE: workingCorpus.derive.refused.nothingChosen -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 163–164 | key: workingCorpus.derive.refused.allChosen %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 167–168 | key: workingCorpus.derive.refused.allChosen %@ | shared: iOS+macOS (single edit point) -->
 
 Every document of %@ is chosen, so nothing would be left. Nothing was saved.
 
 <!-- END SOURCE: workingCorpus.derive.refused.allChosen %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 167–168 | key: workingCorpus.derive.refused.tooFew | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 171–172 | key: workingCorpus.derive.refused.tooFew | shared: iOS+macOS (single edit point) -->
 
 *Not reached from the lists, which dim each action until enough are chosen; a host that calls the rule with too few gets it.*
 
@@ -1637,9 +1639,9 @@ Text from Foreign Relations of the United States, Office of the Historian, U.S. 
 
 <!-- END SOURCE: appendix.attribution -->
 
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | lines: 232–233 | key: settings.export.appendix.footer -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | lines: 234–235 | key: settings.export.appendix.footer -->
 
-Every search you ran, in a Markdown table and a CSV. Each row gives the scope the search ran under and how many volumes were indexed at the time. Counts that hit the app’s row ceiling appear as “at least N”, so a partial result is never printed as a total.
+Every search you ran, in a Markdown table and a CSV. Each row gives the scope the search ran under and how many volumes were indexed at the time. Counts that hit the app’s row ceiling appear as “at least N,” so a partial result is never printed as a total.
 
 <!-- END SOURCE: settings.export.appendix.footer -->
 
@@ -1649,7 +1651,7 @@ Every search you ran, in a Markdown table and a CSV. Each row gives the scope th
 
 *Source: `FRUSCoreKit/Analytics/OccurrenceAvailability.swift, FRUSExplorer/Analytics/AnalyticsView.swift`*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3008–3009 | key: analytics.measure.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3011–3012 | key: analytics.measure.help -->
 
 Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences — the two can move in opposite directions.
 
@@ -2259,13 +2261,23 @@ Why it is true: a meaning search hands your words to the model as typed, and onl
 
 #### A search that cannot run
 
-*Shown when a submitted keyword search holds nothing it can search for — for example, groups nested more than 32 deep. Since L129 (#2226) a query of exclusions alone, such as `-korea`, is told `search.empty.exclusionsOnly` instead, under the same title. It replaced "The operation couldn’t be completed. (FRUSExplorer.FTS5Error error 5.)" on iOS, where the same code also answered a search with document text, summaries and research notes all turned off; that case now has its own message, below. Keep the pointer to Search Tips: `SearchRefusalMessageTests` requires it. The "for example" is deliberate, because the same message also answers a query with nothing searchable in it at all, such as a lone quotation mark, for which neither reason is true. Both platforms show it under the title Search Error: on the Mac the Search window rendered no search error at all until #1299, so this message, the empty-scope message and the Meaning-mode errors had all been an empty result list there.*
+*Shown when a submitted keyword search holds nothing it can search for, such as a lone quotation mark. A query of exclusions alone, such as `-korea`, is told `search.empty.exclusionsOnly` instead (L129, #2226), and one whose parentheses are nested too deep has the sentence below this one (row L169, your answer 728), each under the same title. Until L169 one message answered this and the nesting both, with “for example” before two reasons that were often neither one the reader’s. It replaced "The operation couldn’t be completed. (FRUSExplorer.FTS5Error error 5.)" on iOS, where the same code also answered a search with document text, summaries and research notes all turned off; that case now has its own message, below. Both platforms show it under the title Search Error: on the Mac the Search window rendered no search error at all until #1299, so this message, the empty-scope message and the Meaning-mode errors had all been an empty result list there.*
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 570–571 | key: search.error.refusedQuery | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 578–579 | key: search.error.refusedQuery | shared: iOS+macOS (single edit point) -->
 
-This query has nothing it can search for: for example, it only excludes words, or its groups are nested too deeply. See Search Tips for what a search needs.
+A search needs a word to find. Add a term to search for.
 
 <!-- END SOURCE: search.error.refusedQuery -->
+
+#### A search with parentheses nested too deep
+
+*Shown when a submitted keyword search puts parentheses inside each other more than 32 deep, the most the app reads. `\(FTS5InlineQueryParser.maximumGroupDepth)` prints that 32. New in row L169 (your answer 728); the message above answered such a search until then. The title is the same, Search Error.*
+
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 581–582 | key: search.error.nestedTooDeeply | shared: iOS+macOS (single edit point) -->
+
+A search can’t run with parentheses nested more than \(FTS5InlineQueryParser.maximumGroupDepth) deep. Take some out, and search again.
+
+<!-- END SOURCE: search.error.nestedTooDeeply -->
 
 #### The Sort control's Large Content Viewer detail
 
@@ -2281,7 +2293,7 @@ Order results by relevance or by document date
 
 *Shown when a submitted keyword search puts a boolean, a minus sign, a nested group or an unparseable distance inside a `NEAR(…)` — `NEAR(military OR europe, 5)`, `NEAR(military -europe, 5)`, `NEAR(military europe, 3.5)`. Until #1304 the app DEGRADED these: it dropped the NEAR keyword and searched the parentheses as an ordinary boolean group, so the distance was looked for as a word and a minus sign became a corpus-wide exclusion — a plausible count for a search nobody typed. The `%@` is the NEAR as the reader typed it, quoted back so they can see which one. Keep the sentence saying nothing was searched: the reader's next question is whether a partial search ran, and it did not.*
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 579–580 | key: search.error.malformedNear %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 590–591 | key: search.error.malformedNear %@ | shared: iOS+macOS (single edit point) -->
 
 %@ cannot be searched as written: a NEAR(…) holds only words, phrases and prefixes, with an optional distance. OR, NOT, AND, a minus sign and parentheses cannot go inside one. Nothing was searched, because dropping the NEAR would run a different search.
 
@@ -2301,7 +2313,7 @@ No expression. %@ holds something a NEAR can’t: AND, OR, NOT, a minus sign, pa
 
 *Shown on iPhone and iPad when a keyword search could run but Include document text, Include summaries and Include research notes under Filters ▸ Search Scope are all off, so there is nowhere to search. A query that cannot run gets the message above instead, whatever the scope. The same section's Include front matter toggle does not count and is usually still on, so the message names the three it means rather than saying every scope is off. Until #1299's follow-up it read "The operation couldn’t be completed. (FRUSExplorer.FTS5Error error 5.)". Keep "Filters ▸ Search Scope" and the names of the three toggles, and do not say "every": `SearchRefusalMessageTests` requires all three. The Mac never shows it — its Search window stops a search with all three Search in chips off before it runs, with the macOS message below.*
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 575–576 | key: search.error.emptyScope.ios | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 586–587 | key: search.error.emptyScope.ios | shared: iOS only -->
 
 Document text, summaries and research notes are all turned off, so there is nothing to search. Turn one on in Filters ▸ Search Scope.
 
@@ -2329,7 +2341,7 @@ Enter a keyword, phrase, or prefix to search.
 
 #### The title above every search error
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.resultsSection | lines: 2138–2138 | key: search.error.title | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.resultsSection | lines: 2143–2143 | key: search.error.title | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *The heading over each message above, on both platforms. The key is declared twice with the same text — in `SearchView.swift` on iOS and in `SearchSheet.swift`'s `searchErrorView` on the Mac, which adopted it in #1299 — so keep the two the same.*
 
@@ -2342,28 +2354,28 @@ Search Error
 *The chrome around the rows above. On iOS and iPadOS the rows open in a sheet, from four places the owner chose (2026-09-17): the More menu, a link on the Search screen before a search in Keywords mode, a link under the Query Inspector when a query cannot run or runs narrower than typed, and the Find menu. On the Mac they open in a panel under the results, from the Tips button and the Find menu. No keyboard shortcut and no new actions-bar icon (Q2).*
 
 ##### Sheet title (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3244–3244 | key: search.tips.title -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3249–3249 | key: search.tips.title -->
 
 Search Tips
 
 <!-- END SOURCE: search.tips.title -->
 
 ##### Sheet section: the syntax rows (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3233–3233 | key: search.tips.section.syntax -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3238–3238 | key: search.tips.section.syntax -->
 
 Typing a search
 
 <!-- END SOURCE: search.tips.section.syntax -->
 
 ##### Sheet section: the notes (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3240–3240 | key: search.tips.section.filters -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3245–3245 | key: search.tips.section.filters -->
 
 Filters and scope
 
 <!-- END SOURCE: search.tips.section.filters -->
 
 ##### More menu item (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenuItems | lines: 1667–1667 | key: search.tips.open -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenuItems | lines: 1672–1672 | key: search.tips.open -->
 
 *After Look up an abbreviation, and never between the two save items. The menu is labelled More search actions.*
 
@@ -2372,7 +2384,7 @@ Search Tips
 <!-- END SOURCE: search.tips.open -->
 
 ##### More menu hint (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenu .controlHelp detail | lines: 1701–1702 | key: search.moreActions.help.v4 -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenu .controlHelp detail | lines: 1706–1707 | key: search.moreActions.help.v4 -->
 
 *The VoiceOver hint and Large Content Viewer detail for the More menu. It lists the menu's contents, so it is re-keyed whenever an item joins: `.v2` named the abbreviation lookup and the tips, `.v3` added Select Results (#1576), and `.v4` adds Search Within These Results (#1577 lane 4).*
 
@@ -2382,19 +2394,19 @@ Save this search or its results, select results to act on several at once, searc
 
 #### Selecting results: what a command did (iOS)
 
-*The lines shown above the results after a command on the picked results (#1576), on iPhone and iPad. Each is also announced to VoiceOver. Mark Reviewed's two lines are the checklist strip's own announcements, "25 results marked reviewed" and "25 results are back in the list".*
+*The lines shown above the results after a command on the picked results (#1576), on iPhone and iPad. Where a line ends on a name, the app moves the period inside the closing quotation mark as it builds the line, so the text below shows it outside and the reader sees “Chile.” After a name that ends in a question mark or an exclamation point it prints no period (row L169, your answer 728). Each line is also announced to VoiceOver. Mark Reviewed's two lines are the checklist strip's own announcements, "25 results marked reviewed" and "25 results are back in the list".*
 
 ##### Added %1$@ to “%2$@”.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.added(_:alreadyPresent:to:locale:) | lines: 250–251 | key: search.selection.outcome.added %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.added(_:alreadyPresent:to:locale:) | lines: 253–254 | key: search.selection.outcome.added %@ %@ -->
 
-*The line after Add to Collection added documents: "Added 31 documents to “Chile”." `%1$@` is the number added, with its noun, and `%2$@` the collection's name. When some were already in the collection, one of the two sentences below follows it.*
+*The line after Add to Collection added documents: "Added 31 documents to “Chile.”" `%1$@` is the number added, with its noun, and `%2$@` the collection's name. When some were already in the collection, one of the two sentences below follows it.*
 
 Added %1$@ to “%2$@”.
 
 <!-- END SOURCE: search.selection.outcome.added %@ %@ -->
 
 ##### %@ was already in it.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.added(_:alreadyPresent:to:locale:) | lines: 256–257 | key: search.selection.outcome.already.one %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.added(_:alreadyPresent:to:locale:) | lines: 259–260 | key: search.selection.outcome.already.one %@ -->
 
 *Follows the line above when one of the documents was already in the collection: "1 was already in it." `%@` is the number.*
 
@@ -2403,7 +2415,7 @@ Added %1$@ to “%2$@”.
 <!-- END SOURCE: search.selection.outcome.already.one %@ -->
 
 ##### %@ were already in it.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.added(_:alreadyPresent:to:locale:) | lines: 258–259 | key: search.selection.outcome.already.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.added(_:alreadyPresent:to:locale:) | lines: 261–262 | key: search.selection.outcome.already.many %@ -->
 
 *The same for more than one: "6 were already in it."*
 
@@ -2412,7 +2424,7 @@ Added %1$@ to “%2$@”.
 <!-- END SOURCE: search.selection.outcome.already.many %@ -->
 
 ##### Nothing added: %1$@ was already in “%2$@”.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.added(_:alreadyPresent:to:locale:) | lines: 244–245 | key: search.selection.outcome.noneAdded.one %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.added(_:alreadyPresent:to:locale:) | lines: 246–247 | key: search.selection.outcome.noneAdded.one %@ %@ -->
 
 *The line when every picked document was already in the collection, for one document. `%1$@` is the number and `%2$@` the collection's name. No Undo is offered beside it.*
 
@@ -2421,25 +2433,25 @@ Nothing added: %1$@ was already in “%2$@”.
 <!-- END SOURCE: search.selection.outcome.noneAdded.one %@ %@ -->
 
 ##### Nothing added: %1$@ were already in “%2$@”.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.added(_:alreadyPresent:to:locale:) | lines: 246–247 | key: search.selection.outcome.noneAdded.many %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.added(_:alreadyPresent:to:locale:) | lines: 248–249 | key: search.selection.outcome.noneAdded.many %@ %@ -->
 
-*The same for more than one: "Nothing added: 6 were already in “Chile”."*
+*The same for more than one: "Nothing added: 6 were already in “Chile.”"*
 
 Nothing added: %1$@ were already in “%2$@”.
 
 <!-- END SOURCE: search.selection.outcome.noneAdded.many %@ %@ -->
 
 ##### Removed %1$@ from “%2$@”.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.removed(_:from:locale:) | lines: 271–272 | key: search.selection.outcome.removed %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.removed(_:from:locale:) | lines: 275–276 | key: search.selection.outcome.removed %@ %@ -->
 
-*The line after Undo took an add back: "Removed 31 documents from “Chile”." `%1$@` is the number removed, with its noun, and `%2$@` the collection's name.*
+*The line after Undo took an add back: "Removed 31 documents from “Chile.”" `%1$@` is the number removed, with its noun, and `%2$@` the collection's name.*
 
 Removed %1$@ from “%2$@”.
 
 <!-- END SOURCE: search.selection.outcome.removed %@ %@ -->
 
 ##### %@ selected result is not in this list now.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.dropped(_:locale:) | lines: 284–285 | key: search.selection.outcome.dropped.one %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.dropped(_:locale:) | lines: 288–289 | key: search.selection.outcome.dropped.one %@ -->
 
 *The line when the same search was run again, under a changed filter, and one picked result is no longer in the list. `%@` is the number.*
 
@@ -2448,7 +2460,7 @@ Removed %1$@ from “%2$@”.
 <!-- END SOURCE: search.selection.outcome.dropped.one %@ -->
 
 ##### %@ selected results are not in this list now.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.dropped(_:locale:) | lines: 286–287 | key: search.selection.outcome.dropped.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.dropped(_:locale:) | lines: 290–291 | key: search.selection.outcome.dropped.many %@ -->
 
 *The same for more than one: "12 selected results are not in this list now."*
 
@@ -2457,7 +2469,7 @@ Removed %1$@ from “%2$@”.
 <!-- END SOURCE: search.selection.outcome.dropped.many %@ -->
 
 ##### Select %@ or fewer
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.overLimit(_:locale:) | lines: 158–159 | key: search.selection.overLimit.v3 %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.overLimit(_:locale:) | lines: 160–161 | key: search.selection.overLimit.v3 %@ -->
 
 *Why Add to Collection and Add Tags are dimmed, when more results are picked than one of them takes: "Select 1,000 documents or fewer". `%@` is the limit, with its noun. It is said beside each of the two, under its name: in the Actions menu on iPhone and iPad, under the two buttons of the Mac's selection strip, and in a checked result's menu on the Mac. Mark Reviewed stays live. Re-keyed for #1683 (decision 69): it was a line above the results, "Select %@ or fewer to add them to a collection or to tag them.", and beside the commands it no longer says what they are for. Re-keyed in #1576 lane 5 too, when the line came to speak for Add Tags as well.*
 
@@ -2466,7 +2478,7 @@ Select %@ or fewer
 <!-- END SOURCE: search.selection.overLimit.v3 %@ -->
 
 ##### Undo didn’t finish, because the app couldn’t read or save the change.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.undoFailed | lines: 297–298 | key: search.selection.outcome.undoFailed.v2 -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.undoFailed | lines: 301–302 | key: search.selection.outcome.undoFailed.v2 -->
 
 *The line when the Undo of an add threw. No Undo is offered beside it. It does not say that nothing changed: a removal whose save failed has already taken the documents out of the collection in memory. Until 1.1's copy pass it ended on the system's own description of the failure (`search.selection.outcome.undoFailed %@`, “Undo didn’t finish: %@”), which the owner left out (answer 410). It says “read or save” since the owner's answer 472: an Undo can fail as it reads the entries back, before it saves.*
 
@@ -2479,7 +2491,7 @@ Undo didn’t finish, because the app couldn’t read or save the change.
 *The line shown after Add Tags on search results (#1576 lane 5): above the results on iPhone and iPad, in the strip on the Mac. With one tag the tag is named; with more than one the tags are counted. An Undo is offered beside a line that says something was added.*
 
 ##### Added “%1$@” to %2$@.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 194–195 | key: search.selection.outcome.tagged %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 196–197 | key: search.selection.outcome.tagged %@ %@ -->
 
 *One tag was added: "Added “Chile” to 31 documents." `%1$@` is the tag's name and `%2$@` the documents that gained it, with their noun.*
 
@@ -2488,7 +2500,7 @@ Added “%1$@” to %2$@.
 <!-- END SOURCE: search.selection.outcome.tagged %@ %@ -->
 
 ##### Added %1$@ tags to %2$@.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 198–199 | key: search.selection.outcome.tagged.tags %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 200–201 | key: search.selection.outcome.tagged.tags %@ %@ -->
 
 *More than one tag was added: "Added 3 tags to 31 documents." `%1$@` is the number of tags and `%2$@` the documents that gained at least one, with their noun.*
 
@@ -2497,7 +2509,7 @@ Added %1$@ tags to %2$@.
 <!-- END SOURCE: search.selection.outcome.tagged.tags %@ %@ -->
 
 ##### %@ already had it.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 206–207 | key: search.selection.outcome.alreadyTagged %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 208–209 | key: search.selection.outcome.alreadyTagged %@ -->
 
 *Follows the line for one tag when some of the documents carried it already: "6 already had it." `%@` is how many. One form serves one and many.*
 
@@ -2506,7 +2518,7 @@ Added %1$@ tags to %2$@.
 <!-- END SOURCE: search.selection.outcome.alreadyTagged %@ -->
 
 ##### %@ already had them.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 207–208 | key: search.selection.outcome.alreadyTagged.tags %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 209–210 | key: search.selection.outcome.alreadyTagged.tags %@ -->
 
 *Follows the line for several tags when some of the documents carried every one of them already: "6 already had them."*
 
@@ -2515,7 +2527,7 @@ Added %1$@ tags to %2$@.
 <!-- END SOURCE: search.selection.outcome.alreadyTagged.tags %@ -->
 
 ##### Nothing added: %1$@ document already had “%2$@”.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 178–179 | key: search.selection.outcome.noneTagged.one %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 180–181 | key: search.selection.outcome.noneTagged.one %@ %@ -->
 
 *The one document carried the one tag already. No Undo is offered. `%1$@` is the number and `%2$@` the tag's name.*
 
@@ -2524,16 +2536,16 @@ Nothing added: %1$@ document already had “%2$@”.
 <!-- END SOURCE: search.selection.outcome.noneTagged.one %@ %@ -->
 
 ##### Nothing added: %1$@ documents already had “%2$@”.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 180–181 | key: search.selection.outcome.noneTagged.many %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 182–183 | key: search.selection.outcome.noneTagged.many %@ %@ -->
 
-*Every document carried the one tag already: "Nothing added: 37 documents already had “Chile”."*
+*Every document carried the one tag already: "Nothing added: 37 documents already had “Chile.”" As above, the app moves the period inside the closing quotation mark.*
 
 Nothing added: %1$@ documents already had “%2$@”.
 
 <!-- END SOURCE: search.selection.outcome.noneTagged.many %@ %@ -->
 
 ##### Nothing added: %@ document already had those tags.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 186–187 | key: search.selection.outcome.noneTagged.tags.one %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 188–189 | key: search.selection.outcome.noneTagged.tags.one %@ -->
 
 *The one document carried every one of several tags already.*
 
@@ -2542,7 +2554,7 @@ Nothing added: %@ document already had those tags.
 <!-- END SOURCE: search.selection.outcome.noneTagged.tags.one %@ -->
 
 ##### Nothing added: %@ documents already had those tags.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 188–189 | key: search.selection.outcome.noneTagged.tags.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.tagged(_:alreadyTagged:tagNames:locale:) | lines: 190–191 | key: search.selection.outcome.noneTagged.tags.many %@ -->
 
 *Every document carried every one of several tags already.*
 
@@ -2551,7 +2563,7 @@ Nothing added: %@ documents already had those tags.
 <!-- END SOURCE: search.selection.outcome.noneTagged.tags.many %@ -->
 
 ##### Removed “%1$@” from %2$@.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.untagged(_:tagNames:locale:) | lines: 222–223 | key: search.selection.outcome.untagged %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.untagged(_:tagNames:locale:) | lines: 224–225 | key: search.selection.outcome.untagged %@ %@ -->
 
 *After Undo of an Add Tags that gave one tag: "Removed “Chile” from 31 documents." Only the tags the command added are taken off. `%2$@` can be fewer than were tagged, when some of those tags were removed another way first.*
 
@@ -2560,7 +2572,7 @@ Removed “%1$@” from %2$@.
 <!-- END SOURCE: search.selection.outcome.untagged %@ %@ -->
 
 ##### Removed %1$@ tags from %2$@.
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.untagged(_:tagNames:locale:) | lines: 226–227 | key: search.selection.outcome.untagged.tags %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.untagged(_:tagNames:locale:) | lines: 228–229 | key: search.selection.outcome.untagged.tags %@ %@ -->
 
 *After Undo of an Add Tags that gave several tags: "Removed 3 tags from 31 documents."*
 
@@ -2573,7 +2585,7 @@ Removed %1$@ tags from %2$@.
 *The help the Mac Search window's Select button shows when the pointer rests on it (#1576 lane 4). The button is in the titlebar beside Checklist; on, every result has a checkbox and a strip above the list holds the commands.*
 
 ##### Select results to add several to a collection or mark them reviewed at once
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.selectToggleOnHelp | lines: 44–45 | key: search.selection.toggle.on.help -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.selectToggleOnHelp | lines: 46–47 | key: search.selection.toggle.on.help -->
 
 *While selection is off.*
 
@@ -2582,7 +2594,7 @@ Select results to add several to a collection or mark them reviewed at once
 <!-- END SOURCE: search.selection.toggle.on.help -->
 
 ##### Leave selection and clear the checkboxes
-<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.selectToggleOffHelp | lines: 50–51 | key: search.selection.toggle.off.help -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.selectToggleOffHelp | lines: 52–53 | key: search.selection.toggle.off.help -->
 
 *While selection is on.*
 
@@ -2591,7 +2603,7 @@ Leave selection and clear the checkboxes
 <!-- END SOURCE: search.selection.toggle.off.help -->
 
 ##### Link to the sheet (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3217–3217 | key: search.tips.link -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3222–3222 | key: search.tips.link -->
 
 *One string for both links: under the prompt on the Search screen before a search (Keywords mode only), and under the Query Inspector when a query cannot run or runs narrower than typed.*
 
@@ -2600,7 +2612,7 @@ Search tips
 <!-- END SOURCE: search.tips.link -->
 
 ##### Find menu item (iPadOS and macOS)
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4709–4709, 5312–5312| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4710–4710, 5313–5313| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *On iPad it switches to the Search tab and opens the sheet; on the Mac it brings the Search window forward with the Tips panel open. The key appears twice in the file with the same text — keep them the same.*
 
@@ -2609,14 +2621,14 @@ Search Tips…
 <!-- END SOURCE: menu.find.searchTips -->
 
 ##### Tips button (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow | lines: 880–880 | key: search.tips.button -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow | lines: 881–881 | key: search.tips.button -->
 
 Tips
 
 <!-- END SOURCE: search.tips.button -->
 
 ##### Tips button help (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow .help | lines: 887–888 | key: search.tips.help.v2 -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow .help | lines: 888–889 | key: search.tips.help.v2 -->
 
 *The tooltip. Replaces `search.tips.help`, which promised a stemming tip the panel never had and named neither groups, NEAR nor exact words.*
 
@@ -2625,7 +2637,7 @@ Show or hide the search tips: phrases, OR and NOT, exclusions, groups, prefixes,
 <!-- END SOURCE: search.tips.help.v2 -->
 
 ##### Panel heading (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2674–2674 | key: search.tips.header -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2677–2677 | key: search.tips.header -->
 
 *Shown in capitals above the rows.*
 
@@ -2635,20 +2647,20 @@ Search tips
 
 ### 7.14 Saved Searches — the empty list (#1380)
 
-*The two bodies of the Saved Searches sheet each say where the bookmark button is. The iOS body's
-sentence says “tap” and the Mac's says “click”, each under its own key: until #1380 the Mac body
-shared the iOS key and its wording. Both are shorter than §18's prose rule, and are carried because
-the Mac's is new and an editor should see the pair.*
+*The two bodies of the Saved Searches sheet each say how to save a search, each under its own key: until
+#1380 the Mac body shared the iOS key and its wording. The Mac's Search window has a bookmark button;
+iPhone and iPad have the command in Search's More menu, which the iOS body names since row L169 (your
+answer 738). It sent a reader to a bookmark button until then.*
 
 #### Empty state (iPhone and iPad)
-<!-- SOURCE: FRUSExplorer/Search/SavedSearchesView.swift | SavedSearchesView.iOSBody | lines: 168–169 | key: savedSearches.empty.detail | shared: iOS only (the macOS wording is the next block) -->
+<!-- SOURCE: FRUSExplorer/Search/SavedSearchesView.swift | SavedSearchesView.iOSBody | lines: 171–172 | key: savedSearches.empty.detail | shared: iOS only (the macOS wording is the next block) -->
 
-Tap the bookmark button in Search to save a search for quick access later.
+After you run a search, open the More menu (•••) and tap Save this search. You can then run it again from here.
 
 <!-- END SOURCE: savedSearches.empty.detail -->
 
 #### Empty state (macOS)
-<!-- SOURCE: FRUSExplorer/Search/SavedSearchesView.swift | SavedSearchesView.macBody | lines: 131–132 | key: savedSearches.empty.detail.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SavedSearchesView.swift | SavedSearchesView.macBody | lines: 133–134 | key: savedSearches.empty.detail.mac | shared: macOS only -->
 
 Click the bookmark button in Search to save a search for quick access later.
 
@@ -2688,11 +2700,19 @@ Closest to a Question…
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchLayerCopy.swift | SearchLayerCopy.saveSearchUnavailable | key: search.saveSearch.layered -->
 
-*Save this search's second line in the More menu while a base is held, when the item is off: a layered search is not saved (the owner's decision 4), and the durable form is the result set. On the Mac it is the bookmark button's help while the button is off (`SearchSheet.swift`).*
+*On the Mac, the bookmark button's help while the button is off (`SearchSheet.swift`), as it is while a base is held: a layered search is not saved (the owner's decision 4), and the durable form is the result set. The iPhone's and iPad's menu has a line of its own, below.*
 
 Save Search is off while you search within results. Save as Working Corpus keeps these results.
 
 <!-- END SOURCE: search.saveSearch.layered -->
+
+<!-- SOURCE: FRUSCoreKit/Search/SearchLayerCopy.swift | SearchLayerCopy.saveSearchUnavailableInMenu | key: search.saveSearch.layered.menu -->
+
+*The line under a dimmed Save this search in the More menu on iPhone and iPad, while a base is held (the owner's answer 800). At the default text size it takes two lines of type there, where a menu draws three and cuts the rest. Save as Working Corpus…, which keeps the results, is the menu's next item.*
+
+This is off while you search within results.
+
+<!-- END SOURCE: search.saveSearch.layered.menu -->
 
 #### The way in (Mac)
 
@@ -3139,7 +3159,7 @@ every denominator and every "cannot appear here" must survive.*
 <!-- END SOURCE: browser.clusters.caption -->
 
 #### The drill-in footer
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 606–607 | key: browser.clusters.drill.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 608–609 | key: browser.clusters.drill.footer -->
 
 A cluster is a grouping detected by an AI model that the corpus fell into on its own. It is comprised of documents whose language reads alike to an AI model. It is detected mathematically by turning its text into numeric vectors and clustering documents measured as similar rather than chosen by an editor. Its label is automatically assigned from the most distinctive words in a sample of the cluster’s documents. It is not a subject heading. Era counts reflect each volume’s coverage era, not each document’s own date.
 
@@ -3309,7 +3329,7 @@ The person filter was cleared — \(before.label ?? "that person") is no longer 
 <!-- END SOURCE: search.person.filterDropped -->
 
 #### Person row — Also printed as “\(…)”
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | PersonMatchRow.spelling | lines: 1670–1671 | key: search.personref.match.printed -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | PersonMatchRow.spelling | lines: 1673–1674 | key: search.personref.match.printed -->
 
 Also printed as “\($0)”
 
@@ -3318,7 +3338,7 @@ Also printed as “\($0)”
 <!-- END SOURCE: search.personref.match.printed -->
 
 #### These are \(…) of the \(…) whose names match. Type more…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 640–641 | key: search.personref.matches.cut -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 644–645 | key: search.personref.matches.cut -->
 
 These are \(matches.people.count.formatted()) of the \(CountCopy.people(matches.total)) whose names match. Type more of the name to see the others.
 
@@ -3327,16 +3347,16 @@ These are \(matches.people.count.formatted()) of the \(CountCopy.people(matches.
 <!-- END SOURCE: search.personref.matches.cut -->
 
 #### No name in your volumes’ lists of persons matches “\(…)”.
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 635–636 | key: search.personref.matches.none -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 639–640 | key: search.personref.matches.none -->
 
 No name in your volumes’ lists of persons matches “\(name)”.
 
-*In place of the list, with what was typed.*
+*In place of the list, with what was typed. The app moves the period inside the closing quotation mark, so the reader sees “Acheson.” (row L169, your answer 728).*
 
 <!-- END SOURCE: search.personref.matches.none -->
 
 #### People appear here once the app finishes indexing your…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.findPeople | lines: 590–591 | key: search.personref.matches.notYet -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.findPeople | lines: 593–594 | key: search.personref.matches.notYet -->
 
 People appear here once the app finishes indexing your volumes.
 
@@ -3354,7 +3374,7 @@ One of \(CountCopy.people(people))
 <!-- END SOURCE: search.narrowing.person.oneOf -->
 
 #### This search was saved with a filter that can’t tell…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 628–629 | key: search.personref.choose -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 631–632 | key: search.personref.choose -->
 
 This search was saved with a filter that can’t tell \(CountCopy.people(vm.peopleToChooseFrom.count)) apart. Choose the one you meant, and the search finds every document that mentions them. The app updates your saved search with your choice.
 
@@ -3363,7 +3383,7 @@ This search was saved with a filter that can’t tell \(CountCopy.people(vm.peop
 <!-- END SOURCE: search.personref.choose -->
 
 #### The app updated your saved search with the person you chose.…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 624–625 | key: search.personref.chosen -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 627–628 | key: search.personref.chosen -->
 
 The app updated your saved search with the person you chose. If you meant someone else, choose them from this list.
 
@@ -3381,21 +3401,21 @@ One person
 <!-- END SOURCE: search.narrowing.person -->
 
 #### Tooltip — How to read these results. The concordance covers %@; the…
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchToolbar | lines: 1165–1166 | key: search.reading.help %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchToolbar | lines: 1166–1167 | key: search.reading.help %@ | shared: macOS only -->
 
 How to read these results. The concordance covers %@; the others cover the whole retained set.
 
 <!-- END SOURCE: search.reading.help %@ -->
 
 #### Tooltip — Open advanced filters — date range, volume scope, document…
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.advancedFiltersButton | lines: 1663–1664 | key: search.filter.advanced.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.advancedFiltersButton | lines: 1664–1665 | key: search.filter.advanced.help | shared: macOS only -->
 
 Open advanced filters — date range, volume scope, document type, person, search scope. Changes apply immediately.
 
 <!-- END SOURCE: search.filter.advanced.help -->
 
 #### This breakdown stops at \(…) of its \(…) rows.
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.stoppedAt(_:locale:) | lines: 828–831 | keys: facets.bound.one, facets.bound.many -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.stoppedAt(_:locale:) | lines: 839–842 | keys: facets.bound.one, facets.bound.many -->
 
 **One:** This breakdown stops at %2$@ of its %1$@ row.
 
@@ -3404,7 +3424,7 @@ Open advanced filters — date range, volume scope, document type, person, searc
 <!-- END SOURCE: facets.bound.one/.many -->
 
 #### Subject data covers \(…) of \(…) matches.
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.subjectsCoverage(_:locale:) | lines: 868–871 | keys: facets.subjects.coverage.one, facets.subjects.coverage.many -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.subjectsCoverage(_:locale:) | lines: 879–882 | keys: facets.subjects.coverage.one, facets.subjects.coverage.many -->
 
 **One:** Subject data covers %2$@ of %1$@ match.
 
@@ -3425,7 +3445,7 @@ Detected topics from the Office of the Historian, matched by name — not the vo
 <!-- END SOURCE: facets.subjects.provenance -->
 
 #### Ranks the collections behind all %lld volumes these matches…
-<!-- SOURCE: FRUSExplorer/Search/FacetPanelView.swift | FacetPanelView.archivalProfileButton | lines: 1300–1303 | keys: facets.provenance.openProfile.detail.one, facets.provenance.openProfile.detail.many -->
+<!-- SOURCE: FRUSExplorer/Search/FacetPanelView.swift | FacetPanelView.archivalProfileButton | lines: 1299–1302 | keys: facets.provenance.openProfile.detail.one, facets.provenance.openProfile.detail.many -->
 
 **One:** Ranks the collections behind the %@ volume these matches sit in — whole volumes, not the matches themselves.
 
@@ -3434,51 +3454,51 @@ Detected topics from the Office of the Historian, matched by name — not the vo
 <!-- END SOURCE: facets.provenance.openProfile.detail.one/.many -->
 
 #### \(…) match no document in your current scope.
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | ZeroResultCopy.explanation(for:locale:) | lines: 353–354 | key: search.empty.severalEmpty -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | ZeroResultCopy.explanation(for:locale:) | lines: 358–359 | key: search.empty.severalEmpty -->
 
-*The terms that matched nothing, each in quotation marks and joined as a list: “formosa” and “zzzq”, or “formosa”, “zzzq”, and “quux” (row 1.1's copy pass, the owner's answer 404). They were joined with commas alone until then.*
+*The terms that matched nothing, each in quotation marks and joined as a list: “formosa” and “zzzq”, or “formosa,” “zzzq,” and “quux” (row 1.1's copy pass, the owner's answer 404). They were joined with commas alone until then, and the commas are inside the marks since row L169 (your answer 738).*
 
-\(emptyTerms.formatted(.list(type: .and).locale(locale))) match no document in your current scope.
+\(SemanticMapPlateScope.quotedList(emptyTerms, locale: locale)) match no document in your current scope.
 
 <!-- END SOURCE: search.empty.severalEmpty -->
 
 #### History limits results to the 1 document you’ve collected…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 394–395 | key: search.projectscope.footer.history.one -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 397–398 | key: search.projectscope.footer.history.one -->
 
 History limits results to the 1 document you’ve collected, annotated, or opened in this project.
 
 <!-- END SOURCE: search.projectscope.footer.history.one -->
 
 #### History limits results to the \(…) documents you’ve…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 396–397 | key: search.projectscope.footer.history.other -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 399–400 | key: search.projectscope.footer.history.other -->
 
 History limits results to the %@ documents you’ve collected, annotated, or opened in this project.
 
 <!-- END SOURCE: search.projectscope.footer.history.other -->
 
 #### Choose History to search only what you’ve engaged, or Focus…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 420–421 | key: search.projectscope.footer.off -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 423–424 | key: search.projectscope.footer.off -->
 
 Choose History to search only what you’ve engaged, or Focus to discover across the volumes your project’s subjects define.
 
 <!-- END SOURCE: search.projectscope.footer.off -->
 
 #### Documents without a parseable date are excluded. Documents…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.dateRangeSection | lines: 455–456 | key: search.daterange.help -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.dateRangeSection | lines: 458–459 | key: search.daterange.help -->
 
 Documents without a parseable date are excluded. Documents with only a year or month in their dateline are treated as January 1 of that period and may appear as false positives near range boundaries.
 
 <!-- END SOURCE: search.daterange.help -->
 
 #### Counts are how many of your closest matches carry that tag.
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.countFooterText | lines: 710–711 | key: search.usertags.countFooter.meaning -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.countFooterText | lines: 714–715 | key: search.usertags.countFooter.meaning -->
 
 Counts are how many of your closest matches carry that tag.
 
 <!-- END SOURCE: search.usertags.countFooter.meaning -->
 
 #### My Volume Scopes — \(…) saved
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 855–856 | key: search.scope.custom.saved -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 858–859 | key: search.scope.custom.saved -->
 
 \(customScopes.count.formatted()) saved
 
@@ -3487,14 +3507,14 @@ Counts are how many of your closest matches carry that tag.
 <!-- END SOURCE: search.scope.custom.saved -->
 
 #### Footer — Applying a scope fills the volume picker with its indexed…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 858–859 | key: search.scope.custom.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 861–862 | key: search.scope.custom.footer -->
 
 Applying a scope fills the volume picker with its indexed members. Manage scopes in Settings.
 
 <!-- END SOURCE: search.scope.custom.footer -->
 
 #### Subseries and volumes combine: results include every…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.volumeScopeFooter | lines: 1185–1186 | key: search.scope.volume.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.volumeScopeFooter | lines: 1188–1189 | key: search.scope.volume.footer -->
 
 Subseries and volumes combine: results include every document in the chosen subseries plus any individually chosen volumes. Only indexed volumes are listed.
 
@@ -3666,14 +3686,14 @@ Volumes citing %1$@ whose coverage falls inside %2$@. Counted from document sour
 <!-- END SOURCE: browser.archives.class.caption %@ %@ -->
 
 #### The cluster data and the semantic vectors come from…
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClustersIndexView.unavailableText | lines: 103–104 | key: browser.clusters.mismatch -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClustersIndexView.unavailableText | lines: 104–105 | key: browser.clusters.mismatch -->
 
 The cluster data and the semantic vectors come from different releases, so the list is not shown.
 
 <!-- END SOURCE: browser.clusters.mismatch -->
 
 #### Footer — Saved “\(…)” with the first \(…) of \(…) documents.
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClusterDocumentsView.actionsSection | lines: 645–648 | keys: browser.clusters.saved.truncated.one, browser.clusters.saved.truncated.many -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClusterDocumentsView.actionsSection | lines: 647–650 | keys: browser.clusters.saved.truncated.one, browser.clusters.saved.truncated.many -->
 
 **One:** Saved “%2$@” with the first %3$@ of %1$@ document.
 
@@ -3682,7 +3702,7 @@ The cluster data and the semantic vectors come from different releases, so the l
 <!-- END SOURCE: browser.clusters.saved.truncated.one/.many -->
 
 #### A cluster’s documents — the line over a long list
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 692–695 | keys: browser.clusters.paging.one, browser.clusters.paging.many -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 695–698 | keys: browser.clusters.paging.one, browser.clusters.paging.many -->
 
 *Interpolated with the cluster’s documents, which choose the form, and the number shown.*
 
@@ -3765,10 +3785,10 @@ Browse an index of the subjects across the whole series — including volumes yo
 
 <!-- END SOURCE: browser.corpus.subjects.help -->
 
-#### Tooltip — One catalogue of every volume — search it, or arrange it by…
+#### Tooltip — One catalog of every volume — search it, or arrange it by…
 <!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 437–438 | key: browser.corpus.tile.catalogue.help -->
 
-One catalogue of every volume — search it, or arrange it by title, publication year, era, or length
+One catalog of every volume — search it, or arrange it by title, publication year, era, or length
 
 <!-- END SOURCE: browser.corpus.tile.catalogue.help -->
 
@@ -3817,7 +3837,7 @@ Volume sets you assemble yourself, most recently edited first. Scopes also narro
 <!-- END SOURCE: browser.scopes.coverage -->
 
 #### Row caption — %@ · edited %@ (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeAxis.rowCaption(volumes:lastModified:) | lines: 90–91 | key: browser.scopes.row.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeAxis.rowCaption(volumes:lastModified:) | lines: 91–92 | key: browser.scopes.row.caption.v2 -->
 
 *Your answer 259: a scope of one volume read “1 volumes · edited …”. The first %@ is the scope's count with its noun, “1 volume” or “12 volumes”, and the second the day it was last edited, “Dec 6, 2026”. With no edit recorded, the row shows the count alone; an empty scope reads “No volumes yet”.*
 
@@ -4822,7 +4842,7 @@ Document titles and citations give the number the volume prints.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.practice.crossReferences -->
 
-The editors' notes point to other documents in the volume, to other volumes and to printed pages: “See Document 12”, “see p. 123”.
+The editors' notes point to other documents in the volume, to other volumes and to printed pages: “See Document 12,” “see p. 123.”
 
 <!-- END SOURCE: browser.annotations.practice.crossReferences -->
 

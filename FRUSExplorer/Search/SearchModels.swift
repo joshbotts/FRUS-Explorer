@@ -521,8 +521,8 @@ enum SearchTipNote: String, CaseIterable, Identifiable, Sendable {
 /// that same error on macOS, so a Mac reader is never sent to an iOS control.
 ///
 /// **Mapped here, in the app, rather than as a `LocalizedError` conformance on `FTS5Error`**, for three reasons:
-/// - The message points at Search Tips, which is app UI. `FTS5Store` is also a SwiftPM library the generators link,
-///   and it names no screen.
+/// - A message may name a screen of the app's, as `everyScopeOff` names Filters ▸ Search Scope. `FTS5Store` is also a
+///   SwiftPM library the generators link, and it names no screen.
 /// - `emptyQuery` has two causes. `SearchService.makeMatchExpressions` also throws it for a query that parses when
 ///   every content scope is off, which iOS's Filters sheet allows. A conformance cannot see the parameters, so it would
 ///   tell that reader their query only excludes words. This reads the parse the service and the Query Inspector read,
@@ -532,13 +532,15 @@ enum SearchTipNote: String, CaseIterable, Identifiable, Sendable {
 ///   error's `localizedDescription` keeps the text it had; a conformance would have changed it for every `FTS5Error`
 ///   case at every such site.
 ///
-/// The message says "for example" of its two reasons on purpose. The parse also refuses text with nothing searchable
-/// in it at all, a lone `"` or `(`, for which neither reason is true; the Query Inspector's refused line withholds
-/// itself there (`QueryInspector.refusesSomethingSearchable(_:)`), but a submitted search has to say something.
-///
-/// **A query of exclusions alone has a sentence of its own** (L129, #2226): `-Berlin`, `-"Berlin Wall"`, `NOT korea`
-/// and `-(korea OR vietnam)` read `exclusionsOnly`, the owner's sentence for the case (decision 753), which until L129
-/// could not show, since such a query never reaches the zero-result view that held it. The other refusals keep 1.0's.
+/// **Each refusal has a sentence of its own**, and says what to change. Until row L169 (the owner's answer 728) one
+/// sentence gave two reasons "for example", of which at most one was the reader's:
+/// - **Exclusions alone** (L129, #2226): `-Berlin`, `-"Berlin Wall"`, `NOT korea` and `-(korea OR vietnam)` read
+///   `exclusionsOnly`, the owner's sentence for the case (decision 753), which until L129 could not show, since such a
+///   query never reaches the zero-result view that held it.
+/// - **Parentheses nested past the parser's limit** read `nestedTooDeeply`, whatever they hold.
+/// - **Anything else** reads `nothingToSearch`. The parse also refuses text with nothing searchable in it at all, a lone
+///   `"` or `(`. The Query Inspector's refused line withholds itself there
+///   (`QueryInspector.refusesSomethingSearchable(_:)`), but a submitted search has to say something.
 ///
 /// Version history:
 ///   1.0 — #1299: initial implementation
@@ -546,10 +548,16 @@ enum SearchTipNote: String, CaseIterable, Identifiable, Sendable {
 ///         Corrected in place by #1299 round 2: its message named "every search scope", but Filters ▸ Search Scope also
 ///         holds Include front matter, on by default and not read by `readable`, so it names the three toggles instead
 ///   1.2 — L129 (#2226): `exclusionsOnly`, for a query of exclusions alone (`QueryInspector.refusesExclusionsAlone(_:)`)
+///   1.3 — 2026-12-21 (row L169, the owner's answer 728): `nestedTooDeeply`, for parentheses past the parser's limit
+///         (`QueryInspector.refusesNesting(_:)`); `nothingToSearch` says what a search needs, for what is left, and no
+///         longer points at Search Tips
 enum SearchQueryRefusal: LocalizedError, Equatable, Sendable {
-    /// The query's parse rendered no expression, so there is nothing to search for: groups nested past the parser's
-    /// limit, or text with nothing searchable in it. A query of exclusions alone is ``exclusionsOnly``.
+    /// The query's parse rendered no expression, so there is nothing to search for: text with nothing searchable in it. A
+    /// query of exclusions alone is ``exclusionsOnly``, and one of parentheses past the limit ``nestedTooDeeply``.
     case nothingToSearch
+    /// The query's parentheses nest past `FTS5InlineQueryParser.maximumGroupDepth`, so the parser built nothing of it
+    /// (row L169). The sentence gives the limit, as the Query Inspector's refused line does.
+    case nestedTooDeeply
     /// The query holds terms and every one of them is excluded, so there is nothing to search for (L129, #2226). Its
     /// sentence is the owner's for the case (decision 753), `ZeroResultCopy.exclusionsOnly`.
     case exclusionsOnly
@@ -568,7 +576,10 @@ enum SearchQueryRefusal: LocalizedError, Equatable, Sendable {
         switch self {
         case .nothingToSearch:
             return String(localized: "search.error.refusedQuery",
-                          defaultValue: "This query has nothing it can search for: for example, it only excludes words, or its groups are nested too deeply. See Search Tips for what a search needs.")
+                          defaultValue: "A search needs a word to find. Add a term to search for.")
+        case .nestedTooDeeply:
+            return String(localized: "search.error.nestedTooDeeply",
+                          defaultValue: "A search can’t run with parentheses nested more than \(FTS5InlineQueryParser.maximumGroupDepth) deep. Take some out, and search again.")
         case .exclusionsOnly:
             return ZeroResultCopy.exclusionsOnly
         case .everyScopeOff:
@@ -583,8 +594,9 @@ enum SearchQueryRefusal: LocalizedError, Equatable, Sendable {
     }
 
     /// What a keyword-search failure shows the reader, in place of `FTS5Error.emptyQuery`: when the query's own parse
-    /// refused it, whatever the scope — turning a scope on would not run it — `exclusionsOnly` for a query of exclusions
-    /// alone and `nothingToSearch` for any other; and, when the parse renders but every content scope is off,
+    /// refused it, whatever the scope — turning a scope on would not run it — `malformedProximity` for a `NEAR(…)` FTS5
+    /// forbids, `exclusionsOnly` for a query of exclusions alone, `nestedTooDeeply` for parentheses past the parser's
+    /// limit, and `nothingToSearch` for any other; and, when the parse renders but every content scope is off,
     /// `everyScopeOff` (on macOS, `MacSearchError.emptyScope`). Every other error, and `emptyQuery` with a scope on, is
     /// returned unchanged.
     ///
@@ -595,15 +607,17 @@ enum SearchQueryRefusal: LocalizedError, Equatable, Sendable {
     static func readable(_ error: any Error, for parameters: SearchParameters) -> any Error {
         guard case FTS5Error.emptyQuery = error else { return error }
         let parsed = SearchService.parsedQuery(for: parameters)
-        // #1304 first: "nothing it can search for" is TRUE of a malformed proximity search and
-        // tells the reader nothing about what to change, so the specific reason wins.
+        // #1304 first: a malformed proximity search holds words to find, and what the reader has to
+        // change is in the NEAR, so the specific reason wins.
         if let reason = parsed.malformedProximity {
             return SearchQueryRefusal.malformedProximity(text: reason.text)
         }
         if parsed.expression == nil {
-            // #2226: the owner's sentence for a query of exclusions alone, and 1.0's for every other refusal.
-            return QueryInspector.refusesExclusionsAlone(parameters)
-                ? SearchQueryRefusal.exclusionsOnly : SearchQueryRefusal.nothingToSearch
+            // #2226 and row L169: exclusions alone, then parentheses past the parser's limit, and what is left holds
+            // nothing to find.
+            if QueryInspector.refusesExclusionsAlone(parameters) { return SearchQueryRefusal.exclusionsOnly }
+            return QueryInspector.refusesNesting(parameters)
+                ? SearchQueryRefusal.nestedTooDeeply : SearchQueryRefusal.nothingToSearch
         }
         guard !parameters.includeDocumentText, !parameters.includeSummaries, !parameters.includeNotes else {
             return error

@@ -42,7 +42,9 @@ import SwiftData
 ///   1.5 — #1462: on the Mac, Open the plan opens it in the Archives Visits window (`openPlan(_:)`);
 ///         the editor's sheet, which the Mac drew as a strip holding only Done, is iOS only
 ///   1.6 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
-///   1.7 — L173 (the owner's answer 794): *Remove Highlight* points at the highlight's own **Remove…**, where it pointed
+///   1.7 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
+///         quotation mark
+///   1.8 — L173 (the owner's answer 794): *Remove Highlight* points at the highlight's own **Remove…**, where it pointed
 ///         at the sheet
 struct DocumentChangeReviewSheet: View {
 
@@ -291,7 +293,7 @@ struct DocumentChangeReviewSheet: View {
         } footer: {
             if canMarkReviewed {
                 Text(String(localized: "document.review.change.footer.v2",
-                            defaultValue: "Marking the document reviewed clears it from “Changed by an update”. With iCloud sync it reaches your other devices too, a few seconds after they next sync or when they next open. Highlights stay flagged until you confirm each one, and the next update re-opens the document if it changes again."))
+                            defaultValue: "Marking the document reviewed clears it from “Changed by an update.” With iCloud sync it reaches your other devices too, a few seconds after they next sync or when they next open. Highlights stay flagged until you confirm each one, and the next update re-opens the document if it changes again."))
             }
         }
     }

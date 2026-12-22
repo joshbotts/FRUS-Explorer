@@ -77,7 +77,9 @@ import Charts
 ///   1.16 — 2026-12-13 (row L126, #2212 and #2216): its exports go through `SeriesExportBox`, which gives each the time
 ///         it is made, in place of this view's own copy of the box's two functions; and the composition's CSV writes
 ///         its shares in one fixed form
-///   1.17 — L173 (the owner's answer 799): Your Library says that the index would not open, where it counted for good
+///   1.17 — 2026-12-21 (row L169, the owner's answer 738): the ranking's hint names the full list, which its button opens
+///         wherever the chart has a bar
+///   1.18 — L173 (the owner's answer 799): Your Library says that the index would not open, where it counted for good
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -905,7 +907,9 @@ struct ArchivalAnalyticsView: View {
     ///
     /// Two precedents in this app pair a chart tap with a hint (`AnalyticsView`'s by-subseries
     /// and by-volume charts); an unannounced tap target is a feature only the person who wrote
-    /// it knows about. It also names the list, which is the route that works for VoiceOver: a
+    /// it knows about. It also names the full list, which `showAllUnitsButton(_:data:)` opens under
+    /// any chart with a bar (row L169, the owner's answer 738: it pointed at a "list below" that this
+    /// mode has never drawn). The list is the route that works for VoiceOver: a
     /// `chartOverlay` tap is not an accessibility element, so the rows-as-rows table is the
     /// accessible way to the same destinations — the same division Person Analytics draws
     /// between its chart and its table.
@@ -914,9 +918,9 @@ struct ArchivalAnalyticsView: View {
         if !ranking.rows.isEmpty {
             Label(unitLens == .namedCollections
                   ? String(localized: "archival.ranking.drillIn.collections",
-                           defaultValue: "Select a bar to open that collection’s record, or use the list below.")
+                           defaultValue: "Select a bar, or a row in the full list, to open that collection’s record.")
                   : String(localized: "archival.ranking.drillIn.classes",
-                           defaultValue: "Select a bar to see that file number’s documents, or use the list below."),
+                           defaultValue: "Select a bar, or a row in the full list, to see that file number’s documents."),
                   systemImage: FRUSTheme.selectGlyph)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -926,25 +930,27 @@ struct ArchivalAnalyticsView: View {
 
     // MARK: - Every unit (#825c)
 
-    /// The way out of the row cap.
+    /// The way out of the row cap, and into the rows as a list.
     ///
     /// The chart draws twelve bars and the caption has always counted the units reached in the
     /// hundreds, but until now those rows existed nowhere the reader could get at them: the
     /// table inspector and the CSV both carried the capped twelve, so the full list was
-    /// unobtainable in the app *and* out of it. Withheld when nothing is capped.
+    /// unobtainable in the app *and* out of it. Shown wherever the chart has a bar since row L169
+    /// (the owner's answer 738): withheld when nothing was capped, it left VoiceOver no way to open a
+    /// row under a chart of twelve bars or fewer.
     @ViewBuilder
     private func showAllUnitsButton(_ ranking: ArchivalRanking, data: ArchivalCollectionsData)
         -> some View
     {
-        if ranking.unitsReached > ranking.rows.count {
+        if !ranking.rows.isEmpty {
             Button {
                 allUnits = ArchivalAllUnitsPresentation(
                     data: data, band: band, lens: unitLens, weight: weight,
                     hidingUmbrella: hidesUmbrella, scopeLabel: scopeLabel)
             } label: {
                 // Grouped (#1374 review, round 1): it read "Show all 3665 units" under a caption
-                // reading "draw on 3,665 classes". Shown only when the cap withholds rows, so the
-                // singular is for completeness.
+                // reading "draw on 3,665 classes". Singular for a scope of one volume that names a
+                // single unit.
                 Label(CountCopy.phrase(ranking.unitsReached,
                                        one: String(localized: "archival.allUnits.button.one",
                                                    defaultValue: "Show the %@ unit in this era"),

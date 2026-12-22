@@ -137,6 +137,10 @@ struct ResultReadingTests {
 ///   1.2 — L151 (the owner's answers 616 and 643): the menu's gate asks for rows alone, and only *Read as* for a keyword
 ///         match's (`examineIsOfferedOverAnyRows`); and (answer 644) Facets names the whole match only over a keyword
 ///         match (`facetsNamesTheWholeMatchOnlyOverAKeywordMatch`)
+///   1.3 — 2026-12-21 (row L169): the line that test places reads *Every result your search found* (the owner's answer
+///         728), so the test is `facetsSaysWhatItCountsOnlyOverAKeywordMatch`
+///   1.4 — 2026-12-22 (row L169): each second line in the two menus stands beside its item's label, where a menu draws it
+///         (`secondLinesStandBesideTheirLabels`)
 @Suite("Examine menu structure")
 struct ExamineMenuAuditTests {
 
@@ -168,6 +172,15 @@ struct ExamineMenuAuditTests {
         }
         Issue.record("unbalanced braces after \(signature)")
         return ""
+    }
+
+    /// A declaration's code without its comment lines, its whitespace folded, so a test reads the code and not its layout.
+    private static func code(in declaration: String) -> String {
+        declaration.split(separator: "\n")
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: " ")
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
     }
 
     // MARK: - The slicer itself
@@ -234,23 +247,39 @@ struct ExamineMenuAuditTests {
                 "Facets is no longer off by the menu's own gate")
     }
 
-    /// Facets' line under its name, *The whole match, before any narrowing*, says what Facets reads over a keyword
-    /// match. Over a list, a Meaning list's, a ranking's or the words found inside a Meaning list, Facets describes the
-    /// list itself, as the panel's heading says, so the line is left out there (L151, the owner's answer 644).
-    @Test("Facets names the whole match only over a keyword match")
-    func facetsNamesTheWholeMatchOnlyOverAKeywordMatch() throws {
+    /// Facets' line under its name, *Every result your search found*, says what Facets reads over a keyword match. Over a
+    /// list, a Meaning list's, a ranking's or the words found inside a Meaning list, Facets describes the list itself, as
+    /// the panel's heading says, so the line is left out there (L151, the owner's answer 644, which answer 728 kept).
+    @Test("Facets says what it counts only over a keyword match")
+    func facetsSaysWhatItCountsOnlyOverAKeywordMatch() throws {
         let source = try Self.source("FRUSExplorer/Search/SearchView.swift")
-        let items = try Self.declaration("private var examineMenuItems: some View {", in: source)
-        // The code without its comment lines, its whitespace folded, so the test reads the code and not its layout.
-        let code = items.split(separator: "\n")
-            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-            .joined(separator: " ")
-            .split(whereSeparator: \.isWhitespace)
-            .joined(separator: " ")
+        let code = Self.code(in: try Self.declaration("private var examineMenuItems: some View {", in: source))
         let line = "Text(ResultReading.facetsDenominatorDescription)"
         #expect(code.contains("if !vm.executedRoute.facetsDescribeTheList { \(line) }"),
-                "Facets names the whole match over a list too")
+                "Facets says it counts every result the search found over a list too")
         #expect(code.components(separatedBy: line).count == 2, "Facets' line is drawn in more than one place")
+    }
+
+    /// Three items in the two menus say a second thing under their name: *Concordance* and *Facets*, what each reads, and
+    /// a dimmed *Save this search*, why. Until row L169 each was a second text inside its label's title, which no menu
+    /// draws, so no reader saw one. `MenuSecondLineAuditTests` keeps every label in the app from that; this keeps the
+    /// three where a menu draws them, right after their labels.
+    @Test("Each second line in the two menus stands beside its item's label")
+    func secondLinesStandBesideTheirLabels() throws {
+        let source = try Self.source("FRUSExplorer/Search/SearchView.swift")
+        let examine = Self.code(in: try Self.declaration("private var examineMenuItems: some View {", in: source))
+        let more = Self.code(in: try Self.declaration("private var moreMenuItems: some View {", in: source))
+        #expect(examine.contains("""
+            Label(reading.title, systemImage: reading.systemImage) \
+            if let denominator = reading.denominatorDescription { Text(denominator) }
+            """), "Concordance does not say, where the menu draws it, that it reads one page")
+        #expect(examine.contains("""
+            systemImage: "chart.bar.doc.horizontal") \
+            if !vm.executedRoute.facetsDescribeTheList { Text(ResultReading.facetsDenominatorDescription) }
+            """), "Facets does not say, where the menu draws it, that it reads every result")
+        #expect(more.contains("""
+            systemImage: "bookmark") if vm.pinnedBase != nil { Text(SearchLayerCopy.saveSearchUnavailableInMenu) }
+            """), "Save this search does not say, where the menu draws it, why it is dimmed while a list is held")
     }
 
     // MARK: - Membership
@@ -318,7 +347,8 @@ struct ExamineMenuAuditTests {
     }
 
     /// The readings must be a `Picker`, not four `Button`s: `Label(_:systemImage:)` contributes no
-    /// accessible text, so a checkmark swapped into the icon slot is silent to VoiceOver.
+    /// accessible text, so a checkmark swapped into the icon slot is silent to VoiceOver. Since row L169 each
+    /// of its options is a button, which can hold a second line; the picker still marks the one that is on.
     @Test("The readings are a single-selection Picker")
     func readingsArePicker() throws {
         let source = try Self.source("FRUSExplorer/Search/SearchView.swift")
@@ -381,15 +411,16 @@ struct ExamineMenuAuditTests {
 /// Which reading states its own denominator, and which deliberately does not.
 ///
 /// The five surfaces behind the examine control span three sets — the concordance covers one
-/// page, the list/timeline/collocates the whole retained set, the facets the whole match before
-/// narrowing — and each produces a quotable number. "214 occurrences" reads as a fact about the
-/// search rather than about twenty-five rows.
+/// page, the list/timeline/collocates the whole retained set, the facets every result the search
+/// found, the ones past the list's ceiling included — and each produces a quotable number. "214
+/// occurrences" reads as a fact about the search rather than about twenty-five rows.
 ///
 /// Only the two OUTLIERS are labelled. That restraint is the design, not an omission, so it is
 /// pinned: annotate all five and the distinction disappears into the annotation.
 ///
 /// Version history:
 ///   1.0 — Q wave: initial implementation
+///   1.1 — 2026-12-21 (row L169): the facets' line is read word for word (the owner's answer 728)
 @Suite("Reading denominators")
 struct ReadingDenominatorTests {
 
@@ -410,14 +441,13 @@ struct ReadingDenominatorTests {
                 "labelled: \(labelled.map(\.rawValue)) — annotating more dissolves the contrast")
     }
 
-    @Test("The concordance says it is the page, and the facets the whole match")
+    /// The facets' line said "The whole match, before any narrowing" until row L169, but narrowing by a facet runs the
+    /// search again and counts what it finds.
+    @Test("The concordance says it is the page, and the facets every result")
     func theTwoOutliersSayWhatTheyAre() throws {
         let concordance = try #require(ResultReading.concordance.denominatorDescription)
         #expect(concordance.localizedCaseInsensitiveContains("page"))
-        #expect(ResultReading.facetsDenominatorDescription
-            .localizedCaseInsensitiveContains("whole match"))
-        #expect(ResultReading.facetsDenominatorDescription
-            .localizedCaseInsensitiveContains("narrowing"))
+        #expect(ResultReading.facetsDenominatorDescription == "Every result your search found")
     }
 
     /// The two must not say the same thing — they exist to contrast.

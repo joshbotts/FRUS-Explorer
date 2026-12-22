@@ -33,7 +33,9 @@ import SwiftUI
 ///
 /// Version history:
 ///   1.0 — Session 162: initial implementation
-///   1.1 — L173 (the owner's answer 799): an index that would not open is said, where the row read "Index up to date"
+///   1.1 — 2026-12-21 (row L169, the owner's answer 728): Check Integrity's hint says what it does, without the
+///         database's own words, and that it can take a minute or more
+///   1.2 — L173 (the owner's answer 799): an index that would not open is said, where the row read "Index up to date"
 struct IndexHealthView: View {
 
     @Environment(AppState.self) private var appState
@@ -263,7 +265,7 @@ struct IndexHealthView: View {
             String(localized: "settings.storage.integrity.a11y",
                    defaultValue: "Check the search index for corruption"),
             detail: String(localized: "indexHealth.integrity.help",
-                           defaultValue: "Run the full SQLite and FTS5 corruption diagnostic on the search index — may take a moment on a large index"),
+                           defaultValue: "Read the whole search index and list any problems in it. With a large library, this can take a minute or more."),
             systemImage: "stethoscope"
         )
     }

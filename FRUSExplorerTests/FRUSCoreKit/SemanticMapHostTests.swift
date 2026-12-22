@@ -36,6 +36,10 @@ import SemanticVectorsKit
 ///   1.0 — 2026-11-24: FRUS Explorer Light's S28a — the map's rules moved into FRUSCoreKit
 ///   1.1 — 2026-11-27: row L32 of the plan of record from 2026-11-25 (#1986) — a slice with no dated
 ///          volume, which trapped on the unchanged kit, and a slice with one
+///   1.2 — 2026-12-21 (row L169, the owner's answer 728): a zoomed figure's line in the method says which part of the
+///         map it shows, and no longer that its numbers restore the view; a zoomed slice's plate counts its documents
+///   1.3 — 2026-12-21 (row L169, the owner's answer 738): a capture's description names its scope by its kind, one line
+///         for each
 @Suite("Semantic map — the rules over a host's values")
 struct SemanticMapHostTests {
 
@@ -223,19 +227,60 @@ struct SemanticMapHostTests {
                 == SemanticMapPicking.LassoResult(documentKeys: [], total: 0, regionNames: []))
     }
 
-    @Test("A capture's name joins its regions and its stamp, and its description names the scope")
+    @Test("A capture's name joins its regions and its stamp, and an unscoped one is described as a selection alone")
     func captureNameAndDescription() {
         #expect(SemanticMapCapture.corpusName(regionNames: ["soviet polish", "iran shah"], stamp: "S")
                 == "soviet polish, iran shah — S")
         #expect(SemanticMapCapture.corpusName(regionNames: [], stamp: "S") == "Map selection — S")
-        #expect(SemanticMapCapture.sourceDescription(scopeLabel: nil) == "Semantic map selection")
-        #expect(SemanticMapCapture.sourceDescription(scopeLabel: "Truman")
-                == "Semantic map selection, scoped to Truman")
+        #expect(SemanticMapCapture.sourceDescription(scope: nil) == "Semantic map selection")
         let day = Date(timeIntervalSince1970: 1_795_000_000)   // November 2026
         let stamp = SemanticMapCapture.stamp(for: day, locale: Locale(identifier: "en_US"),
                                              timeZone: TimeZone(identifier: "UTC")!)
         #expect(stamp.contains("2026") && stamp.contains("Nov"), "\(stamp)")
     }
+
+    /// Row L169 (the owner's answer 738): the approved lines, one for each kind of scope the map can show.
+    @Test("A capture's description says what the map was showing, by its kind and its name")
+    func captureDescribesItsScope() {
+        func line(_ scope: SemanticMapPlateScope) -> String {
+            SemanticMapCapture.sourceDescription(scope: scope, locale: Locale(identifier: "en_US"))
+        }
+        let from = "Semantic map selection from the documents "
+        #expect(line(.set(.workingCorpus, name: "Berlin crisis")) == from + "in the working corpus “Berlin crisis”")
+        #expect(line(.set(.collection, name: "Berlin crisis")) == from + "in the collection “Berlin crisis”")
+        #expect(line(.set(.tag, name: "Berlin crisis")) == from + "tagged “Berlin crisis”")
+        #expect(line(.set(.savedSearch, name: "Berlin crisis")) == from + "found by the saved search “Berlin crisis”")
+        #expect(line(.volumes(name: "1961-63", volumeCount: 27)) == from + "in the 27 volumes of “1961-63”")
+        #expect(line(.volumes(name: "1865", volumeCount: 1)) == from + "in “1865”")
+
+        // A term gives its days, in the words `phrase(locale:)` gives a figure's plate: the days are written there alone.
+        let kennedy = SemanticMapPlateScope.term(
+            SemanticMapTerm(administrationID: "kennedy", president: "John F. Kennedy",
+                            firstDay: SeriesMapArtifacts.day(year: 1961, month: 1, day: 20),
+                            endDay: SeriesMapArtifacts.day(year: 1963, month: 11, day: 22)),
+            successor: "Lyndon B. Johnson")
+        #expect(line(kennedy) == from + "dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office")
+        #expect(line(kennedy) == from + kennedy.phrase(locale: Locale(identifier: "en_US")))
+
+        // Where the series' dates can't be read, a president's scope is the volumes of the administration.
+        #expect(line(.volumes(name: "John F. Kennedy", volumeCount: 26)) == from + "in the 26 volumes of “John F. Kennedy”")
+        // A scope the bar has no name for.
+        #expect(line(.volumes(name: nil, volumeCount: 27)) == from + "in 27 volumes")
+        #expect(line(.volumes(name: nil, volumeCount: nil)) == from + "in its volumes")
+    }
+
+    #if !SWIFT_PACKAGE // reads the app's view
+    /// Row L169 (the owner's answer 738): a corpus drawn on a scoped map was saved with the scope's name alone, so a tag, a
+    /// collection, a saved search and a working corpus of one name gave one line, and a president's term gave no days.
+    @Test("The map saves what a corpus was drawn from as its figures say it, not by the scope's name alone")
+    func captureNamesTheKindOfScope() throws {
+        let view = try String(contentsOf: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift"), encoding: .utf8)
+        #expect(view.contains("sourceDescription: SemanticMapCapture.sourceDescription(scope: plateScope),"))
+        #expect(!view.contains("sourceDescription(scopeLabel:"))
+    }
+    #endif
 
     @Test("A slice lays every row along the axis and up its volume's year, the undated in the gutter")
     func sliceLaysTheCorpusOut() throws {
@@ -1054,22 +1099,40 @@ struct SemanticMapReaderSetTests {
         #expect(try opening(Self.frame(at: SIMD2(-29_000, -21_000), halfExtent: 900)) == part("none", "map") + position)
         // A table, or a host that gives no frame.
         #expect(try opening(nil) == whole + position)
-        // A slice is a layout of its own.
+        // A slice is a layout of its own, whose sides and scatter a zoom crops as readily as its documents, so its caption
+        // counts the documents and names no layout (row L169; the owner's answer 728).
         let across = "Left to right is how far each document leans in meaning from frus1961-63v05 toward frus1961-63v14."
         #expect(try opening(Self.frame(halfExtent: 30_000), slice: true).hasPrefix(whole + across))
-        #expect(try opening(Self.frame(halfExtent: 2_000), slice: true).hasPrefix(part("3", "layout") + across))
+        // The approved forms are three: several documents in view, one, and none.
+        let views: [(count: String, centre: SIMD2<Float>, halfExtent: Float)] = [
+            ("3", .zero, 2_000), ("1", SIMD2(20_000, 0), 900), ("none", SIMD2(-29_000, -21_000), 900),
+        ]
+        for view in views {
+            #expect(try opening(Self.frame(at: view.centre, halfExtent: view.halfExtent), slice: true).hasPrefix(
+                "The figure shows \(view.count) of the \(documents) FRUS Explorer counted in the series on \(day). " + across))
+        }
 
         // The method, which an image's metadata holds in place of the plate. 2,000 units of half-extent are 5,084 by
-        // 4,000 on a plate of 1,144 by 900.
+        // 4,000 on a plate of 1,144 by 900. The words are the cross-references' own (row L169; the owner's answer 728).
         func frameLine(_ frame: SemanticMapExport.FigureFrame) -> String? {
             statement(frame).extraCaveats.first { $0.hasPrefix("Frame:") }
         }
-        #expect(frameLine(Self.frame(halfExtent: 2_000))?.hasPrefix(
-            "Frame: rendered at 1144 × 900 points, centered on grid (0, 0) — 5,084 × 4,000 grid units in view, with 3 of "
-                + "the map’s \(documents). Those coordinates are the artifact’s own grid") == true)
+        func partLine(_ count: String, at place: String, _ size: String) -> String {
+            "Frame: the figure shows part of the map, with \(count) of its \(documents). The figure is centered at \(place) on "
+                + "the map’s own grid, which runs from -30,000 to 30,000 each way. It is \(size) high. These numbers only "
+                + "record which part of the map is shown."
+        }
+        #expect(frameLine(Self.frame(halfExtent: 2_000)) == partLine("3", at: "0 across and 0 up", "5,084 units wide and 4,000"))
+        // The camera's own center, with its sign.
+        #expect(frameLine(Self.frame(at: SIMD2(-500, 250), halfExtent: 2_000))
+            == partLine("3", at: "-500 across and 250 up", "5,084 units wide and 4,000"))
+        // One document in view, and then the camera moved off every one.
+        #expect(frameLine(Self.frame(at: SIMD2(20_000, 0), halfExtent: 900))
+            == partLine("1", at: "20,000 across and 0 up", "2,288 units wide and 1,800"))
+        #expect(frameLine(Self.frame(at: SIMD2(-29_000, -21_000), halfExtent: 900))
+            == partLine("none", at: "-29,000 across and -21,000 up", "2,288 units wide and 1,800"))
         // At 30,000, the app's own frame for the whole map, which the sentence missed while it asked for 32,768.
-        #expect(frameLine(Self.frame(halfExtent: 30_000))?.hasPrefix(
-            "Frame: rendered at 1144 × 900 points, centered on grid (0, 0) — the entire map is in frame. Those") == true)
+        #expect(frameLine(Self.frame(halfExtent: 30_000)) == "Frame: the figure shows the whole map.")
     }
 
     /// Under a scope, a zoomed figure can leave some or all of the scope outside (#2213): its plate says how many of the

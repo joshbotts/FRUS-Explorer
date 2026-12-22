@@ -177,6 +177,11 @@ import Foundation
 ///   1.36 — 2026-12-18 (row L139, #2229): all 240 baseline entries gone, each given its singular through
 ///         `CountCopy.phrase`, so the ceiling goes 240 → 0; the header says what the list held. The prose those forms
 ///         replaced had 15 entries in `coverageBaseline`, which the Copy-4 scans' history below records
+///   1.37 — 2026-12-21 (row L169): two scans, each a section of its own at the end: a period or a comma goes inside a
+///         closing quotation mark (the owner's answer 728), and the app's text is spelled the American way (answer 738).
+///         The number scan's baseline drops the map's frame line, which groups its counts, so its ceiling goes 62 → 61.
+///         The coverage scan's drops Facets' line under its name, which is five words now, and five that have a block: the
+///         archival ranking's hint and button, and the Mac's Research Note window with no note. Its ceiling goes 579 → 573
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -1328,9 +1333,11 @@ extension CodingStandardsAuditTests {
         MacClickVariant(file: "Chronology/ChronologyView.swift",
                         iOSKey: "chronology.prompt.detail.v2", macKey: "chronology.prompt.detail.mac.v2",
                         iOSText: "Pick a start and end date, then tap Show to browse every indexed document from that period."),
+        // Row L169 (the owner's answer 738): Search has no bookmark button on iPhone or iPad, so iOS's names the menu that
+        // holds the command. The Mac's names its button, which is there.
         MacClickVariant(file: "Search/SavedSearchesView.swift",
                         iOSKey: "savedSearches.empty.detail", macKey: "savedSearches.empty.detail.mac",
-                        iOSText: "Tap the bookmark button in Search to save a search for quick access later."),
+                        iOSText: "After you run a search, open the More menu (•••) and tap Save this search. You can then run it again from here."),
         // #1481 (lane GRAPH, the owner's decision D9): the graph node menu's open item. Not a tap
         // and a click but the same split, for the same reason — each platform's text names what its
         // control does. The Mac's opens the document in the main window and keeps its key; iOS
@@ -3624,7 +3631,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 62
+    static let numberBaselineCeiling = 61
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3679,7 +3686,6 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | graph.a11y.extended %@ %lld"#,
         #"../FRUSCoreKit/Models/NotesPaneSnapshot.swift | settings.notes.showing %lld %@"#,
         #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.cited %lld"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame %lld %lld %lld %lld %@"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame.labels %lld %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapLens.swift | semanticMap.scope.summary.v3 %@ %lld %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapSlice.swift | semanticMap.caveat.slice.position.v2 %@ %@ %lld"#,
@@ -3741,7 +3747,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 570
+    static let coverageBaselineCeiling = 564
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3775,15 +3781,11 @@ extension CodingStandardsAuditTests {
         #"analytics.viewMode.picker.help"#,
         #"analytics.yearRange.categoricalNote"#,
         #"analytics.yearRange.reset.help"#,
-        #"archival.allUnits.button.many"#,
-        #"archival.allUnits.button.one"#,
         #"archival.allUnits.footer %@ %@"#,
         #"archival.flows.block.hint.remainder"#,
         #"archival.network.group.caption"#,
         #"archival.network.none.lower"#,
         #"archival.network.sector.hint"#,
-        #"archival.ranking.drillIn.classes"#,
-        #"archival.ranking.drillIn.collections"#,
         #"archivalNeighbors.addToVisit %lld"#,
         #"archivalNeighbors.overflow %lld"#,
         #"archivalNeighbors.window.empty.detail"#,
@@ -4041,7 +4043,6 @@ extension CodingStandardsAuditTests {
         #"nara.lookup.queryField.placeholder"#,
         #"nara.lookup.results.empty"#,
         #"nara.lookup.strategy.centralURL"#,
-        #"note.composer.empty.detail"#,
         #"note.editor.userTags.empty"#,
         #"panel.subjects.chip.hint"#,
         #"people.corrections.footer"#,
@@ -4100,7 +4101,6 @@ extension CodingStandardsAuditTests {
         #"search.filters.preparing"#,
         #"search.filters.toggle.help"#,
         #"search.meaning.placeholder"#,
-        #"search.mode.denominator.facets"#,
         #"search.pageSize.help"#,
         #"search.personref.help"#,
         #"search.preparing.detail"#,
@@ -4317,4 +4317,413 @@ extension CodingStandardsAuditTests {
         #"zotero.error.missingCredentials"#,
         #"zotero.error.network"#,
     ]
+}
+
+// MARK: - Closing quotation marks (row L169)
+
+/// A period or a comma goes inside a closing quotation mark, as American usage sets it: “Follow,” and not “Follow”, — on
+/// screen since row L169 (the owner's answer 728), as in the exports since 1.1 (answer 307, decision 622). A semicolon, a
+/// colon, and a question mark that isn't the quotation's own stay outside.
+///
+/// ## What the scan reads
+/// Every string literal under `FRUSExplorer/` and `FRUSCoreKit/`, as a catalog holds it (`Literal.catalogText`), so a mark
+/// spelled `\u{201D}` is read as one and an interpolation is `%@`. It takes all of them, and not only the text a reader is
+/// shown, because the Research Guide's paragraphs are plain literals, and a curly mark has no other use in the app's
+/// code. A straight mark has many, such as JSON and markup, so it is read in shown text alone
+/// (`CopyChecks.isShownText`), where every second one closes a quotation.
+///
+/// **A name the reader gave is quoted through `SemanticMapPlateScope.insideQuotes(_:)`,** because its literal can't say
+/// where the mark goes: it moves inside “Berlin,” and is dropped after “Who Lost China?”. The literal in that call keeps the
+/// mark outside, and the scan passes over it. The call sets the sentence's last closing mark and no other, so an earlier
+/// one in the same literal is still flagged. A mark typed inside instead, “%@.”, gives “Relations with the U.S.S.R..” for a
+/// name that ends in one, as five exported figures did, so the scan flags that too: `closingMarkAppNames` lists the
+/// sentences whose name is the app's own.
+///
+/// ## What it can't see
+/// A sentence joined in code from pieces, such as a list of names, each in its quotation marks, with commas between them:
+/// no literal holds the mark and the comma together. `SemanticMapPlateScope.quotedList(_:locale:)` joins the app's.
+///
+/// ## When it fails
+/// - **A new entry.** Put the mark inside where the app's own words are quoted, and pass the sentence through
+///   `insideQuotes` where a name the reader gave is. Never list it.
+/// - **A stale exception.** Its text was changed: delete the entry.
+///
+/// Version history:
+///   1.0 — 2026-12-21: row L169. On `bb54ab91` it flagged 43 of the 203 literals that hold a closing curly mark, or a
+///         straight one in shown text: the 36 that row changed, and the seven in `closingMarkExceptions`
+///   1.1 — 2026-12-21: row L169 (the owner's answer 738) — a mark typed inside beside a name, which five plates did
+extension CodingStandardsAuditTests {
+
+    /// Entries in `closingMarkExceptions`. Lower it with every entry deleted.
+    static let closingMarkExceptionsCeiling = 7
+
+    /// The literals that keep a period or a comma outside a closing quotation mark, by file and string key, each with what
+    /// it quotes. Row L169 left them for the rows that reach their screens: what each quotes ends in a mark or a bracket of
+    /// its own, so moving a second one inside would change what the volumes print. **Only shrinks.**
+    static let closingMarkExceptions: [String: String] = [
+        "Analytics/ArchivalFlowsView.swift | archival.flows.caveats.unprinted.ibid.v2 %@": "“Ibid.”",
+        "../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.unprinted.ibid %@": "“Ibid.”",
+        "../FRUSCoreKit/Provenance/ProvenanceStatement.swift | provenance.collection.compilersLines": "“As published:”",
+        "Browser/AnnotationsAxis.swift | browser.annotations.rule.editorialOmissions": "“[Omitted here is …]”",
+        "Browser/AnnotationsAxis.swift | browser.annotations.practice.excisions": "“[… not declassified]”",
+        "Browser/AnnotationsAxis.swift | browser.annotations.practice.despatch": "“No. 74.”",
+        "Browser/AnnotationsAxis.swift | browser.annotations.practice.numbered": "“12. Telegram From …”",
+    ]
+
+    /// The literals that type the mark inside beside a name, because the app gives the name and it never ends in a mark.
+    static let closingMarkAppNames: Set<String> = [
+        // The folder an export is saved to: a name the app gives it, with a number after it at most.
+        "Export/ResearchDataExportView.swift | settings.export.saved.folder.one %@",
+        "Export/ResearchDataExportView.swift | settings.export.saved.folder.many %@",
+    ]
+
+    /// No text sets a period or a comma outside a closing quotation mark, beyond `closingMarkExceptions`, or types one
+    /// inside beside a name a reader gave.
+    @Test("CodingStandardsAudit: a period or a comma goes inside the closing quotation mark (row L169)")
+    func marksGoInsideClosingQuotationMarks() throws {
+        let files = try Self.lexedAppSources()
+        var quoting = 0
+        var flagged: [String: [String]] = [:]
+        var typedInside: [String: Int] = [:]
+        for (path, lexed) in files {
+            for literal in lexed.literals {
+                if literal.catalogText.contains("”") { quoting += 1 }
+                if ClosingMarkScan.typesMarkInsideBesideName(literal, in: lexed) {
+                    typedInside["\(path) | \(lexed.key(of: literal))"] = literal.line
+                }
+                let outside = ClosingMarkScan.marksOutside(literal, in: lexed)
+                guard !outside.isEmpty else { continue }
+                flagged["\(path) | \(lexed.key(of: literal))", default: []]
+                    .append("line \(literal.line): \(outside.joined(separator: ", "))")
+            }
+        }
+        // A floor under the 203 literals that held a closing curly mark when it was written.
+        #expect(quoting >= 150, "Only \(quoting) literal(s) hold a closing quotation mark: the scan is broken, not the tree clean.")
+        let listed = Set(Self.closingMarkExceptions.keys)
+        let new = Set(flagged.keys).subtracting(listed).sorted()
+        #expect(new.isEmpty, """
+            \(new.count) text(s) set a period or a comma outside a closing quotation mark. Put it inside, or pass the \
+            sentence through SemanticMapPlateScope.insideQuotes(_:) where a name the reader gave is quoted:
+            \(new.map { "\($0) (\((flagged[$0] ?? []).joined(separator: "; ")))" }.joined(separator: "\n"))
+            """)
+        let stale = listed.subtracting(flagged.keys).sorted()
+        #expect(stale.isEmpty, "closingMarkExceptions lists what the scan no longer flags. Delete: \(stale.joined(separator: "; "))")
+        let inside = Set(typedInside.keys)
+        #expect(inside == Self.closingMarkAppNames, """
+            A mark typed inside beside a name is doubled when the name ends in one: “…the U.S.S.R..” Put it outside, and pass \
+            the sentence through SemanticMapPlateScope.insideQuotes(_:), which sets it:
+            \(inside.subtracting(Self.closingMarkAppNames).sorted().map { "\($0) (line \(typedInside[$0] ?? 0))" }
+                .joined(separator: "\n"))
+            closingMarkAppNames lists what the scan no longer finds: \
+            \(Self.closingMarkAppNames.subtracting(inside).sorted().joined(separator: "; "))
+            """)
+        #expect(listed.count == Self.closingMarkExceptionsCeiling, """
+            closingMarkExceptions holds \(listed.count) entries against a pinned \(Self.closingMarkExceptionsCeiling). It \
+            only shrinks: lower the ceiling with every entry deleted.
+            """)
+    }
+
+    /// The closing-mark scan's rule over one lexed literal.
+    enum ClosingMarkScan {
+
+        /// A curly closing quotation mark with a period or a comma right after it.
+        static let curly = try! NSRegularExpression(pattern: #"”[.,]"#)
+
+        /// Each closing quotation mark in `literal` with a period or a comma right after it, with the text that leads to it.
+        static func marksOutside(_ literal: LexedSource.Literal, in lexed: LexedSource) -> [String] {
+            let text = literal.catalogText
+            var closing = curly.matches(in: text, range: NSRange(text.startIndex..., in: text))
+                .compactMap { Range($0.range, in: text)?.lowerBound }
+            if let last = closing.last, last == text.lastIndex(of: "”"), isSetByTheHelper(literal, in: lexed) {
+                closing.removeLast()
+            }
+            if CopyChecks.isShownText(literal) {
+                let straight = text.indices.filter { text[$0] == "\"" }
+                closing += straight.enumerated()
+                    .filter { place, index in
+                        let after = text.index(after: index)
+                        return !place.isMultiple(of: 2) && after < text.endIndex && ".,".contains(text[after])
+                    }
+                    .map(\.element)
+            }
+            return closing.sorted().map { index in
+                let start = text.index(index, offsetBy: -20, limitedBy: text.startIndex) ?? text.startIndex
+                return String(text[start...text.index(after: index)])
+            }
+        }
+
+        /// A period or a comma between a placeholder and the closing mark after it.
+        static let besideName = try! NSRegularExpression(pattern: #"%(?:\d\$)?@[.,]”"#)
+
+        /// Whether `literal` types a period or a comma inside a closing quotation mark right after a name given to it, where
+        /// `insideQuotes(_:)` doesn't set it.
+        static func typesMarkInsideBesideName(_ literal: LexedSource.Literal, in lexed: LexedSource) -> Bool {
+            let text = literal.catalogText
+            return besideName.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+                && !isSetByTheHelper(literal, in: lexed)
+        }
+
+        /// Whether the sentence `literal` writes is given to `SemanticMapPlateScope.insideQuotes(_:)`, directly or through
+        /// the calls that fill and count it: `insideQuotes(CountCopy.phrase(…, one: String(localized: …)))`.
+        static func isSetByTheHelper(_ literal: LexedSource.Literal, in lexed: LexedSource) -> Bool {
+            IOSClickScan.enclosingCalls(of: literal.range.lowerBound, in: lexed, limit: 5)
+                .contains { $0.hasSuffix("insideQuotes") }
+        }
+    }
+
+    // MARK: Fixtures
+
+    /// One fixture for the closing-mark scan.
+    struct ClosingMarkFixture: CustomTestStringConvertible, Sendable {
+        /// What the fixture proves, shown as the case's name.
+        let name: String
+        /// The Swift source the scan reads.
+        let source: String
+        /// How many marks it must flag.
+        let marks: Int
+        /// Whether it must flag a mark typed inside beside a name.
+        var typesOneInside = false
+        /// The case name Swift Testing shows.
+        var testDescription: String { name }
+    }
+
+    /// The closing-mark scan's rules, one fixture each.
+    static let closingMarkFixtures: [ClosingMarkFixture] = [
+        ClosingMarkFixture(name: "a period and a comma outside, as the app's screens had them until row L169",
+                           source: #"let a = String(localized: "a", defaultValue: "A setting on “Follow” stays “Follow”, so it reads “Priority 1”.")"#,
+                           marks: 2),
+        ClosingMarkFixture(name: "both inside",
+                           source: #"let a = String(localized: "a", defaultValue: "A setting on “Follow” stays “Follow,” so it reads “Priority 1.”")"#,
+                           marks: 0),
+        ClosingMarkFixture(name: "an escaped mark is a mark",
+                           source: #"let a = String(localized: "a", defaultValue: "choose \u{201C}…to here\u{201D}. The map")"#,
+                           marks: 1),
+        ClosingMarkFixture(name: "a semicolon, a colon and a question mark stay outside",
+                           source: #"let a = "“One”; “two”: “three”? “four” – “five”)""#,
+                           marks: 0),
+        ClosingMarkFixture(name: "a plain literal is read, as the Research Guide's paragraphs are",
+                           source: #"let page = EducationSection(heading: "h", paragraphs: ["classification markings — “Secret; Nodis”, or none"])"#,
+                           marks: 1),
+        ClosingMarkFixture(name: "a name given to a literal with no helper",
+                           source: #"let a = String(localized: "a", defaultValue: "Saved “\(name)”.")"#,
+                           marks: 1),
+        ClosingMarkFixture(name: "a mark typed inside beside a name",
+                           source: #"let a = String(localized: "a", defaultValue: "This figure only counts the documents in “%1$@.”")"#,
+                           marks: 0, typesOneInside: true),
+        ClosingMarkFixture(name: "the same, interpolated",
+                           source: #"let a = String(localized: "a", defaultValue: "Not in “\(name),” so far")"#,
+                           marks: 0, typesOneInside: true),
+        ClosingMarkFixture(name: "a mark typed inside after a word of the app's",
+                           source: #"let a = String(localized: "a", defaultValue: "Named “\(name) copy.”")"#,
+                           marks: 0),
+        ClosingMarkFixture(name: "a name the helper sets",
+                           source: #"let a = SemanticMapPlateScope.insideQuotes(String(localized: "a", defaultValue: "Saved “\(name)”."))"#,
+                           marks: 0),
+        ClosingMarkFixture(name: "a name the helper sets, through a count's two forms",
+                           source: #"""
+                               let a = SemanticMapPlateScope.insideQuotes(CountCopy.phrase(
+                                   n,
+                                   one: String(localized: "a.one %@ %@", defaultValue: "Showing “%2$@”. %1$@ other is hidden."),
+                                   many: String(localized: "a.many %@ %@", defaultValue: "Showing “%2$@”. %1$@ others are hidden."),
+                                   then: [name], locale: locale))
+                               """#,
+                           marks: 0),
+        ClosingMarkFixture(name: "the helper sets the sentence's last closing mark alone",
+                           source: #"let a = SemanticMapPlateScope.insideQuotes(String(localized: "a", defaultValue: "Not “%@”, but “%@”."))"#,
+                           marks: 1),
+        ClosingMarkFixture(name: "a literal beside the helper's call isn't in it",
+                           source: #"let a = [SemanticMapPlateScope.insideQuotes(b), String(localized: "a", defaultValue: "Saved “%@”.")]"#,
+                           marks: 1),
+        ClosingMarkFixture(name: "a straight mark that closes a quotation in shown text",
+                           source: #"let a = String(localized: "a", defaultValue: "it cannot tell \"containment\" from \"container\". Remove the =")"#,
+                           marks: 1),
+        ClosingMarkFixture(name: "a straight mark that opens one",
+                           source: #"let a = String(localized: "a", defaultValue: "one, \"two\" and three")"#,
+                           marks: 0),
+        ClosingMarkFixture(name: "straight marks in a literal nobody is shown",
+                           source: #"let json = "{\"a\":\"b\",\"c\":1}""#,
+                           marks: 0),
+        ClosingMarkFixture(name: "a comment is not text",
+                           source: "// “Follow”, as it was\nlet a = 1",
+                           marks: 0),
+    ]
+
+    /// The closing-mark scan flags exactly what each fixture states.
+    @Test("CodingStandardsAudit: the closing-mark scan's rules (row L169)", arguments: closingMarkFixtures)
+    func closingMarkScanRules(_ fixture: ClosingMarkFixture) {
+        let lexed = LexedSource(fixture.source)
+        #expect(lexed.literals.flatMap { ClosingMarkScan.marksOutside($0, in: lexed) }.count == fixture.marks)
+        #expect(lexed.literals.contains { ClosingMarkScan.typesMarkInsideBesideName($0, in: lexed) } == fixture.typesOneInside)
+    }
+}
+
+// MARK: - American spelling (row L169)
+
+/// The app's text is spelled as American usage spells it (decision 502): *catalog*, *neighbor*, *judgment*, *Canceled*.
+/// `ArchivalCopyRulesTests` holds the archival screens to it by a list of files; this scan reads every file. Row L169
+/// changed the seventeen words the owner had seen in British spelling (answer 738), and two this scan found.
+///
+/// ## What the scan reads
+/// Every string literal under `FRUSExplorer/` and `FRUSCoreKit/` that holds two words or more, and a single word in text a
+/// reader is shown (`CopyChecks.isShownText`). It reads more than shown text because the kit's notes on an archive, and the
+/// labels of a visit's packet, are plain literals. It passes over what no reader is shown: a string key, a log line, and
+/// code in a string, such as the reader's style sheet, its scripts and the map's shaders.
+///
+/// ## What it can't see
+/// A British word its list lacks (`SpellingScan.british`), and one the volumes or a catalog bring to the screen, which
+/// stays as they print it.
+///
+/// ## When it fails
+/// - **A new entry.** Spell the word the American way. List it only where it's part of a name, or no reader is shown it.
+/// - **A stale exception.** Its text was changed: delete the entry and lower the ceiling.
+///
+/// Version history:
+///   1.0 — 2026-12-21: row L169 (the owner's answer 738). On `bb54ab91` it flagged 20 literals: the nineteen that row
+///         changed, and the one in `britishSpellingExceptions`
+extension CodingStandardsAuditTests {
+
+    /// Entries in `britishSpellingExceptions`. Lower it with every entry deleted.
+    static let britishSpellingExceptionsCeiling = 1
+
+    /// The literals that keep a British spelling, by file and by string key or text, each with its reason. **Only shrinks.**
+    static let britishSpellingExceptions: [String: String] = [
+        "Provenance/BundledArtifactProvenance.swift | series-maps-index.json's reason":
+            "no reader is shown it: the provenance table's reason, which `BundledArtifactProvenanceTests` reads",
+    ]
+
+    /// No text is spelled the British way, beyond `britishSpellingExceptions`.
+    @Test("CodingStandardsAudit: the app's text is spelled the American way (row L169)")
+    func textIsSpelledTheAmericanWay() throws {
+        var read = 0
+        var flagged: [String: [String]] = [:]
+        for (path, lexed) in try Self.lexedAppSources() {
+            for literal in SpellingScan.texts(in: lexed) {
+                read += 1
+                let words = SpellingScan.britishWords(in: literal.catalogText)
+                guard !words.isEmpty else { continue }
+                // The one long reason is named, not quoted, so that rewording it elsewhere does not re-key it.
+                let key = path == "Provenance/BundledArtifactProvenance.swift" ? "series-maps-index.json's reason"
+                    : lexed.key(of: literal)
+                flagged["\(path) | \(key)", default: []].append("line \(literal.line): \(words.joined(separator: ", "))")
+            }
+        }
+        Self.dumpLineIfAsked("\(read) literals read", as: "spelling-read")
+        // A floor under what it read when it was written.
+        #expect(read >= 9_000, "Only \(read) literal(s) are text: the scan is broken, not the tree clean.")
+        let listed = Set(Self.britishSpellingExceptions.keys)
+        let new = Set(flagged.keys).subtracting(listed).sorted()
+        #expect(new.isEmpty, """
+            \(new.count) text(s) are spelled the British way. Spell them the American way:
+            \(new.map { "\($0) (\((flagged[$0] ?? []).joined(separator: "; ")))" }.joined(separator: "\n"))
+            """)
+        let stale = listed.subtracting(flagged.keys).sorted()
+        #expect(stale.isEmpty, "britishSpellingExceptions lists what the scan no longer flags. Delete: \(stale.joined(separator: "; "))")
+        #expect(listed.count == Self.britishSpellingExceptionsCeiling, """
+            britishSpellingExceptions holds \(listed.count) entries against a pinned \(Self.britishSpellingExceptionsCeiling). \
+            It only shrinks: lower the ceiling with every entry deleted.
+            """)
+    }
+
+    /// The spelling scan's rules.
+    enum SpellingScan {
+
+        /// The words American usage spells another way, most of them by their stems. *Analyses* is left out, the plural of
+        /// *analysis*, and so are *towards* and *afterwards*, which American usage has too.
+        static let british = try! NSRegularExpression(pattern: #"""
+            \b(?:
+                (?:dis|multi|re|un)?(?:behaviour|colour|favour|flavour|harbour|honour|humour|labour|neighbour|rumour)\w*
+              | (?:re|un)?(?:anonym|author|capital|categor|central|character|critic|custom|digit|emphas|familiar|final|general|
+                harmon|initial|item|local|material|maxim|memor|minim|modern|normal|optim|organ|penal|prior|random|real|
+                recogn|regular|serial|special|stabil|standard|summar|symbol|synchron|synthes|token|util|visual)
+                (?:it)?is(?:e|ed|er|ers|es|ing|ation|ations)
+              | (?:re)?(?:analys|catalys|paralys)(?:e|ed|er|ers|ing)
+              | (?:un)?catalogu\w*
+              | (?:mis|re|un)?(?:cancell|channell|fuell|labell|levell|modell|signall|totall|travell)(?:ed|er|ers|ing)
+              | (?:epi|re)?centr(?:e|ed|es|ing) | (?:centi|kilo|milli)?metres? | (?:calib|fib|lit|lust|theat)res?
+              | (?:mis)?judgements? | (?:def|off|pret)ences? | licences? | practis(?:e|ed|es|ing) | programmes?
+              | cheques? | (?:enrol|fulfil|instal)(?:s|ments?)? | (?:skil|wil)ful(?:ly|ness)? | artefacts? | manoeuvr\w*
+              | sceptic\w* | mould\w* | storeys? | ageing | whilst | amongst | learnt | spelt | (?-i:grey)\w*
+            )\b
+            """#, options: [.caseInsensitive, .allowCommentsAndWhitespace])
+
+        /// The literals of `lexed` that are text: two words or more, or one word a reader is shown, less its string keys, its
+        /// log lines and the code it holds in strings.
+        static func texts(in lexed: LexedSource) -> [LexedSource.Literal] {
+            let keys = Set(lexed.literals.filter(\.isDefaultValue).compactMap(\.keyIndex))
+            return lexed.literals.enumerated().compactMap { index, literal in
+                let text = literal.catalogText
+                let isWords = text.trimmingCharacters(in: .whitespacesAndNewlines).contains(" ")
+                guard !keys.contains(index), isWords || CopyChecks.isShownText(literal) else { return nil }
+                return isLogLine(literal) || isCode(text) ? nil : literal
+            }
+        }
+
+        /// Whether `literal` is written to a log: an argument of `print`, or of a `Logger`'s call.
+        static func isLogLine(_ literal: LexedSource.Literal) -> Bool {
+            guard let callee = literal.callee?.lowercased() else { return false }
+            return callee == "print" || callee.split(separator: ".").contains("logger")
+        }
+
+        /// Whether `text` is code of its own: a style sheet, a script or a shader, which has braces and semicolons.
+        static func isCode(_ text: String) -> Bool {
+            text.contains("{") && text.contains("}") && text.contains(";")
+        }
+
+        /// The British spellings in `text`, in order.
+        static func britishWords(in text: String) -> [String] {
+            british.matches(in: text, range: NSRange(text.startIndex..., in: text))
+                .compactMap { Range($0.range, in: text).map { String(text[$0]) } }
+        }
+    }
+
+    // MARK: Fixtures
+
+    /// One fixture for the spelling scan.
+    struct SpellingFixture: CustomTestStringConvertible, Sendable {
+        /// What the fixture proves, shown as the case's name.
+        let name: String
+        /// The Swift source the scan reads.
+        let source: String
+        /// The words it must flag, in order.
+        let words: [String]
+        /// The case name Swift Testing shows.
+        var testDescription: String { name }
+    }
+
+    /// The spelling scan's rules, one fixture each.
+    static let spellingFixtures: [SpellingFixture] = [
+        SpellingFixture(name: "the words row L169 changed",
+                        source: #"let a = String(localized: "a", defaultValue: "judgement, visualisation, coloured, Visualise, neighbours and catalogue")"#,
+                        words: ["judgement", "visualisation", "coloured", "Visualise", "neighbours", "catalogue"]),
+        SpellingFixture(name: "the same, the American way",
+                        source: #"let a = String(localized: "a", defaultValue: "judgment, visualization, colored, Visualize, neighbors and catalog")"#,
+                        words: []),
+        SpellingFixture(name: "one word a reader is shown",
+                        source: #"let a = String(localized: "bg.cancelled", defaultValue: "Cancelled")"#, words: ["Cancelled"]),
+        SpellingFixture(name: "a string key, one with a placeholder included, and a lone identifier are not text",
+                        source: #"let a = [String(localized: "run.cancelled %@", defaultValue: "Stopped — %@"), "catalogue", " labelled"]"#,
+                        words: []),
+        SpellingFixture(name: "a plain literal with a space in it is read",
+                        source: #"case .digitizedRange: return "Digitised file range""#, words: ["Digitised"]),
+        SpellingFixture(name: "a log line is not",
+                        source: "print(\"[DownloadManager] Cancelled all\"); logger.info(\"Initialised read-only\"); Self.logger.error(\"left unlabelled there\")",
+                        words: []),
+        SpellingFixture(name: "code in a string is not",
+                        source: #"let css = "/* a labelled list, centred */ li.labelled { color: red; }""#, words: []),
+        SpellingFixture(name: "words both usages share",
+                        source: #"let a = "Three analyses of a promise, revised: emphasis, criticism and cancellation; synthesis, premises, totally fulfilled""#,
+                        words: []),
+        SpellingFixture(name: "a surname is not a color",
+                        source: #"let a = "Sir Edward Grey on a grey map""#, words: ["grey"]),
+        SpellingFixture(name: "a comment is not text",
+                        source: "// the catalogue, as it was\nlet a = 1", words: []),
+    ]
+
+    /// The spelling scan flags exactly the words each fixture states.
+    @Test("CodingStandardsAudit: the spelling scan's rules (row L169)", arguments: spellingFixtures)
+    func spellingScanRules(_ fixture: SpellingFixture) {
+        let found = SpellingScan.texts(in: LexedSource(fixture.source))
+            .flatMap { SpellingScan.britishWords(in: $0.catalogText) }
+        #expect(found == fixture.words)
+    }
 }

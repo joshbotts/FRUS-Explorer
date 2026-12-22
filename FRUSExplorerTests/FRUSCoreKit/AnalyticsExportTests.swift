@@ -265,7 +265,7 @@ struct AnalyticsProvenanceTests {
         #expect(statement(.bySubseries, .device(indexed: 3, of: 553)).plate == nil)
 
         let compared = try #require(statement(.byMonth, .device(indexed: 3, of: 553), terms: ["Berlin", "Cuba"]).plate)
-        #expect(compared.paragraphs.first?.hasPrefix("For each of “Berlin” and “Cuba”, the figure counts the documents that contain it in the 3 volumes this device has indexed. ") == true)
+        #expect(compared.paragraphs.first?.hasPrefix("For each of “Berlin” and “Cuba,” the figure counts the documents that contain it in the 3 volumes this device has indexed. ") == true)
         #expect(compared.paragraphs.last?.hasSuffix("A document with no date is left out.") == true)
 
         let noon = try #require(ISO8601DateFormatter().date(from: "2026-12-06T12:00:00Z"))
@@ -273,6 +273,60 @@ struct AnalyticsProvenanceTests {
         #expect(series.paragraphs.first?.contains("in the whole series, all 553 volumes published when FRUS Explorer checked online on December 6, 2026.") == true)
         let offered = try #require(statement(.byDecade, .device(indexed: 553, of: 553)).plate)
         #expect(offered.paragraphs.first?.contains("in all 553 volumes this version of FRUS Explorer offers.") == true)
+    }
+
+    /// Row L169 (the owner's answer 738): a list of terms sets each comma inside its closing quotation mark, and so does
+    /// the comma that ends the clause, except after a term that asks a question.
+    @Test("Corpus Analytics' figure lists its terms with each comma inside its closing quotation mark, in either unit")
+    func corpusFigureListsItsTerms() throws {
+        func opening(_ terms: [String], _ unit: AnalyticsValueUnit) throws -> String {
+            let plate = try #require(CorpusAnalyticsExport.provenance(
+                terms: terms, axis: .byYear, scopeLabel: "U.S.S.R.", indexedVolumes: .device(indexed: 3, of: 553),
+                yearRange: 1861...1992, isNormalized: false, normalizationMode: .raw, unit: unit,
+                locale: Locale(identifier: "en_US"), timeZone: .gmt).plate)
+            return try #require(plate.paragraphs.first)
+        }
+        #expect(try opening(["Berlin", "Cuba", "Laos"], .documents)
+            .hasPrefix("For each of “Berlin,” “Cuba,” and “Laos,” the figure counts the documents that contain it in the 3 volumes"))
+        #expect(try opening(["Berlin", "Cuba", "Laos"], .occurrences)
+            .hasPrefix("For each of “Berlin,” “Cuba,” and “Laos,” the figure counts each time it occurs in the 3 volumes"))
+        #expect(try opening(["Cuba", "who lost China?"], .documents)
+            .hasPrefix("For each of “Cuba” and “who lost China?” the figure counts the documents that contain it in"))
+        #expect(try opening(["Berlin"], .occurrences).hasPrefix("The figure counts each time “Berlin” occurs in the 3 volumes"))
+    }
+
+    /// Row L169 (the owner's answer 738): a scope's name may end in a mark of its own. Each plate wrote its period inside
+    /// the quotation marks whatever the name ended in, so “Relations with the U.S.S.R.” read with two.
+    @Test("A plate's sentence on its scope takes no second period, and none after a question")
+    func scopeSentenceTakesOneMark() throws {
+        let english = Locale(identifier: "en_US")
+        let device = AnalyticsProvenance.IndexedVolumes.device(indexed: 3, of: 553)
+        let years = 1861...1992
+        func scopes(_ name: String) throws -> [String] {
+            let plates: [AnalyticsProvenance.Plate?] = [
+                CorpusAnalyticsExport.provenance(terms: ["Berlin"], axis: .byYear, scopeLabel: name, indexedVolumes: device,
+                                                 yearRange: years, isNormalized: false, normalizationMode: .raw,
+                                                 unit: .documents, locale: english, timeZone: .gmt).plate,
+                PersonAnalyticsExport.provenance(figureTitle: "F", periodGrain: nil, valueMode: nil, scopeLabel: name,
+                                                 indexedVolumes: device, yearRange: years, figure: .ranking,
+                                                 locale: english, timeZone: .gmt).plate,
+                CrossReferenceAnalyticsExport.provenance(figureTitle: "F", axisLabel: "A", excludedCount: 0, scopeLabel: name,
+                                                         indexedVolumes: device, yearRange: years, locale: english,
+                                                         figure: .ranking, timeZone: .gmt).plate,
+                ArchivalAnalyticsExport.ranking(band: ArchivalEraBand.all[2], lens: .namedCollections, weight: .volumes,
+                                                hiddenUmbrella: nil, unitsReached: 40, bandVolumeCount: 120, scopeLabel: name,
+                                                locale: english).plate,
+                SeriesAnalyticsExport.provenance(figureTitle: "F", axisLabel: "A", scopeLabel: name, yearRange: nil,
+                                                 counted: nil, noteCount: 9, hiddenCategories: [], figure: .density,
+                                                 locale: english).plate,
+            ]
+            return try plates.map { try #require($0?.scope.first) }
+        }
+        let nouns = ["documents", "documents", "references", "volumes", "volumes"]
+        #expect(try scopes("Relations with the U.S.S.R.")
+                == nouns.map { "This figure only counts the \($0) in “Relations with the U.S.S.R.”" })
+        #expect(try scopes("Who lost China?") == nouns.map { "This figure only counts the \($0) in “Who lost China?”" })
+        #expect(try scopes("Berlin") == nouns.map { "This figure only counts the \($0) in “Berlin.”" })
     }
 
     /// Person Analytics' two figures printed the whole method block until row Copy-5, 158 and 188 words with their

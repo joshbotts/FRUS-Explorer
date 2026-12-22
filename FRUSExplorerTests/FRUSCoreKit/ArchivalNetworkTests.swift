@@ -35,6 +35,8 @@ import UIKit
 ///   1.0 — Session 2026-08-09: #765 stage 2
 ///   1.1 — index version 69: a file with no subject number folds to its category, a node apart
 ///          from the category's numbered files
+///   1.2 — 2026-12-21 (row L169, the owner's answer 732): the Central Files keep their circle where no class passes
+///          the slider
 @Suite("Archival analytics — network derivation")
 struct ArchivalNetworkBuilderTests {
 
@@ -701,6 +703,40 @@ struct ArchivalNetworkBuilderTests {
         #expect(graph.expandedUmbrella == nil, "nothing replaced it, so nothing was expanded")
     }
 
+    /// An expansion can find classes and have none of them pass the slider. The circle was gone all the same, and the graph
+    /// read as if the focus shared no volumes with the Central Files.
+    @Test("Classes too weak for the slider leave the umbrella's circle in place (row L169)")
+    func weakClassesKeepTheUmbrella() throws {
+        // Over the focus's eight volumes the papers share all eight (1), the Central Files four (0.5) and the class two (0.25).
+        let volumes = (1...8).map { "v\($0)" }
+        let focus = record("f", name: "Focus", volumes: volumes)
+        let papers = record("papers", name: "Papers", volumes: volumes)
+        let umbrella = record(ArchivalCollectionsData.umbrellaCollectionId, name: "Central Files",
+                              repository: "Department of State", volumes: Array(volumes.prefix(4)))
+        let index = try usage(volumes: volumes, collections: [
+            ("f", Array(0..<8), Array(repeating: 10, count: 8)),
+            ("papers", Array(0..<8), Array(repeating: 10, count: 8)),
+            (umbrella.id, Array(0..<4), Array(repeating: 900, count: 4)),
+        ], classes: [("763.72", [0, 1], [40, 30])])
+        func graph(_ expansion: ArchivalUmbrellaExpansion, above slider: Double) -> ArchivalNetworkGraph {
+            ArchivalNetworkBuilder.graph(focus: focus, in: [focus, papers, umbrella], usage: index,
+                                         measure: .sharedVolumes, minimumRelativeStrength: slider,
+                                         expansion: expansion)
+        }
+
+        let tooWeak = graph(.decimalClasses, above: 0.4)
+        #expect(tooWeak.nodes.map(\.name) == ["Papers", "Central Files"], "drew \(tooWeak.nodes.map(\.name))")
+        #expect(tooWeak == graph(.collapsed, above: 0.4), "nothing took the circle's place, so nothing was expanded")
+
+        // The class takes the circle's place as soon as the slider lets it in.
+        let passing = graph(.decimalClasses, above: 0.2)
+        #expect(passing.nodes.map(\.name) == ["Papers", "763.72"], "drew \(passing.nodes.map(\.name))")
+        #expect(passing.expandedUmbrella?.id == umbrella.id)
+
+        // A circle that does not pass the slider itself does not come back in the class's place.
+        #expect(graph(.decimalClasses, above: 0.6).nodes.map(\.name) == ["Papers"])
+    }
+
     @Test("Without the usage index the umbrella cannot expand, and does not pretend to")
     func expansionNeedsTheUsageIndex() {
         let focus = record("f", name: "Focus", volumes: ["v1", "v2"])
@@ -850,6 +886,51 @@ struct ArchivalNetworkBuilderTests {
         #expect(checked == 24, "swept \(checked) combinations, not 24")
     }
 
+    /// The sixty most widely cited collections at the settings the network opens with, under each measure. The four named
+    /// here are the ones the fault was shown to the owner with: at shared volumes no decimal class passes the slider for
+    /// the first two, and no subject-numeric one for the others.
+    @Test("On the shipped authority the Central Files are drawn as classes or as their circle, never neither (row L169)")
+    func shippedUmbrellaIsNeverLost() throws {
+        let records = Self.shipped
+        try #require(!records.isEmpty)
+        let index = try #require(CollectionUsageIndexStore.shared)
+        let umbrella = ArchivalCollectionsData.umbrellaCollectionId
+        let foci = records.filter { $0.id != umbrella }.sorted {
+            $0.volumeIds.count != $1.volumeIds.count ? $0.volumeIds.count > $1.volumeIds.count : $0.name < $1.name
+        }.prefix(60)
+        var lost: [String] = [], keptItsCircle: Set<String> = [], drawnAsClasses = 0
+        for focus in foci {
+            for measure in ArchivalEdgeMeasure.allCases {
+                func graph(_ expansion: ArchivalUmbrellaExpansion) -> ArchivalNetworkGraph {
+                    ArchivalNetworkBuilder.graph(focus: focus, in: records, usage: index, measure: measure,
+                                                 minimumRelativeStrength: 0.25, expansion: expansion)
+                }
+                let whole = graph(.collapsed)
+                guard whole.nodes.contains(where: { $0.id == umbrella }) else { continue }
+                for expansion in [ArchivalUmbrellaExpansion.decimalClasses, .subjectNumeric] {
+                    let split = graph(expansion)
+                    let name = "\(focus.name) | \(measure.rawValue) | \(expansion.rawValue)"
+                    if split.classNodeCount > 0 {
+                        drawnAsClasses += 1
+                    } else if split == whole {
+                        keptItsCircle.insert(name)
+                    } else {
+                        lost.append(name)
+                    }
+                }
+            }
+        }
+        #expect(lost.isEmpty, "\(lost.count) graphs draw neither: \(lost.joined(separator: "; "))")
+        for (name, expansion) in [("Conference Files: Lot 66 D 110", ArchivalUmbrellaExpansion.decimalClasses),
+                                  ("S/S - NSC Files: Lot 70 D 265", .decimalClasses),
+                                  ("S/P – NSC Files: Lot 62 D 1", .subjectNumeric),
+                                  ("Presidential Correspondence: Lot 66 D 204", .subjectNumeric)] {
+            #expect(keptItsCircle.contains("\(name) | sharedVolumes | \(expansion.rawValue)"),
+                    "\(name) no longer keeps its circle: the bundled files moved, or the rule did")
+        }
+        #expect(drawnAsClasses > 0, "no graph drew a class, so the sweep says nothing of the other half of the rule")
+    }
+
     @Test("The cap really does bind on the shipped data, which is why it exists")
     func shippedCapBinds() throws {
         let records = Self.shipped
@@ -991,15 +1072,21 @@ struct ArchivalNetworkSectorZoneTests {
             """)
     }
 
+    /// Since row L169 (the owner's answer 738) the card's sentence is the kit's, `ArchivalCounts.networkGroup`, which has
+    /// one for a group with no partner. `ArchivalNetworkGroupSentenceTests` reads each of its sentences.
     @Test("An empty group says so rather than showing a filter that would blank the canvas")
     func emptyGroupIsExplained() throws {
         let source = try Self.source()
-        #expect(source.contains("archival.network.group.none"))
+        let sentence = try #require(source.range(of: "Text(ArchivalCounts.networkGroup(category, in: graph,"))
         // The filter button lives inside the non-empty branch, so a sector with no partners
         // above the threshold cannot be filtered to nothing.
-        let none = try #require(source.range(of: "archival.network.group.none"))
+        let holdsPartners = try #require(source.range(of: "if !partners.isEmpty {",
+                                                      range: sentence.upperBound..<source.endIndex))
         let only = try #require(source.range(of: "archival.network.group.only"))
-        #expect(none.upperBound < only.lowerBound)
+        #expect(holdsPartners.upperBound < only.lowerBound)
+        // The card reads the whole graph, whatever the filter draws, which is what its sentence says.
+        #expect(source.contains("graphRegion(drawnGraph(graph))"))
+        #expect(source.contains("infoDock(graph)"))
         #expect(source.contains("guard !kept.isEmpty else { return graph }"),
                 "an empty survivor set must fall back to the full graph rather than draw nothing")
     }
@@ -1581,6 +1668,194 @@ struct ArchivalNetworkCaptionTests {
                                                      measure: .sharedVolumes, minimumRelativeStrength: 0.25,
                                                      expansion: .collapsed)
         #expect(ArchivalNetworkBuilder.layout(collapsed, in: CGSize(width: 1000, height: 640)).hullCaption == nil)
+    }
+}
+
+// MARK: - ArchivalNetworkGroupSentenceTests
+
+/// The Network's card for a selected wedge (row L169): `ArchivalCounts.networkGroup`, which has a sentence for each state
+/// a wedge can hold. Each expectation is the owner's own text (answer 738), or that text around another name or count.
+///
+/// The figures in the approved text were measured on the bundled indexes at the slider's default. These graphs are made by
+/// hand, so an index that is regenerated moves none of them.
+///
+/// Version history:
+///   1.0 — 2026-12-21: row L169
+@Suite("Archival network — the group card's sentence (row L169)")
+struct ArchivalNetworkGroupSentenceTests {
+
+    /// The locale the counts below are grouped in.
+    private static let us = Locale(identifier: "en_US")
+
+    /// The card's sentence for the lot files, in a graph of `lots` and then of as many libraries as `libraries` says.
+    ///
+    /// - Parameters:
+    ///   - lots: The lot files the graph draws, each a name and the volumes it shares with the focus, in the graph's order.
+    ///   - libraries: How many presidential libraries it draws after them, each sharing 90 volumes, more than any lot file.
+    private func sentence(_ lots: [(name: String, volumes: Int)], libraries: Int = 0,
+                          canLowerThreshold: Bool = true) -> String {
+        func node(_ id: String, _ name: String, _ category: ArchivalRepositoryCategory, _ volumes: Int) -> ArchivalNetworkNode {
+            ArchivalNetworkNode(id: id, label: name, name: name, kind: .collection, category: category,
+                                sharedVolumeCount: volumes, sharedDocumentCount: 0, measureValue: 1, relativeStrength: 1)
+        }
+        let nodes = lots.enumerated().map { node("lot\($0.offset)", $0.element.name, .lotFile, $0.element.volumes) }
+            + (0..<libraries).map { node("library\($0)", "Library \($0)", .presidentialLibrary, 90) }
+        let focus = AuthorityCollectionRecord(id: "focus", name: "Focus Collection", repository: nil, lotFileNorm: nil,
+                                              volumeIds: ["v1", "v2"])
+        let graph = ArchivalNetworkGraph(focus: focus, focusCategory: .stateDepartment, nodes: nodes,
+                                         nodesAboveThreshold: nodes.count, partnersTotal: nodes.count,
+                                         strongestMeasureValue: 1, expandedUmbrella: nil)
+        return ArchivalCounts.networkGroup(.lotFile, in: graph, canLowerThreshold: canLowerThreshold, locale: Self.us)
+    }
+
+    @Test("Some of the graph's partners: one leads, several tie, or all share the same number")
+    func someOfThePartners() {
+        #expect(sentence([("INR – NIE Files", 40), ("IO Files", 12), ("Lot 54 D 270", 3), ("NAC Files", 3), ("CFM Files", 2)],
+                         libraries: 18)
+                == "The full graph shows 23 partners, 5 of them in this group. Of those 5, INR – NIE Files shares the most volumes: 40.")
+        #expect(sentence([("Dulles Papers", 42), ("Whitman File", 42), ("IO Files", 9), ("NAC Files", 8), ("CFM Files", 3),
+                          ("Lot 54 D 270", 2)], libraries: 12)
+                == "The full graph shows 18 partners, 6 of them in this group. Of those 6, Dulles Papers is one of 2 that share the most volumes: 42 each.")
+        #expect(sentence([("Dulles Papers", 14), ("Whitman File", 14)], libraries: 16)
+                == "The full graph shows 18 partners, 2 of them in this group, with 14 shared volumes each.")
+        #expect(sentence([("Central Foreign Policy File", 24)], libraries: 18)
+                == "The full graph shows 19 partners, 1 of them in this group: Central Foreign Policy File, with 24 shared volumes.")
+    }
+
+    @Test("Every one of the graph's partners: the only one, both of two, or all of more")
+    func everyPartner() {
+        #expect(sentence([("IO Files", 2)])
+                == "The full graph shows 1 partner, and it’s in this group: IO Files, with 2 shared volumes.")
+        #expect(sentence([("IO Files", 2), ("NAC Files", 2)])
+                == "The full graph shows 2 partners, both in this group, with 2 shared volumes each.")
+        #expect(sentence([("Lot 52–M45", 3), ("NAC Files", 2)])
+                == "The full graph shows 2 partners, both in this group. Lot 52–M45 shares the most volumes: 3.")
+        #expect(sentence([("IO Files", 2), ("NAC Files", 2), ("CFM Files", 2)])
+                == "The full graph shows 3 partners, all in this group, with 2 shared volumes each.")
+        #expect(sentence([("Roosevelt Papers", 6), ("IO Files", 5), ("NAC Files", 5), ("CFM Files", 2), ("Lot 54 D 270", 2),
+                          ("Lot 60 D 137", 2)])
+                == "The full graph shows 6 partners, all in this group. Roosevelt Papers shares the most volumes: 6.")
+        #expect(sentence([("White House Files", 4), ("IO Files", 4), ("NAC Files", 4), ("CFM Files", 4), ("Lot 54 D 270", 2),
+                          ("Lot 60 D 137", 2)])
+                == "The full graph shows 6 partners, all in this group. White House Files is one of 4 that share the most volumes: 4 each.")
+    }
+
+    @Test("No partner: the slider is offered only while it can go lower")
+    func noPartner() {
+        #expect(sentence([], libraries: 3)
+                == "No partner in this group has a link strong enough to show. Lower “Show links above” to look for weaker ones.")
+        #expect(sentence([], libraries: 3, canLowerThreshold: false)
+                == "No partner in this group has a link strong enough to show.")
+    }
+
+    @Test("The one that shares the most volumes is named, wherever the measure ranks it")
+    func namesByVolumes() {
+        // The graph ranks by the share of volumes in common, or by documents, so its first partner can share fewer volumes.
+        #expect(sentence([("Dulles Papers", 12), ("Whitman File", 40)], libraries: 1)
+                == "The full graph shows 3 partners, 2 of them in this group. Of those 2, Whitman File shares the most volumes: 40.")
+        // Of several that tie, the first in the graph's order.
+        #expect(sentence([("IO Files", 3), ("Whitman File", 40), ("Dulles Papers", 40)])
+                == "The full graph shows 3 partners, all in this group. Whitman File is one of 2 that share the most volumes: 40 each.")
+    }
+
+    @Test("Counts are grouped, and a long name is cut like every name in a panel's sentence")
+    func countsAndLongNames() {
+        #expect(sentence([("IO Files", 1_204)], libraries: 1_304)
+                == "The full graph shows 1,305 partners, 1 of them in this group: IO Files, with 1,204 shared volumes.")
+        let long = String(repeating: "Conference Files ", count: 12)
+        let cut = ArchivalNetworkBuilder.sentenceName(long)
+        #expect(cut.hasSuffix("…"))
+        #expect(sentence([(long, 3), ("IO Files", 2)])
+                == "The full graph shows 2 partners, both in this group. \(cut) shares the most volumes: 3.")
+    }
+}
+
+// MARK: - ArchivalNetworkCardNameTests
+
+/// The two cards' sentences around a name that ends in a mark (row L169).
+///
+/// The authority takes a collection's name from a volume's list of sources, and 260 of the 3,977 bundled ones keep the mark
+/// the list printed after it: *Rusk Files:*, *ODDI Registry of NIE and SNIE Files.* Inside a sentence the mark goes, unless
+/// it's the period of an abbreviation; at the sentence's end the abbreviation's goes too, since the sentence has its own.
+///
+/// Version history:
+///   1.0 — 2026-12-22: row L169
+@Suite("Archival network — a card's sentence around a name that ends in a mark (row L169)")
+struct ArchivalNetworkCardNameTests {
+
+    /// Bundled names, one of each kind: as they're filed, before another word or a comma, and before the sentence's period.
+    ///
+    /// Two bundled names have a space before their period, and a card cuts both long before it. One is here as the card
+    /// shows it, beside a made-up name short enough to reach the mark.
+    private static let names: [(filed: String, inside: String, atTheEnd: String)] = [
+        ("ODDI Registry of NIE and SNIE Files.", "ODDI Registry of NIE and SNIE Files", "ODDI Registry of NIE and SNIE Files"),
+        ("Rusk Files:", "Rusk Files", "Rusk Files"),
+        ("Glenn R. Schleede Files,", "Glenn R. Schleede Files", "Glenn R. Schleede Files"),
+        ("National Defense University, Fort McNair, Washington, D.C.", "National Defense University, Fort McNair, Washington, D.C.",
+         "National Defense University, Fort McNair, Washington, D.C"),
+        ("National Defense University, Washington, D. C.", "National Defense University, Washington, D. C.",
+         "National Defense University, Washington, D. C"),
+        ("POL HK – US , political affairs and relations, Hong Kong and the U.S.",
+         "POL HK – US , political affairs and relations, Hong Kong and the U.S.",
+         "POL HK – US , political affairs and relations, Hong Kong and the U.S"),
+        ("Papers of Arthur Schlesinger, Jr.", "Papers of Arthur Schlesinger, Jr.", "Papers of Arthur Schlesinger, Jr"),
+        ("US Govt-State Dept.", "US Govt-State Dept.", "US Govt-State Dept"),
+        ("Conference Files, 1953 ff.", "Conference Files, 1953 ff.", "Conference Files, 1953 ff"),
+        ("Directorate of Operations Near East Division files, including material concerning the attack on the USS Liberty .",
+         "Directorate of Operations Near East Division files, including material…",
+         "Directorate of Operations Near East Division files, including material…"),
+        ("Near East Division Files .", "Near East Division Files", "Near East Division Files"),
+        ("INR – NIE Files", "INR – NIE Files", "INR – NIE Files"),
+    ]
+
+    /// A graph of one lot file, or of two, around a focus.
+    private func graph(focus: String, lots: [(name: String, volumes: Int)], documents: Int? = nil) -> ArchivalNetworkGraph {
+        let nodes = lots.enumerated().map { place, lot in
+            ArchivalNetworkNode(id: "lot\(place)", label: lot.name, name: lot.name, kind: .collection, category: .lotFile,
+                                sharedVolumeCount: lot.volumes, sharedDocumentCount: documents, measureValue: 1, relativeStrength: 1)
+        }
+        return ArchivalNetworkGraph(
+            focus: AuthorityCollectionRecord(id: "focus", name: focus, repository: nil, lotFileNorm: nil, volumeIds: ["v1", "v2"]),
+            focusCategory: .stateDepartment, nodes: nodes, nodesAboveThreshold: nodes.count, partnersTotal: nodes.count,
+            strongestMeasureValue: 1, expandedUmbrella: nil)
+    }
+
+    @Test("The group's card: before a comma, and as the sentence's first words")
+    func groupCard() {
+        let us = Locale(identifier: "en_US")
+        for name in Self.names {
+            #expect(ArchivalCounts.networkGroup(.lotFile, in: graph(focus: "Focus", lots: [(name.filed, 3)]),
+                                                canLowerThreshold: true, locale: us)
+                    == "The full graph shows 1 partner, and it’s in this group: \(name.inside), with 3 shared volumes.")
+            #expect(ArchivalCounts.networkGroup(.lotFile, in: graph(focus: "Focus", lots: [(name.filed, 3), ("IO Files", 2)]),
+                                                canLowerThreshold: true, locale: us)
+                    == "The full graph shows 2 partners, both in this group. \(name.inside) shares the most volumes: 3.")
+        }
+    }
+
+    @Test("The selected partner's card: before the sentence's own period, and before a comma")
+    func partnerCard() throws {
+        // An index with no row for the focus, which is what the card's third sentence says.
+        let payload: [String: Any] = [
+            "schemaVersion": 1, "generated": "2026-12-22", "volumes": ["v1", "v2"], "volumeNoteCounts": [0, 0],
+            "collectionIds": ["lot0"], "classKeys": [String](), "categories": [String](),
+            "collections": [["k": 0, "v": [0, 1], "n": [5, 5]]], "classes": [[String: Any]](), "volumeCategories": [[String: Any]](),
+            "coverage": ["volumesScanned": 2, "volumesWithNotes": 2, "noteCount": 0, "notesInACollection": 0,
+                         "notesWithAClassKey": 0, "authorityCollectionCount": 1, "authorityCollectionsReached": 1],
+        ]
+        let usage = try JSONDecoder().decode(CollectionUsageIndex.self, from: JSONSerialization.data(withJSONObject: payload))
+        func detail(_ focus: String, documents: Int?, usage: CollectionUsageIndex?) throws -> String {
+            let graph = graph(focus: focus, lots: [("IO Files", 3)], documents: documents)
+            return ArchivalNetworkBuilder.cardDetail(for: try #require(graph.nodes.first), in: graph, usage: usage)
+        }
+        for name in Self.names {
+            #expect(try detail(name.filed, documents: 31, usage: usage)
+                    == "3 volumes cite both this and \(name.atTheEnd). In those volumes the two jointly supplied 31 documents — for each volume, the smaller of their two document counts, summed.")
+            #expect(try detail(name.filed, documents: nil, usage: usage)
+                    == "3 volumes cite both this and \(name.atTheEnd). No document source note resolves to \(name.inside), so the documents the two supplied are not counted.")
+            #expect(try detail(name.filed, documents: nil, usage: nil)
+                    == "3 volumes cite both this and \(name.atTheEnd). The documents they supplied are not counted, because the document-usage index could not be loaded.")
+        }
     }
 }
 

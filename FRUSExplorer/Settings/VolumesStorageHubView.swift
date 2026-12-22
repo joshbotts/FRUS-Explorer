@@ -368,7 +368,7 @@ struct VolumesStorageHubView: View {
                                   defaultValue: "Download from GitHub…"),
                     systemImage: "arrow.down.circle",
                     detail: String(localized: "settings.hub.download.detail",
-                                   defaultValue: "Browse the whole catalogue, or take a subseries at once.")
+                                   defaultValue: "Browse the whole catalog, or take a subseries at once.")
                 )
             }
 

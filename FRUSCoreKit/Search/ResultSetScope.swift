@@ -144,6 +144,8 @@ public struct SearchRunLedger: Equatable, Sendable {
 ///         `CorpusCaptureTruncation`, which the app's `WorkingCorpus.CaptureTruncation` already was; and
 ///         `narrowing(ofRowsSignedBy:)` takes the data files and the locale the appendix's phrases are read with, which
 ///         the app's overload passes
+///   1.9 — 2026-12-21 (row L169, the owner's answer 738): the record of a keyword list ranked by a question sets its
+///         comma inside the query's quotation marks
 public struct ResultSetScope: Equatable, Sendable {
 
     // MARK: - The sets
@@ -748,10 +750,12 @@ public struct ResultSetScope: Equatable, Sendable {
             }
         } else if case .rankedByMeaning = route {
             // A corpus stores a set and not an order, but the record says the list was ranked, and what
-            // it was a list of: the question is the corpus's `sourceQuery` (#1577 lane 4).
+            // it was a list of: the question is the corpus's `sourceQuery` (#1577 lane 4). The comma goes inside a
+            // query's quotation marks (the owner's answer 738); a browse's name comes without any.
             description = layerBaseLabel.map {
-                String(format: String(localized: "corpus.save.source.rankedByMeaning %@",
-                                      defaultValue: "Search results for %@, ranked by a question"), $0)
+                SemanticMapPlateScope.insideQuotes(String(format: String(
+                    localized: "corpus.save.source.rankedByMeaning %@",
+                    defaultValue: "Search results for %@, ranked by a question"), $0))
             } ?? String(localized: "corpus.save.source.rankedByMeaning.unlabelled",
                         defaultValue: "Search results, ranked by a question")
         } else {
