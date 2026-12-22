@@ -870,7 +870,7 @@ struct BrowseAxisTile: View {
 ///   1.1 — #1431: `isOpen`, as on `BrowseAxisTile`
 ///   1.2 — L21 (UI review A11Y-5, #1921): `spokenLabel`, as on `BrowseAxisTile`
 ///   1.3 — L165 (the owner's answer 732): *Administrations* is drawn whole in the iPad's list pane, where it read
-///          *Administrati…*: no spacer after the title, and a title may shrink to 80%, not 85%
+///          *Administrati…*: no spacer after the title, and a title may shrink to 70%, not 85%
 struct BrowseAxisGridTile: View {
     let title: String
     let systemImage: String
@@ -890,13 +890,13 @@ struct BrowseAxisGridTile: View {
                     .font(.system(size: 21))
                     .foregroundStyle(Color.accentColor)
                     .accessibilityHidden(true)
-                // *Administrations* takes 82% in the narrowest tile, 145 pt wide beside the iPad's tab sidebar, and
-                // 86% to 88% without the sidebar. The other titles are drawn at their full size (L165).
+                // *Administrations* is drawn at about 78% in the narrowest tile, 145 pt wide beside the iPad's tab
+                // sidebar, and smaller there with Bold Text. The other titles are drawn at their full size (L165).
                 Text(title)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 14)

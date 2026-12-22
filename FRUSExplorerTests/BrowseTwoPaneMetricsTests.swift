@@ -927,8 +927,9 @@ struct BrowseTileVoiceControlTests {
 /// The iPad's list pane is 340 points wide. Beside the tab sidebar the list insets its rows by 20 points a side, and the
 /// grid keeps 10 between its columns, so a tile there is 145 points wide. *Administrations* read *Administrati…* in it:
 /// a spacer after the title took 8 points of its room, and the title could shrink to 85% and no further, where it needs
-/// 82%. The tiles are found in `CorpusView`, so one added later is held to this too, and each is drawn as the app draws
-/// it and read by Vision.
+/// about 78%. That's less than the widths alone say, since the system font sets small type wider: at 80% of its size the
+/// word is 82.5% as wide, and still cut. The tiles are found in `CorpusView`, so one added later is held to this too, and
+/// each is drawn as the app draws it, with Bold Text off and on, and read by Vision.
 ///
 /// Version history:
 ///   1.0 — L165: initial implementation
@@ -943,14 +944,15 @@ struct BrowseGridTileTitleTests {
         return source.matches(of: tile).map { (String($0.output.1), $0.output.2.map(String.init) ?? SemanticGlyph.clusters) }
     }
 
-    @Test("the narrowest tile holds its title whole")
+    @Test("the narrowest tile holds its title whole, with Bold Text too", arguments: [LegibilityWeight.regular, .bold])
     @MainActor
-    func theNarrowestTileHoldsItsTitle() throws {
+    func theNarrowestTileHoldsItsTitle(weight: LegibilityWeight) throws {
         let tiles = try Self.tiles()
         try #require(tiles.count == 6, "the scan read \(tiles.count) grid tiles in CorpusView, where L165 left six")
         let width = (BrowseTwoPaneMetrics.listPaneWidth - 2 * 20 - 10) / 2
         for tile in tiles {
             let view = BrowseAxisGridTile(title: tile.title, systemImage: tile.symbol, spokenLabel: tile.title) {}
+                .environment(\.legibilityWeight, weight)
             let read = try RenderedText.recognizedLines(in: view, width: width)
             #expect(read.contains { $0.contains(tile.title) },
                     "a tile \(Int(width)) points wide draws “\(read.joined(separator: " "))” for \(tile.title)")
