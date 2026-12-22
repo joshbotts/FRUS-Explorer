@@ -1703,6 +1703,8 @@ struct ExportProofTests {
         var totalTokens: Int
         /// A working corpus's coverage on the device, or `nil` for any other scope.
         var coverage: WorkingCorpusResolution?
+        /// How much of a saved search is counted, or `nil` for any other scope and for a search counted whole.
+        var searchCut: SavedSearchCut?
         /// The Distinctive ranking, or `nil` under Frequency.
         var ranking: KeynessCloud.Ranking?
         /// The words the image's layout was offered: the cloud's words under Frequency, the over-represented ones
@@ -1740,7 +1742,7 @@ struct ExportProofTests {
         WordCloudAnalyticsExport.provenance(
             title: cloud.title, result: cloud.result, lens: .allTerms,
             lensLabel: ExportProofAppStrings.value("wordcloud.lens.all"), coverage: cloud.coverage,
-            tuning: cloudTuning, excludeBoilerplate: true, hiddenByHand: cloud.hidden,
+            searchCut: cloud.searchCut, tuning: cloudTuning, excludeBoilerplate: true, hiddenByHand: cloud.hidden,
             globalStops: cloud.globalStops, lensStops: cloud.lensStops, ranking: cloud.ranking,
             indexedVolumes: cloud.indexedVolumes, locale: ExportProof.locale)
     }
@@ -1750,8 +1752,8 @@ struct ExportProofTests {
     private static func cloudCaption(_ cloud: CloudState, drawn: Int) -> String {
         WordCloudAnalyticsExport.figureCaption(
             statement: ExportProof.stamped(cloudStatement(cloud)), result: cloud.result, lens: .allTerms,
-            coverage: cloud.coverage, drawnTerms: drawn, offeredTerms: cloud.offeredTerms, ranking: cloud.ranking,
-            host: ExportProof.host)
+            coverage: cloud.coverage, searchCut: cloud.searchCut, drawnTerms: drawn,
+            offeredTerms: cloud.offeredTerms, ranking: cloud.ranking, host: ExportProof.host)
     }
 
     @Test("The word cloud: its image's caption and its CSV, by frequency and by keyness")
@@ -1860,6 +1862,18 @@ struct ExportProofTests {
                          caption: Self.cloudCaption(partial, drawn: drawn),
                          baseCaption: Self.cloudCaption(corpus, drawn: drawn),
                          note: "By frequency, on a device that has indexed every volume but \(unindexed).")
+
+        // A saved search with more results than its cloud counts (row L172, the owner's answer 786): the owner's example,
+        // *armistice* over the whole series.
+        let searchLimit = 1_000, results = 6_987
+        let search = CloudState(title: "Armistice", documentCount: searchLimit, totalTokens: words(searchLimit),
+                                searchCut: SavedSearchCut(counted: searchLimit, total: results), offeredTerms: termLimit,
+                                indexedVolumes: everyVolume)
+        document.situation("3. A saved search",
+                           ["The Word Cloud of the saved search “\(search.title),” which finds \(number(results)) documents. The cloud counts the search's first \(number(searchLimit)) results."])
+        document.export("The image and the CSV, by frequency")
+        document.caption(Self.cloudCaption(search, drawn: drawn))
+        document.csv(Self.cloudStatement(search))
         ExportProof.check(document.text, file: "word-cloud.md")
     }
 

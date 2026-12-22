@@ -50,6 +50,8 @@ import WordCloudKit
 ///          server, as the web edition's are, a working corpus's documents are indexed on this server
 ///   1.6 — 2026-12-22 (row L172, the owner's answer 837): the reference's coverage says that a rarer word has an empty
 ///          cell in the table, as it now has, where it said that the word was marked
+///   1.7 — 2026-12-22 (row L172, the owner's answers 740 and 786): a saved search's cloud says that it counts the search's
+///          first results alone (``SavedSearchCut``), in the CSV's caveats and in the image's caption
 public enum WordCloudAnalyticsExport {
 
     // MARK: The statement
@@ -75,6 +77,7 @@ public enum WordCloudAnalyticsExport {
     ///   - lens: The lens in force.
     ///   - lensLabel: The lens's name, as its chip names it.
     ///   - coverage: What a working corpus amounts to on the device, or `nil` for a scope that is not one.
+    ///   - searchCut: How much of a saved search is counted, or `nil` for any other scope and for a search counted whole.
     ///   - tuning: The Word Cloud's tuning, as the scope was counted with it.
     ///   - excludeBoilerplate: Whether FRUS boilerplate was removed.
     ///   - hiddenByHand: The words hidden by hand in this cloud, for good or for this session.
@@ -87,7 +90,8 @@ public enum WordCloudAnalyticsExport {
     ///   - locale: The locale that groups the counts; the reader's own unless a host passes one.
     /// - Returns: The statement.
     public static func provenance(title: String, result: WordCloudResult, lens: WordCloudLens, lensLabel: String,
-                                  coverage: WorkingCorpusResolution?, tuning: WordCloudTuning,
+                                  coverage: WorkingCorpusResolution?, searchCut: SavedSearchCut? = nil,
+                                  tuning: WordCloudTuning,
                                   excludeBoilerplate: Bool, hiddenByHand: Int, globalStops: Int, lensStops: Int,
                                   ranking: KeynessCloud.Ranking?, indexedVolumes: AnalyticsProvenance.IndexedVolumes,
                                   locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
@@ -105,6 +109,10 @@ public enum WordCloudAnalyticsExport {
         // indexed here, which may be fewer than the corpus names.
         if let coverageLine = coverageCaveat(coverage, place: indexedVolumes.place) {
             caveats.append(coverageLine)
+        }
+        // And how much of a saved search was counted (L172), which the scope's name does not say.
+        if let searchCut {
+            caveats.append(searchCut.exportSentence(locale: locale))
         }
         caveats += [
             String(format: String(localized: "wordcloud.export.caveat.stopwords %@ %@",
@@ -242,6 +250,7 @@ public enum WordCloudAnalyticsExport {
     ///     ranking counted (row L137, #2239).
     ///   - lens: The lens in force.
     ///   - coverage: What a working corpus amounts to on the device, or `nil` for a scope that is not one.
+    ///   - searchCut: How much of a saved search is counted, or `nil` for any other scope and for a search counted whole.
     ///   - drawnTerms: How many words the layout actually placed. The cloud can rank many more than the plate draws,
     ///     so this is counted from the placements — a caption built from the cloud's words would claim words the
     ///     reader cannot find.
@@ -250,7 +259,8 @@ public enum WordCloudAnalyticsExport {
     ///   - host: The host the counts, the credit and the date are written for.
     /// - Returns: The caption line.
     public static func figureCaption(statement: AnalyticsProvenance, result: WordCloudResult, lens: WordCloudLens,
-                                     coverage: WorkingCorpusResolution?, drawnTerms: Int, offeredTerms: Int,
+                                     coverage: WorkingCorpusResolution?, searchCut: SavedSearchCut? = nil,
+                                     drawnTerms: Int, offeredTerms: Int,
                                      ranking: KeynessCloud.Ranking?, host: AnalyticsProvenance.Host) -> String {
         [
             // Through `CountCopy` (#1374): the ungrouped number reached the exported PNG. Under a Distinctive ranking,
@@ -261,6 +271,8 @@ public enum WordCloudAnalyticsExport {
             // plate was made, or the server where the host's volumes are on one (#2197). `nil`, and so absent, for
             // every other scope.
             coverage?.coverageDescription(for: host.place),
+            // How much of a saved search was counted (L172), as a segment: the sentence without its period.
+            searchCut.map { String($0.exportSentence(locale: host.locale).dropLast()) },
             figureCaptionTerms(drawn: drawnTerms, of: offeredTerms, locale: host.locale),
             // Without this a keyness plate and a frequency plate are indistinguishable once they
             // leave the app, and they are answers to different questions.
@@ -567,5 +579,56 @@ public enum WordCloudAnalyticsExport {
         guard countedAsPrinted(result, lens: lens) else { return nil }
         return String(localized: "wordcloud.export.caption.countedAsPrinted",
                       defaultValue: "counted as printed on this device; another device may count differently")
+    }
+}
+
+// MARK: - SavedSearchCut
+
+/// How much of a saved search a word cloud counts, where it doesn't count all of it (row L172, the owner's answers 740
+/// and 786).
+///
+/// A saved search's cloud counts the search's first 1,000 results, in the search's own order, which is by how well each
+/// matches. It carried the search's name and said nothing of the rest, where the semantic map says of the same search
+/// that only its first 1,000 results are in scope. The cloud says so now under its title, in the CSV's caveats and in an
+/// exported image's caption, and a search with no more results than that says nothing.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (row L172): initial implementation
+public struct SavedSearchCut: Equatable, Sendable {
+
+    /// How many of the search's results the cloud counts, its first.
+    public let counted: Int
+    /// How many results the search has.
+    public let total: Int
+
+    /// The cut, or `nil` where the cloud counts every result.
+    ///
+    /// - Parameters:
+    ///   - counted: How many of the search's results the cloud counts.
+    ///   - total: How many results the search has.
+    public init?(counted: Int, total: Int) {
+        guard total > counted else { return nil }
+        self.counted = counted
+        self.total = total
+    }
+
+    /// Under the cloud's title: "Counts the first 1,000 of this search’s 6,987 results."
+    ///
+    /// - Parameter locale: The locale that groups the counts; the reader's own unless a test or a host passes one.
+    /// - Returns: The sentence.
+    public func sentence(locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: String(localized: "wordcloud.scope.searchCut %@ %@",
+                              defaultValue: "Counts the first %1$@ of this search’s %2$@ results."),
+               counted.formatted(.number.locale(locale)), total.formatted(.number.locale(locale)))
+    }
+
+    /// In a file, whose reader has no search on screen: "Counts the first 1,000 of the saved search’s 6,987 results."
+    ///
+    /// - Parameter locale: The locale that groups the counts; the reader's own unless a test or a host passes one.
+    /// - Returns: The sentence.
+    public func exportSentence(locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: String(localized: "wordcloud.export.caveat.searchCut %@ %@",
+                              defaultValue: "Counts the first %1$@ of the saved search’s %2$@ results."),
+               counted.formatted(.number.locale(locale)), total.formatted(.number.locale(locale)))
     }
 }

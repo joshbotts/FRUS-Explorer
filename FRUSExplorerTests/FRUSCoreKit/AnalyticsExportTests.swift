@@ -1127,6 +1127,44 @@ struct AnalyticsWordCloudExportTests {
         #expect(lines.contains { $0.contains("Scope: Berlin Crisis") })
     }
 
+    /// Row L172 (the owner's answers 740 and 786), in the owner's words and with the owner's example: *armistice* finds
+    /// 6,987 documents in the whole series, and a saved search's cloud counts the first 1,000.
+    @Test("A saved search counted in part says so on screen, in the CSV and in the image's caption, and one counted whole doesn't")
+    func aSavedSearchCountedInPartSaysSo() throws {
+        let english = Locale(identifier: "en_US")
+        let cut = try #require(SavedSearchCut(counted: 1_000, total: 6_987))
+        #expect(cut.sentence(locale: english) == "Counts the first 1,000 of this search’s 6,987 results.")
+        let inAFile = "Counts the first 1,000 of the saved search’s 6,987 results."
+        #expect(cut.exportSentence(locale: english) == inAFile)
+        #expect(SavedSearchCut(counted: 1_000, total: 1_000) == nil && SavedSearchCut(counted: 20, total: 20) == nil)
+
+        let result = WordCloudResult(terms: [], documentCount: 1_000, totalTokenCount: 250_000, lens: .allTerms,
+                                     languageAnalysis: .fullyWorking)
+        let device = AnalyticsProvenance.IndexedVolumes(
+            indexedVolumeIds: ["frus1951v07p1"],
+            catalog: AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: ["frus1951v07p1", "frus1951v07p2"], listing: nil))
+        let host = AnalyticsProvenance.Host(appVersion: "1.1.1", locale: english)
+        func files(_ cut: SavedSearchCut?) -> (caveats: [String], caption: String) {
+            let statement = WordCloudAnalyticsExport.provenance(
+                title: "Armistice", result: result, lens: .allTerms, lensLabel: "All terms", coverage: nil, searchCut: cut,
+                tuning: .standard, excludeBoilerplate: true, hiddenByHand: 0, globalStops: 0, lensStops: 0, ranking: nil,
+                indexedVolumes: device, locale: english)
+            return (statement.allCaveats(for: host), WordCloudAnalyticsExport.figureCaption(
+                statement: statement, result: result, lens: .allTerms, coverage: nil, searchCut: cut, drawnTerms: 140,
+                offeredTerms: 1_000, ranking: nil, host: host))
+        }
+        let part = files(cut), whole = files(nil)
+        // Beside the Population caveat, whose count of documents it explains.
+        let at = try #require(part.caveats.firstIndex(of: inAFile), "\(part.caveats)")
+        #expect(part.caveats[at - 1].hasPrefix("Population: these counts cover the 1,000 documents"))
+        // The caption is a line of segments, so there the sentence goes without its period.
+        #expect(part.caption.hasPrefix(
+            "1,000 documents · Counts the first 1,000 of the saved search’s 6,987 results · 140 of 1,000 terms drawn · "),
+                "\(part.caption)")
+        #expect(whole.caveats == part.caveats.filter { $0 != inAFile })
+        #expect(!whole.caption.contains("Counts the first"))
+    }
+
     /// Guards the default: every dashboard chart IS date-based and must keep both disclosures.
     @Test("A dating export still carries both date disclosures")
     func datingKeepsDateClaims() {

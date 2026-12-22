@@ -556,6 +556,8 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///          sheet says what Distinctive leaves out
 ///   1.19 — 2026-12-18 (row L139, #2229): *Show hidden words*, a term's spoken count and
 ///          Distinctive's two notes on the floor it ranked over say one in the singular, through `CountCopy.phrase`
+///   1.20 — 2026-12-22 (row L172, the owner's answers 740 and 786): a saved search's cloud says under its count that it
+///          counts the search's first results, and of how many, and so do its files
 
 struct WordCloudView: View {
 
@@ -614,6 +616,9 @@ struct WordCloudView: View {
     /// What a working corpus amounts to on this device (L65): the sentence the cloud states beside its count and in
     /// its exports. `nil` for every other scope.
     @State private var coverage: WorkingCorpusResolution?
+    /// How much of a saved search the cloud counts, handed back with the count (L172); `nil` for every other scope, and
+    /// for a search counted whole.
+    @State private var searchCut: SavedSearchCut?
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var placements: [PlacedWord] = []
@@ -1159,7 +1164,7 @@ struct WordCloudView: View {
     private var cloudProvenance: AnalyticsProvenance {
         WordCloudAnalyticsExport.provenance(
             title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage,
-            tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate,
+            searchCut: searchCut, tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate,
             hiddenByHand: hiddenWords.union(sessionHiddenWords).count,
             globalStops: WordCloudSettings.globalStopwords.count,
             lensStops: WordCloudSettings.lensStopwords(lens).count,
@@ -1195,7 +1200,7 @@ struct WordCloudView: View {
     /// - Returns: The caption line.
     private func cloudFigureCaption(statement: AnalyticsProvenance, drawnTerms: Int) -> String {
         WordCloudAnalyticsExport.figureCaption(
-            statement: statement, result: result, lens: lens, coverage: coverage,
+            statement: statement, result: result, lens: lens, coverage: coverage, searchCut: searchCut,
             drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)
     }
 
@@ -1287,6 +1292,15 @@ struct WordCloudView: View {
                         .foregroundStyle(coverage.isComplete ? Color.secondary : FRUSTheme.warningText)
                         // The cloud's own line, which a UI test tells from the row's same sentence under the sheet.
                         .accessibilityIdentifier("wordcloud.header.coverage")
+                }
+                // How much of a saved search the cloud counts, where that isn't all of it (L172, the owner's words). Under
+                // Distinctive the line above may count a few documents fewer, since it leaves out front matter.
+                if let searchCut {
+                    Text(searchCut.sentence())
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("wordcloud.header.searchCut")
                 }
                 // A word lens counted without the lemmatiser counts printed forms, so
                 // "negotiate" and "negotiated" are two words here and one on a device whose
@@ -1785,7 +1799,7 @@ struct WordCloudView: View {
         }
 
         do {
-            let (computed, loadedTitle, loadedCoverage) = try await WordCloudLoader.load(
+            let (computed, loadedTitle, loadedCoverage, loadedCut) = try await WordCloudLoader.load(
                 scope: scope, excludeBoilerplate: excludeBoilerplate,
                 hiddenWords: hiddenWords, limit: Self.termLimit, lens: lens,
                 appState: appState, modelContext: modelContext, progress: handler
@@ -1793,6 +1807,7 @@ struct WordCloudView: View {
             if Task.isCancelled { return }
             title = loadedTitle
             coverage = loadedCoverage
+            searchCut = loadedCut
             result = computed
         } catch is CancellationError {
             return

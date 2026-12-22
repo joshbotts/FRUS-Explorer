@@ -27,7 +27,8 @@ import SwiftData
 ///          (`persistentUnder:`, where it took `persistent:`)
 ///   1.4 — L117 (answer 242): the fingerprint is read before the scope's documents
 ///   1.5 — 2026-12-22: L172 (the owner's answer 740) — a date range, which now counts every document dated in it, reports
-///          its progress and is kept on disk, as a subseries is (`keepsOnDisk(_:)`, `reportsProgress(_:)`)
+///          its progress and is kept on disk, as a subseries is (`keepsOnDisk(_:)`, `reportsProgress(_:)`); and how much
+///          of a saved search was counted is handed back with the result (answer 786)
 @MainActor
 enum WordCloudLoader {
 
@@ -64,8 +65,9 @@ enum WordCloudLoader {
     ///   - appState: Provides the services and manifest.
     ///   - modelContext: SwiftData context for collection/tag/saved-search resolution.
     ///   - progress: Optional per-chunk progress callback (heavy scopes, and a working corpus, only).
-    /// - Returns: The computed result, a display title, and for a working corpus what it amounts to on this device (L65),
-    ///   or an empty result with an empty title when the word-frequency service is unavailable.
+    /// - Returns: The computed result, a display title, for a working corpus what it amounts to on this device (L65), and
+    ///   for a saved search how much of it was counted where that isn't all (L172), or an empty result with an empty title
+    ///   when the word-frequency service is unavailable.
     static func load(
         scope: WordCloudScope,
         excludeBoilerplate: Bool,
@@ -75,8 +77,9 @@ enum WordCloudLoader {
         appState: AppState,
         modelContext: ModelContext,
         progress: WordCloudProgress? = nil
-    ) async throws -> (result: WordCloudResult, title: String, coverage: WorkingCorpusResolution?) {
-        guard let service = appState.wordFrequencyService else { return (.empty, "", nil) }
+    ) async throws -> (result: WordCloudResult, title: String, coverage: WorkingCorpusResolution?,
+                       searchCut: SavedSearchCut?) {
+        guard let service = appState.wordFrequencyService else { return (.empty, "", nil, nil) }
 
         // The index's fingerprint, read before the scope's documents (L117, answer 242), for the count kept on disk
         // (`persistentUnder:`): a store pass that finishes after it changes it, and the count is then not kept. The
@@ -113,7 +116,7 @@ enum WordCloudLoader {
                 persistentUnder: fingerprint, progress: reportsProgress(scope) ? progress : nil
             )
         }
-        return (result, resolved.title, resolved.coverage)
+        return (result, resolved.title, resolved.coverage, resolved.searchCut)
     }
 
     /// Whether a count of `scope` is kept on disk, so that a later launch need not make it again.

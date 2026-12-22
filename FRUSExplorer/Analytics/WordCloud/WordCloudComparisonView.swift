@@ -67,7 +67,8 @@ struct WordCloudComparisonView: View {
 ///          under its count, as the Word Cloud's header does
 ///   1.4 — L131 (#2235): the list VoiceOver reads in place of the cloud groups each word's count
 ///   1.5 — 2026-12-22: L172 — the column asks for the count the Word Cloud asks for and shows its first 80 words, so the
-///          cloud a comparison is opened from is not counted again: a date range now counts every document in it
+///          cloud a comparison is opened from is not counted again: a date range now counts every document in it; and a
+///          saved search counted in part says so under its count, as the Word Cloud's header does
 struct ComparativeCloudColumn: View {
 
     /// The scope this column visualises.
@@ -86,6 +87,8 @@ struct ComparativeCloudColumn: View {
     @State private var title: String = ""
     /// What a working corpus amounts to on this device (L65); `nil` for every other scope.
     @State private var coverage: WorkingCorpusResolution?
+    /// How much of a saved search is counted (L172); `nil` for every other scope, and for a search counted whole.
+    @State private var searchCut: SavedSearchCut?
     @State private var isLoading = false
     @State private var placements: [PlacedWord] = []
 
@@ -143,6 +146,12 @@ struct ComparativeCloudColumn: View {
                     .font(.caption2)
                     .foregroundStyle(coverage.isComplete ? Color.secondary : FRUSTheme.warningText)
             }
+            if let searchCut {
+                Text(searchCut.sentence())
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             // The column is always All terms (`WordCloudLoader.load`'s default lens).
             if let printed = WordCloudDisplayState.countedAsPrintedNote(result, lens: .allTerms) {
                 PrintedFormsNote(text: printed)
@@ -187,7 +196,7 @@ struct ComparativeCloudColumn: View {
         isLoading = true
         let hidden = WordCloudOverrides.hidden(for: scope.signature)
         do {
-            let (computed, loadedTitle, loadedCoverage) = try await WordCloudLoader.load(
+            let (computed, loadedTitle, loadedCoverage, loadedCut) = try await WordCloudLoader.load(
                 scope: scope, excludeBoilerplate: excludeBoilerplate,
                 hiddenWords: hidden, limit: WordCloudLoader.standardTermLimit,
                 appState: appState, modelContext: modelContext
@@ -195,6 +204,7 @@ struct ComparativeCloudColumn: View {
             if Task.isCancelled { return }
             title = loadedTitle
             coverage = loadedCoverage
+            searchCut = loadedCut
             result = computed
         } catch {
             result = .empty

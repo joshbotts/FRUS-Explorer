@@ -37,8 +37,8 @@ import Testing
 //          (`aStorePassDuringTheCount`), and the order the callers read in, from their source, shown first
 //   1.7 — 2026-12-17 (row L137, #2239): the series' cloud planted on disk carries the tally of the series' documents
 //          that a count made with the series' list carries, so that only the index's change has it counted again
-//   1.8 — 2026-12-22 (row L172, the owner's answer 740): a date range's cloud counts every document dated in it
-//          (`DateRangeCloudTests`)
+//   1.8 — 2026-12-22 (row L172, the owner's answers 740 and 786): a date range's cloud counts every document dated in it
+//          (`DateRangeCloudTests`), and a saved search's says how much of the search it counts (`SavedSearchCloudTests`)
 
 // MARK: - The gap, shown first
 
@@ -379,8 +379,8 @@ struct DateRangeCloudTests {
         return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
     }
 
-    /// `body` over an app state whose word cloud reads the volume's index, with the folder it is in.
-    private func withIndex(
+    /// `body` over an app state whose word cloud reads the volume's index.
+    fileprivate static func withIndex(
         _ body: @MainActor (AppState, ModelContext, IndexingPipeline) async throws -> Void
     ) async throws {
         let dir = FileManager.default.temporaryDirectory
@@ -388,11 +388,11 @@ struct DateRangeCloudTests {
         let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
         try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let documents = (1...Self.documents).map { number in
+        let documents = (1...documents).map { number in
             """
             <div type="document" xml:id="d\(number)"><head>\(number). Telegram</head>
-            <dateline><date when="\(Self.day(number))">\(Self.day(number))</date></dateline>
-            <p>The \(number > Self.documents - Self.late ? "armistice" : "treaty") holds.</p></div>
+            <dateline><date when="\(day(number))">\(day(number))</date></dateline>
+            <p>The \(number > Self.documents - late ? "armistice" : "treaty") holds.</p></div>
             """
         }
         try Data("<?xml version=\"1.0\"?><TEI><text><body>\(documents.joined())</body></text></TEI>".utf8)
@@ -413,7 +413,7 @@ struct DateRangeCloudTests {
 
     @Test("Every document dated in the range is counted, the latest among them, and the count says how far it has come")
     func everyDocumentIsCounted() async throws {
-        try await withIndex { state, context, pipeline in
+        try await Self.withIndex { state, context, pipeline in
             let calls = ProgressCalls()
             let loaded = try await WordCloudLoader.load(
                 scope: Self.range, excludeBoilerplate: true, hiddenWords: [], limit: 50,
@@ -442,7 +442,7 @@ struct DateRangeCloudTests {
 
     @Test("Leaving the cloud stops the count: a load whose task is cancelled ends at its next step and gives no cloud")
     func leavingStopsTheCount() async throws {
-        try await withIndex { state, context, _ in
+        try await Self.withIndex { state, context, _ in
             let calls = ProgressCalls()
             let load = Task { @MainActor in
                 try await WordCloudLoader.load(
@@ -489,6 +489,56 @@ struct DateRangeCloudTests {
         #expect(cloud.contains("limit: Self.termLimit, lens: lens,"))
         #expect(comparison.components(separatedBy: "result.terms").count - 1 == 2,
                 "the column shows the count's words past its first 80, or none: \(comparison.components(separatedBy: "result.terms").count - 1)")
+    }
+}
+
+// MARK: - A saved search's cloud (L172)
+
+/// A saved search's cloud counts the search's first 1,000 results, and says so where there are more (row L172, the
+/// owner's answers 740 and 786). It carried the search's name and said nothing of the rest.
+///
+/// Over ``DateRangeCloudTests``' volume, whose 5,000 documents of *treaty* are more than that and whose 20 of
+/// *armistice* are fewer.
+@Suite("L172 — a saved search's cloud says how much of the search it counts", .serialized)
+@MainActor
+struct SavedSearchCloudTests {
+
+    @Test("A search with more results than the cloud counts says how many it counts and how many there are; one with fewer says nothing")
+    func theCutIsSaid() async throws {
+        try await DateRangeCloudTests.withIndex { state, context, _ in
+            let long = SavedSearch(name: "Treaties", parameters: SearchParameters(keywords: "treaty"))
+            let short = SavedSearch(name: "Armistices", parameters: SearchParameters(keywords: "armistice"))
+            context.insert(long)
+            context.insert(short)
+            try context.save()
+            @MainActor func cloud(_ scope: WordCloudScope) async throws -> (documents: Int, cut: SavedSearchCut?) {
+                let loaded = try await WordCloudLoader.load(
+                    scope: scope, excludeBoilerplate: true, hiddenWords: [], limit: 50,
+                    appState: state, modelContext: context)
+                return (loaded.result.documentCount, loaded.searchCut)
+            }
+            let cut = try await cloud(.savedSearch(id: long.id))
+            #expect(cut.documents == SearchViewModel.searchHardLimit)
+            #expect(cut.cut == SavedSearchCut(counted: 1_000, total: 5_000))
+            let whole = try await cloud(.savedSearch(id: short.id))
+            #expect(whole.documents == 20 && whole.cut == nil)
+            // No other scope says it, whatever its size, and neither does a search whose record has gone.
+            #expect(try await cloud(.volume(volumeId: "vol1")).cut == nil)
+            #expect(try await cloud(.savedSearch(id: UUID())).cut == nil)
+        }
+    }
+
+    /// Both hosts of a cloud draw the sentence, and the cloud's two files are given what they say it from.
+    @Test("The cloud and a comparison's column draw the sentence under the count, and the exports are given the cut")
+    func theSentenceIsDrawn() throws {
+        typealias Scan = NaturalLanguageReadinessScanTests
+        let folder = Scan.repoRoot.appending(path: "FRUSExplorer/Analytics/WordCloud")
+        for (file, loads) in [("WordCloudView.swift", 2), ("WordCloudComparisonView.swift", 0)] {
+            let code = Scan.code(try String(contentsOf: folder.appending(path: file), encoding: .utf8))
+            #expect(code.contains("Text(searchCut.sentence())"), "\(file) draws no sentence")
+            #expect(code.contains("searchCut = loadedCut"), "\(file) drops what the load hands back")
+            #expect(code.components(separatedBy: "searchCut: searchCut").count - 1 == loads, "\(file)")
+        }
     }
 }
 

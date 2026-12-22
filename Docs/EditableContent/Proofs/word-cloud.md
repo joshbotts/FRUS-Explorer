@@ -223,3 +223,54 @@ Its CSV does not print: `# Corpus: counts cover the whole FRUS series as checked
 Its CSV does not print: `# Population: these counts cover the 963 documents in this scope. The share column divides by 289,810, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.`
 
 Its CSV does not print: `# Coverage: 963 of 963 documents indexed on this device.`
+
+## 3. A saved search
+
+The Word Cloud of the saved search “Armistice,” which finds 6,987 documents. The cloud counts the search's first 1,000 results.
+
+### The image and the CSV, by frequency
+
+#### The image's caption
+
+> 1,000 documents · Counts the first 1,000 of the saved search’s 6,987 results · 140 of 1,000 terms drawn · sized by frequency · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶1 · caption · `count.documents.many` · `wordcloud.export.caption.terms %@ %@` · `wordcloud.export.caption.terms.many` · `wordcloud.export.caption.frequency` · `analytics.export.credit %@`
+
+#### The CSV's preamble
+
+```text
+# FRUS Explorer — analytics export
+#
+# Figure: Word Cloud — Armistice
+# Grouped by: Ranked by frequency across the scope’s documents
+# Scope: Armistice
+# Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
+#
+# Method and caveats
+# Corpus: counts cover the whole FRUS series as checked online on December 5, 2026. All 553 published volumes are indexed on this device.
+# Population: these counts cover the 1,000 documents in this scope. The share column divides by 300,945, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
+# Counts the first 1,000 of the saved search’s 6,987 results.
+# Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
+# Tuning: words shorter than 3 characters are left out, and plurals are counted with their singulars.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+#
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
+```
+
+| Line | Keys |
+| --- | --- |
+| 1 | `analytics.export.preamble.header` |
+| 3 | `analytics.export.field.figure` · `wordcloud.export.figureTitle %@` |
+| 4 | `analytics.export.field.groupedBy` · `wordcloud.export.axis` |
+| 5 | `analytics.export.field.scope` |
+| 6 | `analytics.export.field.exported` · `analytics.export.credit %@` |
+| 8 | `analytics.export.preamble.method` |
+| 9 | `analytics.export.caveat.corpus.checked.many %@ %@` |
+| 10 | `wordcloud.export.caveat.population %@ %@ %@` |
+| 11 | `wordcloud.export.caveat.searchCut %@ %@` |
+| 12 | `wordcloud.export.caveat.stopwords %@ %@` |
+| 13 | `wordcloud.export.caveat.tuning.folded %@` |
+| 14 | `provenance.method.frusText` |
+| 15 | `provenance.method.computed` |
+| 17 | `analytics.export.attribution` |
