@@ -515,6 +515,23 @@ struct ExternalCitationTests {
         }
     }
 
+    /// The Suez Canal's file in the 1950s is Egypt's under class 9, which only the later schedules have. Egypt's code
+    /// had no name in them until decision 1157, so the class composed under no schedule and its footnotes were
+    /// refused: 266 citations of it, nearly all in 1955–1957, Volume XVI, whose Document 25 prints this one.
+    @Test("A footnote citing the Suez Canal's file is indexed with its class (decision 1157)")
+    func indexesTheSuezCanalsFile() async throws {
+        try await withTempDir { dir in
+            let pipeline = try await index(volumeXML(
+                sourceNote: "Source: Department of State, Central Files, 974.7301/7–3056. Top Secret; Niact.",
+                footnotes: ["Dated July 30, not printed. (Department of State, Central Files, 974.7301/10–3056)"]),
+                volumeId: "frus1955-57v16", in: dir)
+            let classes = try await pipeline
+                .externalCitations(volumeId: "frus1955-57v16", documentId: "d1")
+                .filter { $0.anchor == "centralFileClass" }
+            #expect(classes.map(\.decimalClass) == ["974.7301"])
+        }
+    }
+
     /// The id must separate two classes in one footnote. They share a repository and carry no lot
     /// and no collection — duplicate `Identifiable` ids, which a SwiftUI list silently renders as
     /// one row.

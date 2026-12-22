@@ -670,6 +670,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         (`CollectionKeying.PublishedSourcesPart`). `currentDateIndexVersion` → 81
 ///  4.85 — 2026-12-22 (L171, index version 81, the owner's answer 747): `documentNumber(of:)`, so a chapter with a page
 ///         of its own takes no document number from its heading
+///  4.86 — 2026-12-22 (L171, index version 81, the owner's answer 750): footnotes store the files of Egypt, Syria and
+///         Guinea from 1950 on, which the bundled schedules now name. No code here changed
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2076,6 +2078,11 @@ public actor IndexingPipeline {
     ///   - **A chapter has no document number** (the owner's answer 747): 30 chapters of six volumes took the number
     ///     that opens their heading (`documentNumber(of:)`). `frus1943CairoTehran` `ch7`, *7. The President's Log at
     ///     Tehran*, was stored as Document 7, which is a message from Stalin.
+    ///   - **The files of Egypt, Syria and Guinea from 1950 on**, in a footnote (the owner's answer 750): a class is
+    ///     stored when it composes under a schedule, and the bundled file now reads the codes the lists of 1950 and
+    ///     1960 print with an asterisk, `74*`, `83*` and `70b*`. Version 81 stores 340 citations in 307 footnotes of
+    ///     179 documents that version 80 did not, 55 of them by an *Ibid.*, and 313 are to `974.7301`, the Suez Canal's
+    ///     file.
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.
