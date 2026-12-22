@@ -504,7 +504,7 @@ Send FRUS documents to your Zotero library with your tags and research notes att
 
 #### Recovery ladder footer
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | recoverySection footer | lines: 366–367 | key: settings.dataRecovery.recovery.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | recoverySection footer | lines: 420–421 | key: settings.dataRecovery.recovery.footer | shared: iOS+macOS (single edit point) -->
 
 If sync is the problem, try Fix iCloud Sync first. It deletes nothing from iCloud, but changes this device hasn’t uploaded are lost. Reset This Device keeps your research. Erase Everything deletes it.
 
@@ -514,7 +514,7 @@ If sync is the problem, try Fix iCloud Sync first. It deletes nothing from iClou
 
 *Added by lane SYNC (#1531), and reworded by row L174. Shown in place of the footer above while an upload from this device has failed and none has succeeded since: then Fix iCloud Sync would discard the changes that never reached iCloud. Reset This Device does not touch them.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.recoveryFooter | lines: 369–370 | key: settings.dataRecovery.recovery.footer.unrecovered | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.recoveryFooter | lines: 423–424 | key: settings.dataRecovery.recovery.footer.unrecovered | shared: iOS+macOS (single edit point) -->
 
 This device has changes that haven’t reached iCloud, and Fix iCloud Sync would discard them. Reset This Device keeps your research. Erase Everything deletes it.
 
@@ -524,7 +524,7 @@ This device has changes that haven’t reached iCloud, and Fix iCloud Sync would
 
 *Added by row L174 (your answers 791 and 815). Shown in place of the footer above while Fix iCloud Sync is off: iCloud’s copy is missing, or the app can’t use the iCloud account. The row says which, in the two lines below.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.recoveryFooter | lines: 362–363 | key: settings.dataRecovery.recovery.footer.nothingToDownload | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.recoveryFooter | lines: 416–417 | key: settings.dataRecovery.recovery.footer.nothingToDownload | shared: iOS+macOS (single edit point) -->
 
 Reset This Device keeps your research. Erase Everything deletes it.
 
@@ -532,7 +532,7 @@ Reset This Device keeps your research. Erase Everything deletes it.
 
 #### Fix iCloud Sync — confirmation message
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | fixSync confirmation | lines: 324–325 | key: settings.dataRecovery.fixSync.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | fixSync confirmation | lines: 344–345 | key: settings.dataRecovery.fixSync.message | shared: iOS+macOS (single edit point) -->
 
 This clears the local copy of your synced data and downloads it again. Nothing in iCloud is deleted, but unsynced local data could be lost. The app returns to onboarding while it restores. The clearing happens the next time the app starts, so quit and reopen it.
 
@@ -542,7 +542,7 @@ This clears the local copy of your synced data and downloads it again. Nothing i
 
 *Added by lane SYNC (#1531). While an upload from this device has failed and none has succeeded since, the confirmation opens with this paragraph and then shows the message above, unchanged. %@ is the date and time of the first failed upload, as the device writes dates. It shows whether the failure began in this session or an earlier one.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncMessage | lines: 328–329 | key: settings.dataRecovery.fixSync.warning %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncMessage | lines: 348–349 | key: settings.dataRecovery.fixSync.warning %@ | shared: iOS+macOS (single edit point) -->
 
 Warning: no upload from this device has succeeded since %@, so it holds changes that are not in iCloud yet. Fix iCloud Sync would discard them.
 
@@ -552,7 +552,7 @@ Warning: no upload from this device has succeeded since %@, so it holds changes 
 
 *Added by lane SYNC (#1531). Replaces “Re-download from iCloud at next launch” under the Fix iCloud Sync row in the same state, so the cost shows before the row is tapped.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 351–352 | key: settings.dataRecovery.fixSync.detail.unrecovered | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 405–406 | key: settings.dataRecovery.fixSync.detail.unrecovered | shared: iOS+macOS (single edit point) -->
 
 Would discard changes not yet in iCloud
 
@@ -562,7 +562,7 @@ Would discard changes not yet in iCloud
 
 *Added by row L174 (your answer 791). The row is dimmed then, since Fix iCloud Sync would clear what may be the only copy.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 339–340 | key: settings.dataRecovery.fixSync.detail.copyMissing | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 393–394 | key: settings.dataRecovery.fixSync.detail.copyMissing | shared: iOS+macOS (single edit point) -->
 
 Off while the app can’t find your research in iCloud
 
@@ -570,15 +570,25 @@ Off while the app can’t find your research in iCloud
 
 #### Fix iCloud Sync — the row’s line while the app can’t use the account
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 342–343 | key: settings.dataRecovery.fixSync.detail.accountUnavailable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 396–397 | key: settings.dataRecovery.fixSync.detail.accountUnavailable | shared: iOS+macOS (single edit point) -->
 
 Off while the app can’t use your iCloud account
 
 <!-- END SOURCE: settings.dataRecovery.fixSync.detail.accountUnavailable -->
 
+#### Fix iCloud Sync — the row’s line until the app is reopened
+
+*Added by row L174 (your answer 792). The row shows it from the moment the reader confirms until the app has been reopened, with the button **Cancel Fix iCloud Sync** under it.*
+
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 390–391 | key: settings.dataRecovery.fixSync.detail.waiting | shared: iOS+macOS (single edit point) -->
+
+Quit the app and open it again to finish
+
+<!-- END SOURCE: settings.dataRecovery.fixSync.detail.waiting -->
+
 #### Reset This Device — confirmation message
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | resetDevice confirmation | lines: 204–205 | key: settings.dataRecovery.resetDevice.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | resetDevice confirmation | lines: 206–207 | key: settings.dataRecovery.resetDevice.message | shared: iOS+macOS (single edit point) -->
 
 Downloaded volumes and the search index go; your notes, highlights, tags, collections and projects stay in iCloud and come back on the next launch. You will need to download volumes again.
 
@@ -586,7 +596,7 @@ Downloaded volumes and the search index go; your notes, highlights, tags, collec
 
 #### Broken Cross-References report footer
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | reports section footer | lines: 679–680 | key: settings.export.brokenRefs.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | reports section footer | lines: 729–730 | key: settings.export.brokenRefs.footer | shared: iOS+macOS (single edit point) -->
 
 Every cross-reference in the printed FRUS volumes that points to a document, page, or volume the corpus does not contain. The list covers the whole corpus. The CSV names each broken target once, not once for every occurrence. A fuller spreadsheet, with one row per occurrence and its source line number, is produced by a separate tool rather than in the app.
 
@@ -1336,7 +1346,7 @@ This deletes every downloaded volume and the search index. It deletes all of you
 
 #### When iCloud has not been told about a record type yet
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | lines: 615–616 | key: settings.dataRecovery.schema.about.pending -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | lines: 665–666 | key: settings.dataRecovery.schema.about.pending -->
 
 iCloud has to be told about each kind of record the app saves before it will accept one. Some additions in this version have not been published yet. Records that use them will not upload until they are. Everything else keeps syncing. This is a problem with the app, not with your account. There is nothing you can do here except report it.
 
@@ -1358,37 +1368,37 @@ This usually happens when your stored data does not match the build you are runn
 
 *Added by #1539. A read-only row in Data & Recovery's Diagnostics section, on iPhone, iPad and Mac (one shared view), saying what this device's language analysis can do in this session. The row's title, then its trailing value and detail line for each state: while the app is still checking, when all three parts work, and when one or more does not.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.body | lines: 783–784 | key: settings.dataRecovery.languageAnalysis | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.body | lines: 833–834 | key: settings.dataRecovery.languageAnalysis | shared: iOS+macOS (single edit point) -->
 
 Language Analysis
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 940–941 | key: settings.dataRecovery.languageAnalysis.value.checking | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 990–991 | key: settings.dataRecovery.languageAnalysis.value.checking | shared: iOS+macOS (single edit point) -->
 
 Checking
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.value.checking -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 942–943 | key: settings.dataRecovery.languageAnalysis.detail.checking | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 992–993 | key: settings.dataRecovery.languageAnalysis.detail.checking | shared: iOS+macOS (single edit point) -->
 
 Finding out what this device’s language analysis can do.
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.detail.checking -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 947–948 | key: settings.dataRecovery.languageAnalysis.value.working | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 997–998 | key: settings.dataRecovery.languageAnalysis.value.working | shared: iOS+macOS (single edit point) -->
 
 Working
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.value.working -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 949–950 | key: settings.dataRecovery.languageAnalysis.detail.working | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 999–1000 | key: settings.dataRecovery.languageAnalysis.detail.working | shared: iOS+macOS (single edit point) -->
 
 Dictionary forms, parts of speech and names all work on this device.
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.detail.working -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 952–953 | key: settings.dataRecovery.languageAnalysis.value.limited | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 1002–1003 | key: settings.dataRecovery.languageAnalysis.value.limited | shared: iOS+macOS (single edit point) -->
 
 Limited
 
@@ -1396,25 +1406,25 @@ Limited
 
 *Interpolated with the parts that are not working, joined as a list from the three names below — for example “dictionary forms” or “dictionary forms and names”.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 955–956 | key: settings.dataRecovery.languageAnalysis.detail.limited %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 1005–1006 | key: settings.dataRecovery.languageAnalysis.detail.limited %@ | shared: iOS+macOS (single edit point) -->
 
 Not working right now: %@. FRUS Explorer checks again each time you come back to it.
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.detail.limited %@ -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.missingCapabilities | lines: 968–969 | key: settings.dataRecovery.languageAnalysis.capability.lemmas | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.missingCapabilities | lines: 1018–1019 | key: settings.dataRecovery.languageAnalysis.capability.lemmas | shared: iOS+macOS (single edit point) -->
 
 dictionary forms
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.capability.lemmas -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.missingCapabilities | lines: 972–973 | key: settings.dataRecovery.languageAnalysis.capability.classes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.missingCapabilities | lines: 1022–1023 | key: settings.dataRecovery.languageAnalysis.capability.classes | shared: iOS+macOS (single edit point) -->
 
 parts of speech
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.capability.classes -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.missingCapabilities | lines: 976–977 | key: settings.dataRecovery.languageAnalysis.capability.names | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.missingCapabilities | lines: 1026–1027 | key: settings.dataRecovery.languageAnalysis.capability.names | shared: iOS+macOS (single edit point) -->
 
 names
 
@@ -1424,19 +1434,19 @@ names
 
 *Added by #1608. The row under Language Analysis, on iPhone, iPad and Mac (one shared view). It copies what the language check has logged since the app opened, so a tester can paste it into a report: an iPhone’s own log held those lines for about nine hours when it was read on 2026-10-11, and reading that log takes a Mac. Three strings: the button’s title; its title for two seconds after it is pressed, which is also what VoiceOver is told; and its explanation, which is the pointer’s tooltip on the Mac and VoiceOver’s hint on iPhone and iPad. The copied text is not in these files. It is the log’s own lines, each with its time, under the app’s version and build, the system’s version and the device’s model, and it is not translated.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.copyLabel | lines: 802–803 | key: settings.dataRecovery.languageAnalysis.copy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.copyLabel | lines: 852–853 | key: settings.dataRecovery.languageAnalysis.copy | shared: iOS+macOS (single edit point) -->
 
 Copy Language Analysis Record
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.copy -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.copiedLabel | lines: 808–808 | key: settings.dataRecovery.languageAnalysis.copied | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.copiedLabel | lines: 858–858 | key: settings.dataRecovery.languageAnalysis.copied | shared: iOS+macOS (single edit point) -->
 
 Copied
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.copied -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.body | lines: 795–796 | key: settings.dataRecovery.languageAnalysis.copy.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.body | lines: 845–846 | key: settings.dataRecovery.languageAnalysis.copy.help | shared: iOS+macOS (single edit point) -->
 
 Copies what the language check has found since the app opened, with the app’s and the system’s versions. Paste it into a bug report.
 
@@ -2074,29 +2084,47 @@ Scopes sync to your other devices via iCloud. Deleting a scope does not affect s
 
 <!-- END SOURCE: settings.scopes.editor.footer.one/.many -->
 
-#### Alert message — Your local copy will be cleared and re-downloaded from…
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.body | lines: 188–189 | key: settings.dataRecovery.fixSync.relaunch.message -->
+#### Alert message — Nothing has been deleted yet… (iPhone)
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.relaunchMessage | lines: 374–375 | key: settings.dataRecovery.fixSync.relaunch.message.iPhone | shared: iOS only -->
 
-Your local copy will be cleared and re-downloaded from iCloud the next time FRUS Explorer starts. Nothing has been deleted yet, and nothing in iCloud is affected.
+*Under the heading “Quit and Reopen to Finish”, right after the reader confirms Fix iCloud Sync, on iPhone. Reworded by row L174 (your answers 792 and 815): the reader stays in Settings and sees it, where the welcome took its place. The iPad and the Mac have the next two.*
 
-<!-- END SOURCE: settings.dataRecovery.fixSync.relaunch.message -->
+Nothing has been deleted yet. The next time the app starts, it clears this device’s copy of your research and downloads iCloud’s. Anything that hasn’t reached iCloud by then is lost. To quit, open the App Switcher and swipe up on the app.
+
+<!-- END SOURCE: settings.dataRecovery.fixSync.relaunch.message.iPhone -->
+
+#### Alert message — Nothing has been deleted yet… (iPad)
+
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.relaunchMessage | lines: 377–378 | key: settings.dataRecovery.fixSync.relaunch.message.iPad | shared: iPadOS only -->
+
+Nothing has been deleted yet. The next time the app starts, it clears this device’s copy of your research and downloads iCloud’s. Anything that hasn’t reached iCloud by then is lost. To quit, open the App Switcher and swipe up on each of the app’s windows.
+
+<!-- END SOURCE: settings.dataRecovery.fixSync.relaunch.message.iPad -->
+
+#### Alert message — Nothing has been deleted yet… (Mac)
+
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.relaunchMessage | lines: 380–381 | key: settings.dataRecovery.fixSync.relaunch.message.mac | shared: macOS only -->
+
+Nothing has been deleted yet. The next time the app starts, it clears this device’s copy of your research and downloads iCloud’s. Anything that hasn’t reached iCloud by then is lost.
+
+<!-- END SOURCE: settings.dataRecovery.fixSync.relaunch.message.mac -->
 
 #### Footer — Records that use these will fail to upload until the…
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.body | lines: 557–558 | key: settings.dataRecovery.schema.awaiting.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.body | lines: 607–608 | key: settings.dataRecovery.schema.awaiting.footer -->
 
 Records that use these will fail to upload until the developer publishes the schema update in the CloudKit Dashboard. Everything else syncs normally.
 
 <!-- END SOURCE: settings.dataRecovery.schema.awaiting.footer -->
 
 #### Footer — Fields the app declares but nothing writes yet. They cannot…
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.body | lines: 577–578 | key: settings.dataRecovery.schema.reserved.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.body | lines: 627–628 | key: settings.dataRecovery.schema.reserved.footer -->
 
 Fields the app declares but nothing writes yet. They cannot be published until a future version records one, and nothing syncs differently because of them.
 
 <!-- END SOURCE: settings.dataRecovery.schema.reserved.footer -->
 
 #### iCloud has to be told about each kind of record the app…
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.explanation | lines: 612–613 | key: settings.dataRecovery.schema.about.current -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.explanation | lines: 662–663 | key: settings.dataRecovery.schema.about.current -->
 
 iCloud has to be told about each kind of record the app saves before it will accept one. Everything this version saves has been published, so nothing is being held back for this reason.
 
@@ -2446,7 +2474,7 @@ Closing this doesn’t stop a run. Progress and the result appear on the Summari
 
 *Shown whenever CloudKit reports no iCloud account: under **Account Issue** on the iPhone and iPad Settings iCloud Sync row, under **iCloud Account Issue** in the iPhone and iPad banner, and as the help of the Mac status bar’s **iCloud Account Issue** chip. CloudKit reports it both for a device not signed in to iCloud and for one signed in with iCloud turned off for FRUS Explorer, which the run of 2026-11-29 measured, so the app can’t tell which, and the line names both. Until L116 it read “Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.” (`cloudkit.account.noAccount`), which told a reader who was signed in the wrong cause. The banner shows two lines of it: at 81 characters it fits on an iPhone SE, and a longer text is cut off with “…” there.*
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1021–1022 | key: cloudkit.account.noAccount.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1066–1067 | key: cloudkit.account.noAccount.v2 | shared: iOS+macOS (single edit point) -->
 
 This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.
 
@@ -2456,7 +2484,7 @@ This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explor
 
 *Shown when CloudKit can’t determine the iCloud account’s status: under **Account Issue** on the iPhone and iPad Settings iCloud Sync row, under **iCloud Account Issue** in the iPhone and iPad banner, and as the help of the Mac status bar’s **iCloud Account Issue** chip. The app checks the account again by itself at launch and each time it comes back to the foreground, so the line asks the reader only to be online. Until L136 it read “Could not determine iCloud account status. Check your network connection and try again.” (`cloudkit.account.couldNotDetermine`), which needed three lines on an iPhone SE and was cut off there. These are your words (answer 597). The banner shows two lines of it, and `SyncStatusBannerLineFitTests` fails a text that needs a third on an iPhone SE.*
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1027–1028 | key: cloudkit.account.couldNotDetermine.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1072–1073 | key: cloudkit.account.couldNotDetermine.v2 | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t check your iCloud account. Make sure you’re online.
 
@@ -2466,7 +2494,7 @@ The app couldn’t check your iCloud account. Make sure you’re online.
 
 *The banner’s bold first line, and the Mac status bar chip’s label, for every account status but a usable one: no account or iCloud turned off for the app, restricted, or undetermined. The status’s own line explains which (above, for no account). The Mac chip read “Not Signed In” until L116, which told a reader with a restricted account, or with iCloud turned off for the app, the wrong cause. The iPhone and iPad Settings row says **Account Issue** (`settings.icloud.accountIssue`), under its iCloud Sync heading.*
 
-<!-- SOURCE: FRUSExplorer/App/ICloudStatusSummary.swift | ICloudAccountCopy.title | lines: 280–280 | key: sync.banner.account.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/ICloudStatusSummary.swift | ICloudAccountCopy.title | lines: 292–292 | key: sync.banner.account.title | shared: iOS+macOS (single edit point) -->
 
 iCloud Account Issue
 
@@ -2588,13 +2616,13 @@ iCloud Sync Stopped
 
 <!-- END SOURCE: statusBar.sync.stopped.title -->
 
-<!-- SOURCE: FRUSExplorer/App/ICloudStatusSummary.swift | SyncStoppedCopy.detail | lines: 240–241 | key: sync.stopped.detail %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/ICloudStatusSummary.swift | SyncStoppedCopy.detail | lines: 252–253 | key: sync.stopped.detail %@ | shared: iOS+macOS (single edit point) -->
 
 No upload from this device has succeeded since %@. Your changes are kept here, and Fix iCloud Sync would discard them.
 
 <!-- END SOURCE: sync.stopped.detail %@ -->
 
-<!-- SOURCE: FRUSExplorer/App/ICloudStatusSummary.swift | SyncStoppedCopy.diagnostic | lines: 251–252 | key: sync.stopped.diagnostic %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/ICloudStatusSummary.swift | SyncStoppedCopy.diagnostic | lines: 263–264 | key: sync.stopped.diagnostic %@ | shared: iOS+macOS (single edit point) -->
 
 Diagnostic: %@
 
@@ -2678,13 +2706,13 @@ Preparing to summarize…
 
 <!-- END SOURCE: liveactivity.summarizing.preparing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5292–5292 | key: liveactivity.optimizing -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5337–5337 | key: liveactivity.optimizing -->
 
 Finalizing index…
 
 <!-- END SOURCE: liveactivity.optimizing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5334–5335 | key: liveactivity.summarizing.title -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5379–5380 | key: liveactivity.summarizing.title -->
 
 Summarizing FRUS documents
 

@@ -837,6 +837,49 @@ final class AppState {
     /// Any other value means data will not sync (no account or iCloud off for the app, restricted…).
     var cloudKitAccountStatus: CKAccountStatus? = nil
 
+    // MARK: - Fix iCloud Sync, asked for and not yet carried out (L174, the owner's answer 792)
+
+    /// Whether **Fix iCloud Sync** has been asked for since the app started, and waits for it to be reopened.
+    ///
+    /// The observed mirror of `PendingStoreReset`'s stored request, so that Data & Recovery says so in every open window
+    /// and after it has been left and opened again. The launch that carries a request out has cleared it before this
+    /// object is made (`ModelContainer.makeFRUSContainer()`), so it starts `false` on every launch but one whose request
+    /// is still there: a test host's, which carries none out.
+    private(set) var isFixICloudSyncWaiting = PendingStoreReset.isRequested()
+
+    /// Asks for this device's copy of the reader's research to be cleared at the next launch, and says so in the app.
+    ///
+    /// In a UI test nothing is stored: a request that a test left behind would clear the device's stores at its next
+    /// ordinary launch.
+    ///
+    /// - Parameter defaults: Where the request is stored; injectable for tests.
+    func requestFixICloudSync(defaults: UserDefaults = .standard) {
+        if ProcessInfo.processInfo.environment["FRUS_UI_TEST_MODE"] != "1" {
+            PendingStoreReset.request(defaults: defaults)
+        }
+        isFixICloudSyncWaiting = true
+    }
+
+    /// Withdraws a request that hasn't been carried out. Everything is then as it was before it was asked for.
+    ///
+    /// - Parameter defaults: Where the request is stored; injectable for tests.
+    func cancelFixICloudSync(defaults: UserDefaults = .standard) {
+        PendingStoreReset.cancel(defaults: defaults)
+        isFixICloudSyncWaiting = false
+    }
+
+    /// Sends the reader to the welcome at this launch, for a reset carried out before the app's state is made.
+    ///
+    /// `ModelContainer.performRequestedReset` calls it, and ``hasCompletedOnboarding`` reads what it wrote moments later.
+    /// It used to be written as the reader confirmed, which replaced Settings with the welcome at once: the message that
+    /// says to quit never showed on an iPhone or iPad, and a reader who carried on lost what hadn't uploaded.
+    ///
+    /// - Parameter defaults: Where the welcome's two flags are stored.
+    nonisolated static func returnToWelcome(in defaults: UserDefaults) {
+        defaults.set(false, forKey: Keys.hasCompletedOnboarding)
+        defaults.set(false, forKey: Keys.hasFinishedOnboardingWithoutVolumes)
+    }
+
     // MARK: - CloudKit health check
 
     private static let ckContainerIdentifier = "iCloud.bottsywattsy.FRUS-Explorer"
@@ -919,6 +962,8 @@ final class AppState {
                 cloudKitZoneVerified = verified
                 if !verified {
                     cloudKitLog.notice("private zone not found — records will not sync until recreated")
+                    // L174: a Fix iCloud Sync still waiting would clear, at the next launch, what may be the only copy.
+                    if isFixICloudSyncWaiting { cancelFixICloudSync() }
                 }
                 Task { await SyncDiagnosticsLog.shared.record(
                     phase: "zone", startDate: nil, endDate: Date.now, succeeded: verified) }

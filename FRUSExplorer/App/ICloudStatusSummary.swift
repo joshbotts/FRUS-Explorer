@@ -163,20 +163,32 @@ extension AppState {
 /// It's on in every other state. Before the first check answers, nothing is known against it. In **Local Only** the app
 /// never looks in iCloud, and the action may be the repair, for a store that this build can't open.
 ///
+/// ## Once it's asked for
+/// The clearing waits for the next launch (`PendingStoreReset`), and until then the row says so and offers to cancel
+/// (answer 792). A missing copy outranks the waiting, since the app withdraws the request then: carried out at the next
+/// launch, it would clear what may be the only copy (`AppState.checkCloudKitHealth()`).
+///
 /// Version history:
 ///   1.0 — L174: initial implementation
 enum FixICloudSync: Equatable, Sendable {
     /// The reader can ask for it.
     case offered
+    /// The reader has asked for it, and the app hasn't been reopened since.
+    case waiting
     /// Off: the app looked in iCloud, and found no copy of the reader's research.
     case offCopyMissing
     /// Off: the app can't use the iCloud account, so nothing can be downloaded.
     case offAccountUnavailable
 
-    /// What the action can do under `status`, the one iCloud status every surface shows.
-    init(status: ICloudStatusSummary) {
+    /// What the action can do now.
+    ///
+    /// - Parameters:
+    ///   - status: The one iCloud status every surface shows.
+    ///   - isWaiting: Whether it has been asked for since the app started (`AppState.isFixICloudSyncWaiting`).
+    init(status: ICloudStatusSummary, isWaiting: Bool) {
         switch status {
         case .zoneMissing: self = .offCopyMissing
+        case _ where isWaiting: self = .waiting
         case .accountUnavailable: self = .offAccountUnavailable
         case .localOnly, .stopped, .failed, .syncing, .succeeded, .idle: self = .offered
         }

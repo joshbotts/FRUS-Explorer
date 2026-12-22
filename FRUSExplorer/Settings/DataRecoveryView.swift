@@ -48,6 +48,9 @@ import UniformTypeIdentifiers
 ///          opened by the row `DataExportSections` draws beside Export as JSON.
 ///   1.8 — L174 (the owner's answer 791): Fix iCloud Sync is off, and says why, where iCloud has nothing to download
 ///          (``FixICloudSync``), and the ladder's footer no longer calls it the rung that deletes nothing.
+///   1.9 — L174 (the owner's answer 792): once it's asked for, the reader stays here and sees the message that says to
+///          quit, where an iPhone and an iPad showed the welcome in its place; and until the app has been reopened, the
+///          row says that it waits, with **Cancel Fix iCloud Sync** under it. The welcome comes after the reopening.
 struct DataRecoveryView: View {
 
     @Environment(AppState.self) private var appState
@@ -185,8 +188,7 @@ struct DataRecoveryView: View {
             Button(String(localized: "settings.dataRecovery.fixSync.relaunch.ok",
                           defaultValue: "OK"), role: .cancel) {}
         } message: {
-            Text(String(localized: "settings.dataRecovery.fixSync.relaunch.message",
-                        defaultValue: "Your local copy will be cleared and re-downloaded from iCloud the next time FRUS Explorer starts. Nothing has been deleted yet, and nothing in iCloud is affected."))
+            Text(Self.relaunchMessage(on: .current))
         }
         .confirmationDialog(
             String(localized: "settings.dataRecovery.resetDevice.title",
@@ -255,22 +257,24 @@ struct DataRecoveryView: View {
     @ViewBuilder
     private var recoverySection: some View {
         Section {
-            Button {
-                showSyncResetConfirmation = true
-            } label: {
-                SettingsNavRow(
-                    label: String(localized: "settings.dataRecovery.fixSync",
-                                  defaultValue: "Fix iCloud Sync"),
-                    systemImage: "arrow.triangle.2.circlepath.icloud",
-                    // Was "nothing is deleted", which was true only by accident: the action deleted
-                    // nothing at all. It clears this device's copy at the next launch, and the row
-                    // now says which of those two facts it means.
-                    detail: Self.fixSyncRowDetail(fixSync, unrecovered: appState.unrecoveredExport)
-                )
-                .contentShape(Rectangle())
+            if fixSync == .waiting {
+                // Asked for, and not carried out until the app is reopened (L174, answer 792). A row and not a dimmed
+                // button, since it's the one thing the reader has to do.
+                fixSyncRow
+                Button(String(localized: "settings.dataRecovery.fixSync.cancelRequest",
+                              defaultValue: "Cancel Fix iCloud Sync")) {
+                    appState.cancelFixICloudSync()
+                }
+            } else {
+                Button {
+                    showSyncResetConfirmation = true
+                } label: {
+                    fixSyncRow
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(isResetting || fixSync != .offered)
             }
-            .buttonStyle(.plain)
-            .disabled(isResetting || fixSync != .offered)
 
             Button {
                 showLocalResetConfirmation = true
@@ -302,9 +306,25 @@ struct DataRecoveryView: View {
         }
     }
 
-    /// What Fix iCloud Sync can do now, from the one iCloud status (L174, answer 791). Read from `AppState` on each
-    /// pass, so the row turns off and on again as the app's own checks answer.
-    private var fixSync: FixICloudSync { FixICloudSync(status: appState.iCloudStatusSummary) }
+    /// What Fix iCloud Sync can do now, from the one iCloud status and whether it's waiting (L174, answers 791 and 792).
+    /// Read from `AppState` on each pass, so the row turns off and on again as the app's own checks answer, and every
+    /// open window says that it waits.
+    private var fixSync: FixICloudSync {
+        FixICloudSync(status: appState.iCloudStatusSummary, isWaiting: appState.isFixICloudSyncWaiting)
+    }
+
+    /// Fix iCloud Sync's name and line, inside its button or, while it waits, on its own.
+    private var fixSyncRow: some View {
+        SettingsNavRow(
+            label: String(localized: "settings.dataRecovery.fixSync",
+                          defaultValue: "Fix iCloud Sync"),
+            systemImage: "arrow.triangle.2.circlepath.icloud",
+            // Was "nothing is deleted", which was true only by accident: the action deleted
+            // nothing at all. It clears this device's copy at the next launch, and the row
+            // now says which of those two facts it means.
+            detail: Self.fixSyncRowDetail(fixSync, unrecovered: appState.unrecoveredExport)
+        )
+    }
 
     // MARK: - Fix iCloud Sync while an upload is unrecovered (#1531)
     //
@@ -331,10 +351,44 @@ struct DataRecoveryView: View {
         return "\(warning)\n\n\(message)"
     }
 
-    /// The Fix iCloud Sync row's line: why it's off, where it is (L174); otherwise where the data comes
-    /// from, or — while an upload is unrecovered — what the action would cost.
+    /// The devices whose message after Fix iCloud Sync differs, since each is quit in its own way.
+    enum QuitDevice: CaseIterable {
+        case iPhone, iPad, mac
+
+        /// The one the app is running on.
+        @MainActor static var current: QuitDevice {
+            #if os(macOS)
+            .mac
+            #else
+            UIDevice.current.userInterfaceIdiom == .pad ? .iPad : .iPhone
+            #endif
+        }
+    }
+
+    /// The message after Fix iCloud Sync: what the next launch does, that anything not in iCloud by then is lost, and on
+    /// iPhone and iPad how to quit, since the App Switcher is the only way there (L174, answer 792). An iPad app with
+    /// several windows quits when the last is swiped away.
+    static func relaunchMessage(on device: QuitDevice) -> String {
+        switch device {
+        case .iPhone:
+            return String(localized: "settings.dataRecovery.fixSync.relaunch.message.iPhone",
+                          defaultValue: "Nothing has been deleted yet. The next time the app starts, it clears this device’s copy of your research and downloads iCloud’s. Anything that hasn’t reached iCloud by then is lost. To quit, open the App Switcher and swipe up on the app.")
+        case .iPad:
+            return String(localized: "settings.dataRecovery.fixSync.relaunch.message.iPad",
+                          defaultValue: "Nothing has been deleted yet. The next time the app starts, it clears this device’s copy of your research and downloads iCloud’s. Anything that hasn’t reached iCloud by then is lost. To quit, open the App Switcher and swipe up on each of the app’s windows.")
+        case .mac:
+            return String(localized: "settings.dataRecovery.fixSync.relaunch.message.mac",
+                          defaultValue: "Nothing has been deleted yet. The next time the app starts, it clears this device’s copy of your research and downloads iCloud’s. Anything that hasn’t reached iCloud by then is lost.")
+        }
+    }
+
+    /// The Fix iCloud Sync row's line: that it waits, or why it's off, where either is so (L174); otherwise
+    /// where the data comes from, or — while an upload is unrecovered — what the action would cost.
     static func fixSyncRowDetail(_ action: FixICloudSync, unrecovered: UnrecoveredExport?) -> String {
         switch action {
+        case .waiting:
+            return String(localized: "settings.dataRecovery.fixSync.detail.waiting",
+                          defaultValue: "Quit the app and open it again to finish")
         case .offCopyMissing:
             return String(localized: "settings.dataRecovery.fixSync.detail.copyMissing",
                           defaultValue: "Off while the app can’t find your research in iCloud")
@@ -358,7 +412,7 @@ struct DataRecoveryView: View {
     /// unrecovered it opens with the changes the action would discard. It used to call Fix iCloud Sync "the one that
     /// deletes nothing", which the question behind that row contradicts.
     static func recoveryFooter(_ action: FixICloudSync, unrecovered: UnrecoveredExport?) -> String {
-        guard action == .offered else {
+        guard action == .offered || action == .waiting else {
             return String(localized: "settings.dataRecovery.recovery.footer.nothingToDownload",
                           defaultValue: "Reset This Device keeps your research. Erase Everything deletes it.")
         }
@@ -454,16 +508,12 @@ struct DataRecoveryView: View {
     ///
     /// It looks again at what iCloud has (L174, answer 791): the app's check may have answered while the question was
     /// open, and with nothing to download there is nothing to ask for.
+    ///
+    /// It no longer asks for the welcome (answer 792). That replaced this screen, with the message below, in the same
+    /// pass; the launch that carries the request out asks for it (`ModelContainer.performRequestedReset`).
     private func performSyncReset() {
         guard fixSync == .offered else { return }
-        isResetting = true
-        PendingStoreReset.request()
-        // Onboarding is where the restore-in-progress state is explained, and the stores really are
-        // about to be empty. Set here rather than at launch so the flag is durable if the user
-        // quits from Settings.
-        appState.hasCompletedOnboarding = false
-        appState.hasFinishedOnboardingWithoutVolumes = false
-        isResetting = false
+        appState.requestFixICloudSync()
         showRelaunchNotice = true
     }
 

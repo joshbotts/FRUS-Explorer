@@ -1637,7 +1637,7 @@ A collection can carry the same appendix, narrowed to the project it was exporte
 
 | Rung | What it does | What it deletes |
 |------|--------------|-----------------|
-| **Fix iCloud Sync** | Clears the local copy so the app re-downloads from iCloud. The clearing happens the next time the app starts, so quit and reopen it. The row is off, and says why, while there's nothing to download: iCloud's copy is missing, or the app can't use your iCloud account | Changes made on this device that have not reached iCloud yet; iCloud itself is untouched |
+| **Fix iCloud Sync** | Clears the local copy so the app re-downloads from iCloud. The clearing happens the next time the app starts, so quit and reopen it. Until you have, the row says so, and **Cancel Fix iCloud Sync** under it withdraws the request; after it, the app opens on its welcome. The row is off, and says why, while there's nothing to download: iCloud's copy is missing, or the app can't use your iCloud account | Changes made on this device that have not reached iCloud yet; iCloud itself is untouched |
 | **Reset This Device** | Stops every download, then clears downloaded volumes and the search index | Volumes and index only; iCloud data survives |
 | **Erase Everything…** | Its own screen, behind two confirmations; stops every download first | Downloaded volumes and the search index on this device, and every note, highlight, tag, collection, project, AI summary, custom prompt, and recorded session — plus saved searches, working corpora, volume scopes, archive visit plans, leads, collection templates, and person-identity and document-classification corrections — on every device. Your app preferences are kept |
 
