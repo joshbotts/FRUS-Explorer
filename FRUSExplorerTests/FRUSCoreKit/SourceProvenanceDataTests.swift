@@ -317,7 +317,9 @@ struct SourceProvenanceDataTests {
                 #expect(count == 0, "the \(decade.decade)s carry \(count) Subject-Numeric notes")
             }
         }
-        #expect(entered == 16, "read \(entered) decades")
+        // 16 until index version 81: seven of them were before 1900, and held marks the volumes print and no source
+        // note (row L171, the owner's answer 795).
+        #expect(entered == 9, "read \(entered) decades")
     }
 
     /// The Central Foreign Policy File began in July 1973. No note is placed in it before the
@@ -331,7 +333,8 @@ struct SourceProvenanceDataTests {
     func foreignPolicyFileStartsInTheSeventies() throws {
         let index = try bundledIndex()
         let before = index.byDecade.filter { $0.decade < 1970 }
-        #expect(before.count == 14, "read \(before.count) decades before 1970")
+        // From the 1900s on. 14 until index version 81, with the seven before 1900 (row L171, the owner's answer 795).
+        #expect(before.count == 7, "read \(before.count) decades before 1970")
         for decade in before {
             #expect(decade.count(for: .centralForeignPolicyFile) == 0,
                     "the \(decade.decade)s carry Central Foreign Policy File notes")

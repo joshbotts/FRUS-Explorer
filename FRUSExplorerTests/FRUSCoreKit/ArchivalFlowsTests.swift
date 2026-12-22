@@ -284,10 +284,13 @@ struct ArchivalFlowsDataTests {
 
         #expect(data.topPairs.count == ArchivalFlowsData.topPairCap)
         let heaviest = try #require(data.topPairs.first)
-        #expect(heaviest.source.label == "NSC Files")
-        #expect(heaviest.target.label.contains("Central Files 1970"), """
+        // Nixon's NSC Files → Central Files 1970–73 led until index version 81, with 461 references. It has 402 now that a
+        // document is filed by where its source note begins (row L171, the owner's answer 796): some of those documents
+        // are the NSC Files' own, and a remark had put them in the Central Files. The Kennedy Library's file leads with 447.
+        #expect(heaviest.source.label == "National Security Files")
+        #expect(heaviest.target.label == "Central Files", """
             The heaviest hand-off in the series is \(heaviest.source.label) → \
-            \(heaviest.target.label). It should be Nixon's NSC Files → Central Files 1970–73.
+            \(heaviest.target.label). It should be Kennedy's National Security Files → Central Files.
             """)
         #expect(data.footnoteShare > 0.9, """
             Footnotes are \(data.footnoteShare) of these references, not the >90% every \

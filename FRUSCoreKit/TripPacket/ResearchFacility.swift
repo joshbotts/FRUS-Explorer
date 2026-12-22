@@ -27,7 +27,7 @@ import SourceNoteKit
 /// answer, and a packet that flattened them would print each in the same voice:
 ///
 /// - ``derived`` is NARA's own reference unit for a series, read out of `series-facts-index.json`.
-///   It is data. Measured across that index, **697 of 698 series** name "National Archives at
+///   It is data. Measured across that index, **881 of 883 series** name "National Archives at
 ///   College Park — Textual Reference", which is what let D2 scope hand-curation down to the tail.
 /// - ``servedAt`` is a citation naming a **creating agency**, not a place. *Department of State*
 ///   and *Central Intelligence Agency* are agencies; the records are consulted at College Park.
@@ -125,7 +125,7 @@ public enum ResearchFacilityResolver {
 
     /// The one place a researcher is served for records whose citation names an agency rather than
     /// a place (D3). Not a curated institutional fact: it is the reference unit NARA itself states
-    /// for 697 of the 698 series in `series-facts-index.json`, and the string is the same one.
+    /// for 881 of the 883 series in `series-facts-index.json`, and the string is the same one.
     public static let collegePark = "National Archives at College Park"
 
     /// Repository strings that name a creating agency, not a visitable place (D3).

@@ -359,7 +359,8 @@ struct TripPacketBuilderTests {
         #expect(model.targets.allSatisfy { $0.category == .subjectNumericFile })
         // Each row names its file: the stored identifier, the class key, the read designation.
         #expect(byKey["class|POL 27 VIET S"]?.drawnFrom.first?.fileDesignation == "POL 27 VIET S")
-        #expect(byKey["coll|National Archives|Central Files"]?.drawnFrom.first?.fileDesignation == "POL 15–1 JAM")
+        #expect(byKey["coll|National Archives|Central Files"]?.drawnFrom.first?.fileDesignation == "POL 15-1 JAM",
+                "its parse carries no designation, so the central-files rule reads one from the note, and writes a hyphen")
         #expect(byKey["class|POL 27-14 ARAB-ISRAELI"]?.drawnFrom.first?.fileDesignation == "POL 27-14 ARAB-ISRAELI",
                 "a row keyed on its class prints the class key; through version 68 this one printed “POL 27–14 Arab-Israeli”")
         #expect(byKey["r|\(unreadRaw)"]?.drawnFrom.first?.fileDesignation == "UN 6 ChiCom")

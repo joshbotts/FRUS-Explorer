@@ -196,8 +196,10 @@ struct CollectionUsageIndexTests {
     func perVolumeCountsAgree() throws {
         let usage = try index()
         var checked = 0
-        for volumeId in usage.volumes.prefix(60) {
-            guard let notes = usage.noteCount(forVolumeId: volumeId), notes > 0 else { continue }
+        // The volumes that have notes. The first sixty of all were read until index version 81, when the volumes for 1906 and
+        // earlier, which come first, stopped having any (row L171, the owner's answer 795).
+        for volumeId in usage.volumes.filter({ usage.noteCount(forVolumeId: $0) ?? 0 > 0 }).prefix(60) {
+            let notes = try #require(usage.noteCount(forVolumeId: volumeId))
             let categories = usage.categoryCounts(forVolumeId: volumeId)
             #expect(categories.values.reduce(0, +) == notes, """
                 \(volumeId): categories total \(categories.values.reduce(0, +)) against \(notes) \
@@ -205,7 +207,7 @@ struct CollectionUsageIndexTests {
                 """)
             checked += 1
         }
-        #expect(checked > 20, "guard is vacuous — only \(checked) volumes checked")
+        #expect(checked == 60, "guard is vacuous — only \(checked) volumes checked")
         #expect(usage.noteCount(forVolumeId: "not-a-volume") == nil,
                 "an unscanned volume must be nil, distinguishable from a scanned volume with none")
     }

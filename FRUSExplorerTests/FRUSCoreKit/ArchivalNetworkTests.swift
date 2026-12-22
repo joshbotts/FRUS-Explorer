@@ -922,8 +922,8 @@ struct ArchivalNetworkBuilderTests {
         }
         #expect(lost.isEmpty, "\(lost.count) graphs draw neither: \(lost.joined(separator: "; "))")
         for (name, expansion) in [("Conference Files: Lot 66 D 110", ArchivalUmbrellaExpansion.decimalClasses),
-                                  ("S/S - NSC Files: Lot 70 D 265", .decimalClasses),
-                                  ("S/P – NSC Files: Lot 62 D 1", .subjectNumeric),
+                                  ("S/S-NSC Files: Lot 70 D 265", .decimalClasses),
+                                  ("S/P–NSC Files: Lot 62 D 1", .subjectNumeric),
                                   ("Presidential Correspondence: Lot 66 D 204", .subjectNumeric)] {
             #expect(keptItsCircle.contains("\(name) | sharedVolumes | \(expansion.rawValue)"),
                     "\(name) no longer keeps its circle: the bundled files moved, or the rule did")
@@ -1276,7 +1276,10 @@ struct ArchivalNetworkLabelTests {
             if Set(nodeLabels).count < nodeLabels.count { likeEachOther.append(g.focus.name) }
         }
         #expect(likeFocus.isEmpty, "\(likeFocus.count) graph(s): \(likeFocus.prefix(5))")
-        #expect(likeEachOther.isEmpty, "\(likeEachOther.count) graph(s): \(likeEachOther.prefix(5))")
+        // One graph does since index version 81 (row L171), and over every collection two of 2,558. The two nodes are one file
+        // under two records: "Current Economic Developments" stands before FRC 72 A 6248 with a comma in some volumes'
+        // lists and a colon in others', and a stray space had kept the names apart.
+        #expect(likeEachOther == ["P/PG Files: Lot 60 D 661"], "\(likeEachOther.count) graph(s): \(likeEachOther.prefix(5))")
     }
 
     /// Graphs with a node among the 400 `sweptGraphs()` builds, on the authority this build bundles.
