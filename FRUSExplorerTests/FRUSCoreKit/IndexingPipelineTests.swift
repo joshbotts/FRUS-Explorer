@@ -9085,11 +9085,39 @@ struct RecordGroupSpellingTests {
 ///   1.0 — #1566: initial implementation
 ///   1.1 — Session 2026-11-08 (FRUS Explorer Light, S21a): a cancelled pass, with the stop a host
 ///          asks for and without it
+///   1.2 — L167: which volumes `volumesCutShort()` names
 @Suite("IndexingPipeline — a store pass cut short (#1566)")
 struct UnfinishedStoreTests {
 
     /// What the hook throws to end a pass.
     private struct CutShort: Error {}
+
+    /// What `volumesCutShort()` answered from inside a pass, in order.
+    private actor Answers {
+        private(set) var given: [Set<String>] = []
+        func keep(_ answer: Set<String>) { given.append(answer) }
+    }
+
+    /// Runs `body` over a pipeline with a sentinel of its own, storing two documents at a time.
+    private func withTrackedPipeline(
+        _ body: (_ pipeline: IndexingPipeline, _ store: FTS5Store, _ tracker: IndexingStateTracker,
+                 _ volumes: URL) async throws -> Void
+    ) async throws {
+        try await withTempDir { dir in
+            let suiteName = "frus.test.cutShort.\(UUID().uuidString)"
+            defer { removeIsolatedStamps(suiteName) }
+            let database = dir.appendingPathComponent("test.sqlite")
+            let volumes = dir.appendingPathComponent("volumes")
+            try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+            let store = try FTS5Store(databaseURL: database)
+            let tracker = IndexingStateTracker(store: makeIsolatedStamps(suiteName))
+            let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database, volumesDirectory: volumes,
+                                                stateTracker: tracker, concurrencyLimit: 2)
+            await pipeline.setTestBatchSize(2)
+            try await body(pipeline, store, tracker, volumes)
+            await pipeline.setDocumentBatchStoredTestHook(nil)   // a hook may hold the pipeline
+        }
+    }
 
     /// Writes `volumeId` with `count` documents, each holding a word no other document holds
     /// (`<volumeId>word<n>`).
@@ -9330,6 +9358,56 @@ struct UnfinishedStoreTests {
             #expect(try cachedIds("frusgood", in: dir).count == 5)
             #expect(try pipeline.volumesWithUnfinishedStore() == ["frusbad"])
             #expect(try pipeline.volumesAwaitingIndex(excluding: []) == ["frusbad"])
+        }
+    }
+
+    // MARK: - Which volumes were cut short (L167)
+
+    @Test("A volume whose pass failed is cut short, and one that finished and one being indexed are not (L167)")
+    func onlyFailedPassesAreCutShort() async throws {
+        try await withTrackedPipeline { pipeline, _, tracker, volumes in
+            for volumeId in ["fruswhole", "frusstored", "frusrunning"] {
+                try writeVolume(volumeId, documents: 5, to: volumes)
+            }
+            try Data("This is not a volume.".utf8).write(to: volumes.appendingPathComponent("frusread.xml"))
+            let answers = Answers()
+            await pipeline.setDocumentBatchStoredTestHook { volumeId, batch in
+                if volumeId == "frusstored", batch == 1 { throw CutShort() }
+                if volumeId == "frusrunning", batch == 1 { await answers.keep(await pipeline.volumesCutShort()) }
+            }
+            try await pipeline.indexVolume("fruswhole")
+            await #expect(throws: CutShort.self) { try await pipeline.indexVolume("frusstored") }
+            await #expect(throws: (any Error).self) { try await pipeline.indexVolume("frusread") }
+
+            // Asked from inside a pass: the sentinel names that pass's own volume too.
+            try await pipeline.indexVolume("frusrunning")
+            #expect(await answers.given == [["frusstored", "frusread"]])
+            #expect(await pipeline.volumesCutShort() == ["frusstored", "frusread"])
+
+            // The sentinel keeps the last 50 started. The index still knows a store that did not finish.
+            for volumeId in ["frusstored", "frusread"] { await tracker.markCompleted(volumeId: volumeId) }
+            #expect(await pipeline.volumesCutShort() == ["frusstored"])
+        }
+    }
+
+    @Test("A whole-library pass calls no volume cut short while it indexes it, and names the one that failed once it returns (L167)")
+    func aWholeLibraryPassNamesWhatFailed() async throws {
+        try await withTrackedPipeline { pipeline, _, _, volumes in
+            for volumeId in ["frusa", "frusb", "frusc", "frusd"] {
+                try writeVolume(volumeId, documents: 5, to: volumes)
+            }
+            let answers = Answers()
+            await pipeline.setDocumentBatchStoredTestHook { volumeId, batch in
+                guard batch == 1 else { return }
+                await answers.keep(await pipeline.volumesCutShort())
+                if volumeId == "frusb" { throw CutShort() }
+            }
+            try await pipeline.indexAllVolumes()
+            let given = await answers.given
+            #expect(given.count == 4, "each volume was to be asked about once: \(given)")
+            // `frusb` from the moment its own store has failed, and never another.
+            #expect(given.allSatisfy { $0.isSubset(of: ["frusb"]) }, "\(given)")
+            #expect(await pipeline.volumesCutShort() == ["frusb"])
         }
     }
 }

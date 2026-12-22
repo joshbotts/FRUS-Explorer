@@ -14,6 +14,7 @@
 
 import Testing
 import Foundation
+import SwiftData
 @testable import FRUSExplorer
 
 /// The indexing queue's lifecycle, driven by a real `IndexingPipeline` over two volumes.
@@ -1003,5 +1004,227 @@ struct IndexingQueueCountTests {
             #expect(host.shown.last?.queueTotal == 3)
             #expect(appState.indexingQueuePosition?.total == 3)
         }
+    }
+}
+
+// MARK: - CutShortVolumeTests
+
+/// A volume whose indexing is cut short is marked in the session it happens in, and stays marked only while it is
+/// (L167, the owner's answer 712).
+///
+/// ## What broke
+/// The amber badge in Browse, *Needs Attention* in Volumes & Storage and the banner on the Mac's volume page read
+/// `AppState.interruptedVolumeIds`, which was filled at launch alone, from the interrupted-indexing sentinel. So a pass
+/// that failed left its volume looking like one nobody had indexed until the app was next opened. A whole-library pass
+/// said nothing of the volumes it could not index, and left the mark on one it had since finished.
+///
+/// ## What these drive
+/// Real passes over volumes on disk, heard by `AppState` as boot has it hear them, with a sentinel and a download manager
+/// of the test's own. A pass fails in the two places one can: reading the file, which is not XML, and storing what was
+/// read, where the batch hook throws once two of the volume's four documents are in the index, as a full disk would.
+///
+/// Version history:
+///   1.0 — L167: initial implementation
+@Suite("Indexing — a volume cut short is marked at once, and only while it is (L167)")
+@MainActor
+struct CutShortVolumeTests {
+
+    private static let whole = "frus1969-76v01"
+    private static let first = "frus1969-76v02"
+    private static let second = "frus1969-76v03"
+
+    /// Where a pass over a volume fails.
+    enum Failure: String, CaseIterable, Sendable {
+        /// Reading the volume's file, which is not XML.
+        case reading
+        /// Storing what was read, with the first two documents in the index.
+        case storing
+    }
+
+    /// The two whole-library passes.
+    enum WholeLibraryPass: String, CaseIterable, Sendable {
+        /// The one a new index version runs at launch, over the index as it stands.
+        case reindex
+        /// Settings ▸ Rebuild Index, which wipes the index first.
+        case rebuild
+    }
+
+    /// What the batch hook throws to stop a store.
+    private struct StoreStopped: Error {}
+
+    // MARK: - Harness
+
+    /// Volumes on disk, with the sentinel, the pipeline and the download manager boot makes over them.
+    private struct Library {
+        let appState: AppState
+        let volumes: URL
+        let tracker: IndexingStateTracker
+        let pipeline: IndexingPipeline
+        let manager: DownloadManager
+
+        /// Writes `volumeId` with four documents, which the pipeline stores two at a time.
+        func write(_ volumeId: String) throws {
+            let documents = (1...4).map {
+                "<div type=\"document\" xml:id=\"d\($0)\"><head>Document \($0)</head><p>Body \($0).</p></div>"
+            }.joined()
+            try """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>Test</title></titleStmt>
+              <publicationStmt><p>Test</p></publicationStmt>
+              <sourceDesc><p>Test</p></sourceDesc></fileDesc></teiHeader>
+              <text><body><div type="volume" xml:id="\(volumeId)">
+              <div type="chapter" xml:id="ch1">\(documents)</div>
+              </div></body></text>
+            </TEI>
+            """.write(to: volumes.appendingPathComponent("\(volumeId).xml"), atomically: true, encoding: .utf8)
+        }
+
+        /// Makes the next pass over `volumeId` fail where `failure` says.
+        func damage(_ volumeId: String, _ failure: Failure) async throws {
+            switch failure {
+            case .reading:
+                try "This is not a volume.".write(to: volumes.appendingPathComponent("\(volumeId).xml"),
+                                                  atomically: true, encoding: .utf8)
+            case .storing:
+                await pipeline.setDocumentBatchStoredTestHook { id, batch in
+                    if id == volumeId, batch == 1 { throw StoreStopped() }
+                }
+            }
+        }
+
+        /// Puts right what `damage(_:_:)` did.
+        func mend(_ volumeId: String) async throws {
+            await pipeline.setDocumentBatchStoredTestHook(nil)
+            try write(volumeId)
+        }
+    }
+
+    /// Runs `body` over a library of `volumeIds`, none of them indexed.
+    private func withLibrary(_ volumeIds: [String], _ body: (Library) async throws -> Void) async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("frus-cut-short-\(UUID().uuidString)")
+        let volumes = directory.appendingPathComponent("volumes")
+        let suite = "frus.test.cutShort.\(UUID().uuidString)"
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer {
+            removeIsolatedStamps(suite)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let database = directory.appendingPathComponent("test.db")
+        let tracker = IndexingStateTracker(store: makeIsolatedStamps(suite))
+        let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database), databaseURL: database,
+                                            volumesDirectory: volumes, stateTracker: tracker, concurrencyLimit: 1)
+        await pipeline.setTestBatchSize(2)
+        let appState = AppState()
+        let manager = DownloadManager(
+            volumesDirectory: volumes, concurrencyLimit: 1,
+            downloadTask: { _ in throw CancellationError() }, onStateChanged: { _ in },
+            onVolumeDeleted: { _ in },
+            preferences: try #require(UserDefaults(suiteName: suite)))
+        appState.indexingPipeline = pipeline
+        appState.connectIndexingProgress(pipeline: pipeline)
+        appState.downloadManager = manager
+        let library = Library(appState: appState, volumes: volumes, tracker: tracker, pipeline: pipeline,
+                              manager: manager)
+        for volumeId in volumeIds { try library.write(volumeId) }
+        try await body(library)
+    }
+
+    /// Polls until `predicate` holds or the timeout passes, yielding the main actor between polls so the progress
+    /// subscription can run.
+    private func eventually(timeout: Duration = .seconds(10), _ predicate: () -> Bool) async -> Bool {
+        let deadline = ContinuousClock.now + timeout
+        while ContinuousClock.now < deadline {
+            if predicate() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return predicate()
+    }
+
+    /// Runs a pass over `volumeId` that fails where `failure` says, and waits until `AppState` has heard it fail.
+    private func failPass(over volumeId: String, _ failure: Failure, in library: Library) async throws {
+        try await library.damage(volumeId, failure)
+        await #expect(throws: (any Error).self, "fixture: the pass was to fail while \(failure.rawValue)") {
+            try await library.pipeline.indexVolume(volumeId)
+        }
+        let heard = await eventually { library.appState.indexingBatch?.failedVolumeIds.contains(volumeId) == true }
+        try #require(heard, "precondition: AppState hears the pass fail")
+    }
+
+    // MARK: - Tests
+
+    @Test("A pass that fails marks its volume at once, and the pass that finishes it takes the mark off",
+          arguments: Failure.allCases)
+    func aFailedPassMarksItsVolume(_ failure: Failure) async throws {
+        try await withLibrary([Self.whole, Self.first]) { library in
+            let appState = library.appState
+            try await library.pipeline.indexVolume(Self.whole)
+            try await failPass(over: Self.first, failure, in: library)
+
+            #expect(appState.interruptedVolumeIds == [Self.first], """
+                The pass over \(Self.first) failed while \(failure.rawValue), and the volumes marked are \
+                \(appState.interruptedVolumeIds.sorted()): its badge waits for the next launch.
+                """)
+            // What the Mac's volume page reads, and through the same set Browse's rows and both hubs.
+            #expect(CorpusVolumePresence(of: Self.first, in: appState).isInterrupted)
+            #expect(!CorpusVolumePresence(of: Self.whole, in: appState).isInterrupted)
+
+            try await library.mend(Self.first)
+            try await library.pipeline.indexVolume(Self.first)
+            #expect(await eventually { appState.indexedVolumeIds.contains(Self.first) })
+            #expect(appState.interruptedVolumeIds.isEmpty, "the mark outlived the pass that finished the volume")
+        }
+    }
+
+    @Test("A whole-library pass marks the volumes it could not index, and takes the mark off one it finished",
+          arguments: WholeLibraryPass.allCases)
+    func aWholeLibraryPassRenewsTheMarks(_ pass: WholeLibraryPass) async throws {
+        try await withLibrary([Self.whole, Self.first, Self.second]) { library in
+            let appState = library.appState
+            // Cut short before the last quit, as boot reads it from the sentinel.
+            await library.tracker.markStarted(volumeId: Self.whole)
+            appState.interruptedVolumeIds = [Self.whole]
+            try await library.damage(Self.first, .storing)
+            try await library.damage(Self.second, .reading)
+
+            switch pass {
+            case .reindex: await appState.indexAllVolumes(with: library.pipeline)
+            case .rebuild: #expect(await appState.rebuildSearchIndex(pipeline: library.pipeline))
+            }
+
+            #expect(try library.pipeline.volumesWithUnfinishedStore() == [Self.first],
+                    "fixture: the pass was to stop storing one volume and fail to read another")
+            #expect(appState.indexedVolumeIds.contains(Self.whole), "fixture: the pass was to index the third")
+            #expect(appState.interruptedVolumeIds == [Self.first, Self.second], """
+                After a pass over the whole library the volumes marked are \
+                \(appState.interruptedVolumeIds.sorted()). It could not index \(Self.first) or \(Self.second), and \
+                it finished \(Self.whole).
+                """)
+        }
+    }
+
+    @Test("What happens to a volume while the marks are read again is kept, and changes nothing else")
+    func aReReadKeepsWhatHappenedDuringIt() async {
+        let appState = AppState()
+        await appState.reseedInterruptedVolumeIds(reading: {
+            await MainActor.run {
+                appState.markVolumeIndexed("finished")
+                appState.markVolumeCutShort("failed")
+                appState.markVolumeCutShort("")
+            }
+            return ["finished", "still"]
+        })
+        #expect(appState.interruptedVolumeIds == ["still", "failed"], """
+            A volume finished while the marks were read again must lose its mark, and one that failed then must keep \
+            it. The volumes marked: \(appState.interruptedVolumeIds.sorted())
+            """)
+
+        // A volume can hold documents and be cut short, so a failure takes none out of the indexed set.
+        await appState.reseedIndexedVolumeIds(reading: {
+            await MainActor.run { appState.markVolumeCutShort("partly") }
+            return ["partly", "whole"]
+        })
+        #expect(appState.indexedVolumeIds == ["partly", "whole"])
     }
 }
