@@ -1586,6 +1586,7 @@ final class AppState {
             #endif
         }
         semanticModelDownload = nil
+        await noteSemanticModelBytes()
     }
 
     /// Cancels a running model download.
@@ -1596,6 +1597,14 @@ final class AppState {
     /// Removes the stored model file.
     func removeSemanticModel() async {
         await semanticModelStore?.removeModel()
+        await noteSemanticModelBytes()
+    }
+
+    /// Tells Volumes & Storage what the search model takes now. That page measures as it opens, and its Download and Remove
+    /// buttons change the model after that, so its bar would keep the size it opened with (L174).
+    private func noteSemanticModelBytes() async {
+        guard let semanticModelStore else { return }
+        downloadedVolumes.noteModelBytes(await semanticModelStore.bytesOnDisk())
     }
 
     /// One place the model-fetch failure vocabulary lives, so both hubs say the same thing.

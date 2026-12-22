@@ -416,6 +416,7 @@ struct StorageHeroContent: Equatable, Sendable {
 ///          ``librarySummary(catalogCount:interruptedCount:)``, the hero both hubs draw
 ///   1.4 — L106 (#2104, answer 213): ``removeVolumes(_:in:context:remeasure:)`` flushes the counts
 ///          in memory of the word cloud and of Corpus Analytics once each volume's index rows are gone
+///   1.5 — L174 (the owner's answer 801): ``noteModelBytes(_:)``
 @MainActor
 @Observable
 final class DownloadedVolumesListModel {
@@ -458,6 +459,13 @@ final class DownloadedVolumesListModel {
         case indexed
         /// It has none.
         case notIndexed
+    }
+
+    /// Takes in what the search model takes, once it has been downloaded or removed, so that the hero's size and the model's
+    /// part of its bar follow (L174). Nothing else is measured again.
+    func noteModelBytes(_ bytes: Int) {
+        guard let report, report.totalModelBytes != bytes else { return }
+        self.report = report.countingModel(as: bytes)
     }
 
     /// Measures storage into this model: a measurement that succeeds replaces ``report`` and clears
