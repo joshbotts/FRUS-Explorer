@@ -1784,6 +1784,9 @@ struct ArchivalNetworkGroupSentenceTests {
 struct ArchivalNetworkCardNameTests {
 
     /// Bundled names, one of each kind: as they're filed, before another word or a comma, and before the sentence's period.
+    ///
+    /// Two bundled names have a space before their period, and a card cuts both long before it. One is here as the card
+    /// shows it, beside a made-up name short enough to reach the mark.
     private static let names: [(filed: String, inside: String, atTheEnd: String)] = [
         ("ODDI Registry of NIE and SNIE Files.", "ODDI Registry of NIE and SNIE Files", "ODDI Registry of NIE and SNIE Files"),
         ("Rusk Files:", "Rusk Files", "Rusk Files"),
@@ -1798,6 +1801,10 @@ struct ArchivalNetworkCardNameTests {
         ("Papers of Arthur Schlesinger, Jr.", "Papers of Arthur Schlesinger, Jr.", "Papers of Arthur Schlesinger, Jr"),
         ("US Govt-State Dept.", "US Govt-State Dept.", "US Govt-State Dept"),
         ("Conference Files, 1953 ff.", "Conference Files, 1953 ff.", "Conference Files, 1953 ff"),
+        ("Directorate of Operations Near East Division files, including material concerning the attack on the USS Liberty .",
+         "Directorate of Operations Near East Division files, including material…",
+         "Directorate of Operations Near East Division files, including material…"),
+        ("Near East Division Files .", "Near East Division Files", "Near East Division Files"),
         ("INR – NIE Files", "INR – NIE Files", "INR – NIE Files"),
     ]
 
