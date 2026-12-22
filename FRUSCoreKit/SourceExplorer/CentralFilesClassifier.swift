@@ -251,8 +251,9 @@ public struct CentralFilesClassification: Sendable, Equatable {
 ///         its three sentences): the dateline decides whose letter it is (`CentralFilesDateline.swift`). Where it
 ///         names a mission, `documentHomes` reads only the titles that name one of the mission's countries, and then
 ///         those countries. A U.S. mission's name is read in 62 more forms, and four countries' legations whose names
-///         hold ours aren't ours. The guess that a letter is a despatch needs a dateline that names a place abroad,
-///         and the register of chiefs of mission names the minister who wrote one
+///         hold ours aren't ours. The guess that a letter is a despatch needs a dateline that names a place abroad; a
+///         letter to the Secretary in a foreign legation's chapter may be the legation's from anywhere in the United
+///         States; and the register of chiefs of mission names the minister who wrote one
 ///         (`ChiefsOfMissionRoster.author(header:dateline:geoKeys:rollDates:)`)
 enum CentralFilesClassifier {
 
@@ -412,13 +413,15 @@ enum CentralFilesClassifier {
 
         // In a foreign-legation chapter (1.3), a letter from Washington or from the legation
         // wherever it wrote is a note FROM it — most of Lord Lyons's notes are datelined
-        // "Washington, <date>" and nothing more. Anything else refuses: the despatch fallback below
-        // would name a U.S. mission in the legation's country, which the chapter does not say.
+        // "Washington, <date>" and nothing more — and so is its envoy's to the Secretary while he was
+        // away (#2316). Anything else refuses: the despatch fallback below would name a U.S. mission in
+        // the legation's country, which the chapter does not say.
         if legationChapter {
             // A letter from the President to a sovereign passes through the legation but is neither
             // note; it is filed with the ceremonial letters, which the index does not carry.
             guard !presidentialSender(inHeader: headerL),
-                  dl.contains("washington") || containsAny(dl, ["legation", "embassy"]) else { return [] }
+                  dl.contains("washington") || containsAny(dl, ["legation", "embassy"])
+                    || isEnvoyAwayFromWashington(header: header, dateline: dateline) else { return [] }
             return [CentralFilesClassification(
                 category: .notesFrom, geoKeys: geoKeys, confidence: .medium,
                 rationale: String(localized: "centralFiles.rationale.legationNoteFrom",
@@ -1641,9 +1644,11 @@ extension CentralFilesClassifier {
 
     /// The despatch home of a U.S. minister's letter that its dateline can't place, or `nil` (#2316).
     ///
-    /// Some ministers wrote to the Secretary of State from home. So a letter to the Secretary that names a place in the
-    /// United States, or none, is checked against the register of chiefs of mission. One from a city abroad isn't: that
-    /// is the guess `classify` makes.
+    /// Some ministers wrote to the Secretary of State from home, and frus1865p3 prints nineteen of Dayton's despatches
+    /// from Paris, and one of Corwin's from Mexico, with the French legation's notes. So a letter to the Secretary that
+    /// names a place in the United States, or none, or that sits in a foreign legation's chapter, is checked against the
+    /// register of chiefs of mission. One from a city abroad in its own country's chapter isn't: that is the guess
+    /// `classify` makes.
     ///
     /// The register lists neither man of the U.S. legation to Mexico of 1866–67, which wrote forty-seven letters from
     /// Ohio, New York, Texas and New Orleans while the French held the City of Mexico: Lewis D. Campbell, the minister,
@@ -1653,7 +1658,8 @@ extension CentralFilesClassifier {
                                      span: (from: String, through: String)?) -> CentralFilesResolution? {
         let headerL = header.lowercased()
         let place = place(inDateline: dateline, header: header)
-        guard secretaryOfStateAddressee(inHeader: headerL), place == .unitedStates || place == .unnamed
+        guard secretaryOfStateAddressee(inHeader: headerL), place != .capital,
+              place != .abroad || sectionPath.contains(where: { GeoKeyNormalizer.foreignLegationName(inChapterTitle: $0) != nil })
         else { return nil }
         let isOfTheLegationToMexico = place == .unitedStates
             && (headerL.hasPrefix("mr. campbell to ") || headerL.hasPrefix("mr. plumb to "))

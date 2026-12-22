@@ -78,7 +78,9 @@ extension CentralFilesClassifier {
     /// letter goes to the Secretary: `British Legation, Lima` to Lord Stanley (frus1868p1/d187).
     static func mission(inDateline dateline: String, header: String) -> DatelineMission? {
         let words = words(ofDateline: dateline)
-        if isUSMissionDateline(dateline.lowercased()) {
+        let isUS = isUSMissionDateline(dateline.lowercased())
+            || header.hasPrefix("The United States Minister in ")   // frus1865p3/d586, from Paris
+        if isUS {
             guard let named = names(in: words, from: missionPlaces).first else { return nil }
             return DatelineMission(isUS: true, geoKeys: despatchGeoKeys[named.country] ?? [named.country],
                                    isAtRome: ["rome", "borne"].contains(named.name))
@@ -116,6 +118,27 @@ extension CentralFilesClassifier {
         }
         return .abroad
     }
+
+    /// Whether a letter in a foreign legation's chapter that names no legation is its envoy's, away from Washington
+    /// (#2316): one to the Secretary of State from a place in the United States or from none, such as Count
+    /// Wydenbruck's from Oakland, Maryland (frus1867p1/d503), or from the road, as Geofroy's from Montreal
+    /// (frus1864p3/d291) and Chang Yen Hoon's from Havana (frus1889/d90). Eleven in these chapters are other people's:
+    /// six that a U.S. attorney's dateline gives away, and ``otherSendersInLegationChapters``'s five.
+    static func isEnvoyAwayFromWashington(header: String, dateline: String) -> Bool {
+        let dl = dateline.lowercased(), headerL = header.lowercased()
+        guard secretaryOfStateAddressee(inHeader: headerL), !dl.contains("attorney"),
+              !otherSendersInLegationChapters.contains(where: { headerL.hasPrefix($0) }) else { return false }
+        if ["montreal, canada", "havana"].contains(where: { dl.hasPrefix($0) }) { return true }
+        let place = place(inDateline: dateline, header: header)
+        return place == .unitedStates || place == .unnamed
+    }
+
+    /// How the headers of five letters open whose senders weren't envoys, though their datelines don't show it: two of
+    /// the public's (frus1868p1/d204, frus1867p1/d343), one of the U.S. attorney's at New York (frus1863p1/d509), and
+    /// two of Santa Anna's, in exile there (frus1866p3/d83, d98).
+    private static let otherSendersInLegationChapters = [
+        "maria lynch to ", "messrs. conness and ", "mr. smith to ", "señor de santa anna to ",
+    ]
 
     // MARK: A U.S. mission's name
 

@@ -428,4 +428,75 @@ struct CentralFilesDatelineTests {
         #expect(try homes(of: letter).first?.classification.rationale
                 == "The U.S. legation to Mexico was in the United States when this was written, so this is likely its despatch.")
     }
+
+    // MARK: Kind 4: letters written away from the legation
+
+    /// Envoys at a summer house, at a hotel, and on the road, and one who gave no place.
+    @Test("In its chapter, an envoy's letter to the Secretary is the legation's note, wherever he wrote it (#2316)",
+          arguments: [
+        Letter("frus1867p1 d503", "Count Wydenbruck to Mr. Seward,.",
+               "Oakland, Maryland, June 20, 1867.",
+               ["Correspondence.", "Austria.", "Correspondence with the Austrian legation."], "austria", "188028365"),
+        Letter("frus1868p2 d522", "Mr. Garcia to Mr. Seward.",
+               "Clarendon Hotel, New York, February 27, 1868.",
+               ["Correspondence.", "Peru.", "Peruvian legation."], "peru", "188262104"),
+        Letter("frus1888p1 d562", "No. 562. Sir L. S. Sackville West to Mr. Bayard.",
+               "March 20, 1888. (Received March 21.)",
+               ["Great Britain", "Correspondence with the Legation of Great Britain at Washington"], "great britain", "188082901"),
+        Letter("frus1864p3 d291", "Mr. Geofroy to Mr. Seward",
+               "Montreal, Canada, September 23, 1864.",
+               ["Correspondence.", "French legation."], "france", "188122854"),
+        Letter("frus1889 d90", "Mr. Chang Yen Hoon to Mr. Bayard.",
+               "Havana, February 16, 1889.",
+               ["China", "Correspondence with the Legation of China at Washington."], "china", "188238103"),
+    ])
+    func anEnvoyAwayFromWashington(_ letter: Letter) throws {
+        #expect(try answers(for: letter) == [line(.notesFrom, .medium, letter.geoKey, letter.roll)])
+    }
+
+    /// frus1865p3 prints our own ministers' despatches with the French legation's notes: nineteen of Dayton's from
+    /// Paris, one of Corwin's from Mexico, and one whose header gives the office alone.
+    @Test("In a legation's chapter, a U.S. minister's letter is his own post's despatch (#2316)")
+    func aUSMinistersLetterInALegationsChapter() throws {
+        let dayton = Letter("frus1865p3 d638", "Mr. Dayton to Mr. Seward",
+               "Paris, November 27, 1863.",
+               ["Correspondence.", "Mexico.", "Correspondence with French legation."], "france", "188687259")
+        #expect(try answers(for: dayton) == [line(.despatches, .high, dayton.geoKey, dayton.roll)])
+        #expect(try homes(of: dayton).first?.classification.rationale
+                == "From William L. Dayton, U.S. Envoy Extraordinary and Minister Plenipotentiary to France (1861–1864), to the Department of State: a despatch.")
+        let corwin = Letter("frus1865p3 d520", "Mr. Corwin to Mr. Seward",
+               "Mexico, June 29, 1861.",
+               ["Correspondence.", "Mexico.", "Correspondence with French legation."], "mexico", "189112633")
+        #expect(try answers(for: corwin) == [line(.despatches, .high, corwin.geoKey, corwin.roll)])
+        let unnamed = Letter("frus1865p3 d586", "The United States Minister in Paris to the Minister of Foreign Affairs.",
+               "Paris, September 12, 1865.",
+               ["Correspondence.", "Mexico.", "Correspondence with French legation."], "france", "188688720")
+        #expect(try answers(for: unnamed) == [line(.despatches, .medium, unnamed.geoKey, unnamed.roll)])
+    }
+
+    /// The Attorney General, a member of the public, a senator, the U.S. attorney at New York, and Santa Anna in exile
+    /// all wrote to the Secretary, and a foreign minister's telegram to his own legation reached him.
+    @Test("In a legation's chapter, a letter by someone else isn't the legation's note", arguments: [
+        Letter("frus1865p3 d469", "Mr. Speed to Mr. Seward",
+               "Attorney General’s Office, October 21, 1865.",
+               ["Correspondence.", "Mexico.", "Correspondence with French legation."]),
+        Letter("frus1868p1 d204", "Maria Lynch to Mr. Seward",
+               "72 West Twelfth Street, Chicago, Illinois, November 30, 1868.",
+               ["Correspondence.", "British legation."]),
+        Letter("frus1867p1 d343", "Messrs. Conness and Houiday to Mr. F. W. Seward",
+               "San Francisco, Cal., May 15, 1867.",
+               ["Correspondence.", "Russia", "Correspondence with the Russian legation."]),
+        Letter("frus1863p1 d509", "Mr. Smith to Mr. Seward.",
+               "New York, May 8, 1863.",
+               ["Correspondence.", "British legation."]),
+        Letter("frus1866p3 d83", "Señor de Santa Anna to Mr. Seward",
+               "New York, June 26, 1866.",
+               ["Correspondence.", "Correspondence with the Mexican legation."]),
+        Letter("frus1891 d334", "Translation of telegrams from minister for foreign relations of Chile to Chilean minister, delivered to Mr. Blaine by Señor Montt, January 15.",
+               "Santiago, January 14, 1892.",
+               ["Chile", "Correspondence with the Legation of Chile at Washington."]),
+    ])
+    func someoneElsesLetterIsNoNote(_ letter: Letter) throws {
+        #expect(try answers(for: letter) == [])
+    }
 }
