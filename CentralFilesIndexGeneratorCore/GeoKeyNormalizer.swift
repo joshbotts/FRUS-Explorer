@@ -131,8 +131,8 @@ public enum GeoKeyNormalizer {
     /// States, closed in 1868 — or the Department's instructions to it; after 1870 FRUS files Rome
     /// under Italy. The index holds the Papal States instructions as a roll of their own, so those
     /// resolve exactly. Its Papal States despatches sit inside the Italian States series under
-    /// `italian states`, beside the Kingdom of Italy's, so a despatch from Rome resolves to nothing
-    /// rather than to a set that also names another legation's rolls.
+    /// `italian states`, beside the Kingdom of Italy's, so a dateline that names the legation at Rome is
+    /// looked up there and keeps the Papal States' rolls alone (`CentralFilesClassifier.italianRolls`, #2316).
     public static let chapterTitleAliases: [String: String] = [
         "rome": "papal states",
     ]
