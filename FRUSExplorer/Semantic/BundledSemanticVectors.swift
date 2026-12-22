@@ -37,6 +37,8 @@ import Foundation
 ///          ``SemanticBundledTiers``, by URL, and this loads it from the bundle, with the same
 ///          refusals and the same lines in a debug build's console
 ///   1.2 — L125: a second caller of ``prepare()`` waits for the load in flight
+///   1.3 — 2026-12-22 (row L166, #2320): a test may load the tiers again keeping what was loaded
+///          (`reloadForTesting()`), and count the loads finished; the reset that emptied the loader is gone
 @MainActor
 public enum BundledSemanticVectors {
 
@@ -99,6 +101,9 @@ public enum BundledSemanticVectors {
 
     /// The load itself, which ``prepare()`` runs one at a time.
     private static func load() async {
+        #if DEBUG
+        defer { loadsFinishedForTesting += 1 }
+        #endif
         loadStarted = true
         let loaded = await Task.detached(priority: .utility) {
             () -> Result<(SemanticVectorIndex, SemanticCorpusVectors), SemanticUnavailable> in
@@ -154,13 +159,20 @@ public enum BundledSemanticVectors {
         failure = index == nil ? .noArtifact : nil
     }
 
-    /// Resets to the unloaded state so a test can exercise `prepare()` again.
-    public static func resetForTesting() {
-        loadedIndex = nil
-        loadedVectors = nil
+    /// How many loads have finished, so a test can tell a caller that waited for a load from one that returned before
+    /// it (row L166).
+    public private(set) static var loadsFinishedForTesting = 0
+
+    /// Lets the next ``prepare()`` load the tiers again, keeping what was loaded (row L166, #2320), since suites run side
+    /// by side and many of them read the tiers meanwhile. It returns when no load is in flight, as
+    /// `BundledSemanticMap.reloadForTesting()` does, since two suites use it.
+    public static func reloadForTesting() async {
+        while let running = inFlight {
+            await running.value
+            // Whoever began that load clears `inFlight` when it goes on, so let it.
+            await Task.yield()
+        }
         loadStarted = false
-        failure = nil
-        inFlight = nil
     }
     #endif
 }

@@ -2885,7 +2885,7 @@ final class AppState {
                 // stall timeout does once the queue has been quiet that long.
                 if mayEnd {
                     self.armIndexingBatchWatchdog(generation: batch.generation,
-                                                  seconds: Self.indexingBatchStallTimeout)
+                                                  seconds: self.indexingBatchStallTimeout)
                 }
                 return
             }
@@ -2910,7 +2910,7 @@ final class AppState {
                 // question "is anything still happening?" is answered by watching, not by
                 // asking a table that cannot distinguish started from finished.
                 self.armIndexingBatchWatchdog(generation: batch.generation,
-                                              seconds: Self.indexingBatchSettleSeconds)
+                                              seconds: self.indexingBatchSettleSeconds)
             } else {
                 // Counted, never replaced: the backlog shrinks as volumes are indexed, and the
                 // cloud's scope must describe the queue the user started, not what is left of it.
@@ -2920,7 +2920,7 @@ final class AppState {
                 self.countInIndexingBatch(backlog)
                 if mayEnd {
                     self.armIndexingBatchWatchdog(generation: batch.generation,
-                                                  seconds: Self.indexingBatchStallTimeout)
+                                                  seconds: self.indexingBatchStallTimeout)
                 }
             }
         }
@@ -3010,7 +3010,7 @@ final class AppState {
     /// Short, because by this point the evidence already points at "finished" — this only
     /// has to outlast the window in which a concurrently-storing volume looks indexed to
     /// `unindexedDownloadedVolumeIds()` but has not yet emitted its next progress update.
-    static var indexingBatchSettleSeconds: Double = 2
+    @ObservationIgnored var indexingBatchSettleSeconds: Double = 2
 
     /// Seconds with nothing reported at all — no progress, no new volume — before a queue
     /// is presumed finished and torn down.
@@ -3021,9 +3021,9 @@ final class AppState {
     /// ordinary gap between two volumes — an FTS5 write, sometimes an `optimize()` — can
     /// never trip it, short enough that a finished queue does not linger.
     ///
-    /// `var` so `IndexingBatchLifecycleTests` can shorten it; main-actor-isolated, like
-    /// everything else on `AppState`, so there is nothing to race.
-    static var indexingBatchStallTimeout: Double = 15
+    /// This and the settle above are each `AppState`'s own, so a test sets them on its own queue (#2320). As statics
+    /// they were the process's: the main actor kept two suites from writing at once, not from ending each other's queues.
+    @ObservationIgnored var indexingBatchStallTimeout: Double = 15
 
     /// Volume titles for the volumes currently waiting in the download queue, in order.
     ///
