@@ -667,6 +667,8 @@ public struct ArchiveCitation: Sendable {
 ///   1.39 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot is filed under the record group its own citation
 ///          prints (`lotFileRecordGroup(_:citedIn:)`), and by its letter where the citation prints none
 ///   1.40 — 2026-12-22 (L171, the owner's answer 797): `lotNumberAlone(_:)`, by which the shared list names a lot
+///   1.41 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot is read where "No." stands before its number
+///          (`numberedLotRegex`)
 public struct SourceNoteParser {
 
     public init() {}
@@ -3020,13 +3022,15 @@ public struct SourceNoteParser {
         return nil
     }
 
-    /// Extracts the lot file number from a text string.
+    /// Extracts the lot file number from a text string: one with a designator letter, else one called a number
+    /// (``numberedLotRegex``), as ten notes of `frus1945-50Intel` print *Lot File No. 122* under Record Group 353.
     private func extractLotFile(from text: String) -> String? {
-        guard let regex = Self.lotFileRegex else { return nil }
-        let ns = NSRange(text.startIndex..., in: text)
-        guard let match = regex.firstMatch(in: text, range: ns),
-              let r = Range(match.range(at: 1), in: text) else { return nil }
-        return String(text[r]).trimmingCharacters(in: .whitespaces)
+        for regex in [Self.lotFileRegex, Self.numberedLotRegex].compactMap({ $0 }) {
+            guard let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+                  let r = Range(match.range(at: 1), in: text) else { continue }
+            return String(text[r]).trimmingCharacters(in: .whitespaces)
+        }
+        return nil
     }
 
     /// The number of the first box `text` names, as it prints it, or `nil`. The National Archives' notes and the CIA's are read by
@@ -4119,10 +4123,23 @@ public struct SourceNoteParser {
     ///
     /// #809 records the scope as "exactly 1 collection in 1 volume"; that is understated. It is
     /// three lots across three volumes, and it grows with each new volume published.
+    ///
+    /// **`No.` may stand before the number** (index version 81, the owner's answer 797): `Lot File No. 122, Box 50`,
+    /// `Lot No. F–73`. Four documents and one volume's list print it, and none of them was read.
     private static let looseLotRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"\bLots?\s+(?:Files?\s+)?((?:\d{2,4}\s*[–—\-]?\s*)?[A-Za-z]\s*[–—\-]?\s*\d+(?:\s?[A-Za-z](?![A-Za-z/]))?|\d{1,4}(?![0-9A-Za-z]|\s*[–—\-]\s*\d))"#,
+        pattern: #"\bLots?\s+(?:Files?\s+)?(?:Nos?\.\s*)?(\#(looseLotNumber))"#,
         options: .caseInsensitive
     )
+
+    /// The number ``looseLotRegex`` takes.
+    private static let looseLotNumber = #"(?:\d{2,4}\s*[–—\-]?\s*)?[A-Za-z]\s*[–—\-]?\s*\d+(?:\s?[A-Za-z](?![A-Za-z/]))?|"#
+        + #"\d{1,4}(?![0-9A-Za-z]|\s*[–—\-]\s*\d)"#
+
+    /// A lot whose number is called one, `Lot File No. 122`, for the two readers that otherwise want a designator letter
+    /// (``lotFileRegex``): a citation of the National Archives, and a footnote. The word is what tells a lot's plain number from
+    /// another, so it takes any number that ``looseLotRegex`` does.
+    static let numberedLotRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"\bLots?\s+(?:Files?\s+)?Nos?\.\s*(\#(looseLotNumber))"#, options: .caseInsensitive)
 
     /// Finds the first lot-file reference in `text` using the shared corpus-wide lot
     /// grammar (see `looseLotRegex`).

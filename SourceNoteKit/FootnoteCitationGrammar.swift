@@ -165,6 +165,7 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///   1.10 — 2026-12-22 (L171, index version 81, the owner's answer 797): a film number is read in every form the volumes
 ///          print (``SourceNoteParser/printedFilmNumber(in:)``)
 ///   1.11 — 2026-12-22 (L171, the owner's answer 797): a lot has the record group its clause prints
+///   1.12 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot is read where "No." stands before its number
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -360,6 +361,9 @@ public struct FootnoteCitationScanner: Sendable {
     ///   244`), which is the pre-1950 form and is only accepted behind that anchor — the same
     ///   restriction `SourceNoteParser.tryInlineLotFile` applies, and the reason a bare `Lot 5` in
     ///   running prose cannot mint a citation.
+    ///
+    /// And a number that is called one, *Lot File No. 122* (`frus1944v02` d243), read with the parser's `numberedLotRegex`
+    /// since index version 81.
     static func lotCitations(inClause clause: String) -> [FootnoteArchivalCitation] {
         var results: [FootnoteArchivalCitation] = []
         var claimedRanges: [Range<String.Index>] = []
@@ -380,7 +384,7 @@ public struct FootnoteCitationScanner: Sendable {
             }
         }
 
-        if let regex = Self.anchoredBareLotRegex {
+        for regex in [Self.anchoredBareLotRegex, SourceNoteParser.numberedLotRegex].compactMap({ $0 }) {
             let ns = NSRange(clause.startIndex..., in: clause)
             for match in regex.matches(in: clause, range: ns) {
                 guard let whole = Range(match.range, in: clause),

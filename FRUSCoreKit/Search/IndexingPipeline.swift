@@ -702,6 +702,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         notes space its name (`withStoredSpacing(_:)`), which the shared list now prints without a tag's spaces
 ///  5.00 — 2026-12-22 (L171, index version 81, the owner's answer 795): a mark of the book's own is no source note in a volume
 ///         after 1906 either (`SourceNoteParser.isPrintedMark(_:)`)
+///  5.01 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot whose number is called one, "Lot No. 58 F 10", is
+///         stored. No code here changed
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2163,6 +2165,9 @@ public actor IndexingPipeline {
     ///   - **A lot's record group, where its citation prints one** (the owner's answer 797,
     ///     `SourceNoteParser.lotFileRecordGroup(_:citedIn:)`): ten `lot_file` rows in nine volumes store 330, 383 or 84, which
     ///     stored the Department's 59.
+    ///   - **A lot whose number is called one** (the owner's answer 797): "Lot File No. 122, Box 50" was read as no source at all.
+    ///     Four documents store their lot, and ten National Archives notes of `frus1945-50Intel` store theirs beside the record
+    ///     group and box they had. Footnotes gain eight rows, and `volume_sources` one lot.
     ///   - **A volume's list of sources as its page prints it** (the owner's answer 797, `CollectionKeying.printedRow(_:)`): the
     ///     parser put nothing where a tag stands, a line break included, so `volume_sources` held "INR–NIEFiles" and "Lot 75 D
     ///     88L/OES Subject". 222 rows in 39 volumes gain 228 spaces in `entry_text`, and nothing else in it moves. With them 46
