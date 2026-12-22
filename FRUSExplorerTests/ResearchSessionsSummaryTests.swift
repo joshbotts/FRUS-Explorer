@@ -24,6 +24,8 @@ import Testing
 ///   1.2 — Wave R-2a review fixes: the truncated-scan floor wording, the exactness flag, and the
 ///          undated-row store whose delete control disabled itself
 ///   1.3 — 2026-12-18 (row L139, #2229): the floor's counts are grouped, *at least 1,000 sessions · 12,400 events*
+///   1.4 — L174 (the owner's answers 811 and 812): the screen's words for a list with no session in it, with and without
+///          Corpus Analytics' recent queries, and what each of the delete's two questions says
 struct ResearchSessionsSummaryTests {
 
     private func makeContainer() throws -> ModelContainer {
@@ -46,6 +48,46 @@ struct ResearchSessionsSummaryTests {
     func emptyCopy() {
         #expect(ResearchSessionsSummary.empty.text() == "Nothing recorded yet")
         #expect(ResearchSessionsSummary.empty.isEmpty)
+        #expect(!ResearchSessionsSummary.empty.canDelete)
+        #expect(ResearchSessionsView.nothingRecordedFooter(.empty)
+                == "Nothing has been recorded yet. While the switch is on, the documents you open and the searches you run appear here.")
+    }
+
+    /// Corpus Analytics' recent queries are in no session, and the delete takes them: so with no session recorded the
+    /// screen says so without saying that nothing is, and its question names what it deletes.
+    @Test("With recent queries and no session, the screen and the delete say so")
+    func recentQueriesAlone() {
+        let summary = ResearchSessionsSummary(hasRecentQueries: true)
+        #expect(summary.isEmpty, "there is no session to open the log for")
+        #expect(summary.canDelete)
+        #expect(summary.text() == "No sessions recorded yet")
+        #expect(ResearchSessionsView.nothingRecordedFooter(summary)
+                == "No sessions have been recorded yet. While the switch is on, the documents you open and the searches you run appear here.")
+        #expect(ResearchSessionsView.deleteTitle(summary) == "Delete Recent Queries?")
+        #expect(ResearchSessionsView.deleteMessage(summary)
+                == "There are no recorded sessions. This deletes the recent queries in Corpus Analytics, which are only on this device. The queries you saved there are kept.")
+    }
+
+    @Test("With events, the delete counts them and says how far it reaches", arguments: [false, true])
+    func deletingEvents(hasRecentQueries: Bool) {
+        let summary = ResearchSessionsSummary(sessionCount: 88, eventCount: 1_204, hasRecentQueries: hasRecentQueries)
+        #expect(summary.canDelete)
+        #expect(ResearchSessionsView.deleteTitle(summary) == "Delete Recorded Sessions?")
+        #expect(ResearchSessionsView.deleteMessage(summary)
+                == "The app permanently deletes 1,204 events: every document you opened, every search you ran, and every collection you exported. If iCloud sync is on, they go from iCloud and your other devices too. Your notes, highlights, tags, and collections are kept.")
+    }
+
+    @Test("The summary says whether Corpus Analytics keeps recent queries")
+    @MainActor
+    func fetchReadsTheRecentQueries() throws {
+        let suite = "frus.tests.researchSessionsSummary.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let container = try makeContainer()
+        #expect(!ResearchSessionsSummary.fetch(from: container.mainContext, defaults: defaults).hasRecentQueries)
+        // Whether or not this version can read it: what it can't read, the reader can still delete.
+        defaults.set(Data("a later version's".utf8), forKey: AnalyticsQueryLists.List.recent.rawValue)
+        #expect(ResearchSessionsSummary.fetch(from: container.mainContext, defaults: defaults).hasRecentQueries)
     }
 
     /// A session recorded today is timed; one from before is dated. A bare time on a three-week-

@@ -52,8 +52,13 @@ import SwiftData
 ///   1.4 — Wave R-2a review fixes: the delete confirmation quotes the **exact** activity count
 ///          (`…delete.message.trail.v2`) instead of a session count derived from a 1,000-activity
 ///          scan, which understated an unbounded delete by 10–20×
+///   1.5 — L174 (the owner's answers 811 and 812): the switch and the delete cover Corpus Analytics' recent queries too,
+///          so with no session recorded the delete works while there are any, and its question says that it deletes those;
+///          the screen no longer says that History empties once the switch is off, which it doesn't; and the delete says
+///          that it reaches the reader's other devices
 struct ResearchSessionsView: View {
 
+    @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
     #if os(macOS)
     /// Settings is a sibling window on macOS: the user can go on reading in the main window and
@@ -140,26 +145,21 @@ struct ResearchSessionsView: View {
             // not hint that the switch also governs reading history, search history and exports.
             // It governs all three: since Wave R-1 `DocumentViewModel.recordReadingHistory` and
             // both `recordSearchHistory` writers consult `AppState.isResearchLoggingEnabled`, and
-            // since Wave R-2a so does `ExportHistoryRecorder`. The whole explanatory burden
-            // therefore lands here, and the footer has to carry the behaviour change too: turning
-            // the switch off drains History and the Project Home recents, because those surfaces
-            // are fed by the store now gated.
+            // since Wave R-2a so does `ExportHistoryRecorder`. Since L174 it governs a fourth thing,
+            // Corpus Analytics' recent queries (`AnalyticsQueryLists`), which are "the text of the
+            // searches you run" too. The whole explanatory burden therefore lands here.
             //
-            // Still two keys, because the two platforms *name* their surfaces differently — macOS
-            // has the History window and Recents, iOS has the History screen and Project Home's
-            // cards and tiles. Both texts got new keys again in R-2a (`…mac.v2`, `…v3`) rather
-            // than being rewritten in place: there is no String Catalog, so reusing a key with
-            // different text is a silent collision.
+            // Turning it off stops the recording and drops nothing: what those screens show stays,
+            // and they show no more. (Until L174 the footer said that they would empty.)
             //
-            // What is no longer different is the substance. Before R-2a the two platforms wrote
-            // *different stores* for a search, so which surface emptied depended on the device;
-            // now there is one record of each kind and one sentence describing it.
+            // Two keys, because the two platforms *name* one surface differently: macOS has the
+            // History window, iOS the History screen. A project's cards and tiles are the same.
             #if os(macOS)
             Text(String(localized: "settings.sessions.logging.footer.trail.mac.v2",
-                        defaultValue: "Despite the name, this switch covers everything the app can track about your work. That means the documents you open, the text of the searches you run, and the collections you export. The app keeps one record of each. The History window, a project’s Recents, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes of inactivity. The records stay on this device, and in your private iCloud database if iCloud sync is on. Turn the switch off and all of that recording stops. History and Recents will thin out and eventually empty. That is the switch working, not a fault. Anything recorded before you turned it off stays until you delete it."))
+                        defaultValue: "Despite its name, this switch covers everything the app can track about your work: the documents you open, the text of the searches you run, and the collections you export. The app keeps one record of each. The History window, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes without activity. The records stay on this device, and in your private iCloud database if iCloud sync is on. When you turn the switch off, the recording stops. Anything recorded before you turned it off stays until you delete it."))
             #else
             Text(String(localized: "settings.sessions.logging.footer.trail.v3",
-                        defaultValue: "Despite the name, this switch covers everything the app can track about your work. That means the documents you open, the text of the searches you run, and the collections you export. The app keeps one record of each. The History screen, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes of inactivity. The records stay on this device, and in your private iCloud database if iCloud sync is on. Turn the switch off and all of that recording stops. Those surfaces will thin out and eventually empty. That is the switch working, not a fault. Anything recorded before you turned it off stays until you delete it."))
+                        defaultValue: "Despite its name, this switch covers everything the app can track about your work: the documents you open, the text of the searches you run, and the collections you export. The app keeps one record of each. The History screen, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes without activity. The records stay on this device, and in your private iCloud database if iCloud sync is on. When you turn the switch off, the recording stops. Anything recorded before you turned it off stays until you delete it."))
             #endif
         }
     }
@@ -197,8 +197,7 @@ struct ResearchSessionsView: View {
                 // "run a search" would have been a promise the Mac did not keep. The log is
                 // derived from `SearchHistoryEntry` now, of which macOS has always been a
                 // producer, so the sentence is true on both and the fence is gone.
-                Text(String(localized: "settings.sessions.activity.footer.empty",
-                            defaultValue: "Nothing has been recorded yet. Open a document or run a search and it will appear here."))
+                Text(Self.nothingRecordedFooter(summary))
             } else {
                 // New key (`…footer.derived`). The old text said "no other part of the app reads
                 // this log", which was true of the `SessionEvent` store and is false of what the
@@ -218,16 +217,15 @@ struct ResearchSessionsView: View {
             } label: {
                 Text(String(localized: "settings.sessions.deleteAll",
                             defaultValue: "Delete Recorded Sessions…"))
-                    .foregroundStyle(summary.isEmpty ? Color.secondary : Color.red)
+                    .foregroundStyle(summary.canDelete ? Color.red : Color.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(summary.isEmpty)
+            .disabled(!summary.canDelete)
             // On the button, so that the question's arrow points at it on an iPhone and an iPad (L174, answer 794).
             .confirmationDialog(
-                String(localized: "settings.sessions.delete.title",
-                       defaultValue: "Delete Recorded Sessions?"),
+                Self.deleteTitle(summary),
                 isPresented: $showsDeleteConfirmation,
                 titleVisibility: .visible
             ) {
@@ -237,21 +235,13 @@ struct ResearchSessionsView: View {
                     // derived from these rows now, so a delete that spared them would leave every
                     // session the dialog just counted still on screen.
                     HistoryTrailAdmin.deleteAll(context: modelContext)
+                    appState.clearAnalyticsQueries([.recent])
                     refresh()
                 }
                 Button(String(localized: "settings.sessions.delete.cancel",
                               defaultValue: "Cancel"), role: .cancel) {}
             } message: {
-                // New key again (`…message.trail.v2`), because the magnitude changed and the sentence
-                // with it. `…message.trail` quoted `summary.sessionCount`, which is derived from a
-                // 1,000-activity scan while `deleteAll` is unbounded: a measured run announced "1000
-                // sessions" and destroyed 1,200 of them. The activity count is three `fetchCount`s and
-                // is therefore exact at any size, so that is what an irreversible, CloudKit-propagating
-                // delete is allowed to promise. No String Catalog ships, so rewriting the old key's
-                // text in place would be a silent collision.
-                Text(String(format: String(localized: "settings.sessions.delete.message.trail.v2 %@",
-                                           defaultValue: "%@ will be permanently deleted from this device. If iCloud sync is on, the same records go from iCloud too. A session is made of every document you opened, every search you ran, and every collection you exported. Your notes, highlights, tags, and collections are not affected."),
-                            ResearchSessionsSummary.events(summary.eventCount)))
+                Text(Self.deleteMessage(summary))
             }
         } header: {
             Text(String(localized: "settings.sessions.manage.header", defaultValue: "Manage"))
@@ -262,8 +252,44 @@ struct ResearchSessionsView: View {
             // had to be honest about is closed, and the copy has to say so or it under-warns
             // about a destructive action.
             Text(String(localized: "settings.sessions.manage.footer.whole",
-                        defaultValue: "This deletes the whole record of your work: every document you opened, every search you ran, and every collection you exported. It goes from this device, and from your iCloud database if iCloud sync is on. Your notes, highlights, tags, and collections are not touched. To delete single entries instead, use the History screen."))
+                        defaultValue: "This deletes the whole record of your work: every document you opened, every search you ran, and every collection you exported. It goes from this device, and from iCloud and your other devices if iCloud sync is on. Your notes, highlights, tags, and collections are not touched. To delete single entries instead, use the History screen."))
         }
+    }
+
+    // MARK: - What it says of the delete, and of a list with nothing in it
+
+    /// Under Recorded Activity while no session is recorded. Corpus Analytics' recent queries are in no session, so where
+    /// there are any it doesn't say that nothing is recorded.
+    nonisolated static func nothingRecordedFooter(_ summary: ResearchSessionsSummary) -> String {
+        summary.hasRecentQueries
+            ? String(localized: "settings.sessions.activity.footer.empty.noSessions",
+                     defaultValue: "No sessions have been recorded yet. While the switch is on, the documents you open and the searches you run appear here.")
+            : String(localized: "settings.sessions.activity.footer.empty",
+                     defaultValue: "Nothing has been recorded yet. While the switch is on, the documents you open and the searches you run appear here.")
+    }
+
+    /// The delete's question, which names what there is to delete.
+    nonisolated static func deleteTitle(_ summary: ResearchSessionsSummary) -> String {
+        summary.isEmpty
+            ? String(localized: "settings.sessions.delete.title.recentQueries",
+                     defaultValue: "Delete Recent Queries?")
+            : String(localized: "settings.sessions.delete.title",
+                     defaultValue: "Delete Recorded Sessions?")
+    }
+
+    /// What the delete takes.
+    ///
+    /// It counts events and not sessions, since the session count is derived from the newest 1,000 activities while
+    /// `deleteAll` is unbounded: a measured run announced "1000 sessions" and destroyed 1,200 of them. The event count is
+    /// three `fetchCount`s, exact at any size, so it is what a delete that nothing undoes may promise.
+    nonisolated static func deleteMessage(_ summary: ResearchSessionsSummary) -> String {
+        guard !summary.isEmpty else {
+            return String(localized: "settings.sessions.delete.message.recentQueries",
+                          defaultValue: "There are no recorded sessions. This deletes the recent queries in Corpus Analytics, which are only on this device. The queries you saved there are kept.")
+        }
+        return String(format: String(localized: "settings.sessions.delete.message.trail.v2 %@",
+                                     defaultValue: "The app permanently deletes %@: every document you opened, every search you ran, and every collection you exported. If iCloud sync is on, they go from iCloud and your other devices too. Your notes, highlights, tags, and collections are kept."),
+                      ResearchSessionsSummary.events(summary.eventCount))
     }
 
     // MARK: - State

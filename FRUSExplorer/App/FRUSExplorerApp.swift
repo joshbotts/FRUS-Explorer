@@ -2828,6 +2828,8 @@ struct FRUSExplorerApp: App {
         // file. Detached; queries the app's own Spotlight donations via CSUserQuery.
         CSUserQueryEvalRunner.runIfRequested()
         #endif
+        // L174 (the owner's answer 812): once on each device, before Corpus Analytics can be opened.
+        AnalyticsQueryLists.emptyRecentOnceWhereLoggingIsOff()
         let dbURL = Self.makeDatabaseURL()
         appState.indexDirectory = dbURL.deletingLastPathComponent()
         // Retained so any in-session index rebuild can reopen the read-only stores against them (#275).

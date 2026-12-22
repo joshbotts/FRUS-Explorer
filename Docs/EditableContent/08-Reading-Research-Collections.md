@@ -12,17 +12,19 @@ Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md`
 
 ### Research Sessions
 
-<!-- Settings ▸ Research ▸ Research Sessions. One view on both platforms. The recording footer still has TWO keys, but no longer for the original reason: the platforms once recorded into DIFFERENT stores (iOS wrote `.searchSubmit` session events, macOS wrote `SearchHistoryEntry`), and since Wave R-2a there is exactly one writer of each kind on both. What still differs is only what the surfaces are CALLED — macOS has the History window and Recents, iOS has the History screen plus Project Home's cards and tiles — so the two texts differ in their nouns and not in their substance.
+<!-- Settings ▸ Research ▸ Research Sessions. One view on both platforms. The recording footer still has TWO keys, but no longer for the original reason: the platforms once recorded into DIFFERENT stores (iOS wrote `.searchSubmit` session events, macOS wrote `SearchHistoryEntry`), and since Wave R-2a there is exactly one writer of each kind on both. What still differs is one name, the History window or the History screen.
 
 This whole block was refreshed in Wave R-5. Every key below changed in R-2a, and this file had been left describing the R-1 wording, some of which had become false — see the per-entry notes. -->
 
 #### Research-session recording footer (iOS)
 
-<!-- Rewritten TWICE, each time under a NEW key, because no String Catalog ships and reusing a key with different text is a silent collision. R-1 replaced `settings.sessions.logging.footer` (which described a switch that governed the session log alone) with `…footer.trail`; R-4 replaced that with `…trail.v2` when iOS gained a `SearchHistoryEntry` writer; R-2a replaced THAT with `…trail.v3`, because sessions became derived rather than stored and exports joined the trail. The label stays "Log Research Sessions" (owner decision, R-0 Q3), so this footer carries the whole explanatory burden, including the behaviour change: History and Recents drain when the switch is off. -->
+<!-- Rewritten TWICE, each time under a NEW key, because no String Catalog ships and reusing a key with different text is a silent collision. R-1 replaced `settings.sessions.logging.footer` (which described a switch that governed the session log alone) with `…footer.trail`; R-4 replaced that with `…trail.v2` when iOS gained a `SearchHistoryEntry` writer; R-2a replaced THAT with `…trail.v3`, because sessions became derived rather than stored and exports joined the trail. The label stays "Log Research Sessions" (owner decision, R-0 Q3), so this footer carries the whole explanatory burden. -->
+
+*Row L174 (your answer 812), from the words you picked on December 6. The switch now covers Corpus Analytics’ recent queries too, so “everything the app can track” is true. Until then it also said that History and a project’s cards would empty over time, which they don’t: nothing recorded is dropped.*
 
 <!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordingSection footer | lines: 161–162 | key: settings.sessions.logging.footer.trail.v3 | shared: iOS only (see the note above) -->
 
-Despite the name, this switch covers everything the app can track about your work. That means the documents you open, the text of the searches you run, and the collections you export. The app keeps one record of each. The History screen, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes of inactivity. The records stay on this device, and in your private iCloud database if iCloud sync is on. Turn the switch off and all of that recording stops. Those surfaces will thin out and eventually empty. That is the switch working, not a fault. Anything recorded before you turned it off stays until you delete it.
+Despite its name, this switch covers everything the app can track about your work: the documents you open, the text of the searches you run, and the collections you export. The app keeps one record of each. The History screen, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes without activity. The records stay on this device, and in your private iCloud database if iCloud sync is on. When you turn the switch off, the recording stops. Anything recorded before you turned it off stays until you delete it.
 
 <!-- END SOURCE: settings.sessions.logging.footer.trail.v3 -->
 
@@ -30,7 +32,7 @@ Despite the name, this switch covers everything the app can track about your wor
 
 <!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordingSection footer | lines: 158–159 | key: settings.sessions.logging.footer.trail.mac.v2 | shared: macOS only (see the note above) -->
 
-Despite the name, this switch covers everything the app can track about your work. That means the documents you open, the text of the searches you run, and the collections you export. The app keeps one record of each. The History window, a project’s Recents, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes of inactivity. The records stay on this device, and in your private iCloud database if iCloud sync is on. Turn the switch off and all of that recording stops. History and Recents will thin out and eventually empty. That is the switch working, not a fault. Anything recorded before you turned it off stays until you delete it.
+Despite its name, this switch covers everything the app can track about your work: the documents you open, the text of the searches you run, and the collections you export. The app keeps one record of each. The History window, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes without activity. The records stay on this device, and in your private iCloud database if iCloud sync is on. When you turn the switch off, the recording stops. Anything recorded before you turned it off stays until you delete it.
 
 <!-- END SOURCE: settings.sessions.logging.footer.trail.mac.v2 -->
 
@@ -38,17 +40,27 @@ Despite the name, this switch covers everything the app can track about your wor
 
 <!-- One key on both platforms since Wave R-2a. A macOS variant used to exist because the session log read `SessionEvent`, which macOS never wrote for a search — so "run a search" would have been a promise the Mac did not keep. The log is derived from `SearchHistoryEntry` now, of which macOS has always been a producer, so the fence is gone. -->
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordedActivitySection footer | lines: 200–201 | key: settings.sessions.activity.footer.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordedActivitySection footer | lines: 267–268 | key: settings.sessions.activity.footer.empty | shared: iOS+macOS (single edit point) -->
 
-Nothing has been recorded yet. Open a document or run a search and it will appear here.
+Nothing has been recorded yet. While the switch is on, the documents you open and the searches you run appear here.
 
 <!-- END SOURCE: settings.sessions.activity.footer.empty -->
+
+#### Recorded-activity footer (no sessions, but recent queries in Corpus Analytics)
+
+*Added by row L174 (your answer 812). Corpus Analytics keeps the last ten queries you ran, on this device alone, and they are in no session. While there are any, the **Session Log** row reads “No sessions recorded yet” in place of “Nothing recorded yet”.*
+
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.nothingRecordedFooter(_:) | lines: 265–266 | key: settings.sessions.activity.footer.empty.noSessions | shared: iOS+macOS (single edit point) -->
+
+No sessions have been recorded yet. While the switch is on, the documents you open and the searches you run appear here.
+
+<!-- END SOURCE: settings.sessions.activity.footer.empty.noSessions -->
 
 #### Recorded-activity footer (non-empty)
 
 <!-- Wave R-2a, NEW key. The R-1 text under `settings.sessions.activity.footer` said "No other part of the app reads this log — it is groundwork for a research-trail view." That was true of the `SessionEvent` store and became false the moment the log was derived from the same reading, search and export history the History surface and Project Home are built from. -->
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordedActivitySection footer | lines: 207–208 | key: settings.sessions.activity.footer.derived | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordedActivitySection footer | lines: 206–207 | key: settings.sessions.activity.footer.derived | shared: iOS+macOS (single edit point) -->
 
 The app infers sessions from the times you opened documents, ran searches, and exported collections. A gap of 30 minutes starts a new session. The same records fill the History screen and a project’s Recents.
 
@@ -58,9 +70,9 @@ The app infers sessions from the times you opened documents, ran searches, and e
 
 <!-- Wave R-2a, NEW key. The R-1 text under `settings.sessions.manage.footer.trail` ended "…and so does the reading and search history the switch above also governs — this button does not reach that." That gap is closed: sessions are derived from that history, so deleting sessions IS deleting it, and the button now calls `HistoryTrailAdmin.deleteAll`. Leaving the old sentence in place would have under-warned about an irreversible, CloudKit-propagating delete. -->
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.manageSection footer | lines: 263–264 | key: settings.sessions.manage.footer.whole | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.manageSection footer | lines: 254–255 | key: settings.sessions.manage.footer.whole | shared: iOS+macOS (single edit point) -->
 
-This deletes the whole record of your work: every document you opened, every search you ran, and every collection you exported. It goes from this device, and from your iCloud database if iCloud sync is on. Your notes, highlights, tags, and collections are not touched. To delete single entries instead, use the History screen.
+This deletes the whole record of your work: every document you opened, every search you ran, and every collection you exported. It goes from this device, and from iCloud and your other devices if iCloud sync is on. Your notes, highlights, tags, and collections are not touched. To delete single entries instead, use the History screen.
 
 <!-- END SOURCE: settings.sessions.manage.footer.whole -->
 
@@ -80,15 +92,33 @@ The app can’t find your research in iCloud, so nothing syncs. This device may 
 
 ---
 
-#### Deleting one session — confirmation
+#### Delete Recorded Sessions? — the question
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | lines: 252–253 | key: settings.sessions.delete.message.trail.v2 %@ -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | lines: 290–291 | key: settings.sessions.delete.message.trail.v2 %@ | shared: iOS+macOS (single edit point) -->
 
-%@ will be permanently deleted from this device. If iCloud sync is on, the same records go from iCloud too. A session is made of every document you opened, every search you ran, and every collection you exported. Your notes, highlights, tags, and collections are not affected.
+The app permanently deletes %@: every document you opened, every search you ran, and every collection you exported. If iCloud sync is on, they go from iCloud and your other devices too. Your notes, highlights, tags, and collections are kept.
 
 <!-- END SOURCE: settings.sessions.delete.message.trail.v2 %@ -->
+
+#### Delete Recent Queries? — the question’s title
+
+*What the same button asks when no session is recorded but Corpus Analytics has recent queries (row L174, your answer 812).*
+
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.deleteTitle(_:) | lines: 274–275 | key: settings.sessions.delete.title.recentQueries | shared: iOS+macOS (single edit point) -->
+
+Delete Recent Queries?
+
+<!-- END SOURCE: settings.sessions.delete.title.recentQueries -->
+
+#### Delete Recent Queries? — the question
+
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.deleteMessage(_:) | lines: 287–288 | key: settings.sessions.delete.message.recentQueries | shared: iOS+macOS (single edit point) -->
+
+There are no recorded sessions. This deletes the recent queries in Corpus Analytics, which are only on this device. The queries you saved there are kept.
+
+<!-- END SOURCE: settings.sessions.delete.message.recentQueries -->
 
 ---
 

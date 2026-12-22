@@ -1790,6 +1790,10 @@ final class AppState {
     /// `nil` if the FTS5 database could not be opened.
     var analyticsService: CorpusAnalyticsService?
 
+    /// Moves on each time Settings clears a list of queries that Corpus Analytics keeps on this device, so that an open one
+    /// reads them again (L174). Set by `clearAnalyticsQueries(_:in:)` alone.
+    var analyticsQueryClears = 0
+
     /// The shared word-frequency service backing word clouds. Created at boot
     /// alongside `searchService`; `nil` if the FTS5 database could not be opened.
     var wordFrequencyService: WordFrequencyService?
