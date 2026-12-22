@@ -662,8 +662,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         joined, the four files printed in words are given as their initials, and spaced capitals before a year
 ///         or after the class's dash are joined as before the slash. A footnote reads a qualifier the volume glosses
 ///         after a class's dot, a class filed *in files*, and a class filed *in file* after one with no serial (the
-///         owner's answer 730), and a class after the full stop of an abbreviation, an initial or a one-digit date
-///         (the owner's answer 737). `currentDateIndexVersion` → 80
+///         owner's answer 730), and a class after a full stop its clause keeps because it ends no sentence: an
+///         abbreviation's, an initial's, a one-digit date's, or the one at its head after a closing parenthesis (the
+///         owner's answer 737). `currentDateIndexVersion` → 80
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2027,22 +2028,36 @@ public actor IndexingPipeline {
     ///     `frus1948v05p1` d252 prints `501.<gloss>BC</gloss>/4–1248`, and the note's text is *file 501. BC /4–1248*.
     ///     Version 79 cut the clause after the dot and stored no class. The full stop now ends no sentence there
     ///     (`FootnoteCitationScanner.marksAGlossedQualifier(_:rest:)`), and the class is joined to the capitals as the
-    ///     class reader joins them (`joiningGlossedQualifier(_:)`): 109 prints in 15 volumes, none stored at version
-    ///     79, among them `501.BC` 70 times, `357.AC` 32 and `501.AA` 3.
+    ///     class reader joins them (`joiningGlossedQualifier(_:)`), and so is the same shape printed with no gloss
+    ///     (*560. AL/12–545*, `frus1945v02` d674). Version 80 stores 112 rows in 23 volumes that version 79 did not,
+    ///     among them `501.BC` 66 times, `357.AC` 31 and `501.AA` 4. One of them is `frus1946v01` d230's
+    ///     *501. BC /8–1446*, where version 79 cut the clause after the dot and stored `501.AA`, the class printed
+    ///     next.
     ///   - **A class filed *in files***, in a footnote, is read as one filed *in file* is (the owner's answer 730):
     ///     *are in files 411.409/1–2050 and 1–2350* (`frus1950v03` d701). The body notes print a class with its item
     ///     after *in files* 26 times, and version 79 stored 4 of them (`FootnoteCitationScanner.inFileAnchorRegex`).
+    ///     Version 80 stores 24 rows in 17 volumes that version 79 did not: 19 after *in files*, and 5 after *in
+    ///     Department of State files*.
     ///   - **A class filed *in file* after a class with no serial**, in a footnote, is read (the owner's answer 730):
     ///     `frus1950v04` d203's note opens its clause on a minutes' number, *ALCO /M (50) 131, are in file
-    ///     763.0221/11–750*, and version 79 stored the number as a class with no serial and read no further
-    ///     (`FootnoteCitationScanner.classCandidate(inClause:)`).
-    ///   - **A class after the full stop of an abbreviation, an initial or a one-digit date**, in a footnote (the
-    ///     owner's answer 737): the class reader ends a sentence at every full stop before a space and a capital, and
-    ///     reads the first, so *Memorandum of conversation by Mr. Satterthwaite, 867N.01/5–3049* (`frus1949v06` d705)
-    ///     gave no class, and nor did 118 citations in 36 volumes. Where a clause gives no class with its serial and no
-    ///     Subject-Numeric designation, which stands with none, it is read again with those full stops left out
+    ///     763.0221/11–750*, and version 79 read the number as a class with no serial, which it does not store, and
+    ///     read no further (`FootnoteCitationScanner.classCandidate(inClause:)`). Version 80 stores `763.0221` there,
+    ///     the one row this changes.
+    ///   - **A class after a full stop its clause keeps**, in a footnote (the owner's answer 737): a clause keeps a
+    ///     full stop that ends no sentence, an abbreviation's, an initial's, a one-digit date's, or the one at its head
+    ///     after a closing parenthesis, and the class reader ends a sentence at every full stop before a space and a
+    ///     capital and reads the first, so *Memorandum of conversation by Mr. Satterthwaite, 867N.01/5–3049*
+    ///     (`frus1949v06` d705) gave no class. Where a clause gives no class with its serial and no Subject-Numeric
+    ///     designation, which stands with none, it is read again with those full stops left out
     ///     (`FootnoteCitationScanner.keepingStops(_:)`), and the class is taken only with its serial, so no class the
-    ///     clause gave before moves.
+    ///     clause gave before moves. Version 80 stores 107 rows in 35 volumes that version 79 did not, none of them
+    ///     inherited; 3 of them need the joining of a glossed qualifier above as well. The stop at a clause's head
+    ///     stores none: it reads `frus1918Russiav03` d116's *661.119/3420*, in the note on the document's heading,
+    ///     which the index does not store, and *PPS 27/1* (`frus1948v03` d66) and *JHK 6/18/1981* (`frus1981-88v41`
+    ///     d49), which the chain refuses.
+    ///   - **A row read ahead of others in its note gives them a higher `citation_index`**: 24 rows in 21 notes move
+    ///     so, among them `frus1955-57v21` d402's two *Ibid.* rows, which now follow the note's own citation. No row
+    ///     is lost but the three re-keyed above.
     public static let currentDateIndexVersion: Int = 80
 
     /// UserDefaults key under which the installed date-index version is persisted.

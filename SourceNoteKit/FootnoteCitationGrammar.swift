@@ -149,7 +149,8 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///          a class filed *in files* is read as one filed *in file* is (``FootnoteCitationScanner/inFileAnchorRegex``),
 ///          and a class filed *in file* where the class read first in its clause has no serial
 ///   1.6 — 2026-12-22 (L159, index version 80, the owner's answer 737): a clause that gives no class with its serial
-///          is read again whole, the full stops it keeps ending no sentence
+///          is read again whole, without the full stops it keeps because they end no sentence: an abbreviation's, an
+///          initial's, a one-digit date's, and the one at its head after a closing parenthesis
 ///          (``FootnoteCitationScanner/keepingStops(_:)``)
 public struct FootnoteCitationScanner: Sendable {
 
@@ -650,15 +651,21 @@ public struct FootnoteCitationScanner: Sendable {
 
     /// The clause read whole: each full stop it keeps before a space and a capital is left out, so the class reader
     /// reads the clause as one sentence (plan of record row L159, the owner's answer 737, index version 80). A clause
-    /// ends at a full stop that ends a sentence (``clauses(of:)``), so one it keeps is an initial's (*Albert M.
-    /// Cornelius*), an abbreviation's (*Mr.*, *U.S.*) or a one-digit date's (*on March 9.*), which
-    /// ``endsSentence(_:)`` reads as no sentence's end. The class reader ends a sentence at every full stop before a
-    /// space and a capital, and reads the first: in *Memorandum of conversation by Mr. Satterthwaite,
-    /// 867N.01/5–3049* (`frus1949v06` d705's note 2) it read *Memorandum of conversation by Mr.*, and no class, as it
-    /// did for 118 citations in 36 volumes, counted on the corpus at `e971439bc`. A class's own initials are joined
-    /// before this (``joiningInitials(_:)``), and only ``classCandidate(inClause:)`` reads a clause so, where the
-    /// clause as printed gives no class with its serial and no Subject-Numeric designation, which stands with none.
-    /// Only the reading is changed: a candidate keeps its clause as printed.
+    /// ends at a full stop that ends a sentence (``clauses(of:)``), so one it keeps ends none: an initial's (*Albert
+    /// M. Cornelius*), an abbreviation's (*Mr.*, *U.S.*), a one-digit date's (*on March 9.*), or the one at the head
+    /// of a clause after a closing parenthesis, as in *(for Heid, No. 44). File Nos. 661.119/3420*.
+    /// ``endsSentence(_:)`` reads a full stop after a word of at most one character, or after an abbreviation it
+    /// lists, as no sentence's end, and at a clause's head the word is empty. The class reader ends a sentence at
+    /// every full stop before a space and a capital, and reads the first: in *Memorandum of conversation by Mr.
+    /// Satterthwaite, 867N.01/5–3049* (`frus1949v06` d705's note 2) it read *Memorandum of conversation by Mr.*, and
+    /// no class. Read whole, the clauses of 107 citations in 35 volumes give a class that index version 80 stores,
+    /// counted on the corpus at `e971439bc`. The stop at a clause's head gives none of them: it reads
+    /// `frus1918Russiav03` d116's *661.119/3420*, in the note on the document's heading, which the index does not
+    /// store, and *PPS 27/1* (`frus1948v03` d66) and *JHK 6/18/1981* (`frus1981-88v41` d49), which the chain
+    /// refuses. A class's own initials are joined before this (``joiningInitials(_:)``), and only
+    /// ``classCandidate(inClause:)`` reads a clause so, where the clause as printed gives no class with its serial and
+    /// no Subject-Numeric designation, which stands with none. Only the reading is changed: a candidate keeps its
+    /// clause as printed.
     static func keepingStops(_ clause: String) -> String {
         guard let regex = keptStopRegex else { return clause }
         return regex.stringByReplacingMatches(
