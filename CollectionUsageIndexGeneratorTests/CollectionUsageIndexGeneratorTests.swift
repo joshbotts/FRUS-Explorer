@@ -313,7 +313,7 @@ struct CollectionUsageIndexGeneratorTests {
             .appendingPathComponent("usage-empty-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         // Notes that parse, but resolve to no collection in this authority and carry no class.
-        let file = try volume("frus1900v01", notes: [
+        let file = try volume("frus1950v01", notes: [
             "Printed from an unsigned copy.", "The original is in an unnamed private collection.",
         ], in: root)
         #expect(throws: CollectionUsageError.self) {

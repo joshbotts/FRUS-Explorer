@@ -249,7 +249,7 @@ struct ProvenanceFlowIndexGeneratorTests {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("flow-empty-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        let file = try volume("frus1900v01", documents: [
+        let file = try volume("frus1950v01", documents: [
             ("Printed from an unsigned copy.", ["d2"]),
             ("The original is in a private collection.", []),
         ], in: root)
