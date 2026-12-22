@@ -389,27 +389,37 @@ struct WarningColorContrastTests {
 ///
 /// Version history:
 ///   1.0 — L164 (#2317): initial implementation
+///   1.1 — L164: the views in a window can be told that they are on an iPad, and the window can take the keyboard
 @MainActor
 struct HostedView {
 
     /// The window, shown until ``close()``.
     let window: UIWindow
+    /// The window that had the keyboard before this one took it, which gets it back.
+    private let keyBefore: UIWindow?
 
-    /// Shows `view` in `setting`'s appearance and contrast.
-    init(_ view: some View, in setting: WarningColorContrastTests.Setting) throws {
+    /// Shows `view` in `setting`'s appearance and contrast. With `idiom` the views are told that they are on that device, which
+    /// doesn't change how this one fills a chosen row. With `isKey` the window takes the keyboard and its traits say that it is
+    /// active, as in the one a reader is using: a row chosen on an iPad is blue in that window alone.
+    init(_ view: some View, in setting: WarningColorContrastTests.Setting, as idiom: UIUserInterfaceIdiom? = nil,
+         isKey: Bool = false) throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                  "the test host has no window scene to draw in")
         window = UIWindow(windowScene: scene)
         window.traitOverrides.userInterfaceStyle = setting.style
         window.traitOverrides.accessibilityContrast = setting.contrast
+        if let idiom { window.traitOverrides.userInterfaceIdiom = idiom }
         window.rootViewController = UIHostingController(rootView: view)
         window.isHidden = false
+        keyBefore = isKey ? scene.keyWindow : nil
+        if isKey { window.traitOverrides.activeAppearance = .active; window.makeKey() }
     }
 
     /// Takes the window down.
     func close() {
         window.isHidden = true
         window.rootViewController = nil
+        keyBefore?.makeKey()
     }
 }
 
@@ -420,6 +430,7 @@ struct HostedView {
 ///
 /// Version history:
 ///   1.0 — L164 (#2317): initial implementation
+///   1.1 — L164: `inks(in:on:)`, the color of each line of real text, and so a picture at the screen's own scale
 @MainActor
 struct DrawnView {
 
@@ -429,13 +440,16 @@ struct DrawnView {
     private let width: Int
     /// The picture's height in pixels.
     private let height: Int
-    /// Pixels to a point.
-    private static let scale: CGFloat = 2
+    /// Pixels to a point, the screen's own: at any other scale a picture is resampled, and a thin stroke comes out darker or
+    /// paler than it was drawn.
+    private let scale: CGFloat
 
-    /// Draws `view` in `setting`'s appearance and contrast.
-    init(_ view: some View, in setting: WarningColorContrastTests.Setting) async throws {
-        let host = try HostedView(view, in: setting)
+    /// Draws `view` in `setting`'s appearance and contrast, with `idiom` and `isKey` as ``HostedView`` has them.
+    init(_ view: some View, in setting: WarningColorContrastTests.Setting, as idiom: UIUserInterfaceIdiom? = nil,
+         isKey: Bool = false) async throws {
+        let host = try HostedView(view, in: setting, as: idiom, isKey: isKey)
         defer { host.close() }
+        scale = host.window.traitCollection.displayScale
         var last: [UInt8] = []
         for _ in 0..<60 {
             try await Task.sleep(for: .milliseconds(50))
@@ -456,7 +470,7 @@ struct DrawnView {
     /// One picture of `window`, as sRGB bytes.
     private static func picture(of window: UIWindow) throws -> (bytes: [UInt8], width: Int, height: Int) {
         let format = UIGraphicsImageRendererFormat()
-        format.scale = scale
+        format.scale = window.traitCollection.displayScale
         format.preferredRange = .standard
         format.opaque = true
         var complete = false
@@ -473,10 +487,11 @@ struct DrawnView {
         return (bytes, drawn.width, drawn.height)
     }
 
-    /// Every color that covers at least `pixels` of the picture, the most common first, as 0xRRGGBB. The soft edges of
-    /// a glyph are many colors of a few pixels each, so what is left is grounds and solid blocks. A color within two levels
+    /// Every color that covers at least `area` square points of the picture, the most common first, as 0xRRGGBB. The soft edges
+    /// of a glyph are many colors of a few pixels each, so what is left is grounds and solid blocks. A color within two levels
     /// of a more common one is that one: the seams between blocks on a dark card are a level off the card.
-    func colors(coveringAtLeast pixels: Int) -> [UInt32] {
+    func colors(coveringAtLeast area: CGFloat) -> [UInt32] {
+        let pixels = Int(area * scale * scale)
         var counts: [UInt32: Int] = [:]
         for index in stride(from: 0, to: bytes.count, by: 4) {
             counts[UInt32(bytes[index]) << 16 | UInt32(bytes[index + 1]) << 8 | UInt32(bytes[index + 2]), default: 0] += 1
@@ -497,8 +512,39 @@ struct DrawnView {
 
     /// The color at `point`, in the window's points.
     func color(at point: CGPoint) throws -> UInt32 {
-        let x = Int(point.x * Self.scale), y = Int(point.y * Self.scale)
+        let x = Int(point.x * scale), y = Int(point.y * scale)
         try #require((0..<width).contains(x) && (0..<height).contains(y), "\(point) is outside the picture")
+        return pixel(x, y)
+    }
+
+    /// The color of each line of text in `rect`, from the top. A line is a run of pixel rows that hold anything but `ground`,
+    /// and its color is the one farthest from the ground: a glyph's soft edges lie between the two.
+    func inks(in rect: CGRect, on ground: UInt32) throws -> [UInt32] {
+        let columns = Int(rect.minX * scale)..<Int(rect.maxX * scale)
+        let rows = Int(rect.minY * scale)..<Int(rect.maxY * scale)
+        try #require(columns.lowerBound >= 0 && columns.upperBound <= width && rows.lowerBound >= 0 && rows.upperBound <= height,
+                     "\(rect) runs outside the picture")
+        /// How far `color` is from the ground: 12 at most for the rounding of a translucent color, two levels in each channel.
+        func distance(_ color: UInt32) -> Int {
+            func step(_ shift: UInt32) -> Int { Int((color >> shift) & 0xFF) - Int((ground >> shift) & 0xFF) }
+            return step(16) * step(16) + step(8) * step(8) + step(0) * step(0)
+        }
+        var found: [(ink: UInt32, distance: Int)] = [], isInALine = false
+        for y in rows {
+            var farthest = (ink: ground, distance: 0)
+            for x in columns where pixel(x, y) != farthest.ink {
+                let next = distance(pixel(x, y))
+                if next > farthest.distance { farthest = (pixel(x, y), next) }
+            }
+            guard farthest.distance > 12 else { isInALine = false; continue }
+            if !isInALine { found.append(farthest) } else if farthest.distance > found[found.count - 1].distance { found[found.count - 1] = farthest }
+            isInALine = true
+        }
+        return found.map(\.ink)
+    }
+
+    /// The color of one pixel of the picture.
+    private func pixel(_ x: Int, _ y: Int) -> UInt32 {
         let index = (y * width + x) * 4
         return UInt32(bytes[index]) << 16 | UInt32(bytes[index + 1]) << 8 | UInt32(bytes[index + 2])
     }
@@ -550,6 +596,7 @@ struct SampleText<Styled: View>: View {
 ///
 /// Version history:
 ///   1.0 — L164 (#2317): initial implementation
+///   1.1 — L164: the chosen rows are drawn in the window that has the keyboard, since an iPad draws them gray in any other
 @Suite("A caption answers Increase Contrast in a list as it does outside one (#2317)", .serialized)
 @MainActor
 struct CaptionStyleTests {
@@ -563,15 +610,15 @@ struct CaptionStyleTests {
     private static func same(_ one: UInt32, _ two: UInt32) -> Bool { DrawnView.same(one, two) }
 
     /// `hex` as the text of a failure.
-    private static func name(_ hex: UInt32) -> String { String(format: "#%06X", hex) }
+    static func name(_ hex: UInt32) -> String { String(format: "#%06X", hex) }
 
     /// WCAG's contrast between two 0xRRGGBB colors.
-    private static func ratio(_ one: UInt32, _ two: UInt32) -> Double {
+    static func ratio(_ one: UInt32, _ two: UInt32) -> Double {
         WarningColorContrastTests.contrast(WarningColorContrastTests.color(one), WarningColorContrastTests.color(two))
     }
 
-    /// The system's label gray `color` in `setting`, laid on `ground`.
-    private static func laid(_ color: UIColor, on ground: UInt32, in setting: Setting) -> UInt32 {
+    /// A color of UIKit's, such as the system's label gray, in `setting` and laid on `ground`.
+    static func laid(_ color: UIColor, on ground: UInt32, in setting: Setting) -> UInt32 {
         let gray = WarningColorContrastTests.components(
             color.resolvedColor(with: WarningColorContrastTests.traits(setting, level: .base)))
         let under = WarningColorContrastTests.color(ground)
@@ -589,7 +636,7 @@ struct CaptionStyleTests {
     func aRowsCaptionAnswersTheSwitch(_ setting: Setting) async throws {
         let picture = try await DrawnView(List { SettingsNavRow(label: "", detail: Self.blocks) }, in: setting)
         // The page around the list, the row's card, and the caption's blocks.
-        let colors = picture.colors(coveringAtLeast: 1_000)
+        let colors = picture.colors(coveringAtLeast: 250)
         try #require(colors.count == 3, "expected a page, a card and one gray, and read \(colors.map(Self.name))")
         let (card, gray) = (colors[1], colors[2]), expected = Self.laid(.secondaryLabel, on: card, in: setting)
         #expect(Self.same(gray, expected), """
@@ -603,11 +650,12 @@ struct CaptionStyleTests {
     @Test("With Increase Contrast off, a caption in a list's row is SwiftUI's own gray",
           arguments: Setting.all.filter { $0.contrast == .normal })
     func nothingChangesWithTheSwitchOff(_ setting: Setting) async throws {
+        // The line the list draws between two rows is hidden, since it would be a fourth color.
         let picture = try await DrawnView(List {
-            SettingsNavRow(label: "", detail: Self.blocks)
-            Text(verbatim: Self.blocks).font(.caption).foregroundStyle(HierarchicalShapeStyle.secondary)
+            SettingsNavRow(label: "", detail: Self.blocks).listRowSeparator(.hidden)
+            Text(verbatim: Self.blocks).font(.caption).foregroundStyle(HierarchicalShapeStyle.secondary).listRowSeparator(.hidden)
         }, in: setting)
-        let colors = picture.colors(coveringAtLeast: 1_000)
+        let colors = picture.colors(coveringAtLeast: 250)
         #expect(colors.count == 3, """
             in \(setting.testDescription), the app's caption and SwiftUI's own should be one gray on one card, and the \
             picture holds \(colors.map(Self.name))
@@ -644,9 +692,9 @@ struct CaptionStyleTests {
     }
 
     /// The color of each sample in `view`, and of the ground beside it.
-    private static func read(_ view: some View, _ frames: SampleFrames, in setting: Setting) async throws
+    private static func read(_ view: some View, _ frames: SampleFrames, in setting: Setting, isKey: Bool = false) async throws
         -> [String: (gray: UInt32, ground: UInt32)] {
-        let picture = try await DrawnView(view, in: setting)
+        let picture = try await DrawnView(view, in: setting, isKey: isKey)
         return try frames.frames.mapValues { frame in
             (try picture.color(at: CGPoint(x: frame.midX, y: frame.midY)),
              try picture.color(at: CGPoint(x: frame.maxX + 6, y: frame.midY)))
@@ -733,7 +781,7 @@ struct CaptionStyleTests {
                 .chosenInList(row < 3)
                 .tag(row)
             }
-        }.environment(\.editMode, .constant(.active)), frames, in: setting)
+        }.environment(\.editMode, .constant(.active)), frames, in: setting, isKey: true)
         for row in 1...3 {
             let words = try #require(read["words \(row)"]), own = try #require(read["own \(row)"])
             let caption = try #require(read["caption \(row)"])
@@ -742,6 +790,150 @@ struct CaptionStyleTests {
             #expect(Self.same(caption.gray, expected), """
                 in \(setting.testDescription), the caption of row \(row), \(row < 3 ? "chosen" : "not chosen"), is \
                 \(Self.name(caption.gray)) on \(Self.name(caption.ground)), expected \(Self.name(expected))
+                """)
+        }
+    }
+}
+
+/// The line in a working corpus's row that says whether something is missing can be read once the row is chosen on an iPad
+/// (L164; the owner's answer 844).
+///
+/// ## The defect it stops
+/// A row chosen on an iPad is solid blue under white words. Settings' "3 of 4 documents indexed on this device" kept the
+/// warning's deep orange there, 1.58:1, and its gray once the corpus was whole, 2.04:1. So did Browse's "Saved 1,000 of
+/// 11,122 matches", for a corpus whose search was cut short.
+///
+/// ## What it measures
+/// The app's own two rows, `WorkingCorporaView.rowLabel` and `CorporaIndexView.rowLabel`, each in a list where two of four
+/// rows are chosen, with the line as a warning and in gray. Told that it is on an iPad, a chosen row's warning must be the
+/// color of the row's own words, and its gray a caption's. In every other row, and in every row told that it is on an
+/// iPhone, both must be the colors they were.
+///
+/// ## Where it can fail
+/// Both halves run on both devices, so the unit target's run on an iPhone fails if an iPad's row goes back to its old colors.
+/// But an iPhone fills a chosen row gray whatever the row is told, so white on blue itself is read only when an iPad runs
+/// this. It marks the chosen rows itself, as each list does; that each list does is `ChosenRowSourceTests`'.
+///
+/// Version history:
+///   1.0 — L164: initial implementation
+@Suite("A working corpus's status line can be read in a row chosen on an iPad", .serialized)
+@MainActor
+struct ChosenCorpusRowTests {
+
+    typealias Setting = WarningColorContrastTests.Setting
+
+    /// One of the app's two lists of working corpora.
+    enum Place: String, CaseIterable, Sendable, CustomTestStringConvertible {
+        /// Settings ▸ Working Corpora, whose second line says how much of the corpus is indexed on this device.
+        case settings = "Settings"
+        /// Browse ▸ Working Corpora, whose third line says that the corpus's search was cut short.
+        case browse = "Browse"
+
+        var testDescription: String { rawValue }
+    }
+
+    /// One row of the list under test.
+    private struct Row: Hashable, Identifiable, CustomStringConvertible {
+        /// Whether its line warns.
+        let isWarning: Bool
+        /// Whether the reader has chosen it.
+        let isChosen: Bool
+
+        var id: Self { self }
+        var description: String { "\(isWarning ? "a warning" : "a gray line") in a row \(isChosen ? "chosen" : "not chosen")" }
+    }
+
+    /// The four rows, the chosen ones first.
+    private static let rows = [true, false].flatMap { chosen in [true, false].map { Row(isWarning: $0, isChosen: chosen) } }
+
+    /// The corpus of one row: whole on this device or not, for Settings, and its search cut short or not on record, for Browse.
+    private static func corpus(_ row: Row) -> WorkingCorpus {
+        WorkingCorpus(name: "Berlin", documentKeys: (1...999).map { "here/d\($0)" } + ["\(row.isWarning ? "elsewhere" : "here")/d1000"],
+                      wasTruncatedAtCapture: row.isWarning ? true : nil, totalMatchCountAtCapture: row.isWarning ? 11_122 : nil)
+    }
+
+    /// The app's own row in `place`.
+    @ViewBuilder
+    private static func label(_ row: Row, in place: Place) -> some View {
+        let corpus = Self.corpus(row)
+        switch place {
+        case .settings:
+            WorkingCorporaView().rowLabel(corpus, WorkingCorpusResolver(indexedVolumeIds: ["here"]).resolve(corpus))
+        case .browse:
+            CorporaIndexView(onOpen: { _, _ in }).rowLabel(corpus)
+        }
+    }
+
+    /// The four rows in a list, each over two samples: the row's own words, and a caption.
+    private static func list(_ place: Place, _ frames: SampleFrames) -> some View {
+        List(selection: .constant(Set(rows.filter(\.isChosen)))) {
+            ForEach(rows) { row in
+                VStack(alignment: .leading) {
+                    label(row, in: place)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["\(row)"] = $0 }
+                    HStack {
+                        SampleText(name: "\(row), words", frames: frames) { $0 }
+                        SampleText(name: "\(row), caption", frames: frames) { $0.foregroundStyle(.secondary) }
+                    }
+                }
+                .chosenInList(row.isChosen)
+                .tag(row)
+            }
+        }
+        .environment(\.editMode, .constant(.active))
+    }
+
+    /// Each device's chosen row, and whether the line takes the row's colors there.
+    private static let rule: [(device: RowStatusStyle.Device, takesTheRowsColors: Bool)] = [
+        (.iPad, true), (.iPhone, false), (.mac, false),
+    ]
+
+    @Test("The line takes the row's colors in an iPad's chosen row, and nowhere else")
+    func whereItTakesTheRowsColors() {
+        #expect(Self.rule.map(\.device) == RowStatusStyle.Device.allCases)
+        for (device, takesTheRowsColors) in Self.rule {
+            #expect(RowStatusStyle.takesTheRowsColors(isChosen: true, on: device) == takesTheRowsColors, "a chosen row on \(device)")
+            #expect(!RowStatusStyle.takesTheRowsColors(isChosen: false, on: device), "a row not chosen on \(device)")
+        }
+    }
+
+    @Test("In a row chosen on an iPad a warning is the color of the row's own words, and a gray line a caption's",
+          arguments: Place.allCases, Setting.all)
+    func theLineOnAnIPad(_ place: Place, _ setting: Setting) async throws {
+        try await read(place, in: setting, as: .pad)
+    }
+
+    @Test("In a row chosen on an iPhone both lines keep their colors", arguments: Place.allCases, Setting.all)
+    func theLineOnAnIPhone(_ place: Place, _ setting: Setting) async throws {
+        try await read(place, in: setting, as: .phone)
+    }
+
+    /// Draws `place`'s rows, told that they are on `idiom`'s device, and holds each row's line to its color there.
+    private func read(_ place: Place, in setting: Setting, as idiom: UIUserInterfaceIdiom) async throws {
+        let frames = SampleFrames(), told = idiom == .pad ? "an iPad" : "an iPhone"
+        let isAnIPad = UIDevice.current.userInterfaceIdiom == .pad
+        let picture = try await DrawnView(Self.list(place, frames), in: setting, as: idiom, isKey: true)
+        func block(_ name: String) throws -> (color: UInt32, ground: UInt32) {
+            let frame = try #require(frames.frames[name], "\(name) was not drawn")
+            return (try picture.color(at: CGPoint(x: frame.midX, y: frame.midY)),
+                    try picture.color(at: CGPoint(x: frame.midX, y: frame.maxY + 3)))
+        }
+        for row in Self.rows {
+            let words = try block("\(row), words"), caption = try block("\(row), caption").color, ground = words.ground
+            let isBlue = Int(ground & 0xFF) - Int(ground >> 16) > 100
+            try #require(isBlue == (row.isChosen && isAnIPad), """
+                \(place.rawValue), \(setting.testDescription): this \(isAnIPad ? "iPad" : "iPhone") fills \(row) with \
+                \(CaptionStyleTests.name(ground)). `RowStatusStyle` counts on a chosen row being blue on an iPad and gray on an iPhone
+                """)
+            let lines = try picture.inks(in: try #require(frames.frames["\(row)"]), on: ground)
+            try #require(lines.count == 3, "\(place.rawValue): \(row) draws \(lines.count) lines of text, expected three")
+            let line = lines[place == .settings ? 1 : 2]
+            let expected = row.isChosen && idiom == .pad ? (row.isWarning ? words.color : caption)
+                : CaptionStyleTests.laid(row.isWarning ? FRUSTheme.warningPlatformColor : .secondaryLabel, on: ground, in: setting)
+            #expect(DrawnView.same(line, expected), """
+                \(place.rawValue), \(setting.testDescription): \(row), told it is on \(told), is \(CaptionStyleTests.name(line)) on \
+                \(CaptionStyleTests.name(ground)), \(String(format: "%.2f", CaptionStyleTests.ratio(line, ground))):1, expected \
+                \(CaptionStyleTests.name(expected)), \(String(format: "%.2f", CaptionStyleTests.ratio(expected, ground))):1
                 """)
         }
     }

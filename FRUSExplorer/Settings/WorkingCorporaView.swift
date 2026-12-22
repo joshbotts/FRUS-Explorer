@@ -151,27 +151,27 @@ struct WorkingCorporaView: View {
 
     // MARK: - Rows
 
-    @ViewBuilder
     private func row(_ corpus: WorkingCorpus) -> some View {
-        let resolution = WorkingCorpusResolver(
-            indexedVolumeIds: Set(appState.indexedVolumeIds)).resolve(corpus)
+        rowLabel(corpus, WorkingCorpusResolver(indexedVolumeIds: appState.indexedVolumeIds).resolve(corpus))
+        #if os(iOS)
+            // The Mac's menu is the list's, for the corpora selected (`selectionMenu(for:)`).
+            .contextMenu { rowActions(corpus) }
+        #endif
+    }
+
+    /// What a row says: the corpus's name, how much of the corpus is indexed on this device, and where it came from.
+    func rowLabel(_ corpus: WorkingCorpus, _ resolution: WorkingCorpusResolution) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(corpus.name).font(.body)
             Text(resolution.coverageDescription)
                 .font(.caption)
-                .foregroundStyle(resolution.isComplete ? Color.secondary : FRUSTheme.warningText)
+                .foregroundStyle(RowStatusStyle(isWarning: !resolution.isComplete))
             if let provenance = Self.provenanceLine(corpus) {
-                Text(provenance)
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                Text(provenance).font(.caption2).foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.vertical, 2)
-        #if os(iOS)
-        // The Mac's menu is the list's, for the corpora selected (`selectionMenu(for:)`).
-        .contextMenu { rowActions(corpus) }
-        #endif
     }
 
     /// A corpus's own actions: its word cloud, of its documents indexed here (L65), disabled while none is; a new
