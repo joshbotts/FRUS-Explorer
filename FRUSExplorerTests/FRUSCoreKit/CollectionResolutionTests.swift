@@ -4179,7 +4179,7 @@ struct ThreeBlocksTests {
         source.dates = ["v1/d1": Self.day("1945-04-11"), "v1/d2": Self.day("1945-04-13"),
                         "v1/d3": DocumentDateMetadata(dateISO: "1945-04-12", dateISOMax: "1945-07-31", precision: .day,
                                                       certainty: nil)]
-        func line() async -> String? {
+        @MainActor func line() async -> String? {
             await CollectionGeneratedBlocks.resolve(type: .chronology, documents: [("v1", "d1"), ("v1", "d2"), ("v1", "d3")],
                                                     dataSource: source, locale: Locale(identifier: "en_US")).coverageLine
         }
@@ -4233,7 +4233,7 @@ struct ThreeBlocksTests {
                 .replacingOccurrences(of: "1945-04-12T13:00:00-05:00", with: "1945-04-12T19:00:00-05:00"))
             let collection = DocumentsCitedGapTests.collection(
                 [("frus1945v05", "d173"), ("frus1945v05", "d9174"), ("frus1945v05", "d175")], blocks: ["chronology"])
-            func indents() async throws -> [Int] {
+            @MainActor func indents() async throws -> [Int] {
                 let html = try await AbbreviationsTermsGapTests.page(collection, source: source)
                 return try #require(DocumentsCitedGapTests.rows(ofBlock: "chronology", in: html)).map(\.indent)
             }
@@ -4252,7 +4252,8 @@ struct ThreeBlocksTests {
         #expect(await source.printedPages(for: [("frus1946v06", "d475")]).isEmpty)
         #expect(source.archivalIndexes.decimalClassLabels == nil && source.archivalIndexes.digitizedRanges == nil)
         #expect(source.administrations.isEmpty)
-        #expect(source.presidentialHandovers == nil && (await source.printedDates(for: [("frus1945v05", "d973")])).isEmpty)
+        #expect(source.presidentialHandovers == nil)
+        #expect(await source.printedDates(for: [("frus1945v05", "d973")]).isEmpty)
     }
 }
 

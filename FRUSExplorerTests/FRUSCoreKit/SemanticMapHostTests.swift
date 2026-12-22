@@ -1013,8 +1013,8 @@ struct SemanticMapReaderSetTests {
         let kennedy = SemanticMapTerm(administrationID: "kennedy", president: "John F. Kennedy",
                                       firstDay: SeriesMapArtifacts.day(year: 1961, month: 1, day: 20),
                                       endDay: SeriesMapArtifacts.day(year: 1963, month: 11, day: 22))
-        #expect(try scope(10_374, .term(kennedy, successor: "Lyndon B. Johnson")).first
-            == "This figure only colors the 10,374 documents dated in the Kennedy administration, from January 20, 1961, "
+        #expect(try scope(10_376, .term(kennedy, successor: "Lyndon B. Johnson")).first
+            == "This figure only colors the 10,376 documents dated in the Kennedy administration, from January 20, 1961, "
             + "to November 22, 1963, the day Johnson took office.")
         #expect(SemanticMapPlateScope.surname("Joseph R. Biden Jr.") == "Biden")
         #expect(SemanticMapPlateScope.surname("George H. W. Bush") == "Bush")

@@ -63,9 +63,7 @@ struct PresidentialHandoversTests {
         for handover in list.handovers {
             // The moment read by Washington's own clock falls on the day the file gives, at the hour it gives.
             let local = handover.moment + TimeInterval(handover.washingtonOffset)
-            let formatter = ISO8601DateFormatter()
-            formatter.timeZone = try #require(TimeZone(secondsFromGMT: 0))
-            let written = formatter.string(from: local)
+            let written = ISO8601DateFormatter().string(from: local)
             #expect(written.hasPrefix(handover.day), "\(handover.day): \(written)")
             hours[handover.day] = String(written.dropFirst(11).prefix(5))
             #expect(!handover.source.isEmpty, "\(handover.day)")

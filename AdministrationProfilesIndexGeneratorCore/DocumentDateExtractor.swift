@@ -267,9 +267,9 @@ public final class DocumentDateExtractor: NSObject, XMLParserDelegate, @unchecke
         // #1326: `frus:doc-dateTime-*` is an INSTANT the corpus normalises to −05:00, so its
         // first ten characters are not the day the document is dated. Where the editors' own
         // `<date>` names the SAME INSTANT, its local rendering is the day they meant. This is the
-        // rule `IndexingPipeline.sameInstantDay` applies, mirrored rather than shared because the
-        // app target is not linkable from this package — the app's own tests pin the app side, and
-        // `DocumentDateExtractorTests` pins this one against the same fixtures.
+        // rule `IndexingPipeline.sameInstantDay` applies, mirrored rather than shared: it was written
+        // before this target could link the kit, which it does since L168 for the hour a date prints.
+        // The app's own tests pin the app side, and this package's pin this one against the same fixtures.
         // #2257 (index version 79): where the attribute that won names no time, that `<date>`'s own bound on the same
         // side, when it names the corpus's instant (`IndexingPipeline.sameInstantBoundDay`).
         let minDay = Self.sameInstantDay(instant: min, attribute: minAttribute)
