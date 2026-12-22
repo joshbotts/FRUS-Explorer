@@ -24,6 +24,7 @@ import Foundation
 /// Version history:
 ///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from `DocumentView`
 ///   1.1 — L173 (the owner's answer 747): `volumeNotListedDetail`, for a volume the app can't download
+///   1.2 — L173: `crossReferenceNotListedMessage(volume:)`, for a cross-reference into one
 public enum ReaderCopy {
 
     /// A volume as the reader's sentences name it: its short citation, "FRUS, 1961–1963, vol. XIV", or its identifier
@@ -63,6 +64,16 @@ public enum ReaderCopy {
         String(format: String(localized: "document.crossref.download.message %@",
                               defaultValue: "The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document, or view how the two documents connect."),
                volume)
+    }
+
+    /// The message of the same alert where the catalogue doesn't list the volume, so that the app has no address to
+    /// download it from (L173). The alert offers no download with it, on iPhone, iPad or the Mac.
+    ///
+    /// - Parameter volume: The volume's name (``volumeName(_:entry:)``), which is its identifier here.
+    /// - Returns: The message.
+    public static func crossReferenceNotListedMessage(volume: String) -> String {
+        String(localized: "document.crossref.notListed.message",
+               defaultValue: "The app can’t download the linked document’s volume, \(volume), because its catalog doesn’t list it. If you added the volume from your own file, add that file again in Settings → Volumes & Storage.")
     }
 
     /// A person's line in the person sheet: how many indexed documents mention them.

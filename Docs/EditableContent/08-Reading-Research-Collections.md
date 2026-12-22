@@ -6125,6 +6125,16 @@ The linked document is in %@, which isn’t downloaded yet. Download the volume 
 
 *The iPhone and iPad alert has a View Connections button beside Download Volume, which the last clause names.*
 
+#### Alert message — The app can’t download the linked document’s volume… (L173)
+<!-- L173, new: the message of the same alert, on iPhone, iPad and the Mac, for a volume the app's catalogue doesn't list. The alert keeps its title, Volume Not Downloaded, and offers View Connections and Cancel on iPhone and iPad, and OK on the Mac. Until L173 it was the message above, and its Download Volume button did nothing. -->
+<!-- SOURCE: FRUSCoreKit/DocumentView/ReaderCopy.swift | ReaderCopy.crossReferenceNotListedMessage(volume:) | lines: 75–76 | key: document.crossref.notListed.message | shared: iOS+macOS -->
+
+*`\(volume)` is the volume's identifier, such as “frus1961-63v99”: a volume the catalogue doesn't list has no title there.*
+
+The app can’t download the linked document’s volume, \(volume), because its catalog doesn’t list it. If you added the volume from your own file, add that file again in Settings → Volumes & Storage.
+
+<!-- END SOURCE: document.crossref.notListed.message -->
+
 #### Browse — You followed a link to page %lld of this volume, which isn’t downloaded.
 <!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 474–475 | key: browser.volume.followedPage %lld | shared: iOS and macOS (one text, under the not-downloaded heading of a volume's page in Browse on iPhone and iPad and in the Corpus Browser on the Mac) -->
 

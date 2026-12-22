@@ -28,6 +28,10 @@ The reader follows a cross-reference to a document in frus1961-63v14, which is n
 
 ¶1 · the message · `document.crossref.download.message %@`
 
+> The app can’t download the linked document’s volume, frus1961-63v99, because its catalog doesn’t list it. If you added the volume from your own file, add that file again in Settings → Volumes & Storage.
+
+¶2 · the message for frus1961-63v99, which the app's catalogue doesn't list · `document.crossref.notListed.message`
+
 ## 3. A person in the document
 
 The people the document names, each with the count of indexed documents that mention them.

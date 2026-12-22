@@ -57,6 +57,8 @@ import Testing
 ///   1.4 — L139 (#2229): section 3 shows the undated line and the two coverage lines over one match, and section 5
 ///         the Mac's tooltip when the checklist leaves one row of a search cut at its ceiling; `notProofed` gives the
 ///         reason for the three singulars the screens never draw
+///   1.5 — L173 (the owner's answer 747): the reader's sections 1 and 2 show the sentences for a volume the app's
+///         catalogue doesn't list, where section 1 sent the reader to Browse for one
 @Suite("Screen proofs: the main paths' text under a fixed host")
 struct ScreenProofTests {
 
@@ -690,6 +692,8 @@ struct ScreenProofTests {
             "The reader follows a cross-reference to a document in frus1961-63v14, which is not downloaded.",
         ])
         document.shows(ReaderCopy.crossReferenceDownloadMessage(volume: v14Name), "the message")
+        document.shows(ReaderCopy.crossReferenceNotListedMessage(volume: "frus1961-63v99"),
+                       "the message for frus1961-63v99, which the app's catalogue doesn't list")
         document.section("3. A person in the document", [
             "The people the document names, each with the count of indexed documents that mention them.",
         ])

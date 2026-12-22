@@ -290,6 +290,8 @@ enum DocumentSheet: Identifiable {
 ///          be opened again
 ///   3.30 — L173 (the owner's answer 747): a document in a volume the catalogue doesn't list says that the app can't
 ///          download it, where it sent the reader to Browse, which doesn't list it either
+///   3.31 — L173: a cross-reference into such a volume says so too, and its alert offers no **Download Volume**, which
+///          did nothing
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -1030,13 +1032,13 @@ struct DocumentView: View {
             ),
             presenting: crossRefDownloadVolumeId
         ) { volumeId in
-            Button(String(localized: "document.crossref.download.confirm",
-                          defaultValue: "Download Volume")) {
-                if let dm = appState.downloadManager,
-                   let entry = appState.manifestStore.entry(forVolumeId: volumeId) {
-                    Task { await dm.enqueueDownload(entry) }
+            // L173: only where the catalogue has an address for the volume. Without one the button did nothing.
+            if let download = appState.manifestStore.downloadableEntry(forVolumeId: volumeId) {
+                Button(String(localized: "document.crossref.download.confirm",
+                              defaultValue: "Download Volume")) {
+                    if let dm = appState.downloadManager { Task { await dm.enqueueDownload(download) } }
+                    crossRefDownloadVolumeId = nil
                 }
-                crossRefDownloadVolumeId = nil
             }
             Button(String(localized: "document.crossref.download.viewGraph",
                           defaultValue: "View Connections")) {
@@ -1047,8 +1049,10 @@ struct DocumentView: View {
                 crossRefDownloadVolumeId = nil
             }
         } message: { volumeId in
-            Text(ReaderCopy.crossReferenceDownloadMessage(volume: ReaderCopy.volumeName(
-                volumeId, entry: appState.manifestStore.entry(forVolumeId: volumeId))))
+            let name = ReaderCopy.volumeName(volumeId, entry: appState.manifestStore.entry(forVolumeId: volumeId))
+            Text(appState.manifestStore.downloadableEntry(forVolumeId: volumeId) == nil
+                 ? ReaderCopy.crossReferenceNotListedMessage(volume: name)
+                 : ReaderCopy.crossReferenceDownloadMessage(volume: name))
         }
         // Single consolidated sheet driven by the DocumentSheet enum (F-024).
         // One .sheet modifier is cheaper than 7 and makes the "only one sheet at a

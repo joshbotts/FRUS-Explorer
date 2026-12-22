@@ -104,6 +104,7 @@ import WebKit
 ///          is read, as on iPhone and iPad, and not when the page waits
 ///   2.15 — L173 (the owner's answer 747): a document in a volume the catalogue doesn't list says that the app can't
 ///          download it, with no **Download Volume**, which did nothing
+///   2.16 — L173: a cross-reference into such a volume says so too, in an alert with OK alone
 @MainActor
 struct MacDocumentView: View {
 
@@ -406,23 +407,31 @@ struct MacDocumentView: View {
             ),
             presenting: crossRefDownloadVolumeId
         ) { volumeId in
-            Button(String(localized: "document.crossref.download.confirm",
-                          defaultValue: "Download Volume")) {
-                if let dm = appState.downloadManager,
-                   let entry = appState.manifestStore.entry(forVolumeId: volumeId) {
-                    Task { await dm.enqueueDownload(entry) }
+            // L173: the download only where the catalogue has an address for the volume. Without one the button did
+            // nothing, and the alert has nothing to cancel.
+            if let download = appState.manifestStore.downloadableEntry(forVolumeId: volumeId) {
+                Button(String(localized: "document.crossref.download.confirm",
+                              defaultValue: "Download Volume")) {
+                    if let dm = appState.downloadManager { Task { await dm.enqueueDownload(download) } }
+                    crossRefDownloadVolumeId = nil
                 }
-                crossRefDownloadVolumeId = nil
-            }
-            Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {
-                crossRefDownloadVolumeId = nil
+                Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {
+                    crossRefDownloadVolumeId = nil
+                }
+            } else {
+                Button(String(localized: "common.ok", defaultValue: "OK")) { crossRefDownloadVolumeId = nil }
             }
         } message: { volumeId in
-            // A key of its own (#1483): this alert has no View Connections button, so it does not offer the graph. It
-            // names the volume by its short citation, as the reader's alert does (row 1.1's copy pass, answer 413).
-            Text(String(format: String(localized: "document.crossref.download.message.mac %@",
-                                        defaultValue: "The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document."),
-                        ReaderCopy.volumeName(volumeId, entry: appState.manifestStore.entry(forVolumeId: volumeId))))
+            // It names the volume by its short citation, as the reader's alert does (row 1.1's copy pass, answer 413).
+            let name = ReaderCopy.volumeName(volumeId, entry: appState.manifestStore.entry(forVolumeId: volumeId))
+            if appState.manifestStore.downloadableEntry(forVolumeId: volumeId) == nil {
+                Text(ReaderCopy.crossReferenceNotListedMessage(volume: name))
+            } else {
+                // A key of its own (#1483): this alert has no View Connections button, so it does not offer the graph.
+                Text(String(format: String(localized: "document.crossref.download.message.mac %@",
+                                            defaultValue: "The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document."),
+                            name))
+            }
         }
         .alert(
             String(localized: "highlight.delete.title",

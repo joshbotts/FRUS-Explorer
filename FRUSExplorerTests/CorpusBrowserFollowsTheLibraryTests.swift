@@ -1166,6 +1166,34 @@ private final class HostedPage {
 
     /// How many visits a document's page has recorded, which it does each time it reads its document.
     var visits: Int { (try? container.mainContext.fetchCount(FetchDescriptor<ReadingHistoryEntry>())) ?? -1 }
+
+    /// Follows the first cross-reference in the document, as a tap on it does, once the page has drawn one.
+    func followCrossReference() async -> Bool {
+        let script = """
+            (() => {
+              const link = document.querySelector('a.cross-ref');
+              if (!link) { return false; }
+              link.click();
+              return true;
+            })()
+            """
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(10))
+        while clock.now < deadline {
+            if let web = webView, let followed = try? await web.evaluateJavaScript(script) as? Bool, followed { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
+    /// The alert over the page, or `nil`.
+    var alert: UIAlertController? { window?.rootViewController?.presentedViewController as? UIAlertController }
+
+    /// Takes what is presented over the page down, so that the page can be closed.
+    func dismissPresented() async -> Bool {
+        window?.rootViewController?.dismiss(animated: false)
+        return await eventually { window?.rootViewController?.presentedViewController == nil }
+    }
 }
 
 /// The marks a list drew for a volume: read once, and again only when a property that reading observed changes, which is
@@ -1511,6 +1539,63 @@ private struct FollowedReaderView: View {
     }
 }
 
+// MARK: - UnlistedCrossReferenceTests
+
+/// What the reader is told and offered when a cross-reference goes into a volume that isn't on this device: the
+/// download, where the app's catalogue has an address for the volume, and that the app can't download it where it
+/// hasn't (L173). Until L173 the alert offered **Download Volume** for both, and for a volume the catalogue doesn't list
+/// the button did nothing.
+///
+/// The document is read and its link followed in the page itself, and the alert is the one UIKit was given. The Mac's
+/// is read from its source (`CorpusBrowserFollowsTheLibraryWiringTests`).
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("A cross-reference into a volume the app can't download offers no download")
+@MainActor
+struct UnlistedCrossReferenceTests {
+
+    /// A volume that isn't here, and what the alert over a document that refers to it says and offers.
+    struct Reference: CustomTestStringConvertible, Sendable {
+        let volumeId: String
+        let message: String
+        let buttons: [String]
+        var testDescription: String { volumeId }
+    }
+
+    /// The first is in no catalogue. The second is listed, and its alert is as it was.
+    nonisolated static let references = [
+        Reference(volumeId: "frus1961-63v99",
+                  message: "The app can’t download the linked document’s volume, frus1961-63v99, because its catalog "
+                    + "doesn’t list it. If you added the volume from your own file, add that file again in Settings → "
+                    + "Volumes & Storage.",
+                  buttons: ["View Connections", "Cancel"]),
+        Reference(volumeId: "frus1961-63v14",
+                  message: "The linked document is in FRUS, 1961–1963, vol. XIV, which isn’t downloaded yet. Download the "
+                    + "volume to open the document, or view how the two documents connect.",
+                  buttons: ["Download Volume", "View Connections", "Cancel"]),
+    ]
+
+    @Test("The alert says why the app can't download a volume, and offers a download only where one can start",
+          arguments: references)
+    func theAlertOffersWhatCanBeDone(for reference: Reference) async throws {
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            let link = "See <ref target=\"\(reference.volumeId)#d5\">Document 5</ref>."
+            try WiredLibrary.file(documents: 3).replacing("body text", with: link)
+                .write(to: library.manager.volumeURL(for: WiredLibrary.volumeId), atomically: true, encoding: .utf8)
+            let page = try HostedPage(DocumentView(entry: DocumentPageFollowsItsVolumeTests.document),
+                                      in: library.appState)
+            try #require(await page.followCrossReference(), "precondition: the document draws its cross-reference")
+            try #require(await eventually { page.alert != nil }, "the reference into a missing volume says nothing")
+            #expect(page.alert?.title == "Volume Not Downloaded")
+            #expect(page.alert?.message == reference.message)
+            #expect(page.alert?.actions.compactMap(\.title) == reference.buttons)
+            #expect(await page.dismissPresented())
+            _ = await page.close()
+        }
+    }
+}
+
 // MARK: - CorpusBrowserFollowsTheLibraryWiringTests
 
 /// The Mac Corpus Browser asks `AppState` what it draws, its page follows the answer, and the app's paths that take a
@@ -1527,7 +1612,8 @@ private struct FollowedReaderView: View {
 ///          volume from the reader's own file say so (the owner's answer 738); and an open chapter whose volume has
 ///          gone offers its download
 ///   1.2 — L162: the Cross-Reference Graph window's list of volumes asks `AppState` too (the owner's answer 752)
-///   1.3 — L173 (the owner's answer 747): the page of a document in a volume the catalogue doesn't list says so
+///   1.3 — L173 (the owner's answer 747): the page of a document in a volume the catalogue doesn't list says so, and so
+///          does the Mac's alert for a cross-reference into one
 struct CorpusBrowserFollowsTheLibraryWiringTests {
 
     /// The app's source folder.
@@ -1752,6 +1838,27 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
         #expect(onMac.contains("""
             } actions: { if let download { Button(String(localized: "document.notDownloaded.download",
             """), "the Mac offers a download that can't start")
+    }
+
+    /// The iPhone's and iPad's alert is read as it is presented (`UnlistedCrossReferenceTests`).
+    @Test("The Mac's alert for a cross-reference into an unlisted volume names the volume, and has OK alone")
+    func theMacsAlertForAnUnlistedVolume() throws {
+        let page = try Self.source("App/MacDocumentView.swift").replacing(/\s+/, with: " ")
+        let start = try #require(page.range(of: "presenting: crossRefDownloadVolumeId ) { volumeId in"))
+        let end = try #require(page.range(of: ".alert(", range: start.upperBound..<page.endIndex))
+        let alert = page[start.upperBound..<end.lowerBound]
+        #expect(alert.contains("""
+            if let download = appState.manifestStore.downloadableEntry(forVolumeId: volumeId) { \
+            Button(String(localized: "document.crossref.download.confirm",
+            """), "the Mac's alert offers a download that can't start")
+        #expect(alert.contains("""
+            } else { Button(String(localized: "common.ok", defaultValue: "OK")) { crossRefDownloadVolumeId = nil } }
+            """), "an alert with nothing to download has something to cancel")
+        #expect(alert.contains("""
+            if appState.manifestStore.downloadableEntry(forVolumeId: volumeId) == nil { \
+            Text(ReaderCopy.crossReferenceNotListedMessage(volume: name)) } else {
+            """))
+        #expect(alert.contains("let name = ReaderCopy.volumeName(volumeId, entry: "))
     }
 
     @Test("A removal and a reset say that a volume's file has gone")
