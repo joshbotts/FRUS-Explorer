@@ -45,6 +45,8 @@ import XCTest
 /// Version history:
 ///   1.0 — F-2 follow-up: the document-into-the-detail-pane interaction
 ///   1.1 — #1694: the walk opens the fixture's subseries by name, not the first subseries row
+///   1.2 — L166 (#2320): launches with the Research rail open, which it measures beside, where it took the
+///         setting an earlier suite left stored
 @MainActor
 final class TwoPaneDocumentTests: XCTestCase {
 
@@ -79,6 +81,9 @@ final class TwoPaneDocumentTests: XCTestCase {
         app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = Self.seededVolumeId
         app.launchArguments = UITestLaunch.arguments() + [
             "-frus.filterDownloadedOnly", "YES",
+            // The rail is the third column measured here. Its setting is stored, so a suite that closed it
+            // would leave it closed for this one (#2320).
+            "-frus.document.researchPanel.visible", "YES",
         ]
         app.launch()
     }
@@ -386,6 +391,8 @@ final class TwoPaneDocumentTests: XCTestCase {
 ///   1.3 — 2026-11-15: #1905 (L15) — the root's subject door is titled *Subjects*
 ///   1.4 — R5 (1.0 (1823)): the resume-row test scrolls the volume's page to its compilation, which
 ///          the page's Editors' Annotations (#1860) put below the fold on a 13-inch iPad
+///   1.5 — L166 (#2320): launches with the Research rail open, as a new install has it, where it took the
+///          setting an earlier suite left stored
 @MainActor
 final class BrowseRootSelectionTests: XCTestCase {
     /// Resolves tab destinations across every representation.
@@ -733,7 +740,9 @@ final class BrowseRootSelectionTests: XCTestCase {
             app.launchEnvironment["FRUS_UI_TEST_SEED_NOTE_DOCUMENT"] = notingDocument
         }
         app.launchArguments = UITestLaunch.arguments()
-            + ["-frus.filterDownloadedOnly", seedingVolume ? "YES" : "NO"]
+            + ["-frus.filterDownloadedOnly", seedingVolume ? "YES" : "NO",
+               // The document gate leaves room for the rail, so the resume-row test reads its document beside it.
+               "-frus.document.researchPanel.visible", "YES"]
         app.launch()
         // Read the representation once the tab chrome is drawn, not before it.
         _ = navigator.sidebarToggleButton(timeout: 10)

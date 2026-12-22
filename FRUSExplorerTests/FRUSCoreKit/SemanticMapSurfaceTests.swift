@@ -106,24 +106,40 @@ private final class NotificationlessMTKView: MTKView {
 ///         marked on the map and the graph, through a slice, and a large scope's not (`aSmallScopesDocumentsAreMarked`)
 ///   2.2 — 2026-12-07: row Copy-3 (decision 602) — the corpus sentence's count is grouped, so
 ///         `corpusStatementDescribesTheBundledArtifact` reads "1,000" (re-taken under decision 9)
+///   2.3 — 2026-12-22: row L166 of the plan of record from 2026-12-12 (#2320) — `bundledMapLoads` loads the map again
+///         keeping the one the loader holds, where it emptied the loader under the suites beside it, and tells the new
+///         load's map from the held one by its address
 @Suite("Semantic map surface", .serialized)
 struct SemanticMapSurfaceTests {
 
     // MARK: - The bundled map
 
     #if !SWIFT_PACKAGE
-    // The app's loader, its statics and its reset.
+    // The app's loader and its statics.
     /// Coordinates are computed *from* vectors, so a map drawn against a different generation would
     /// place every document where different vectors put it — wrong in a way no reader could detect.
+    ///
+    /// The loader is asked to load again and keeps the map it holds until the new load succeeds (#2320). Suites run side
+    /// by side and share its one map: until L166 this test emptied the loader first, and a suite that looked for the map
+    /// before the load finished found none.
     @MainActor
     @Test("The bundled map loads and pins to the same generation as the vectors")
     func bundledMapLoads() async throws {
-        BundledSemanticMap.resetForTesting()
+        await BundledSemanticMap.prepare()
+        let held = BundledSemanticMap.vectors
+        await BundledSemanticMap.reloadForTesting()
+        // Queued before this test waits, so it looks before the load finishes, as a suite beside this one may.
+        let beside = Task { @MainActor in BundledSemanticMap.vectors != nil && BundledSemanticMap.index != nil }
         await BundledSemanticMap.prepare()
 
         #expect(BundledSemanticMap.isAvailable,
                 "map unavailable: \(String(describing: BundledSemanticMap.unavailableReason))")
+        #expect(await beside.value, "the loader had no map while it loaded again, so a suite beside this one finds none")
         let map = try #require(BundledSemanticMap.vectors)
+        // A refused load leaves the held map in place, and the loader still says it has one. Each load maps the file
+        // afresh, and the held map is alive until this line, so only a load that succeeded has another address.
+        #expect(Self.address(of: map) != held.map(Self.address(of:)),
+                "the load was refused, and this map is the one held before it")
         let mapIndex = try #require(BundledSemanticMap.index)
         let vectors = try #require(BundledSemanticVectors.index)
 
@@ -131,6 +147,11 @@ struct SemanticMapSurfaceTests {
         #expect(mapIndex.provenanceDigest == vectors.provenance.digestHex)
         #expect(map.clusterCount == mapIndex.clusters.count)
         #expect(map.gridExtent == mapIndex.gridExtent)
+    }
+
+    /// Where a map's placements are in memory, which tells one load's map from another's while both are held.
+    private static func address(of map: SemanticMapVectors) -> UInt {
+        map.withPlacements { base, _ in UInt(bitPattern: base) }
     }
     #endif
 
