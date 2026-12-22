@@ -9829,3 +9829,32 @@ Row L165 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#
 **Not done.** A device, and VoiceOver on the Mac. The owner has 23 iPad captures to retake, each for the one word on Browse's tile.
 
 **Records.** The plan: the row's record, decisions 1166 to 1174, decision 997's amendment, *Found by L150*'s heading and its **Built** line, and the Merged line for #2322. The iOS manual's sentence on long volume titles, and the Mac manual's two on the bar at a document's foot. `VolumeBarTitleTests`' row in `.claude/rules/ui-tests.md` and its runbook entry. EditableContent: 53 ranges re-pointed and the Amendment-Log's bullet, with no text changed.
+
+## Session 2026-12-22 — L162, a volume's pages and lists follow its update, its cancelled download and its removal, and so does an open Archives Visit: AppState counts each volume's finished indexing passes and cancelled downloads, and the views that asked the disk or the index ask AppState (#2312, #2313, #2314 and #2315; the owner's answers 732, 738, 752 and 790)
+
+Row L162 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#2311) on `claude/l162-stale-volume-state`, in a session and worktree of its own: four issues that L132 found (the owner's answers 711 and 725), and what the owner added on 2026-12-22 (answers 732, 738, 752 and 790; decisions 1146, 1158, 1180 and 1185). Shared code: one doc comment. No index version and no stored property.
+
+**What was wrong.** A view redraws when something it reads can say that it has changed. The disk and the index can't, so a view that asks them itself keeps what it drew.
+- **#2312,** the Mac: a volume's page in the Corpus Browser kept its old contents after an update. The update writes over the file, and the pass adds the volume to a set that already holds it, so nothing the page watched changed.
+- **#2313,** the Mac: the page stayed on *Downloading…* after Cancel All. AppState heard of each cancel and did nothing with it.
+- **#2314,** all platforms: the volumes list behind a scope's **Add Volumes** asked the disk and the index.
+- **#2315,** iPhone and iPad: so did Browse's view model, for its lists, *Show downloaded volumes only* and a volume's page. The issue wasn't sure of it. It's so with Browse's list on screen while a removal runs, and with two windows on an iPad.
+- **Found on the way, and mended by the owner's answers 732, 738, 752 and 790:** Browse kept what it had read of a volume for the life of the app, so an update never showed there; the Mac's open chapter kept its list over an update and over a removal; an open Archives Visit kept its counts over an update; a volume from the reader's own file, once removed, offered a download that couldn't come; the Mac's graph window kept its first list of volumes; and an empty subseries on iPhone and iPad blamed tags that nobody had chosen.
+
+**The fix.**
+- **AppState** counts, by volume id, the passes that have finished over a volume and its downloads that were cancelled. The Mac's page reads both in `CorpusVolumePresence`, and `CorpusVolumePageFollow` says what each means in each phase.
+- **The scope editor** asks AppState's two reads.
+- **Browse's view model** is handed the same two, and the count of finished passes (`BrowserViewModel(appState:)`). The index itself still says whether a volume is indexed, since AppState's set lags it during a rebuild and a removal. What it has read of a volume is read again once the count has moved.
+- **A volume's page** on iPhone and iPad watches its own file (`VolumeFileWatch`). **A chapter's page** draws the volume page's *Download Required* block once its volume has gone (`VolumeDownloadSection`), and the Mac's its page's *Volume Not Downloaded*.
+- **An Archives Visit's** editor and list carry the passes over the plan's own volumes in their keys.
+- ***Volume Removed*,** on the page and a chapter of a volume from the reader's own file, on every platform.
+- **The Mac's graph window** asks AppState for its list of volumes.
+- **An empty subseries** says which filter emptied it, and where that's *Show downloaded volumes only*, offers **Show All Volumes** (`BrowserViewModel.emptyReason(for:within:)`).
+
+**The defect, shown first** (decision 183): the plan's record has the table.
+
+**Checks,** each heavy job through `Scripts/heavy.sh`: the unit suites that read or call what changed (2,447 tests, none failed, after one mended: a guard's list lacked one name); 76 mutation controls, each caught by a named test; the walks after, in the Mac's check copy and on three simulators; `VolumeRemovalTests`, 8 of 8 on an iPad mini under iOS 27.0 and 26.5, and 6 with 2 skipped on an iPhone 17; and the landing set at `ddda509e6`, `swift test`'s 6,112 tests and the unit target's 9,760 with 17 skipped, none failed.
+
+**Records.** The plan: the row's record, decisions 1175 to 1185, §3's four entries marked as filed and mended, and L165's Merged line. The manuals: §5.1 and §5.1a of both, and a sentence on an empty subseries in the iPhone and iPad's. `.claude/rules/ui-tests.md`'s row and the runbook's entry for `VolumeRemovalTests`, and `SeriesMapsViewsTests`' row cut from 2,173 characters to 857, since its entry had the rest. EditableContent: a new §22 and §23 in `07-Search-and-Browse.md`, 44 ranges re-pointed, two *ships at* lines, and the Amendment-Log's bullet.
+
+**Offered, not taken,** and **not done:** the plan's record.
