@@ -2899,6 +2899,16 @@ Semantic Vectors
 
 <!-- END SOURCE: settings.vectors.header -->
 
+#### Storage used — the key under the bar
+
+*Row L174 (your answers 801 and 804). Each is followed by its size, and a part that holds nothing is left out. “Volumes” read “XML”, and “Match Files” read “Vectors”. The search model, 310 MB, was counted as part of the index until then.*
+
+<!-- SOURCE: FRUSExplorer/Settings/SettingsComponents.swift | StorageUsageBreakdown.make(…) | lines: 71–76 | keys: settings.storage.segment.xml, settings.storage.segment.figures, settings.storage.segment.index, settings.storage.segment.summaries, settings.storage.segment.vectors, settings.storage.segment.model | shared: iOS+macOS (single edit point) -->
+
+Volumes / Figures / Index / Summaries / Match Files / Search Model
+
+<!-- END SOURCE: settings.storage.segment.xml/.figures/.index/.summaries/.vectors/.model -->
+
 #### Section footer
 <!-- Rewritten in build 42: the previous version opened 'Vectors let the app…', which asks the reader to know what a vector is before the sentence will parse. -->
 

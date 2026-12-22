@@ -832,7 +832,8 @@ struct VolumesStorageHubView: View {
         return StorageUsageBreakdown.make(volumeBytes: report.totalVolumesBytes,
                                           indexBytes: report.totalIndexBytes,
                                           summaryBytes: report.totalSummariesBytes,
-                                          vectorBytes: report.totalVectorBytes, figureBytes: report.totalFigureBytes)
+                                          vectorBytes: report.totalVectorBytes, figureBytes: report.totalFigureBytes,
+                                          modelBytes: report.totalModelBytes)
     }
 
     /// How many volumes the manifest knows about.

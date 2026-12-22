@@ -31,6 +31,20 @@ struct StorageUsageBreakdownTests {
         #expect(abs((b.segments.first { $0.id == "vectors" }?.share ?? 0) - 0.125) < 0.0001)
     }
 
+    /// The search model is a part of its own (L174, the owner's answer 801), drawn last and in a color no other part has,
+    /// since the key under the bar tells the parts apart by it. A device without the model draws no such part.
+    @Test("The search model draws as its own part, and every part has its own color")
+    @MainActor
+    func modelSegmentAppears() {
+        let b = StorageUsageBreakdown.make(volumeBytes: 100, indexBytes: 200, summaryBytes: 50, vectorBytes: 50,
+                                           figureBytes: 50, modelBytes: 150)
+        #expect(b.totalBytes == 600)
+        #expect(b.segments.map(\.id) == ["xml", "figures", "index", "summaries", "vectors", "model"])
+        let bar = SettingsUsageBar(breakdown: b)
+        #expect(Set(b.segments.map { bar.legendColor(for: $0.id) }).count == b.segments.count)
+        #expect(!StorageUsageBreakdown.make(volumeBytes: 1, indexBytes: 1, summaryBytes: 1).segments.contains { $0.id == "model" })
+    }
+
     @Test("Shares are proportional and sum to one")
     func proportionalShares() {
         let b = StorageUsageBreakdown.make(volumeBytes: 100, indexBytes: 280, summaryBytes: 20)

@@ -385,13 +385,13 @@ that fails keeps the last figures beside that row. A measured library that reall
 “downloaded” nor “not yet indexed” but in their own clause, after the index clause and before the
 attention clause: “29 of 553 downloaded · all indexed · 1 being removed · nothing needs attention”.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsComponents.swift | LibraryStatusSummary.text | lines: 143–144 | key: settings.hub.summary.removing.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsComponents.swift | LibraryStatusSummary.text | lines: 147–148 | key: settings.hub.summary.removing.one | shared: iOS+macOS (single edit point) -->
 
 1 being removed
 
 <!-- END SOURCE: settings.hub.summary.removing.one -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsComponents.swift | LibraryStatusSummary.text | lines: 146–147 | key: settings.hub.summary.removing %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsComponents.swift | LibraryStatusSummary.text | lines: 150–151 | key: settings.hub.summary.removing %lld | shared: iOS+macOS (single edit point) -->
 
 %lld being removed
 

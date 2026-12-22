@@ -19,6 +19,8 @@ import SwiftData
 /// Version history:
 ///   1.0 — S-2a: initial implementation
 ///   1.1 — #1516: a Figures segment, the volumes' figure images, beside the XML
+///   1.2 — L174 (the owner's answers 801 and 804): a Search Model segment, which the index's held; *Volumes* and *Match
+///          Files*, where the key read *XML* and *Vectors*
 struct StorageUsageBreakdown: Equatable, Sendable {
 
     /// One labelled slice of the bar.
@@ -56,20 +58,22 @@ struct StorageUsageBreakdown: Equatable, Sendable {
     ///   - summaryBytes: Stored AI summaries.
     ///   - vectorBytes: Semantic-vector files.
     ///   - figureBytes: The volumes' figure images (#1516), drawn after the XML they belong to.
+    ///   - modelBytes: The search model (L174).
     /// - Returns: The breakdown, with zero-byte segments omitted and shares summing to 1 (or all
     ///   zero when nothing is stored).
     static func make(volumeBytes: Int, indexBytes: Int, summaryBytes: Int,
-                     vectorBytes: Int = 0, figureBytes: Int = 0) -> StorageUsageBreakdown {
+                     vectorBytes: Int = 0, figureBytes: Int = 0, modelBytes: Int = 0) -> StorageUsageBreakdown {
         // The vectors segment exists only since the walk stopped double-counting
         // (#926 item 2): #925 deliberately declined to add it while the index figure
         // silently contained the same bytes, because a segment then would have drawn
         // the same storage twice. Count once, draw once.
         let raw: [(id: String, label: String, bytes: Int)] = [
-            ("xml", String(localized: "settings.storage.segment.xml", defaultValue: "XML"), max(0, volumeBytes)),
+            ("xml", String(localized: "settings.storage.segment.xml", defaultValue: "Volumes"), max(0, volumeBytes)),
             ("figures", String(localized: "settings.storage.segment.figures", defaultValue: "Figures"), max(0, figureBytes)),
             ("index", String(localized: "settings.storage.segment.index", defaultValue: "Index"), max(0, indexBytes)),
             ("summaries", String(localized: "settings.storage.segment.summaries", defaultValue: "Summaries"), max(0, summaryBytes)),
-            ("vectors", String(localized: "settings.storage.segment.vectors", defaultValue: "Vectors"), max(0, vectorBytes)),
+            ("vectors", String(localized: "settings.storage.segment.vectors", defaultValue: "Match Files"), max(0, vectorBytes)),
+            ("model", String(localized: "settings.storage.segment.model", defaultValue: "Search Model"), max(0, modelBytes)),
         ]
         let total = raw.reduce(0) { $0 + $1.bytes }
         let segments = raw.filter { $0.bytes > 0 }.map { entry in
@@ -194,6 +198,7 @@ struct SettingsUsageBar: View {
         case "figures":   return .orange
         case "index":     return .teal
         case "summaries": return .purple
+        case "model":     return .pink
         default:          return .secondary
         }
     }

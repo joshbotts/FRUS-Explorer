@@ -151,6 +151,7 @@ public struct VolumeStorageEntry: Sendable {
 ///   1.2 — #1516: `totalFigureBytes`, the volumes' figure images — a figure of its own, drawn as
 ///          its own segment of the Volumes & Storage bar, and part of `grandTotalBytes`.
 ///   1.3 — L20 (#1920, HCD-1): `indexOverheadFactor` measured again, 0.86 where it was 2.8
+///   1.5 — L174 (the owner's answer 801): `totalModelBytes`, the search model, which had been counted in the index
 public struct StorageReport: Sendable {
     /// Sum of all downloaded volume XML file sizes.
     public let totalVolumesBytes: Int
@@ -173,23 +174,31 @@ public struct StorageReport: Sendable {
     /// walk excludes whole, so they are counted here and nowhere else.
     public let totalFigureBytes: Int
 
+    /// Size of the search model a Meaning search runs (L174), 310 MB once downloaded. Counted here and nowhere else: its
+    /// folder is inside the index's, and until L174 the index's figure held it, so downloading the model seemed to grow
+    /// the index.
+    public let totalModelBytes: Int
+
     /// Per-volume breakdown of XML file and figure-image sizes.
     public let perVolume: [VolumeStorageEntry]
 
-    /// Creates a report. `totalFigureBytes` defaults to none.
+    /// Creates a report. `totalFigureBytes` defaults to none. `totalModelBytes` doesn't, so that a report made from another
+    /// can't leave the model out unseen.
     public init(totalVolumesBytes: Int, totalIndexBytes: Int, totalSummariesBytes: Int,
-                totalVectorBytes: Int, totalFigureBytes: Int = 0, perVolume: [VolumeStorageEntry]) {
+                totalVectorBytes: Int, totalFigureBytes: Int = 0, totalModelBytes: Int,
+                perVolume: [VolumeStorageEntry]) {
         self.totalVolumesBytes = totalVolumesBytes
         self.totalIndexBytes = totalIndexBytes
         self.totalSummariesBytes = totalSummariesBytes
         self.totalVectorBytes = totalVectorBytes
         self.totalFigureBytes = totalFigureBytes
+        self.totalModelBytes = totalModelBytes
         self.perVolume = perVolume
     }
 
     /// Combined total of all managed storage.
     public var grandTotalBytes: Int {
-        totalVolumesBytes + totalIndexBytes + totalSummariesBytes + totalVectorBytes + totalFigureBytes
+        totalVolumesBytes + totalIndexBytes + totalSummariesBytes + totalVectorBytes + totalFigureBytes + totalModelBytes
     }
 
     // MARK: - Index size estimation

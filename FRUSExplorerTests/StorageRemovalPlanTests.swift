@@ -369,7 +369,7 @@ struct DownloadedVolumesListModelTests {
     private static func report(_ volumeIds: [String]) -> StorageReport {
         StorageReport(totalVolumesBytes: 2_048 * volumeIds.count, totalIndexBytes: 0,
                       totalSummariesBytes: 0, totalVectorBytes: 0,
-                      perVolume: volumeIds.map(entry))
+                      totalModelBytes: 0, perVolume: volumeIds.map(entry))
     }
 
     /// Three volumes, all indexed — the state the hub has just measured.
@@ -793,7 +793,7 @@ struct StorageHeroTests {
     private static func report(_ volumeIds: [String]) -> StorageReport {
         StorageReport(totalVolumesBytes: 2_048 * volumeIds.count, totalIndexBytes: 0,
                       totalSummariesBytes: 0, totalVectorBytes: 0,
-                      perVolume: volumeIds.map { VolumeStorageEntry(volumeId: $0, volumeFileBytes: 2_048) })
+                      totalModelBytes: 0, perVolume: volumeIds.map { VolumeStorageEntry(volumeId: $0, volumeFileBytes: 2_048) })
     }
 
     /// What the hero read at each step of a removal.
