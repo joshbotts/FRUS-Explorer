@@ -630,14 +630,21 @@ struct ReaderWorkAfterIndexingTests {
                          editorialNotes: try await documents { $0.documentTypeFilter = .editorialNotesOnly })
         }
 
-        /// The launch's own replays, which put the reader's work into the rows the index holds.
-        func replayAsTheLaunchDoes() async throws {
+        /// The launch's own replays, which put the reader's work into the rows the index holds, and leave the pipeline
+        /// with the corrected types. An index that is damaged takes none of it, and the launch goes on.
+        func replayAsTheLaunchDoes() async {
             await GeneratedSummary.reconcileSummaryText(container: container, pipeline: pipeline)
             await ResearchNote.reconcileNoteText(container: container, pipeline: pipeline, sweepingStaleRows: false)
-            try await pipeline.applyClassificationOverrides(
+            try? await pipeline.applyClassificationOverrides(
                 DocumentClassificationOverrideStore.snapshot(context: container.mainContext))
             await DocumentTagAssignment.reconcileTagColumn(container: container, pipeline: pipeline,
                                                            sweepingStaleRows: false)
+        }
+
+        /// The same library over another index.
+        func over(_ pipeline: IndexingPipeline, _ store: FTS5Store) -> Library {
+            Library(directory: directory, volumes: volumes, container: container, pipeline: pipeline,
+                    service: SearchService(fts5Store: store, pipeline: pipeline))
         }
     }
 
@@ -688,7 +695,7 @@ struct ReaderWorkAfterIndexingTests {
             try library.write(Self.volumeId, to: pass == .ownFile ? ownFile : library.volumes)
             if pass.startsIndexed { try await library.pipeline.indexVolume(Self.volumeId) }
             // The launch has run its replays, which find a row only where the index holds the volume.
-            try await library.replayAsTheLaunchDoes()
+            await library.replayAsTheLaunchDoes()
             try #require(try await library.found() == (pass.startsIndexed ? Found.everything : Found()))
 
             let appState = AppState()
@@ -707,16 +714,15 @@ struct ReaderWorkAfterIndexingTests {
                 try Data(String(repeating: "Not an index. ", count: 1_000).utf8).write(to: file.databaseURL)
                 appState.searchIndexFailure = SearchIndexFailure(file: file) { [weak appState] index in
                     appState?.indexingPipeline = index.pipeline
+                    // The app starts with it as its launch would have (`startWithIndex(_:)`), replays and all.
+                    await library.over(index.pipeline, index.store).replayAsTheLaunchDoes()
                 }
                 guard case .ready(let pipeline) = await appState.searchIndexToRebuild() else {
                     Issue.record("Rebuild From Scratch made no new index")
                     return
                 }
                 #expect(await appState.rebuildSearchIndex(pipeline: pipeline), "the wipe failed")
-                searched = Library(directory: library.directory, volumes: library.volumes, container: library.container,
-                                   pipeline: pipeline,
-                                   service: SearchService(fts5Store: try FTS5Store(databaseURL: file.databaseURL),
-                                                          pipeline: pipeline))
+                searched = library.over(pipeline, try FTS5Store(databaseURL: file.databaseURL))
             case .damagedIndex:
                 let database = library.directory.appendingPathComponent("damaged.db")
                 try DamagedIndexFile.make(from: library.directory.appendingPathComponent("test.db"), at: database,
@@ -725,9 +731,9 @@ struct ReaderWorkAfterIndexingTests {
                 let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database,
                                                     volumesDirectory: library.volumes,
                                                     userContent: StoredUserContent(container: library.container))
+                searched = library.over(pipeline, store)
+                await searched.replayAsTheLaunchDoes()
                 #expect(await appState.rebuildSearchIndex(pipeline: pipeline), "the damage stopped the wipe")
-                searched = Library(directory: library.directory, volumes: library.volumes, container: library.container,
-                                   pipeline: pipeline, service: SearchService(fts5Store: store, pipeline: pipeline))
             case .launchReindex:
                 await appState.runLaunchReindex(with: library.pipeline)
             case .waitingVolume:
@@ -740,8 +746,9 @@ struct ReaderWorkAfterIndexingTests {
                 try await library.pipeline.indexVolume(added)
             }
 
-            #expect(try await searched.found() == Found.everything,
-                    "after \(pass.rawValue) and with no relaunch, Search is missing some of what the reader wrote")
+            let found = try await searched.found()
+            #expect(found == Found.everything,
+                    "after \(pass.rawValue) and with no relaunch, Search doesn't have what the reader wrote: \(found)")
         }
     }
 
