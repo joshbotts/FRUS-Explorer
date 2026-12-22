@@ -3639,7 +3639,9 @@ struct VolumeSourceMatcherTests {
     /// d11 is constructed on a real key. Since index version 70 (decision 77, settled in A18) d8's
     /// `Connally`, a name written with a space after the country, is dropped and the note stores
     /// `POL 7 US`, and d9's `POL 2 DOM`, a note cut short, completes to `POL 2 DOM REP`: the two
-    /// keys of their own that version 69 stored are gone.
+    /// keys of their own that version 69 stored are gone. The list and the badge each complete the
+    /// key they are given, so both are asked for the short form as well: a change to one of them
+    /// alone would part the two for that file (L167).
     @Test("A numbered file with a country reaches no other country's file, and the same file at a post is one list (A16)")
     func aNumberedFileWithACountryIsOneFile() async throws {
         try await withTempDir { dir in
@@ -3678,6 +3680,7 @@ struct VolumeSourceMatcherTests {
                 ("NATO 3 LUX (LU)", ["d5", "d6"]),              // one list from the post's side too
                 ("POL 7 US", ["d7", "d8"]),                     // the slash folder and the name after the country are stored as the file (v70)
                 ("POL 2 DOM REP", ["d9", "d10"]),               // the short form completes (v70)
+                ("POL 2 DOM", ["d9", "d10"]),                   // and does when a reader is asked for it as d9 prints it
             ]
             var keys: [IndexingPipeline.ArchivalNeighborCountKey] = []
             for family in families {
